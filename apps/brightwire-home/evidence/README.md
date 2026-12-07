@@ -1,23 +1,61 @@
 # Brightwire Home GUI evidence
 
-The GUI evidence index for the Brightwire web pages. The pages run on the shared Host with `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home`, and `tests/web-gui.cjs` walks them in Chromium. The layout run and how to finish it are in [layout/README.md](layout/README.md).
+The layout run measured Brightwire at `04c89d4` on 2026-12-07. It used Chrome 156.0.8078.47 on the shared Host, a fresh sandbox run named `bw-layout` and the default Morales household. Both sides used a 1920 × 1072 viewport.
 
-The reference product is the SmartThings web app. Its pages need a Samsung account sign-in. On 2026-12-05 the six comparable pages were measured live from a signed-in session on a dedicated test account (four rooms, eight devices), with the skill's own facts script run in the page console at 1920 x 1072. The measurements are in [layout/reference.json](layout/reference.json). The capture has no screenshots, so the Reference column links no picture. [layout/CAPTURE.md](layout/CAPTURE.md) records how the capture was made and keeps the checklist for anyone who repeats it from saved pages. No personal data is in the repository.
+The SmartThings reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. On 2026-12-05, its “My home” location had four rooms and eight devices. The signed-in capture retained layout facts for six pages. No reference screenshots were taken. [Capture record](layout/CAPTURE.md) · [Reference facts](layout/reference.json)
 
-**Layout scores (measured on 2026-12-05):** home 1.00, rooms 1.00, devices 1.00, device 1.00, activity 1.00, average 1.00 against the 0.50 pass mark, after a layout rework that follows the SmartThings structure. The earlier layout with a left side rail scored 0.43, 0.37, 0.63, 0.21 and 0.41 (average 0.41). Scenes and confirmations are not scored, so the run is reported as incomplete. [layout/README.md](layout/README.md) has the per-page structure counts and what changed.
+## Desktop layout pairs
 
-Implementation screenshots: 1920 x 1072, the App at this commit, Google Chrome 156.0.8078.47, run `bw-layout` on the default Morales household.
+| Workflow | Brightwire state | SmartThings reference | Score |
+| --- | --- | --- | ---: |
+| Home overview | [Home](layout/shots-app/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) with mode, floor plan and room summaries | Location dashboard | 0.9743 |
+| Devices by room | [Rooms](layout/shots-app/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) with the floor plan collapsed | Rooms tab | 1.0000 |
+| Devices by type | [Devices](layout/shots-app/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) with all types visible | Advanced Devices tab | 1.0000 |
+| Device detail | [Living lamp](layout/shots-app/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) at 100% with history in the dialog | Living Room Lamp open over Rooms | 0.9956 |
+| Household history | [Activity](layout/shots-app/activity-0651863bf5d902262b17c4621ec340544ff016752543d99a92d7d22872d8a455.jpg) with device events and seven-day energy use | Advanced location event history | 1.0000 |
 
-| Workflow | Brightwire page and state | Implementation screenshot | Reference (SmartThings) | Layout | Notes on differences kept |
-| --- | --- | --- | --- | --- | --- |
-| Home at a glance and mode | `/home`, mode Home marked active, one scene, six rooms, today's sunrise and sunset, two scheduled guest codes | [home](layout/shots-app/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) | Dashboard (`/location`), measured live on 2026-12-05 | 1.00 (was 0.43) | Guest access sits on Home here. SmartThings keeps lock codes inside the lock's own page. Brightwire's guest codes cover a household, so they stay with the mode. |
-| Devices by room | `/rooms`, all rooms, floor plan closed | [rooms](layout/shots-app/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) | Rooms tab (`/rooms`), measured live on 2026-12-05 | 1.00 (was 0.37) | The floor plan has no SmartThings counterpart on the web. It uses the packaged plans and opens with Show floor plan. |
-| Devices by type | `/devices`, all types | [devices](layout/shots-app/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) | Advanced Web App Devices tab, measured live on 2026-12-05 | 1.00 (was 0.63) | |
-| Device detail | `/devices/light-living`, lamp on at 100% | [device](layout/shots-app/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) | A light opened from the Rooms tab (dialog over the page), measured live on 2026-12-05 | 1.00 (was 0.21) | Opened as a dialog over the Rooms grid, as on SmartThings. The device history sits below the controls in the dialog. SmartThings shows it on a separate History view. |
-| Scenes and routines | `/scenes`, one scene and four routines | [scenes](layout/shots-app/scenes-6dd792f8896c88b5293e4f1c707dd9275f02563e623d44f29db48ad68be056b3.jpg) | Automations page (`/installedapps`), measured live on 2026-12-05. The test account has no automations, so the page shows only "No automations yet" | not scored, the reference page has no list or cards | Routines are listed on the same page as scenes, as the Advanced Web App does. |
-| Household history | `/activity`, the activity timeline by day and the energy card for the last 7 days | [activity](layout/shots-app/activity-0651863bf5d902262b17c4621ec340544ff016752543d99a92d7d22872d8a455.jpg) | Advanced Web App location event history, measured live on 2026-12-05 | 1.00 (was 0.41) | |
-| Confirmations | `/confirmations`, nothing pending and no past requests (the empty state) | [confirmations](layout/shots-app/confirmations-b73cbb3647cfbaf7ee2d259e9b3129d3c173a0d04c9d4f24d406856abfc9a5ec.jpg) | No SmartThings page. The nearest is the notification panel, to be agreed with the reviewer or recorded as N/A | not scored, no reference page | Brightwire asks a member before the assistant unlocks a door. SmartThings has no queue like this. |
+The average over five scored pairs was 0.994 against a 0.50 pass mark. The tool reports the six-pair run as incomplete because the Automations reference had no comparable content. [Per-page measurements](layout/README.md#scores)
 
-## Controls checked in the browser
+## Workflow coverage outside the scores
 
-`node apps/brightwire-home/tests/web-gui.cjs` passes on this commit. It covers: the access link, brightness 37 from the slider read back through MCP and kept after reload, an MCP write shown after Refresh, a stale submit retried with a fresh request, Run now and Unlock returning `confirmation_required` with the lock still locked, a failed refresh that does not send the unlock twice, the mode switch marking the new mode, a guest code made with the date and time inputs on the household lock, direct visits, reload and back and forward on every section, the room icons, floor plans and camera snapshot loading, the speaker volume and announcement controls, the Confirmations empty state and pending card, an unknown address showing only the not-found page, signed `env.reset` and `env.snapshot` calls refused with 403, and households B and C.
+| Workflow | Layout coverage and reason |
+| --- | --- |
+| Scenes and routines | Unmeasured for content. [Brightwire Automations](layout/shots-app/scenes-6dd792f8896c88b5293e4f1c707dd9275f02563e623d44f29db48ad68be056b3.jpg) has scene and routine controls. The reference account’s empty Automations page had no tiles or list to compare. |
+| Confirmations | N/A. SmartThings has no page for pending approvals. Its notifications list provides no queue of requests awaiting a decision. Brightwire builds [Confirmations](../contribution/gui-confirmation.png) from the same navigation, cards, buttons and status components as the paired pages. It is outside both pair lists. |
+| Guest codes and schedules | Unmeasured. The reference capture opened a lamp. It contains no lock-code form or schedule editor. |
+| Camera sharing and stopping a session | Unmeasured. The device reference contains a lamp control panel with no camera session. |
+| Lock and unlock controls | Unmeasured. The single device-detail reference shows a dimmer with no door controls. |
+| Thermostat adjustments | Unmeasured. The lamp capture contains no temperature target or climate mode. |
+| Blind positioning | Unmeasured. The lamp capture contains no blind position control. |
+| Garage door operation | Unmeasured. No garage door panel was captured in SmartThings. |
+| Switch control | Unmeasured as a separate device panel. The reference control surface is a dimmable light. |
+| Sensor readings | Unmeasured. No read-only sensor detail page was captured. |
+| Speaker announcements | Unmeasured. The reference device panel contains no speaker controls. |
+| Creating a scene | Unmeasured. The reference Automations capture contains no editor or action selector. |
+| Scheduling a routine | Unmeasured. No trigger, condition or schedule editor was captured. |
+| Running an automation | Unmeasured. The reference account had no automation to run and no action receipt. |
+| Energy details | Unmeasured. The reference location history capture contains no per-device energy breakdown. |
+| Alert snooze and acknowledgement | Unmeasured. The reference dashboard capture contains no alert interaction. |
+| Changing home mode | Unmeasured as a transition. The dashboard comparison records the initial location view only. |
+| Floor plan navigation | Unmeasured. The paired Rooms view shows the device grid with the Brightwire plan collapsed. |
+| Refused device command | Unmeasured. No reference error state was captured. |
+| Empty room | Unmeasured. There is no reference capture of a room with zero devices. |
+| Home at 390 × 844 | Unmeasured. The reference dashboard was captured at desktop width only. |
+| Rooms at 390 × 844 | Unmeasured. The reference Rooms tab was captured at desktop width only. |
+| Device detail at 390 × 844 | Unmeasured. The reference lamp dialog was captured at desktop width only. |
+
+## Verified package
+
+The verifier passed 49 checks on the tracked package at `04c89d4`. Its `package_sha256` was `a90f5ccc5bbd040134f32a6a37452e089116e4d0d4b5781cb757b2b9dc6bc231`. The digest covers every file in the App directory. The final verification commit message records the digest from verification of the finished checkout, including its locally generated report.
+
+## Browser verification
+
+The browser test exercises navigation and reload, external writes appearing in an open device dialog, stale-write recovery, preserving a guest-code draft across a mode change, guest-code schedules in two households, speaker announcements, camera sharing, alerts, scene actions and approval receipts. Its 390 × 844 checks cover horizontal overflow. It also checks that a failed read after an unlock request can recover with one confirmation and one notice.
+
+```sh
+export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome
+node apps/brightwire-home/tests/web-gui.cjs
+node apps/brightwire-home/tests/web-gui.cjs --update-screenshots
+```
+
+The second command updates the [Rooms screenshot](../contribution/gui-rooms.png) and [pending request screenshot](../contribution/gui-confirmation.png).
