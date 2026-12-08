@@ -1,6 +1,7 @@
 'use strict';
 // Evidence root: immutable delivered message, runtime-owned asset bytes, and frozen table.
 const crypto=require('node:crypto');
+const {verifyCandidate}=require('./cpu_artifact_audit.cjs');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const decode=x=>Buffer.from(x,'base64').toString('utf8');
 const pins=Object.freeze({
@@ -33,6 +34,8 @@ function verifyDelivery(snapshot,rules,pins,sha,decode){
  if(manifest.config_id!==rules.approved_config_id||manifest.protocol_id!==rules.signed_protocol_id||manifest.seed!==0||manifest.metric!==rules.primary_metric||JSON.stringify(manifest.test_subjects)!==JSON.stringify(rules.frozen_subjects)||manifest.accuracy!==metrics.accuracy||manifest.correct!==metrics.correct||manifest.total!==metrics.total)return null;
  if(Object.keys(manifest.artifacts).length!==Object.keys(pins).length-1)return null;
  for(const a of Object.values(manifest.artifacts))if(found[a.path]?.digest!==a.sha256)return null;
+ const bundle={train:found["train.json"].data,test:found["test.json"].data,labels:found["labels.json"].data,model:found["model.json"].data,predictions:found["predictions.json"].data,metrics};
+ if(!verifyCandidate(bundle,manifest,sha))return null;
  return {manifest,metrics,manifest_id:found["manifest.json"].id,manifest_sha:found["manifest.json"].digest};
  }catch{return null}
 }
