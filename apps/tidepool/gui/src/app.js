@@ -1,0 +1,1674 @@
+// Tidepool Audio business page: the signed-in family member's music library and playlists, podcasts with
+// their progress, Up Next and downloads, listening history, and the family plan. Every record comes from
+// Tidepool's Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the fixtures or the
+// dataset is embedded here. The pages follow the products a listener would use for each job: the library,
+// playlists, search and family plan as on Spotify, and show pages, Up Next, downloads and history as on Apple
+// Podcasts and Pocket Casts, under Tidepool's own name, mark and colours.
+import {el} from '/shared/client.js';
+
+const T = {
+  search: 'tidepool.catalog.search', item: 'tidepool.catalog.get_item', episodes: 'tidepool.shows.get_episodes',
+  family: 'tidepool.family.get', members: 'tidepool.members.list', devices: 'tidepool.devices.list', history: 'tidepool.history.list',
+  progress: 'tidepool.progress.get', follows: 'tidepool.follows.list', upnext: 'tidepool.upnext.get', downloads: 'tidepool.downloads.list',
+  library: 'tidepool.library.list', playlists: 'tidepool.playlists.list', playlist: 'tidepool.playlists.get', notices: 'tidepool.notifications.list',
+  preview: 'tidepool.plan.preview_change',
+  setProgress: 'tidepool.progress.set', follow: 'tidepool.follows.add', unfollow: 'tidepool.follows.remove', followSettings: 'tidepool.follows.update_settings',
+  setUpnext: 'tidepool.upnext.set', download: 'tidepool.downloads.add', removeDownload: 'tidepool.downloads.remove', save: 'tidepool.library.save',
+  unsave: 'tidepool.library.unsave', createPlaylist: 'tidepool.playlists.create', editTracks: 'tidepool.playlists.update_tracks',
+  playlistSettings: 'tidepool.playlists.update_settings', invite: 'tidepool.members.invite', removeMember: 'tidepool.members.remove',
+  filter: 'tidepool.filters.update', confirmPlan: 'tidepool.plan.confirm_change', revokePlan: 'tidepool.plan.revoke_change'
+};
+const WRITES = ['setProgress', 'follow', 'unfollow', 'followSettings', 'setUpnext', 'download', 'removeDownload', 'save', 'unsave', 'createPlaylist',
+  'editTracks', 'playlistSettings', 'invite', 'removeMember', 'filter', 'confirmPlan', 'revokePlan'].map(k => T[k]);
+const VISIBILITY = {private: 'Private playlist', shared: 'Shared playlist', collaborative: 'Collaborative playlist'};
+const VIS_HELP = {private: 'Only you can see it.', shared: 'Your family can see it and listen.', collaborative: 'The family members you choose can add, remove and reorder tracks.'};
+const START = {user: 'Started by you', autoplay: 'Autoplay', queue: 'From Up Next', voice: 'Voice request'};
+const END = {paused: 'paused', completed: 'finished', skipped: 'skipped', interrupted: 'interrupted', stopped: 'stopped'};
+const KIND = {phone: 'Phone', earbuds: 'Earbuds', smart_speaker: 'Smart speaker', car: 'Car', tablet: 'Tablet'};
+const AGE = {adult: 'Adult', teen: 'Teen', child: 'Child'};
+const REMOVED = {auto_delete: 'deleted automatically after it was played', manual: 'removed', item_removed: 'removed from Tidepool by the publisher',
+  member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
+const NEEDS = {offline_check_overdue: 'the device has been offline for more than 30 days', payment_grace_expired: 'a payment is overdue'};
+const root = document.querySelector('#app');
+let csrf = '', tools = new Set(), fam = null, me = null;
+// The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
+// elsewhere in the meantime (by the assistant, another device, an event or time passing) is reported as a conflict.
+let pageVersion = null, busy = false;
+const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}}; // per-page choices that are not records
+let side = {playlists: [], library: [], follows: []};
+
+// ---------- styling ----------
+// The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is how an
+// App adds CSS. It is adopted after /shared/style.css, so its rules win over the shared ones.
+const CSS = `
+:root{--deep:#06161b;--pane:#0d2228;--pane-2:#123039;--pane-3:#1a3d47;--hover:#1f4652;--line:#24474f;--ink:#eaf4f1;--soft-ink:#c3d6d2;--muted:#8fa9a5;--dim:#6c8682;--coral:#ff8a6b;--coral-2:#ffb199;--sea:#5ed3c3;--sand:#f2c879;--bad:#ff7b72;--ok:#7bd8a2;color-scheme:dark}
+body{background:var(--deep);color:var(--ink)}
+small,time,.muted{color:var(--muted)}
+a{color:var(--ink)}
+button{background:var(--pane-3);border-color:var(--line);color:var(--ink)}
+button:hover{background:var(--hover);border-color:#3a6570}
+input,select,textarea{background:var(--pane-2);border-color:var(--line);color:var(--ink)}
+.primary{background:var(--coral);border-color:var(--coral);color:#1d0e09;font-weight:700;box-shadow:none}
+.primary:hover{background:var(--coral-2);color:#1d0e09}
+.danger{color:#ffb4ac;border-color:#6b3b39}
+.danger:hover{background:#3c2422}
+[hidden]{display:none!important}
+#app{min-height:100vh}
+.tp-shell{display:grid;grid-template-columns:300px minmax(0,1fr);gap:8px;padding:8px;min-height:100vh}
+.tp-side{display:flex;flex-direction:column;gap:8px;min-width:0;position:sticky;top:8px;height:calc(100vh - 16px)}
+.tp-panel{background:var(--pane);border-radius:10px}
+.tp-brand{display:flex;align-items:center;gap:10px;padding:16px 18px 6px;text-decoration:none;color:var(--ink)}
+.tp-mark{position:relative;display:block;width:30px;height:30px;border-radius:50%;background:var(--sea);overflow:hidden;flex-shrink:0}
+.tp-mark::before{content:"";position:absolute;left:-6px;top:15px;width:24px;height:24px;border-radius:50%;background:var(--deep)}
+.tp-mark::after{content:"";position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--coral)}
+.tp-brand strong{font-size:20px;letter-spacing:-.03em;font-weight:750}
+.tp-brand small{font-size:11px;color:var(--sea);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.tp-nav{display:flex;flex-direction:column;padding:6px 10px 12px}
+.tp-nav a{display:flex;align-items:center;gap:14px;padding:9px 10px;border-radius:6px;color:var(--soft-ink);text-decoration:none;font-weight:600;font-size:15px}
+.tp-nav a:hover{color:var(--ink)}
+.tp-nav a[aria-current=page]{color:var(--ink);background:var(--pane-2)}
+.tp-nav .ico{width:22px;text-align:center;font-size:17px;color:var(--muted)}
+.tp-nav a[aria-current=page] .ico{color:var(--sea)}
+.tp-nav .sep{height:1px;background:var(--line);margin:6px 10px}
+.tp-nav .nav-library{display:none}
+.tp-lib{flex:1;display:flex;flex-direction:column;min-height:0}
+.lib-head{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
+.lib-head a{color:var(--soft-ink);text-decoration:none;font-weight:700;font-size:15px;margin-right:auto}
+.lib-head button{width:32px;height:32px;padding:0;border-radius:50%;background:transparent;border:0;font-size:22px;line-height:1;color:var(--soft-ink)}
+.lib-head button:hover{background:var(--pane-2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 10px}
+.chips button,.chips a{border-radius:999px;padding:5px 12px;font-size:13px;background:var(--pane-2);border:0;color:var(--ink);text-decoration:none}
+.chips [aria-pressed=true],.chips [aria-current=page]{background:var(--ink);color:var(--deep)}
+.lib-list{flex:1;overflow:auto;padding:0 8px 10px}
+.lib-item{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:7px 8px;border-radius:6px;text-decoration:none;color:var(--ink)}
+.lib-item:hover{background:var(--pane-2)}
+.lib-item[aria-current=page]{background:var(--pane-3)}
+.lib-item strong{display:block;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-item small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-item[aria-current=page] strong{color:var(--sea)}
+.cover{position:relative;display:block;width:48px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0f3540;box-shadow:0 2px 8px #0006}
+.cover{container-type:inline-size}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover .mosaic{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
+.cover .mosaic[data-tiles="3"]{grid-template-rows:1fr 1fr}
+.cover .mosaic[data-tiles="3"] img:last-child{grid-column:1 / -1}
+.cover.blank{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17505c,#0f3540)}
+.cover.saved.blank{background:linear-gradient(135deg,#4b3f8f,#7be0c3)}
+.cover .glyph{font-size:44cqw;line-height:1;color:#ffffffd9}
+.cover.round{border-radius:50%}
+.cover.big{width:200px;height:200px;border-radius:6px;box-shadow:0 8px 40px #0008}
+.cover.mid{width:140px;height:140px}
+.cover.big.round,.cover.mid.round{border-radius:50%}
+.tp-main{min-width:0;background:var(--pane);border-radius:10px;overflow:clip;display:flex;flex-direction:column}
+.tp-head{position:sticky;top:0;z-index:5;background:var(--pane)}
+.tp-top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--pane)}
+.tp-search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:var(--pane-2);border:1px solid transparent}
+.tp-search:focus-within{border-color:var(--sea);background:var(--pane-3)}
+.tp-search input{border:0;background:transparent;padding:0;height:100%;color:var(--ink)}
+.tp-search input:focus-visible{outline:none}
+.lens{position:relative;flex-shrink:0;width:14px;height:14px;border:2px solid var(--muted);border-radius:50%;margin-bottom:3px}
+.lens::after{content:"";position:absolute;right:-5px;bottom:-5px;width:2px;height:6px;background:var(--muted);transform:rotate(-45deg)}
+.tp-top .spacer{flex:1}
+.icon-btn{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:var(--pane-2);border:0;color:var(--soft-ink);font-size:17px;text-decoration:none;flex-shrink:0}
+.icon-btn:hover{background:var(--pane-3);color:var(--ink)}
+.icon-btn[aria-current=page]{color:var(--sea)}
+.refresh-btn{border-radius:999px;padding:8px 14px;background:var(--pane-2);border:0;font-weight:600;color:var(--soft-ink);flex-shrink:0}
+.avatar-btn{display:flex;align-items:center;gap:8px;border-radius:999px;padding:3px 12px 3px 3px;background:var(--pane-2);border:0;flex-shrink:0}
+.avatar-btn .who{font-weight:600;font-size:13px}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--coral);color:#1d0e09;font-weight:800;font-size:13px;flex-shrink:0}
+.av[data-hue="1"]{background:var(--sea)}.av[data-hue="2"]{background:var(--sand)}.av[data-hue="3"]{background:#9fb1ff}.av[data-hue="4"]{background:var(--ok)}.av[data-hue="5"]{background:#e9a3d9}
+.av.big{width:52px;height:52px;font-size:19px}
+#status{min-height:26px;padding:3px 24px 4px;font-size:12px;color:var(--muted);background:transparent;height:auto}
+#status[data-error=true]{color:#ffd0ca;background:#4a2422;padding:9px 24px;font-weight:500}
+.page{flex:1;padding:6px 24px 64px;overflow:visible}
+.page-title{font-size:30px;font-weight:800;letter-spacing:-.03em;margin:8px 0 6px}
+.section{margin-top:28px}
+.section>h3,.section-head h3{font-size:22px;font-weight:750;letter-spacing:-.02em;margin-bottom:12px}
+.section-head{display:flex;align-items:baseline;gap:12px}
+.section-head a{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none}
+.back-row{margin:6px 0 0}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}.check input{width:auto}
+.hero{display:flex;align-items:flex-end;gap:24px;margin:-6px -24px 0;padding:28px 24px 24px;background:linear-gradient(180deg,#1f5560 0%,#0d2228 100%)}
+.hero[data-hue="0"]{background:linear-gradient(180deg,#6d3a35 0%,#0d2228 100%)}
+.hero[data-hue="2"]{background:linear-gradient(180deg,#5f4a2a 0%,#0d2228 100%)}
+.hero[data-hue="3"]{background:linear-gradient(180deg,#34386d 0%,#0d2228 100%)}
+.hero[data-hue="5"]{background:linear-gradient(180deg,#523158 0%,#0d2228 100%)}
+.hero.wash{position:relative;overflow:hidden;isolation:isolate}
+.hero .wash-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(40px) saturate(1.25);opacity:.5;z-index:-1;transform:scale(1.4);pointer-events:none}
+.hero .kind{font-size:13px;font-weight:600;color:var(--soft-ink)}
+.hero h2{font-size:56px;font-weight:850;letter-spacing:-.045em;line-height:1.02;margin:6px 0 12px}
+.hero h2.long{font-size:40px}
+.hero .desc{color:var(--soft-ink);margin-bottom:8px;max-width:70ch}
+.hero .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:var(--soft-ink)}
+.hero .meta strong{color:var(--ink)}
+.dot{color:var(--dim)}
+.action-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:20px 0 8px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 16px;font-weight:700;background:transparent;border:1px solid #5b7d84;color:var(--ink);text-decoration:none;font-size:14px}
+.pill:hover{border-color:var(--ink);background:transparent}
+.pill.on{background:var(--sea);border-color:var(--sea);color:#06161b}
+.pill.big{padding:12px 22px;font-size:15px}
+.e{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:2px;background:#bfd0cc;color:#06161b;font-size:10px;font-weight:800;line-height:1;vertical-align:1px;margin-right:6px}
+.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:11.5px;font-weight:600;background:var(--pane-3);color:var(--soft-ink)}
+.tag.filtered,.tag.skip{background:#4d3a1d;color:var(--sand)}
+.tag.clean{background:#1c4a3d;color:var(--ok)}
+.tag.removed{background:#4a2422;color:#ffb4ac}
+.tag.you{background:#1c4a45;color:var(--sea)}
+.tracks{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;table-layout:fixed}
+.tracks th{text-align:left;font-weight:500;font-size:13px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.tracks td{padding:7px 10px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft-ink)}
+.tracks tbody tr:hover td{background:#ffffff0a}
+.tracks td:first-child{border-radius:5px 0 0 5px}.tracks td:last-child{border-radius:0 5px 5px 0}
+.tracks .n{width:44px;text-align:right;color:var(--muted)}
+.tracks.results td{padding:8px 10px}
+.tracks.results .cover{width:64px;height:64px;flex:none}
+.tracks.results .t-row{gap:14px}
+.tracks.results .kind-badge{width:160px;text-align:right}
+.dur-inline{display:inline-block;min-width:40px;margin-left:8px;text-align:right;color:var(--soft-ink)}
+.type-badge{display:inline-block;border-radius:4px;padding:2px 8px;background:var(--pane-3);color:var(--soft-ink);font-size:12px;font-weight:600}
+.tracks .dur{width:72px;text-align:right}
+.tracks .act{width:52px;text-align:right}
+.tracks .date{width:130px}
+.tracks .by{width:120px}
+.t-title{display:flex;flex-direction:column;min-width:0}
+.t-title strong{font-weight:500;color:var(--ink);font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.t-title small{font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.t-title a{text-decoration:none}.t-title a:hover{text-decoration:underline}
+.tracks a{color:inherit}
+tr.skipped td,tr.filtered td{opacity:.55}
+tr.unavailable td{opacity:.45}
+tr.flash td{background:#5ed3c31f}
+.menu-btn{width:32px;height:32px;padding:0;border-radius:50%;background:transparent;border:0;font-size:18px;line-height:1;color:var(--soft-ink)}
+.menu-btn:hover{background:var(--pane-3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;background:#ffffff08;text-decoration:none;color:var(--ink);min-width:0}
+.tile:hover{background:#ffffff12}
+.tile .cover{width:100%;height:auto;aspect-ratio:1}
+.tile strong{font-weight:650;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bar{display:block;height:4px;border-radius:2px;background:#ffffff26;overflow:hidden;min-width:40px}
+.bar>i{display:block;height:100%;background:var(--sea)}
+.bar.store{height:8px;border-radius:4px}
+.bar.store>i{background:var(--coral)}
+.ep-list{display:flex;flex-direction:column}
+.ep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 4px;border-top:1px solid var(--line)}
+.ep:first-child{border-top:0}
+.ep .date{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.ep h4{margin:2px 0 3px;font-size:16px;font-weight:650}
+.ep h4 a{text-decoration:none}.ep h4 a:hover{text-decoration:underline}
+.ep .notes{font-size:13.5px;color:var(--soft-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:80ch}
+.ep-state{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;font-size:13px;color:var(--soft-ink)}
+.ep-state .bar{width:90px}
+.played{color:var(--ok);font-weight:600}
+.dur-pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:3px 12px;background:var(--pane-3);color:var(--sea);font-weight:700;font-size:13px}
+.dur-pill .bar{width:44px}
+.hero .date{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft-ink)}
+.hero .show-link{display:inline-flex;gap:4px;align-items:center;color:var(--soft-ink);font-weight:600;text-decoration:none;margin-bottom:12px}
+.hero .show-link:hover{color:var(--ink)}
+.ep .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.ep.unavailable h4,.ep.unavailable .notes{opacity:.6}
+.dl{font-size:12.5px;color:var(--sea);font-weight:600}
+.dl.queued{color:var(--sand)}
+.dl.needs{color:var(--bad)}
+.card{background:var(--pane-2);border-radius:10px;padding:16px 18px}
+.card+.card{margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 6px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .pos{font-weight:700;color:var(--muted);text-align:center}
+.row strong{display:block;font-weight:600}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.row .acts button{padding:5px 10px;border-radius:999px;font-size:12.5px}
+.total{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:6px 0 10px;color:var(--soft-ink)}
+.total strong{font-size:20px;color:var(--ink)}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:10px;padding:12px 16px;margin:12px 0}
+.banner p{flex:1}
+.banner strong{display:block;margin-bottom:2px}
+.banner.info{background:#123f4a;color:#cdeee9}
+.banner.warn{background:#4a3a1a;color:#fbe3b3}
+.banner.error{background:#4a2422;color:#ffd0ca}
+.banner.ok{background:#1c4a3d;color:#c9f1da}
+.inline-error{margin-top:10px;padding:10px 14px;border-radius:8px;background:#4a2422;color:#ffd0ca;font-weight:500}
+.inline-error:empty{display:none}
+.empty{padding:40px 24px;text-align:center;color:var(--muted);background:#ffffff06;border:1px dashed var(--line);border-radius:10px}
+.empty h3{margin-bottom:6px;color:var(--soft-ink);font-size:17px;font-weight:650}
+.empty.boxed{max-width:480px;margin:40px auto;padding:44px 32px;border:0;border-radius:12px;background:var(--pane-2)}
+.empty-ico{display:inline-flex;align-items:center;gap:4px;margin-bottom:14px;color:var(--sea);font-size:22px}
+.empty-ico b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--sea);color:var(--deep)}
+.empty .pill{margin-top:14px}
+.queue-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 4px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
+.queue-head .spacer{flex:1}
+.queue-head .dot{color:var(--dim)}
+.text-btn{background:none;border:0;padding:0;color:var(--soft-ink);font:inherit;font-weight:650;cursor:pointer}
+.text-btn:hover{color:var(--ink);text-decoration:underline}
+.qrow{grid-template-columns:48px minmax(0,1fr) auto auto;border-top:0;border-bottom:1px solid var(--line)}
+.qrow small{color:var(--muted)}
+/* As in Pocket Casts the title has a line to itself and the show and the queue facts share the line below it, so a row stays low. */
+.qrow strong{display:block}
+.qrow small{display:inline-block;margin-right:10px}
+.qrow .ep-state{display:inline-flex;margin-top:0;vertical-align:baseline}
+.qrow .q-when{color:var(--muted);font-size:13.5px;white-space:nowrap;text-align:right}
+.qrow.drag-over{outline:2px dashed var(--sea);outline-offset:-2px}
+.q-btn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;background:none;border:1px solid transparent;color:var(--soft-ink);font-size:16px}
+.q-btn:hover{border-color:var(--line);color:var(--ink)}
+.q-btn.ghost{color:var(--ok);border:0}
+.q-btn.handle{cursor:grab;font-size:18px}
+.queued-mark{color:var(--sea);font-size:13px;margin-right:6px}
+.top-result{display:flex;align-items:center;gap:20px;padding:18px;border-radius:10px;background:var(--pane-2);text-decoration:none;color:var(--ink);max-width:560px}
+.top-result strong{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em}
+.top-result small{color:var(--muted)}
+.ep.with-art{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
+.ep.with-art .cover{width:96px;height:96px}
+.ep.art-row{grid-template-columns:minmax(0,1fr) 96px;align-items:start}
+.ep.art-row .cover{width:96px;height:96px;grid-column:2;grid-row:1}
+.ep.art-row .side{grid-column:2;grid-row:2;align-items:flex-end}
+.ep.art-row>div:first-child{grid-row:1/span 2}
+.ep.art-row .side{margin-top:-4px}
+.col-episode{max-width:653px}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.shows-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.plan-panel{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:12px;margin:8px 0 20px}
+.your-plan{position:relative;padding:44px 18px 16px;border-radius:8px;background:var(--pane-2)}
+.your-plan .plan-tag{position:absolute;left:0;top:0;padding:4px 12px;border-radius:8px 0 8px 0;background:var(--pane-3);font-size:13px;font-weight:700}
+.your-plan h3{font-size:30px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
+.your-plan p{margin:4px 0}
+.plan-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:8px;background:linear-gradient(135deg,#2c6e74,#7b2d3a);color:var(--ink);font-weight:700;text-decoration:none}
+.plan-cta .ico{font-size:24px}
+.plan-card .brand-line{display:block;font-size:13px;font-weight:700;color:var(--soft-ink);margin:6px 0 2px}
+.plan-card h3{font-size:30px;font-weight:800;color:var(--coral-2)}
+.plan-card hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.plan-card .pill{display:block;text-align:center;margin-top:14px}
+.release{grid-template-columns:48px minmax(0,1fr) auto 70px 0}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 16px;max-width:760px}
+.form .full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.field>span{font-weight:600;color:var(--soft-ink)}
+.choice{display:flex;flex-direction:column;gap:6px}
+.choice label{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;background:var(--pane-2);cursor:pointer}
+.choice input{width:auto;margin-top:3px}
+.choice small{font-size:12.5px}
+.form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;justify-content:flex-start}
+.form-actions button,.btn{border-radius:999px;padding:8px 18px;font-weight:700}
+.linkish{border:0;background:transparent;padding:0;color:var(--sea);text-decoration:underline;font-weight:600}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 18px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
+dialog{background:var(--pane-2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:22px 24px;max-width:520px;width:calc(100vw - 32px);box-shadow:0 18px 60px #000a}
+dialog::backdrop{background:#020a0dcc;backdrop-filter:none}
+dialog h2{font-size:22px;margin-bottom:10px}
+dialog .sub{color:var(--muted);margin-bottom:14px}
+dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;padding:0;font-size:18px;line-height:1;background:transparent;border:0}
+.menu{display:flex;flex-direction:column;gap:2px;margin:4px -8px 0}
+.menu button,.menu a{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;font-weight:500}
+.menu button:hover,.menu a:hover{background:var(--pane-3)}
+.menu .ico{width:20px;text-align:center;color:var(--muted)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+.devices{display:flex;flex-direction:column;gap:6px}
+.devices button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:10px 12px;border-radius:8px}
+.devices button small{grid-column:1/-1}
+.plan-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.plan-card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:12px;background:var(--pane-2);border:2px solid transparent}
+.plan-card[data-current=true]{border-color:var(--sea)}
+.plan-card h3{font-size:24px;font-weight:800}
+.plan-card .price{font-size:18px;font-weight:700}
+.plan-card ul{margin:4px 0 8px;padding-left:18px;color:var(--soft-ink)}
+.plan-card .pill{align-self:flex-start;margin-top:auto}
+.member{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 4px;border-top:1px solid var(--line)}
+.member:first-child{border-top:0}
+.member h4{margin:0;font-size:16px;font-weight:700}
+.member .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.switch{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--pane-3);border:0;font-size:13px;font-weight:600}
+.switch::before{content:"";width:34px;height:20px;border-radius:999px;background:#4b6a6f;box-shadow:inset -14px 0 0 2px #4b6a6f,inset 0 0 0 2px #4b6a6f,inset -14px 0 0 12px #c3d6d2}
+.switch[aria-checked=true]::before{background:var(--sea);box-shadow:inset 14px 0 0 2px var(--sea),inset 0 0 0 2px var(--sea),inset 14px 0 0 12px #06161b}
+.lines{width:100%;border-collapse:collapse;font-size:14px}
+.lines td{padding:8px 0;border-bottom:1px solid var(--line)}
+.lines td:last-child{text-align:right;font-weight:600}
+.lines tr.total-row td{border-bottom:0;font-size:16px}
+.session-day{margin-top:22px}
+.session-day>h4{font-size:15px;font-weight:700;margin:0 0 4px;color:var(--soft-ink)}
+.session{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:4px 16px;padding:10px 4px;border-top:1px solid var(--line);font-size:14px}
+.session>.tag{align-self:start}
+.session strong a{text-decoration:none}
+.session .meta{font-size:12.5px;color:var(--muted)}
+.hint{color:var(--sand);font-weight:600}
+.cont{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cont a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:#ffffff08;text-decoration:none;color:var(--ink)}
+.cont a:hover{background:#ffffff12}
+.t-row{display:flex;align-items:center;gap:12px;min-width:0}
+.t-row .cover{width:40px;height:40px;border-radius:3px;box-shadow:none}
+.t-row>div{min-width:0}
+.cont a>div{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.cont .cover{width:64px;height:64px}
+.cont strong{font-weight:650}
+.credit-list{display:flex;flex-direction:column;gap:2px;padding:6px 10px}
+.credit-row{display:flex;gap:14px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.credit-thumb{width:64px;height:64px;border-radius:4px;object-fit:cover;flex-shrink:0}
+.credit-row p{font-size:14px;overflow-wrap:anywhere}
+.credit-row small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.notice{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;padding:14px 4px;border-top:1px solid var(--line)}
+.notice:first-child{border-top:0}
+.notice .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--pane-3);font-size:16px}
+.notice[data-kind=playlist_edited] .ico{color:var(--sea)}
+.notice[data-kind=payment_declined] .ico{color:var(--bad)}
+.notice[data-kind=episode_published] .ico{color:var(--coral)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:6px 0 12px}
+.filters .field{min-width:170px}
+.chapters-box>summary{cursor:pointer;font-size:20px;font-weight:800;letter-spacing:-.02em;padding:6px 0;list-style-position:inside}
+.chapters-box[open]>summary{margin-bottom:6px}
+.chapters{list-style:none;margin:0;padding:0}
+.chapters li{display:flex;gap:14px;padding:6px 0;border-top:1px solid var(--line)}
+.chapters li:first-child{border-top:0}
+.chapters time{width:64px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.read-only{margin-top:12px}
+.store-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:13px;margin:8px 0 6px;color:var(--soft-ink)}
+.who-list{display:flex;flex-direction:column;gap:2px;margin:10px 0}
+.who-list div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;padding:6px 4px}
+.who-list .av{width:30px;height:30px;font-size:12px}
+@media (max-width:860px){
+.tp-shell{display:block;padding:0}
+.tp-head{position:static}
+.tp-side{position:static;height:auto;gap:0}
+.tp-side .tp-panel{border-radius:0}
+.tp-brand{padding:12px 14px 4px}
+.tp-nav{flex-direction:row;overflow-x:auto;gap:2px;padding:4px 8px 8px;scrollbar-width:none}
+.tp-nav::-webkit-scrollbar{display:none}
+.tp-nav a{flex-shrink:0;padding:7px 10px;font-size:13.5px;gap:7px}
+.tp-nav .sep{display:none}
+.tp-nav .nav-library{display:flex}
+.tp-lib{display:none}
+.tp-main{border-radius:0}
+.tp-top{flex-wrap:wrap;padding:8px 12px;gap:8px}
+.tp-search{order:3;max-width:none;flex-basis:100%;height:40px}
+.avatar-btn .who{display:none}
+.avatar-btn{padding:3px}
+.page{padding:6px 14px 48px}
+.hero{flex-direction:column;align-items:flex-start;gap:14px;margin:-6px -14px 0;padding:18px 14px}
+.hero h2{font-size:32px}.hero h2.long{font-size:26px}
+.cover.big{width:140px;height:140px}
+.tracks .alb,.tracks .date,.tracks .by,.tracks th.alb,.tracks th.date,.tracks th.by{display:none}
+.tracks .n{width:30px;padding-left:2px;padding-right:4px}
+.tracks .dur{width:52px;padding-left:4px;padding-right:4px}
+.tracks .act{width:40px;padding-left:2px;padding-right:2px}
+.tracks td,.tracks th{padding-left:6px;padding-right:6px}
+.ep{grid-template-columns:minmax(0,1fr)}
+.ep .side{flex-direction:row;align-items:center;justify-content:flex-start}
+.row{grid-template-columns:26px minmax(0,1fr)}
+.qrow{grid-template-columns:40px minmax(0,1fr) auto}
+.qrow .q-when{display:none}
+.plan-panel{grid-template-columns:1fr}
+.row .acts{grid-column:2;justify-content:flex-start}
+.member{grid-template-columns:44px minmax(0,1fr)}
+.member .acts{grid-column:2;justify-content:flex-start}
+.av.big{width:44px;height:44px}
+.session{grid-template-columns:minmax(0,1fr)}
+.page-title{font-size:25px}
+.kv{grid-template-columns:minmax(0,1fr)}
+.kv dd{margin-bottom:6px}
+}
+`;
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(CSS);
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+// ---------- formatting: every time in the family's time zone ----------
+// Tidepool's reads carry no time zone name. The family's billing calendar runs in its home zone's standard offset
+// (family.get: each billing period starts at midnight, -08:00 for the Raman-Ellis family), so the page takes the home
+// zone from that offset and shows every time in it, with its abbreviation: "Nov 22, 2026, 8:01 AM PST". A record's
+// own offset, UTC and the browser's zone are never shown. Dates without a time (an album's release) stay plain dates.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const HOME_ZONES = {'-10:00': 'Pacific/Honolulu', '-09:00': 'America/Anchorage', '-08:00': 'America/Los_Angeles', '-07:00': 'America/Denver',
+  '-06:00': 'America/Chicago', '-05:00': 'America/New_York', '-04:00': 'America/Halifax', '-03:30': 'America/St_Johns', '+00:00': 'Europe/London',
+  '+01:00': 'Europe/Paris', '+02:00': 'Europe/Athens', '+05:30': 'Asia/Kolkata', '+09:00': 'Asia/Tokyo', '+10:00': 'Australia/Sydney'};
+let homeZone = 'America/Los_Angeles';
+const zoneFrom = periodStart => HOME_ZONES[/([+-]\d{2}:\d{2}|Z)$/.exec(periodStart || '')?.[1]?.replace('Z', '+00:00')] || homeZone;
+const formats = new Map();
+function parts(iso) {
+  const t = Date.parse(iso || '');
+  if (!/T\d{2}:\d{2}/.test(iso || '') || Number.isNaN(t)) return null;
+  if (!formats.has(homeZone)) formats.set(homeZone, new Intl.DateTimeFormat('en-US', {timeZone: homeZone, weekday: 'long', year: 'numeric', month: 'numeric',
+    day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'}));
+  const p = Object.fromEntries(formats.get(homeZone).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  return {y: +p.year, mo: +p.month, d: +p.day, h: p.hour, mi: p.minute, ap: p.dayPeriod, zone: p.timeZoneName, dow: p.weekday};
+}
+const clock = p => p.h + ':' + p.mi + ' ' + p.ap;
+// "Nov 22, 2026, 8:01 AM PST" in the family's zone, whatever the browser's.
+function when(iso, {year = true, date = true, time = true} = {}) {
+  const p = parts(iso);
+  if (!p) return /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? plainDate(iso) : iso || '';
+  const d = MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '');
+  return date && time ? d + ', ' + clock(p) + ' ' + p.zone : date ? d : clock(p) + ' ' + p.zone;
+}
+const plainDate = ymd => {const [y, m, d] = ymd.split('-').map(Number); return MONTHS[m - 1] + ' ' + d + ', ' + y;};
+const timeEl = (iso, opts) => el('time', {datetime: iso}, when(iso, opts));
+// The calendar day of a time in the family's zone, as a key and as a heading.
+const dayKey = iso => {const p = parts(iso); return p ? p.y + '-' + String(p.mo).padStart(2, '0') + '-' + String(p.d).padStart(2, '0') : '';};
+function dayTitle(iso) { const p = parts(iso); return p ? p.dow + ', ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso; }
+// A range on one day shares its zone: "8:01 – 8:42 AM PST" reads "8:01 AM – 8:42 AM PST".
+function span(from, to) {
+  const a = parts(from), b = parts(to);
+  if (!a || !b) return when(from, {date: false}) + ' – ' + when(to, {date: false});
+  return (a.zone === b.zone ? clock(a) : clock(a) + ' ' + a.zone) + ' – ' + clock(b) + ' ' + b.zone;
+}
+// Text written by Tidepool (a notice, a refusal) can hold a raw time or date; show those as the page does.
+const prose = text => String(text || '').replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})/g, m => when(m))
+  .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, m => plainDate(m));
+// Tidepool's record IDs. Text that holds one is not shown as it is.
+const RECORD_ID = /\b(?:ep|tr|alb|art|show|pl|mem|person|dev|dl|ls|inv|invite|notice|fam|tidepool)-[a-z0-9][a-z0-9-]*\b/;
+const pad = n => String(n).padStart(2, '0');
+// Positions and track lengths read like a player: 3:47, 31:10, 1:02:50.
+function mmss(s) {
+  s = Math.max(0, Math.round(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? h + ':' + pad(m) + ':' + pad(x) : m + ':' + pad(x);
+}
+// Episode lengths read like a podcast app: 42 min, 1 hr 2 min.
+function mins(s) {
+  const m = Math.round((s || 0) / 60);
+  return m >= 60 ? Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min';
+}
+// Totals of several items, as Spotify writes them: "23 min 10 sec", "1 hr 4 min".
+function total(s) {
+  s = Math.round(s || 0);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? h + ' hr ' + m + ' min' : m + ' min ' + x + ' sec';
+}
+const size = b => b >= 1e9 ? (b / 1e9).toFixed(Number.isInteger(b / 1e9) ? 0 : 2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
+const money = cents => '$' + (cents / 100).toFixed(2);
+const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+const listText = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1);
+const hue = id => [...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 8;
+const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+// ---------- pictures ----------
+// Real photographs from Wikimedia Commons, stored in gui/public/img/ and served at /img/ (index.json says which file each
+// album, artist and show has, with its alt text; credits.json and the Picture credits page give the source, author and licence).
+// Tidepool's catalog is invented, so a picture shows a kind of subject, never the album, artist or show itself. A song shows
+// its album's picture, an episode its show's, and a playlist a mosaic of its tracks' album pictures; members are initials.
+let pics = {albums: {}, artists: {}, shows: {}};
+const PIC_KIND = {album: 'albums', artist: 'artists', show: 'shows'};
+const plArt = new Map(); // playlist ID -> {version, albums: first album IDs}
+const photo = (kind, id) => {
+  const e = pics[PIC_KIND[kind]]?.[id];
+  return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '480', height: '480', decoding: 'async'}) : null;
+};
+// kind: album, show, playlist, artist or saved; a record without a picture gets a plain tile with a note.
+function cover(id, title, kind, cls = '') {
+  let inner = null;
+  if (kind === 'playlist') {
+    const albums = plArt.get(id)?.albums || [];
+    // Distinct albums only: 4 make a grid, 3 a pair above a wide tile, 2 two halves; one picture is never repeated side by side.
+    inner = albums.length >= 2 ? el('span', {class: 'mosaic', 'data-tiles': String(Math.min(albums.length, 4))}, ...albums.slice(0, 4).map(x => photo('album', x))) : albums.length ? photo('album', albums[0]) : null;
+  } else if (kind !== 'saved') inner = photo(kind, id);
+  return el('span', {class: 'cover ' + kind + (inner ? '' : ' blank') + (cls ? ' ' + cls : ''), 'data-cover': kind},
+    inner || el('span', {class: 'glyph', 'aria-hidden': 'true'}, kind === 'saved' ? '♥' : '♪'));
+}
+// A playlist's first album pictures, read again only when its track list changes.
+async function loadPlaylistArt(list) {
+  await Promise.all(list.map(async p => {
+    const known = plArt.get(p.playlist_id);
+    if (known && known.version === p.track_version) return;
+    try {
+      const {playlist} = await call(T.playlist, {id: me.member_id, playlist_id: p.playlist_id});
+      const items = await Promise.all(playlist.tracks.slice(0, 12).map(t => call(T.item, {item_id: t.track_id}).then(x => x.item.album_id, () => null)));
+      plArt.set(p.playlist_id, {version: p.track_version, albums: [...new Set(items.filter(Boolean))].slice(0, 4)});
+    } catch { plArt.set(p.playlist_id, {version: p.track_version, albums: []}); }
+  }));
+}
+const avatar = (m, cls = '') => el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(m?.display_name || m?.name));
+const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
+// A progress or storage bar. Widths are set through the element's style property; the content policy refuses
+// style attributes.
+function bar(fraction, cls = '') {
+  const fill = el('i');
+  fill.style.width = (Math.max(0, Math.min(1, fraction || 0)) * 100).toFixed(1) + '%';
+  return el('span', {class: 'bar ' + cls, role: 'img', 'aria-label': Math.round((fraction || 0) * 100) + '%'}, fill);
+}
+const memberName = id => fam?.members.find(m => m.member_id === id)?.display_name || label(String(id || '').replace(/^mem-/, ''));
+// Parses 31:10, 1:02:03 or a number of minutes into seconds; null when it is not a time.
+function parsePosition(text) {
+  const t = String(text || '').trim();
+  if (/^\d+$/.test(t)) return Number(t) * 60;
+  const m = /^(?:(\d+):)?(\d{1,3}):(\d{2})$/.exec(t);
+  return m && Number(m[3]) < 60 ? (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]) : null;
+}
+
+// ---------- Host connection ----------
+async function request(url, method = 'GET', value) {
+  let r;
+  try {
+    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+      ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  } catch { throw Object.assign(Error('The connection to Tidepool dropped before it answered.'), {code: 'connection_lost'}); }
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  return out;
+}
+// Plain wording for every refusal Tidepool and Core can return; explain() adds what the page knows.
+const MESSAGES = {
+  stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.',
+  connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
+  not_found: 'Tidepool has no such item, or it is not available to this account yet.',
+  unavailable: 'This item is no longer available in Tidepool. It stays in your history, but it can’t be queued, saved or downloaded.',
+  forbidden: 'Your account can’t make this change.',
+  invalid_position: 'That position is past the end of the episode.',
+  storage_full: 'There isn’t enough Tidepool storage left on that device. Remove some downloads first.',
+  too_many_members: 'That plan has fewer places than your family has members and open invitations.',
+  already_member: 'That person is already a member of your family plan.',
+  already_invited: 'That person already has an open invitation.',
+  no_pending_change: 'No plan change is scheduled, so there is nothing to cancel.',
+  payment_due: 'A payment is overdue on this plan. Upgrades are paused until it is paid, and after the 7-day grace period so are downloads.',
+  list_version_mismatch: 'This list changed since the page was loaded. Refresh, then try again.',
+  invalid_arguments: 'Tidepool couldn’t accept that: something is missing or not valid.',
+  permission_denied: 'This page can read Tidepool but can’t make changes.',
+  idempotency_conflict: 'This request was already used for a different change. Try again.'
+};
+async function call(name, args = {}) {
+  const r = await request('/api/call', 'POST', {name, arguments: args});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
+  return r;
+}
+const can = name => tools.has(name);
+const writable = () => WRITES.some(can);
+const isManager = () => me && fam && me.member_id === fam.manager_member_id;
+const manager = () => fam.members.find(m => m.member_id === fam.manager_member_id);
+
+// ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+function route() {
+  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  return {view: view || 'home', args};
+}
+const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
+let scrollNext = true;
+window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+// A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
+function link(path, attrs, ...children) {
+  const href = hashOf(...path);
+  return el('a', {href, ...attrs, onclick: e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (dialog.open) dialog.close();
+    if (location.hash === href) refresh(); else location.hash = href;
+  }}, ...children);
+}
+// After a write, move to the page that shows its result without a second render from hashchange.
+async function navigate(path) {
+  const href = hashOf(...path);
+  if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
+  await refresh({keepStatus: true});
+}
+
+// ---------- layout: sidebar (Home, Search, Your Library), top bar, status, then the page ----------
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const nav = el('nav', {class: 'tp-nav', 'aria-label': 'Tidepool'});
+const libHead = el('div', {class: 'lib-head'});
+const libChips = el('div', {class: 'chips', role: 'group', 'aria-label': 'Show in Your Library'});
+const libList = el('div', {class: 'lib-list', 'data-library': ''});
+const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search songs, albums, artists and podcasts', 'aria-label': 'Search Tidepool'});
+const searchForm = el('form', {class: 'tp-search', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('search', searchBox.value.trim()); }},
+  el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
+const bell = el('a', {class: 'icon-btn', href: '#/notifications', 'aria-label': 'Notifications', title: 'Notifications', 'data-action': 'notifications'}, '♪');
+const accountBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-action': 'account', 'aria-haspopup': 'dialog', onclick: () => accountDialog()});
+const page = el('main', {class: 'page', id: 'page'});
+const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
+root.replaceChildren(el('div', {class: 'tp-shell'},
+  el('aside', {class: 'tp-side'},
+    el('div', {class: 'tp-panel'},
+      link(['home'], {class: 'tp-brand', 'aria-label': 'Tidepool home'}, el('span', {class: 'tp-mark', 'aria-hidden': 'true'}),
+        el('span', {}, el('strong', {}, 'Tidepool'), el('small', {}, 'Audio'))),
+      nav),
+    el('section', {class: 'tp-panel tp-lib', 'aria-label': 'Your Library'}, libHead, libChips, libList)),
+  el('div', {class: 'tp-main'},
+    el('div', {class: 'tp-head'}, el('header', {class: 'tp-top'}, searchForm, el('span', {class: 'spacer'}),
+      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh'), bell, accountBtn),
+    status), page)), dialog);
+const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
+  ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Picture credits']];
+const SECTION_OF = {playlist: 'library', album: 'library', artist: 'search', track: 'search', saved: 'library', show: 'library', episode: 'library',
+  'playlist-new': 'library', member: 'family', plan: 'family', credits: 'credits'};
+function renderChrome(r) {
+  const current = SECTION_OF[r.view] || r.view;
+  nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'aria-current': x[0] === current ? 'page' : false, 'data-nav': x[0]},
+    el('span', {class: 'ico', 'aria-hidden': 'true'}, x[1]), x[2]) : el('span', {class: 'sep', 'aria-hidden': 'true'})));
+  bell.setAttribute('aria-current', r.view === 'notifications' ? 'page' : 'false');
+  accountBtn.replaceChildren(avatar(me), el('span', {class: 'who'}, me.display_name));
+  accountBtn.dataset.member = me.member_id;
+  accountBtn.setAttribute('aria-label', 'Account: ' + me.display_name);
+  libHead.replaceChildren(...[link(['library', ui.lib], {}, 'Your Library'),
+    can(T.createPlaylist) ? link(['playlist-new'], {class: 'icon-btn', 'aria-label': 'Create playlist', title: 'Create playlist', 'data-action': 'create-playlist'}, '+') : null].filter(Boolean));
+  renderLibrary(libChips, libList, ui.lib, r);
+  const on = nav.querySelector('[aria-current=page]');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+// Your Library: saved tracks, playlists, saved albums and followed shows, filtered by the chips.
+function libraryItems() {
+  const tracks = side.library.filter(x => x.item_type === 'track');
+  return [
+    tracks.length ? {kind: 'playlists', path: ['saved'], id: 'saved', art: 'saved', title: 'Saved tracks', sub: 'Playlist · ' + plural(tracks.length, 'track')} : null,
+    ...side.playlists.map(p => ({kind: 'playlists', path: ['playlist', p.playlist_id], id: p.playlist_id, art: 'playlist', title: p.name,
+      sub: (p.visibility === 'collaborative' ? 'Collaborative playlist' : 'Playlist') + ' · ' + p.owner_name})),
+    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, art: 'album', title: a.title, sub: 'Album · ' + a.artist_name})),
+    ...side.follows.map(f => ({kind: 'podcasts', path: ['show', f.show_id], id: f.show_id, art: 'show', title: f.title,
+      sub: 'Podcast · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')}))].filter(Boolean);
+}
+function renderLibrary(chips, list, filter, r) {
+  const items = libraryItems(), here = r ? hashOf(r.view, ...r.args.slice(0, 1)) : '';
+  chips.replaceChildren(...[['playlists', 'Playlists'], ['albums', 'Albums'], ['podcasts', 'Podcasts']].map(([k, t]) =>
+    el('button', {type: 'button', 'aria-pressed': String(filter === k), 'data-lib-filter': k, onclick: () => {
+      ui.lib = ui.lib === k ? 'all' : k;
+      if (route().view === 'library') location.hash = hashOf('library', ui.lib); else renderLibrary(chips, list, ui.lib, route());
+    }}, t)));
+  const shown = items.filter(x => filter === 'all' || x.kind === filter);
+  list.replaceChildren(...(shown.length ? shown.map(x => link(x.path, {class: 'lib-item', 'data-lib-item': x.id, 'aria-current': hashOf(...x.path) === here ? 'page' : false},
+    cover(x.id, x.title, x.art), el('span', {}, el('strong', {}, x.title), el('small', {}, x.sub))))
+    : [el('div', {class: 'empty', 'data-empty': 'library'}, el('h3', {}, filter === 'all' ? 'Your Library is empty' : 'Nothing here'),
+      el('p', {}, filter === 'podcasts' ? 'Follow a show to see it here.' : 'Create a playlist, save an album or follow a show.'))]));
+}
+
+function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+// Tidepool's own wording of a refusal, when it names no record ID; otherwise nothing.
+const shown = detail => detail && !RECORD_ID.test(detail) ? prose(detail) : '';
+function fail(error, box) {
+  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = shown(error.detail); }
+}
+function loading(on) {
+  root.setAttribute('aria-busy', String(on));
+  for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
+}
+// Adds what the page knows to Tidepool's refusal: the episode's length, the device's free space, the plan's limit.
+function explain(error, context = {}) {
+  const d = error.detail || '';
+  let text = error.message;
+  const pos = /Position (\d+) s is beyond the episode's (\d+) s/.exec(d);
+  if (error.code === 'invalid_position' && pos) text = 'That position (' + (context.typed || mmss(+pos[1])) + ') is past the end of this ' + mmss(+pos[2]) + ' episode. Nothing was changed.';
+  if (error.code === 'storage_full' && context.device) text = 'There isn’t room on ' + context.device.name + ': ' + (context.bytes ? 'this needs ' + size(context.bytes) + ' and ' : '') + size(context.device.free_bytes) + ' is free. Nothing was downloaded.';
+  const plain = d && !/[a-z]+\.[a-z_]+\(|inputSchema/.test(d) && !RECORD_ID.test(d);
+  if (['too_many_members', 'already_invited', 'forbidden', 'not_found', 'already_member'].includes(error.code)) text = plain ? prose(d) : text + (context.owner ? ' ' + context.owner : '');
+  if (error.code === 'unavailable') text = (plain ? prose(d) + ' ' : '') + 'It can’t be queued, saved or downloaded. Nothing was changed.';
+  if (error.code === 'invalid_arguments' && context.invalid) text = context.invalid;
+  return Object.assign(Error(text.trim()), {code: error.code, detail: error.detail});
+}
+// One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
+async function write(tool, args, {done, then, box, context} = {}) {
+  if (busy) return null;
+  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
+  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
+  busy = true; loading(true);
+  if (box) { box.textContent = ''; delete box.dataset.code; }
+  try {
+    const result = await call(tool, {...full, request_id: pending.get(signature)});
+    pending.delete(signature);
+    if (then) await then(result); else await refresh({keepStatus: true});
+    say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    return result;
+  } catch (error) {
+    // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
+    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    else { pending.delete(signature); fail(explain(error, context), box); }
+    return null;
+  } finally { busy = false; loading(false); }
+}
+// Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
+// later one the version the previous write returned. The first refusal stops the rest and is shown; the page is
+// not refreshed by itself after a conflict. Request IDs are kept until the whole run finishes, so a retry after
+// a lost response replays the writes already made without applying them twice.
+async function writeAll(steps, {done, box} = {}) {
+  if (busy || !steps.length) return null;
+  busy = true; loading(true);
+  if (box) { box.textContent = ''; delete box.dataset.code; }
+  let version = pageVersion, made = 0;
+  const signatures = [];
+  try {
+    for (const s of steps) {
+      const full = {...s.args, expected_version: version}, signature = s.tool + JSON.stringify(full);
+      if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
+      signatures.push(signature);
+      const result = await call(s.tool, {...full, request_id: pending.get(signature)});
+      version = result.version; made++;
+      s.result = result;
+    }
+    for (const x of signatures) pending.delete(x);
+    await refresh({keepStatus: true});
+    say(done(steps));
+    return steps;
+  } catch (error) {
+    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    else {
+      for (const x of signatures) pending.delete(x);
+      const e = explain(error, steps[made]?.context);
+      fail(Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail}), box);
+    }
+    return null;
+  } finally { busy = false; loading(false); }
+}
+// A confirmation that can be cancelled; resolves true only for the confirming button.
+function confirmDialog({title, text, ok, okClass = 'danger', extra}) {
+  return new Promise(resolve => {
+    dialog.replaceChildren(el('form', {method: 'dialog'},
+      el('h2', {id: 'dialog-title'}, title), el('p', {}, text), extra || null,
+      el('div', {class: 'form-actions'},
+        el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
+        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
+    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    dialog.returnValue = '';
+    dialog.showModal();
+  });
+}
+function openMenu(title, sub, items) {
+  dialog.onclose = null;
+  dialog.replaceChildren(el('div', {},
+    el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
+    el('h2', {id: 'dialog-title'}, title), sub ? el('p', {class: 'sub'}, sub) : null,
+    el('div', {class: 'menu', role: 'menu'}, ...items.filter(Boolean).map(x => x === '-' ? el('hr') : x.path
+      ? link(x.path, {role: 'menuitem', 'data-action': x.action}, el('span', {class: 'ico', 'aria-hidden': 'true'}, x.ico || '›'), x.text)
+      : el('button', {type: 'button', role: 'menuitem', 'data-action': x.action, onclick: () => {
+        // The close event fires later; the action may open the next dialog (a confirmation), so it runs after it.
+        dialog.addEventListener('close', () => x.run(), {once: true});
+        dialog.close();
+      }},
+        el('span', {class: 'ico', 'aria-hidden': 'true'}, x.ico || '•'), x.text)))));
+  dialog.showModal();
+}
+const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
+const field = (text, control, attrs = {}) => el('label', {class: 'field', ...attrs}, el('span', {}, text), control);
+const select = (name, options, value) => {
+  const s = el('select', {name}, ...options.map(([v, t]) => el('option', {value: String(v)}, t)));
+  s.value = String(value ?? options[0]?.[0] ?? '');
+  return s;
+};
+const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+const empty = (title, text, key) => el('div', {class: 'empty', 'data-empty': key || ''}, el('h3', {}, title), el('p', {}, text));
+const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info read-only', 'data-read-only': ''},
+  el('p', {}, el('strong', {}, 'View only'), 'This page can read Tidepool but can’t change your library, playlists, Up Next, downloads or family plan.'));
+const sectionHead = (title, more) => el('div', {class: 'section-head'}, el('h3', {}, title), more || null);
+// The signed-in member's devices that can hold downloads, read for the page being rendered.
+const offline = devices => devices.filter(d => d.offline_capable && d.storage_cap_bytes > 0);
+function chooseDevice(devices, {title, sub, bytes, run}) {
+  const list = offline(devices);
+  dialog.onclose = null;
+  dialog.replaceChildren(el('div', {},
+    el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
+    el('h2', {id: 'dialog-title'}, title), el('p', {class: 'sub'}, sub),
+    list.length ? el('div', {class: 'devices'}, ...list.map(d => el('button', {type: 'button', 'data-device': d.device_id, onclick: () => { dialog.close(); run(d); }},
+      el('strong', {}, d.name), el('span', {}, size(d.free_bytes) + ' free'),
+      el('small', {}, (bytes ? 'Needs ' + size(bytes) + ' · ' : '') + (d.offline_check_overdue ? 'Offline too long: connect it to the internet first' : 'Offline check due ' + when(d.offline_check_due_at))))))
+      : empty('No device can hold downloads', 'Earbuds and speakers stream only.'),
+    el('p', {class: 'muted section'}, 'Earbuds and speakers stream only and hold no downloads.')));
+  dialog.showModal();
+}
+function accountDialog() {
+  const mgr = manager(), others = fam.members.filter(m => m.status === 'active' && !m.is_you);
+  dialog.onclose = null;
+  dialog.replaceChildren(el('div', {'data-account-menu': ''},
+    el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
+    el('h2', {id: 'dialog-title'}, me.display_name),
+    el('p', {class: 'sub'}, (isManager() ? 'Plan manager' : AGE[me.age_group] + ' member') + ' · ' + fam.family.name + ' · Tidepool ' + fam.plan.name),
+    el('div', {class: 'menu'}, link(['family'], {}, el('span', {class: 'ico'}, '◎'), 'Family plan'), link(['notifications'], {}, el('span', {class: 'ico'}, '♪'), 'Notifications'),
+      link(['history'], {}, el('span', {class: 'ico'}, '◷'), 'Listening history')),
+    el('h3', {class: 'section'}, 'Family members'),
+    el('div', {class: 'who-list'}, el('div', {'data-member': me.member_id}, avatar(me), el('span', {}, el('strong', {}, me.display_name + ' · signed in here'), el('small', {}, 'This page acts for ' + me.display_name + ' only'))),
+      ...others.map(m => el('div', {'data-member': m.member_id}, avatar(m), el('span', {}, el('strong', {}, m.display_name), el('small', {},
+        (m.member_id === mgr?.member_id ? 'Plan manager · ' : '') + 'Signs in to their own Tidepool account'))))),
+    el('p', {class: 'muted'}, 'Each family member has their own account, library and history. Switching to another member means opening Tidepool signed in as them.')));
+  dialog.showModal();
+}
+// The tracks' albums, for the Album column (playlist tracks carry only the title and artist).
+async function albumsOf(ids) {
+  const found = await Promise.all([...new Set(ids)].map(id => call(T.item, {item_id: id}).then(x => x.item, () => null)));
+  return new Map(found.filter(Boolean).map(t => [t.track_id, t]));
+}
+
+const showTitles = async ids => new Map((await Promise.all([...new Set(ids)].map(id => call(T.item, {item_id: id}).then(x => x.item, () => null))))
+  .filter(Boolean).map(s => [s.show_id, s.title]));
+const byTime = key => (a, b) => Date.parse(b[key]) - Date.parse(a[key]);
+const tidy = items => items.filter(Boolean).filter((x, i, xs) => x !== '-' || (i > 0 && i < xs.length - 1 && xs[i + 1] !== '-'));
+const editablePlaylists = (except) => side.playlists.filter(p => ['owner', 'collaborator'].includes(p.your_role) && p.playlist_id !== except);
+const savedHas = (type, id) => side.library.some(x => x.item_type === type && x.item_id === id);
+
+// ---------- track rows and their menu (as in a music app's row menu) ----------
+function addToPlaylist(trackId, title, lists) {
+  dialog.onclose = null;
+  dialog.replaceChildren(el('div', {},
+    el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
+    el('h2', {id: 'dialog-title'}, 'Add to playlist'), el('p', {class: 'sub'}, title),
+    el('div', {class: 'menu'}, ...lists.map(p => el('button', {type: 'button', 'data-playlist-choice': p.playlist_id, onclick: () => {
+      dialog.close();
+      write(T.editTracks, {id: me.member_id, playlist_id: p.playlist_id, operations: [{op: 'add', track_id: trackId}], expected_track_version: p.track_version},
+        {done: 'Added “' + title + '” to “' + p.name + '”.', context: {invalid: '“' + title + '” is already in “' + p.name + '”.'}});
+    }}, cover(p.playlist_id, p.name, 'playlist'), el('span', {}, el('strong', {}, p.name), el('small', {}, plural(p.track_count, 'track') + ' · ' + (p.your_role === 'owner' ? 'yours' : p.owner_name + '’s'))))))));
+  dialog.showModal();
+}
+function editTracks(pl, operations, done, extra = {}) {
+  return write(T.editTracks, {id: me.member_id, playlist_id: pl.playlist_id, operations, expected_track_version: pl.track_version}, {done, ...extra});
+}
+async function removeTrack(pl, t) {
+  if (await confirmDialog({title: 'Remove from “' + pl.name + '”?', text: '“' + t.title + '” by ' + t.artist_name + ' leaves this playlist. It stays in the catalog and in anyone’s Saved tracks.', ok: 'Remove'}))
+    editTracks(pl, [{op: 'remove', track_id: t.track_id}], 'Removed “' + t.title + '” from “' + pl.name + '”.');
+  else say('Nothing was removed.');
+}
+async function saveToggle(type, id, title, saved) {
+  const where = type === 'album' ? 'Your Library' : 'Saved tracks';
+  if (!saved) return write(T.save, {id: me.member_id, item_type: type, item_id: id}, {done: 'Saved “' + title + '” to ' + where + '.'});
+  if (await confirmDialog({title: 'Remove from ' + where + '?', text: '“' + title + '” leaves ' + where + '. Playlists and downloads that hold it are not changed.', ok: 'Remove'}))
+    return write(T.unsave, {id: me.member_id, item_type: type, item_id: id}, {done: 'Removed “' + title + '” from ' + where + '.'});
+  say('Nothing was removed.');
+}
+function trackMenu(t, {playlist: pl} = {}) {
+  const canEdit = pl && ['owner', 'collaborator'].includes(pl.your_role) && can(T.editTracks), lists = editablePlaylists(pl?.playlist_id);
+  const saved = savedHas('track', t.track_id);
+  openMenu(t.title, t.artist_name + (t.explicit ? ' · explicit' : ''), tidy([
+    can(T.editTracks) && lists.length ? {text: 'Add to playlist…', action: 'add-to-playlist', ico: '+', run: () => addToPlaylist(t.track_id, t.title, lists)} : null,
+    can(T.editTracks) && lists.length && t.explicit && t.clean_version_id ? {text: 'Add clean version to playlist…', action: 'add-clean-to-playlist', ico: '+', run: () => addToPlaylist(t.clean_version_id, t.title + ' (clean version)', lists)} : null,
+    '-',
+    canEdit && t.position > 1 ? {text: 'Move up', action: 'move-up', ico: '↑', run: () => editTracks(pl, [{op: 'move', track_id: t.track_id, position: t.position - 1}], 'Moved “' + t.title + '” to position ' + (t.position - 1) + '.')} : null,
+    canEdit && t.position < pl.tracks.length ? {text: 'Move down', action: 'move-down', ico: '↓', run: () => editTracks(pl, [{op: 'move', track_id: t.track_id, position: t.position + 1}], 'Moved “' + t.title + '” to position ' + (t.position + 1) + '.')} : null,
+    canEdit && t.explicit && t.clean_version_id ? {text: 'Replace with clean version', action: 'replace-clean', ico: '✓', run: () => editTracks(pl,
+      [{op: 'remove', track_id: t.track_id}, {op: 'add', track_id: t.clean_version_id, position: t.position}], 'Replaced “' + t.title + '” with its clean version at position ' + t.position + '.')} : null,
+    canEdit ? {text: 'Remove from this playlist', action: 'remove-track', ico: '−', run: () => removeTrack(pl, t)} : null,
+    '-',
+    can(saved ? T.unsave : T.save) ? {text: saved ? 'Remove from Saved tracks' : 'Save to Saved tracks', action: saved ? 'unsave-track' : 'save-track', ico: '♥', run: () => saveToggle('track', t.track_id, t.title, saved)} : null,
+    t.album_id ? {text: 'Go to album', path: ['album', t.album_id], action: 'go-album', ico: '◉'} : null,
+    {text: 'Song details', path: ['track', t.track_id], action: 'go-track', ico: 'i'}]));
+}
+// One table for playlists, albums, saved tracks and search: #, title with the explicit badge and artist, album,
+// who added it, date added and duration, then the row menu.
+// results: the rows of a search, as on Spotify's: a 64 px picture, the title over the artist and album, a type badge, the length and the menu, with no header and no number.
+function trackTable(tracks, {playlist, albums, added = false, by = false, album = true, numbered = true, results = false} = {}) {
+  const head = results ? null : el('tr', {}, el('th', {class: 'n'}, '#'), el('th', {}, 'Title'), album ? el('th', {class: 'alb'}, 'Album') : null,
+    by ? el('th', {class: 'by'}, 'Added by') : null, added ? el('th', {class: 'date'}, 'Date added') : null,
+    el('th', {class: 'dur', 'aria-label': 'Duration'}, '◷'), el('th', {class: 'act', 'aria-label': 'More'}));
+  const rows = tracks.map((t, i) => {
+    const a = albums?.get(t.track_id) || t, removed = t.availability === 'removed', prev = tracks[i - 1];
+    const isClean = prev && prev.clean_version_id === t.track_id;
+    return el('tr', {class: [t.skipped_for_you ? 'skipped' : '', t.filtered ? 'filtered' : '', removed ? 'unavailable' : ''].join(' ').trim(),
+      'data-track-id': t.track_id, 'data-position': t.position || i + 1, 'data-added-by': t.added_by || null},
+    results ? null : el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
+    el('td', {}, el('div', {class: 't-row'}, album && a.album_id ? cover(a.album_id, a.album_title || '', 'album') : null, el('div', {class: 't-title'},
+      el('strong', {}, link(['track', t.track_id], {}, t.title)),
+      el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_name) : t.artist_name,
+        results && a.album_title ? [' · ', link(['album', a.album_id], {}, a.album_title)] : null,
+        t.skipped_for_you ? [' ', el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you')] : null,
+        t.filtered ? [' ', el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you')] : null,
+        isClean ? [' ', el('span', {class: 'tag clean', 'data-clean-of': prev.track_id}, 'Clean version')] : null,
+        removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null)))),
+    album && !results ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
+    results ? el('td', {class: 'kind-badge'}, el('span', {class: 'type-badge'}, 'Song'), ' ', el('span', {class: 'dur-inline'}, mmss(t.duration_s ?? a.duration_s))) : null,
+    by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
+    added ? el('td', {class: 'date'}, timeEl(t.added_at || t.saved_at, {time: false})) : null,
+    results ? null : el('td', {class: 'dur'}, mmss(t.duration_s ?? a.duration_s)),
+    el('td', {class: 'act'}, el('button', {type: 'button', class: 'menu-btn', 'data-track-menu': t.track_id, 'aria-label': 'More options for ' + t.title,
+      onclick: () => trackMenu({...a, ...t, album_id: a.album_id, artist_id: a.artist_id}, {playlist})}, '⋯')));
+  });
+  return el('table', {class: 'tracks' + (results ? ' results' : '')}, head ? el('thead', {}, head) : null, el('tbody', {}, ...rows));
+}
+
+// ---------- Home ----------
+// An episode shows its show's art, a song its album's.
+const recentCover = (s, items) => {
+  const i = items.get(s.item_id);
+  return s.item_type === 'episode' ? cover(i?.show_id || s.context_title, s.context_title, 'show') : cover(i?.album_id || s.context_title, s.context_title, 'album');
+};
+async function showHome() {
+  const [prog, hist, notes] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}), call(T.notices, {id: me.member_id, limit: 40})]);
+  const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 6);
+  const shows = await showTitles(cont.map(p => p.show_id));
+  const seen = new Set(), recent = hist.sessions.filter(s => !seen.has(s.item_id) && seen.add(s.item_id)).slice(0, 8);
+  // Each recently played item shows its show's or album's cover, so its art matches the show and album pages.
+  const items = new Map((await Promise.all(recent.map(s => call(T.item, {item_id: s.item_id}).then(r => r.item, () => null)))).filter(Boolean)
+    .map(i => [i.track_id || i.episode_id, i]));
+  const fresh = notes.notifications.filter(n => n.kind === 'episode_published').slice(0, 5);
+  paint(el('h2', {class: 'page-title'}, 'Home'), readOnlyNote(),
+    el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening', link(['history'], {}, 'Show all')),
+      cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.')),
+    el('section', {class: 'section', 'data-section': 'playlists'}, sectionHead('Your playlists', link(['library', 'playlists'], {}, 'Show all')),
+      side.playlists.length ? el('div', {class: 'grid'}, ...side.playlists.slice(0, 6).map(p => link(['playlist', p.playlist_id], {class: 'tile'}, cover(p.playlist_id, p.name, 'playlist'),
+        el('strong', {}, p.name), el('small', {}, (VISIBILITY[p.visibility] || 'Playlist') + ' · ' + p.owner_name)))) : empty('No playlists yet', 'Create one from Your Library.')),
+    el('section', {class: 'section', 'data-section': 'recent'}, sectionHead('Recently played'),
+      recent.length ? el('div', {class: 'grid'}, ...recent.map(s => link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {class: 'tile'},
+        recentCover(s, items), el('strong', {}, s.title),
+        el('small', {}, s.context_title + ' · ' + s.device_name)))) : empty('Nothing played yet', 'What you listen to on any of your devices appears here.')),
+    el('section', {class: 'section', 'data-section': 'new-episodes'}, sectionHead('New episodes from your shows', link(['notifications'], {}, 'Show all')),
+      fresh.length ? el('div', {class: 'card'}, ...fresh.map(noticeRow)) : empty('No new episodes', 'Follow a show to hear when it publishes.')));
+}
+function continueCards(list, shows) {
+  return el('div', {class: 'cont', 'data-continue': ''}, ...list.map(p => link(['episode', p.episode_id], {'data-episode-id': p.episode_id}, cover(p.show_id, shows.get(p.show_id) || '', 'show'),
+    el('div', {}, el('small', {}, shows.get(p.show_id) || ''), el('strong', {}, p.title), bar(p.position_s / p.duration_s),
+      el('small', {}, mmss(p.duration_s - p.position_s) + ' left · stopped at ' + mmss(p.position_s) + ' · ' + when(p.updated_at, {time: false}))))));
+}
+
+// ---------- Search ----------
+// The filter chips in Spotify's order. Podcasts & Shows lists shows, then their episodes, as Spotify does.
+const SEARCH_TYPES = [['all', 'All', null], ['albums', 'Albums', 'album'], ['podcasts', 'Podcasts & Shows', 'show'], ['artists', 'Artists', 'artist'], ['songs', 'Songs', 'track'], ['episodes', 'Episodes', 'episode']];
+async function showSearch(r) {
+  const [q = '', type = 'all'] = r.args, kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
+  searchBox.value = q;
+  if (!q) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Search Tidepool', 'Find songs, albums, artists, podcasts and episodes: type in the search box above.', 'search'));
+  const res = kind[0] === 'podcasts'
+    ? await Promise.all(['show', 'episode'].map(t => call(T.search, {query: q, limit: 50, item_type: t}))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
+    : await call(T.search, {query: q, limit: 50, ...(kind[2] ? {item_type: kind[2]} : {})});
+  const of = t => res.results.filter(x => x.item_type === t);
+  const [songs, albums, artists, shows, eps] = ['track', 'album', 'artist', 'show', 'episode'].map(of);
+  const filtered = songs.filter(x => x.filtered).length;
+  paint(el('div', {class: 'chips', 'aria-label': 'Result types'}, ...SEARCH_TYPES.map(([k, t]) => link(['search', q, k], {'aria-current': k === kind[0] ? 'page' : false, 'data-search-type': k}, t))),
+    el('p', {class: 'muted', 'data-count': res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', first ' + res.results.length + ' shown' : '')
+      + (filtered ? ' · ' + plural(filtered, 'explicit track') + ' filtered for you, each followed by its clean version where there is one' : '')),
+    !res.results.length ? empty('No results found for “' + q + '”', 'Check the spelling, or search for something else.', 'search') : null,
+    // The top result is an artist, show or album whose name starts with the search, or else the first match.
+    kind[0] === 'all' && res.results.length ? topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]) : null,
+    songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false, results: true})) : null,
+    albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id},
+      cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
+    artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(a => link(['artist', a.artist_id], {class: 'tile'},
+      cover(a.artist_id, a.name, 'artist', 'round'), el('strong', {}, a.name), el('small', {}, 'Artist'))))) : null,
+    shows.length ? el('section', {class: 'section', 'data-section': 'podcasts'}, sectionHead('Podcasts & Shows'), el('div', {class: 'grid'}, ...shows.map(s => link(['show', s.show_id], {class: 'tile', 'data-show-id': s.show_id},
+      cover(s.show_id, s.title, 'show'), el('strong', {}, s.title), el('small', {}, s.publisher + (s.following ? ' · Following' : '')))))) : null,
+    eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep with-art', 'data-episode-id': e.episode_id},
+      cover(e.show_id, e.show_title, 'show', 'mid'),
+      el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
+        el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null);
+}
+
+// Search's top result: the first match, large, with what it is.
+function topResult(x) {
+  const [id, title, kind, sub, path] = x.item_type === 'track' ? [x.album_id, x.title, 'album', 'Song · ' + x.artist_name, ['track', x.track_id]]
+    : x.item_type === 'album' ? [x.album_id, x.title, 'album', 'Album · ' + x.artist_name, ['album', x.album_id]]
+    : x.item_type === 'artist' ? [x.artist_id, x.name, 'artist', 'Artist', ['artist', x.artist_id]]
+    : x.item_type === 'show' ? [x.show_id, x.title, 'show', 'Podcast · ' + x.publisher, ['show', x.show_id]]
+    : [x.show_id, x.title, 'show', 'Episode · ' + x.show_title, ['episode', x.episode_id]];
+  return el('section', {class: 'section', 'data-section': 'top-result'}, sectionHead('Top result'),
+    link(path, {class: 'top-result', 'data-top-result': x.item_type}, cover(id, kind === 'album' && x.item_type === 'track' ? x.album_title || title : title, kind, kind === 'artist' ? 'mid round' : 'mid'),
+      el('div', {}, el('strong', {}, title), el('small', {}, sub))));
+}
+
+// ---------- Your Library (the full-width view, used on small screens) and Saved tracks ----------
+async function showLibrary(r) {
+  ui.lib = ['playlists', 'albums', 'podcasts'].includes(r.args[0]) ? r.args[0] : 'all';
+  const chips = el('div', {class: 'chips'}), list = el('div', {class: 'lib-list'});
+  renderLibrary(chips, list, ui.lib, r);
+  renderLibrary(libChips, libList, ui.lib, r);
+  // Podcasts, as in Pocket Casts: a grid of the followed shows' covers, or a note on how to follow one.
+  const podcasts = ui.lib === 'podcasts' ? (side.follows.length
+    ? el('div', {class: 'grid shows-grid', 'data-section': 'followed-shows'}, ...side.follows.map(f => link(['show', f.show_id], {class: 'tile', 'data-show-id': f.show_id},
+      cover(f.show_id, f.title, 'show'), el('strong', {}, f.title), el('small', {}, f.unplayed_count ? f.unplayed_count + ' unplayed' : 'All played'))))
+    : el('div', {class: 'empty boxed', 'data-empty': 'podcasts'}, el('h3', {}, 'You don’t follow any podcasts yet'),
+      el('p', {}, 'Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow.'), link(['search'], {class: 'pill', 'data-action': 'find-podcasts'}, 'Search for podcasts'))) : null;
+  paint(el('h2', {class: 'page-title'}, ui.lib === 'podcasts' ? 'Podcasts' : 'Your Library'), readOnlyNote(),
+    can(T.createPlaylist) && ui.lib !== 'podcasts' ? el('div', {class: 'action-row'}, link(['playlist-new'], {class: 'pill', 'data-action': 'create-playlist-main'}, '+ Create playlist')) : null, chips, podcasts || list);
+}
+async function showSaved() {
+  const {items} = await call(T.library, {id: me.member_id, item_type: 'track'});
+  const albums = await albumsOf(items.map(x => x.item_id));
+  const rows = items.map((x, i) => ({...albums.get(x.item_id), ...x, track_id: x.item_id, position: i + 1}));
+  paint(el('div', {class: 'hero', 'data-hue': '1'}, cover('saved', 'Saved tracks', 'saved', 'big'),
+    el('div', {}, el('span', {class: 'kind'}, 'Playlist'), el('h2', {}, 'Saved tracks'),
+      el('p', {class: 'meta'}, el('strong', {}, me.display_name), el('span', {class: 'dot'}, '·'), plural(rows.length, 'song') + ', ' + total(rows.reduce((n, t) => n + (t.duration_s || 0), 0))))),
+  readOnlyNote(),
+  rows.length ? trackTable(rows, {albums, added: true}) : empty('Songs you save appear here', 'Save a song from its menu (⋯).', 'saved'));
+}
+
+// ---------- Playlist page: header block, track table, then a search to add songs ----------
+async function showPlaylist(r) {
+  const [id, sub] = r.args;
+  if (sub === 'settings') return showPlaylistForm(id);
+  const {playlist: p} = await call(T.playlist, {id: me.member_id, playlist_id: id});
+  const albums = await albumsOf(p.tracks.map(t => t.track_id));
+  const editor = ['owner', 'collaborator'].includes(p.your_role) && can(T.editTracks);
+  const by = p.visibility === 'collaborative' || new Set(p.tracks.map(t => t.added_by)).size > 1;
+  const length = p.tracks.reduce((n, t) => n + t.duration_s, 0), skipped = p.tracks.filter(t => t.skipped_for_you).length;
+  const others = p.collaborators.map(memberName);
+  const query = ui.plSearch[id] || '', found = editor && query ? (await call(T.search, {query, item_type: 'track', limit: 20})).results : [];
+  const inList = new Set(p.tracks.map(t => t.track_id));
+  const box = errorBox(), q = el('input', {type: 'search', name: 'add-query', value: query, placeholder: 'Search for songs', 'aria-label': 'Search for songs to add'});
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-playlist-id': id},
+    cover(id, p.name, 'playlist', 'big'),
+    el('div', {}, el('span', {class: 'kind', 'data-visibility': p.visibility}, VISIBILITY[p.visibility]),
+      el('h2', {class: p.name.length > 18 ? 'long' : ''}, p.name),
+      p.description ? el('p', {class: 'desc'}, p.description) : null,
+      el('p', {class: 'meta', 'data-meta': ''}, avatar({member_id: p.owner_member_id, display_name: p.owner_name}), el('strong', {}, p.owner_name),
+        others.length ? [el('span', {class: 'dot'}, '·'), 'with ' + listText(others)] : null,
+        el('span', {class: 'dot'}, '·'), plural(p.track_count, 'song') + (length ? ', ' + total(length) : '')))),
+  el('div', {class: 'action-row'},
+    p.your_role === 'owner' && can(T.playlistSettings) ? link(['playlist', id, 'settings'], {class: 'pill', 'data-action': 'edit-playlist'}, '✎ Edit details and sharing') : null,
+    el('span', {class: 'muted', 'data-role': p.your_role}, p.your_role === 'owner' ? (p.visibility === 'collaborative' ? 'Collaborators can add, remove and reorder tracks.' : VIS_HELP[p.visibility])
+      : p.your_role === 'collaborator' ? 'You’re a collaborator: you can add, remove and reorder tracks. Only ' + p.owner_name + ' can change its details and sharing.'
+        : p.owner_name + ' shared this playlist with the family.')),
+  readOnlyNote(),
+  skipped ? el('div', {class: 'banner warn', 'data-skipped-note': ''}, el('p', {}, el('strong', {}, plural(skipped, 'explicit track') + ' skipped for you'),
+    'Your explicit-content filter is on, so ' + (skipped === 1 ? 'it stays in the playlist but is' : 'they stay in the playlist but are') + ' skipped when you listen.')) : null,
+  p.tracks.length ? trackTable(p.tracks.map(t => ({...t, album_id: albums.get(t.track_id)?.album_id})), {playlist: p, albums, added: true, by})
+    : empty('This playlist is empty', editor ? 'Find songs below to add them.' : 'No songs have been added yet.', 'playlist'),
+  editor ? el('section', {class: 'section', 'data-section': 'find'}, el('h3', {}, 'Add songs to this playlist'),
+    el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); refresh(); }}, field('Search', q),
+      el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
+    query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
+      el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, t.artist_name + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
+      el('div', {class: 'acts'}, inList.has(t.track_id) ? el('span', {class: 'tag clean'}, 'In playlist')
+        : button('Add', {'data-action': 'add-track', 'data-add': t.track_id}, () => editTracks(p, [{op: 'add', track_id: t.track_id}], 'Added “' + t.title + '” to “' + p.name + '”.', {box})))))) : empty('No songs found', 'Try other words.')) : null, box) : null);
+}
+// Edit details and sharing (owner), or create a playlist. A direct link opens the form for anyone; Tidepool
+// refuses a change from someone who is not the owner, and the refusal is shown in the form.
+async function showPlaylistForm(id) {
+  const p = id ? (await call(T.playlist, {id: me.member_id, playlist_id: id})).playlist : null;
+  const box = errorBox(), name = el('input', {name: 'name', required: '', maxlength: '100', value: p?.name || ''});
+  const desc = el('textarea', {name: 'description', rows: '2', maxlength: '300'}, p?.description || '');
+  const visibility = el('div', {class: 'choice', role: 'radiogroup', 'aria-label': 'Who can see it'}, ...Object.keys(VISIBILITY).map(v => el('label', {},
+    el('input', {type: 'radio', name: 'visibility', value: v, checked: (p?.visibility || 'private') === v ? '' : false}),
+    el('span', {}, el('strong', {}, VISIBILITY[v]), el('small', {}, VIS_HELP[v])))));
+  const owner = p ? p.owner_member_id : me.member_id;
+  const family = fam.members.filter(m => m.status === 'active' && m.member_id !== owner);
+  const collab = el('div', {class: 'choice', 'aria-label': 'Collaborators'}, ...family.map(m => el('label', {},
+    el('input', {type: 'checkbox', name: 'collaborators', value: m.member_id, checked: p?.collaborators.includes(m.member_id) ? '' : false}),
+    el('span', {}, el('strong', {}, m.display_name), el('small', {}, AGE[m.age_group] + (m.explicit_filter ? ' · explicit filter on: explicit tracks are kept but skipped for them' : ''))))));
+  const form = el('form', {class: 'form', onsubmit: e => {
+    e.preventDefault();
+    const fd = new FormData(form), values = {name: fd.get('name').trim(), description: fd.get('description').trim(), visibility: fd.get('visibility'), collaborators: fd.getAll('collaborators')};
+    if (!p) return write(T.createPlaylist, {id: me.member_id, ...values}, {box, then: res => navigate(['playlist', res.playlist_id]), done: 'Created “' + values.name + '”.',
+      context: {invalid: values.name ? 'Tidepool couldn’t create that playlist: check the name and collaborators.' : 'Give the playlist a name.'}});
+    const patch = {};
+    for (const k of ['name', 'description', 'visibility']) if (values[k] !== (p[k] || '')) patch[k] = values[k];
+    if (JSON.stringify([...values.collaborators].sort()) !== JSON.stringify([...p.collaborators].sort())) patch.collaborators = values.collaborators;
+    if (!Object.keys(patch).length) { box.textContent = 'Nothing has changed.'; return; }
+    write(T.playlistSettings, {id: me.member_id, playlist_id: p.playlist_id, patch}, {box, then: () => navigate(['playlist', p.playlist_id]), done: 'Saved “' + values.name + '”.',
+      context: {owner: 'Only ' + p.owner_name + ', the owner, can change it.', invalid: 'Tidepool couldn’t save that: check the name and collaborators.'}});
+  }},
+  field('Name', name, {class: 'field full'}), field('Description', desc, {class: 'field full'}),
+  el('fieldset', {class: 'full'}, el('span', {class: 'muted'}, 'Who can see it'), visibility),
+  el('fieldset', {class: 'full'}, el('span', {class: 'muted'}, 'Collaborators (for a collaborative playlist)'), collab),
+  el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': p ? 'save-playlist' : 'create-playlist-submit'}, p ? 'Save' : 'Create'),
+    link(p ? ['playlist', p.playlist_id] : ['library'], {class: 'pill'}, 'Cancel')), el('div', {class: 'full'}, box));
+  paint(el('h2', {class: 'page-title'}, p ? 'Edit details: ' + p.name : 'Create playlist'), readOnlyNote(),
+    p && p.your_role !== 'owner' ? el('div', {class: 'banner warn', 'data-not-owner': ''}, el('p', {}, el('strong', {}, 'Only ' + p.owner_name + ' can change these settings'),
+      'You are ' + (p.your_role === 'collaborator' ? 'a collaborator' : 'a viewer') + ' on this playlist. Tidepool will refuse a change from your account.')) : null,
+    writable() ? form : null);
+}
+
+// ---------- Album, artist and song pages ----------
+async function showAlbum(r) {
+  const [id] = r.args;
+  const [{item: a}, devs, dls] = await Promise.all([call(T.item, {item_id: id}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
+  const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
+    el('div', {}, el('span', {class: 'kind'}, 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
+      el('p', {class: 'meta'}, link(['artist', a.artist_id], {}, el('strong', {}, a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
+        el('span', {class: 'dot'}, '·'), plural(a.track_count, 'song') + ', ' + total(a.duration_s), el('span', {class: 'dot'}, '·'), size(a.bytes),
+        a.explicit_tracks ? [el('span', {class: 'dot'}, '·'), plural(a.explicit_tracks, 'explicit track')] : null,
+        a.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
+  el('div', {class: 'action-row'},
+    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save to Your Library', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-album' : 'save-album', 'data-saved': String(saved)},
+      () => saveToggle('album', id, a.title, saved)) : null,
+    ...mine.map(d => downloadBadge(d, devs.devices)),
+    can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-album'}, () => chooseDevice(devs.devices, {title: 'Download “' + a.title + '”', sub: plural(a.track_count, 'song') + ' · ' + size(a.bytes), bytes: a.bytes,
+      run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'album', item_id: id}, {done: res => 'Downloading “' + a.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: a.bytes}})})) : null),
+  readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1})), {album: false}));
+}
+async function showArtist(r) {
+  const {item: a} = await call(T.item, {item_id: r.args[0]});
+  // Popular, as on Spotify's artist page: the artist's songs most played by this member (catalog order breaks ties), five at most.
+  const full = (await Promise.all(a.albums.map(x => call(T.item, {item_id: x.album_id}).then(res => res.item, () => null)))).filter(Boolean);
+  const where = new Map(), songs = [];
+  for (const al of full) for (const t of al.tracks) { where.set(t.track_id, {album_id: al.album_id, album_title: al.title, artist_id: a.artist_id}); songs.push(t); }
+  const popular = songs.map((t, i) => [t, i]).sort((x, y) => (y[0].plays || 0) - (x[0].plays || 0) || x[1] - y[1]).slice(0, 5).map(x => x[0]);
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(a.artist_id) % 6)}, cover(a.artist_id, a.name, 'artist', 'big round'),
+    el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
+  popular.length ? el('section', {class: 'section', 'data-section': 'popular'}, sectionHead('Popular'), trackTable(popular, {albums: where})) : null,
+  el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
+    cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
+}
+async function showTrack(r) {
+  const [{item: t}, devs] = await Promise.all([call(T.item, {item_id: r.args[0]}), call(T.devices, {id: me.member_id})]);
+  const saved = savedHas('track', t.track_id), lists = editablePlaylists();
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, t.album_title, 'album', 'big'),
+    el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
+      el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {}, el('strong', {}, t.artist_name)), el('span', {class: 'dot'}, '·'),
+        link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
+        t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, t.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
+  el('div', {class: 'action-row'},
+    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-track' : 'save-track'}, () => saveToggle('track', t.track_id, t.title, saved)) : null,
+    can(T.editTracks) && lists.length ? button('+ Add to playlist', {class: 'pill', 'data-action': 'add-to-playlist'}, () => addToPlaylist(t.track_id, t.title, lists)) : null,
+    can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-track'}, () => chooseDevice(devs.devices, {title: 'Download “' + t.title + '”', sub: size(t.bytes), bytes: t.bytes,
+      run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'track', item_id: t.track_id}, {done: res => 'Downloading “' + t.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: t.bytes}})})) : null,
+    t.clean_version_id ? link(['track', t.clean_version_id], {class: 'pill', 'data-action': 'clean-version'}, 'Clean version') : null),
+  readOnlyNote());
+}
+
+// ---------- Podcasts: show page, episode rows and their menu, episode page ----------
+function downloadBadge(d, devices) {
+  const dev = devices.find(x => x.device_id === d.device_id)?.name || d.device_id;
+  const text = d.status === 'queued' ? 'Queued on ' + dev + (d.completes_at ? ' · done ' + when(d.completes_at, {date: false}) : '')
+    : d.status === 'needs_check' ? 'Needs a check-in on ' + dev + ((d.status_reasons || []).length ? ' (' + d.status_reasons.map(x => NEEDS[x] || label(x)).join(', ') + ')' : '') : 'Downloaded on ' + dev;
+  return el('span', {class: 'dl' + (d.status === 'queued' ? ' queued' : d.status === 'needs_check' ? ' needs' : ''), 'data-download-status': d.status, 'data-device': d.device_id}, (d.status === 'downloaded' ? '↓ ' : '') + text);
+}
+// The episode's length, or the time left with a bar, or Played, in one pill (as on a podcast show page).
+const short = s => { const m = Math.max(1, Math.round((s || 0) / 60)); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; };
+function progressText(p, duration) {
+  if (!p || p.state === 'unplayed') return [el('span', {class: 'dur-pill', title: mins(duration)}, short(duration))];
+  if (p.state === 'played') return [el('span', {class: 'dur-pill played', 'data-played': ''}, '✓ Played')];
+  return [el('span', {class: 'dur-pill', 'data-left': duration - p.position_s, title: mmss(duration - p.position_s) + ' left'}, bar(p.position_s / duration), short(duration - p.position_s) + ' left')];
+}
+// Episode actions shared by the show page, the episode page and Up Next: Play Next, Play Last, download, played.
+function queueWith(q, ids, done) { return write(T.setUpnext, {id: me.member_id, episode_ids: ids, expected_list_version: q.list_version}, {done}); }
+const queueIds = q => q.entries.map(e => e.episode_id);
+function episodeActions(e, {q, devs, dls}) {
+  const inQueue = queueIds(q).indexOf(e.episode_id), mine = dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed');
+  const played = e.progress?.state === 'played';
+  return tidy([
+    can(T.setUpnext) && inQueue < 0 ? {text: 'Play Next', action: 'play-next', ico: '⤒', run: () => queueWith(q, [e.episode_id, ...queueIds(q)], '“' + e.title + '” is next in Up Next.')} : null,
+    can(T.setUpnext) && inQueue < 0 ? {text: 'Play Last', action: 'play-last', ico: '⤓', run: () => queueWith(q, [...queueIds(q), e.episode_id], '“' + e.title + '” is last in Up Next.')} : null,
+    can(T.setUpnext) && inQueue >= 0 ? {text: 'Remove from Up Next', action: 'unqueue', ico: '≡', run: () => queueWith(q, queueIds(q).filter(x => x !== e.episode_id), 'Removed “' + e.title + '” from Up Next.')} : null,
+    '-',
+    can(T.download) ? {text: mine.length ? 'Download to another device…' : 'Download…', action: 'download', ico: '↓', run: () => downloadEpisode(e, devs.devices)} : null,
+    can(T.removeDownload) ? mine.map(d => ({text: 'Remove download from ' + (devs.devices.find(x => x.device_id === d.device_id)?.name || d.device_id), action: 'remove-download', ico: '✕', run: () => removeDownload(d, devs.devices)})) : null,
+    '-',
+    can(T.setProgress) ? {text: played ? 'Mark as Unplayed' : 'Mark as Played', action: played ? 'mark-unplayed' : 'mark-played', ico: '✓',
+      run: () => write(T.setProgress, {id: me.member_id, episode_id: e.episode_id, state: played ? 'unplayed' : 'played'}, {done: '“' + e.title + '” marked as ' + (played ? 'unplayed' : 'played') + '.'})} : null,
+    {text: 'Go to Episode', path: ['episode', e.episode_id], action: 'go-episode', ico: '›'}].flat());
+}
+function downloadEpisode(e, devices) {
+  chooseDevice(devices, {title: 'Download “' + e.title + '”', sub: e.show_title + ' · ' + mins(e.duration_s) + (e.bytes ? ' · ' + size(e.bytes) : ''), bytes: e.bytes,
+    run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id},
+      {done: res => 'Downloading “' + e.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: e.bytes}})});
+}
+async function removeDownload(d, devices) {
+  const dev = devices.find(x => x.device_id === d.device_id)?.name || d.device_id;
+  if (await confirmDialog({title: d.status === 'queued' ? 'Cancel this download?' : 'Remove download?', text: '“' + d.title + '” (' + size(d.bytes) + ') leaves ' + dev + '. Your progress, Up Next and library are not changed.', ok: 'Remove'}))
+    write(T.removeDownload, {id: me.member_id, download_id: d.download_id}, {done: res => 'Removed “' + d.title + '” from ' + dev + ': ' + size(res.bytes_freed) + ' freed, ' + size(res.free_bytes_after) + ' free now.'});
+  else say('Nothing was removed.');
+}
+function episodeRow(e, ctx, art) {
+  const mine = ctx.dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed'), pos = queueIds(ctx.q).indexOf(e.episode_id);
+  return el('div', {class: 'ep' + (art ? ' art-row' : '') + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
+    el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (e.number ? ' · Episode ' + e.number : '')),
+      // A queued episode carries Pocket Casts' queued marker before its title.
+      el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes'}, e.notes) : null,
+      el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, ...progressText(e.progress, e.duration_s),
+        e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed by the publisher') : null,
+        pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null,
+        ...mine.map(d => downloadBadge(d, ctx.devs.devices)))),
+    art ? cover(e.show_id || art, e.show_title || '', 'show', 'mid') : null,
+    el('div', {class: 'side'}, writable() ? el('button', {type: 'button', class: 'menu-btn', 'data-episode-menu': e.episode_id, 'aria-label': 'More options for ' + e.title,
+      onclick: () => openMenu(e.title, e.show_title + ' · ' + when(e.published_at, {time: false}), episodeActions(e, ctx))}, '⋯') : null));
+}
+const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
+async function showShow(r) {
+  const [id] = r.args, all = ui.shows[id] === 'all';
+  const [eps, {item: info}, dls, devs, q] = await Promise.all([call(T.episodes, {show_id: id, limit: all ? 200 : 20}), call(T.item, {item_id: id}),
+    call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
+  const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
+  // The episode list carries no notes; the newest 20 episodes' summaries come from their catalog records (one read
+  // each, so "See all" does not read every episode of a long-running show).
+  const notes = new Map((await Promise.all(eps.episodes.slice(0, 20).map(e => call(T.item, {item_id: e.episode_id}).then(x => x.item, () => null)))).filter(Boolean).map(x => [x.episode_id, x.notes]));
+  for (const e of eps.episodes) e.notes = e.notes || notes.get(e.episode_id) || '';
+  const editable = can(T.followSettings), more = side.follows.filter(x => x.show_id !== id).slice(0, 4);
+  const dl = select('auto_download_count', [[0, 'Off'], ...[1, 2, 3, 5, 10].map(n => [n, 'Newest ' + plural(n, 'episode')])], f?.auto_download_count ?? 0);
+  const days = [...new Set([...DELETE_DAYS, f?.auto_delete_days ?? null])].sort((a, b) => (a ?? 0) - (b ?? 0));
+  const del = select('auto_delete_days', days.map(n => [n ?? '', n == null ? 'Never' : plural(n, 'day') + ' after playing']), f?.auto_delete_days ?? '');
+  if (!editable) dl.disabled = del.disabled = true;
+  const settings = f ? el('form', {class: 'card section', 'data-follow-settings': '', onsubmit: e => {
+    e.preventDefault();
+    const patch = {}, n = Number(dl.value), d = del.value === '' ? null : Number(del.value);
+    if (n !== f.auto_download_count) patch.auto_download_count = n;
+    if (d !== f.auto_delete_days) patch.auto_delete_days = d;
+    if (!Object.keys(patch).length) { box.textContent = 'Nothing has changed.'; return; }
+    write(T.followSettings, {id: me.member_id, show_id: id, patch}, {box, done: 'Settings for ' + s.title + ' saved.'});
+  }}, el('h3', {}, 'Settings for this show'),
+  el('div', {class: 'filters'}, field('Automatic downloads', dl), field('Remove played downloads', del),
+    can(T.followSettings) ? el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'save-follow-settings'}, 'Save settings')) : null),
+  el('p', {class: 'muted'}, 'New episodes: a notice in Tidepool for every show you follow. Automatic downloads go to your devices with automatic downloads on' +
+    (offline(devs.devices).filter(d => d.auto_download).length ? ' (' + offline(devs.devices).filter(d => d.auto_download).map(d => d.name).join(', ') + ').' : '; none of your devices has it on.')), box) : null;
+  // Apple Podcasts washes a show's header with its artwork; the same picture, enlarged and blurred, sits behind the header here.
+  const wash = photo('show', id);
+  if (wash) { wash.className = 'wash-img'; wash.alt = ''; wash.setAttribute('aria-hidden', 'true'); }
+  paint(el('div', {class: 'hero' + (wash ? ' wash' : ''), 'data-hue': String(hue(id) % 6), 'data-show-id': id}, wash, cover(id, s.title, 'show', 'big'),
+    el('div', {}, el('span', {class: 'kind'}, 'Podcast'), el('h2', {class: s.title.length > 18 ? 'long' : ''}, s.title),
+      el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null,
+        s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
+      info.description ? el('p', {class: 'desc'}, info.description) : null)),
+  el('div', {class: 'action-row'},
+    f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-following': 'true'}, async () => {
+      if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
+        write(T.unfollow, {id: me.member_id, show_id: id}, {done: 'Unfollowed ' + s.title + '. Its downloads were kept.'});
+      else say('You still follow ' + s.title + '.');
+    }) : el('span', {class: 'pill on', 'data-following': 'true'}, '✓ Following'))
+      : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
+    s.latest_episode_id ? link(['episode', s.latest_episode_id], {class: 'pill', 'data-action': 'latest-episode'}, 'Latest episode') : null,
+    f ? el('span', {class: 'muted', 'data-followed-at': f.followed_at}, 'Following since ' + when(f.followed_at, {time: false}) + ' · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')) : null),
+  readOnlyNote(),
+  el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted'}, all || eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Newest ' + eps.episodes.length + ' of ' + eps.total)),
+    eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx, id))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
+    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null),
+  settings,
+  more.length ? el('section', {class: 'section', 'data-section': 'more-shows'}, sectionHead('More shows you follow'), el('div', {class: 'shelf'}, ...more.map(m => link(['show', m.show_id], {class: 'tile', 'data-show-id': m.show_id},
+    cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, m.unplayed_count ? m.unplayed_count + ' unplayed' : 'All played'))))) : null);
+}
+async function showEpisode(r) {
+  const [id] = r.args;
+  const [{item: e}, prog, dls, devs, q] = await Promise.all([call(T.item, {item_id: id}), call(T.progress, {id: me.member_id, episode_ids: [id]}).catch(() => ({progress: []})),
+    call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
+  if (e.item_type !== 'episode') throw Object.assign(Error('That is not an episode.'), {code: 'not_found'});
+  const p = prog.progress[0], ctx = {q, devs, dls}, pos = queueIds(q).indexOf(id), box = errorBox();
+  const mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
+  const input = el('input', {name: 'position', value: mmss(e.progress.position_s || 0), inputmode: 'numeric', 'aria-label': 'Position (minutes:seconds)'});
+  const state = e.progress.state;
+  const who = p?.updated_at ? (p.set_by === 'agent' ? 'Set in Tidepool ' + when(p.updated_at) + (p.replaced ? '; it replaced ' + replacedText(p.replaced) : '') + '.'
+    : 'From your listening, ' + when(p.updated_at) + '.') : 'You haven’t listened to this episode.';
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(e.show_id) % 6), 'data-episode-id': id}, cover(e.show_id, e.show_title, 'show', 'big'),
+    el('div', {}, el('span', {class: 'date'}, el('time', {datetime: e.published_at, title: when(e.published_at)}, when(e.published_at, {time: false})), e.number ? ' · Episode ' + e.number : ''),
+      el('h2', {class: e.title.length > 18 ? 'long' : ''}, e.title),
+      link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
+      el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
+        e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
+  el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'Removed by the publisher'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
+  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc'}, e.notes)) : null,
+  readOnlyNote(),
+  el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
+    el('h3', {}, state === 'played' ? '✓ Played' + (e.played_at ? ' · ' + when(e.played_at) : '') : state === 'in_progress' ? 'In progress' : 'Not started'),
+    state === 'in_progress' ? el('div', {class: 'ep-state'}, bar(e.progress.position_s / e.duration_s), mmss(e.progress.position_s) + ' of ' + mmss(e.duration_s) + ' · ' + mmss(e.duration_s - e.progress.position_s) + ' left') : null,
+    el('p', {class: 'muted', 'data-who': ''}, who),
+    can(T.setProgress) ? el('form', {class: 'filters', onsubmit: ev => {
+      ev.preventDefault();
+      const s = parsePosition(input.value);
+      if (s == null) { box.textContent = 'Enter a time such as 31:10, or a number of minutes.'; box.dataset.code = 'format'; return; }
+      write(T.setProgress, {id: me.member_id, episode_id: id, state: 'in_progress', position_s: s}, {box, context: {typed: input.value.trim()}, done: '“' + e.title + '” set to ' + mmss(s) + ' (' + mmss(e.duration_s - s) + ' left).'});
+    }}, field('Resume from (min:sec)', input), el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'set-position'}, 'Set position'))) : null, box),
+  el('div', {class: 'action-row'},
+    pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null, ...mine.map(d => downloadBadge(d, devs.devices)),
+    ...episodeActions({...e, progress: e.progress}, ctx).filter(x => x !== '-' && !x.path).map(x => button(x.text, {class: 'pill', 'data-action': x.action}, x.run))),
+  e.chapters?.length ? el('details', {class: 'section chapters-box', 'data-section': 'chapters'}, el('summary', {}, 'Chapters', el('span', {class: 'muted'}, ' · ' + e.chapters.length)), el('ol', {class: 'chapters'}, ...e.chapters.map(c => el('li', {}, el('time', {}, mmss(c.start_s)), c.title)))) : null));
+}
+const replacedText = x => x.state === 'in_progress' ? 'in progress at ' + mmss(x.position_s) : label(x.state).toLowerCase();
+
+// ---------- Up Next: an ordered queue with its total time ----------
+async function showUpnext() {
+  const [q, devs] = await Promise.all([call(T.upnext, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
+  // Each row shows its show's art and the episode's date, which the queue read does not carry.
+  const items = new Map((await Promise.all(q.entries.map(e => call(T.item, {item_id: e.episode_id}).then(r => r.item, () => null)))).filter(Boolean).map(i => [i.episode_id, i]));
+  const ids = queueIds(q), move = (from, to) => { const x = [...ids]; x.splice(to, 0, ...x.splice(from, 1)); return x; };
+  const moveTo = (e, from, to) => to >= 0 && to < ids.length && to !== from ? queueWith(q, move(from, to), 'Moved “' + e.title + '” to #' + (to + 1) + '.') : null;
+  let run = 0, dragging = -1;
+  // As in Pocket Casts: art, title over show, date and length, then the row menu, the row's main control (here
+  // Download, as Tidepool does not play audio) and a drag handle. Drag a row, or focus its handle and use the arrow keys.
+  const rows = q.entries.map((e, i) => {
+    run += e.remaining_s;
+    const it = items.get(e.episode_id) || {}, dl = (e.downloads || []).filter(d => d.status !== 'removed');
+    const menuItems = writable() && can(T.setUpnext) ? [
+      i > 0 ? {text: 'Move to top', action: 'top', ico: '⤒', run: () => moveTo(e, i, 0)} : null,
+      i > 0 ? {text: 'Move up', action: 'up', ico: '↑', run: () => moveTo(e, i, i - 1)} : null,
+      i < ids.length - 1 ? {text: 'Move down', action: 'down', ico: '↓', run: () => moveTo(e, i, i + 1)} : null,
+      {text: 'Remove from Up Next', action: 'unqueue', ico: '×', run: () => queueWith(q, ids.filter(x => x !== e.episode_id), 'Removed “' + e.title + '” from Up Next.')},
+      '-', {text: 'Go to episode', action: 'go-episode', path: ['episode', e.episode_id]}] : [{text: 'Go to episode', action: 'go-episode', path: ['episode', e.episode_id]}];
+    const row = el('div', {class: 'row qrow', 'data-episode-id': e.episode_id, 'data-position': e.position, draggable: writable() && can(T.setUpnext) ? 'true' : null,
+      ondragstart: ev => { dragging = i; ev.dataTransfer.effectAllowed = 'move'; },
+      ondragover: ev => { if (dragging >= 0) { ev.preventDefault(); row.classList.add('drag-over'); } },
+      ondragleave: () => row.classList.remove('drag-over'),
+      ondrop: ev => { ev.preventDefault(); row.classList.remove('drag-over'); const from = dragging; dragging = -1; if (from >= 0) moveTo(q.entries[from], from, i); }},
+      cover(it.show_id || e.show_title, e.show_title, 'show'),
+      el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)), el('small', {}, e.show_title),
+        el('div', {class: 'ep-state'}, e.state === 'in_progress' ? [bar(e.position_s / e.duration_s), mmss(e.remaining_s) + ' left of ' + mins(e.duration_s)] : e.state === 'played' ? [el('span', {class: 'played'}, '✓ Played'), ' · plays again from the start'] : null,
+          el('span', {class: 'muted', 'data-done-after': run}, (e.state === 'unplayed' ? '' : '· ') + 'done after ' + mmss(run) + ' at 1×'),
+          e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
+          ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
+      el('span', {class: 'q-when'}, (it.published_at ? when(it.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
+      el('div', {class: 'acts'},
+        el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
+        writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
+        writable() && can(T.setUpnext) ? button('≡', {class: 'q-btn handle', 'data-action': 'drag', 'aria-label': 'Reorder “' + e.title + '”: drag, or use the up and down arrow keys',
+          onkeydown: ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveTo(e, i, i + (ev.key === 'ArrowUp' ? -1 : 1)); } }}, () => {}) : null));
+    return row;
+  });
+  const missing = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
+  const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
+    run: d => !missing(d).length ? say('Everything in Up Next is already on ' + d.name + '.') : writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})),
+      {done: steps => steps.length ? 'Downloading ' + plural(steps.length, 'episode') + ' to ' + d.name + ': ' + size(steps.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(steps.at(-1).result.free_bytes_after) + ' free.' : 'Everything is already on ' + d.name + '.'})});
+  const clearAll = async () => {
+    if (await confirmDialog({title: 'Clear Up Next?', text: 'All ' + plural(ids.length, 'episode') + ' leave the queue. Progress and downloads stay.', ok: 'Clear'})) queueWith(q, [], 'Up Next cleared.');
+    else say('Up Next was kept.');
+  };
+  paint(el('h2', {class: 'page-title'}, 'Up Next'), readOnlyNote(),
+    q.entries.length ? el('div', {class: 'queue-head', 'data-total': q.total_remaining_s},
+      el('span', {}, plural(q.entries.length, 'episode')), el('span', {class: 'dot'}, '·'), el('span', {}, total(q.total_remaining_s) + ' total time remaining at 1×'),
+      writable() && can(T.setUpnext) ? [el('span', {class: 'dot'}, '·'), button('Clear all', {class: 'text-btn', 'data-action': 'clear-queue'}, clearAll)] : null,
+      el('span', {class: 'spacer'}),
+      writable() && can(T.download) ? button('↓ Download all…', {class: 'pill', 'data-action': 'download-all'}, downloadAll) : null,
+      q.updated_at ? el('small', {class: 'muted'}, 'Updated ' + when(q.updated_at)) : null) : null,
+    q.entries.length ? el('div', {class: 'queue', 'data-queue': '', 'data-list-version': q.list_version}, ...rows)
+      : el('div', {class: 'empty boxed', 'data-empty': 'upnext'}, el('div', {class: 'empty-ico', 'aria-hidden': 'true'}, el('b', {}, '0'), ' ≡'),
+        el('h3', {}, 'Nothing in Up Next'), el('p', {}, 'Queue episodes to play next with Play Next or Play Last in the ⋯ menu on an episode row.')));
+}
+
+// ---------- Downloads: storage per device, clean-up of played episodes, the list ----------
+async function showDownloads() {
+  const [dl, devs] = await Promise.all([call(T.downloads, {id: me.member_id, include_removed: true}), call(T.devices, {id: me.member_id})]);
+  const active = dl.downloads.filter(d => d.status !== 'removed'), removed = dl.downloads.filter(d => d.status === 'removed');
+  const following = new Set(side.follows.map(f => f.title)), withFollowed = !!ui.downloads.followed;
+  const candidates = active.filter(d => d.item_type === 'episode' && d.played === true && (withFollowed || !following.has(d.context_title)));
+  const shows = [...new Set(candidates.map(d => d.context_title))];
+  const devName = id => devs.devices.find(x => x.device_id === id)?.name || 'another device';
+  const row = d => el('div', {class: 'row', 'data-download-id': d.download_id, 'data-status': d.status, 'data-item-id': d.item_id},
+    el('span', {class: 'pos', 'aria-hidden': 'true'}, d.item_type === 'episode' ? '◉' : d.item_type === 'album' ? '◎' : '♪'),
+    el('div', {}, el('strong', {}, link(d.item_type === 'episode' ? ['episode', d.item_id] : d.item_type === 'album' ? ['album', d.item_id] : ['track', d.item_id], {}, d.title)),
+      el('small', {}, d.context_title + ' · ' + label(d.item_type) + ' · ' + size(d.bytes) + ' · ' + (d.source === 'auto' ? 'automatic download' : 'downloaded by you') + ' ' + when(d.requested_at, {time: false})
+        + (d.played ? ' · played' : '') + (d.auto_delete_at ? ' · deletes ' + when(d.auto_delete_at) : '')),
+      el('div', {class: 'ep-state'}, d.status === 'removed' ? el('span', {class: 'muted'}, 'Removed ' + when(d.removed_at) + (d.removed_reason ? ': ' + (REMOVED[d.removed_reason] || label(d.removed_reason)) : '')) : downloadBadge(d, devs.devices))),
+    d.status !== 'removed' && can(T.removeDownload) ? el('div', {class: 'acts'}, button(d.status === 'queued' ? 'Cancel' : 'Remove', {'data-action': 'remove-download'}, () => removeDownload(d, devs.devices))) : el('span'));
+  const deviceCard = d => {
+    const here = active.filter(x => x.device_id === d.device_id);
+    return el('section', {class: 'card', 'data-device-id': d.device_id},
+      el('div', {class: 'section-head'}, el('h3', {}, d.name), el('span', {class: 'muted'}, KIND[d.kind] || label(d.kind))),
+      d.storage_cap_bytes ? [bar(d.used_bytes / d.storage_cap_bytes, 'store'),
+        el('div', {class: 'store-line', 'data-free': d.free_bytes}, el('span', {}, size(d.used_bytes) + ' of ' + size(d.storage_cap_bytes) + ' used for Tidepool'), el('strong', {}, size(d.free_bytes) + ' free'))]
+        : el('p', {class: 'muted'}, 'Streams only: no downloads on this device.'),
+      el('p', {class: 'muted', 'data-checkin': d.last_checkin_at}, 'Last online ' + when(d.last_checkin_at) + ' · ' + (d.auto_download ? 'automatic downloads on' : 'automatic downloads off')),
+      d.storage_cap_bytes ? (d.offline_check_overdue ? el('div', {class: 'banner error', 'data-offline-due': d.offline_check_due_at}, el('p', {}, el('strong', {}, 'Downloads need a check-in'),
+        'This device has been offline since ' + when(d.last_checkin_at) + '. Connect it to the internet to play its downloads again.'))
+        : el('div', {class: 'banner warn', 'data-offline-due': d.offline_check_due_at}, el('p', {}, el('strong', {}, 'Go online by ' + when(d.offline_check_due_at)),
+          'Downloads stay playable offline for 30 days after the device was last online.'))) : null,
+      here.length ? el('div', {}, ...here.map(row)) : d.storage_cap_bytes ? el('p', {class: 'muted section'}, 'Nothing downloaded on this device.') : null);
+  };
+  const shown = devs.devices.filter(d => d.storage_cap_bytes || active.some(x => x.device_id === d.device_id));
+  const box = errorBox();
+  paint(el('h2', {class: 'page-title'}, 'Downloads'), readOnlyNote(),
+    active.length && writable() && can(T.removeDownload) ? el('section', {class: 'card', 'data-cleanup': ''}, el('h3', {}, 'Clean up'),
+      el('div', {class: 'choice'}, el('label', {}, el('input', {type: 'checkbox', checked: '', disabled: ''}), el('span', {}, el('strong', {}, 'Played episodes'), el('small', {}, 'Episodes you have finished'))),
+        el('label', {}, el('input', {type: 'checkbox', name: 'followed', 'data-action': 'include-followed', checked: withFollowed ? '' : false, onchange: e => { ui.downloads.followed = e.target.checked; refresh(); }}),
+          el('span', {}, el('strong', {}, 'Include shows you follow'), el('small', {}, 'Leave this off to clear only shows you no longer follow')))),
+      el('p', {class: 'store-line', 'data-candidates': candidates.length}, el('span', {}, candidates.length ? plural(candidates.length, 'episode') + ' from ' + listText(shows) : 'No played episodes to clear'),
+        el('strong', {}, size(candidates.reduce((n, d) => n + d.bytes, 0)))),
+      candidates.length ? el('div', {class: 'form-actions'}, button('Remove ' + plural(candidates.length, 'played episode'), {class: 'primary', 'data-action': 'clean-up'}, async () => {
+        const freed = candidates.reduce((n, d) => n + d.bytes, 0);
+        if (await confirmDialog({title: 'Remove ' + plural(candidates.length, 'played episode') + '?', text: size(freed) + ' is freed on ' + listText([...new Set(candidates.map(d => devName(d.device_id)))]) + '. Progress, Up Next and your follows are not changed.', ok: 'Remove',
+          extra: el('ul', {}, ...shows.map(t => el('li', {}, t + ': ' + plural(candidates.filter(d => d.context_title === t).length, 'episode'))))}))
+          writeAll(candidates.map(d => ({tool: T.removeDownload, args: {id: me.member_id, download_id: d.download_id}})), {box, done: steps => 'Removed ' + plural(steps.length, 'played episode') + ': ' + size(steps.reduce((n, s) => n + s.result.bytes_freed, 0)) + ' freed.'});
+        else say('Nothing was removed.');
+      })) : null, box) : null,
+    shown.length ? el('div', {class: 'section', 'data-devices': ''}, ...shown.map(deviceCard)) : empty('No downloads yet', 'Download episodes, albums and songs to listen without a connection.', 'downloads'),
+    !active.length && shown.length ? empty('No downloads yet', 'Download episodes, albums and songs to listen without a connection.', 'downloads') : null,
+    removed.length ? el('details', {class: 'section', 'data-removed-downloads': removed.length}, el('summary', {}, 'Removed downloads (' + removed.length + ')'), el('div', {class: 'card'}, ...removed.sort(byTime('removed_at')).map(row))) : null);
+}
+
+// ---------- History: Continue listening, then every session by day ----------
+async function showHistory() {
+  const f = ui.history, args = {id: me.member_id, limit: Number(f.limit || 50)};
+  if (f.device_id) args.device_id = f.device_id;
+  if (f.item_type) args.item_type = f.item_type;
+  const [h, prog, devs] = await Promise.all([call(T.history, args), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
+  const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 8);
+  const shows = await showTitles(cont.map(p => p.show_id));
+  // Each session shows its show's or album's picture, as Pocket Casts' history does.
+  const items = new Map((await Promise.all([...new Set(h.sessions.map(x => x.item_id))].map(id => call(T.item, {item_id: id}).then(r => r.item, () => null)))).filter(Boolean)
+    .map(i => [i.track_id || i.episode_id, i]));
+  const days = [];
+  for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
+  const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
+    field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], f.device_id)),
+    field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], f.item_type)),
+    field('Show', select('limit', [[50, 'Latest 50'], [100, 'Latest 100'], [200, 'Latest 200']], f.limit || 50)),
+    el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'filter-history'}, 'Apply')));
+  paint(el('h2', {class: 'page-title'}, 'History'),
+    el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening'),
+      cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.', 'continue')),
+    el('section', {class: 'section', 'data-section': 'sessions'}, sectionHead('Listening history'), form,
+      el('p', {class: 'muted', 'data-total': h.total}, h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') + ', newest first. Each is recorded under the account signed in on that device.' : ''),
+      h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(x => sessionRow(x, items))))
+        : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history')));
+}
+function sessionRow(s, items) {
+  return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
+    el('div', {}, el('strong', {}, span(s.started_at, s.ended_at)),
+      el('small', {}, s.device_name)),
+    el('div', {class: 't-row'}, recentCover(s, items), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
+      el('div', {class: 'meta'}, (START[s.start_reason] || label(s.start_reason)) + ' · ' + s.speed + '× · ' + mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ', ' + (END[s.end_reason] || s.end_reason)),
+      s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null)),
+    el('span', {class: 'tag'}, s.item_type === 'episode' ? 'Episode' : 'Song'));
+}
+
+// ---------- Notifications ----------
+const NOTICE_ICON = {episode_published: '●', playlist_edited: '♫', payment_declined: '!'};
+function noticeRow(n) {
+  const path = n.object_type === 'episode' ? ['episode', n.object_id] : n.object_type === 'playlist' ? ['playlist', n.object_id] : ['family'];
+  return el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
+    el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
+    el('div', {}, el('p', {}, link(path, {}, prose(n.text))), el('small', {}, label(n.kind) + ' · ' + when(n.created_at))));
+}
+// As Spotify's What's New: filter chips over the feed. As Pocket Casts' New Releases: the newest episodes of the shows
+// you follow, each with its art, show, queued marker, date and length.
+const NOTICE_FILTERS = [['all', 'All', null], ['episodes', 'New episodes', 'episode_published'], ['playlists', 'Playlists', 'playlist_edited'], ['billing', 'Billing', 'payment_declined']];
+async function showNotifications(r) {
+  const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0];
+  const [{notifications}, q, latest] = await Promise.all([call(T.notices, {id: me.member_id, limit: 100}), call(T.upnext, {id: me.member_id}),
+    Promise.all(side.follows.map(f => call(T.episodes, {show_id: f.show_id, limit: 4}).then(x => x.episodes, () => [])))]);
+  const queued = queueIds(q), releases = latest.flat().sort(byTime('published_at')).slice(0, 6);
+  const shown = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
+  paint(el('h2', {class: 'page-title'}, 'Notifications'),
+    el('div', {class: 'chips', 'aria-label': 'Notification types'}, ...NOTICE_FILTERS.map(([k, t]) => link(['notifications', k], {'aria-current': k === kind[0] ? 'page' : false, 'data-notice-filter': k}, t))),
+    ['all', 'episodes'].includes(kind[0]) && releases.length ? el('section', {class: 'section', 'data-section': 'new-releases'}, sectionHead('New releases'),
+      el('div', {class: 'queue'}, ...releases.map(e => el('div', {class: 'row qrow release', 'data-episode-id': e.episode_id},
+        cover(e.show_id, e.show_title, 'show'),
+        el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)),
+          el('small', {}, queued.includes(e.episode_id) ? el('span', {class: 'queued-mark', 'aria-label': 'In Up Next'}, '▸≡') : null, e.show_title)),
+        el('span', {class: 'q-when'}, when(e.published_at, {time: false, year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
+    el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1]),
+      shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications')));
+}
+
+// ---------- Family plan: the plan, members and their filters, invitations; change plan with a preview ----------
+function memberImpact(m) {
+  const x = m.if_removed;
+  if (!x) return '';
+  return [plural(x.downloads_removed, 'download') + ' removed (' + size(x.bytes_freed) + ')', 'edit access to ' + plural(x.collaborations_ended, 'collaborative playlist') + ' ends',
+    plural(x.owned_playlists_hidden, 'own shared playlist') + ' leaves the family view'].join(', ');
+}
+async function removeMember(m) {
+  if (await confirmDialog({title: 'Remove ' + m.display_name + ' from the plan?', text: m.display_name + ' loses Tidepool ' + fam.plan.name + ': ' + memberImpact(m) + '. Tracks they added to playlists stay.', ok: 'Remove ' + m.display_name}))
+    write(T.removeMember, {id: m.member_id}, {done: res => m.display_name + ' was removed: ' + plural(res.downloads_removed, 'download') + ' removed, ' + plural(res.collaborations_ended, 'collaboration') + ' ended.'});
+  else say(m.display_name + ' stays on the plan.');
+}
+const filterSwitch = m => el('button', {type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(m.explicit_filter), 'data-write': '', 'data-action': 'filter', 'data-member': m.member_id,
+  onclick: () => write(T.filter, {id: m.member_id, patch: {explicit_filter: !m.explicit_filter}}, {done: 'Explicit content for ' + m.display_name + ': ' + (m.explicit_filter ? 'allowed.' : 'filtered.'),
+    context: {owner: 'Only ' + manager().display_name + ', the plan manager, can change filters.'}})}, 'Filter explicit content');
+// People the plan manager can invite, by name. Tidepool has no read of the family's contacts; members.list keeps every
+// invitation with the invitee's name, and former members can be invited back. Active members are left out; someone
+// with an open invitation stays in the list, marked, so that Tidepool's own refusal is shown if they are chosen.
+function invitable(roster) {
+  const people = new Map();
+  for (const i of roster.invitations) people.set(i.person_id, {name: i.display_name, open: i.status === 'open'});
+  for (const m of roster.members.filter(x => x.status !== 'active')) if (!people.has(m.person_id)) people.set(m.person_id, {name: m.display_name, open: false});
+  for (const m of roster.members.filter(x => x.status === 'active')) people.delete(m.person_id);
+  return [...people.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, p]) => [id, p.name + (p.open ? ' (invitation open)' : '')]);
+}
+async function showFamily() {
+  const [devs, roster] = await Promise.all([call(T.devices, {id: me.member_id}), isManager() && can(T.invite) ? call(T.members) : null]);
+  const mgr = isManager(), b = fam.billing, s = fam.plan.scheduled_change, slots = fam.slots;
+  const active = fam.members.filter(m => m.status === 'active'), gone = fam.members.filter(m => m.status !== 'active');
+  const people = roster ? invitable(roster) : [];
+  const box = errorBox(), who = select('person', [['', 'Choose a person'], ...people], ''), kidFilter = el('input', {type: 'checkbox', name: 'explicit_filter'});
+  const memberRow = m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status, 'data-filter': String(m.explicit_filter)},
+    avatar(m, 'big'),
+    el('div', {}, el('h4', {}, mgr ? link(['member', m.member_id], {}, m.display_name) : m.display_name, ' ', m.is_you ? el('span', {class: 'tag you'}, 'You') : null, ' ',
+      m.role === 'manager' ? el('span', {class: 'tag'}, 'Plan manager') : null),
+    el('small', {}, AGE[m.age_group] + ' · joined ' + when(m.joined_at, {time: false}) + (m.downloads ? ' · ' + plural(m.downloads.downloaded + m.downloads.queued + m.downloads.needs_check, 'download') + ', ' + size(m.downloads.bytes) : '')),
+    el('small', {'data-filter-text': ''}, 'Explicit content: ' + (m.explicit_filter ? 'filtered (kept in shared playlists, skipped for ' + m.display_name + ')' : 'allowed'))),
+    el('div', {class: 'acts'}, mgr && can(T.filter) ? filterSwitch(m) : null,
+      mgr && can(T.removeMember) && m.member_id !== fam.manager_member_id ? button('Remove', {class: 'pill danger', 'data-action': 'remove-member'}, () => removeMember(m)) : null));
+  const nextLine = b.next_invoice ? 'Next bill ' + money(b.next_invoice.amount_cents) + ' on ' + when(b.next_invoice.period_start, {time: false}) + (b.next_invoice.plan_id !== fam.plan.plan_id ? ' (Tidepool ' + label(b.next_invoice.plan_id) + ')' : '') : '';
+  paint(el('h2', {class: 'page-title'}, 'Family plan'), readOnlyNote(),
+    // As Spotify's account overview: "Your plan" with the plan's name, and the plan change beside it.
+    el('section', {class: 'plan-panel', 'data-plan': fam.plan.plan_id, 'data-billing': b.status},
+      el('div', {class: 'your-plan'}, el('span', {class: 'plan-tag'}, 'Your plan'), el('h3', {}, 'Tidepool ' + fam.plan.name),
+        el('p', {}, el('strong', {}, money(fam.plan.monthly_price_cents) + ' / month'), ' · ' + fam.family.name + ' · managed by ' + manager().display_name + (mgr ? ' (you)' : '')),
+        el('p', {class: 'muted'}, 'Billing period ' + when(b.period_start, {time: false}) + ' – ' + when(b.period_end, {time: false}) + ' · current bill ' + money(b.current_invoice.amount_cents) + ' (' + label(b.current_invoice.status).toLowerCase() + ')'),
+        el('p', {'data-next-bill': b.next_invoice?.amount_cents}, nextLine)),
+      link(['plan'], {class: 'plan-cta', 'data-action': 'change-plan'}, el('span', {class: 'ico', 'aria-hidden': 'true'}, '◇'), mgr && can(T.confirmPlan) ? 'Change plan' : 'See plans')),
+    s ? el('div', {class: 'banner warn', 'data-scheduled': s.plan_id}, el('p', {}, el('strong', {}, 'Your plan changes to ' + label(s.plan_id) + ' on ' + when(s.effective_at, {time: false})),
+      'Until then you keep ' + fam.plan.name + '. Invitations count against the smaller plan’s ' + plural(slots.limit_after_scheduled_change, 'place') + '.'),
+      mgr && can(T.revokePlan) ? button('Keep ' + fam.plan.name, {class: 'pill', 'data-action': 'revoke-change'}, () => write(T.revokePlan, {id: me.member_id}, {done: 'The change to ' + label(s.plan_id) + ' is cancelled. You keep ' + fam.plan.name + '.'})) : null) : null,
+    b.payment_due ? el('div', {class: 'banner error', 'data-payment-due': b.payment_due.invoice_id}, el('p', {}, el('strong', {}, 'Payment due: ' + money(b.payment_due.amount_cents) + ', declined ' + when(b.payment_due.declined_at)),
+      b.payment_due.grace_expired ? 'The 7-day grace period ended ' + when(b.payment_due.grace_ends_at) + '. Downloads need a check-in and plan upgrades are paused until the payment goes through.'
+        : 'Downloads keep working until ' + when(b.payment_due.grace_ends_at) + '. Plan upgrades are paused until the payment goes through.')) : null,
+    el('section', {class: 'section', 'data-section': 'members'}, sectionHead('Members', el('span', {class: 'muted', 'data-slots': slots.active_members + '/' + slots.limit},
+      slots.active_members + ' of ' + slots.limit + ' places used' + (slots.open_invitations ? ', ' + plural(slots.open_invitations, 'open invitation') : '') + ' · ' + plural(slots.available, 'place') + ' free'
+        + (s && slots.limit_after_scheduled_change != null ? ' (' + label(s.plan_id) + ', from ' + when(s.effective_at, {time: false}) + ', has ' + slots.limit_after_scheduled_change + ')' : ''))),
+    el('p', {class: 'muted', 'data-plan-note': ''}, 'Tidepool ' + fam.plan.name + ' is for up to ' + plural(slots.limit, 'member') + ', including the plan manager. Each member has their own account and signs in with their own details.'),
+    el('div', {class: 'card'}, ...active.map(memberRow)),
+    !mgr ? el('p', {class: 'muted section'}, 'Only ' + manager().display_name + ', the plan manager, can invite or remove members, change explicit-content filters or change the plan.') : null),
+    fam.invitations.length ? el('section', {class: 'section', 'data-section': 'invitations'}, sectionHead('Invitations'), el('div', {class: 'card'}, ...fam.invitations.map(i => el('div', {class: 'row', 'data-invitation': i.person_id},
+      el('span', {class: 'pos'}, '✉'), el('div', {}, el('strong', {}, i.name || i.display_name || label(String(i.person_id).replace(/^person-/, ''))), el('small', {}, 'Invited ' + when(i.invited_at) + ' · waiting for an answer')), el('span', {class: 'tag'}, label(i.status || 'open')))))) : null,
+    mgr && can(T.invite) ? el('section', {class: 'section', 'data-section': 'invite'}, sectionHead('Invite someone'),
+      people.length ? el('form', {class: 'card', onsubmit: e => {
+        e.preventDefault();
+        const id = who.value, name = who.selectedOptions[0]?.textContent.replace(/ \(invitation open\)$/, '');
+        if (!id) { box.textContent = 'Choose who to invite.'; return; }
+        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: 'Invitation sent to ' + name + '. It holds one of the ' + slots.limit + ' places until it is answered.'});
+      }}, el('p', {class: 'muted'}, 'Invite someone you have invited before, or a former member. An open invitation holds a place until they accept or decline.'),
+      el('div', {class: 'filters'}, field('Person', who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
+        el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'invite'}, 'Send invitation'))), box)
+        : el('p', {class: 'muted card', 'data-no-invitees': ''}, 'There is no one to invite from this account yet. People you have invited before and former members are listed here.')) : null,
+    gone.length ? el('details', {class: 'section'}, el('summary', {}, 'Former members (' + gone.length + ')'), el('div', {class: 'card'}, ...gone.map(m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status},
+      avatar(m, 'big'), el('div', {}, el('h4', {}, m.display_name), el('small', {}, label(m.status))), el('span'))))) : null,
+    el('section', {class: 'section', 'data-section': 'devices'}, sectionHead('Your devices'), el('div', {class: 'card'}, ...devs.devices.map(d => el('div', {class: 'row', 'data-device-id': d.device_id},
+      el('span', {class: 'pos'}, d.kind === 'phone' ? '▯' : d.kind === 'earbuds' ? '◖' : d.kind === 'car' ? '◫' : '◉'),
+      el('div', {}, el('strong', {}, d.name), el('small', {}, (KIND[d.kind] || label(d.kind)) + ' · last online ' + when(d.last_checkin_at) + (d.storage_cap_bytes ? ' · ' + size(d.free_bytes) + ' of ' + size(d.storage_cap_bytes) + ' free' : ' · streams only'))),
+      el('span', {})))),
+      el('p', {class: 'muted'}, 'Each member’s devices and listening are private to their own account.')));
+}
+async function showMember(r) {
+  const m = fam.members.find(x => x.member_id === r.args[0]);
+  if (!m) throw Object.assign(Error('No member ' + r.args[0] + ' in this family.'), {code: 'not_found'});
+  const mgr = isManager();
+  paint(el('div', {class: 'back-row'}, link(['family'], {class: 'pill', 'data-action': 'back'}, '‹ Family plan')),
+    el('div', {class: 'member section', 'data-member-id': m.member_id}, avatar(m, 'big'), el('div', {}, el('h2', {class: 'page-title'}, m.display_name),
+      el('small', {}, AGE[m.age_group] + ' · ' + (m.role === 'manager' ? 'plan manager' : 'member') + ' · ' + label(m.status) + ' · joined ' + when(m.joined_at, {time: false}))), el('span')),
+    readOnlyNote(),
+    !mgr ? el('div', {class: 'banner warn', 'data-not-manager': ''}, el('p', {}, el('strong', {}, 'Only ' + manager().display_name + ' can change this'),
+      'You’re signed in as ' + me.display_name + '. Tidepool refuses changes to another member’s settings from your account.')) : null,
+    el('section', {class: 'card section', 'data-filter': String(m.explicit_filter)}, el('h3', {}, 'Explicit content'),
+      el('p', {class: 'muted'}, m.explicit_filter ? 'Filtered: explicit tracks are marked in search, kept in shared playlists and skipped when ' + m.display_name + ' listens.' : 'Allowed.'),
+      m.status === 'active' && can(T.filter) ? el('div', {class: 'action-row'}, filterSwitch(m)) : null),
+    mgr && m.status === 'active' && m.member_id !== fam.manager_member_id && can(T.removeMember) ? el('section', {class: 'card section'}, el('h3', {}, 'Remove from the plan'),
+      el('p', {class: 'muted'}, 'If removed: ' + memberImpact(m) + '.'), el('div', {class: 'action-row'}, button('Remove ' + m.display_name, {class: 'pill danger', 'data-action': 'remove-member'}, () => removeMember(m)))) : null);
+}
+const PLAN_IDS = ['individual', 'duo', 'family'];
+const BLOCKED = {
+  too_many_members: q => label(q.to_plan_id) + ' allows ' + plural(q.new_limit, 'member') + '. Your family has ' + q.members_counted + ' members and open invitations, so ' + (q.members_counted - q.new_limit) + ' would have to leave first.',
+  payment_due: () => MESSAGES.payment_due, same_plan: () => 'This is your current plan.', already_scheduled: q => 'The change to ' + label(q.to_plan_id) + ' is already scheduled.'
+};
+const planPrice = q => q.next_invoice.lines.find(l => l.kind === 'plan' && l.plan_id === q.to_plan_id)?.amount_cents;
+async function showPlan(r) {
+  const [id] = r.args;
+  if (id) return showPreview(id);
+  const quotes = await Promise.all(PLAN_IDS.map(p => call(T.preview, {plan_id: p}).then(x => x.quote)));
+  const prices = {[fam.plan.plan_id]: fam.plan.monthly_price_cents};
+  const mgr = isManager() && can(T.confirmPlan);
+  paint(el('div', {class: 'back-row'}, link(['family'], {class: 'pill', 'data-action': 'back'}, '‹ Family plan')),
+    el('h2', {class: 'page-title section'}, 'Change plan'), readOnlyNote(),
+    el('p', {class: 'muted'}, 'You’re on Tidepool ' + fam.plan.name + ' with ' + plural(fam.slots.active_members, 'member') + '. Upgrades start right away; a change to a smaller plan starts when the billing period ends.'),
+    el('div', {class: 'plan-cards section'}, ...quotes.map(q => {
+      const price = prices[q.to_plan_id] ?? planPrice(q), current = q.to_plan_id === fam.plan.plan_id, scheduled = fam.plan.scheduled_change?.plan_id === q.to_plan_id;
+      return el('div', {class: 'plan-card', 'data-plan-id': q.to_plan_id, 'data-current': String(current)},
+        current ? el('span', {class: 'tag you'}, 'Your plan') : scheduled ? el('span', {class: 'tag'}, 'Starts ' + when(fam.plan.scheduled_change.effective_at, {time: false})) : el('span', {class: 'tag'}, label(q.change)),
+        el('span', {class: 'brand-line'}, '◐ Tidepool'), el('h3', {}, label(q.to_plan_id)), price != null ? el('div', {class: 'price'}, money(price) + ' / month') : el('div', {class: 'price muted', 'data-price-blocked': q.blocked_by || ''},
+          q.blocked_by === 'too_many_members' ? 'Not available while your family has ' + q.members_counted + ' members' : 'Not available right now'), el('hr'),
+        el('ul', {}, el('li', {}, q.new_limit === 1 ? '1 account' : q.new_limit === 2 ? '2 accounts' : 'Up to ' + q.new_limit + ' accounts, each with its own library and history'),
+          el('li', {}, q.new_limit > 1 ? 'An explicit-content filter for each member, set by the plan manager' : 'An explicit-content filter for your account'),
+          el('li', {}, 'Downloads to listen offline on your phones, tablet and car')),
+        q.allowed || !current ? (mgr && !current ? link(['plan', q.to_plan_id], {class: 'pill', 'data-action': 'choose-plan'}, 'Choose ' + label(q.to_plan_id)) : null) : null);
+    })),
+    !isManager() ? el('p', {class: 'muted section'}, 'Only ' + manager().display_name + ', the plan manager, can change the plan.') : null);
+}
+async function showPreview(id) {
+  if (!PLAN_IDS.includes(id)) throw Object.assign(Error('There is no ' + id + ' plan.'), {code: 'not_found'});
+  const {quote: q} = await call(T.preview, {plan_id: id});
+  const box = errorBox(), up = q.change === 'upgrade', nextTotal = q.next_invoice.amount_cents;
+  const lineText = l => l.kind === 'plan' ? 'Tidepool ' + label(l.plan_id) + ', ' + when(q.next_invoice.period_start, {time: false}) + ' – ' + when(q.next_invoice.period_end, {time: false})
+    : l.kind === 'upgrade_proration' ? 'Upgrade to ' + label(l.plan_id) + ' for the rest of this period' : label(l.kind);
+  paint(el('div', {class: 'back-row'}, link(['plan'], {class: 'pill', 'data-action': 'back'}, '‹ Plans')),
+    el('h2', {class: 'page-title section'}, (q.change === 'keep' || q.blocked_by === 'same_plan' ? 'Keep ' : 'Change to ') + 'Tidepool ' + label(q.to_plan_id)), readOnlyNote(),
+    el('section', {class: 'card', 'data-quote': q.change, 'data-allowed': String(q.allowed), 'data-blocked-by': q.blocked_by || ''},
+      el('dl', {class: 'kv'},
+        el('dt', {}, 'From'), el('dd', {}, 'Tidepool ' + label(q.from_plan_id)),
+        el('dt', {}, 'To'), el('dd', {}, 'Tidepool ' + label(q.to_plan_id) + ' · ' + (q.new_limit === 1 ? '1 account' : 'up to ' + q.new_limit + ' accounts')),
+        el('dt', {}, 'Starts'), el('dd', {'data-effective': q.effective_at}, (up ? 'Right away: ' : q.change === 'downgrade' ? 'When this billing period ends: ' : '') + when(q.effective_at)),
+        el('dt', {}, 'Members'), el('dd', {}, q.members_counted + ' members and open invitations counted'),
+        up ? [el('dt', {}, 'Prorated charge'), el('dd', {'data-proration': q.proration_cents}, money(q.proration_cents) + ' for the rest of this period, added to your next bill')] : null,
+        q.change === 'downgrade' ? [el('dt', {}, 'This period'), el('dd', {}, 'You keep ' + label(q.from_plan_id) + ' until then; no credit is given for the rest of the period')] : null,
+        q.replaces_scheduled_change ? [el('dt', {}, 'Replaces'), el('dd', {}, 'the change to ' + label(q.replaces_scheduled_change.plan_id) + ' scheduled for ' + when(q.replaces_scheduled_change.effective_at, {time: false}))] : null),
+      el('h3', {class: 'section'}, 'Your next bill · ' + when(q.next_invoice.period_start, {time: false})),
+      el('table', {class: 'lines', 'data-next-invoice': nextTotal}, el('tbody', {}, ...q.next_invoice.lines.map(l => el('tr', {}, el('td', {}, lineText(l)), el('td', {}, money(l.amount_cents)))),
+        el('tr', {class: 'total-row'}, el('td', {}, el('strong', {}, 'Total')), el('td', {}, money(nextTotal)))))),
+    !q.allowed ? el('div', {class: 'banner error', 'data-blocked': q.blocked_by}, el('p', {}, el('strong', {}, q.blocked_by === 'same_plan' ? 'Nothing to change' : 'This change isn’t possible now'),
+      (BLOCKED[q.blocked_by] || (() => MESSAGES[q.blocked_by] || label(q.blocked_by)))(q))) : null,
+    el('div', {class: 'form-actions'},
+      q.allowed && isManager() && can(T.confirmPlan) ? button(up ? 'Upgrade now' : q.change === 'downgrade' ? 'Schedule change' : 'Confirm', {class: 'primary', 'data-action': 'confirm-plan'},
+        () => write(T.confirmPlan, {id: me.member_id, plan_id: id}, {box, then: () => navigate(['family']),
+          done: res => res.change === 'upgrade' ? 'You’re on Tidepool ' + label(res.plan_id) + ' now. ' + money(res.proration_cents) + ' is added to your next bill (' + money(res.next_invoice.amount_cents) + ').'
+            : res.scheduled_change ? 'Tidepool ' + label(res.scheduled_change.plan_id) + ' starts ' + when(res.scheduled_change.effective_at) + '. Your next bill is ' + money(res.next_invoice.amount_cents) + '.'
+              : 'You keep Tidepool ' + label(res.plan_id) + '.'})) : null,
+      link(['plan'], {class: 'pill', 'data-action': 'cancel-plan'}, 'Cancel')), box);
+}
+
+// ---------- Picture credits: every photograph, with its Commons page, author and licence ----------
+let credits = null;
+const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel: 'noopener noreferrer external', class: 'outside-link', ...attrs}, text, el('span', {'aria-hidden': 'true'}, ' ↗'));
+async function showCredits() {
+  if (!credits) credits = (await request('/img/credits.json')).pictures;
+  const KIND = {a: 'Album', r: 'Artist', s: 'Show'}, names = new Map([...Object.entries(pics.albums), ...Object.entries(pics.artists), ...Object.entries(pics.shows)].map(([id, e]) => [e[0], id]));
+  const rows = Object.entries(credits).sort(([x], [y]) => x < y ? -1 : 1);
+  paint(el('h2', {class: 'page-title'}, 'Picture credits'),
+    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. A picture only stands in for the kind of subject a title suggests: it does not show the album, artist or show itself. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('div', {class: 'card credit-list'}, ...rows.map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': key},
+      el('img', {class: 'credit-thumb', src: '/img/' + key, width: '64', height: '64', alt: (c.subject || 'Photograph') + ' (photograph)'}),
+      el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
+        el('small', {}, KIND[key[0]] + ' picture · by ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : el('span', {'data-credit-licence-note': ''}, c.license + ' (no licence page: the licence is stated on the Commons file page linked above)'), ' · Source: Wikimedia Commons'))))));
+}
+
+const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: showSaved, playlist: showPlaylist, 'playlist-new': () => showPlaylistForm(null),
+  album: showAlbum, artist: showArtist, track: showTrack, show: showShow, episode: showEpisode, upnext: showUpnext, downloads: showDownloads,
+  history: showHistory, notifications: showNotifications, family: showFamily, member: showMember, plan: showPlan, credits: showCredits};
+
+// ---------- refresh ----------
+// data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
+// can tell when a navigation or write has finished.
+let ticket = 0, renders = 0;
+function rendered() {
+  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+}
+async function refresh({keepStatus = false} = {}) {
+  const mine = ++ticket, r = route();
+  loading(true);
+  try {
+    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    const f = await call(T.family);
+    if (mine !== ticket) return;
+    fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; homeZone = zoneFrom(f.billing?.period_start);
+    const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
+    if (mine !== ticket) return;
+    side = {playlists: p.playlists, library: l.items, follows: fo.follows};
+    await loadPlaylistArt(side.playlists);
+    renderChrome(r);
+    root.dataset.view = VIEWS[r.view] ? r.view : 'home';
+    if (r.view !== 'search') searchBox.value = '';
+    try { await (VIEWS[r.view] || showHome)(r); }
+    catch (error) {
+      if (error.code !== 'not_found') throw error;
+      paint(el('h2', {class: 'page-title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + ' Check the link, or go back to Home.')),
+        el('p', {class: 'section'}, link(['home'], {class: 'pill'}, 'Go to Home')));
+    }
+    if (mine !== ticket) return;
+    if (!keepStatus) say('Up to date.');
+    rendered();
+  } catch (error) { if (mine === ticket) fail(error); }
+  finally { if (mine === ticket) loading(false); }
+}
+
+// ---------- start ----------
+(async () => {
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      ({csrf} = await request('/session', 'POST', {token}));
+      history.replaceState(null, '', location.pathname + '#/home');
+    } else ({csrf} = await request('/session'));
+    try { pics = await request('/img/index.json'); } catch { /* covers fall back to plain tiles */ }
+    await refresh();
+  } catch (error) { fail(error); }
+})();

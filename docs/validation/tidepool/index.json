@@ -1,0 +1,335 @@
+{
+  "schema": "tidepool.v1-evidence-index",
+  "recorded_at": "2026-12-06T23:40:00Z",
+  "app_id": "tidepool",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/tidepool-audio.md",
+  "proposal_commit": "575bb90fec3e44be6a7f46ce66fe6a7577a1029f",
+  "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
+  "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
+  "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
+  "app_package_commit": "03d94b97c31a8837a01abee76e22531553690546",
+  "app_package_sha256": "0490c55d26def62f02e817c666928fed7abf924334172fc408b3b262c05154e0",
+  "app_package_git_tree": "01aa56674a5369cc6f6a1de3924e0db2f5ba4a70",
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "mcp-walkthrough.node22.json",
+    "dataset-demo.node22.json",
+    "evidence/report.json"
+  ],
+  "tested_node": {
+    "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
+    "22": "v22.23.5 (reports at 42c178f, the package commit after the unpushed history was squashed); v22.23.2 (base-runtime.json)"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 33,
+    "read": 16,
+    "write": 17,
+    "events": 7,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, plus the four Host commits 97fd653, a7d11f2, 8016202 and 3254bd8 that serve an App's own files)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 43,
+        "pass": 43,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 43,
+        "pass": 43,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/tidepool alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 50,
+      "node18": 50,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "selection": {
+        "full": false,
+        "ids": [
+          "tidepool"
+        ]
+      },
+      "node22": "tidepool: PASS",
+      "node18": "tidepool: PASS",
+      "node22_at_d2204ff": "full selection (full: true, eight Apps) because runtime/ changed; all eight PASS, tidepool included; not rerun at 42c178f"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 158,
+        "calls": 304,
+        "passed": true
+      },
+      "node18": {
+        "checks": 158,
+        "calls": 304,
+        "passed": true
+      },
+      "instances": [
+        "default",
+        "priya",
+        "sam",
+        "kai",
+        "narrow",
+        "trip",
+        "leila"
+      ],
+      "trace_outcomes": {
+        "permission_denied": 6,
+        "ok": 200,
+        "ready": 7,
+        "committed": 64,
+        "duplicate_replay": 2,
+        "idempotency_conflict": 2,
+        "not_found": 2,
+        "stale_version": 1,
+        "list_version_mismatch": 1,
+        "target_not_found": 2,
+        "ambiguous_target": 1,
+        "not_collaborator": 1,
+        "already_invited": 1,
+        "already_member": 1,
+        "too_many_members": 1,
+        "no_pending_change": 2,
+        "forbidden": 4,
+        "invalid_position": 1,
+        "unavailable": 1,
+        "storage_full": 1,
+        "payment_due": 2,
+        "invalid_arguments": 1
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 50,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "tidepool"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/tidepool/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "e1c7b6897b54b69e6ce5c3b1c6467dde156214499de484a860c5b8a0bd45f423",
+      "sha256_matches_dataset_json": true,
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-11-24T19:00:00-08:00",
+      "totals": {
+        "records": 1556,
+        "counted": 1549,
+        "excluded": 7,
+        "invalid": 0,
+        "global_distinct_dates": 474,
+        "earliest": "2025-01-03",
+        "latest": "2026-12-30",
+        "distinct_dates_on_or_before_clock": 465,
+        "family_distinct_dates": 393,
+        "months_with_records": 24,
+        "months_with_family_records": 23,
+        "longest_gap": {
+          "days": 9,
+          "from": "2026-11-25",
+          "to": "2026-12-03"
+        },
+        "longest_family_gap_before_clock": {
+          "days": 11,
+          "from": "2025-02-07",
+          "to": "2025-02-17"
+        }
+      },
+      "real_records": 0,
+      "content": {
+        "episodes": 335,
+        "identical_episode_texts": 0,
+        "near_duplicate_pairs_at_0_8": {
+          "authored_fixture": 0,
+          "involving_generated": 0
+        },
+        "max_5gram_jaccard": 0.039,
+        "max_pair": [
+          "ep-staticsignal-038",
+          "ep-staticsignal-062"
+        ]
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 97,
+          "load_request_bytes": 667453
+        },
+        "node18": {
+          "checks": 97,
+          "load_request_bytes": 666020
+        }
+      }
+    },
+    "browser_acceptance": {
+      "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence",
+      "browser": "Chromium 159.0.8154.6 (Node 22 run); the Node 18 run at f01de08 used Chromium 141.0.7390.37",
+      "playwright": "1.65.2 (Node 22 run); the Node 18 run at f01de08 used 1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 189,
+        "steps": 90,
+        "sequences": 18,
+        "passed": true
+      },
+      "node18": {
+        "checks": 139,
+        "steps": 88,
+        "sequences": 17,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md",
+      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests, and the three expected console errors (two ERR_CONNECTION_RESET, one 403 of a refused write) under console"
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node18.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. reference-suite.node22.json is as the suite wrote it: runtime/tests/run.cjs now records stage command paths relative to the repository root. No other report was edited.",
+  "not_claimed": [
+    "agent or model trials (model-agent runs are deferred for v1)",
+    "reviewer console",
+    "production deployment",
+    "family state syncing across App instances",
+    "official PR CI on the implementation commit",
+    "human review of realism and invented names",
+    "maintainer record of the added GUI scope",
+    "reference captures of Spotify's Family management page (the capturing account is on Spotify Free) and of a downloads page (neither web player offers downloads)"
+  ],
+  "previous_submission": {
+    "head": "cdf59557791e9eeca19e00d75b02e0107f5f7a4f",
+    "app_package_commit": "c45386156d693cc84f19907b098bbf746c6a1bbd",
+    "app_package_sha256": "3a8d8c6be5161158cb9fd7d65fe34d096cc39ddcd1afa7a47797081c4c3a2b28"
+  },
+  "added_scope_after_plan_approval": {
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track, in addition to the approved MCP delivery (no review of this App asked for it); the #216 re-review of 2026-11-30 (catalog text, release and charge times, the account time zone, no IDs on the page, screens matched to signed-in references)",
+    "items": [
+      "evaluation dataset in apps/tidepool/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
+      "clock cutoff: tools show only records dated at or before the run clock",
+      "package size 2,688,733 bytes of tracked files (was 2,570,259)",
+      "`later_history_removed`: counts in every write receipt and the stored records as an optional activity-row field (2026-11-28 revision)",
+      "a removed member has no records dated after the removal: validateSeed rule, so an earlier-clock members.remove drops and reports the later family records (follow-up review of 2026-11-28)",
+      "family history drawn from seeded random streams around each member's routines, with downloads, auto-deletes and notices derived by the App's rules (dev/download-history.cjs): seven devices (Kai's tablet) and 545 sessions, against the plan's six devices and about 200 sessions (second follow-up review of 2026-11-28)",
+      "`past_follows`: an optional seed field for ended follows, read as follows between start and end; follows.remove stores one (second follow-up review)",
+      "validateSeed: no session or download before its device's registration (listening.record refuses such a session too), no overlapping follows of a show, every automatic download and new-episode notice within a follow; a device reads as checked in at its latest session or completed download (second follow-up review)",
+      "Priya's Field Notes follow has auto-download off, so fieldnotes-115-publish notifies her without downloading; the second family's seed regenerated; the dataset adds Priya's 2025 follows, walk downloads, saves, a playlist and notices, and changes five fixture records instead of three (second follow-up review)",
+      "business web page (a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track; no review of this App asked for one; scope offered for the maintainer to record): gui/ (page and controller, laid out like Spotify for the library, playlists, search and the family plan, and like Apple Podcasts and Pocket Casts for shows, episodes, Up Next and downloads), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, for any family member's account) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/tidepool/evidence/",
+      "catalog text written per track and episode (dev/catalog-text.cjs), per-show release schedules (dev/release-schedule.cjs), charges at varied times, playlists that grow over days, no account playing two things at once, Ana's declined January invitation, and a realism check (tests/realism.cjs); the web page in the family's time zone with no record IDs, drawn covers, invitations by name and screens matched to signed-in references (#216 re-review of 2026-11-30)"
+    ]
+  },
+  "revisions": [
+    {
+      "package": "7fc8f06d2d6564d5e0275dac26e0be9088f29c45",
+      "note": "review of 2026-11-28 (packages cf8982b and 7fc8f06): later family records dropped or replaced by an early write or event are kept in the activity row and counted in the receipt (B31-B32)"
+    },
+    {
+      "package": "e06565d86a6f55c444c748f73547c91f171f6f38",
+      "note": "follow-up review of 2026-11-28 (packages c45b614 and e06565d): validateSeed rejects a removed member with a record dated after removed_at, a download still on a device then, or a collaborator place, so a members.remove at an earlier clock drops and reports the later family records (B34-B36, dataset demo last stage); tool descriptions no longer mention the clock, virtual time or simulated time (20 tools.json descriptions only); the seed and every fixture are unchanged"
+    },
+    {
+      "package": "2aee638faa4a96600743334df22189b3632989ee",
+      "note": "second follow-up review of 2026-11-28 (package 2aee638): family history drawn from seeded routines and held to the App's rules (past_follows, registration and follow-window seed rules, check-ins from downloads); fixture, second family and dataset regenerated; B37-B41; later_history_removed described in each write's output schema; members.invite description"
+    },
+    {
+      "package": "c45386156d693cc84f19907b098bbf746c6a1bbd",
+      "note": "package c453861: business web page for the public Web Host, added for the #217 Track reviewer's note that a GUI is required of every Environment in the track: the library, collaborative playlists, search and the family plan laid out like Spotify (Your Library sidebar, playlist header and track table with the explicit badge, Premium Family members, filters, invitations and plan changes with preview, confirm and revoke), and shows, episodes, Up Next, downloads and history laid out like Apple Podcasts and Pocket Casts, using only the Agent tools; launcher with the evaluation dataset for any member's account; browser acceptance of the three example requests and the five workflows (Kai's and Sam's accounts in their own runs) plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
+    },
+    {
+      "package": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
+      "note": "package f01de08: the #216 re-review of 2026-11-30. Track titles and episode titles and notes written one by one; releases on per-show schedules with varied times, skipped weeks and early and late releases; charges at varied times on the billing day; playlists that grow over days; no account playing two things at once; tests/realism.cjs, which the reviewed dataset fails with 53 problems and this one passes. The web page shows every time in the family's zone with PST or PDT and no record ID, draws covers on a canvas, invites by name, and matches Up Next, search, the show page, the podcasts library, notifications and the plan pages to signed-in Spotify and Pocket Casts captures, which the browser report names; contribution/gui.json is implemented. Tool schemas and business rules unchanged."
+    }
+  ],
+  "package_hash_still_f01de08_in": [
+    "public-runtime.node18.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node18.json",
+    "base-runtime.json"
+  ],
+  "revision_2026_12_06": {
+    "what": "real Wikimedia Commons photographs replace the drawn covers, with a Picture credits page; the browser test covers direct link, reload and back/forward on every page",
+    "not_rerun": [
+      "Node 18 reports",
+      "base-runtime.json (independent base validator)",
+      "merge with current main",
+      "dev/build-fixtures.cjs and dev/build-dataset.cjs byte-identity (their inputs are unchanged); dev/build-contracts.cjs was run in a copy and left app.json, gui.json, assets.catalog.json and tools.json as committed"
+    ],
+    "browser": {
+      "checks": 189,
+      "steps": 90,
+      "sequences": 18,
+      "chromium": "159.0.8154.6",
+      "playwright": "1.65.2"
+    }
+  },
+  "layout_comparison": {
+    "folder": "apps/tidepool/evidence/layout/",
+    "report": "apps/tidepool/evidence/layout/report/index.html",
+    "viewport": "1360x900",
+    "pairs_expected": 14,
+    "pairs_scored": 13,
+    "unscored": [
+      "podcasts"
+    ],
+    "average": 0.43,
+    "pass_mark": 0.5,
+    "status": "incomplete",
+    "note": "below the pass mark; the README gives each pair's reason and the N/A list"
+  }
+}

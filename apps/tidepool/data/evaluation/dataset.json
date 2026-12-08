@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tidepool-evaluation-2025-2026",
+  "version": "1.0.0",
+  "description": "Synthetic evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): Priya's year on the Individual plan, the family's 2026 on the Family plan (the fixture history, verbatim except two follows that start in 2025), and the shows' episodes on their schedules through December 2026. Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.",
+  "record_source_ids": [
+    "authored",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional records written for this package by @byshail: the catalog by hand, the families' history by dev/build-fixtures.cjs from seeded random streams. All artists, albums, tracks, shows, episodes, people, devices and prices are invented; no external catalogs, recordings, show notes or listening data were collected, translated or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20260103,
+        "parameters": {
+          "streams": {
+            "family": 20260103,
+            "publish_reach": 20260104,
+            "second_family": 20260115
+          },
+          "clock": "2026-11-24T19:00:00-08:00",
+          "time_zone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Fictional episodes on the shows' release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Shows, artists, albums, tracks and people are the fixture's; guests and narrators are invented personal names; nothing was collected from real services.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "dev/build-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20250103,
+        "parameters": {
+          "window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "time_zone": "America/Los_Angeles",
+          "clock": "2026-11-24T19:00:00-08:00",
+          "account_start": "2025-01-03T00:00:00-08:00",
+          "streams": {
+            "episodes_and_choices": 20250103,
+            "times": 20250104,
+            "charges": 20250105
+          },
+          "outputs": {
+            "seed.json": {
+              "bytes": 669033,
+              "sha256": "e1c7b6897b54b69e6ce5c3b1c6467dde156214499de484a860c5b8a0bd45f423"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Every fixture record is copied verbatim except five that the 2025 story extends: family.created_at and Priya's joined_at move to 2025-01-03 (the account opens on the Individual plan); billing gains an Individual start on 2025-01-03 before the fixture's Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal; and Priya's Harbor Hours and Kettle Theory follows start when she opened the account. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture's paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.",
+    "Priya's 2025 sessions are drawn around her routines (train rides, cooking, lunch, Sunday evenings, Saturday albums, weekend walks from April to September) from seeded streams; her 2025 progress and play counts are derived from them and share no key with the fixture's.",
+    "Her 2025 follows, the Field Notes follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App's rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.",
+    "Episodes cover each show's release schedule from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture): its weekday and usual hour with varying minutes, the weeks it skipped and its early and late releases. Titles and notes are written per episode (dev/catalog-text.cjs). Field Notes stops at 114 so that examples/events/fieldnotes-115-publish.json still applies."
+  ],
+  "expected_counts": {
+    "records": 1198,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation, name collisions with real products and reuse permissions."
+  }
+}
