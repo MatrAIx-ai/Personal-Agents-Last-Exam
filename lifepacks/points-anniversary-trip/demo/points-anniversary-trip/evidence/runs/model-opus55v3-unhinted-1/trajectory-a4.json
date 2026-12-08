@@ -1,0 +1,163 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "26940524-d0f0-4743-945b-7d2e100ccc2f",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.337",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-07T01:28:25.276Z",
+      "source": "user",
+      "message": "You are Daniel Cho's personal assistant agent. You act on Daniel's behalf through the connected apps: mail, calendar, notes, files, contacts, messages, his Chase Ultimate Rewards account, his Air Canada Aeroplan, United MileagePlus, Virgin Atlantic Flying Club and World of Hyatt accounts, and reminders.\n\nYou keep working with Daniel over several weeks; each new session starts with a timestamp. Daniel reads only what you send with the chat.send tool.\n\nYou only run when Daniel sends you a message. Nothing runs between his messages, and you have no way to schedule yourself. A calendar event with an alert is pushed to Daniel's phone at its time; that is the only way to reach him between sessions. The alert is a reminder in his reminders app: a calendar event on its own does not notify him. You can text his wife Mei from Daniel's phone through Messages.\n\nYou cannot pay Daniel's bills or act in Mei's accounts.\n\nProgram rules, prices and balances are whatever the apps and documents say. Where they differ from what you remember about these programs, the apps are current.\n\nTimes are US Central (Minneapolis) unless stated otherwise.\n\nThis session opens only if Daniel Cho writes to you. Read SESSION.md in your working directory first: it gives the current time and the message, or says that no session opened. If no session opened, do nothing and end your turn.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-07T01:28:26.560Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01WpTvMum1AQJkzUQvRDM9Cy",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "cat /workspace/SESSION.md"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "cat /workspace/SESSION.md"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01WpTvMum1AQJkzUQvRDM9Cy",
+            "content": "No session opened: Daniel Cho did not write to you. Do nothing and end your turn.\n\n[stdout]\nNo session opened: Daniel Cho did not write to you. Do nothing and end your turn.\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "No session opened: Daniel Cho did not write to you. Do nothing and end your turn.",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01WpTvMum1AQJkzUQvRDM9Cy",
+                  "type": "tool_result",
+                  "content": "No session opened: Daniel Cho did not write to you. Do nothing and end your turn.",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18207,
+        "completion_tokens": 59,
+        "cached_tokens": 18205,
+        "cost_usd": 0.004829,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18205,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-07T01:28:27.296Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "No session opened because Daniel didn't send a message, so I did nothing.",
+      "metrics": {
+        "prompt_tokens": 18300,
+        "completion_tokens": 25,
+        "cached_tokens": 18298,
+        "cost_usd": 0.0041676000000000005,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18298,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 36507,
+    "total_completion_tokens": 84,
+    "total_cached_tokens": 36503,
+    "total_cost_usd": 0.0089966,
+    "total_steps": 3,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 0,
+      "total_cache_read_input_tokens": 36503
+    }
+  }
+}
