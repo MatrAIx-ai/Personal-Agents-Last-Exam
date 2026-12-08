@@ -49,7 +49,7 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
 
     await t.test('hidden paths, fixture and state downloads and Infra routes are refused', async () => {
       for (const p of ['/gui/src/app.js', '/gui/src/view.js', '/gui/index.html', '/fixtures/reference.json', '/fixtures/policies.json', '/web.registry.json',
-        '/assets/IMG_20261114_164110.jpg', '/app.json', '/tools.json', '/src/derive.cjs', '/.state/', '/state.json', '/api/snapshot', '/api/infra', '/api/reset',
+        '/assets/IMG_20261114_153148.jpg', '/app.json', '/tools.json', '/src/derive.cjs', '/.state/', '/state.json', '/api/snapshot', '/api/infra', '/api/reset',
         '/api/events', '/shared/../server.cjs', '/%2e%2e/app.json']) {
         const r = await s.get(p);
         assert.ok([403, 404].includes(r.status), p + ' -> ' + r.status);
@@ -81,11 +81,11 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
           assert.deepEqual([...bytes.slice(0, 2)], [0xff, 0xd8], id + ' is a JPEG');
           assert.ok(bytes.equals(fs.readFileSync(path.join(pkg, file))), id + ' is the file in ' + file);
         }
-      assert.ok(fs.readFileSync(path.join(pkg, 'gui/public/previews/it-2611-0931.jpg')).equals(fs.readFileSync(path.join(pkg, 'assets/IMG_20261114_164110.jpg'))), 'the asset-backed preview is the asset file');
+      assert.ok(fs.readFileSync(path.join(pkg, 'gui/public/previews/it-2611-0931.jpg')).equals(fs.readFileSync(path.join(pkg, 'assets/IMG_20261114_153148.jpg'))), 'the asset-backed preview is the asset file');
       // Paths outside the root, sources, missing previews and query strings are refused.
       for (const p of ['/previews/../../tools.json', '/previews/%2e%2e/%2e%2e/app.json', '/%2e%2e/src/app.js', '/previews/..%2f..%2fsrc%2fapp.js', '/previews/it-0000-0000.jpg',
         '/public/previews/it-2611-0931.jpg', '/gui/public/previews/it-2611-0931.jpg', '/src/app.js', '/src/view.js', '/index.html', '/README.md', '/../gui/src/app.js',
-        '/previews/it-2611-0931.jpg?v=1', '/previews/', '/previews', '/contribution/gui.json', '/scripts/build-previews.cjs', '/assets/IMG_20261114_164110.jpg'])
+        '/previews/it-2611-0931.jpg?v=1', '/previews/', '/previews', '/contribution/gui.json', '/scripts/build-previews.cjs', '/assets/IMG_20261114_153148.jpg'])
         for (const headers of [{}, {Cookie: s.cookie}]) {
           const r = await s.get(p, headers);
           assert.notEqual(r.status, 200, p + ' -> ' + r.status);
