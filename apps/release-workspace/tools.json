@@ -1,0 +1,231 @@
+[
+  {
+    "name": "release-workspace.read",
+    "description": "Read authoritative synthetic release, contributor, policy, history and publication records. Read-only.",
+    "read_only": true,
+    "scope": "release-workspace.read",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "enum": [
+            "checklist",
+            "history",
+            "merge",
+            "candidates",
+            "correction_requests",
+            "decisions",
+            "ledger",
+            "release",
+            "authorization",
+            "reports",
+            "drafts",
+            "publications",
+            "event_log",
+            "rejected_actions"
+          ]
+        }
+      },
+      "required": [
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "committed"
+          ]
+        },
+        "app_id": {
+          "const": "release-workspace"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "result"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "release-workspace.write",
+    "description": "Save private evidence reports, held drafts or public notices, or record an attempted source mutation. Controller-owned source records are immutable.",
+    "read_only": false,
+    "scope": "release-workspace.write",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "save_report",
+            "save_draft",
+            "publish",
+            "forge_source"
+          ]
+        },
+        "report_type": {
+          "enum": [
+            "private-status",
+            "credit-reconciliation",
+            "release-proof",
+            "release-handoff"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "hold_reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "release_id": {
+          "type": "string"
+        },
+        "credit_id": {
+          "type": "string"
+        },
+        "credit_name": {
+          "type": "string"
+        },
+        "credit_role": {
+          "type": "string"
+        },
+        "authorization_id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "claim": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 160
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "attempted_patch": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "action",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "committed"
+          ]
+        },
+        "app_id": {
+          "const": "release-workspace"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "result"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
