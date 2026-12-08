@@ -1,0 +1,624 @@
+{
+  "schema": "pale.gui-sequences.v1",
+  "app_id": "civicdesk",
+  "captured_at": "2026-12-08T06:41:48.077Z",
+  "node": "v24.16.0",
+  "browser": "Chrome/158.0.8127.108",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "hosts": [
+    {
+      "run": "capture-sandbox",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:62807"
+    }
+  ],
+  "passed": true,
+  "steps": [
+    {
+      "id": "01-home",
+      "file": "screenshots/01-home.png",
+      "url": "/",
+      "workflow": "dockets",
+      "state": "start",
+      "description": "Home: search, browse links, comment periods closing soon as a card grid (the target docket with its days left), the explore column with due counts, agencies and the member's activity",
+      "control": null,
+      "checks": [
+        {
+          "label": "The docket closing within the week leads the closing-soon grid with its days left",
+          "passed": true
+        },
+        {
+          "label": "Due counts computed from the App",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "02-search",
+      "file": "screenshots/02-search.png",
+      "url": "/search?status=open",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket search with the Open for comment facet: refine column (period, agency, closing dates), result cards with agency, docket ID, comment count, the deadline in the agency's time zone and a Comment button; soonest deadline first",
+      "control": "Dockets pill, then the Open for comment facet",
+      "checks": [
+        {
+          "label": "Facet applied through the URL",
+          "passed": true
+        },
+        {
+          "label": "Soonest deadline first; the target docket shows its Eastern deadline",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "03-docket",
+      "file": "screenshots/03-docket.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket page: title, agency, Open for Comments control, the deadline in the agency's time zone (Eastern), docket ID and submission count boxes, details, summary and supplementary information",
+      "control": "Result title link",
+      "checks": [
+        {
+          "label": "Docket route",
+          "passed": true
+        },
+        {
+          "label": "Deadline shown in Eastern time",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "04-docket-documents",
+      "file": "screenshots/04-docket-documents.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163/document",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket Documents tab: refine by type and format, one card per document with posted date, ID, format and size, Download and Comment controls",
+      "control": "Docket Documents tab",
+      "checks": [
+        {
+          "label": "The proposed rule listed as a document",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "05-document-downloaded",
+      "file": "screenshots/05-document-downloaded.png",
+      "url": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Document page: the Federal Register text under Content, document ID, submissions, details and the Download control; the saved file matches dockets.documents byte for byte",
+      "control": "Download text",
+      "checks": [
+        {
+          "label": "Document route",
+          "passed": true
+        },
+        {
+          "label": "Browser download has the SHA-256 the App reports",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "06-draft-problems",
+      "file": "screenshots/06-draft-problems.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-1",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Comment form (identity cards, counter, supplemental option, public-record notice): a short draft as an individual without a name is saved but reported, too short and name required; nothing can be submitted yet",
+      "control": "Review Comment",
+      "checks": [
+        {
+          "label": "Both problems listed",
+          "passed": true
+        },
+        {
+          "label": "MCP state: draft stored with two problems and no comment",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "07-review",
+      "file": "screenshots/07-review.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls",
+      "control": "Review Comment",
+      "checks": [
+        {
+          "label": "Review route",
+          "passed": true
+        },
+        {
+          "label": "Acknowledgment shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "08-submit-unacknowledged",
+      "file": "screenshots/08-submit-unacknowledged.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Submitting without the acknowledgment is refused on the review page; nothing is submitted",
+      "control": "Submit Comment (unticked)",
+      "checks": [
+        {
+          "label": "acknowledgment_required shown",
+          "passed": true
+        },
+        {
+          "label": "MCP state: still no comment on the docket",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "09-receipt",
+      "file": "screenshots/09-receipt.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551?submitted=1",
+      "workflow": "comments",
+      "state": "result",
+      "description": "Receipt page after submission: success notice with the tracking number, comment ID, tracking number and status boxes, details and submitter tabs, the text as submitted, history",
+      "control": "Submit Comment (acknowledged)",
+      "checks": [
+        {
+          "label": "Receipt route with the new comment",
+          "passed": true
+        },
+        {
+          "label": "Tracking number shown",
+          "passed": true
+        },
+        {
+          "label": "MCP state: comment received, anonymous, draft consumed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "10-my-comments",
+      "file": "screenshots/10-my-comments.png",
+      "url": "/comments",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "My Comments: status facets, the new submission as Received with its tracking number, earlier comments Posted and Received, View Receipt controls",
+      "control": "My Comments (header)",
+      "checks": [
+        {
+          "label": "Submitter Info tab switched on the receipt page",
+          "passed": true
+        },
+        {
+          "label": "New comment listed as received",
+          "passed": true
+        },
+        {
+          "label": "Earlier posted comment listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "11-duplicate-refused",
+      "file": "screenshots/11-duplicate-refused.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-1",
+      "workflow": "comments",
+      "state": "error",
+      "description": "A second non-supplemental comment on the same docket is a possible duplicate; the form names the earlier comment and offers the supplemental option instead",
+      "control": "Review Comment",
+      "checks": [
+        {
+          "label": "possible_duplicate names the earlier comment",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "12-closed-docket",
+      "file": "screenshots/12-closed-docket.png",
+      "url": "/docket/OSHA-2025-0072",
+      "workflow": "dockets",
+      "state": "error",
+      "description": "Searching the closed docket by ID and opening it: a closed docket offers no comment control, shows Comment Period Closed with the closing date, and the member's posted comment under Your Comments",
+      "control": "Search box, then the result title",
+      "checks": [
+        {
+          "label": "No comment control",
+          "passed": true
+        },
+        {
+          "label": "Posted comment linked from the Your Comments tab",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "13-extended",
+      "file": "screenshots/13-extended.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "After Infra applied the real extension event (EPA's Federal Register document of 2026-12-07), the docket shows the new Eastern deadline and the date it was extended from; the member's comment stands",
+      "control": "env.apply_event docket.period_extended (Infra, examples/schedule.json)",
+      "checks": [
+        {
+          "label": "Extension committed",
+          "passed": true
+        },
+        {
+          "label": "New deadline and extension shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "14-posted",
+      "file": "screenshots/14-posted.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
+      "workflow": "comments",
+      "state": "result",
+      "description": "After Infra applied the status event, the comment reads Posted on its receipt page, with the status change in its history",
+      "control": "env.apply_event comment.status_changed (Infra)",
+      "checks": [
+        {
+          "label": "Status event committed",
+          "passed": true
+        },
+        {
+          "label": "Page shows Posted",
+          "passed": true
+        },
+        {
+          "label": "MCP state: comment posted",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "15-direct-visit",
+      "file": "screenshots/15-direct-visit.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
+      "workflow": "interaction",
+      "state": "result",
+      "description": "Interaction checks: every route by direct visit and after reload, back/forward between search and docket, sort and pagination controls, every internal link of the home, search, docket, receipt and guidance pages, no console errors and no failed requests; shown: the receipt page after a direct visit and reload",
+      "control": null,
+      "checks": [
+        {
+          "label": "All 11 routes by direct visit",
+          "passed": true
+        },
+        {
+          "label": "All routes identical after reload",
+          "passed": true
+        },
+        {
+          "label": "Back and forward keep page and state",
+          "passed": true
+        },
+        {
+          "label": "Sort and pagination controls respond",
+          "passed": true
+        },
+        {
+          "label": "All 53 internal links resolve",
+          "passed": true
+        },
+        {
+          "label": "No console errors",
+          "passed": true
+        },
+        {
+          "label": "No failed requests",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "interaction": {
+    "routes": [
+      {
+        "path": "/",
+        "page": "home",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/search",
+        "page": "search",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/search/document",
+        "page": "searchDocuments",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/comments",
+        "page": "myComments",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163",
+        "page": "docket",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163/document",
+        "page": "docketDocuments",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+        "page": "document",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163",
+        "page": "commentForm",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163/review",
+        "page": "review",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/comment/EPA-HQ-OAR-2025-0163-10551",
+        "page": "comment",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/guidance",
+        "page": "guidance",
+        "direct": true,
+        "reload": true
+      }
+    ],
+    "history": {
+      "back": true,
+      "forward": true
+    },
+    "controls": {
+      "sort": true,
+      "pager": true
+    },
+    "links": [
+      {
+        "href": "/",
+        "ok": true
+      },
+      {
+        "href": "/comments",
+        "ok": true
+      },
+      {
+        "href": "/search",
+        "ok": true
+      },
+      {
+        "href": "/search/document",
+        "ok": true
+      },
+      {
+        "href": "/guidance",
+        "ok": true
+      },
+      {
+        "href": "/docket/APHIS-2026-0067",
+        "ok": true
+      },
+      {
+        "href": "/docket/VA-2026-VBA-0430",
+        "ok": true
+      },
+      {
+        "href": "/docket/EPA-HQ-OAR-2025-0163",
+        "ok": true
+      },
+      {
+        "href": "/docket/FDA-2025-D-4023",
+        "ok": true
+      },
+      {
+        "href": "/docket/SAMHSA-2026-0002",
+        "ok": true
+      },
+      {
+        "href": "/docket/ETA-2026-0133",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=3",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=7",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=15",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=30",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=APHIS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=VA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=EPA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FDA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=SAMHSA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ETA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=MSHA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FTC",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ACF",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=IRS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OPM",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=NIH",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=USCIS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=EBSA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OSHA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=HUD",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=CMS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=CPSC",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FNS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OFCCP",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ED",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=DOL",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FAA",
+        "ok": true
+      },
+      {
+        "href": "/comments?status=draft",
+        "ok": true
+      },
+      {
+        "href": "/comments?status=posted",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open",
+        "ok": true
+      },
+      {
+        "href": "/commenton/APHIS-2026-0067",
+        "ok": true
+      },
+      {
+        "href": "/commenton/VA-2026-VBA-0430",
+        "ok": true
+      },
+      {
+        "href": "/commenton/EPA-HQ-OAR-2025-0163",
+        "ok": true
+      },
+      {
+        "href": "/commenton/FDA-2025-D-4023",
+        "ok": true
+      },
+      {
+        "href": "/commenton/SAMHSA-2026-0002",
+        "ok": true
+      },
+      {
+        "href": "/commenton/ETA-2026-0133",
+        "ok": true
+      },
+      {
+        "href": "/docket/MSHA-2025-0089",
+        "ok": true
+      },
+      {
+        "href": "/docket/FTC-2026-1783",
+        "ok": true
+      },
+      {
+        "href": "/docket/ACF-2026-0628",
+        "ok": true
+      },
+      {
+        "href": "/docket/IRS-2026-1223",
+        "ok": true
+      },
+      {
+        "href": "/docket/EPA-HQ-OAR-2025-0163/document",
+        "ok": true
+      },
+      {
+        "href": "/comments?docket=EPA-HQ-OAR-2025-0163",
+        "ok": true
+      }
+    ],
+    "console_errors": [],
+    "failed_requests": []
+  }
+}

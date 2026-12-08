@@ -1,0 +1,111 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "civicdesk-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "civicdesk"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search-documents",
+      "path": "/search/document",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "docket",
+      "path": "/docket/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "docket-documents",
+      "path": "/docket/<id>/document",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "document",
+      "path": "/document/<docket_id>/<document_id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "comment-form",
+      "path": "/commenton/<docket_id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "review",
+      "path": "/commenton/<docket_id>/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "comment",
+      "path": "/comment/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "my-comments",
+      "path": "/comments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "guidance",
+      "path": "/guidance",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.png",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
