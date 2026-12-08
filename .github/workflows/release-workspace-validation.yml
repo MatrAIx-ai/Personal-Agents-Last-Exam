@@ -1,0 +1,30 @@
+name: Release Workspace App validation
+on:
+  push:
+    branches: [feature/release-workspace-app-v2-20261208]
+    paths:
+      - 'apps/release-workspace/**'
+      - 'apps.registry.json'
+      - '.github/workflows/release-workspace-validation.yml'
+  pull_request:
+    paths:
+      - 'apps/release-workspace/**'
+      - 'apps.registry.json'
+      - '.github/workflows/release-workspace-validation.yml'
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: App business tests
+        run: node --test apps/release-workspace/tests/business.test.cjs
+      - name: Public runtime registration and contract verification
+        run: node runtime/cli.cjs verify --app apps/release-workspace --output .artifacts/release-workspace.json
+      - name: Verify registry and schema compiler
+        run: node runtime/build-contracts.cjs --check
