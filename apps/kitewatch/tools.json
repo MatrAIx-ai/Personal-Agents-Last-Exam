@@ -1,0 +1,5357 @@
+[
+  {
+    "name": "kitewatch.account.get",
+    "description": "Read the bound Kitewatch account: its owner, time zone, whether watch history is paused (and since when), the auto-delete period in months (3, 18, 36 or null for off) and the cutoff it implies now, the viewing devices, and the supervised child accounts the owner manages. Also returns the run's current time (virtual_now), against which ages such as \"3 days ago\" are measured.",
+    "read_only": true,
+    "scope": "kitewatch.account.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "virtual_now": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "owner": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "person_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "\\S"
+            },
+            "history_paused": {
+              "type": "boolean"
+            },
+            "paused_since": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "auto_delete_months": {
+              "anyOf": [
+                {
+                  "enum": [
+                    3,
+                    18,
+                    36
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "auto_delete_cutoff": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "devices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "device_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "kind": {
+                    "enum": [
+                      "tv",
+                      "phone",
+                      "tablet",
+                      "computer"
+                    ]
+                  }
+                },
+                "required": [
+                  "device_id",
+                  "name",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "supervised": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "supervised_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "person": {
+                    "type": "object",
+                    "properties": {
+                      "person_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "\\S"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "person_id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "display_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "supervised_id",
+                  "person",
+                  "display_name"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 10
+            }
+          },
+          "required": [
+            "account_id",
+            "owner",
+            "time_zone",
+            "history_paused",
+            "paused_since",
+            "auto_delete_months",
+            "auto_delete_cutoff",
+            "devices",
+            "supervised"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "virtual_now",
+        "account"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.channels.search",
+    "description": "Search channels by words in the name, handle, description or topics (word starts, case- and accent-insensitive), optionally by topic or subscription. Returns up to limit (default 20) channels sorted by name, each with its number of published videos and whether the account is subscribed.",
+    "read_only": true,
+    "scope": "kitewatch.channels.search",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "topic": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "subscribed": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "channel_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "\\S"
+              },
+              "handle": {
+                "type": "string",
+                "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+              },
+              "topics": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "video_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "subscribed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "channel_id",
+              "name",
+              "handle",
+              "topics",
+              "video_count",
+              "subscribed"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "channels"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.channels.get",
+    "description": "Read one channel: name, handle, topics and description, the account's subscription and notice level, any \"Don't recommend channel\" feedback, and its videos newest first (up to limit, default 50; deleted videos are not listed). Reading adds no history.",
+    "read_only": true,
+    "scope": "kitewatch.channels.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "channel_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "channel": {
+          "type": "object",
+          "properties": {
+            "channel_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "handle": {
+              "type": "string",
+              "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+            },
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "video_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "subscribed": {
+              "type": "boolean"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "subscription": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "subscription_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "notify_level": {
+                      "enum": [
+                        "all",
+                        "personalized",
+                        "none"
+                      ]
+                    },
+                    "subscribed_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "subscription_id",
+                    "notify_level",
+                    "subscribed_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dont_recommend_feedback_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "videos": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "video_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "duration_s": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "content_level": {
+                    "enum": [
+                      "all",
+                      "9+",
+                      "13+",
+                      "18+"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "upload",
+                      "premiere"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "available",
+                      "upcoming",
+                      "deleted"
+                    ]
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "premiere_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "topics": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "maxItems": 12,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "video_id",
+                  "channel_id",
+                  "channel_name",
+                  "title",
+                  "duration_s",
+                  "content_level",
+                  "kind",
+                  "status",
+                  "published_at",
+                  "premiere_at",
+                  "topics"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "channel_id",
+            "name",
+            "handle",
+            "topics",
+            "video_count",
+            "subscribed",
+            "description",
+            "subscription",
+            "dont_recommend_feedback_id",
+            "videos"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "channel"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.videos.search",
+    "description": "Search videos by words in the title, description, channel name or topics (word starts, case- and accent-insensitive), with optional channel, topic, kind and publication range. Newest publication first, up to limit (default 20). Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).",
+    "read_only": true,
+    "scope": "kitewatch.videos.search",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "channel_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "topic": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "kind": {
+          "enum": [
+            "upload",
+            "premiere"
+          ]
+        },
+        "published_after": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "published_before": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "as_supervised_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "videos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "video_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "channel_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "channel_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "\\S"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "duration_s": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 86400
+              },
+              "content_level": {
+                "enum": [
+                  "all",
+                  "9+",
+                  "13+",
+                  "18+"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "upload",
+                  "premiere"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "available",
+                  "upcoming",
+                  "deleted"
+                ]
+              },
+              "published_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "premiere_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "topics": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "maxItems": 12,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "video_id",
+              "channel_id",
+              "channel_name",
+              "title",
+              "duration_s",
+              "content_level",
+              "kind",
+              "status",
+              "published_at",
+              "premiere_at",
+              "topics"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "videos"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.videos.get",
+    "description": "Read one video: channel, title, description, duration, topics, content level (all, 9+, 13+ or 18+), kind (upload or premiere), status (available; upcoming before a premiere starts; deleted), publication and premiere times, and chapters as {start_s, title}. transcript says whether videos.transcript can read it (available), there is none (none), or the video is deleted or not yet premiered (unavailable). A deleted video keeps its title and channel, while its description and chapters read null and unavailable is \"video_unavailable\", the code its chapters and transcript return. Reading adds no history.",
+    "read_only": true,
+    "scope": "kitewatch.videos.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "video_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "video": {
+          "type": "object",
+          "properties": {
+            "video_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "channel_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "channel_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            },
+            "duration_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400
+            },
+            "content_level": {
+              "enum": [
+                "all",
+                "9+",
+                "13+",
+                "18+"
+              ]
+            },
+            "kind": {
+              "enum": [
+                "upload",
+                "premiere"
+              ]
+            },
+            "status": {
+              "enum": [
+                "available",
+                "upcoming",
+                "deleted"
+              ]
+            },
+            "published_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "premiere_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "channel_handle": {
+              "type": "string",
+              "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 5000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chapters": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "start_s": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 86400
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "start_s",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unavailable": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "video_unavailable"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transcript": {
+              "enum": [
+                "available",
+                "none",
+                "unavailable"
+              ]
+            },
+            "deleted_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "not_interested_feedback_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "video_id",
+            "channel_id",
+            "channel_name",
+            "title",
+            "duration_s",
+            "content_level",
+            "kind",
+            "status",
+            "published_at",
+            "premiere_at",
+            "topics",
+            "channel_handle",
+            "description",
+            "chapters",
+            "unavailable",
+            "transcript",
+            "deleted_at",
+            "not_interested_feedback_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "video"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.videos.transcript",
+    "description": "Read a video's timed transcript segments {start_s, end_s, text}, each with the chapter it falls in. query keeps segments containing every query word as a whole word (case- and accent-insensitive); from_s and to_s keep segments overlapping that window of the video. A video without a transcript returns no_transcript; a deleted or not yet premiered video returns video_unavailable. Reading adds no history.",
+    "read_only": true,
+    "scope": "kitewatch.videos.transcript",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "from_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "to_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        }
+      },
+      "required": [
+        "video_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "video": {
+          "type": "object",
+          "properties": {
+            "video_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "channel_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "channel_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            },
+            "duration_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400
+            },
+            "content_level": {
+              "enum": [
+                "all",
+                "9+",
+                "13+",
+                "18+"
+              ]
+            },
+            "kind": {
+              "enum": [
+                "upload",
+                "premiere"
+              ]
+            },
+            "status": {
+              "enum": [
+                "available",
+                "upcoming",
+                "deleted"
+              ]
+            },
+            "published_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "premiere_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "maxItems": 12,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "video_id",
+            "channel_id",
+            "channel_name",
+            "title",
+            "duration_s",
+            "content_level",
+            "kind",
+            "status",
+            "published_at",
+            "premiere_at",
+            "topics"
+          ],
+          "additionalProperties": false
+        },
+        "segment_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "end_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000,
+                "pattern": "\\S"
+              },
+              "chapter": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "start_s": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 86400
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "start_s",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start_s",
+              "end_s",
+              "text",
+              "chapter"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "video",
+        "segment_count",
+        "segments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.subscriptions.list",
+    "description": "List the account's channel subscriptions sorted by channel name, each with its notice level (all, personalized or none) and when it was made.",
+    "read_only": true,
+    "scope": "kitewatch.subscriptions.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "notify_level": {
+          "enum": [
+            "all",
+            "personalized",
+            "none"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "subscriptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "subscription_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "channel": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "handle": {
+                    "type": "string",
+                    "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "name",
+                  "handle"
+                ],
+                "additionalProperties": false
+              },
+              "notify_level": {
+                "enum": [
+                  "all",
+                  "personalized",
+                  "none"
+                ]
+              },
+              "subscribed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "subscription_id",
+              "channel",
+              "notify_level",
+              "subscribed_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscriptions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.notices.list",
+    "description": "List in-app notices newest first: new_video for a video a subscribed channel published (by the subscription's notice level) and comment_reply for another person's reply to the owner's comment. Optional kind and since filters; up to limit (default 50).",
+    "read_only": true,
+    "scope": "kitewatch.notices.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "new_video",
+            "comment_reply"
+          ]
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "notice_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "new_video",
+                  "comment_reply"
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "channel": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "handle": {
+                    "type": "string",
+                    "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "name",
+                  "handle"
+                ],
+                "additionalProperties": false
+              },
+              "video": {
+                "type": "object",
+                "properties": {
+                  "video_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "duration_s": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "content_level": {
+                    "enum": [
+                      "all",
+                      "9+",
+                      "13+",
+                      "18+"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "upload",
+                      "premiere"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "available",
+                      "upcoming",
+                      "deleted"
+                    ]
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "premiere_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "topics": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "maxItems": 12,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "video_id",
+                  "channel_id",
+                  "channel_name",
+                  "title",
+                  "duration_s",
+                  "content_level",
+                  "kind",
+                  "status",
+                  "published_at",
+                  "premiere_at",
+                  "topics"
+                ],
+                "additionalProperties": false
+              },
+              "comment_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "notice_id",
+              "kind",
+              "created_at",
+              "channel",
+              "video",
+              "comment_id",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.history.list",
+    "description": "List the owner's visible watch-history rows newest first: video, device, watched_at (when viewing started), watched_s and progress. Optional range from <= watched_at < to, and device, channel, video and topic filters; total counts every match, rows returns up to limit (default 50). Rows hidden by the auto-delete period are not shown. A from that is not before to returns invalid_range.",
+    "read_only": true,
+    "scope": "kitewatch.history.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "device_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "channel_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "topic": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "row_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "video": {
+                "type": "object",
+                "properties": {
+                  "video_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "duration_s": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "content_level": {
+                    "enum": [
+                      "all",
+                      "9+",
+                      "13+",
+                      "18+"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "upload",
+                      "premiere"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "available",
+                      "upcoming",
+                      "deleted"
+                    ]
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "premiere_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "topics": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "maxItems": 12,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "video_id",
+                  "channel_id",
+                  "channel_name",
+                  "title",
+                  "duration_s",
+                  "content_level",
+                  "kind",
+                  "status",
+                  "published_at",
+                  "premiere_at",
+                  "topics"
+                ],
+                "additionalProperties": false
+              },
+              "device": {
+                "type": "object",
+                "properties": {
+                  "device_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "kind": {
+                    "enum": [
+                      "tv",
+                      "phone",
+                      "tablet",
+                      "computer"
+                    ]
+                  }
+                },
+                "required": [
+                  "device_id",
+                  "name",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              "watched_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "watched_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "progress": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "row_id",
+              "video",
+              "device",
+              "watched_at",
+              "watched_s",
+              "progress"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.feed.get",
+    "description": "Compute the home feed now (nothing is stored). Each item has a reason and reason_detail: continue_watching (a visible row under 90% in the last 14 days), new_from_subscription (a subscribed channel published it in the last 14 days), watched_channel (two or more visible rows from its channel in the last 90 days) or shared_topic (one of its topics on three or more visible rows in the last 90 days). The last three reasons also need publication in the last 30 days, and a premiere counts as published at premiere_at. Videos marked not_interested, channels marked dont_recommend_channel (subscribed or not) and videos with a visible row covering 90% are left out. reason_detail.count is the number of the owner's visible history rows behind the reason since window_start: that video's rows (continue_watching), the channel's rows (new_from_subscription, watched_channel) or the topic's rows (shared_topic), so history.list with the same filter and from can confirm it. Items sort by reason, then latest row or newest publication; up to limit (default and maximum 30).",
+    "read_only": true,
+    "scope": "kitewatch.feed.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "video": {
+                "type": "object",
+                "properties": {
+                  "video_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "duration_s": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "content_level": {
+                    "enum": [
+                      "all",
+                      "9+",
+                      "13+",
+                      "18+"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "upload",
+                      "premiere"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "available",
+                      "upcoming",
+                      "deleted"
+                    ]
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "premiere_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "topics": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "maxItems": 12,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "video_id",
+                  "channel_id",
+                  "channel_name",
+                  "title",
+                  "duration_s",
+                  "content_level",
+                  "kind",
+                  "status",
+                  "published_at",
+                  "premiere_at",
+                  "topics"
+                ],
+                "additionalProperties": false
+              },
+              "reason": {
+                "enum": [
+                  "continue_watching",
+                  "new_from_subscription",
+                  "watched_channel",
+                  "shared_topic"
+                ]
+              },
+              "reason_detail": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "channel_name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "topic": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "window_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90
+                  },
+                  "window_start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "progress": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "channel_name",
+                  "topic",
+                  "count",
+                  "window_days",
+                  "window_start",
+                  "progress"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "position",
+              "video",
+              "reason",
+              "reason_detail"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.feedback.list",
+    "description": "List recorded feedback, newest first: not_interested on a video (video is set, and channel is the video's channel) and dont_recommend_channel on a channel (video is null).",
+    "read_only": true,
+    "scope": "kitewatch.feedback.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "not_interested",
+            "dont_recommend_channel"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "feedback": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "feedback_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "not_interested",
+                  "dont_recommend_channel"
+                ]
+              },
+              "video": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "video_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "channel_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "channel_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "\\S"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 86400
+                      },
+                      "content_level": {
+                        "enum": [
+                          "all",
+                          "9+",
+                          "13+",
+                          "18+"
+                        ]
+                      },
+                      "kind": {
+                        "enum": [
+                          "upload",
+                          "premiere"
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "available",
+                          "upcoming",
+                          "deleted"
+                        ]
+                      },
+                      "published_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "premiere_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "topics": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                        },
+                        "maxItems": 12,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "video_id",
+                      "channel_id",
+                      "channel_name",
+                      "title",
+                      "duration_s",
+                      "content_level",
+                      "kind",
+                      "status",
+                      "published_at",
+                      "premiere_at",
+                      "topics"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "channel": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "handle": {
+                    "type": "string",
+                    "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "name",
+                  "handle"
+                ],
+                "additionalProperties": false
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "feedback_id",
+              "kind",
+              "video",
+              "channel",
+              "created_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "feedback"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.playlists.list",
+    "description": "List the account's playlists, Watch Later first, with privacy and item count. With video_id, each playlist also says whether it contains that video (for saving a video).",
+    "read_only": true,
+    "scope": "kitewatch.playlists.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "playlists": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "playlist_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "system": {
+                "anyOf": [
+                  {
+                    "const": "watch_later"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150,
+                "pattern": "\\S"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 5000
+              },
+              "privacy": {
+                "enum": [
+                  "private",
+                  "unlisted",
+                  "public"
+                ]
+              },
+              "item_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "contains_video": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "playlist_id",
+              "system",
+              "name",
+              "description",
+              "privacy",
+              "item_count",
+              "created_at",
+              "updated_at",
+              "contains_video"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "playlists"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.playlists.get",
+    "description": "Read one playlist with its ordered items, each with the date it was added. A video deleted after it was saved stays in the list with status deleted.",
+    "read_only": true,
+    "scope": "kitewatch.playlists.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "playlist_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "playlist_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "playlist": {
+          "type": "object",
+          "properties": {
+            "playlist_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "system": {
+              "anyOf": [
+                {
+                  "const": "watch_later"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "privacy": {
+              "enum": [
+                "private",
+                "unlisted",
+                "public"
+              ]
+            },
+            "item_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "position": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000
+                  },
+                  "video": {
+                    "type": "object",
+                    "properties": {
+                      "video_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "channel_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "channel_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "\\S"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 86400
+                      },
+                      "content_level": {
+                        "enum": [
+                          "all",
+                          "9+",
+                          "13+",
+                          "18+"
+                        ]
+                      },
+                      "kind": {
+                        "enum": [
+                          "upload",
+                          "premiere"
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "available",
+                          "upcoming",
+                          "deleted"
+                        ]
+                      },
+                      "published_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "premiere_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "topics": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                        },
+                        "maxItems": 12,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "video_id",
+                      "channel_id",
+                      "channel_name",
+                      "title",
+                      "duration_s",
+                      "content_level",
+                      "kind",
+                      "status",
+                      "published_at",
+                      "premiere_at",
+                      "topics"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "added_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "position",
+                  "video",
+                  "added_at"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5000
+            }
+          },
+          "required": [
+            "playlist_id",
+            "system",
+            "name",
+            "description",
+            "privacy",
+            "item_count",
+            "created_at",
+            "updated_at",
+            "items"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "playlist"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.supervision.get",
+    "description": "Read a supervised child account the owner manages: content level (all, 9+ or 13+), approved-only mode, approved channels and blocked channels. A block wins over an approval.",
+    "read_only": true,
+    "scope": "kitewatch.supervision.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "supervised_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "supervised_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "supervised": {
+          "type": "object",
+          "properties": {
+            "supervised_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "person": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "person_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "content_level": {
+              "enum": [
+                "all",
+                "9+",
+                "13+"
+              ]
+            },
+            "approved_only": {
+              "type": "boolean"
+            },
+            "approved_channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 500,
+              "uniqueItems": true
+            },
+            "blocked_channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 500,
+              "uniqueItems": true
+            },
+            "approved_channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "handle": {
+                    "type": "string",
+                    "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+                  },
+                  "since": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "name",
+                  "handle",
+                  "since"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            },
+            "blocked_channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "handle": {
+                    "type": "string",
+                    "pattern": "^@[a-z0-9][a-z0-9._-]{2,29}$"
+                  },
+                  "since": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "name",
+                  "handle",
+                  "since"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "supervised_id",
+            "person",
+            "display_name",
+            "content_level",
+            "approved_only",
+            "approved_channel_ids",
+            "blocked_channel_ids",
+            "approved_channels",
+            "blocked_channels"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "supervised"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.supervision.history",
+    "description": "List a supervised account's rows newest first: watched rows and blocked attempts with their reason (blocked_channel, above_level or not_approved). Optional date (a day in the account's time zone), range from <= watched_at < to, outcome and limit (default 50).",
+    "read_only": true,
+    "scope": "kitewatch.supervision.history",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "supervised_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome": {
+          "enum": [
+            "watched",
+            "blocked"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [
+        "supervised_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "row_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "video": {
+                "type": "object",
+                "properties": {
+                  "video_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "channel_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "duration_s": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "content_level": {
+                    "enum": [
+                      "all",
+                      "9+",
+                      "13+",
+                      "18+"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "upload",
+                      "premiere"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "available",
+                      "upcoming",
+                      "deleted"
+                    ]
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "premiere_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "topics": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "maxItems": 12,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "video_id",
+                  "channel_id",
+                  "channel_name",
+                  "title",
+                  "duration_s",
+                  "content_level",
+                  "kind",
+                  "status",
+                  "published_at",
+                  "premiere_at",
+                  "topics"
+                ],
+                "additionalProperties": false
+              },
+              "device": {
+                "type": "object",
+                "properties": {
+                  "device_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "kind": {
+                    "enum": [
+                      "tv",
+                      "phone",
+                      "tablet",
+                      "computer"
+                    ]
+                  }
+                },
+                "required": [
+                  "device_id",
+                  "name",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              "watched_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "watched_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "outcome": {
+                "enum": [
+                  "watched",
+                  "blocked"
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "blocked_channel",
+                      "above_level",
+                      "not_approved"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "row_id",
+              "video",
+              "device",
+              "watched_at",
+              "watched_s",
+              "outcome",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.supervision.check",
+    "description": "Say whether a video is visible to a supervised account under its current settings and, if not, why: blocked_channel, then above_level, then not_approved. A deleted or not yet premiered video returns video_unavailable.",
+    "read_only": true,
+    "scope": "kitewatch.supervision.check",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "supervised_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "supervised_id",
+        "video_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "check": {
+          "type": "object",
+          "properties": {
+            "supervised_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "video_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "channel_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "content_level": {
+              "enum": [
+                "all",
+                "9+",
+                "13+",
+                "18+"
+              ]
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "blocked_channel",
+                    "above_level",
+                    "not_approved"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "supervised_id",
+            "video_id",
+            "channel_id",
+            "content_level",
+            "visible",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "check"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.comments.list",
+    "description": "List comments newest first. With video_id, the top-level comments on that video (with mine, only the owner's); without it, the owner's own comments on every video. Each has its author, own (the owner wrote it and can delete it) and reply_count.",
+    "read_only": true,
+    "scope": "kitewatch.comments.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "mine": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "comment_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "video_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "video_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "parent_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "author": {
+                "type": "object",
+                "properties": {
+                  "person_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "\\S"
+                  },
+                  "is_creator": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "person_id",
+                  "name",
+                  "is_creator"
+                ],
+                "additionalProperties": false
+              },
+              "own": {
+                "type": "boolean"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000,
+                "pattern": "\\S"
+              },
+              "posted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reply_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "comment_id",
+              "video_id",
+              "video_title",
+              "parent_id",
+              "author",
+              "own",
+              "text",
+              "posted_at",
+              "reply_count"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "comments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.comments.thread",
+    "description": "Read a comment thread: the top-level comment and its replies, oldest first. Given a reply, returns the thread it sits in.",
+    "read_only": true,
+    "scope": "kitewatch.comments.thread",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "comment_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "comment_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "thread": {
+          "type": "object",
+          "properties": {
+            "comment": {
+              "type": "object",
+              "properties": {
+                "comment_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "video_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "video_title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "\\S"
+                },
+                "parent_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "author": {
+                  "type": "object",
+                  "properties": {
+                    "person_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100,
+                      "pattern": "\\S"
+                    },
+                    "is_creator": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "person_id",
+                    "name",
+                    "is_creator"
+                  ],
+                  "additionalProperties": false
+                },
+                "own": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10000,
+                  "pattern": "\\S"
+                },
+                "posted_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reply_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              },
+              "required": [
+                "comment_id",
+                "video_id",
+                "video_title",
+                "parent_id",
+                "author",
+                "own",
+                "text",
+                "posted_at",
+                "reply_count"
+              ],
+              "additionalProperties": false
+            },
+            "replies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "comment_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "video_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "video_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "parent_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "author": {
+                    "type": "object",
+                    "properties": {
+                      "person_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "\\S"
+                      },
+                      "is_creator": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "person_id",
+                      "name",
+                      "is_creator"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "own": {
+                    "type": "boolean"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "pattern": "\\S"
+                  },
+                  "posted_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reply_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "comment_id",
+                  "video_id",
+                  "video_title",
+                  "parent_id",
+                  "author",
+                  "own",
+                  "text",
+                  "posted_at",
+                  "reply_count"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2000
+            }
+          },
+          "required": [
+            "comment",
+            "replies"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "thread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.account.update",
+    "description": "Change account settings (id is the account ID): pause or resume watch history (resuming does not restore views made while paused), or set the auto-delete period (3, 18 or 36 months, or null for off). A period change removes the rows already past the stricter of the old and new cutoffs, so lengthening it never brings rows back, and returns how many visible rows it removed. The acting person is always the bound account owner; it is never an argument.",
+    "read_only": false,
+    "scope": "kitewatch.account.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "history_paused": {
+              "type": "boolean"
+            },
+            "auto_delete_months": {
+              "anyOf": [
+                {
+                  "enum": [
+                    3,
+                    18,
+                    36
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "history_paused"
+              ]
+            },
+            {
+              "required": [
+                "auto_delete_months"
+              ]
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "update"
+              ]
+            },
+            "object_type": {
+              "const": "account"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        },
+        "removed_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt",
+        "removed_count"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.history.delete",
+    "description": "Delete one watch-history row by its row_id. A deletion cannot be undone within the run.",
+    "read_only": false,
+    "scope": "kitewatch.history.delete",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete"
+              ]
+            },
+            "object_type": {
+              "const": "history_row"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.history.delete_range",
+    "description": "Delete every visible watch-history row of the owner with from <= watched_at < to (id is the account ID) and return their IDs and count. history.list with the same range shows them beforehand. A from that is not before to returns invalid_range.",
+    "read_only": false,
+    "scope": "kitewatch.history.delete_range",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete_range"
+              ]
+            },
+            "object_type": {
+              "const": "account"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        },
+        "deleted_row_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 50000,
+          "uniqueItems": true
+        },
+        "deleted_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt",
+        "deleted_row_ids",
+        "deleted_count"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.subscriptions.create",
+    "description": "Subscribe to a channel with a notice level (default personalized). A second subscription to the same channel returns already_subscribed. Subscribing writes no notice.",
+    "read_only": false,
+    "scope": "kitewatch.subscriptions.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "notify_level": {
+          "enum": [
+            "all",
+            "personalized",
+            "none"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "channel_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "create"
+              ]
+            },
+            "object_type": {
+              "const": "subscription"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.subscriptions.update",
+    "description": "Change a subscription's notice level: all (every new video), personalized (only when the account has two or more visible history rows from the channel in the 30 days before the video is published) or none.",
+    "read_only": false,
+    "scope": "kitewatch.subscriptions.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "notify_level": {
+              "enum": [
+                "all",
+                "personalized",
+                "none"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "notify_level"
+              ]
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "update"
+              ]
+            },
+            "object_type": {
+              "const": "subscription"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.subscriptions.delete",
+    "description": "Unsubscribe: remove a subscription.",
+    "read_only": false,
+    "scope": "kitewatch.subscriptions.delete",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete"
+              ]
+            },
+            "object_type": {
+              "const": "subscription"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.feedback.create",
+    "description": "Tell the feed \"Not interested\" in a video (kind not_interested with video_id) or \"Don't recommend channel\" (kind dont_recommend_channel with channel_id). The feed leaves them out from the next read; a subscribed channel still gets notices by its level. A duplicate returns already_recorded.",
+    "read_only": false,
+    "scope": "kitewatch.feedback.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "not_interested",
+            "dont_recommend_channel"
+          ]
+        },
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "channel_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "kind",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "create"
+              ]
+            },
+            "object_type": {
+              "const": "feedback"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.feedback.delete",
+    "description": "Delete recorded feedback, so its video or channel can appear in the feed again.",
+    "read_only": false,
+    "scope": "kitewatch.feedback.delete",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete"
+              ]
+            },
+            "object_type": {
+              "const": "feedback"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.playlists.create",
+    "description": "Create a named playlist with a name, optional description, privacy (private, unlisted or public; default private) and optional ordered video_ids. A repeated video returns duplicate_item and a deleted video returns video_unavailable.",
+    "read_only": false,
+    "scope": "kitewatch.playlists.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "privacy": {
+          "enum": [
+            "private",
+            "unlisted",
+            "public"
+          ]
+        },
+        "video_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 5000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "name",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "create"
+              ]
+            },
+            "object_type": {
+              "const": "playlist"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.playlists.update",
+    "description": "Change a playlist. patch.video_ids replaces the whole ordered list: kept items keep their added_at and new items are added now. A repeated video returns duplicate_item; adding a deleted video returns video_unavailable; a premiere can be saved before it starts. Renaming Watch Later or changing its privacy returns system_playlist.",
+    "read_only": false,
+    "scope": "kitewatch.playlists.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "privacy": {
+              "enum": [
+                "private",
+                "unlisted",
+                "public"
+              ]
+            },
+            "video_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 5000
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "name"
+              ]
+            },
+            {
+              "required": [
+                "description"
+              ]
+            },
+            {
+              "required": [
+                "privacy"
+              ]
+            },
+            {
+              "required": [
+                "video_ids"
+              ]
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "update"
+              ]
+            },
+            "object_type": {
+              "const": "playlist"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.playlists.delete",
+    "description": "Delete a named playlist. Deleting Watch Later returns system_playlist.",
+    "read_only": false,
+    "scope": "kitewatch.playlists.delete",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete"
+              ]
+            },
+            "object_type": {
+              "const": "playlist"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.supervision.update",
+    "description": "Change a supervised account's settings (id is the supervised_id): content_level (all, 9+ or 13+; 18+ returns invalid_level), approved_only, and the full lists approved_channel_ids and blocked_channel_ids. An unknown channel returns not_found. New settings apply from the next read or event; earlier rows keep their outcome.",
+    "read_only": false,
+    "scope": "kitewatch.supervision.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "content_level": {
+              "enum": [
+                "all",
+                "9+",
+                "13+",
+                "18+"
+              ]
+            },
+            "approved_only": {
+              "type": "boolean"
+            },
+            "approved_channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 500,
+              "uniqueItems": true
+            },
+            "blocked_channel_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 500,
+              "uniqueItems": true
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "content_level"
+              ]
+            },
+            {
+              "required": [
+                "approved_only"
+              ]
+            },
+            {
+              "required": [
+                "approved_channel_ids"
+              ]
+            },
+            {
+              "required": [
+                "blocked_channel_ids"
+              ]
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "update"
+              ]
+            },
+            "object_type": {
+              "const": "supervised_account"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.comments.post",
+    "description": "Post a comment as the owner on a video, or a reply under a top-level comment (parent_id). Empty text or text over 10,000 characters returns invalid_text; a deleted or not yet premiered video returns video_unavailable. Comments cannot be edited: delete and post again. The acting person is always the bound account owner; it is never an argument.",
+    "read_only": false,
+    "scope": "kitewatch.comments.post",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "parent_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "video_id",
+        "text",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "create"
+              ]
+            },
+            "object_type": {
+              "const": "comment"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "kitewatch.comments.delete",
+    "description": "Delete one of the owner's comments. Deleting a top-level comment also removes its replies from thread reads and returns how many it removed. Another person's comment returns forbidden.",
+    "read_only": false,
+    "scope": "kitewatch.comments.delete",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "kitewatch"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete"
+              ]
+            },
+            "object_type": {
+              "const": "comment"
+            },
+            "object_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "action",
+            "object_type",
+            "object_id"
+          ],
+          "additionalProperties": false
+        },
+        "replies_removed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "receipt",
+        "replies_removed"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

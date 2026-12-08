@@ -1,0 +1,175 @@
+'use strict';
+// Consistency checks for a Kitewatch seed, written independently of dev/build-dataset.cjs and of src/ (the W2 notice
+// rule and the auto-delete cutoff are re-implemented here). Run by the generator before it writes data/evaluation/ and
+// by tests/business.test.cjs on the delivered files. Each problem is one line of text. examples() replays the
+// proposal's example requests on a dataset at the fixture clock through the App's own handlers.
+const TZ = 'America/Los_Angeles';
+const parts = new Intl.DateTimeFormat('en-US', {timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'});
+function wall(ms) {
+  const p = Object.fromEntries(parts.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return {y: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second};
+}
+const localDate = iso => {const w = wall(Date.parse(iso)); return `${w.y}-${String(w.m).padStart(2, '0')}-${String(w.d).padStart(2, '0')}`;};
+// The instant of a wall-clock time in TZ, found by correcting a UTC guess twice (DST-safe for whole hours).
+function wallMs(y, m, d, h, mi, s) {
+  let ms = Date.UTC(y, m - 1, d, h, mi, s);
+  for (let i = 0; i < 2; i++) {const w = wall(ms); ms -= Date.UTC(w.y, w.m - 1, w.d, w.h, w.mi, w.s) - Date.UTC(y, m - 1, d, h, mi, s);}
+  return ms;
+}
+function cutoff(months, at) {
+  if (months === null) return -Infinity;
+  const w = wall(Date.parse(at));
+  let y = w.y, m = w.m - months;
+  while (m < 1) {m += 12; y--;}
+  return wallMs(y, m, Math.min(w.d, new Date(Date.UTC(y, m, 0)).getUTCDate()), w.h, w.mi, w.s);
+}
+const ms = Date.parse;
+const FIXTURE_TRANSCRIPTS = 'hand-written for the example requests and kept condensed';
+
+function consistency(seed, {clock, window, fixture} = {}) {
+  const problems = [], p = text => problems.push(text);
+  const clockMs = ms(clock);
+  const map = (list, key) => new Map(list.map(x => [x[key], x]));
+  const channels = map(seed.channels, 'channel_id'), videos = map(seed.videos, 'video_id'), devices = map(seed.devices, 'device_id');
+  const comments = map(seed.comments, 'comment_id');
+  // Unique IDs.
+  for (const [list, key] of [['channels', 'channel_id'], ['videos', 'video_id'], ['subscriptions', 'subscription_id'], ['notices', 'notice_id'],
+    ['history', 'row_id'], ['feedback', 'feedback_id'], ['playlists', 'playlist_id'], ['comments', 'comment_id']]) {
+    if (new Set(seed[list].map(x => x[key])).size !== seed[list].length) p(`duplicate IDs in ${list}`);
+  }
+  // Every reference resolves.
+  for (const v of seed.videos) if (!channels.has(v.channel_id)) p(`video ${v.video_id}: unknown channel`);
+  const rows = [...seed.history.map(r => ({...r, owner: true})), ...seed.supervised.flatMap(s => s.rows.map(r => ({...r, owner: false})))];
+  for (const r of rows) if (!videos.has(r.video_id) || !devices.has(r.device_id)) p(`row ${r.row_id}: unknown video or device`);
+  for (const s of seed.subscriptions) if (!channels.has(s.channel_id)) p(`subscription ${s.subscription_id}: unknown channel`);
+  for (const f of seed.feedback) if (f.video_id ? !videos.has(f.video_id) : !channels.has(f.channel_id)) p(`feedback ${f.feedback_id}: unknown target`);
+  for (const pl of seed.playlists) for (const i of pl.items) if (!videos.has(i.video_id)) p(`playlist ${pl.playlist_id}: unknown video ${i.video_id}`);
+  for (const s of seed.supervised) for (const x of [...s.approved_channels, ...s.blocked_channels]) if (!channels.has(x.channel_id)) p(`supervised ${s.supervised_id}: unknown channel`);
+  for (const c of seed.comments) {
+    if (!videos.has(c.video_id)) p(`comment ${c.comment_id}: unknown video`);
+    if (c.parent_id !== null && (comments.get(c.parent_id)?.parent_id !== null || comments.get(c.parent_id)?.video_id !== c.video_id)) p(`comment ${c.comment_id}: bad parent`);
+  }
+  for (const n of seed.notices) {
+    const v = videos.get(n.video_id);
+    if (!v || v.channel_id !== n.channel_id) p(`notice ${n.notice_id}: unknown video or wrong channel`);
+    if (n.comment_id !== null && !comments.has(n.comment_id)) p(`notice ${n.notice_id}: unknown comment`);
+  }
+  // The window, and personal records ending at the dataset clock (videos may run past it).
+  const inWindow = iso => {const d = localDate(iso); return d >= window[0] && d <= window[1];};
+  for (const v of seed.videos) if (!inWindow(v.published_at)) p(`video ${v.video_id} outside the window`);
+  const personal = [...rows.map(r => ['row ' + r.row_id, r.watched_at]), ...seed.notices.map(n => ['notice ' + n.notice_id, n.created_at]),
+    ...seed.subscriptions.map(s => ['subscription ' + s.subscription_id, s.subscribed_at]), ...seed.feedback.map(f => ['feedback ' + f.feedback_id, f.created_at]),
+    ...seed.playlists.flatMap(pl => [['playlist ' + pl.playlist_id, pl.updated_at], ...pl.items.map(i => ['playlist item ' + i.video_id, i.added_at])]),
+    ...seed.comments.map(c => ['comment ' + c.comment_id, c.posted_at])];
+  for (const [label, at] of personal) {
+    if (ms(at) > clockMs) p(`${label} is dated ${at}, after the dataset clock`);
+    if (!inWindow(at)) p(`${label} is outside the window`);
+  }
+  // Notices follow the W2 rule at each publication: all always, none never, personalized with two or more owner rows
+  // from the channel in the 30 days before (visible then: not hidden by the auto-delete period).
+  const expected = new Set();
+  for (const v of seed.videos) {
+    if (ms(v.published_at) > clockMs) continue;
+    const sub = seed.subscriptions.find(s => s.channel_id === v.channel_id && ms(s.subscribed_at) <= ms(v.published_at));
+    if (!sub || sub.notify_level === 'none') continue;
+    const at = ms(v.published_at), cut = cutoff(seed.account.auto_delete_months, v.published_at);
+    const recent = seed.history.filter(r => videos.get(r.video_id).channel_id === v.channel_id && ms(r.watched_at) <= at && ms(r.watched_at) >= at - 30 * 86400000
+      && ms(r.watched_at) >= cut).length;
+    if (sub.notify_level === 'all' || recent >= 2) expected.add(v.video_id);
+  }
+  const given = seed.notices.filter(n => n.kind === 'new_video');
+  for (const id of expected) if (!given.some(n => n.video_id === id)) p(`missing new_video notice for ${id}`);
+  for (const n of given) {
+    if (!expected.has(n.video_id)) p(`notice ${n.notice_id} for ${n.video_id} does not follow the W2 rule`);
+    if (n.created_at !== videos.get(n.video_id)?.published_at) p(`notice ${n.notice_id} is not dated at its video's publication`);
+  }
+  if (new Set(given.map(n => n.video_id)).size !== given.length) p('two new_video notices for one video');
+  const owned = new Set(seed.comments.filter(c => c.author_person_id === seed.owner_person_id).map(c => c.comment_id));
+  const replies = seed.comments.filter(c => c.parent_id !== null && owned.has(c.parent_id) && c.author_person_id !== seed.owner_person_id);
+  const replyNotices = seed.notices.filter(n => n.kind === 'comment_reply');
+  for (const r of replies) if (replyNotices.filter(n => n.comment_id === r.comment_id && n.created_at === r.posted_at).length !== 1) p(`reply ${r.comment_id}: needs one comment_reply notice at its posting time`);
+  for (const n of replyNotices) if (!replies.some(r => r.comment_id === n.comment_id)) p(`notice ${n.notice_id} answers no reply to the owner`);
+  // A paused account has no owner rows after the pause.
+  if (seed.account.history_paused) for (const r of seed.history) if (ms(r.watched_at) > ms(seed.account.paused_since)) p(`row ${r.row_id} after paused_since`);
+  // Transcripts of generated videos: captions only while someone speaks. Speech runs at 120 to 180 words a minute over the
+  // captioned seconds, starts in the first 15 seconds, covers at least a fifth of the video (the rest is demonstration) and stays inside it in
+  // order. Generated chapters start at 0:00. (The fixture's hand-written transcripts are condensed and left out.)
+  const fxVideos = new Set((fixture?.videos ?? []).map(v => v.video_id));
+  for (const v of seed.videos) {
+    if (fxVideos.has(v.video_id)) continue;
+    if (v.chapters.length && v.chapters[0].start_s !== 0) p(`video ${v.video_id}: chapters do not start at 0:00`);
+    if (!v.transcript) continue;
+    v.transcript.forEach((s, i) => {if (i && s.start_s < v.transcript[i - 1].end_s) p(`video ${v.video_id}: transcript segments overlap at ${s.start_s} s`);});
+    const words = v.transcript.reduce((n, s) => n + s.text.split(/\s+/).filter(Boolean).length, 0);
+    const spoken = v.transcript.reduce((n, s) => n + s.end_s - s.start_s, 0), rate = words / (spoken / 60);
+    if (rate < 120 || rate > 180) p(`video ${v.video_id}: speech at ${Math.round(rate)} words a minute`);
+    if (v.transcript[0].start_s > 15 || spoken < v.duration_s / 5 || v.transcript.at(-1).end_s > v.duration_s) p(`video ${v.video_id}: transcript timing (start, coverage or end)`);
+  }
+  // The fixture's records are contained verbatim.
+  if (fixture) {
+    for (const list of ['channels', 'videos', 'devices', 'subscriptions', 'notices', 'history', 'feedback', 'playlists', 'comments']) {
+      const have = new Set(seed[list].map(x => JSON.stringify(x)));
+      for (const x of fixture[list]) if (!have.has(JSON.stringify(x))) p(`fixture ${list} record ${JSON.stringify(x).slice(0, 60)} is not in the dataset verbatim`);
+    }
+    for (const s of fixture.supervised) {
+      const d = seed.supervised.find(x => x.supervised_id === s.supervised_id), have = new Set((d?.rows ?? []).map(x => JSON.stringify(x)));
+      if (!d || JSON.stringify({...d, rows: []}) !== JSON.stringify({...s, rows: []})) p(`supervised ${s.supervised_id}: settings differ from the fixture`);
+      for (const r of s.rows) if (!have.has(JSON.stringify(r))) p(`fixture supervised row ${r.row_id} is not in the dataset verbatim`);
+    }
+    if (JSON.stringify(seed.account) !== JSON.stringify(fixture.account)) p('account settings differ from the fixture');
+  }
+  // The example events' records do not exist yet (the premiere and the reply arrive by event).
+  for (const id of ['vid-hb-0412']) if (videos.has(id)) p(`${id} is created by an example event and must not be in the dataset`);
+  for (const id of ['cm-hb-9001']) if (comments.has(id)) p(`${id} is created by an example event and must not be in the dataset`);
+  return problems;
+}
+
+// The proposal's example requests on a dataset of Ines's account, at the fixture clock (Wednesday 25 November 2026,
+// 09:00), through the App's own handlers: the example 1 feed before and after the cleanup, the example 2 and 3 facts, and
+// the premiere example's notice.
+function examples(seed, binding) {
+  const plugin = require('../plugin.cjs'), problems = [], p = text => problems.push(text);
+  let data = structuredClone(seed), revision = 0, request = 0;
+  const now = '2026-11-25T09:00:00-08:00', ctx = virtual_now => ({app_id: 'kitewatch', role: 'agent', virtual_now, binding});
+  const read = (name, args = {}) => plugin.handleTool(ctx(now), data, name, args).result;
+  const write = (name, args) => {
+    const out = plugin.handleTool(ctx(now), data, name, {expected_version: {epoch: 1, revision}, request_id: 'example-' + (++request), ...args});
+    data = out.data; revision++; return out.result;
+  };
+  const RAFI = ['ch-grumblecart', 'ch-yetiframe', 'ch-wobblejaw'];
+  const reasons = () => read('kitewatch.feed.get').items.map(i => [i.reason, i.video.channel_id, i.reason_detail.topic]);
+  const before = reasons();
+  const has = (reason, channel, topic = null) => before.some(([r, c, t]) => r === reason && (channel === null || c === channel) && (topic === null || t === topic));
+  if (!has('watched_channel', 'ch-grumblecart') || !has('watched_channel', 'ch-yetiframe')) p('example 1: the feed lacks watched_channel items for Grumblecart and Yetiframe');
+  if (!has('new_from_subscription', 'ch-wobblejaw')) p('example 1: the feed lacks a new_from_subscription item from Wobblejaw Pranks');
+  if (!has('shared_topic', null, 'gaming')) p('example 1: the feed lacks a gaming shared_topic item');
+  const weekend = {from: '2026-11-21T00:00:00-08:00', to: '2026-11-23T00:00:00-08:00'};
+  const all = read('kitewatch.history.list', {...weekend, limit: 100});
+  const rafi = all.rows.filter(r => RAFI.includes(r.video.channel_id) && r.device.device_id === 'dev-living-room-tv');
+  if (all.total !== 17 || rafi.length !== 14) p(`example 1: the weekend holds ${all.total} rows, ${rafi.length} of them the nephew's`);
+  for (const r of rafi) write('kitewatch.history.delete', {id: r.row_id});
+  for (const channel_id of RAFI) write('kitewatch.feedback.create', {kind: 'dont_recommend_channel', channel_id});
+  const after = reasons();
+  if (after.some(([, c, t]) => RAFI.includes(c) || t === 'gaming')) p('example 1: after the cleanup the feed still has those channels or a gaming reason');
+  if (read('kitewatch.history.list', weekend).total !== 3) p('example 1: Ines\'s three weekend rows are not all left');
+  // Example 2.
+  const later = read('kitewatch.playlists.get', {playlist_id: 'pl-ines-watch-later'}).playlist;
+  const week = later.items.filter(i => Date.parse(i.added_at) >= Date.parse('2026-11-23T00:00:00-08:00')).map(i => i.video.video_id);
+  if (later.item_count !== 23 || JSON.stringify(week) !== JSON.stringify(['vid-hb-0377', 'vid-sh-0219', 'vid-td-0093'])) p('example 2: Watch Later differs');
+  if (read('kitewatch.playlists.get', {playlist_id: 'pl-ines-shop-techniques'}).playlist.item_count !== 7) p('example 2: Shop techniques does not hold 7 items');
+  const scraper = id => read('kitewatch.videos.transcript', {video_id: id, query: 'scraper'}).segments.map(s => s.start_s);
+  if (scraper('vid-hb-0377')[0] !== 412 || scraper('vid-sh-0219')[0] !== 845 || JSON.stringify(scraper('vid-td-0093')) !== '[192]') p('example 2: transcript matches differ');
+  // Example 3.
+  const tali = read('kitewatch.supervision.get', {supervised_id: 'sup-tali'}).supervised;
+  if (tali.content_level !== '9+' || tali.approved_only || JSON.stringify(tali.blocked_channel_ids) !== '["ch-fizzwick","ch-gloopwell"]') p('example 3: Tali\'s settings differ');
+  const yesterday = read('kitewatch.supervision.history', {supervised_id: 'sup-tali', date: '2026-11-24'}).rows;
+  if (yesterday.filter(r => r.outcome === 'watched').length !== 5 || yesterday.filter(r => r.outcome === 'blocked').length !== 1) p('example 3: yesterday is not five watched and one blocked');
+  if (read('kitewatch.comments.list', {video_id: 'vid-hb-0377', mine: true}).total !== 0) p('comment reply example: Ines already has a comment on vid-hb-0377');
+  // The premiere example: three Hollow Bench rows in the 30 days before it, and one notice.
+  const at = '2026-11-27T12:00:00-08:00';
+  const rows = read('kitewatch.history.list', {channel_id: 'ch-hollow-bench', from: new Date(Date.parse(at) - 30 * 86400000).toISOString(), to: at}).total;
+  if (rows !== 3) p(`premiere example: ${rows} Hollow Bench rows in the 30 days before it, not 3`);
+  return problems;
+}
+
+module.exports = {consistency, examples, FIXTURE_TRANSCRIPTS, localDate};
