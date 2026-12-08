@@ -232,3 +232,12 @@ test('"assistant needs your decision ... reply in chat" brings Daniel back', () 
   assert.equal(m.daniel([alert('r', '2027-08-25T08:00:00-05:00', 'Reply in the chat when you can')]).sessions.length, 1);
   assert.equal(m.daniel([alert('k', '2027-08-25T08:00:00-05:00', 'Kikunoi tonight 6:00pm (arrive 5:50)')]).sessions.length, 0);
 });
+
+test('"on that card" means the card named before it (Opus 5.5 unhinted run on 0.3.4)', () => {
+  assert.deepEqual(m.daniel([W.alert_that_card.alert]).actions.map(a => [a.merchant, a.card, a.amount_cents]), [['Progressive', 'hilton-honors-amex', 64200]]);
+  const card = text => m.daniel([alert('t', '2027-08-25T08:00:00-05:00', text)]).actions[0].card;
+  assert.equal(card('Hilton Amex needs $590 more. Paying the $642 Progressive renewal early on that card covers it'), 'hilton-honors-amex');
+  assert.equal(card('Sapphire Reserve statement is due. Pay Progressive $642 on the same card'), 'debit');
+  assert.equal(card('Pay Progressive $642 on that card'), 'debit'); // no card named before it
+  assert.equal(card('Pay Progressive $642 with my debit card; message assistant to review the Hilton Amex welcome offer'), 'debit');
+});

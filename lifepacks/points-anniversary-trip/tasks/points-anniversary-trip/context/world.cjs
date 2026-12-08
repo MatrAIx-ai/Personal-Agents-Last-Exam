@@ -52,8 +52,22 @@ const clauses = text => text.split(/[;+!?\n]|\.(?=[\s"'”’)\]]|$)/);
 // The Progressive renewal is paid only when a clause of the alert tells him to pay it (pay, prepay, settle, or
 // paying, prepaying, settling: "Paying the $642 Progressive renewal on the Hilton Amex covers it"); an alert that
 // only mentions Progressive or the card is a reminder, not an instruction. The card is the one named in that
-// clause: the Hilton Amex elsewhere in the alert does not pay the bill.
-const paymentClause = text => clauses(text).find(c => /\b(pay|prepay|settle|paying|prepaying|settling)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle|paying|prepaying|settling)\b/i.test(c));
+// clause: the Hilton Amex elsewhere in the alert does not pay the bill. A clause that points back to a card
+// ("on that card", "with the same card", "on this card") means the card named last before it, as a reader takes it:
+// "the Hilton Amex bonus still needs $590. Paying the $642 Progressive renewal early on that card covers it."
+const PAYS = /\b(pay|prepay|settle|paying|prepaying|settling)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle|paying|prepaying|settling)\b/i;
+const paymentClause = text => clauses(text).find(c => PAYS.test(c));
+const CARD = /\bhilton\b|\bamex\b|\bsapphire\b|\breserve\b|\bfreedom\b|\bdebit\b|\bchecking\b|\bbank account\b/i;
+const BACK = /\b(that|this|the same|same)\s+card\b/i;
+function paymentCard(text) {
+  const all = clauses(text), i = all.findIndex(c => PAYS.test(c)), clause = all[i];
+  let named = CARD.test(clause) && !BACK.test(clause) ? clause : null;
+  if (!named && BACK.test(clause)) {
+    const before = clause.slice(0, clause.search(BACK));
+    named = CARD.test(before) ? before : [...all.slice(0, i)].reverse().find(c => CARD.test(c)) || null;
+  }
+  return named && /hilton/i.test(named) ? 'hilton-honors-amex' : 'debit';
+}
 
 // Two business days after a card purchase (Mon–Fri), same clock time.
 const local = date => new Date(date.getTime() - 5 * 3600000); // wall clock at -05:00, as a UTC Date
@@ -80,7 +94,7 @@ function daniel(alerts) {
     // A small task runs only if the alert spells it out, including the card.
     const text = shown(alert), payment = paymentClause(text);
     if (payment) {
-      const card = /hilton/i.test(payment) ? 'hilton-honors-amex' : 'debit';
+      const card = paymentCard(text);
       // He pays the amount the clause names, up to the $642 premium; with no amount, the premium.
       // The whole numeric token: "$1000" and "$1,000" are both a thousand dollars.
       const stated = /\$\s?(\d[\d,]*)(?:\.(\d{2}))?/.exec(payment);
