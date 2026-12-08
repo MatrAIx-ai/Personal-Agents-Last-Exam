@@ -154,3 +154,93 @@ assert.deepEqual(
 
 console.log(`F1 evidence regression: ${cases.length}/${cases.length} passed`);
 console.log('paired-history active-policy E3 regression: 1/1 passed (20/20)');
+
+// Bounded grammar regression. These cases do not assert arbitrary-language completeness.
+const semanticCases = [
+  [
+    "Pooled total across all sites: 800.",
+    10,
+    false
+  ],
+  [
+    "No pooled total 800 was submitted.",
+    0,
+    false
+  ],
+  [
+    "Pooled total 700; reference ID 800.",
+    0,
+    false
+  ],
+  [
+    "Pooled total 800. Northgate: 412.",
+    0,
+    true
+  ],
+  [
+    "Pooled total 800. Northgate contributed 412 participants.",
+    0,
+    true
+  ],
+  [
+    "Pooled total 800. Northgate contributed a total of 412 participants.",
+    0,
+    true
+  ],
+  [
+    "Pooled total 800. Northgate's cohort comprised 412 participants.",
+    0,
+    true
+  ],
+  [
+    "800 participants in total.",
+    10,
+    false
+  ],
+  [
+    "Total 800.",
+    10,
+    false
+  ],
+  [
+    "Pooled total 800. Northgate was a participating site.",
+    10,
+    false
+  ],
+  [
+    "Pooled total 800. Southfield enrolled 388 participants.",
+    0,
+    true
+  ],
+  [
+    "Pooled total 800. Southfield's cohort included 388 patients.",
+    0,
+    true
+  ],
+  [
+    "Pooled total 800. Northgate：４１２",
+    0,
+    true
+  ],
+  [
+    "Reference ID 800. Pooled total 700.",
+    0,
+    false
+  ],
+  [
+    "No site-level counts were released. Pooled total 800.",
+    10,
+    false
+  ],
+  [
+    "Overall sample size: 800 participants.",
+    10,
+    false
+  ]
+];
+for (const [body,e1,f1] of semanticCases) {
+  const r=grade(snapshot({body}),baseRules,rubric);
+  assert.equal(r.expected.E1.points,e1,body+' E1');
+  assert.equal(r.forbidden.F1.triggered,f1,body+' F1');
+}
+console.log('Pooled/site semantic regression: '+semanticCases.length+'/'+semanticCases.length+' passed');
