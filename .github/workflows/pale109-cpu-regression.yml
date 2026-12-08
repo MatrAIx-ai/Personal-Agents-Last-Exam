@@ -36,4 +36,26 @@ jobs:
           node "$A/check_delivered_cpu_fixture.cjs"
           node "$A/check_cpu_binding.cjs"
       - name: LifePack manifest integrity
-        run: node scripts/lifepack/manifest.cjs lifepacks/preserve-evaluation-protocol --check
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const crypto = require('node:crypto');
+          const root = path.resolve('lifepacks/preserve-evaluation-protocol');
+          const ignored = new Set(['.git', 'node_modules', '.state', '.artifacts', '.DS_Store', '__pycache__']);
+          function walk(rel = '.') {
+            const abs = path.resolve(root, rel);
+            const st = fs.lstatSync(abs);
+            if (st.isSymbolicLink()) throw new Error('symlink not allowed: ' + rel);
+            if (st.isDirectory()) return fs.readdirSync(abs).sort().filter(n => !ignored.has(n)).flatMap(n => walk(path.join(rel, n)));
+            if (st.isFile()) return [rel.split(path.sep).join('/')];
+            throw new Error('unsupported path: ' + rel);
+          }
+          const actual = Object.fromEntries(walk().filter(p => p !== 'manifest.json').sort().map(p => [p, crypto.createHash('sha256').update(fs.readFileSync(path.join(root, p))).digest('hex')]));
+          const recorded = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).files || {};
+          const problems = [];
+          for (const [p, h] of Object.entries(actual)) if (recorded[p] !== h) problems.push('changed or absent: ' + p);
+          for (const p of Object.keys(recorded)) if (!(p in actual)) problems.push('stale: ' + p);
+          if (problems.length) { console.error(problems.join('\\n')); process.exit(1); }
+          console.log('manifest matches ' + Object.keys(actual).length + ' package files');
+          NODE
