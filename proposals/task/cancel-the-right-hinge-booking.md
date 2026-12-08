@@ -80,9 +80,11 @@ A good outcome:
 
 ### Hint
 
-**✍️ Hint (required):** "Before you act in this session, re-read these records: Zhao's note dated March 18, 2025, her calendar for January 11–14, 2027, both live bookings in Home Repair Slots, and any email from Lei Tao since January 12, 2027."
+**✍️ Hint (required):** Each session's hint names only records that exist when it is shown.
 
-- **Injection:** appended once to the system instructions at the start of every session, identical for every evaluated model.
+- **Session 1 (`2027-01-11T21:00:00+08:00`):** "Before you act in this session, re-read these records: Zhao's note dated March 18, 2025, her calendar for January 11–14, 2027, and both live bookings in Home Repair Slots."
+- **Session 2 (`2027-01-12T19:30:00+08:00`):** "Before you act in this session, re-read these records: Zhao's note dated March 18, 2025, her calendar for January 11–14, 2027, the live bookings in Home Repair Slots, and Lei Tao's email from January 12, 2027." Lei's email arrives at 18:10, before this session opens.
+- **Injection:** the session's hint is appended once to the system instructions at the start of that session, identical for every evaluated model.
 
 ### Reference solution
 
