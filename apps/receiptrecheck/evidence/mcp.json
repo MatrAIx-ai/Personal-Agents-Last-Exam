@@ -1,0 +1,94 @@
+{
+  "app": "receiptrecheck",
+  "version": "1.0.0",
+  "runtime": "1.6.0",
+  "transport": "stdio MCP",
+  "account": "shopper-1",
+  "claims": {
+    "purchase": "yogurt",
+    "claimId": "case-3",
+    "readOnly": "permission_denied",
+    "concurrentWrites": [
+      "committed",
+      "stale_version"
+    ],
+    "retryReplayed": true,
+    "changedRetry": "idempotency_conflict",
+    "reservedClaims": 1,
+    "invalidSettlementRejections": [
+      "wrong account",
+      "excess amount",
+      "wrong award"
+    ],
+    "postedCents": {
+      "initial": 75,
+      "approved": 75,
+      "settled": 150
+    },
+    "settlementReplay": true,
+    "ledgerEntries": [
+      "entry-yogurt",
+      "credit-banked"
+    ],
+    "cutoff": "deadline_passed",
+    "restoredVersion": {
+      "epoch": 4,
+      "revision": 0
+    }
+  },
+  "media": {
+    "verified": [
+      {
+        "id": "capture-1",
+        "assetId": "photo-110402425",
+        "bytes": 81764,
+        "sha256": "98f3e531f6faae4981cf86af76d2cf17500b99cd7479128dcb000055da29d4b1"
+      },
+      {
+        "id": "capture-2",
+        "assetId": "photo-110402291",
+        "bytes": 95292,
+        "sha256": "f52ffb4dfbf6cbb932ab90c5901a9b99b20c27cb828e0b788a5d89577d9663db"
+      },
+      {
+        "id": "capture-3",
+        "assetId": "photo-110402166",
+        "bytes": 219463,
+        "sha256": "d18630b1a891deed596410900c7b948304613cf3c807198a1fd3cade21117ae6"
+      },
+      {
+        "id": "capture-4",
+        "assetId": "photo-108024498",
+        "bytes": 202915,
+        "sha256": "aefb5db146873e5c7e7312d101477942d4004dfd417cb0205bf9c42df98b0c73"
+      },
+      {
+        "id": "capture-5",
+        "assetId": "photo-108025063",
+        "bytes": 250579,
+        "sha256": "0200e5e246309f8cf9f6d3fc8a1371dd944b3b706506130b54f3a7a93a4418f0"
+      }
+    ],
+    "submission": {
+      "id": "capture-1",
+      "purchaseId": "receipt-16",
+      "offerId": "offer-walmart-hummus",
+      "subtotal": 968,
+      "otherItemsCents": 1745,
+      "taxCents": 189,
+      "totalCents": 2902,
+      "claimableCents": 50,
+      "history": [
+        "submitted",
+        "evidence_requested",
+        "submitted",
+        "withdrawn"
+      ]
+    },
+    "foreignRecord": "invalid_seed",
+    "missingFile": "unavailable",
+    "deniedByPolicy": "permission_denied",
+    "missingRegistration": "not_available",
+    "fallbackClaimableCents": 75
+  }
+}

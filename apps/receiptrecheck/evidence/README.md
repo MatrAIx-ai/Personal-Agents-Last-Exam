@@ -1,0 +1,43 @@
+# ReceiptRecheck v1 validation
+
+Tested the [runnable implementation at 94d1f6d](https://github.com/QYechang/Personal-Agents-Last-Exam/tree/94d1f6dcbac4e340012e000530f7749a51153f77/apps/receiptrecheck) against the [approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/349#issuecomment-7448535023). The [App README](../README.md#example) has launch and replay commands. The last commit adds this index and verification results. The proposal blob remains `9d5424ab1bd1ac82b7bbee33f2f8520fe0dca484`.
+
+## Results
+
+| Check | Observed result and reproduction |
+| --- | --- |
+| App-only behavior | Ten tests passed. The [suite](../tests/business.test.cjs) checks the excluded pack, allocation order, caps, frozen terms, evidence, withdrawal, partial approval, expiration, replay, digest mismatch and invalid imports. The [example](../examples/run.cjs) moves a pending receipt into processed status without crediting it. |
+| Public package and runtime | [Verification summary](verification.json). Run `node runtime/cli.cjs verify --app apps/receiptrecheck` and `node runtime/tests/run.cjs` from a clean LF checkout. The isolated package loads its own registry and data. The base-runtime check uses the [unmodified upstream runtime](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4/runtime). |
+| MCP and permissions | [Real stdio results](mcp.json) from [tests/mcp.cjs](../tests/mcp.cjs). Two simultaneous corrections produced one commit and one stale revision. Retrying the winning request returned the original receipt. Changing its arguments produced an idempotency conflict. Read-only and cross-account tests rejected the writes. A reset advanced the epoch and restored the baseline. |
+| Receipt resources | Five authorized JPEGs matched the bytes and SHA-256 returned by MCP resources/read. The capture-1 test accounts for $9.68 in matched lines, $17.45 in other items and $1.89 tax. A denied ID, a different run, a missing file and a runtime without the proposed mapping all blocked protected reads. The unregistered runtime kept the 75¢ text-only correction available. [Registration under review](../../../runtime/registrations/receiptrecheck.json) |
+| Full history | [Source coverage](data/coverage.md), [import and reset](history.json) and [methods, dates and rights](data/README.md). All four histories loaded separately through Infra. Agent MCP retrieved early, middle and late purchases. The December 31, 2025 claim on `trip-d848686d` posted January 2, 2026. Account isolation and reset passed on every run. |
+| Browser | [18 recorded states](browser.json) from [tests/browser.cjs](../tests/browser.cjs). Chrome 158.0.8127.37, PALE Web Host 1.6.0, run `receipt-walkthrough`, shopper `shopper-1`. Desktop 1440 × 960 and mobile 390 × 844. No page errors or failed HTTP responses in the recorded sequence. |
+| Original-page comparison | **Incomplete.** The retailer URL opened Ibotta authentication. The [layout report](layout/report/index.html) records the failed business-page capture. No similarity score was assigned to the login page. The three signed-in mobile states use the alternatives in the approved design. |
+
+## Browser sequence and state checks
+
+All amounts below are read from the shared account. The replay drives a browser and checks its writes through a separate Agent connection. Infra supplies the review and settlement events through the runtime. The live store and any real rewards account are outside this replay.
+
+| Workflow | Ordered screen evidence | Check against state |
+| --- | --- | --- |
+| Save an offer | [Walmart grid](screens/01-offers.jpg) → search hummus, add offer → [saved result](screens/02-saved.jpg). Open its details, remove it, add it again, navigate back and forward. | The second MCP client sees `offer-walmart-hummus` enter, leave and reenter the active list. The search text survives navigation. |
+| Submit paper evidence | [September 8 photo](screens/03-receipt.jpg) → enlarge, preview, cancel → [new preview](screens/04-preview.jpg) → [processing](screens/05-processing.jpg) → [duplicate rejection](screens/06-duplicate.jpg). | The $29.02 purchase `receipt-16` is eligible for 50¢, with zero posted. The retry leaves the run at revision 4. |
+| Find a missing unit | Compare [excluded 100 g tub](screens/07-excluded.jpg) with [two eligible 150 g tubs](screens/08-shortfall.jpg). Enter two missing units, observe the quantity limit, change it to one, then [review the request](screens/09-confirm.jpg). | The excluded pack has no claim action. The eligible purchase shows 150¢ due and 75¢ paid. A separate Agent write forces a [stale preview](screens/10-conflict.jpg). Refreshing before filing produces one [submitted claim](screens/11-submitted.jpg). |
+| Follow a correction | [Request for evidence](screens/12-evidence.jpg) → [line response](screens/13-response.jpg) → [approved, pending](screens/14-approved.jpg) → [posted after reload](screens/15-posted.jpg). A different request is [withdrawn](screens/16-withdrawn.jpg) after cancel and confirmation. | For `case-3`, revision 9 still shows a $14.10 balance. Revision 10 shows $14.85. The original credit and `credit-browser-9` total 150¢. A replay of the same award cannot credit it twice. |
+| Mobile navigation | [Offer grid](screens/17-mobile.jpg) → [direct visit to the paid claim](screens/18-mobile-claim.jpg). | No horizontal overflow. The same paid case opens at the narrow viewport. |
+
+## Original screen access and outstanding items
+
+On December 7, 2026 the [Ibotta retailer entry](https://ibotta.com/retailer/1408) redirected the clean Chrome profile to [Log in to Ibotta](layout/shots-ref/offers-92ab364e8f439e2dbc957709b3a70c711a63878c41c08c2c9e03ba940dd4b840.jpg). The retained [reference facts](layout/reference.json) identify the requested URL and flag the login redirect as a measurement error. The authentication query was removed. The [implemented page](layout/shots-app/offers-92ab364e8f439e2dbc957709b3a70c711a63878c41c08c2c9e03ba940dd4b840.jpg) shows a four-column retailer grid at the same viewport. Its [facts](layout/candidate.json) cover the full 1718-pixel page. The [comparison output](layout/layout-compare.txt) leaves this pair unscored. A permitted test session or an agreed alternative is needed for a scored retailer pair.
+
+| Mobile original | Availability | Manual comparison and substitute evidence |
+| --- | --- | --- |
+| Redeem → Submit receipt | N/A. The native camera and signed-in receipt review require a real device and eligible purchase. | Compare the image, line review and confirmation sequence with the [submission guide](https://help.ibotta.com/hc/en-us/articles/360008461959-How-do-I-submit-a-receipt-for-cash-back). The local capture tray replaces the live camera. See screens 03–06. |
+| Earnings → Transactions → purchase | N/A. Matched offers require a private transaction. | Compare the transaction header, matched items and posted amount with the [earnings guide](https://help.ibotta.com/hc/en-us/articles/360000141728-How-can-I-see-previously-matched-offers). Screens 07–09 show the added per-line shortfall. |
+| Missing cash back → offer selection | N/A. This action requires a signed-in shopper with a qualifying missing reward. | The [correction guide](https://help.ibotta.com/hc/en-us/articles/33459265632146-How-do-I-claim-my-missing-cash-back) describes the original entry point. Screens 10–16 show the local correction timeline and ledger. |
+
+Reproduce the layout run with [gui-layout-compare](../../../skills/env/skills/gui-layout-compare/SKILL.md) at 1440 × 960. The candidate route is `/offers?store=walmart`. Pass the local host's access URL through `--first` and capture both sides with `--shots`. Inspect the original for the actual offer grid before scoring. A login interstitial must stay marked as failed. The linked help pages support manual review only.
+
+The image bundle contains **five cleared originals** from July 21, July 25, September 8, September 11 and September 12, 2021. The plan targeted eight originals, with three from around November 2026. The available licenses cover zero November 2026 receipts, independent retakes or package barcode photos. The approved missing-evidence path applies when an additional shot is unavailable. Four real November 2026 USDA price observations anchor mixed baskets separately. [Photo credits and license terms](data/photos.json)
+
+The trusted capture registration is proposed for PALE Infra review. The separate fallback test uses a copy of the public runtime with that one registration absent. Only Infra can change the test state or supply merchant decisions.
