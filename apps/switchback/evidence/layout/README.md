@@ -227,4 +227,4 @@ python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py \
 ```
 
 Personal data: the facts files and the report hold layout numbers, page titles and screenshots of public pages and of
-synthetic App data only; nothing signed in.
+App fixture data only (a real public catalogue and an invented account); nothing signed in.

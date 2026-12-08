@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "switchback-minimal",
-  "version": "0.3.0",
-  "description": "Synthetic campground, account and reservation records for reproducible checks and for the Environment dataset window 2025-01-01..2026-12-31; not a benchmark task. Three reset fixtures from one seeded generator; the manifest seed is fixtures/minimal.json. Every record is synthetic: no real facility, person, payment or Recreation.gov record is included, and no record is presented as an observed fact. Each fixture's account home is a real city name with rounded city-centre coordinates, used only to measure distance; facility map points, ratings and review counts are made up, and the pages show a public-domain federal photo of a real public campground standing in for each synthetic one (credited in gui/web/photos/credits.json), not a photo of the record. Coverage by month and source: evidence/coverage.md (script scripts/coverage-report.cjs).",
+  "version": "0.4.0",
+  "description": "Campground, account and reservation records for reproducible checks and for the Environment dataset window 2025-01-01..2026-12-31; not a benchmark task. Three reset fixtures from one generator; the manifest seed is fixtures/minimal.json. The catalogues of the two larger fixtures (high-country and desert-rivers: facilities, sites and their attributes, fees, seasons and reservation seasons, cancellation terms, alerts and closures) come from the Recreation Information Database export and federal agency pages, collected 2026-12-08 and anonymised by scripts/extract-real-data.cjs (fixtures/real/extract.json, sources in fixtures/real/provenance.json); fixtures/provenance/<fixture>.json labels each of those records real, mixed or synthetic with its source. Campground names, regions and ratings are invented, map points rounded to 0.1 degree, and no real ID, link, business or person is kept. The account's own records (wallet, equipment, companions, reservations, payments), other bookers' claims and the scenario schedules are synthetic, as is the whole manifest seed fixtures/minimal.json (the proposal's worked example, clock 2027-05-20). The pages show public-domain federal photos of real public campgrounds as stand-ins (gui/web/photos/credits.json). Coverage by kind, month and source: evidence/coverage.md (script scripts/coverage-report.cjs).",
   "record_source_ids": [
     "authored"
   ],
@@ -18,7 +18,7 @@
       "generation": {
         "method": "scripted",
         "tool": "fixtures/generate.cjs",
-        "tool_version": "0.3.0",
+        "tool_version": "0.4.0",
         "seed": 20250101,
         "parameters": {
           "fixture": "fixtures/minimal.json",
@@ -35,23 +35,26 @@
             "res-0027"
           ],
           "provenance": "synthetic",
-          "language_model_assistance": "The generator script fixtures/generate.cjs, including its fixed text (facility names, regions and descriptions, alert texts, closure reasons, companion and cardholder names, and the listing details: picture scenes, map points, ratings and review counts), was written by the author with AI assistance (Claude through Claude Code). No language model writes records: every record is produced deterministically by that script from its fixed seed, and claim instants were drawn once from OS entropy.",
+          "language_model_assistance": "The generator fixtures/generate.cjs, the extract script scripts/extract-real-data.cjs and their fixed text (invented names and regions, the anonymised descriptions, alert and rule text rewritten from the source pages, companion and cardholder names) were written by the author with AI assistance (Claude through Claude Code). No language model writes records: catalogue records come from the extract and account records from the script with its fixed seed; claim instants were drawn once from OS entropy.",
           "coverage_report": "evidence/coverage.md"
         }
       }
     },
     {
       "source_id": "fixture-high-country",
-      "kind": "synthetic",
-      "description": "Reset fixture fixtures/high-country.json, written by fixtures/generate.cjs: 7 fictional facilities, 308 sites, 3 policy records, 14 reservations of one account, 1098 competing claims in the 180-day released window (none on a closed night), and 21 seasonal closures: every campground closes for the winter. Loaded by Infra with env.load_seed at its own clock (2026-06-12, inside the coverage window); not the manifest seed.",
-      "uri": null,
-      "license": "CC0-1.0",
+      "kind": "collected",
+      "description": "Reset fixture fixtures/high-country.json, written by fixtures/generate.cjs: 7 campgrounds with 341 sites, 2 policy records, 21 season and reservation-season closures and 4 alerts from the real extract (sources ridb-full-export, agency-fs, agency-nps); 13 reservations and 14 payments of one account and 874 competing claims in the 180-day released window, synthetic and placed only on open nights at the real fees. Labels per record: fixtures/provenance/high-country.json. Loaded by Infra with env.load_seed at its own clock (2026-06-12, inside the coverage window); not the manifest seed. The URI is the provenance file of its real records.",
+      "uri": "fixtures/real/provenance.json",
+      "license": "Catalogue: US federal works and open data (see the collected sources); synthetic records: CC0-1.0",
       "usage": "permitted",
-      "collection": null,
+      "collection": {
+        "method": "Built by fixtures/generate.cjs from fixtures/real/extract.json, which scripts/extract-real-data.cjs writes from the collected sources",
+        "collected_at": "2026-12-08T16:54:35Z"
+      },
       "generation": {
         "method": "scripted",
         "tool": "fixtures/generate.cjs",
-        "tool_version": "0.3.0",
+        "tool_version": "0.4.0",
         "seed": 20260612,
         "parameters": {
           "fixture": "fixtures/high-country.json",
@@ -59,30 +62,40 @@
           "clock": "2026-06-12T08:00:00-06:00",
           "schedule": "fixtures/schedules/high-country.json",
           "schedule_events": 38,
-          "sha256": "e64872d3c388ff25ded1f81ff7c93700493edca6660b9868c10009fd9a720426",
+          "sha256": "8f3ac985128b5ffb1d60c91dd6cb56201e187984d35b3e79003533b5eada0608",
+          "extract": "fixtures/real/extract.json",
+          "extract_sha256": "969f915284faa5b47203cb9ec353fa63a567d913494c478fdc7c04e261fecb1a",
+          "labels": "fixtures/provenance/high-country.json",
           "quiet_month_records": [
+            "res-0007",
+            "res-0008",
+            "res-0009",
+            "res-0010",
+            "res-0011",
             "res-0012",
-            "res-0013",
-            "res-0014"
+            "res-0013"
           ],
-          "provenance": "synthetic",
-          "language_model_assistance": "The generator script fixtures/generate.cjs, including its fixed text (facility names, regions and descriptions, alert texts, closure reasons, companion and cardholder names, and the listing details: picture scenes, map points, ratings and review counts), was written by the author with AI assistance (Claude through Claude Code). No language model writes records: every record is produced deterministically by that script from its fixed seed, and claim instants were drawn once from OS entropy.",
+          "provenance": "mixed: real catalogue, synthetic account records",
+          "language_model_assistance": "The generator fixtures/generate.cjs, the extract script scripts/extract-real-data.cjs and their fixed text (invented names and regions, the anonymised descriptions, alert and rule text rewritten from the source pages, companion and cardholder names) were written by the author with AI assistance (Claude through Claude Code). No language model writes records: catalogue records come from the extract and account records from the script with its fixed seed; claim instants were drawn once from OS entropy.",
           "coverage_report": "evidence/coverage.md"
         }
       }
     },
     {
       "source_id": "fixture-desert-rivers",
-      "kind": "synthetic",
-      "description": "Reset fixture fixtures/desert-rivers.json, written by fixtures/generate.cjs: 6 fictional facilities, 261 sites, 2 policy records, 23 reservations of one account, 1047 competing claims in the 180-day released window. Its campgrounds are open all year. Loaded by Infra with env.load_seed at its own clock (2026-10-02, inside the coverage window); not the manifest seed.",
-      "uri": null,
-      "license": "CC0-1.0",
+      "kind": "collected",
+      "description": "Reset fixture fixtures/desert-rivers.json, written by fixtures/generate.cjs: 6 campgrounds with 345 sites, 2 policy records, 15 season and reservation-season closures and 10 alerts from the real extract (sources ridb-full-export, agency-fs, agency-nps, agency-usace); 14 reservations and 14 payments of one account and 1086 competing claims in the 180-day released window, synthetic and placed only on open nights at the real fees. Labels per record: fixtures/provenance/desert-rivers.json. Loaded by Infra with env.load_seed at its own clock (2026-10-02, inside the coverage window); not the manifest seed. The URI is the provenance file of its real records.",
+      "uri": "fixtures/real/provenance.json",
+      "license": "Catalogue: US federal works and open data (see the collected sources); synthetic records: CC0-1.0",
       "usage": "permitted",
-      "collection": null,
+      "collection": {
+        "method": "Built by fixtures/generate.cjs from fixtures/real/extract.json, which scripts/extract-real-data.cjs writes from the collected sources",
+        "collected_at": "2026-12-08T16:54:35Z"
+      },
       "generation": {
         "method": "scripted",
         "tool": "fixtures/generate.cjs",
-        "tool_version": "0.3.0",
+        "tool_version": "0.4.0",
         "seed": 20261002,
         "parameters": {
           "fixture": "fixtures/desert-rivers.json",
@@ -90,17 +103,86 @@
           "clock": "2026-10-02T07:30:00-07:00",
           "schedule": "fixtures/schedules/desert-rivers.json",
           "schedule_events": 38,
-          "sha256": "bf142d2f1a1b27a4e23b80dd5a42357765fbe394ea9da6b1f9335a7c5f8ddbf2",
+          "sha256": "4620662b9818519a46f1b572234d89a94111b0dac8a6b8189b2a368c88575027",
+          "extract": "fixtures/real/extract.json",
+          "extract_sha256": "969f915284faa5b47203cb9ec353fa63a567d913494c478fdc7c04e261fecb1a",
+          "labels": "fixtures/provenance/desert-rivers.json",
           "quiet_month_records": [
-            "res-0021",
-            "res-0022",
-            "res-0023"
+            "res-0011",
+            "res-0012",
+            "res-0013",
+            "res-0014"
           ],
-          "provenance": "synthetic",
-          "language_model_assistance": "The generator script fixtures/generate.cjs, including its fixed text (facility names, regions and descriptions, alert texts, closure reasons, companion and cardholder names, and the listing details: picture scenes, map points, ratings and review counts), was written by the author with AI assistance (Claude through Claude Code). No language model writes records: every record is produced deterministically by that script from its fixed seed, and claim instants were drawn once from OS entropy.",
+          "provenance": "mixed: real catalogue, synthetic account records",
+          "language_model_assistance": "The generator fixtures/generate.cjs, the extract script scripts/extract-real-data.cjs and their fixed text (invented names and regions, the anonymised descriptions, alert and rule text rewritten from the source pages, companion and cardholder names) were written by the author with AI assistance (Claude through Claude Code). No language model writes records: catalogue records come from the extract and account records from the script with its fixed seed; claim instants were drawn once from OS entropy.",
           "coverage_report": "evidence/coverage.md"
         }
       }
+    },
+    {
+      "source_id": "ridb-full-export",
+      "kind": "collected",
+      "description": "Recreation Information Database (RIDB) full export, CSV: facilities, campsites and campsite attributes (type, loop, accessibility, electric hookup, maximum vehicle length, maximum people, pets, site access, hike-in distance, check-in and check-out time), facility descriptions with the Charges & Cancellations terms, coordinates. File SHA-256 ba68706c52373681d993226614b41c8cd4facb2fb6c316c4ce4f9f4418153091, 251974324 bytes, last modified Mon, 07 Dec 2026 18:47:09 GMT.",
+      "uri": "https://ridb.recreation.gov/downloads/RIDBFullExport_V1_CSV.zip",
+      "license": "US federal open data: \"available for free to anyone\" with attribution requested (\"Data Source: Recreation.gov\"), per https://www.recreation.gov/use-our-data; federal records are not subject to copyright (17 U.S.C. 105). No explicit licence file ships with the export.",
+      "usage": "permitted",
+      "collection": {
+        "method": "One HTTPS download of the keyless bulk export (no account, no API key; ridb.recreation.gov/robots.txt disallows only /api).",
+        "collected_at": "2026-12-08T16:54:35Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "agency-fs",
+      "kind": "collected",
+      "description": "USDA Forest Service campground and alert pages (live and Wayback Machine snapshots): seasons, fees, stay limits, reservation seasons, fire restrictions and area closures. 22 pages, each listed with its URL, collection time and SHA-256 in fixtures/real/provenance.json. The URI is the agency site; the pages used are listed in fixtures/real/provenance.json.",
+      "uri": "https://www.fs.usda.gov/",
+      "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+        "collected_at": "2026-12-08T17:36:18Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "agency-nps",
+      "kind": "collected",
+      "description": "National Park Service campground, fee and conditions pages (live and Wayback Machine snapshots): season dates for 2025, 2026 and 2027 openings, nightly fees, reservation windows and water shut-off dates. 5 pages, each listed with its URL, collection time and SHA-256 in fixtures/real/provenance.json. The URI is the agency site; the pages used are listed in fixtures/real/provenance.json.",
+      "uri": "https://www.nps.gov/",
+      "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+        "collected_at": "2026-12-08T17:26:54Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "agency-usace",
+      "kind": "collected",
+      "description": "US Army Corps of Engineers district recreation page (Wayback Machine snapshots; the live page refused the request): fees, hookups, season opening and closing, loop winter closures, fire restrictions and a water outage. 4 pages, each listed with its URL, collection time and SHA-256 in fixtures/real/provenance.json. The URI is the agency site; the pages used are listed in fixtures/real/provenance.json.",
+      "uri": "https://www.spa.usace.army.mil/",
+      "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+        "collected_at": "2026-12-08T17:36:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "recgov-terms",
+      "kind": "collected",
+      "description": "Recreation.gov \"Use and Share Our Data\" page: terms for reuse of the RIDB data. 1 page, each listed with its URL, collection time and SHA-256 in fixtures/real/provenance.json.",
+      "uri": "https://www.recreation.gov/use-our-data",
+      "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105).",
+      "usage": "permitted",
+      "collection": {
+        "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+        "collected_at": "2026-12-08T17:29:28Z"
+      },
+      "generation": null
     },
     {
       "source_id": "recgov-rules",
@@ -117,16 +199,18 @@
     }
   ],
   "transformations": [
-    "Fixed UTC offsets per facility (-06:00, -07:00 or -08:00); amounts in cents; IDs stable across resets.",
-    "Rule modelled on the reference (source recgov-rules, accessed 2026-11-24T06:29:30Z): $10 change fee for a date or site change.",
-    "Switchback-defined rules: the 15-minute cart hold (the reference rules page does not state a hold time), the 180-day 07:00 release, the four-rung refund ladder, the 3-day/50% and week-out policy records, the 21:00 no-show release and 12:00 late-arrival release, the three-day refund posting, alert effects on stays and on the electric filter, and closures cancelling whole stays.",
+    "Real catalogue: scripts/extract-real-data.cjs reads the RIDB full export and the hand-transcribed facts of the agency pages (both outside the repository) and writes fixtures/real/extract.json. Kept as published: site attributes (electric hookup as its highest amperage, maximum vehicle length, accessibility, hike-in distance, maximum people, pets), fees by site type, season and reservation-season dates, cancellation terms, alert dates and terms. Changed: campground names, regions and ratings invented; loops become letters; site labels keep only the site number; map points rounded to 0.1 degree; place names in alert and rule text rewritten; no real ID, link, business or person kept. Sites for more than 50 people, management and host sites are left out; at the three lake campgrounds only the odd-numbered sites, the reservable ones, are kept.",
+    "Labels: fixtures/provenance/<fixture>.json marks each facility, site, policy, closure and alert real, mixed or synthetic with its source IDs; mixed records carry a note saying what was inferred or set (vague season wording read as dates, a 2027 opening assumed, an alert end between two snapshots, a few sites set to \"pets not allowed\" or unknown so the proposal's filters have something to exclude).",
+    "Account records are synthetic and consistent with the real catalogue: stays only on open nights at sites that fit the saved trailer, priced at the real nightly fee; cancellations keep the real $10 service fee.",
+    "Fixed UTC offsets per facility, the one in force at the fixture clock (-06:00 or -07:00); amounts in cents; IDs stable across resets. Each real site keeps the ID its position had in the earlier catalogue.",
+    "Rule modelled on the reference (source recgov-rules, accessed 2026-11-24T06:29:30Z): $10 change fee for a date or site change. In the larger fixtures the policy records carry the published terms instead of the proposal's ladder.",
+    "Switchback-defined rules: the 15-minute cart hold, the 180-day 07:00 release (the sources also book six months ahead), the 21:00 no-show release and 12:00 late-arrival release, the three-day refund posting, alert effects on stays and on the electric filter, and closures cancelling whole stays.",
     "Seeded history starts on or after 2025-01-01; task clocks and scenario events are on or after 2026-01-01 (maintainer date rule, enforced by a test).",
-    "Each fixture has a default scenario schedule of 30-50 events in fixtures/schedules/. Claim instants were drawn once from OS entropy (crypto.randomInt) into fixtures/evaluator/*.claim-times.json and are never regenerated; no tool or page reads either directory.",
-    "Page icons are drawn from shapes by gui/icons.cjs (CC0 1.0) and embedded in gui/src/app.js; they are not catalog assets.",
-    "Quiet months: fillQuietMonths in fixtures/generate.cjs runs after each fixture is built, with its own random stream, and adds one stay of the same account (a stay in that month in season, otherwise a booking made that month for a later trip inside the 180-day release window) for each month from 2025-01 up to the fixture clock that had no dated record. Records written before this pass keep their bytes and IDs; the added ones are listed per source under generation.parameters.quiet_month_records.",
-    "Provenance: every source of kind synthetic is synthetic in full; no partition mixes real and synthetic records. The reference product (source recgov-rules) supplied one rule, not records. The generator script fixtures/generate.cjs, including its fixed text (facility names, regions and descriptions, alert texts, closure reasons, companion and cardholder names), was written by the author with AI assistance (Claude through Claude Code). No language model writes records: every record is produced deterministically by that script from its fixed seed, and claim instants were drawn once from OS entropy.",
-    "Coverage: scripts/coverage-report.cjs counts represented occurrence dates per collection in America/Phoenix for 2025-01-01..2026-12-31 and writes evidence/coverage.json and evidence/coverage.md; npm test fails if they differ from a fresh run, and tests/platform-checks.cjs checks that the counted records load through env.load_seed and are returned by the Agent tools.",
-    "expected_counts.records counts the manifest seed's facilities, sites and reservations (3 + 12 + 27)."
+    "Each fixture has a default scenario schedule of 30-50 events in fixtures/schedules/. Claim instants were drawn once from OS entropy (crypto.randomInt) into fixtures/evaluator/*.claim-times.json and are never regenerated; no tool or page reads either directory. With the real seasons, 16 of 24 high-country claims and 8 of 24 desert-rivers claims keep their earlier site and nights; the others keep their ID and instant and move to open nights after it.",
+    "Quiet months: fillQuietMonths in fixtures/generate.cjs adds one stay of the same account for each month from 2025-01 up to the fixture clock that had no dated record; the added ones are listed per source under generation.parameters.quiet_month_records.",
+    "Coverage: scripts/coverage-report.cjs counts represented occurrence dates per collection in America/Phoenix for 2025-01-01..2026-12-31, and real, mixed and synthetic records by record kind, month and source; npm test fails if evidence/coverage.json or evidence/coverage.md differs from a fresh run, and tests/platform-checks.cjs checks that the counted records load through env.load_seed and are returned by the Agent tools.",
+    "expected_counts.records counts the manifest seed's facilities, sites and reservations (3 + 12 + 27).",
+    "Change against the approval baseline: the proposal (proposals/environment/switchback.md:80) said \"No crawling, real facility data or photos\". At the reviewer's request (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25#issuecomment-7518859942 and #issuecomment-7523816916) the larger fixtures now rest on real records; what stays synthetic is listed above. Recorded in the App README under \"Deviations from the approved proposal\"."
   ],
   "expected_counts": {
     "records": 42,
@@ -138,8 +222,8 @@
     "missing_assets": "allow_declared"
   },
   "review": {
-    "status": "approved",
-    "reviewer": "Rohan Pandey (@Rohan-Pandey1729)",
-    "notes": "Approved by Rohan Pandey on 2026-11-29 after a human read-through of all three fixtures (minimal, high-country and desert-rivers) on the business pages: campground cards and pages, reservations, account and wallet, and policies. Every reservation, payment, alert, closure, saved record and scheduled event was also checked against the data; the sites and the other bookers' claims (about 2,100 records) were checked by script for double bookings, closed nights and fit, not read row by row. The read found saved gear and companions dated after bookings that carry them, three high-country campgrounds and two Colorado River campgrounds placed where the local time did not match their clock offset, a winter stay on loop C where the text said only loop B is plowed, a winter alert at a campground closed for the season, and an alert revision that gave its date as a raw ISO date. These are fixed in dates, coordinates and text only; no random draw moved. The fixed text was written with AI assistance. The clean-checkout reproduction by a second person (check (f)) is separate and still open. Automated checks do not replace the read, and this approval covers the synthetic records, not reuse permissions for the reference material."
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Pending. Rohan Pandey approved the earlier, fully synthetic fixtures on 2026-11-29 after a human read-through; the larger fixtures have since been rebuilt on real records (2026-12-08), so that read no longer covers them. A new read of high-country and desert-rivers on the business pages, and of fixtures/real/extract.json against its sources, is needed before this goes back to approved. minimal.json is unchanged byte for byte since that read. The clean-checkout reproduction by a second person (check (f)) is separate and still open. Automated checks do not replace the read."
   }
 }

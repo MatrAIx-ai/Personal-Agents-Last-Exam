@@ -99,7 +99,7 @@ function sequencesMarkdown(m) {
     capture: `full page at ${VIEWPORT.width} px wide (the reference captures are ${VIEWPORT.width}x${VIEWPORT.height} viewports)`,
     fixtures: {minimal: {file: 'fixtures/minimal.json', sha256: sha(path.join(__dirname, '../fixtures/minimal.json')), clock: require('../fixtures/clock.json').initial_time},
       'desert-rivers': {file: 'fixtures/desert-rivers.json', sha256: sha(path.join(__dirname, '../fixtures/desert-rivers.json')), clock: require('../fixtures/schedules/desert-rivers.json').initial_time}},
-    account: 'sb-dana (Dana Okafor, synthetic)', sequences,
+    account: 'sb-dana (Dana Okafor, invented account)', sequences,
   };
   let current = null, page = null;
   const sources = require('./reference/sources.json').sources;

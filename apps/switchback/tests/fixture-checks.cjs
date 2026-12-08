@@ -134,7 +134,7 @@ test('the committed coverage report matches a fresh run, and every month of 2025
   assert.equal(r.time_zone, 'America/Phoenix');
   for (const s of r.sources.filter(x => x.source_id.startsWith('fixture-'))) {
     assert.equal(s.invalid, 0, s.source_id);
-    assert.equal(s.provenance, 'synthetic');
+    assert.equal(s.provenance, s.source_id === 'fixture-minimal' ? 'synthetic' : 'real catalogue (mixed labels), synthetic account');
     const before = s.months.filter(m => !m.after_clock);
     assert.deepEqual(before.filter(m => !m.records).map(m => m.month), [], s.source_id + ' has an empty month before its clock');
     assert.ok(s.earliest >= '2025-01-01');
@@ -142,6 +142,15 @@ test('the committed coverage report matches a fresh run, and every month of 2025
   // minimal's clock lies after the window, so it covers every month as past activity.
   assert.deepEqual(r.sources.find(s => s.source_id === 'fixture-minimal').empty_months, []);
   assert.deepEqual(r.global.empty_months, []);
+  // The larger fixtures rest on real records: every catalogue record carries a
+  // label, the published kinds are mostly real in every month, and the account
+  // records are synthetic.
+  for (const o of r.origin.filter(x => x.fixture !== 'minimal')) {
+    const labels = require(`../fixtures/provenance/${o.fixture}.json`), seed = seedOf(o.fixture);
+    for (const kind of ['facilities', 'sites', 'policies', 'closures', 'alerts']) assert.deepEqual(Object.keys(labels[kind]).sort(), seed[kind].map(x => x.id).sort(), o.fixture + ' ' + kind);
+    for (const m of o.by_month) assert.ok(m.published_real_percent >= 85, `${o.fixture} ${m.month}: ${m.published_real_percent}% real`);
+    assert.equal(o.by_kind.find(k => k.kind === 'account and claims').real, 0);
+  }
 });
 
 module.exports = {FIXTURES, seedOf, scheduleOf};

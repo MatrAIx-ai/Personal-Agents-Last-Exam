@@ -192,24 +192,44 @@ test('listing details: picture scene, rating and distance from the account home 
   }
 });
 
-test('seasons: mountain campgrounds close for the winter, and no booking or claim sits on a closed night', () => {
+test('seasons: the real seasons and reservation seasons close nights, and no booking or claim sits on a closed night', () => {
+  const site = (seed, id) => seed.sites.find(s => s.id === id);
+  const closedOn = (seed, s, d) => seed.closures.some(c => c.facility_id === s.facility_id && (!c.site_ids.length || c.site_ids.includes(s.id)) && c.from <= d && d < c.to);
   const big = require('../fixtures/high-country.json');
   const g = fixture({seed: big, now: require('../fixtures/schedules/high-country.json').initial_time});
   const states = (facility_id, arrival, departure) => [...new Set(g.call('sites.search', {facility_id, arrival, departure}).sites.flatMap(s => s.nights.map(n => n.state)))].sort();
+  // The lake campground's published 2026 season is June 15 to October 11.
   assert.deepEqual(states('granite-lake', '2026-11-10', '2026-11-11'), ['closed']);
-  assert.deepEqual(states('granite-lake', '2026-10-01', '2026-10-02'), ['closed']);
-  assert.ok(!states('granite-lake', '2026-09-29', '2026-09-30').includes('closed'));
-  assert.deepEqual(states('aspen-bench', '2026-11-01', '2026-11-02'), ['closed']);
-  assert.ok(!states('aspen-bench', '2026-10-30', '2026-10-31').includes('closed'));
+  assert.deepEqual(states('granite-lake', '2026-10-12', '2026-10-13'), ['closed']);
+  assert.ok(!states('granite-lake', '2026-10-10', '2026-10-11').includes('closed'));
+  // Late May to early September: closed after Labor Day (September 7, 2026).
+  assert.deepEqual(states('aspen-bench', '2026-09-08', '2026-09-09'), ['closed']);
+  assert.ok(!states('aspen-bench', '2026-09-06', '2026-09-07').includes('closed'));
+  // Open all year, but reservations only from April 15 to October 15.
+  assert.deepEqual(states('elk-meadow', '2026-10-16', '2026-10-17'), ['closed']);
   unchanged(g, () => g.call('cart.hold', {site_id: 'gl-A07', arrival: '2026-11-10', departure: '2026-11-11'}), 'site_closed');
-  // Every facility closes outside the months its description names, and nothing is booked or claimed then.
+  // Every mountain campground takes no reservations in deep winter and is open in July.
   const closed = (fid, d) => big.closures.some(c => c.facility_id === fid && !c.site_ids.length && c.from <= d && d < c.to);
   for (const f of big.facilities) assert.ok(closed(f.id, '2026-01-15') && closed(f.id, '2026-12-01') && !closed(f.id, '2026-07-15'), f.id);
-  const facilityOf = Object.fromEntries(big.sites.map(s => [s.id, s.facility_id]));
-  for (const c of big.claims) for (const d of c.nights) assert.ok(!closed(facilityOf[c.site_id], d), c.id + ' ' + d);
-  for (const r of big.reservations) for (const d of r.nights) assert.ok(!closed(r.facility_id, d), r.id + ' ' + d);
-  // The desert and minimal campgrounds are open all year: their only closures are short, dated events.
-  for (const name of ['minimal', 'desert-rivers']) for (const c of require(`../fixtures/${name}.json`).closures) assert.notEqual(c.reason, 'closed for the season');
+  // In both larger fixtures nothing is booked or claimed on a closed night, the
+  // schedule's claims included.
+  for (const name of ['high-country', 'desert-rivers']) {
+    const seed = require(`../fixtures/${name}.json`), schedule = require(`../fixtures/schedules/${name}.json`);
+    for (const c of seed.claims) for (const d of c.nights) assert.ok(!closedOn(seed, site(seed, c.site_id), d), c.id + ' ' + d);
+    for (const r of seed.reservations) for (const d of r.nights) assert.ok(!closedOn(seed, site(seed, r.site_id), d), r.id + ' ' + d);
+    for (const e of schedule.events.filter(e => e.operation === 'switchback.inventory.claimed')) for (const d of e.payload.nights) assert.ok(!closedOn(seed, site(seed, e.payload.site_id), d), e.event_id + ' ' + d);
+  }
+  // The desert reservoir campground opens April 15 and closes October 15; the
+  // lake campgrounds take reservations from November 1 to March 15 only.
+  const desert = require('../fixtures/desert-rivers.json');
+  assert.ok(closedOn(desert, site(desert, desert.sites.find(s => s.facility_id === 'blue-mesa').id), '2026-10-15'));
+  assert.ok(!closedOn(desert, site(desert, desert.sites.find(s => s.facility_id === 'blue-mesa').id), '2026-10-14'));
+  for (const fid of ['canyon-mouth', 'dry-fork', 'echo-bar']) {
+    const s = desert.sites.find(x => x.facility_id === fid);
+    assert.ok(closedOn(desert, s, '2026-10-31') && !closedOn(desert, s, '2026-11-01') && !closedOn(desert, s, '2027-03-15') && closedOn(desert, s, '2027-03-16'), fid);
+  }
+  // minimal's campgrounds are open all year: its only closures are short, dated events.
+  for (const c of require('../fixtures/minimal.json').closures) assert.notEqual(c.reason, 'closed for the season');
 });
 
 test('the remaining documented refusals: not_found, different_facility, invalid_state, and bad dates or arguments', () => {

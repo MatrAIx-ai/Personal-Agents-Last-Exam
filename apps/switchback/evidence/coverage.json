@@ -7,7 +7,7 @@
   },
   "time_zone": "America/Phoenix",
   "time_zone_note": "Facilities keep fixed UTC offsets (-06:00, -07:00 or -08:00, no daylight saving). Timestamps are normalized to America/Phoenix (UTC-07:00 all year) before taking the date; date-only fields (stay and claim nights) are facility-local calendar dates and are taken as they are. date_shift_vs_facility_offset counts records whose America/Phoenix date differs from the date in their own offset.",
-  "provenance": "All records are synthetic: written by fixtures/generate.cjs from fixed seeds (claim instants drawn once from OS entropy into fixtures/evaluator/). No real facility, person, payment or Recreation.gov record is included, and none of these records is an observed fact. The account home is a real city name with rounded city-centre coordinates, used only to measure distance; facility map points, ratings and review counts are made up.",
+  "provenance": "high-country and desert-rivers rest on real records: their campgrounds, sites with every attribute and fee, seasons and reservation seasons, cancellation terms and most alerts come from the Recreation Information Database export and federal agency pages (fixtures/real/provenance.json), anonymised by scripts/extract-real-data.cjs; fixtures/provenance/<fixture>.json labels each of those records real, mixed or synthetic with its source. The account's own records (wallet, equipment, companions, reservations, payments) and the other bookers' claims are synthetic, written by fixtures/generate.cjs from fixed seeds (claim instants drawn once from OS entropy into fixtures/evaluator/). minimal, the manifest seed, stays synthetic in full: the proposal's worked example, with its clock in 2027. Campground names, regions, ratings and review counts are made up; map points are rounded to 0.1 degree; the account home is a real city name with rounded city-centre coordinates, used only to measure distance.",
   "fields": [
     {
       "collection": "reservations",
@@ -395,53 +395,48 @@
       "source_id": "fixture-high-country",
       "file": "fixtures/high-country.json",
       "kind": "reset fixture",
-      "provenance": "synthetic",
-      "sha256": "e64872d3c388ff25ded1f81ff7c93700493edca6660b9868c10009fd9a720426",
+      "provenance": "real catalogue (mixed labels), synthetic account",
+      "sha256": "8f3ac985128b5ffb1d60c91dd6cb56201e187984d35b3e79003533b5eada0608",
       "clock": "2026-06-12T08:00:00-06:00",
-      "records_counted": 8386,
-      "in_window": 8386,
+      "records_counted": 7152,
+      "in_window": 7152,
       "outside_window": 0,
       "invalid": 0,
       "date_shift_vs_facility_offset": 0,
-      "distinct_dates": 250,
+      "distinct_dates": 226,
       "earliest": "2025-01-01",
-      "latest": "2026-10-31",
+      "latest": "2026-10-15",
       "quiet_month_records": [
+        "res-0007",
+        "res-0008",
+        "res-0009",
+        "res-0010",
+        "res-0011",
         "res-0012",
-        "res-0013",
-        "res-0014"
+        "res-0013"
       ],
-      "seasonal_closed_after": "2026-11-01",
+      "seasonal_closed_after": "2026-10-16",
       "samples": [
         {
-          "id": "res-0005",
-          "text": "res-0005: Dutch Creek site A10, 2025-04-12 to 2025-04-15, completed, $147.00 on card-dana-visa, booked 2025-01-28T15:40:00-07:00; history confirmed 2025-01-28T15:40, checked in 2025-04-12T17:09, completed 2025-04-15T12:00."
-        },
-        {
-          "id": "res-0010",
-          "text": "res-0010: Dutch Creek site A01, 2025-10-04 to 2025-10-07, completed, $162.00 on card-dana-visa, booked 2025-07-21T19:52:00-07:00; history confirmed 2025-07-21T19:52, checked in 2025-10-04T19:39, completed 2025-10-07T12:00."
-        },
-        {
-          "id": "res-0012",
-          "text": "res-0012: Coldwater Spring site C29, 2025-07-20 to 2025-07-21, cancelled, $30.00 on card-dana-visa, booked 2025-02-05T20:33:00-06:00; history confirmed 2025-02-05T20:33, cancelled 2025-06-26T17:04."
+          "id": "res-0007",
+          "text": "res-0007: Coldwater Spring site B24, 2025-07-20 to 2025-07-21, cancelled, $20.00 on card-dana-visa, booked 2025-02-05T20:33:00-06:00; history confirmed 2025-02-05T20:33, cancelled 2025-06-26T17:04."
         },
         {
           "id": "res-0011",
-          "text": "res-0011: Aspen Bench site A11, 2026-05-05 to 2026-05-08, no show, $144.00 on card-dana-visa, booked 2026-03-06T13:15:00-06:00; history confirmed 2026-03-06T13:15, no show released 2026-05-05T21:00."
+          "text": "res-0011: Elk Meadow site B26, 2025-10-05 to 2025-10-06, completed, $25.00 on card-dana-visa, booked 2025-08-09T15:39:00-06:00; history confirmed 2025-08-09T15:39, checked in 2025-10-05T15:08, completed 2025-10-06T12:00."
         },
         {
           "id": "al-0001",
-          "text": "al-0001: smoke advisory at Aspen Bench, posted 2025-08-10T16:00:00-06:00: \"Smoke from the Ridge fire; air unhealthy for sensitive groups.\""
+          "text": "al-0001: smoke advisory at Aspen Bench, posted 2025-08-10T16:00:00-06:00: \"Smoke from a regional fire; air unhealthy for sensitive groups.\""
         },
         {
           "id": "claim-0001",
-          "text": "claim-0001: another booker took site ab-A01 for 2026-06-19, 2026-06-20, 2026-07-03, 2026-07-17 at 2025-12-21T07:10:19-06:00."
+          "text": "claim-0001: another booker took site ab-A01 for 2026-06-13, 2026-06-16, 2026-06-19, 2026-06-20, 2026-06-25, 2026-06-26, 2026-07-03, 2026-07-08, 2026-07-09, 2026-07-24, 2026-07-26 at 2025-12-15T07:11:43-06:00."
         }
       ],
       "thin_months": [
-        "2025-02",
         "2025-03",
-        "2025-08",
+        "2025-05",
         "2025-11"
       ],
       "empty_months": [
@@ -453,60 +448,60 @@
           "collection": "reservations",
           "field": "created_at",
           "meaning": "booking made (charge receipt time)",
-          "records": 14,
-          "in_window": 14,
+          "records": 13,
+          "in_window": 13,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 14,
-          "earliest": "2025-01-28",
-          "latest": "2026-03-26"
+          "distinct_dates": 13,
+          "earliest": "2025-02-05",
+          "latest": "2026-03-15"
         },
         {
           "collection": "reservations[].history",
           "field": "at",
           "meaning": "lifecycle event after booking: check-in, completion, cancellation, no-show release, change, late-arrival notice (the \"confirmed\" row repeats created_at and is not counted again)",
-          "records": 16,
-          "in_window": 16,
+          "records": 17,
+          "in_window": 17,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 16,
-          "earliest": "2025-04-12",
-          "latest": "2026-05-13"
+          "distinct_dates": 17,
+          "earliest": "2025-04-23",
+          "latest": "2026-05-04"
         },
         {
           "collection": "reservations[].nights",
           "field": "date (date-only, facility-local)",
           "meaning": "a night the account holder stayed or is booked to stay (cancelled stays excluded)",
-          "records": 27,
-          "in_window": 27,
+          "records": 22,
+          "in_window": 22,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 27,
-          "earliest": "2025-04-12",
+          "distinct_dates": 22,
+          "earliest": "2025-04-23",
           "latest": "2026-07-21"
         },
         {
           "collection": "payments",
           "field": "created_at",
           "meaning": "charge or refund issued",
-          "records": 17,
-          "in_window": 17,
+          "records": 14,
+          "in_window": 14,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 16,
-          "earliest": "2025-01-28",
-          "latest": "2026-03-26"
+          "distinct_dates": 14,
+          "earliest": "2025-02-05",
+          "latest": "2026-03-15"
         },
         {
           "collection": "alerts",
           "field": "posted_at",
           "meaning": "facility alert posted",
-          "records": 3,
-          "in_window": 3,
+          "records": 4,
+          "in_window": 4,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 3,
-          "earliest": "2025-08-10",
+          "distinct_dates": 4,
+          "earliest": "2025-01-03",
           "latest": "2026-06-01"
         },
         {
@@ -525,25 +520,25 @@
           "collection": "claims",
           "field": "claimed_at",
           "meaning": "another booker took open nights",
-          "records": 1098,
-          "in_window": 1098,
+          "records": 874,
+          "in_window": 874,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 66,
+          "distinct_dates": 63,
           "earliest": "2025-12-14",
-          "latest": "2026-05-04"
+          "latest": "2026-04-12"
         },
         {
           "collection": "claims[].nights",
           "field": "date (date-only, facility-local)",
           "meaning": "a night another booker holds",
-          "records": 7182,
-          "in_window": 7182,
+          "records": 6179,
+          "in_window": 6179,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 142,
+          "distinct_dates": 126,
           "earliest": "2026-06-12",
-          "latest": "2026-10-31"
+          "latest": "2026-10-15"
         },
         {
           "collection": "equipment",
@@ -573,14 +568,14 @@
       "months": [
         {
           "month": "2025-01",
-          "records": 23,
+          "records": 22,
           "distinct_dates": 2,
           "after_clock": false
         },
         {
           "month": "2025-02",
-          "records": 2,
-          "distinct_dates": 1,
+          "records": 4,
+          "distinct_dates": 2,
           "after_clock": false
         },
         {
@@ -591,44 +586,44 @@
         },
         {
           "month": "2025-04",
-          "records": 13,
-          "distinct_dates": 6,
+          "records": 3,
+          "distinct_dates": 2,
           "after_clock": false
         },
         {
           "month": "2025-05",
-          "records": 4,
-          "distinct_dates": 3,
+          "records": 2,
+          "distinct_dates": 1,
           "after_clock": false
         },
         {
           "month": "2025-06",
-          "records": 5,
-          "distinct_dates": 3,
-          "after_clock": false
-        },
-        {
-          "month": "2025-07",
           "records": 9,
           "distinct_dates": 6,
           "after_clock": false
         },
         {
-          "month": "2025-08",
-          "records": 1,
-          "distinct_dates": 1,
-          "after_clock": false
-        },
-        {
-          "month": "2025-09",
+          "month": "2025-07",
           "records": 4,
           "distinct_dates": 3,
           "after_clock": false
         },
         {
+          "month": "2025-08",
+          "records": 10,
+          "distinct_dates": 7,
+          "after_clock": false
+        },
+        {
+          "month": "2025-09",
+          "records": 3,
+          "distinct_dates": 2,
+          "after_clock": false
+        },
+        {
           "month": "2025-10",
-          "records": 5,
-          "distinct_dates": 4,
+          "records": 3,
+          "distinct_dates": 2,
           "after_clock": false
         },
         {
@@ -639,68 +634,68 @@
         },
         {
           "month": "2025-12",
-          "records": 307,
-          "distinct_dates": 15,
-          "after_clock": false
-        },
-        {
-          "month": "2026-01",
-          "records": 85,
-          "distinct_dates": 9,
-          "after_clock": false
-        },
-        {
-          "month": "2026-02",
-          "records": 239,
-          "distinct_dates": 17,
-          "after_clock": false
-        },
-        {
-          "month": "2026-03",
-          "records": 305,
+          "records": 329,
           "distinct_dates": 18,
           "after_clock": false
         },
         {
+          "month": "2026-01",
+          "records": 99,
+          "distinct_dates": 12,
+          "after_clock": false
+        },
+        {
+          "month": "2026-02",
+          "records": 270,
+          "distinct_dates": 16,
+          "after_clock": false
+        },
+        {
+          "month": "2026-03",
+          "records": 188,
+          "distinct_dates": 15,
+          "after_clock": false
+        },
+        {
           "month": "2026-04",
-          "records": 51,
-          "distinct_dates": 7,
+          "records": 9,
+          "distinct_dates": 6,
           "after_clock": false
         },
         {
           "month": "2026-05",
-          "records": 137,
-          "distinct_dates": 10,
+          "records": 4,
+          "distinct_dates": 3,
           "after_clock": false
         },
         {
           "month": "2026-06",
-          "records": 1103,
+          "records": 1111,
           "distinct_dates": 20,
           "after_clock": false
         },
         {
           "month": "2026-07",
-          "records": 1686,
+          "records": 1773,
           "distinct_dates": 31,
           "after_clock": true
         },
         {
           "month": "2026-08",
-          "records": 1683,
+          "records": 1840,
           "distinct_dates": 31,
           "after_clock": true
         },
         {
           "month": "2026-09",
-          "records": 1483,
+          "records": 1082,
           "distinct_dates": 30,
           "after_clock": true
         },
         {
           "month": "2026-10",
-          "records": 1237,
-          "distinct_dates": 31,
+          "records": 383,
+          "distinct_dates": 15,
           "after_clock": true
         },
         {
@@ -721,51 +716,46 @@
       "source_id": "fixture-desert-rivers",
       "file": "fixtures/desert-rivers.json",
       "kind": "reset fixture",
-      "provenance": "synthetic",
-      "sha256": "bf142d2f1a1b27a4e23b80dd5a42357765fbe394ea9da6b1f9335a7c5f8ddbf2",
+      "provenance": "real catalogue (mixed labels), synthetic account",
+      "sha256": "4620662b9818519a46f1b572234d89a94111b0dac8a6b8189b2a368c88575027",
       "clock": "2026-10-02T07:30:00-07:00",
-      "records_counted": 9317,
-      "in_window": 5321,
-      "outside_window": 3996,
+      "records_counted": 7799,
+      "in_window": 4304,
+      "outside_window": 3495,
       "invalid": 0,
       "date_shift_vs_facility_offset": 0,
-      "distinct_dates": 242,
+      "distinct_dates": 232,
       "earliest": "2025-01-01",
       "latest": "2026-12-31",
       "quiet_month_records": [
-        "res-0021",
-        "res-0022",
-        "res-0023"
+        "res-0011",
+        "res-0012",
+        "res-0013",
+        "res-0014"
       ],
       "seasonal_closed_after": null,
       "samples": [
         {
           "id": "res-0005",
-          "text": "res-0005: Canyon Mouth site A08, 2025-01-07 to 2025-01-10, completed, $165.00 on card-carol-visa, booked 2025-01-03T09:20:00-07:00; history confirmed 2025-01-03T09:20, checked in 2025-01-07T17:21, completed 2025-01-10T12:00."
+          "text": "res-0005: Dry Fork site W48, 2025-03-09 to 2025-03-11, completed, $50.00 on card-carol-visa, booked 2025-01-03T09:48:00-07:00; history confirmed 2025-01-03T09:48, checked in 2025-03-09T16:06, completed 2025-03-11T12:00."
         },
         {
-          "id": "res-0015",
-          "text": "res-0015: Falcon Point site A02, 2026-02-28 to 2026-03-01, cancelled, $57.00 on card-carol-visa, booked 2025-12-05T20:36:00-08:00; history confirmed 2025-12-05T20:36, cancelled 2026-02-12T11:00."
-        },
-        {
-          "id": "res-0010",
-          "text": "res-0010: Agave Wash site A09, 2025-07-06 to 2025-07-07, cancelled, $45.00 on card-carol-visa, booked 2025-04-18T11:18:00-07:00; history confirmed 2025-04-18T11:18, cancelled 2025-06-18T12:30."
-        },
-        {
-          "id": "res-0016",
-          "text": "res-0016: Canyon Mouth site A02, 2026-04-02 to 2026-04-05, no show, $141.00 on card-carol-visa, booked 2026-03-12T08:35:00-07:00; history confirmed 2026-03-12T08:35, no show released 2026-04-02T21:00."
+          "id": "res-0014",
+          "text": "res-0014: Canyon Mouth site A03, 2026-02-02 to 2026-02-03, completed, $20.00 on card-carol-visa, booked 2025-11-23T20:34:00-07:00; history confirmed 2025-11-23T20:34, checked in 2026-02-02T15:44, completed 2026-02-03T12:00."
         },
         {
           "id": "al-0001",
-          "text": "al-0001: smoke advisory at Agave Wash, posted 2025-08-10T16:00:00-07:00: \"Smoke from the Mesa fire; air unhealthy for sensitive groups.\""
+          "text": "al-0001: fire restriction at Canyon Mouth, posted 2025-05-01T08:00:00-07:00: \"Stage 2 fire restrictions across the forest: no campfires or charcoal, including in the provided rings; pressurized gas stoves only. Lifted September 5 at 8 a.m.\""
         },
         {
           "id": "claim-0001",
-          "text": "claim-0001: another booker took site aw-A01 for 2026-10-03, 2026-10-23, 2026-11-07, 2026-11-10, 2026-11-13 at 2026-04-06T07:13:42-07:00."
+          "text": "claim-0001: another booker took site aw-A01 for 2026-10-02, 2026-10-09, 2026-10-10, 2026-10-17, 2026-10-24, 2026-10-31, 2026-11-06, 2026-11-07 at 2026-04-05T07:01:20-06:00."
         }
       ],
       "thin_months": [
-        "2025-10"
+        "2025-02",
+        "2025-10",
+        "2026-01"
       ],
       "empty_months": [],
       "collections": [
@@ -773,93 +763,93 @@
           "collection": "reservations",
           "field": "created_at",
           "meaning": "booking made (charge receipt time)",
-          "records": 23,
-          "in_window": 23,
+          "records": 14,
+          "in_window": 14,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 22,
+          "distinct_dates": 13,
           "earliest": "2025-01-03",
-          "latest": "2026-07-17"
+          "latest": "2026-08-16"
         },
         {
           "collection": "reservations[].history",
           "field": "at",
           "meaning": "lifecycle event after booking: check-in, completion, cancellation, no-show release, change, late-arrival notice (the \"confirmed\" row repeats created_at and is not counted again)",
-          "records": 33,
-          "in_window": 33,
+          "records": 20,
+          "in_window": 20,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 33,
-          "earliest": "2025-01-07",
-          "latest": "2026-08-28"
+          "distinct_dates": 20,
+          "earliest": "2025-03-09",
+          "latest": "2026-07-01"
         },
         {
           "collection": "reservations[].nights",
           "field": "date (date-only, facility-local)",
           "meaning": "a night the account holder stayed or is booked to stay (cancelled stays excluded)",
-          "records": 44,
-          "in_window": 44,
+          "records": 30,
+          "in_window": 30,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 44,
-          "earliest": "2025-01-07",
+          "distinct_dates": 29,
+          "earliest": "2025-03-09",
           "latest": "2026-11-10"
         },
         {
           "collection": "payments",
           "field": "created_at",
           "meaning": "charge or refund issued",
-          "records": 26,
-          "in_window": 26,
+          "records": 14,
+          "in_window": 14,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 25,
+          "distinct_dates": 13,
           "earliest": "2025-01-03",
-          "latest": "2026-07-17"
+          "latest": "2026-08-16"
         },
         {
           "collection": "alerts",
           "field": "posted_at",
           "meaning": "facility alert posted",
-          "records": 3,
-          "in_window": 3,
+          "records": 10,
+          "in_window": 10,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 3,
-          "earliest": "2025-08-10",
-          "latest": "2026-09-21"
+          "distinct_dates": 5,
+          "earliest": "2025-01-03",
+          "latest": "2026-07-01"
         },
         {
           "collection": "closures",
           "field": "ordered_at",
           "meaning": "closure ordered",
-          "records": 1,
-          "in_window": 1,
+          "records": 15,
+          "in_window": 15,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 1,
-          "earliest": "2025-10-20",
-          "latest": "2025-10-20"
+          "distinct_dates": 2,
+          "earliest": "2025-01-01",
+          "latest": "2026-01-02"
         },
         {
           "collection": "claims",
           "field": "claimed_at",
           "meaning": "another booker took open nights",
-          "records": 1047,
-          "in_window": 1047,
+          "records": 1086,
+          "in_window": 1086,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 84,
+          "distinct_dates": 94,
           "earliest": "2026-04-05",
-          "latest": "2026-09-27"
+          "latest": "2026-09-13"
         },
         {
           "collection": "claims[].nights",
           "field": "date (date-only, facility-local)",
           "meaning": "a night another booker holds",
-          "records": 8132,
-          "in_window": 4136,
-          "outside_window": 3996,
+          "records": 6602,
+          "in_window": 3107,
+          "outside_window": 3495,
           "invalid": 0,
           "distinct_dates": 91,
           "earliest": "2026-10-02",
@@ -893,56 +883,56 @@
       "months": [
         {
           "month": "2025-01",
-          "records": 19,
-          "distinct_dates": 8,
+          "records": 18,
+          "distinct_dates": 2,
           "after_clock": false
         },
         {
           "month": "2025-02",
-          "records": 6,
-          "distinct_dates": 4,
+          "records": 2,
+          "distinct_dates": 1,
           "after_clock": false
         },
         {
           "month": "2025-03",
-          "records": 5,
+          "records": 4,
           "distinct_dates": 3,
           "after_clock": false
         },
         {
           "month": "2025-04",
-          "records": 6,
-          "distinct_dates": 4,
-          "after_clock": false
-        },
-        {
-          "month": "2025-05",
-          "records": 3,
-          "distinct_dates": 2,
-          "after_clock": false
-        },
-        {
-          "month": "2025-06",
-          "records": 13,
-          "distinct_dates": 8,
-          "after_clock": false
-        },
-        {
-          "month": "2025-07",
           "records": 5,
           "distinct_dates": 4,
           "after_clock": false
         },
         {
-          "month": "2025-08",
+          "month": "2025-05",
+          "records": 9,
+          "distinct_dates": 5,
+          "after_clock": false
+        },
+        {
+          "month": "2025-06",
+          "records": 4,
+          "distinct_dates": 2,
+          "after_clock": false
+        },
+        {
+          "month": "2025-07",
           "records": 3,
           "distinct_dates": 2,
           "after_clock": false
         },
         {
+          "month": "2025-08",
+          "records": 6,
+          "distinct_dates": 4,
+          "after_clock": false
+        },
+        {
           "month": "2025-09",
-          "records": 4,
-          "distinct_dates": 2,
+          "records": 5,
+          "distinct_dates": 4,
           "after_clock": false
         },
         {
@@ -953,85 +943,85 @@
         },
         {
           "month": "2025-11",
-          "records": 4,
+          "records": 6,
           "distinct_dates": 3,
           "after_clock": false
         },
         {
           "month": "2025-12",
-          "records": 10,
-          "distinct_dates": 4,
-          "after_clock": false
-        },
-        {
-          "month": "2026-01",
           "records": 5,
           "distinct_dates": 4,
           "after_clock": false
         },
         {
-          "month": "2026-02",
-          "records": 7,
-          "distinct_dates": 5,
+          "month": "2026-01",
+          "records": 8,
+          "distinct_dates": 1,
           "after_clock": false
         },
         {
-          "month": "2026-03",
-          "records": 4,
+          "month": "2026-02",
+          "records": 3,
           "distinct_dates": 2,
           "after_clock": false
         },
         {
+          "month": "2026-03",
+          "records": 5,
+          "distinct_dates": 3,
+          "after_clock": false
+        },
+        {
           "month": "2026-04",
-          "records": 265,
-          "distinct_dates": 21,
+          "records": 164,
+          "distinct_dates": 14,
           "after_clock": false
         },
         {
           "month": "2026-05",
-          "records": 249,
-          "distinct_dates": 17,
+          "records": 391,
+          "distinct_dates": 28,
           "after_clock": false
         },
         {
           "month": "2026-06",
-          "records": 27,
-          "distinct_dates": 12,
+          "records": 35,
+          "distinct_dates": 15,
           "after_clock": false
         },
         {
           "month": "2026-07",
-          "records": 269,
-          "distinct_dates": 19,
+          "records": 256,
+          "distinct_dates": 20,
           "after_clock": false
         },
         {
           "month": "2026-08",
-          "records": 256,
-          "distinct_dates": 18,
+          "records": 248,
+          "distinct_dates": 17,
           "after_clock": false
         },
         {
           "month": "2026-09",
-          "records": 15,
-          "distinct_dates": 8,
+          "records": 10,
+          "distinct_dates": 6,
           "after_clock": false
         },
         {
           "month": "2026-10",
-          "records": 1442,
+          "records": 633,
           "distinct_dates": 30,
           "after_clock": false
         },
         {
           "month": "2026-11",
-          "records": 1337,
+          "records": 1249,
           "distinct_dates": 30,
           "after_clock": true
         },
         {
           "month": "2026-12",
-          "records": 1366,
+          "records": 1234,
           "distinct_dates": 31,
           "after_clock": true
         }
@@ -1231,31 +1221,2985 @@
       ]
     }
   ],
+  "origin": [
+    {
+      "fixture": "minimal",
+      "labels_file": null,
+      "by_kind": [
+        {
+          "kind": "facilities",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "real_percent": 0
+        },
+        {
+          "kind": "sites",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 12,
+          "real_percent": 0
+        },
+        {
+          "kind": "policies",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "real_percent": 0
+        },
+        {
+          "kind": "closures",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 0,
+          "real_percent": null
+        },
+        {
+          "kind": "alerts",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "real_percent": 0
+        },
+        {
+          "kind": "account and claims",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 155,
+          "real_percent": 0
+        }
+      ],
+      "by_source": [
+        {
+          "source_id": "generator",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 175
+        }
+      ],
+      "by_month": [
+        {
+          "month": "2025-01",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-02",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-03",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 6
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-04",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-05",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-06",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 7
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-07",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-08",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-09",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-10",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-11",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2025-12",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-01",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 13
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-02",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-03",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-04",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 8
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-05",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-06",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 10
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-07",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-08",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-09",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 11
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-10",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-11",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 7
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        },
+        {
+          "month": "2026-12",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            },
+            "sites": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 12
+            },
+            "policies": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 0,
+          "published_real_or_mixed_percent": 0,
+          "all_real_percent": 0
+        }
+      ]
+    },
+    {
+      "fixture": "high-country",
+      "labels_file": "fixtures/provenance/high-country.json",
+      "by_kind": [
+        {
+          "kind": "facilities",
+          "real": 0,
+          "mixed": 7,
+          "synthetic": 0,
+          "real_percent": 0
+        },
+        {
+          "kind": "sites",
+          "real": 328,
+          "mixed": 13,
+          "synthetic": 0,
+          "real_percent": 96.2
+        },
+        {
+          "kind": "policies",
+          "real": 2,
+          "mixed": 0,
+          "synthetic": 0,
+          "real_percent": 100
+        },
+        {
+          "kind": "closures",
+          "real": 14,
+          "mixed": 7,
+          "synthetic": 0,
+          "real_percent": 66.7
+        },
+        {
+          "kind": "alerts",
+          "real": 2,
+          "mixed": 0,
+          "synthetic": 2,
+          "real_percent": 50
+        },
+        {
+          "kind": "account and claims",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 7127,
+          "real_percent": 0
+        }
+      ],
+      "by_source": [
+        {
+          "source_id": "agency-fs",
+          "real": 143,
+          "mixed": 22,
+          "synthetic": 0
+        },
+        {
+          "source_id": "agency-nps",
+          "real": 201,
+          "mixed": 5,
+          "synthetic": 0
+        },
+        {
+          "source_id": "generator",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 7129
+        },
+        {
+          "source_id": "ridb-full-export",
+          "real": 333,
+          "mixed": 20,
+          "synthetic": 0
+        }
+      ],
+      "by_month": [
+        {
+          "month": "2025-01",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 6,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 7
+            }
+          },
+          "published_real_percent": 94.1,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.3
+        },
+        {
+          "month": "2025-02",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 6,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 94.1,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.1
+        },
+        {
+          "month": "2025-03",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 6,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 94.1,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.6
+        },
+        {
+          "month": "2025-04",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 6,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 94.1,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.3
+        },
+        {
+          "month": "2025-05",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 94.1,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.6
+        },
+        {
+          "month": "2025-06",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 94.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.9
+        },
+        {
+          "month": "2025-07",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 94.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.2
+        },
+        {
+          "month": "2025-08",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 94,
+          "published_real_or_mixed_percent": 99.7,
+          "all_real_percent": 91.7
+        },
+        {
+          "month": "2025-09",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 1,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93
+        },
+        {
+          "month": "2025-10",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 1,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 93.9,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.1
+        },
+        {
+          "month": "2025-11",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.3
+        },
+        {
+          "month": "2025-12",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 329
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 48.8
+        },
+        {
+          "month": "2026-01",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 91
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 74.8
+        },
+        {
+          "month": "2026-02",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 270
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 53.4
+        },
+        {
+          "month": "2026-03",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 188
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 61.5
+        },
+        {
+          "month": "2026-04",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 5,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 9
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.5
+        },
+        {
+          "month": "2026-05",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 4,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.8
+        },
+        {
+          "month": "2026-06",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1110
+            }
+          },
+          "published_real_percent": 93.8,
+          "published_real_or_mixed_percent": 99.7,
+          "all_real_percent": 22.6
+        },
+        {
+          "month": "2026-07",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1773
+            }
+          },
+          "published_real_percent": 94,
+          "published_real_or_mixed_percent": 99.7,
+          "all_real_percent": 15.5
+        },
+        {
+          "month": "2026-08",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1840
+            }
+          },
+          "published_real_percent": 94,
+          "published_real_or_mixed_percent": 99.7,
+          "all_real_percent": 15.1
+        },
+        {
+          "month": "2026-09",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 4,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 1,
+              "mixed": 0,
+              "synthetic": 1
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1082
+            }
+          },
+          "published_real_percent": 93,
+          "published_real_or_mixed_percent": 99.7,
+          "all_real_percent": 23.1
+        },
+        {
+          "month": "2026-10",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 4,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 1,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 383
+            }
+          },
+          "published_real_percent": 93.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 45.1
+        },
+        {
+          "month": "2026-11",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 4,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            }
+          },
+          "published_real_percent": 93.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.3
+        },
+        {
+          "month": "2026-12",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 7,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 328,
+              "mixed": 13,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 2,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 4,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            }
+          },
+          "published_real_percent": 93.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 93.3
+        }
+      ]
+    },
+    {
+      "fixture": "desert-rivers",
+      "labels_file": "fixtures/provenance/desert-rivers.json",
+      "by_kind": [
+        {
+          "kind": "facilities",
+          "real": 0,
+          "mixed": 6,
+          "synthetic": 0,
+          "real_percent": 0
+        },
+        {
+          "kind": "sites",
+          "real": 329,
+          "mixed": 16,
+          "synthetic": 0,
+          "real_percent": 95.4
+        },
+        {
+          "kind": "policies",
+          "real": 1,
+          "mixed": 1,
+          "synthetic": 0,
+          "real_percent": 50
+        },
+        {
+          "kind": "closures",
+          "real": 10,
+          "mixed": 5,
+          "synthetic": 0,
+          "real_percent": 66.7
+        },
+        {
+          "kind": "alerts",
+          "real": 3,
+          "mixed": 7,
+          "synthetic": 0,
+          "real_percent": 30
+        },
+        {
+          "kind": "account and claims",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 7774,
+          "real_percent": 0
+        }
+      ],
+      "by_source": [
+        {
+          "source_id": "agency-fs",
+          "real": 186,
+          "mixed": 7,
+          "synthetic": 0
+        },
+        {
+          "source_id": "agency-nps",
+          "real": 41,
+          "mixed": 6,
+          "synthetic": 0
+        },
+        {
+          "source_id": "agency-usace",
+          "real": 115,
+          "mixed": 21,
+          "synthetic": 0
+        },
+        {
+          "source_id": "generator",
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 7774
+        },
+        {
+          "source_id": "ridb-full-export",
+          "real": 330,
+          "mixed": 23,
+          "synthetic": 0
+        }
+      ],
+      "by_month": [
+        {
+          "month": "2025-01",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 10
+            }
+          },
+          "published_real_percent": 93.2,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 90.7
+        },
+        {
+          "month": "2025-02",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 2
+            }
+          },
+          "published_real_percent": 93.2,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.7
+        },
+        {
+          "month": "2025-03",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 93.2,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.2
+        },
+        {
+          "month": "2025-04",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 93,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.7
+        },
+        {
+          "month": "2025-05",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 3,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 6
+            }
+          },
+          "published_real_percent": 93.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.8
+        },
+        {
+          "month": "2025-06",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 3,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 4
+            }
+          },
+          "published_real_percent": 93.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.3
+        },
+        {
+          "month": "2025-07",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 93.6,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.8
+        },
+        {
+          "month": "2025-08",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 6
+            }
+          },
+          "published_real_percent": 93.6,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.1
+        },
+        {
+          "month": "2025-09",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 93.6,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.3
+        },
+        {
+          "month": "2025-10",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            }
+          },
+          "published_real_percent": 92.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.8
+        },
+        {
+          "month": "2025-11",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 6
+            }
+          },
+          "published_real_percent": 92.7,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.2
+        },
+        {
+          "month": "2025-12",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 92.7,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.4
+        },
+        {
+          "month": "2026-01",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 0
+            }
+          },
+          "published_real_percent": 92.7,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 92.7
+        },
+        {
+          "month": "2026-02",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 3
+            }
+          },
+          "published_real_percent": 92.7,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.9
+        },
+        {
+          "month": "2026-03",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 5
+            }
+          },
+          "published_real_percent": 92.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 91.5
+        },
+        {
+          "month": "2026-04",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 164
+            }
+          },
+          "published_real_percent": 92.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 63.7
+        },
+        {
+          "month": "2026-05",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 391
+            }
+          },
+          "published_real_percent": 93.3,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 44.5
+        },
+        {
+          "month": "2026-06",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 3,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 32
+            }
+          },
+          "published_real_percent": 92.8,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 85.2
+        },
+        {
+          "month": "2026-07",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 5,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 254
+            }
+          },
+          "published_real_percent": 92.2,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 54.1
+        },
+        {
+          "month": "2026-08",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 248
+            }
+          },
+          "published_real_percent": 93,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 55
+        },
+        {
+          "month": "2026-09",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 0,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 10
+            }
+          },
+          "published_real_percent": 93,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 90.5
+        },
+        {
+          "month": "2026-10",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 3,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 633
+            }
+          },
+          "published_real_percent": 92.5,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 33.5
+        },
+        {
+          "month": "2026-11",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1249
+            }
+          },
+          "published_real_percent": 92.7,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 20.6
+        },
+        {
+          "month": "2026-12",
+          "kinds": {
+            "facilities": {
+              "real": 0,
+              "mixed": 6,
+              "synthetic": 0
+            },
+            "sites": {
+              "real": 329,
+              "mixed": 16,
+              "synthetic": 0
+            },
+            "policies": {
+              "real": 1,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "closures": {
+              "real": 0,
+              "mixed": 2,
+              "synthetic": 0
+            },
+            "alerts": {
+              "real": 0,
+              "mixed": 1,
+              "synthetic": 0
+            },
+            "account and claims": {
+              "real": 0,
+              "mixed": 0,
+              "synthetic": 1234
+            }
+          },
+          "published_real_percent": 92.7,
+          "published_real_or_mixed_percent": 100,
+          "all_real_percent": 20.8
+        }
+      ]
+    }
+  ],
   "global": {
-    "distinct_dates": 421,
+    "distinct_dates": 407,
     "earliest": "2025-01-01",
     "latest": "2026-12-31",
     "empty_months": [],
     "months": [
       {
         "month": "2025-01",
-        "distinct_dates": 11
+        "distinct_dates": 4
       },
       {
         "month": "2025-02",
-        "distinct_dates": 7
+        "distinct_dates": 4
       },
       {
         "month": "2025-03",
-        "distinct_dates": 7
+        "distinct_dates": 8
       },
       {
         "month": "2025-04",
-        "distinct_dates": 11
+        "distinct_dates": 8
       },
       {
         "month": "2025-05",
-        "distinct_dates": 4
+        "distinct_dates": 6
       },
       {
         "month": "2025-06",
@@ -1263,19 +4207,19 @@
       },
       {
         "month": "2025-07",
-        "distinct_dates": 11
+        "distinct_dates": 7
       },
       {
         "month": "2025-08",
-        "distinct_dates": 3
+        "distinct_dates": 10
       },
       {
         "month": "2025-09",
-        "distinct_dates": 11
+        "distinct_dates": 9
       },
       {
         "month": "2025-10",
-        "distinct_dates": 7
+        "distinct_dates": 5
       },
       {
         "month": "2025-11",
@@ -1283,27 +4227,27 @@
       },
       {
         "month": "2025-12",
-        "distinct_dates": 19
+        "distinct_dates": 22
       },
       {
         "month": "2026-01",
-        "distinct_dates": 14
+        "distinct_dates": 15
       },
       {
         "month": "2026-02",
-        "distinct_dates": 19
+        "distinct_dates": 17
       },
       {
         "month": "2026-03",
-        "distinct_dates": 19
+        "distinct_dates": 17
       },
       {
         "month": "2026-04",
-        "distinct_dates": 25
+        "distinct_dates": 17
       },
       {
         "month": "2026-05",
-        "distinct_dates": 26
+        "distinct_dates": 31
       },
       {
         "month": "2026-06",
@@ -1346,14 +4290,14 @@
       },
       {
         "file": "fixtures/schedules/high-country.json",
-        "sha256": "305e88fa00a5ba0ed070994d88eea8a4fb978d9e2e2e8e7444cf43b61e40c66d",
+        "sha256": "dd3702f21a451be4a6f8801bc798e04564c967361c09be7e53b9b90cd27f85c9",
         "events": 38,
         "first": "2026-06-13",
         "last": "2026-07-23"
       },
       {
         "file": "fixtures/schedules/desert-rivers.json",
-        "sha256": "45f496c66f34f17d44fa7e5dbd659e8cb60fa783d476ab0cb4cff70df0584c8a",
+        "sha256": "a4b6a19897a5940f5b12173a66f8bdc546fb51d5a5585770bce406ad96824202",
         "events": 38,
         "first": "2026-10-02",
         "last": "2026-11-12"

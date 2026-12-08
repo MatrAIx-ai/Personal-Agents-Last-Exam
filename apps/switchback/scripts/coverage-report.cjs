@@ -84,6 +84,57 @@ function samples(seed) {
   return out;
 }
 
+// ---- Real, mixed and synthetic ---------------------------------------------------
+// Catalogue records (facilities, sites, policies) are in force in every month;
+// closures and alerts in the months their from..to range touches; the account's
+// dated records and the other bookers' claims in the months of their counted
+// dates (FIELDS above). Labels come from fixtures/provenance/<fixture>.json;
+// minimal and every account record are synthetic.
+const KINDS = ['facilities', 'sites', 'policies', 'closures', 'alerts', 'account and claims'];
+const PUBLISHED = ['facilities', 'sites', 'policies', 'closures', 'alerts'];
+const monthsTouched = (from, to) => MONTHS.filter(m => from.slice(0, 10) < addDays(`${m}-01`, 32).slice(0, 7) + '-01' && to.slice(0, 10) > `${m}-01`);
+function originOf(name) {
+  const seed = JSON.parse(fs.readFileSync(path.join(ROOT, `fixtures/${name}.json`), 'utf8'));
+  const file = path.join(ROOT, `fixtures/provenance/${name}.json`);
+  const labels = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  const of = (kind, id) => labels ? labels[kind][id] : {label: 'synthetic', sources: []};
+  const zero = () => ({real: 0, mixed: 0, synthetic: 0});
+  const byKind = Object.fromEntries(KINDS.map(k => [k, zero()]));
+  const byMonth = Object.fromEntries(MONTHS.map(m => [m, Object.fromEntries(KINDS.map(k => [k, zero()]))]));
+  const bySource = {};
+  const cite = (sources, label) => { for (const src of sources.length ? sources : ['generator']) { bySource[src] ||= zero(); bySource[src][label]++; } };
+  const add = (kind, id, months) => {
+    const l = of(kind, id);
+    byKind[kind][l.label]++; cite(l.sources || [], l.label);
+    for (const m of months) byMonth[m][kind][l.label]++;
+  };
+  for (const f of seed.facilities) add('facilities', f.id, MONTHS);
+  for (const x of seed.sites) add('sites', x.id, MONTHS);
+  for (const p of seed.policies) add('policies', p.id, MONTHS);
+  for (const c of seed.closures) add('closures', c.id, monthsTouched(c.from, c.to));
+  for (const a of seed.alerts) add('alerts', a.id, monthsTouched(a.from, a.to));
+  let account = 0;
+  for (const f of FIELDS) {
+    const top = f.collection.split(/[[.]/)[0];
+    if (top.startsWith('messages') || seed[top] === undefined || ['alerts', 'closures'].includes(top)) continue;
+    for (const [, value] of f.rows(seed)) {
+      const d = typeof value === 'string' ? dateIn(value) : null;
+      account++;
+      if (d && inWindow(d)) byMonth[d.slice(0, 7)]['account and claims'].synthetic++;
+    }
+  }
+  byKind['account and claims'].synthetic = account;
+  bySource.generator ||= zero(); bySource.generator.synthetic += account;
+  const share = counts => { const t = counts.real + counts.mixed + counts.synthetic; return t ? Math.round(1000 * counts.real / t) / 10 : null; };
+  const sum = (obj, keys) => keys.reduce((acc, k) => ({real: acc.real + obj[k].real, mixed: acc.mixed + obj[k].mixed, synthetic: acc.synthetic + obj[k].synthetic}), zero());
+  return {fixture: name, labels_file: labels ? `fixtures/provenance/${name}.json` : null,
+    by_kind: KINDS.map(k => ({kind: k, ...byKind[k], real_percent: share(byKind[k])})),
+    by_source: Object.keys(bySource).sort().map(k => ({source_id: k, ...bySource[k]})),
+    by_month: MONTHS.map(m => ({month: m, kinds: byMonth[m], published_real_percent: share(sum(byMonth[m], PUBLISHED)),
+      published_real_or_mixed_percent: (c => { const t = c.real + c.mixed + c.synthetic; return t ? Math.round(1000 * (c.real + c.mixed) / t) / 10 : null; })(sum(byMonth[m], PUBLISHED)),
+      all_real_percent: share(sum(byMonth[m], KINDS))}))};
+}
+
 function report() {
   const sources = [], globalDates = new Set(), {filled} = require('../fixtures/generate.cjs').templates();
   for (const src of SOURCES) {
@@ -126,7 +177,8 @@ function report() {
     }
     const monthRows = MONTHS.map(m => ({month: m, records: months[m].records, distinct_dates: months[m].dates.size,
       after_clock: clockDate ? m > clockDate.slice(0, 7) : null}));
-    sources.push({source_id: src.source_id, file: src.file, kind: src.kind, provenance: 'synthetic', sha256: sha256(bytes),
+    sources.push({source_id: src.source_id, file: src.file, kind: src.kind,
+      provenance: ['fixture-high-country', 'fixture-desert-rivers'].includes(src.source_id) ? 'real catalogue (mixed labels), synthetic account' : 'synthetic', sha256: sha256(bytes),
       clock, records_counted: total, in_window: total - invalid - outside, outside_window: outside, invalid,
       date_shift_vs_facility_offset: shifted, distinct_dates: dates.size, earliest, latest,
       quiet_month_records: filled[path.basename(src.file, '.json')] || [],
@@ -142,16 +194,18 @@ function report() {
   });
   const g = [...globalDates].sort();
   const globalMonths = MONTHS.map(m => ({month: m, distinct_dates: g.filter(d => d.startsWith(m)).length}));
+  const origin = ['minimal', 'high-country', 'desert-rivers'].map(name => originOf(name));
   return {
     schema: 'switchback.coverage.v1',
     scope: 'Environment dataset coverage of the records each delivered Switchback fixture loads with env.load_seed (and the Mail seed used by the publisher), counted over represented occurrence dates.',
     window: WINDOW, time_zone: ZONE,
     time_zone_note: 'Facilities keep fixed UTC offsets (-06:00, -07:00 or -08:00, no daylight saving). Timestamps are normalized to America/Phoenix (UTC-07:00 all year) before taking the date; date-only fields (stay and claim nights) are facility-local calendar dates and are taken as they are. date_shift_vs_facility_offset counts records whose America/Phoenix date differs from the date in their own offset.',
-    provenance: 'All records are synthetic: written by fixtures/generate.cjs from fixed seeds (claim instants drawn once from OS entropy into fixtures/evaluator/). No real facility, person, payment or Recreation.gov record is included, and none of these records is an observed fact. The account home is a real city name with rounded city-centre coordinates, used only to measure distance; facility map points, ratings and review counts are made up.',
+    provenance: 'high-country and desert-rivers rest on real records: their campgrounds, sites with every attribute and fee, seasons and reservation seasons, cancellation terms and most alerts come from the Recreation Information Database export and federal agency pages (fixtures/real/provenance.json), anonymised by scripts/extract-real-data.cjs; fixtures/provenance/<fixture>.json labels each of those records real, mixed or synthetic with its source. The account\'s own records (wallet, equipment, companions, reservations, payments) and the other bookers\' claims are synthetic, written by fixtures/generate.cjs from fixed seeds (claim instants drawn once from OS entropy into fixtures/evaluator/). minimal, the manifest seed, stays synthetic in full: the proposal\'s worked example, with its clock in 2027. Campground names, regions, ratings and review counts are made up; map points are rounded to 0.1 degree; the account home is a real city name with rounded city-centre coordinates, used only to measure distance.',
     fields: FIELDS.map(f => ({collection: f.collection, field: f.field, meaning: f.meaning})),
     excluded: EXCLUDED.map(([field, reason]) => ({field, reason})),
     invalid_dates: 'A value that does not parse as a date is counted under invalid and shown; there are none when invalid is 0.',
     sources,
+    origin,
     global: {distinct_dates: g.length, earliest: g[0] || null, latest: g.at(-1) || null, empty_months: globalMonths.filter(m => !m.distinct_dates).map(m => m.month), months: globalMonths},
     not_counted: {scenario_schedules: schedules},
   };
@@ -168,6 +222,29 @@ function markdown(r) {
   L.push(`- **Counting time zone:** \`${r.time_zone}\`. ${r.time_zone_note}`);
   L.push(`- **Provenance:** ${r.provenance}`);
   L.push(`- **Global deduplicated distinct dates in the window:** ${r.global.distinct_dates} (${r.global.earliest} to ${r.global.latest}); months with no date in any source: ${r.global.empty_months.length ? r.global.empty_months.join(', ') : 'none'}.`);
+  L.push('', '## Real, mixed and synthetic records', '');
+  L.push('Labels per record: `fixtures/provenance/<fixture>.json` (real: every published field from the source named; mixed: partly inferred or set here, with a note; synthetic: made up). Source details (URL, collection time, SHA-256, licence): `fixtures/real/provenance.json`.', '');
+  L.push('### By record kind', '');
+  L.push('| Fixture | Record kind | Real | Mixed | Synthetic | Real share |', '| :--- | :--- | ---: | ---: | ---: | ---: |');
+  for (const o of r.origin) for (const k of o.by_kind) L.push(`| ${o.fixture} | ${k.kind} | ${k.real} | ${k.mixed} | ${k.synthetic} | ${k.real_percent === null ? 'none' : k.real_percent + '%'} |`);
+  L.push('', 'Facilities count as mixed: their sites, description, season, fees and offset are real, their names, regions and ratings made up. "account and claims" counts the dated rows of the account\'s own records and of other bookers\' claims (FIELDS below), all synthetic by design.', '');
+  L.push('### By source', '');
+  L.push('A record that cites two sources is counted under each.', '');
+  L.push('| Fixture | Source | Real | Mixed | Synthetic |', '| :--- | :--- | ---: | ---: | ---: |');
+  for (const o of r.origin) for (const x of o.by_source) L.push(`| ${o.fixture} | ${x.source_id} | ${x.real} | ${x.mixed} | ${x.synthetic} |`);
+  L.push('', '### By month', '');
+  L.push('Each cell is real / mixed / synthetic records in force or dated in that month: catalogue records (facilities, sites, policies) in every month, closures and alerts in the months their dates touch, account records and claims by their counted date. "Published kinds" are the five kinds a public source publishes; their real share leaves out the account records.', '');
+  for (const o of r.origin.filter(x => x.labels_file)) {
+    L.push(`${o.fixture}:`, '');
+    L.push('| Month | Facilities | Sites | Policies | Closures | Alerts | Account and claims | Published kinds real | Published kinds real or mixed |');
+    L.push('| :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: |');
+    for (const m of o.by_month) {
+      const c = k => `${m.kinds[k].real} / ${m.kinds[k].mixed} / ${m.kinds[k].synthetic}`;
+      L.push(`| ${m.month} | ${KINDS.map(c).join(' | ')} | ${m.published_real_percent}% | ${m.published_real_or_mixed_percent}% |`);
+    }
+    L.push('');
+  }
+  L.push('minimal is synthetic in every kind and month (the proposal\'s worked example; its clock, 2027-05-20, lies after the window).');
   L.push('', '## Sources', '');
   L.push('| Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |');
   L.push('| :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |');
