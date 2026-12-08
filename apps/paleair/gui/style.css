@@ -195,6 +195,36 @@ details.notice summary { cursor: pointer; }
 details.notice p { margin: 6px 0 0; white-space: pre-line; }
 .banner h2 { font-size: 20px; margin: 0 0 6px; }
 
+/* Seats */
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 0; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.tabs button[aria-current="true"] { border-bottom-color: var(--blue); font-weight: 700; }
+.tabs button[disabled] { cursor: default; }
+.seat-map { display: grid; gap: 4px; justify-content: center; overflow-x: auto; padding: 8px 0 4px; }
+.seat-row { display: flex; gap: 4px; align-items: center; }
+.seat-row .row-no { width: 22px; flex: none; text-align: right; font-size: 12px; color: var(--muted); margin-right: 4px; }
+.seat-row .aisle { width: 20px; flex: none; }
+.seat-head .col { width: 34px; flex: none; display: grid; text-align: center; font-size: 12px; font-weight: 700; }
+.seat-head .col small { font-weight: 400; color: var(--muted); }
+.seat { width: 34px; height: 34px; flex: none; padding: 0; border-radius: 8px 8px 3px 3px; border: 1px solid #6f7884; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+.seat.available:hover:not([disabled]) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.seat.occupied { background: #d9dde3; border-color: #c3c9d2; cursor: not-allowed; }
+.seat.yours { background: var(--navy); border-color: var(--navy); color: #fff; }
+.seat.picked { background: var(--blue); border-color: var(--blue); color: #fff; }
+.seat.active { outline: 3px solid #f2b705; outline-offset: 1px; }
+.seat[disabled]:not(.occupied) { cursor: default; }
+.seat-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.seat-legend li { display: flex; align-items: center; gap: 6px; }
+.seat-legend .seat { display: inline-block; width: 18px; height: 18px; cursor: default; }
+
+/* Change flight, cancel trip */
+.slice-choice legend { font-size: 14px; margin-bottom: 6px; }
+.date-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
+.date-row .field { width: 240px; max-width: 100%; }
+.change-list { display: grid; gap: 10px; margin-top: 12px; }
+.change-option { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr); gap: 8px; }
+.btn.danger { background: var(--bad); border-color: var(--bad); }
+.btn.danger:hover { background: #8e1e18; border-color: #8e1e18; }
+
 @media (max-width: 860px) {
   .hero .inner { flex-direction: column; }
   .hero-copy { padding-top: 0; }
@@ -210,4 +240,8 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
   .trip-card .card-actions { grid-auto-flow: row; }
   .review-layout { grid-template-columns: 1fr; }
   .price-box { position: static; }
+  .change-option { grid-template-columns: 1fr; }
+  .seat { width: 30px; height: 30px; }
+  .seat-head .col { width: 30px; }
+  .seat-row .aisle { width: 14px; }
 }

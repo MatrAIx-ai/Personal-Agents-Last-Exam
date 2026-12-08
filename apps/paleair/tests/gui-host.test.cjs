@@ -78,7 +78,8 @@ test('every route in gui.json loads the page and is handled by a built page, not
 
 test('page addresses with queries, odd paths and unknown pages still load the page', async () => {
   for (const p of ['/trips?view=past', '/trips?view=%3Cscript%3E', '/flights?from=HBC&to=PNR&depart=2027-02-22&travelers=2', '/flights?travelers=abc',
-    '/book/review?out=x', '/trips/%3Cscript%3Ealert(1)%3C%2Fscript%3E', '/trips/' + 'X'.repeat(3000), '/no/such/page', '/status', '/account']) {
+    '/book/review?out=x', '/trips/%3Cscript%3Ealert(1)%3C%2Fscript%3E', '/trips/' + 'X'.repeat(3000), '/no/such/page', '/status', '/account',
+    '/trips/trip-T8VV42/seats?flight=%3Cb%3E', '/trips/trip-T8VV42/change?slice=9', '/trips/%20/cancel', '/trips/trip-T8VV42/seats/extra']) {
     const r = await fetch(host.url + p);
     assert.equal(r.status, 200, p);
     assert.ok(r.headers.get('content-type').startsWith('text/html'), p);
@@ -164,6 +165,9 @@ test('edge inputs the pages can send come back as rejections with a message, and
   const trips = (await bridge('paleair.trips.list')).trips;
   const live = trips.find((t) => t.status === 'ticketed');
   const done = trips.find((t) => t.status === 'completed');
+  const gone = trips.find((t) => t.status === 'canceled');
+  const seg = live.slices[0].segments[0];
+  const seat = (s) => W({ trip_id: live.trip_id, segment_id: seg.segment_id, assignments: [{ traveler_id: live.travelers[0].traveler_id, seat: s }] });
   const { travelers, payment_labels } = await bridge('paleair.travelers.list');
   const W = (args) => ({ ...args, expected_version: version, request_id: 'gui-edge-' + Math.random().toString(36).slice(2) });
   const cases = [
@@ -191,6 +195,27 @@ test('edge inputs the pages can send come back as rejections with a message, and
     ['paleair.services.request', W({ trip_id: live.trip_id, traveler_id: live.travelers[0].traveler_id, service_code: 'NOPE' })],
     ['paleair.services.cancel', W({ trip_id: live.trip_id, service_id: 'svc-missing' })],
     ['paleair.alerts.set', W({ trip_id: live.trip_id })],
+    // Seats, changes and cancellation.
+    ['paleair.seats.map', { trip_id: live.trip_id, segment_id: 'seg-missing' }],
+    ['paleair.seats.map', { trip_id: 'trip-missing', segment_id: seg.segment_id }],
+    ['paleair.seats.select', seat('99A')],
+    ['paleair.seats.select', seat('1Z')],
+    ['paleair.seats.select', seat('1a')],
+    ['paleair.seats.select', seat('')],
+    ['paleair.seats.select', W({ trip_id: live.trip_id, segment_id: seg.segment_id, assignments: [] })],
+    ['paleair.seats.select', W({ trip_id: live.trip_id, segment_id: seg.segment_id, assignments: [{ traveler_id: 'tr-nobody', seat: '20A' }] })],
+    ['paleair.seats.select', W({ trip_id: done.trip_id, segment_id: done.slices[0].segments[0].segment_id, assignments: [{ traveler_id: done.travelers[0].traveler_id, seat: '20A' }] })],
+    ['paleair.changes.preview', W({ trip_id: live.trip_id, slice_index: 0, listing_ids: [seg.listing_id] })],
+    ['paleair.changes.preview', W({ trip_id: live.trip_id, slice_index: 0, listing_ids: ['PA214-2027-02-22'] })],
+    ['paleair.changes.preview', W({ trip_id: live.trip_id, slice_index: 1, listing_ids: [seg.listing_id] })],
+    ['paleair.changes.preview', W({ trip_id: live.trip_id, slice_index: 2, listing_ids: [seg.listing_id] })],
+    ['paleair.changes.preview', W({ trip_id: live.trip_id, slice_index: 0, listing_ids: [] })],
+    ['paleair.changes.preview', W({ trip_id: live.trip_id, slice_index: 0, listing_ids: ['PA301-2000-01-01'] })],
+    ['paleair.changes.confirm', W({ preview_id: 'pv-missing' })],
+    ['paleair.cancel.preview', W({ trip_id: gone.trip_id })],
+    ['paleair.cancel.preview', W({ trip_id: done.trip_id })],
+    ['paleair.cancel.preview', W({ trip_id: 'trip-missing' })],
+    ['paleair.cancel.confirm', W({ preview_id: 'pv-missing' })],
   ];
   for (const [name, args] of cases) {
     const r = await bridge(name, args);

@@ -10,7 +10,11 @@
 // newer version; answers lost after PaleAir committed; double clicks; two
 // browsers racing for the last seat; price changes before and during purchase;
 // receipt and calendar files; schedule changes and delays; holds released by
-// the clock; canceled and completed trips; untrusted text; reload, back,
+// the clock; canceled and completed trips; seats (choose, swap, taken by another
+// customer, Basic and held trips, departed flights); flight changes (charged,
+// returned as credit, stale, lost answer, round-trip date order); cancellation
+// by each fare's rule, at the end of the free 24 hours, of a hold and after an
+// agent canceled first; untrusted text; reload, back,
 // forward and quick navigation; a phone-sized screen. Every page is checked for
 // script errors, console errors and unexpected failed requests.
 //
@@ -81,9 +85,11 @@ async function openRun(name) {
       assert.ok(o, 'a PaleAir nonstop ' + from + '-' + to + ' on ' + date);
       return { o, listing: o.flights[0].listing_id, op: 'op-' + o.flights[0].listing_id, fare: (b) => o.fares.find((f) => f.fare_brand === b) };
     },
-    async agentBook({ date, brand = 'standard', travelers = ['trv-1'], label = 'pl-visa-4417' }) {
-      const { listing } = await run.nonstop({ date, travelers: travelers.length });
-      const p = await run.write('bookings.preview', { slices: [{ listing_ids: [listing] }], fare_brand: brand, traveler_ids: travelers, payment_label_id: label });
+    async agentBook({ date, ret, brand = 'standard', travelers = ['trv-1'], label = 'pl-visa-4417', credits = [] }) {
+      const out = await run.nonstop({ date, ret, travelers: travelers.length });
+      const slices = [{ listing_ids: [out.listing] }];
+      if (ret) slices.push({ listing_ids: [(await run.nonstop({ date, ret, travelers: travelers.length, leg: 'return' })).listing] });
+      const p = await run.write('bookings.preview', { slices, fare_brand: brand, traveler_ids: travelers, payment_label_id: label, credit_ids: credits });
       return (await run.write('bookings.confirm', { preview_id: p.preview.preview_id })).trip;
     },
     async close() { await agent.close(); await infra.close(); await host.close(); },
@@ -140,6 +146,16 @@ function shiftIso(iso, minutes) {
   const local = new Date(Date.parse(iso) + (off + minutes) * 60000).toISOString().slice(0, 19);
   return local + m[2];
 }
+// Seat map buttons, and where a traveler sits on a trip's flight per MCP.
+const seat = (page, s) => page.locator('button.seat[aria-label^="Seat ' + s + ',"]');
+const seatsOf = async (run, tripId, segmentId) => (await run.read('seats.map', { trip_id: tripId, segment_id: segmentId })).rows.flatMap((r) => r.seats);
+async function seatOn(run, tripId, travelerId, sliceIndex = 0) {
+  const t = await run.trip(tripId);
+  const seg = t.slices.find((s) => s.slice_index === sliceIndex).segments[0];
+  return t.travelers.find((x) => x.traveler_id === travelerId).coupons.find((c) => c.segment_id === seg.segment_id).seat;
+}
+const changeButton = (page, o) => page.getByRole('button', { name: new RegExp('^Preview change to ' + o.flights[0].flight_number + ' departing ' + fmt.fmtTime(o.departs_at) + ',') });
+const asideText = (page) => page.locator('aside').innerText();
 // Book through the pages from the results page to the confirmation.
 async function bookInBrowser(page, run, { date, ret, travelers = 1, brand = 'Standard', card = /^Visa/, credits = [] }) {
   const out = await run.nonstop({ date, travelers, ret });
@@ -628,7 +644,8 @@ test('reload, back, forward and quick navigation return the right page', T, asyn
   const ctx = await desktop();
   const page = await newPage(ctx);
   const trip = (await A.trips()).find((t) => t.status === 'ticketed');
-  const pages = [['/', 'Where to next?'], ['/trips', 'My trips'], ['/trips?view=past', 'My trips'], ['/trips/' + trip.trip_id, null], ['/trips/' + trip.trip_id + '/confirmation', null]];
+  const pages = [['/', 'Where to next?'], ['/trips', 'My trips'], ['/trips?view=past', 'My trips'], ['/trips/' + trip.trip_id, null], ['/trips/' + trip.trip_id + '/confirmation', null],
+    ['/trips/' + trip.trip_id + '/seats', 'Choose seats'], ['/trips/' + trip.trip_id + '/change', 'Change flight'], ['/trips/' + trip.trip_id + '/cancel', 'Cancel trip']];
   for (const [p, title] of pages) {
     await visit(page, A, p);
     const first = await h1(page);
@@ -657,7 +674,7 @@ test('phone-sized screen: menu reachable, no sideways scrolling, booking works b
   const trip = (await A.trips()).find((t) => t.status === 'ticketed');
   const pick = await A.nonstop({ date: '2027-02-24' });
   const urls = ['/', '/flights?from=HBC&to=PNR&depart=2027-02-24&travelers=1', '/book/review?' + new URLSearchParams({ from: 'HBC', to: 'PNR', depart: '2027-02-24', travelers: '1', brand: 'standard', out: pick.o.option_id }),
-    '/trips', '/trips/' + trip.trip_id, '/trips/' + trip.trip_id + '/confirmation'];
+    '/trips', '/trips/' + trip.trip_id, '/trips/' + trip.trip_id + '/confirmation', '/trips/' + trip.trip_id + '/seats', '/trips/' + trip.trip_id + '/change', '/trips/' + trip.trip_id + '/cancel'];
   for (const u of urls) {
     await visit(page, A, u);
     await page.waitForTimeout(150);
@@ -665,12 +682,356 @@ test('phone-sized screen: menu reachable, no sideways scrolling, booking works b
     check('no sideways scrolling on ' + u.split('?')[0], over <= 1);
     check('the menu is visible on ' + u.split('?')[0], await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My trips' }).isVisible());
   }
+  await visit(page, A, '/trips/' + trip.trip_id + '/seats');
+  await shot(page, 'mobile-seats');
+  const free = page.locator('button.seat.available:not([disabled])').first();
+  await free.tap();
+  check('a seat can be chosen by touch', (await page.locator('.check-list small', { hasText: 'not saved' }).count()) === 1);
+  await page.getByRole('button', { name: 'Undo changes' }).tap();
+  await visit(page, A, '/trips/' + trip.trip_id + '/confirmation');
   await shot(page, 'mobile-trip-confirmation');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My trips' }).tap();
   await idle(page);
   check('the menu works by touch', (await h1(page)) === 'My trips');
   const { locator } = await bookInBrowser(page, A, { date: '2027-02-24' });
   check('a booking made by touch is ticketed', (await A.trip(locator)).status === 'ticketed');
+  noProblems(page);
+  await ctx.close();
+});
+
+// ---------- Seats ----------
+test('seats: the map marks window, middle and aisle; seats are chosen, swapped, and lost to another customer with a clear message', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  const date = '2027-02-25';
+  const trip = await A.agentBook({ date, travelers: ['trv-1', 'trv-2'] });
+  const other = await A.agentBook({ date, travelers: ['trv-3'] });
+  const seg = trip.slices[0].segments[0];
+  const otherSeg = other.slices[0].segments[0];
+  const all = await seatsOf(A, trip.trip_id, seg.segment_id);
+  const free = all.filter((s) => s.status === 'available');
+  const [s1, s2, s3, s4, s5, s6] = free;
+  await visit(page, A, '/trips/' + trip.trip_id);
+  await page.getByRole('link', { name: 'Choose seats' }).click();
+  await idle(page);
+  check('trip details open the seat map', (await h1(page)) === 'Choose seats' && page.url().endsWith('/trips/' + trip.trip_id + '/seats'));
+  check('every seat of the aircraft is on the map', (await page.locator('button.seat').count()) === all.length);
+  for (const pos of ['window', 'middle', 'aisle']) {
+    const s = free.find((x) => x.position === pos);
+    if (s) check('seat ' + s.seat + ' is marked ' + pos, (await seat(page, s.seat).getAttribute('aria-label')) === 'Seat ' + s.seat + ', ' + pos + ', available');
+  }
+  const heads = await page.locator('.seat-head .col').allInnerTexts();
+  check('the column heads name window and aisle seats', heads.some((h) => h.endsWith('W')) && heads.some((h) => h.endsWith('A')));
+  check('an occupied seat cannot be chosen', await seat(page, all.find((s) => s.status === 'occupied').seat).isDisabled());
+  check('nothing to save before a seat is chosen', await page.getByRole('button', { name: 'Save seats' }).isDisabled());
+  await shot(page, 'seats');
+
+  // Ana is chosen first; after her seat the map moves on to Leo.
+  await seat(page, s1.seat).click();
+  check('after one traveler\'s seat the next traveler is chosen', await page.getByRole('radio', { name: /Leo Morales/ }).isChecked());
+  await seat(page, s2.seat).click();
+  check('unsaved seats are named in the traveler list', await page.getByText('Seat ' + s2.seat + ' (' + s2.position + '), not saved').isVisible());
+  await page.getByRole('button', { name: 'Save seats' }).click();
+  await see(page, 'Seats saved on ' + seg.flight_number);
+  check('both seats are saved over MCP', (await seatOn(A, trip.trip_id, 'trv-1')) === s1.seat && (await seatOn(A, trip.trip_id, 'trv-2')) === s2.seat);
+  check('saved seats show the traveler\'s initials', (await seat(page, s1.seat).innerText()) === 'AM');
+
+  // Swap: Leo moves out, Ana takes his seat, Leo takes hers.
+  await seat(page, s2.seat).click();
+  check('clicking a companion\'s seat chooses that companion', await page.getByRole('radio', { name: /Leo Morales/ }).isChecked());
+  await seat(page, s3.seat).click();
+  await page.getByRole('radio', { name: /Ana Morales/ }).check();
+  await seat(page, s2.seat).click();
+  await page.getByRole('radio', { name: /Leo Morales/ }).check();
+  await seat(page, s1.seat).click();
+  await page.getByRole('button', { name: 'Save seats' }).click();
+  await see(page, 'Seats saved on ' + seg.flight_number);
+  check('two travelers swap seats in one save', (await seatOn(A, trip.trip_id, 'trv-1')) === s2.seat && (await seatOn(A, trip.trip_id, 'trv-2')) === s1.seat);
+
+  // Undo, and the keyboard.
+  await page.getByRole('radio', { name: /Ana Morales/ }).check();
+  await seat(page, s4.seat).focus();
+  await page.keyboard.press('Enter');
+  check('a seat can be chosen with the keyboard', await page.getByText('Seat ' + s4.seat + ' (' + s4.position + '), not saved').isVisible());
+  await page.getByRole('button', { name: 'Undo changes' }).click();
+  check('undo drops unsaved seats', (await page.locator('.check-list small', { hasText: 'not saved' }).count()) === 0 && await page.getByRole('button', { name: 'Save seats' }).isDisabled());
+
+  // Another customer takes a seat while it is chosen but not saved.
+  await page.getByRole('radio', { name: /Ana Morales/ }).check();
+  await seat(page, s4.seat).click();
+  await A.write('seats.select', { trip_id: other.trip_id, segment_id: otherSeg.segment_id, assignments: [{ traveler_id: 'trv-3', seat: s4.seat }] });
+  await seeAfterRefresh(page, 'Seat ' + s4.seat + ' was just taken. Choose another seat.');
+  check('the taken seat is no longer offered', await seat(page, s4.seat).isDisabled() && await page.getByRole('button', { name: 'Save seats' }).isDisabled());
+
+  // ...and between "Save seats" and PaleAir receiving it.
+  await page.getByRole('radio', { name: /Ana Morales/ }).check();
+  await seat(page, s5.seat).click();
+  let armed = true;
+  await page.route('**/api/call', async (route) => {
+    if (armed && route.request().postDataJSON().name === 'paleair.seats.select') {
+      armed = false;
+      await A.write('seats.select', { trip_id: other.trip_id, segment_id: otherSeg.segment_id, assignments: [{ traveler_id: 'trv-3', seat: s5.seat }] });
+    }
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Save seats' }).click();
+  await page.locator('aside .form-error', { hasText: s5.seat }).waitFor();
+  await page.unroute('**/api/call');
+  check('PaleAir refused the taken seat', page.calls.some((c) => c.name === 'paleair.seats.select' && c.status === 'seat_unavailable'));
+  check('Ana keeps her saved seat', (await seatOn(A, trip.trip_id, 'trv-1')) === s2.seat);
+  await page.getByRole('radio', { name: /Ana Morales/ }).check();
+  await seat(page, s6.seat).click();
+  await page.getByRole('button', { name: 'Save seats' }).click();
+  await see(page, 'Seats saved on ' + seg.flight_number);
+  check('another seat can be saved after the refusal', (await seatOn(A, trip.trip_id, 'trv-1')) === s6.seat);
+
+  // Addresses.
+  await visit(page, A, '/trips/' + trip.trip_id + '/seats?flight=' + encodeURIComponent('<b>nope</b>'));
+  check('an unknown flight in the address shows the trip\'s first flight', await page.getByRole('heading', { name: 'Seat map: ' + seg.flight_number + ' ' }).isVisible());
+  await visit(page, A, '/trips/' + trip.record_locator.toLowerCase() + '/seats');
+  check('a visit by confirmation number shows the trip\'s own address', page.url().endsWith('/trips/' + trip.trip_id + '/seats') && (await h1(page)) === 'Choose seats');
+  await visit(page, A, '/trips/NOPE42/seats');
+  check('seats of an unknown trip', (await h1(page)) === 'Trip not found');
+  noProblems(page);
+  await ctx.close();
+});
+
+test('seats: a round trip keeps unsaved seats per flight; Basic fares and held bookings cannot choose seats', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  const trip = await A.agentBook({ date: '2027-02-23', ret: '2027-02-25' });
+  const [outSeg, backSeg] = trip.slices.map((s) => s.segments[0]);
+  const outFree = (await seatsOf(A, trip.trip_id, outSeg.segment_id)).filter((s) => s.status === 'available');
+  const backFree = (await seatsOf(A, trip.trip_id, backSeg.segment_id)).filter((s) => s.status === 'available');
+  await visit(page, A, '/trips/' + trip.trip_id + '/seats');
+  const tabs = page.getByRole('navigation', { name: 'Flights on this trip' }).getByRole('button');
+  check('one tab per flight', (await tabs.count()) === 2);
+  await seat(page, outFree[0].seat).click();
+  await tabs.nth(1).click();
+  await idle(page);
+  await page.getByRole('heading', { name: new RegExp('^Seat map: ' + backSeg.flight_number) }).waitFor();
+  check('the first flight\'s tab says its seats are not saved', (await tabs.nth(0).innerText()).endsWith('(not saved)'));
+  check('the address names the flight shown', page.url().endsWith('?flight=' + backSeg.segment_id));
+  await seat(page, backFree[0].seat).click();
+  await page.getByRole('button', { name: 'Save seats' }).click();
+  await see(page, 'Seats saved on ' + backSeg.flight_number);
+  await page.reload();
+  await idle(page);
+  check('reload stays on the second flight', await page.getByRole('heading', { name: new RegExp('^Seat map: ' + backSeg.flight_number) }).isVisible());
+  await tabs.nth(0).click();
+  await page.getByRole('heading', { name: new RegExp('^Seat map: ' + outSeg.flight_number) }).waitFor();
+  check('a reload drops unsaved seats (nothing is kept in the browser)', (await page.locator('.check-list small', { hasText: 'not saved' }).count()) === 0);
+  await seat(page, outFree[1].seat).click();
+  await page.getByRole('button', { name: 'Save seats' }).click();
+  await see(page, 'Seats saved on ' + outSeg.flight_number);
+  check('each flight keeps its own seat', (await seatOn(A, trip.trip_id, 'trv-1', 0)) === outFree[1].seat && (await seatOn(A, trip.trip_id, 'trv-1', 1)) === backFree[0].seat);
+
+  const basic = await A.agentBook({ date: '2027-02-23', brand: 'basic', travelers: ['trv-4'] });
+  await visit(page, A, '/trips/' + basic.trip_id);
+  check('a Basic trip offers no seat choice', (await page.getByRole('link', { name: 'Choose seats' }).count()) === 0);
+  await visit(page, A, '/trips/' + basic.trip_id + '/seats');
+  await see(page, 'Seat selection is not included in your fare');
+  check('a Basic seat map is read-only', (await page.locator('button.seat:not([disabled])').count()) === 0 && (await page.getByRole('button', { name: 'Save seats' }).count()) === 0);
+  await shot(page, 'seats-basic');
+  const held = await A.agentBook({ date: '2027-02-23', brand: 'flex', label: 'pl-amex-1009', travelers: ['trv-2'] });
+  await visit(page, A, '/trips/' + held.trip_id + '/seats');
+  await see(page, 'Seats can be chosen after ticketing');
+  check('a held booking shows no seat map', (await page.locator('button.seat').count()) === 0);
+  noProblems(page);
+  await ctx.close();
+});
+
+// ---------- Change flight ----------
+test('change flight: search a new date, an itemized price that is charged or returned as credit, and every refusal explained', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  const trip = await A.agentBook({ date: '2027-02-24', travelers: ['trv-1'] });
+  await visit(page, A, '/trips/' + trip.trip_id);
+  await page.getByRole('link', { name: 'Change flight' }).click();
+  await idle(page);
+  check('trip details open the change page', (await h1(page)) === 'Change flight');
+  check('the date starts at the booked date', (await page.locator('#change-date').inputValue()) === '2027-02-24');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await see(page, 'Flights on Wednesday, February 24, 2027');
+  const currentCell = page.locator('.change-option .fare-cell', { hasText: 'Your current flight' });
+  check('the booked flight is marked and cannot be chosen', (await currentCell.count()) === 1 && await currentCell.isDisabled());
+  await page.locator('#change-date').fill('');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  check('an empty date is explained', (await page.getByRole('alert').first().innerText()) === 'Choose a date.');
+  await page.locator('#change-date').fill('2000-01-01');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  check('a date outside the schedule is explained', (await page.getByRole('alert').first().innerText()).startsWith('Choose a date from'));
+
+  // A dearer new flight: the difference is charged.
+  const dear = await A.nonstop({ date: '2027-02-25' });
+  await A.event('paleair.fare.changed', { flight_id: dear.op, fare_brand: 'standard', base_fare_cents: 31000 });
+  const dearPrice = (await A.nonstop({ date: '2027-02-25' })).fare('standard').price_per_traveler_cents;
+  await page.locator('#change-date').fill('2027-02-25');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await changeButton(page, dear.o).click();
+  await page.getByRole('heading', { name: 'Price of this change' }).waitFor();
+  const aside = await asideText(page);
+  const due = dearPrice - trip.paid_cents;
+  check('the new fare, the fare paid and the difference are itemized', aside.includes(fmt.money(dearPrice)) && aside.includes(fmt.money(-trip.paid_cents)) && aside.includes(fmt.money(due)));
+  check('the replaced and the new flight are named', aside.includes('Replacing ' + trip.slices[0].segments[0].flight_number) && aside.includes('New ' + dear.o.flights[0].flight_number));
+  await shot(page, 'change-preview');
+  await page.getByRole('button', { name: 'Confirm change and pay ' + fmt.money(due) }).click();
+  await see(page, 'Your flight is changed');
+  let t = await A.trip(trip.trip_id);
+  check('the trip is on the new flight', t.slices[0].segments[0].listing_id === dear.listing);
+  check('the amount shown is the amount charged', t.charges.filter((c) => c.kind === 'change').map((c) => c.amount_cents).join() === String(due));
+  check('the page names the charge', await page.getByText(fmt.money(due) + ' was charged to Visa ending 4417.').isVisible());
+
+  // A cheaper new flight: the difference comes back as travel credit.
+  const cheap = await A.nonstop({ date: '2027-02-23' });
+  await A.event('paleair.fare.changed', { flight_id: cheap.op, fare_brand: 'standard', base_fare_cents: 9000 });
+  const cheapPrice = (await A.nonstop({ date: '2027-02-23' })).fare('standard').price_per_traveler_cents;
+  const credits = (await A.read('credits.list')).credits.length;
+  await visit(page, A, '/trips/' + trip.trip_id + '/change');
+  await page.locator('#change-date').fill('2027-02-23');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await changeButton(page, cheap.o).click();
+  await page.getByRole('heading', { name: 'Price of this change' }).waitFor();
+  const back = dearPrice - cheapPrice;
+  check('a lower fare shows the travel credit and no charge', (await asideText(page)).includes('Returned as travel credit') && (await asideText(page)).includes(fmt.money(back)));
+  await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+  await see(page, 'Your flight is changed');
+  t = await A.trip(trip.trip_id);
+  const after = (await A.read('credits.list')).credits;
+  check('one travel credit of the difference was issued', after.length === credits + 1 && t.credits_issued.length === 1 && after.find((c) => c.credit_id === t.credits_issued[0]).amount_cents === back);
+  check('the page names the credit', await page.getByText(fmt.money(back) + ' in travel credit was issued').isVisible());
+  check('the change adds no charge', t.charges.filter((c) => c.kind === 'change').length === 1);
+
+  // Fares and states that cannot be changed.
+  const basic = await A.agentBook({ date: '2027-02-24', brand: 'basic', travelers: ['trv-4'] });
+  await visit(page, A, '/trips/' + basic.trip_id + '/change');
+  await see(page, 'PaleAir Basic fares cannot be changed');
+  check('Basic points to cancellation instead', await page.getByRole('link', { name: 'See what you get back if you cancel' }).isVisible());
+  const held = await A.agentBook({ date: '2027-02-24', brand: 'flex', label: 'pl-amex-1009', travelers: ['trv-3'] });
+  await visit(page, A, '/trips/' + held.trip_id + '/change');
+  await see(page, 'This booking cannot be changed yet');
+  check('a held booking cannot be changed');
+  await visit(page, A, '/trips/NOPE42/change');
+  check('change of an unknown trip', (await h1(page)) === 'Trip not found');
+  noProblems(page);
+  await ctx.close();
+});
+
+test('change flight: a round trip changes one flight; a stale preview and a lost answer charge once', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx, [/ERR_FAILED/, /api\/call/]);
+  const trip = await A.agentBook({ date: '2027-02-23', ret: '2027-02-26', travelers: ['trv-2'] });
+  await visit(page, A, '/trips/' + trip.trip_id + '/change?slice=bogus');
+  check('an unknown slice in the address shows the departing flight', await page.getByRole('radio', { name: /^Departing:/ }).isChecked());
+  await page.locator('#change-date').fill('2027-02-27');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await see(page, 'Your return flight is on Fri, Feb 26.');
+  check('a departure after the return flight is refused before searching');
+  await page.getByRole('radio', { name: /^Returning:/ }).check();
+  check('choosing the return flight is kept in the address', page.url().endsWith('/change?slice=1'));
+  check('the date moves to the return date', (await page.locator('#change-date').inputValue()) === '2027-02-26');
+  await page.locator('#change-date').fill('2027-02-22');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await see(page, 'Your departing flight is on Tue, Feb 23.');
+  check('a return before the departing flight is refused before searching');
+
+  // The new return flight's fare changes while the preview is open, then while confirming.
+  const date = '2027-02-28';
+  const back = await A.nonstop({ date: '2027-02-23', ret: date, leg: 'return' });
+  await page.locator('#change-date').fill(date);
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await changeButton(page, back.o).click();
+  await page.getByRole('heading', { name: 'Price of this change' }).waitFor();
+  await A.event('paleair.fare.changed', { flight_id: back.op, fare_brand: 'standard', base_fare_cents: 27000 });
+  await seeAfterRefresh(page, 'The price or seats of the new flight changed since you previewed the change. Preview it again.');
+  check('a fare change drops the open preview');
+  await changeButton(page, back.o).click();
+  await page.getByRole('heading', { name: 'Price of this change' }).waitFor();
+  let armed = true;
+  await page.route('**/api/call', async (route) => {
+    if (armed && route.request().postDataJSON().name === 'paleair.changes.confirm') {
+      armed = false;
+      await A.event('paleair.fare.changed', { flight_id: back.op, fare_brand: 'standard', base_fare_cents: 28000 });
+    }
+    await route.continue();
+  });
+  await page.getByRole('button', { name: /^Confirm change/ }).click();
+  await see(page, 'Nothing was charged. Preview it again.');
+  await page.unroute('**/api/call');
+  check('PaleAir refused the stale change', page.calls.some((c) => c.name === 'paleair.changes.confirm' && c.status === 'preview_stale'));
+  let t = await A.trip(trip.trip_id);
+  check('nothing changed or was charged', t.slices[1].segments[0].listing_id === trip.slices[1].segments[0].listing_id && t.charges.length === trip.charges.length);
+
+  // PaleAir makes the change, then the answer is lost; trying again replays it.
+  await changeButton(page, back.o).click();
+  await page.getByRole('heading', { name: 'Price of this change' }).waitFor();
+  let dropped = false;
+  await page.route('**/api/call', async (route) => {
+    if (!dropped && route.request().postDataJSON().name === 'paleair.changes.confirm') { dropped = true; await route.fetch(); await route.abort('failed'); } else await route.continue();
+  });
+  await page.getByRole('button', { name: /^Confirm change/ }).click();
+  await see(page, 'The connection was interrupted before PaleAir answered.');
+  await page.unroute('**/api/call');
+  check('the change was made before the answer was lost', (await A.trip(trip.trip_id)).slices[1].segments[0].listing_id === back.listing);
+  await page.getByRole('button', { name: /^Confirm change/ }).click();
+  await see(page, 'Your flight is changed');
+  t = await A.trip(trip.trip_id);
+  check('the retry did not change or charge twice', t.charges.filter((c) => c.kind === 'change').length <= 1 && t.history.filter((h) => h.action === 'changed').length === 1);
+  check('only the return flight changed', t.slices[0].segments[0].listing_id === trip.slices[0].segments[0].listing_id && t.slices[1].segments[0].listing_id === back.listing);
+  noProblems(page);
+  await ctx.close();
+});
+
+// ---------- Cancel trip ----------
+test('cancel: free within 24 hours with credit restored, ending a hold, and an agent canceling first', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  const credit = (await A.read('credits.list')).credits.find((c) => c.status === 'usable' && c.traveler_id === 'trv-2');
+  const trip = await A.agentBook({ date: '2027-02-24', travelers: ['trv-2'], credits: [credit.credit_id] });
+  const used = trip.travel_credit_used[0].amount_cents;
+  await visit(page, A, '/trips/' + trip.trip_id);
+  await page.getByRole('link', { name: 'Cancel trip' }).click();
+  await idle(page);
+  check('trip details open the cancel page', (await h1(page)) === 'Cancel trip');
+  check('nothing is shown as refunded before the review', !(await asideText(page)).includes('$'));
+  await page.getByRole('button', { name: 'Review cancellation' }).click();
+  await page.getByRole('heading', { name: 'Free cancellation' }).waitFor();
+  const aside = await asideText(page);
+  check('the card refund and the restored credit are shown', aside.includes(fmt.money(trip.paid_cents)) && aside.includes('Travel credit restored (' + credit.credit_id + ')') && aside.includes(fmt.money(used)));
+  await shot(page, 'cancel-preview');
+  await page.getByRole('button', { name: 'Cancel trip' }).dblclick();
+  await see(page, 'Your trip is canceled');
+  let t = await A.trip(trip.trip_id);
+  check('the trip is canceled with one refund of the amount shown', t.status === 'canceled' && t.refunds.length === 1 && t.refunds[0].amount_cents === trip.paid_cents);
+  check('a double click cancels once', page.calls.filter((c) => c.name === 'paleair.cancel.confirm' && c.status === 'committed').length === 1);
+  check('the travel credit is usable again', (await A.read('credits.list')).credits.find((c) => c.credit_id === credit.credit_id).remaining_cents === credit.remaining_cents);
+  check('the page names the refund and the restored credit', await page.getByText(fmt.money(trip.paid_cents) + ' will be refunded to Visa ending 4417.').isVisible() && await page.getByText('The travel credit you used was restored').isVisible());
+  await page.reload();
+  await idle(page);
+  await see(page, 'This trip is already canceled');
+  check('a canceled trip cannot be canceled again', (await page.getByRole('button', { name: /Review cancellation|Cancel trip/ }).count()) === 0);
+
+  const held = await A.agentBook({ date: '2027-02-24', brand: 'flex', label: 'pl-amex-1009', travelers: ['trv-4'] });
+  await visit(page, A, '/trips/' + held.trip_id + '/cancel');
+  check('a held booking is canceled as a booking', (await h1(page)) === 'Cancel booking');
+  await page.getByRole('button', { name: 'Review cancellation' }).click();
+  await page.getByRole('heading', { name: 'Ending the hold' }).waitFor();
+  await page.getByRole('button', { name: 'Cancel booking' }).click();
+  await see(page, 'Your booking is canceled');
+  t = await A.trip(held.trip_id);
+  check('ending a hold charges nothing and leaves no booking', t.paid_cents === 0 && t.status !== 'on_hold' && await page.getByText('Nothing was charged.').isVisible());
+
+  const raced = await A.agentBook({ date: '2027-02-24', travelers: ['trv-1'] });
+  await visit(page, A, '/trips/' + raced.trip_id + '/cancel');
+  await page.getByRole('button', { name: 'Review cancellation' }).click();
+  await page.getByRole('heading', { name: 'Free cancellation' }).waitFor();
+  const pv = await A.write('cancel.preview', { trip_id: raced.trip_id });
+  await A.write('cancel.confirm', { preview_id: pv.preview.preview_id });
+  await seeAfterRefresh(page, 'This trip is already canceled');
+  check('an agent\'s cancellation replaces the open review', (await page.getByRole('button', { name: 'Cancel trip' }).count()) === 0);
+  check('the trip was refunded once', (await A.trip(raced.trip_id)).refunds.length === 1);
+  await visit(page, A, '/trips/NOPE42/cancel');
+  check('cancel of an unknown trip', (await h1(page)) === 'Trip not found');
   noProblems(page);
   await ctx.close();
 });
@@ -730,5 +1091,93 @@ test('time passes: banks approve or holds are released, a canceled trip shows it
   } finally {
     await ctx.close();
     await B.close();
+  }
+});
+
+// ---------- Time and the manage pages (own run, clock moves forward) ----------
+test('time passes: the 24-hour window ends during a cancellation, each fare cancels by its rule, departed flights lock seats and changes', T, async () => {
+  const C = await openRun('gui-browser-c');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    // Booked at the run's start (2027-02-15 08:00); free cancellation ends 24 hours later.
+    const rt = await C.agentBook({ date: '2027-02-16', ret: '2027-02-20', travelers: ['trv-1', 'trv-2'] });
+    const std = await C.agentBook({ date: '2027-02-18', travelers: ['trv-3'] });
+    const flex = await C.agentBook({ date: '2027-02-18', brand: 'flex', travelers: ['trv-4'] });
+    const basic = await C.agentBook({ date: '2027-02-18', brand: 'basic', travelers: ['trv-1'] });
+    const held = await C.agentBook({ date: '2027-02-18', brand: 'flex', label: 'pl-amex-1009', travelers: ['trv-2'] });
+
+    await visit(page, C, '/trips/' + std.trip_id + '/cancel');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('heading', { name: 'Free cancellation' }).waitFor();
+    check('the free period\'s end is shown', await page.getByText('Free until Tue, Feb 16 at 8:00 AM.').isVisible());
+    // The 24 hours end between "Cancel trip" and PaleAir receiving it.
+    let armed = true;
+    await page.route('**/api/call', async (route) => {
+      if (armed && route.request().postDataJSON().name === 'paleair.cancel.confirm') { armed = false; await C.advance('2027-02-16T08:30:00-07:00'); }
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Cancel trip' }).click();
+    await see(page, 'What you get back changed since you reviewed it');
+    await page.unroute('**/api/call');
+    check('PaleAir refused the stale cancellation', page.calls.some((c) => c.name === 'paleair.cancel.confirm' && c.status === 'preview_stale'));
+    check('nothing was canceled', (await C.trip(std.trip_id)).status === 'ticketed');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('heading', { name: 'Travel credit' }).waitFor();
+    const fee = 9900;
+    const credit = std.paid_cents - fee;
+    check('after 24 hours Standard returns travel credit minus the fee', (await asideText(page)).includes(fmt.money(-fee)) && (await asideText(page)).includes(fmt.money(credit)));
+    await page.getByRole('button', { name: 'Cancel trip' }).click();
+    await see(page, 'Your trip is canceled');
+    const s = await C.trip(std.trip_id);
+    check('the credit issued is the amount shown, with no card refund', s.refunds.length === 0 && s.credits_issued.length === 1 &&
+      (await C.read('credits.list')).credits.find((c) => c.credit_id === s.credits_issued[0]).amount_cents === credit);
+    check('the page names the credit', await page.getByText(fmt.money(credit) + ' in travel credit was issued').isVisible());
+
+    await visit(page, C, '/trips/' + flex.trip_id + '/cancel');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('heading', { name: 'Refund to your card' }).waitFor();
+    await page.getByRole('button', { name: 'Cancel trip' }).click();
+    await see(page, 'Your trip is canceled');
+    const f = await C.trip(flex.trip_id);
+    check('Flex refunds the card in full after 24 hours', f.refunds.length === 1 && f.refunds[0].amount_cents === flex.paid_cents);
+
+    await visit(page, C, '/trips/' + basic.trip_id + '/cancel');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('heading', { name: 'No refund or credit' }).waitFor();
+    check('Basic shows nothing back after 24 hours', (await page.locator('aside tr.total td').allInnerTexts()).join() === '$0.00');
+    await page.getByRole('button', { name: 'Cancel trip' }).click();
+    await see(page, 'This fare has no refund or credit.');
+    const b = await C.trip(basic.trip_id);
+    check('a Basic cancellation refunds and credits nothing', b.status === 'canceled' && b.refunds.length === 0 && b.credits_issued.length === 0);
+
+    // The bank never approved the Amex booking: released after 24 hours.
+    await visit(page, C, '/trips/' + held.trip_id + '/cancel');
+    await see(page, 'There is nothing to cancel');
+    check('a released booking cannot be canceled', await page.getByText('The bank did not approve this booking').isVisible());
+
+    // The round trip's departing flight leaves.
+    await C.advance('2027-02-16T09:00:00-07:00');
+    const out = rt.slices[0].segments[0], back = rt.slices[1].segments[0];
+    await visit(page, C, '/trips/' + rt.trip_id + '/seats');
+    check('the seat map opens on the next flight that has not left', await page.getByRole('heading', { name: new RegExp('^Seat map: ' + back.flight_number) }).isVisible());
+    await page.getByRole('navigation', { name: 'Flights on this trip' }).getByRole('button').first().click();
+    await see(page, 'Flight ' + out.flight_number + ' has departed.');
+    check('a departed flight\'s seats are read-only', (await page.locator('button.seat:not([disabled])').count()) === 0 && (await page.getByRole('button', { name: 'Save seats' }).count()) === 0);
+    await visit(page, C, '/trips/' + rt.trip_id + '/change');
+    check('a departed flight cannot be changed; the return is chosen', await page.getByRole('radio', { name: /^Departing:/ }).isDisabled() && await page.getByRole('radio', { name: /^Returning:/ }).isChecked());
+    check('the reason is given', await page.getByText('It can no longer be changed.').isVisible());
+
+    // Both flights flown.
+    await C.advance('2027-02-21T12:00:00-07:00');
+    for (const [p, text] of [['cancel', 'Every flight on this trip has departed.'], ['seats', 'Seats can no longer be chosen'], ['change', 'This trip can no longer be changed']]) {
+      await visit(page, C, '/trips/' + rt.trip_id + '/' + p);
+      await see(page, text);
+      check('a completed trip: ' + p + ' explains why nothing can be done');
+    }
+    noProblems(page);
+  } finally {
+    await ctx.close();
+    await C.close();
   }
 });
