@@ -62,6 +62,20 @@ test('check-in window times in an airport time zone stay right across a daylight
   assert.equal(f.zonedIso(Date.parse('2027-02-16T12:00:00Z'), 'UTC'), '2027-02-16T12:00:00+00:00');
 });
 
+test('name corrections are counted as PaleAir counts them; birth dates read without a weekday; real dates', () => {
+  assert.equal(f.nameChange('Ana Morales', 'Anna Morales'), 1);
+  assert.equal(f.nameChange('Ana Morales', 'ana morales'), 0);
+  assert.equal(f.nameChange('Leo Morales', 'Lee Moralez'), 2);
+  assert.equal(f.nameChange('Ana Morales', 'Ana Morales-Ruiz'), 5);
+  assert.equal(f.nameChange('Ana Morales', 'Bob Smith'), 10);
+  assert.equal(f.nameChange('', 'Ana'), 3);
+  assert.equal(f.nameChange('José Núñez', 'Jose Nunez'), 3);
+  assert.equal(f.fmtBirth('1990-03-03'), 'Mar 3, 1990');
+  assert.equal(f.fmtBirth('2000-02-29'), 'Feb 29, 2000');
+  for (const ok of ['2027-02-28', '2028-02-29', '1900-01-01']) assert.equal(f.realDate(ok), true, ok);
+  for (const bad of ['2027-02-29', '2027-02-30', '2027-13-01', '2027-00-10', '2027-1-01', '2027-01-01T00:00', '', null, undefined, '<b>']) assert.equal(f.realDate(bad), false, String(bad));
+});
+
 test('durations', () => {
   assert.equal(f.fmtDuration(0), '0h 00m');
   assert.equal(f.fmtDuration(59), '0h 59m');

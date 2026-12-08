@@ -80,7 +80,8 @@ test('page addresses with queries, odd paths and unknown pages still load the pa
   for (const p of ['/trips?view=past', '/trips?view=%3Cscript%3E', '/flights?from=HBC&to=PNR&depart=2027-02-22&travelers=2', '/flights?travelers=abc',
     '/book/review?out=x', '/trips/%3Cscript%3Ealert(1)%3C%2Fscript%3E', '/trips/' + 'X'.repeat(3000), '/no/such/page', '/status', '/account',
     '/trips/trip-T8VV42/seats?flight=%3Cb%3E', '/trips/trip-T8VV42/change?slice=9', '/trips/%20/cancel', '/trips/trip-T8VV42/seats/extra',
-    '/trips/trip-T8VV42/offer?offer=%3Cscript%3E', '/trips/%E2%9C%88%20PA214/checkin', '/trips/trip-T8VV42/checkin/extra']) {
+    '/trips/trip-T8VV42/offer?offer=%3Cscript%3E', '/trips/%E2%9C%88%20PA214/checkin', '/trips/trip-T8VV42/checkin/extra',
+    '/status?flight=%3Cscript%3E&date=2027-02-30', '/status?flight=PA214&date=' + '9'.repeat(500), '/status/extra', '/account#%3Cb%3E', '/account?x=1']) {
     const r = await fetch(host.url + p);
     assert.equal(r.status, 200, p);
     assert.ok(r.headers.get('content-type').startsWith('text/html'), p);
@@ -168,6 +169,8 @@ test('edge inputs the pages can send come back as rejections with a message, and
   const done = trips.find((t) => t.status === 'completed');
   const gone = trips.find((t) => t.status === 'canceled');
   const oneWay = trips.find((t) => t.status === 'ticketed' && t.slices.length === 1);
+  const pair = trips.find((t) => t.status === 'ticketed' && t.travelers.filter((x) => x.ticket_status !== 'canceled').length >= 2);
+  const pairIds = pair.travelers.filter((x) => x.ticket_status !== 'canceled').map((x) => x.traveler_id);
   const seg = live.slices[0].segments[0];
   const seat = (s) => W({ trip_id: live.trip_id, segment_id: seg.segment_id, assignments: [{ traveler_id: live.travelers[0].traveler_id, seat: s }] });
   const { travelers, payment_labels } = await bridge('paleair.travelers.list');
@@ -234,6 +237,40 @@ test('edge inputs the pages can send come back as rejections with a message, and
     ['paleair.boardingpass.get', { trip_id: live.trip_id, traveler_id: 'tr-nobody', segment_id: seg.segment_id }],
     ['paleair.boardingpass.get', { trip_id: live.trip_id, traveler_id: live.travelers[0].traveler_id, segment_id: 'seg-missing' }],
     ['paleair.boardingpass.get', { trip_id: gone.trip_id, traveler_id: gone.travelers[0].traveler_id, segment_id: gone.slices[0].segments[0].segment_id }],
+    // Flight status: the page sends flight number and date as one listing id.
+    ['paleair.status.get', { listing_id: 'PA999-2027-02-22' }],
+    ['paleair.status.get', { listing_id: 'PA214-2000-01-01' }],
+    ['paleair.status.get', { listing_id: 'PA214-2027-02-30' }],
+    ['paleair.status.get', { listing_id: 'pa214-2027-02-22' }],
+    ['paleair.status.get', { listing_id: 'PA214' }],
+    ['paleair.status.get', { listing_id: '' }],
+    ['paleair.status.get', { listing_id: '<script>-2027-02-22' }],
+    // Saved travelers.
+    ['paleair.travelers.save', W({ traveler: { first_name: '', last_name: 'Morales', date_of_birth: '1990-01-01' } })],
+    ['paleair.travelers.save', W({ traveler: { first_name: 'Ana', last_name: '', date_of_birth: '1990-01-01' } })],
+    ['paleair.travelers.save', W({ traveler: { first_name: 'Ana', last_name: 'Morales', date_of_birth: '2099-01-01' } })],
+    ['paleair.travelers.save', W({ traveler: { first_name: 'Ana', last_name: 'Morales', date_of_birth: '1990-02-30' } })],
+    ['paleair.travelers.save', W({ traveler: { first_name: 'Ana', last_name: 'Morales', date_of_birth: '' } })],
+    ['paleair.travelers.save', W({ traveler: { first_name: 'A'.repeat(61), last_name: 'Morales', date_of_birth: '1990-01-01' } })],
+    ['paleair.travelers.save', W({ traveler: { first_name: 'Ana', last_name: 'Morales', date_of_birth: '1990-01-01', known_traveler_number: '' } })],
+    ['paleair.travelers.save', W({ traveler: { traveler_id: 'trv-missing', first_name: 'Ana', last_name: 'Morales', date_of_birth: '1990-01-01' } })],
+    ['paleair.travelers.remove', W({ traveler_id: 'trv-missing' })],
+    ['paleair.travelers.remove', W({ traveler_id: '' })],
+    // Ticket corrections and splitting a booking.
+    ['paleair.travelers.correct', W({ trip_id: live.trip_id, traveler_id: live.travelers[0].traveler_id, corrections: { first_name: 'Bob', last_name: 'Smith' } })],
+    ['paleair.travelers.correct', W({ trip_id: live.trip_id, traveler_id: live.travelers[0].traveler_id, corrections: {} })],
+    ['paleair.travelers.correct', W({ trip_id: live.trip_id, traveler_id: live.travelers[0].traveler_id, corrections: { first_name: '' } })],
+    ['paleair.travelers.correct', W({ trip_id: live.trip_id, traveler_id: live.travelers[0].traveler_id, corrections: { date_of_birth: '2099-01-01' } })],
+    ['paleair.travelers.correct', W({ trip_id: live.trip_id, traveler_id: 'tr-nobody', corrections: { known_traveler_number: 'KT1' } })],
+    ['paleair.travelers.correct', W({ trip_id: done.trip_id, traveler_id: done.travelers[0].traveler_id, corrections: { known_traveler_number: 'KT1' } })],
+    ['paleair.travelers.correct', W({ trip_id: gone.trip_id, traveler_id: gone.travelers[0].traveler_id, corrections: { known_traveler_number: 'KT1' } })],
+    ['paleair.travelers.correct', W({ trip_id: 'trip-missing', traveler_id: live.travelers[0].traveler_id, corrections: { known_traveler_number: 'KT1' } })],
+    ['paleair.trips.split', W({ trip_id: pair.trip_id, traveler_ids: pairIds })],
+    ['paleair.trips.split', W({ trip_id: pair.trip_id, traveler_ids: [] })],
+    ['paleair.trips.split', W({ trip_id: pair.trip_id, traveler_ids: ['tr-nobody'] })],
+    ['paleair.trips.split', W({ trip_id: pair.trip_id, traveler_ids: Array(6).fill(pairIds[0]) })],
+    ['paleair.trips.split', W({ trip_id: done.trip_id, traveler_ids: [done.travelers[0].traveler_id] })],
+    ['paleair.trips.split', W({ trip_id: 'trip-missing', traveler_ids: [pairIds[0]] })],
   ];
   for (const [name, args] of cases) {
     const r = await bridge(name, args);

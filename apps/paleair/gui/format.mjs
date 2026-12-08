@@ -22,9 +22,25 @@ export const fmtDuration = (min) => Math.floor(min / 60) + 'h ' + String(min % 6
 export const money = (cents) => (cents < 0 ? '−' : '') + '$' + (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const dayOf = (iso) => String(iso).slice(0, 10);
 export const addDays = (date, n) => { const p = parts(date); return new Date(Date.UTC(p.y, p.mo - 1, p.d + n)).toISOString().slice(0, 10); };
+// A calendar date that exists (2027-02-30 and 2027-13-01 do not).
+export const realDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && addDays(s, 0) === s;
 export const fmtWhen = (iso) => fmtDateShort(dayOf(iso)) + ' at ' + fmtTime(iso);
 export const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 export const fmtDateYear = (iso) => fmtDateShort(dayOf(iso)) + ', ' + parts(iso).y;
+// A birth date or other calendar date without a weekday: "Mar 3, 1990".
+export const fmtBirth = (date) => { const p = parts(date); return MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y; };
+// How many characters a name correction changes, counted as PaleAir counts
+// them (edit distance on the upper-cased "first last").
+export function nameChange(before, after) {
+  const a = before.toUpperCase(), b = after.toUpperCase();
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
 // A moment as local time in an IANA time zone, with that moment's own offset,
 // so a check-in window that crosses a daylight-saving change still reads right.
 export function zonedIso(ms, timeZone) {

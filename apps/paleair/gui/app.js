@@ -4,7 +4,7 @@
 // expected_version like any other MCP client.
 
 import {
-  parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear, shiftIso, zonedIso,
+  parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear, shiftIso, zonedIso, fmtBirth, nameChange, realDate,
   tripDates, bagFee, tripLookup, travelersParam, safeDecode,
 } from '/format.mjs';
 
@@ -66,13 +66,26 @@ async function write(name, args) {
     } catch (e) {
       if (!(e instanceof ToolError)) {
         unanswered.set(key, sent);
-        throw new Error('The connection was interrupted before PaleAir answered. Try again: the same request is sent, so nothing is done twice.');
+        const lost = new Error('The connection was interrupted before PaleAir answered. Try again: the same request is sent, so nothing is done twice.');
+        lost.requestId = sent.request_id;
+        throw lost;
       }
       unanswered.delete(key);
       if (e.code !== 'stale_version' || attempt > 0) throw e;
       sent = { ...args, expected_version: e.result.current_version || lastVersion, request_id: requestId() };
     }
   }
+}
+
+// After a lost answer: the trip as PaleAir has it now and the history entry of
+// the lost request, if PaleAir committed it (null otherwise).
+async function committedOnTrip(tripId, lost) {
+  if (!lost.requestId) return null;
+  try {
+    const trip = (await call('trips.get', { trip_id: tripId })).trip;
+    const entry = trip.history.find((h) => h.request_id === lost.requestId);
+    return entry ? { trip, entry } : null;
+  } catch { return null; }
 }
 
 // ---------- Shared reference data (re-read on every page load) ----------
@@ -127,6 +140,13 @@ function live(refresh, everyMs = 8000) {
 function latestOnly() {
   let n = 0;
   return () => { const mine = ++n; return () => mine === n; };
+}
+// A periodic refresh redraws the page, which would take the cursor out of a
+// field the user is typing in. Pages skip the refresh while that is so; what
+// they send is still checked by PaleAir.
+function typingIn(box) {
+  const a = document.activeElement;
+  return !!a && box.contains(a) && a.matches('input:not([type=checkbox]):not([type=radio]), textarea');
 }
 
 const app = () => document.querySelector('#app');
@@ -446,6 +466,7 @@ function sliceSummary(title, o, brandName) {
     el('div', { class: 'flight-meta' }, optionStops(o) + (o.connections.length ? ' (' + o.connections.map((c) => fmtDuration(c.minutes) + ' in ' + c.airport.code).join(', ') + ')' : '') + ' · ' +
       o.flights.map((f) => f.flight_number + (f.operating_carrier.code !== f.marketing_carrier.code ? ' operated by ' + f.operating_carrier.name : '')).join(', ') + ' · ' + brandName));
 }
+const listOf = (items) => new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(items);
 const panel = (title, ...children) => el('section', { class: 'panel' }, el('h2', {}, title), ...children);
 const row = (label, value, cls) => el('tr', { class: cls || false }, el('th', { scope: 'row' }, label), el('td', {}, value));
 
@@ -784,8 +805,9 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
   const box = el('div', { class: 'page' });
   frame('trips', box);
   // Edits in progress survive the periodic refresh, which redraws the page.
-  const bagDraft = new Map(), serviceDraft = new Map(), notes = new Map();
-  let trip = null, last = '', acting = false;
+  const bagDraft = new Map(), serviceDraft = new Map(), fixDraft = new Map(), notes = new Map();
+  let trip = null, last = '', acting = false, correcting = null, splitting = null;
+  const NAME_MAX = policies.name_corrections.max_changed_characters;
 
   async function act(key, fn) {
     if (acting) return;
@@ -793,7 +815,122 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
     try { notes.set(key, await fn()); } catch (e) { notes.set(key, { error: e.message }); } finally { acting = false; }
     await read(true).catch((e) => setStatus(e.message, true));
   }
-  const note = (key) => { const n = notes.get(key); return n ? el('p', { class: n.error ? 'form-error' : 'ok-note', role: n.error ? 'alert' : 'status' }, n.error || n.text) : null; };
+  const note = (key) => { const n = notes.get(key); return n ? el('p', { class: n.error ? 'form-error' : 'ok-note', role: n.error ? 'alert' : 'status' }, n.error || n.text, n.link ? [' ', el('a', { href: n.link.href, 'data-link': true }, n.link.text)] : null) : null; };
+
+  // Ticket corrections (workflow 3): PaleAir counts the characters changed in
+  // "first last", case ignored, and refuses more than its policy allows.
+  function splitName(x) {
+    const saved = ref.travelers.find((v) => v.traveler_id === x.traveler_id);
+    if (saved && saved.first_name + ' ' + saved.last_name === x.name) return [saved.first_name, saved.last_name];
+    const i = x.name.indexOf(' ');
+    return i < 0 ? [x.name, ''] : [x.name.slice(0, i), x.name.slice(i + 1)];
+  }
+  const nameCount = (x, d) => {
+    const n = nameChange(x.name, d.first_name.trim() + ' ' + d.last_name.trim());
+    if (n > NAME_MAX) return { error: true, text: 'This changes ' + n + ' characters of the name; a correction can change at most ' + NAME_MAX + '. A different person needs a new booking.' };
+    return { error: false, text: n ? 'This changes ' + n + ' of the ' + NAME_MAX + ' characters a correction may change.' : 'The name is not changed.' };
+  };
+  function correctionControl(t, x) {
+    const key = 'fix:' + x.traveler_id;
+    if (correcting !== x.traveler_id) {
+      return el('div', { class: 'inline-edit' },
+        el('button', { type: 'button', class: 'link-btn', disabled: acting, 'aria-label': 'Correct ticket details for ' + x.name, onclick: () => {
+          const [first, lastName] = splitName(x);
+          fixDraft.set(x.traveler_id, { first_name: first, last_name: lastName, date_of_birth: '', known_traveler_number: '' });
+          correcting = x.traveler_id; notes.delete(key); draw();
+          document.getElementById('fix-first-' + x.traveler_id)?.focus();
+        } }, 'Correct name or details'),
+        note(key));
+    }
+    const d = fixDraft.get(x.traveler_id);
+    const count = el('p', { 'aria-live': 'polite' });
+    const showCount = () => { const c = nameCount(x, d); count.className = c.error ? 'form-error' : 'panel-note'; count.textContent = c.text; };
+    showCount();
+    const fid = (f) => 'fix-' + f + '-' + x.traveler_id;
+    const input = (f, short, label, attrs = {}) => el('div', { class: 'field' }, el('label', { for: fid(short) }, label),
+      el('input', { id: fid(short), value: d[f], disabled: acting, autocomplete: 'off', oninput: (e) => { d[f] = e.target.value; if (f.endsWith('_name')) showCount(); }, ...attrs }));
+    const submit = (e) => {
+      e.preventDefault();
+      const first = d.first_name.trim(), lastName = d.last_name.trim(), ktn = d.known_traveler_number.trim();
+      const corrections = {};
+      if (first + ' ' + lastName !== x.name) Object.assign(corrections, { first_name: first, last_name: lastName });
+      if (d.date_of_birth) corrections.date_of_birth = d.date_of_birth;
+      if (ktn) corrections.known_traveler_number = ktn;
+      // A name over the limit is already explained by the count under the fields.
+      if (first && lastName && nameCount(x, d).error) { notes.delete(key); draw(); document.getElementById(fid('first'))?.focus(); return; }
+      const problem = !first ? 'Enter a first name.' : !lastName ? 'Enter a last name.'
+        : d.date_of_birth && !realDate(d.date_of_birth) ? 'Enter the date of birth as a full date.'
+        : !Object.keys(corrections).length ? 'Nothing to correct: change the name, or enter a date of birth or known traveler number.' : null;
+      if (problem) { notes.set(key, { error: problem }); draw(); return; }
+      act(key, async () => {
+        let r;
+        try { r = await write('travelers.correct', { trip_id: t.trip_id, traveler_id: x.traveler_id, corrections }); } catch (err) {
+          if (err.code === 'invalid_arguments' && /future/.test(err.message)) throw new Error('The date of birth cannot be in the future.');
+          // A lost answer: the trip's history shows whether PaleAir made the correction.
+          const done = !(err instanceof ToolError) && await committedOnTrip(t.trip_id, err);
+          if (!done) throw err;
+          const now = done.trip.travelers.find((v) => v.traveler_id === x.traveler_id);
+          const [first, lastName] = now ? splitName(now) : [x.name, ''];
+          r = { traveler: { first_name: first, last_name: lastName } };
+        }
+        correcting = null; fixDraft.delete(x.traveler_id);
+        const what = [corrections.first_name ? 'name' : null, corrections.date_of_birth ? 'date of birth' : null, corrections.known_traveler_number ? 'known traveler number' : null].filter(Boolean);
+        return { text: 'Corrected the ' + listOf(what) + ' on the ticket for ' + r.traveler.first_name + ' ' + r.traveler.last_name + '.' };
+      });
+    };
+    return el('form', { class: 'inline-edit traveler-form', onsubmit: submit, novalidate: true, 'aria-label': 'Correct ticket details for ' + x.name },
+      el('strong', {}, 'Correct the ticket for ' + x.name),
+      el('div', { class: 'grid2b' },
+        input('first_name', 'first', 'First name', { maxlength: 60 }),
+        input('last_name', 'last', 'Last name', { maxlength: 60 }),
+        input('date_of_birth', 'dob', 'Date of birth (leave empty to keep)', { type: 'date' }),
+        input('known_traveler_number', 'ktn', 'Known traveler number (leave empty to keep)', { maxlength: 20 })),
+      count,
+      el('p', { class: 'panel-note' }, 'Only this ticket changes. The saved traveler on your Account page stays as it is.'),
+      note(key),
+      el('div', { class: 'card-actions' },
+        el('button', { type: 'submit', class: 'btn', disabled: acting }, 'Save correction'),
+        el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { correcting = null; fixDraft.delete(x.traveler_id); notes.delete(key); draw(); } }, 'Cancel')));
+  }
+  // Splitting a booking (workflow 4): the chosen travelers move to a new
+  // booking with their flights, seats, bags and services.
+  function splitControl(t, open) {
+    const people = liveTravelers(t);
+    if (!(t.status === 'ticketed' && people.length >= 2 && open)) return note('split');
+    if (!splitting) {
+      return el('div', { class: 'inline-edit' },
+        el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { splitting = new Set(); notes.delete('split'); draw(); } }, 'Split this booking'),
+        note('split'));
+    }
+    const send = () => {
+      const ids = people.map((x) => x.traveler_id).filter((id) => splitting.has(id));
+      if (!ids.length) { notes.set('split', { error: 'Choose who moves to the new booking.' }); draw(); return; }
+      if (ids.length === people.length) { notes.set('split', { error: 'At least one traveler must stay on this booking.' }); draw(); return; }
+      act('split', async () => {
+        const names = listOf(people.filter((x) => ids.includes(x.traveler_id)).map((x) => x.name)) + (ids.length === 1 ? ' is' : ' are');
+        let locator, href;
+        try {
+          const n = (await write('trips.split', { trip_id: t.trip_id, traveler_ids: ids })).new_trip;
+          locator = n.record_locator; href = tripHref(n);
+        } catch (e) {
+          // A lost answer: the trip's history names the new booking if PaleAir split it.
+          const done = !(e instanceof ToolError) && await committedOnTrip(t.trip_id, e);
+          if (!done || !done.entry.action.startsWith('split_to_')) throw e;
+          locator = done.entry.action.slice('split_to_'.length); href = '/trips/' + encodeURIComponent(locator);
+        }
+        splitting = null;
+        return { text: names + ' now on booking ' + locator + '.', link: { href, text: 'Open booking ' + locator } };
+      });
+    };
+    return el('fieldset', { class: 'inline-edit split-box' }, el('legend', {}, 'Split this booking'),
+      el('p', {}, 'Choose who moves to a new booking with its own confirmation number. Their flights, seats, checked bags and special services go with them. Nothing is charged or refunded; payments and receipts stay on this booking.'),
+      ...people.map((x) => el('label', { class: 'check-row' }, el('input', { type: 'checkbox', checked: splitting.has(x.traveler_id), disabled: acting,
+        onchange: (e) => { if (e.target.checked) splitting.add(x.traveler_id); else splitting.delete(x.traveler_id); notes.delete('split'); } }), ' Move ' + x.name)),
+      note('split'),
+      el('div', { class: 'card-actions' },
+        el('button', { type: 'button', class: 'btn', disabled: acting, onclick: send }, 'Move to a new booking'),
+        el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { splitting = null; notes.delete('split'); draw(); } }, 'Keep together')));
+  }
 
   function bagsControl(t, x, settings) {
     const draft = bagDraft.get(x.traveler_id);
@@ -906,6 +1043,8 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
     if (!t) return;
     const settings = policies.fare_brands.find((x) => x.brand_id === t.fare_brand)?.settings;
     const editable = t.status === 'ticketed';
+    // PaleAir refuses corrections and splits once every flight has departed.
+    const notFlown = t.slices.some((s) => s.segments.some((g) => !['departed', 'arrived'].includes(g.flight_status)));
     const open = t.offers.filter((o) => o.status === 'open');
     const notices = t.notices.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
     fill(box,
@@ -918,10 +1057,14 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
       el('div', { class: 'review-layout' },
         el('div', { class: 'review-main' },
           ...t.slices.map((s) => panel((t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map((g) => segmentBlock(t, g)))),
-          panel('Travelers', ...t.travelers.map((x) => el('div', { class: 'traveler-block' },
-            el('div', { class: 'segment-head' }, el('strong', {}, x.name), el('span', {}, x.ticket_number ? 'Ticket ' + x.ticket_number + (x.ticket_status === 'canceled' ? ' (canceled)' : '') : 'Ticket not issued yet')),
-            editable && settings && x.ticket_status !== 'canceled' ? bagsControl(t, x, settings) : el('p', { class: 'panel-note' }, 'Checked bags: ' + x.checked_bags),
-            servicesControl(t, x, editable && x.ticket_status !== 'canceled')))),
+          panel('Travelers',
+            t.split_from ? el('p', { class: 'panel-note' }, 'This booking was split from ', el('a', { href: '/trips/' + encodeURIComponent(t.split_from), 'data-link': true }, 'another booking'), '.') : null,
+            ...t.travelers.map((x) => el('div', { class: 'traveler-block' },
+              el('div', { class: 'segment-head' }, el('strong', {}, x.name), el('span', {}, x.ticket_number ? 'Ticket ' + x.ticket_number + (x.ticket_status === 'canceled' ? ' (canceled)' : '') : 'Ticket not issued yet')),
+              editable && settings && x.ticket_status !== 'canceled' ? bagsControl(t, x, settings) : el('p', { class: 'panel-note' }, 'Checked bags: ' + x.checked_bags),
+              servicesControl(t, x, editable && x.ticket_status !== 'canceled'),
+              editable && x.ticket_status !== 'canceled' && notFlown ? correctionControl(t, x) : note('fix:' + x.traveler_id))),
+            splitControl(t, notFlown)),
           paymentPanel(t),
           notices.length ? panel('Notices', ...notices.map((n) => el('details', { class: 'notice' }, el('summary', {}, n.title + ' · ' + fmtWhen(n.created_at)), el('p', {}, n.text)))) : null),
         manageBox(t)));
@@ -944,11 +1087,13 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
     if (!force && json === last) return;
     last = json;
     trip = t;
+    if (correcting && !liveTravelers(t).some((x) => x.traveler_id === correcting)) correcting = null;
+    if (splitting) for (const id of [...splitting]) if (!liveTravelers(t).some((x) => x.traveler_id === id)) splitting.delete(id);
     draw();
     setStatus('Updated');
   }
   await read(true);
-  live(() => (acting ? null : read()));
+  live(() => (acting || typingIn(box) ? null : read()));
 });
 
 // ---------- Manage trip pages: shared parts ----------
@@ -1864,14 +2009,270 @@ route(/^\/trips\/([^/]+)\/checkin$/, async (id) => {
   live(() => (acting ? null : read()));
 });
 
-// ---------- Pages still to come in M5 (listed so navigation never dead-ends) ----------
-function comingPage(current, title, text) {
-  return async () => {
-    await loadReference();
-    frame(current, el('div', { class: 'page' }, el('h1', {}, title), el('p', {}, text), el('p', {}, el('a', { href: '/', 'data-link': true }, 'Back to flight search'))));
-  };
+// ---------- Flight status ----------
+// Looked up by flight number and date, as on united.com. The page also lists
+// the flights on the account's upcoming trips so they can be opened directly.
+const FLIGHT_NUMBER = /^[A-Z0-9]{2}\d{1,4}$/;
+const late = (minutes) => (minutes < 60 ? minutes + ' min' : fmtDuration(minutes));
+const normFlight = (v) => String(v || '').replace(/\s+/g, '').toUpperCase();
+function statusLabel(r) {
+  const f = r.flight;
+  if (f.status === 'canceled') return { text: 'Canceled', tone: 'bad' };
+  if (f.status === 'arrived') return { text: 'Arrived', tone: 'ok' };
+  if (f.status === 'departed') return { text: 'Departed', tone: 'muted' };
+  if (f.status === 'delayed') return { text: 'Delayed ' + late(r.delay_minutes), tone: 'warn' };
+  if (f.departs_at !== r.scheduled_departs_at) return { text: 'New time', tone: 'warn' };
+  return { text: 'On time', tone: 'ok' };
 }
-route(/^\/status$/, comingPage('status', 'Flight status', 'This page is being built: it will show a flight\'s current times, status and gate.'));
-route(/^\/account$/, comingPage('account', 'Account', 'This page is being built: it will show saved travelers, payment labels, travel credits and notice settings.'));
+
+route(/^\/status$/, async () => {
+  await loadReference();
+  const w = ref.window;
+  const box = el('div', { class: 'page' });
+  frame('status', box);
+  const q = new URLSearchParams(location.search);
+  const askedFlight = normFlight(q.get('flight')), askedDate = q.get('date') || '';
+  const number = el('input', { id: 'status-flight', name: 'flight', value: askedFlight, maxlength: 8, autocomplete: 'off', placeholder: 'PA214', 'aria-describedby': 'status-flight-hint' });
+  const date = el('input', { type: 'date', id: 'status-date-input', name: 'date', value: realDate(askedDate) ? askedDate : w.first_date, min: w.first_date, max: w.last_date });
+  let result = null, error = '', formError = '', mine = [], last = '';
+  const begin = latestOnly();
+
+  const submit = (e) => {
+    e.preventDefault();
+    const f = normFlight(number.value);
+    if (!FLIGHT_NUMBER.test(f)) { formError = 'Enter a flight number like PA214: two letters or digits, then up to four digits.'; draw(); return; }
+    if (!date.value) { formError = 'Choose a date.'; draw(); return; }
+    if (!date.checkValidity()) { formError = 'Choose a date from ' + fmtDateShort(w.first_date) + ' to ' + fmtDateShort(w.last_date) + '.'; draw(); return; }
+    go('/status?' + new URLSearchParams({ flight: f, date: date.value }));
+  };
+  async function read(force = false) {
+    const current = begin();
+    let r = null, err = '';
+    if (q.has('flight') || q.has('date')) {
+      if (!FLIGHT_NUMBER.test(askedFlight)) err = 'This address does not name a flight number like PA214.';
+      else if (!realDate(askedDate)) err = 'This address does not name a date.';
+      else {
+        try { r = await call('status.get', { listing_id: askedFlight + '-' + askedDate }); } catch (e) {
+          if (!(e instanceof ToolError)) throw e;
+          err = e.code === 'not_found' || e.code === 'invalid_arguments'
+            ? 'PaleAir has no flight ' + askedFlight + ' on ' + fmtDateLong(askedDate) + '. Check the flight number and date.'
+            : e.message;
+        }
+      }
+    }
+    const trips = (await call('trips.list', { include_past: false })).trips;
+    if (!current()) return;
+    result = r; error = err;
+    mine = trips.filter((t) => LIVE_STATUSES.includes(t.status)).flatMap((t) => t.slices.flatMap((s) => s.segments.map((g) => ({ t, g }))))
+      .sort((a, b) => Date.parse(a.g.departs_at) - Date.parse(b.g.departs_at));
+    const json = JSON.stringify([r, err, mine.map((m) => [m.t.trip_id, m.g])]);
+    if (!force && json === last) return;
+    last = json;
+    draw();
+    setStatus('Updated');
+  }
+  function timeCell(now, planned) {
+    const sameDay = dayOf(now) === dayOf(planned);
+    if (now === planned) return el('td', {}, fmtTime(now), el('div', { class: 'panel-note' }, fmtDateShort(dayOf(now))));
+    return el('td', {}, el('strong', {}, fmtTime(now)), sameDay ? null : ' ' + fmtDateShort(dayOf(now)), el('div', { class: 'panel-note' }, 'Scheduled ' + fmtTime(planned) + (sameDay ? '' : ', ' + fmtDateShort(dayOf(planned)))));
+  }
+  function resultCard(r) {
+    const f = r.flight, s = statusLabel(r);
+    return el('section', { class: 'panel status-card', 'aria-label': 'Status of ' + f.flight_number },
+      el('div', { class: 'trip-head' }, el('h2', {}, f.flight_number + ': ' + f.origin.city + ' to ' + f.destination.city), el('span', { class: 'badge ' + s.tone }, s.text)),
+      el('p', { class: 'panel-note' }, fmtDateLong(f.listing_id.slice(-10)) + (f.codeshare ? ' · Operated by ' + f.operating_carrier.name + ', sold by ' + f.marketing_carrier.name : ' · Operated by ' + f.operating_carrier.name)),
+      el('table', { class: 'status-table' },
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, ''), el('th', { scope: 'col' }, f.origin.name + ' (' + f.origin.code + ')'), el('th', { scope: 'col' }, f.destination.name + ' (' + f.destination.code + ')'))),
+        el('tbody', {},
+          el('tr', {}, el('th', { scope: 'row' }, f.status === 'canceled' ? 'Was to depart / arrive' : 'Departs / arrives'), timeCell(f.departs_at, r.scheduled_departs_at), timeCell(f.arrives_at, r.scheduled_arrives_at)),
+          el('tr', {}, el('th', { scope: 'row' }, 'Gate'), el('td', {}, f.status === 'canceled' ? '—' : r.gate || 'Not assigned yet'), el('td', {}, '')))),
+      f.status === 'canceled' ? el('p', {}, 'If you are booked on this flight, your trip shows PaleAir\'s offer and your options. ', el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')) : null,
+      el('p', { class: 'panel-note' }, 'Times are local at each airport.' + (f.status === 'delayed' ? ' The flight is ' + late(r.delay_minutes) + ' late.' : '')));
+  }
+  function draw() {
+    const statusQ = (m) => '/status?' + new URLSearchParams({ flight: m.g.flight_number, date: m.g.listing_id.slice(-10) });
+    fill(box,
+      el('h1', {}, 'Flight status'),
+      el('div', { class: 'review-layout' },
+        el('div', { class: 'review-main' },
+          el('form', { class: 'panel date-row', onsubmit: submit, novalidate: true, 'aria-label': 'Find a flight' },
+            el('div', { class: 'field' }, el('label', { for: 'status-flight' }, 'Flight number'), number, el('small', { id: 'status-flight-hint', class: 'panel-note' }, 'For example PA214')),
+            el('div', { class: 'field' }, el('label', { for: 'status-date-input' }, 'Date'), date),
+            el('button', { type: 'submit', class: 'btn' }, 'Check status'),
+            formError ? el('p', { class: 'form-error', role: 'alert' }, formError) : null),
+          error ? el('p', { class: 'page-error', role: 'alert' }, error) : null,
+          result ? resultCard(result) : null),
+        el('aside', { class: 'price-box', 'aria-label': 'Your flights' }, el('h2', {}, 'Your flights'),
+          mine.length ? el('ul', { class: 'plain status-links' }, ...mine.map((m) => el('li', {},
+            el('a', { href: statusQ(m), 'data-link': true }, m.g.flight_number + ' ' + m.g.origin.code + ' → ' + m.g.destination.code),
+            el('span', { class: 'panel-note' }, ' ' + fmtDateShort(dayOf(m.g.departs_at)) + ', ' + fmtTime(m.g.departs_at) + ' · ' + m.t.record_locator))))
+            : el('p', { class: 'panel-note' }, 'No upcoming trips.'),
+          el('a', { class: 'btn secondary wide', href: '/trips', 'data-link': true }, 'Go to my trips'))));
+  }
+  await read(true);
+  live(() => (typingIn(box) ? null : read()));
+});
+
+// ---------- Account ----------
+// Saved travelers, payment labels, travel credits and the notice settings of
+// upcoming trips. Sections are linked as /account#travelers, #payment,
+// #credits and #notices.
+const CREDIT_TONE = { usable: 'ok', used: 'muted', expired: 'bad' };
+route(/^\/account$/, async () => {
+  await loadReference();
+  const box = el('div', { class: 'page account-page' });
+  frame('account', box);
+  let acct = null, last = '', acting = false, scrolled = false;
+  // Notice settings need each upcoming trip in full. They are read again only
+  // when PaleAir's version or the list of upcoming trips changes, except after
+  // this page's own write when that write is the only change since the last
+  // read (PaleAir's revision moved by exactly one): then the copy is updated.
+  let details = { version: null, ids: '', trips: [] };
+  const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+  const ownWrite = (r, patch = (t) => t) => {
+    const v = details.version;
+    if (v && r.version && r.version.epoch === v.epoch && r.version.revision === v.revision + 1) details = { ...details, version: r.version, trips: details.trips.map(patch) };
+    return r;
+  };
+  let editing = null, removing = null, draft = {};
+  const notes = new Map();
+  const begin = latestOnly();
+  const note = (key) => { const n = notes.get(key); return n ? el('p', { class: n.error ? 'form-error' : 'ok-note', role: n.error ? 'alert' : 'status' }, n.error || n.text) : null; };
+
+  async function read(force = false) {
+    const current = begin();
+    const [tv, cr, tl] = await Promise.all([call('travelers.list'), call('credits.list'), call('trips.list', { include_past: true })]);
+    const upcoming = tl.trips.filter((t) => LIVE_STATUSES.includes(t.status));
+    const ids = upcoming.map((t) => t.trip_id).join(' ');
+    if (!sameVersion(tl.version, details.version) || ids !== details.ids) {
+      details = { version: tl.version, ids, trips: await Promise.all(upcoming.map((t) => call('trips.get', { trip_id: t.trip_id }).then((r) => r.trip))) };
+    }
+    if (!current()) return;
+    acct = { travelers: tv.travelers, labels: tv.payment_labels || [], credits: cr.credits, trips: tl.trips, upcoming: details.trips };
+    ref.travelers = tv.travelers;
+    if (editing && editing !== 'new' && !acct.travelers.some((x) => x.traveler_id === editing)) { editing = null; notes.set('travelers', { error: 'That traveler was removed while you were editing. Nothing was saved.' }); }
+    if (removing && !acct.travelers.some((x) => x.traveler_id === removing)) removing = null;
+    const json = JSON.stringify(acct);
+    if (!force && json === last) return;
+    last = json;
+    draw();
+    setStatus('Updated');
+  }
+  async function act(key, fn) {
+    if (acting) return;
+    acting = true; notes.delete(key); draw();
+    try { notes.set(key, await fn()); } catch (e) { notes.set(key, { error: e.message }); } finally { acting = false; }
+    await read(true).catch((e) => setStatus(e.message, true));
+  }
+  const startEdit = (x) => {
+    editing = x ? x.traveler_id : 'new'; removing = null; notes.delete('travelers');
+    draft = x ? { first_name: x.first_name, last_name: x.last_name, date_of_birth: x.date_of_birth, known_traveler_number: x.known_traveler_number || '' } : { first_name: '', last_name: '', date_of_birth: '', known_traveler_number: '' };
+    draw();
+    document.getElementById('trv-first')?.focus();
+  };
+  const saveTraveler = (e) => {
+    e.preventDefault();
+    const v = { first_name: draft.first_name.trim(), last_name: draft.last_name.trim(), date_of_birth: draft.date_of_birth, known_traveler_number: draft.known_traveler_number.trim() };
+    const problem = !v.first_name ? 'Enter a first name.' : !v.last_name ? 'Enter a last name.' : !realDate(v.date_of_birth) ? 'Enter a date of birth.' : null;
+    if (problem) { notes.set('form', { error: problem }); draw(); return; }
+    notes.delete('form');
+    const traveler = { ...v, known_traveler_number: v.known_traveler_number || null };
+    if (editing !== 'new') traveler.traveler_id = editing;
+    act('travelers', async () => {
+      let r;
+      try { r = ownWrite(await write('travelers.save', { traveler })); } catch (e) {
+        if (e.code === 'invalid_arguments' && /future/.test(e.message)) throw new Error('The date of birth cannot be in the future.');
+        if (e.code === 'not_found') { editing = null; throw new Error('That traveler was removed while you were editing. Nothing was saved.'); }
+        throw e;
+      }
+      editing = null;
+      return { text: (traveler.traveler_id ? 'Saved changes to ' : 'Added ') + r.traveler.first_name + ' ' + r.traveler.last_name + '.' };
+    });
+  };
+  function travelerForm() {
+    const input = (id, key, label, attrs = {}) => el('div', { class: 'field' }, el('label', { for: id }, label),
+      el('input', { id, value: draft[key] ?? '', disabled: acting, oninput: (e) => { draft[key] = e.target.value; }, ...attrs }));
+    return el('form', { class: 'traveler-form', onsubmit: saveTraveler, novalidate: true, 'aria-label': editing === 'new' ? 'New traveler' : 'Edit traveler' },
+      el('div', { class: 'grid2b' },
+        input('trv-first', 'first_name', 'First name', { maxlength: 60, autocomplete: 'off' }),
+        input('trv-last', 'last_name', 'Last name', { maxlength: 60, autocomplete: 'off' }),
+        input('trv-dob', 'date_of_birth', 'Date of birth', { type: 'date' }),
+        input('trv-ktn', 'known_traveler_number', 'Known traveler number (optional)', { maxlength: 20, autocomplete: 'off' })),
+      el('p', { class: 'panel-note' }, 'Use the name as it appears on the traveler\'s ID. Tickets already issued keep their own details; correct those from the trip.'),
+      note('form'),
+      el('div', { class: 'card-actions' },
+        el('button', { type: 'submit', class: 'btn', disabled: acting }, editing === 'new' ? 'Add traveler' : 'Save changes'),
+        el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { editing = null; notes.delete('form'); draw(); } }, 'Cancel')));
+  }
+  function travelersSection() {
+    return el('section', { class: 'panel', id: 'travelers', 'aria-label': 'Saved travelers' }, el('h2', {}, 'Saved travelers'),
+      el('ul', { class: 'plain traveler-list' }, ...acct.travelers.map((x) => el('li', { class: 'traveler-row' },
+        el('div', {}, el('strong', {}, x.first_name + ' ' + x.last_name),
+          el('div', { class: 'panel-note' }, 'Born ' + fmtBirth(x.date_of_birth) + (x.known_traveler_number ? ' · Known traveler number ' + x.known_traveler_number : ''))),
+        el('div', { class: 'card-actions' },
+          el('button', { type: 'button', class: 'link-btn', disabled: acting, 'aria-label': 'Edit ' + x.first_name + ' ' + x.last_name, onclick: () => startEdit(x) }, 'Edit'),
+          el('button', { type: 'button', class: 'link-btn', disabled: acting, 'aria-label': 'Remove ' + x.first_name + ' ' + x.last_name, onclick: () => { removing = x.traveler_id; editing = null; notes.delete('travelers'); draw(); } }, 'Remove')),
+        removing === x.traveler_id ? el('div', { class: 'confirm-row' },
+          el('p', {}, 'Remove ' + x.first_name + ' ' + x.last_name + ' from your saved travelers? Tickets already issued to them are not affected.'),
+          el('button', { type: 'button', class: 'btn danger', disabled: acting, onclick: () => act('travelers', async () => {
+            ownWrite(await write('travelers.remove', { traveler_id: x.traveler_id }));
+            removing = null;
+            return { text: x.first_name + ' ' + x.last_name + ' was removed.' };
+          }) }, 'Remove traveler'),
+          el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { removing = null; draw(); } }, 'Keep')) : null,
+        editing === x.traveler_id ? travelerForm() : null))),
+      editing === 'new' ? travelerForm() : el('p', {}, el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => startEdit(null) }, 'Add a traveler')),
+      note('travelers'));
+  }
+  function creditsSection() {
+    const order = { usable: 0, used: 1, expired: 2 };
+    const list = acct.credits.slice().sort((a, b) => order[a.status] - order[b.status] || a.expires_at.localeCompare(b.expires_at));
+    const usable = list.filter((c) => c.status === 'usable');
+    const who = (id) => { const x = acct.travelers.find((t) => t.traveler_id === id); return x ? x.first_name + ' ' + x.last_name : id ? 'A traveler no longer saved' : 'Anyone on the account'; };
+    const tripOf = (id) => acct.trips.find((t) => t.trip_id === id);
+    return el('section', { class: 'panel', id: 'credits', 'aria-label': 'Travel credits' }, el('h2', {}, 'Travel credits'),
+      el('p', {}, usable.length ? money(usable.reduce((n, c) => n + c.remaining_cents, 0)) + ' of usable travel credit in ' + usable.length + (usable.length === 1 ? ' credit' : ' credits') + '. Apply it when you review and pay for a booking.' : 'No usable travel credit.'),
+      list.length ? el('div', { class: 'table-scroll' }, el('table', { class: 'mini credit-table' },
+        el('thead', {}, el('tr', {}, ...['Credit', 'Traveler', 'Original', 'Left', 'Status', 'Expires', 'From'].map((h) => el('th', { scope: 'col' }, h)))),
+        el('tbody', {}, ...list.map((c) => {
+          const t = tripOf(c.source_trip_id);
+          return el('tr', {}, el('td', {}, c.credit_id), el('td', {}, who(c.traveler_id)), el('td', {}, money(c.amount_cents)), el('td', {}, money(c.remaining_cents)),
+            el('td', {}, el('span', { class: 'badge ' + CREDIT_TONE[c.status] }, c.status === 'usable' ? 'Usable' : c.status === 'used' ? 'Used' : 'Expired')),
+            el('td', {}, fmtDateYear(c.expires_at)),
+            el('td', {}, t ? el('a', { href: tripHref(t), 'data-link': true }, 'Trip ' + t.record_locator) : c.reason));
+        })))) : null);
+  }
+  function noticesSection() {
+    const toggle = (t, key, label) => el('label', {}, el('input', { type: 'checkbox', checked: t.alerts[key], disabled: acting, 'aria-label': label + ' for trip ' + t.record_locator,
+      onchange: (e) => act('alerts:' + t.trip_id, async () => {
+        const r = await write('alerts.set', { trip_id: t.trip_id, [key]: e.target.checked });
+        ownWrite(r, (x) => (x.trip_id === r.trip_id ? { ...x, alerts: r.alerts } : x));
+        return { text: label + (e.target.checked ? ' on' : ' off') + ' for ' + t.record_locator + '.' };
+      }) }), ' ' + label);
+    return el('section', { class: 'panel', id: 'notices', 'aria-label': 'Text and email notices' }, el('h2', {}, 'Text and email notices'),
+      el('p', { class: 'panel-note' }, 'PaleAir always tells you about schedule changes, cancellations and offers. Delay and gate notices can be turned off per trip.'),
+      acct.upcoming.length ? el('ul', { class: 'plain traveler-list' }, ...acct.upcoming.map((t) => el('li', { class: 'traveler-row' },
+        el('div', {}, el('a', { href: tripHref(t), 'data-link': true }, el('strong', {}, tripTitle(t))), el('div', { class: 'panel-note' }, t.record_locator + ' · ' + tripDates(t))),
+        el('div', { class: 'alerts' }, toggle(t, 'flight_delayed', 'Delay notices'), toggle(t, 'gate_changed', 'Gate change notices')),
+        note('alerts:' + t.trip_id)))) : el('p', {}, 'No upcoming trips.'));
+  }
+  function draw() {
+    if (!acct) return;
+    fill(box,
+      el('h1', {}, 'Account'),
+      el('p', { class: 'locator' }, 'Saved travelers, payment methods, travel credits and notices for this PaleAir account.'),
+      el('nav', { class: 'tabs', 'aria-label': 'Account sections' },
+        ...[['travelers', 'Travelers'], ['payment', 'Payment'], ['credits', 'Travel credits'], ['notices', 'Notices']].map(([id, label]) => el('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); history.replaceState(null, '', '/account#' + id); document.getElementById(id)?.scrollIntoView(); } }, label))),
+      travelersSection(),
+      el('section', { class: 'panel', id: 'payment', 'aria-label': 'Payment methods' }, el('h2', {}, 'Payment methods'),
+        acct.labels.length ? el('ul', { class: 'plain' }, ...acct.labels.map((l) => el('li', {}, l.display))) : el('p', {}, 'No payment methods.'),
+        el('p', { class: 'panel-note' }, 'PaleAir keeps only a label for each card. Card numbers are never stored or entered on this site.')),
+      creditsSection(),
+      noticesSection());
+    if (!scrolled && location.hash.length > 1) { scrolled = true; document.getElementById(location.hash.slice(1))?.scrollIntoView(); }
+  }
+  await read(true);
+  live(() => (acting || typingIn(box) ? null : read()));
+});
 
 openSession().then(render).catch(showFatal);
