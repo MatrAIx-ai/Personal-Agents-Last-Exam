@@ -696,7 +696,7 @@ function findingText(f,lineName){
 const FIELD_WORDS={title:'The title',method_tags:'Method',tags:'Each tag',steps:'Each step',note:'The note',reason:'The reason',text:'The item text',
  name:'Each guest name',lines:'Ingredients',servings:'Servings',quantity:'The quantity',portions:'Portions',made:'Portions made',eaten:'Portions eaten',
  max:'The maximum',tag:'The tag',active_minutes:'Active minutes',total_minutes:'Total minutes',dishes:'Dishes',guests:'Guests',attendees:'Who is eating',constraints:'Needs'};
-const AT_LEAST={method_tags:'Tick at least one method.',steps:'Add at least one step.',lines:'Add at least one ingredient.',swaps:'Choose at least one swap.'};
+const AT_LEAST={method_tags:'Choose at least one method.',steps:'Add at least one step.',lines:'Add at least one ingredient.',swaps:'Choose at least one swap.'};
 const fieldWords=key=>FIELD_WORDS[key]||cap(words(key||'a value'));
 function schemaProblem(s,v,key=''){
  if(!s||typeof s!=='object')return null;

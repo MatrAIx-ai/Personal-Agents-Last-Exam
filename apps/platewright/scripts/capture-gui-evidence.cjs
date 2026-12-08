@@ -268,7 +268,7 @@ async function main() {
     v0 = await version();
     await submit('recipes.create');
     const noMethod = await formError('recipes.create');
-    if (noMethod.message !== 'Tick at least one method.' || JSON.stringify(await version()) !== JSON.stringify(v0)) fail('no method', noMethod);
+    if (noMethod.message !== 'Choose at least one method.' || JSON.stringify(await version()) !== JSON.stringify(v0)) fail('no method', noMethod);
     await frame('create-invalid', {action: 'Create → Recipe: title, 3 eggs, two step cards, no method chosen; submit.', expected: 'The form names what is missing and sends nothing.', observed: `“${noMethod.message}”; App version unchanged`});
     await fresh.locator('[data-picker=method] select').selectOption('fry');
     await submit('recipes.create'); await closed('recipes.create'); await idle();

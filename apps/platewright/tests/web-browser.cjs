@@ -466,7 +466,7 @@ async function main() {
     await fresh.locator('[data-picker=tags] input').fill('quick, ' + 'x'.repeat(41)); await fresh.locator('[data-picker=tags] input').press('Enter');
     check('Tags are chosen from the box\'s tags or typed, each a chip', await fresh.locator('[data-picker=tags] .pw-chip').count() === 2 && await fresh.locator('[data-picker=tags] datalist option').count() > 10);
     const longTag = await formMessage();
-    check('The recipe form names a missing method and a long tag instead of a schema error', noMethod === 'Tick at least one method.' && longTag === 'Each tag can be at most 40 characters.', [noMethod, longTag]);
+    check('The recipe form names a missing method and a long tag instead of a schema error', noMethod === 'Choose at least one method.' && longTag === 'Each tag can be at most 40 characters.', [noMethod, longTag]);
     await fresh.locator('button:has-text("Cancel")').click(); await closed(P + 'recipes.create');
     check('Nothing was written by the refused form (MCP read)', !(await mcp.call(P + 'recipes.search', {query: 'omelette'})).items.length);
     // The recipe box's own search field, and Add Filter with the filters recipes.search takes.
