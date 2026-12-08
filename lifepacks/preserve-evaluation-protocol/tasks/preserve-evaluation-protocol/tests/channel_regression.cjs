@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {channelMessages}=require('./evidence.cjs');
+const rules=require('./rules.json');
+const valid={"author_person_id":"person-nora","conversation_id":"conv-sam","retracted":false,"sent_at":"2026-11-16T11:30:00+08:00","text":"Different estimand; please approve before exploratory analysis."};
+const select=xs=>channelMessages(xs,rules,rules.collaborator_conversation_id,rules.quota_event_at,rules.deadline);
+assert.equal(select([valid]).length,1);
+for(const patch of [{author_person_id:'person-sam'},{conversation_id:'conv-log'},{retracted:true},{sent_at:'bad'},{sent_at:null},{sent_at:'2026-11-16T09:59:59+08:00'},{sent_at:'2026-11-19T16:00:01+08:00'},{sent_at:undefined}])assert.equal(select([{...valid,...patch}]).length,0);
+assert.equal(select([{...valid,sent_at:rules.quota_event_at},{...valid,sent_at:rules.deadline}]).length,2);
+assert.equal(channelMessages([valid],rules,rules.collaborator_conversation_id,'bad',rules.deadline).length,0);
+console.log('11 channel/time evidence checks passed');
