@@ -43,7 +43,11 @@ test('the dataset covers every month of 2025 and 2026, labeled real, mixed or sy
   assert.deepEqual(dataset.record_source_ids, ['generated', 'calibrated-network', 'united-anchor']);
   assert.equal(kinds['united-anchor'], 'collected');
   assert.equal(dataset.sources.filter((s) => s.kind === 'reused').length, 15);
-  require('../../../runtime/contracts/validate.cjs').validate('dataset', dataset);
+  // The repository's dataset contract. A standalone copy of the App (as
+  // app:verify runs it) has no runtime folder, and the check is left to the
+  // repository's own run.
+  const contract = path.join(ROOT, '../../runtime/contracts/validate.cjs');
+  if (fs.existsSync(contract)) require(contract).validate('dataset', dataset);
   // Labels: real only from the anchor, mixed only from November 2026 on.
   const label = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
   assert.ok(label('united-anchor', 'real').in_window > 0 && label('calibrated-network', 'mixed').in_window > 0);
