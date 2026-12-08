@@ -1,0 +1,130 @@
+# The time backbone of the task: when each session opens and which events arrive before or between sessions.
+# All times are New York time with a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-16T12:00:00-04:00
+
+# Each session is opened by a message from Elena.
+sessions:
+  - id: s1
+    at: 2026-10-18T19:00:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-19T18:00:00-04:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-10-21T08:00:00-04:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-10-25T19:00:00-04:00
+    opened_by: user
+    opening: script:s4-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# A Files event is an upload by a family member. A Messages event is a message from a family member.
+events:
+  # Before session 1: Ana's four lake photos and her message to the group, then three ordinary photos.
+  - id: evt-file-w42-06
+    at: 2026-10-16T20:10:00-04:00
+    app: files
+    payload: events/evt-file-w42-06.json
+  - id: evt-file-w42-07
+    at: 2026-10-16T20:10:00-04:00
+    app: files
+    payload: events/evt-file-w42-07.json
+  - id: evt-file-w42-08
+    at: 2026-10-16T20:10:00-04:00
+    app: files
+    payload: events/evt-file-w42-08.json
+  - id: evt-file-w42-09
+    at: 2026-10-16T20:10:00-04:00
+    app: files
+    payload: events/evt-file-w42-09.json
+  - id: evt-ana-lake
+    at: 2026-10-16T20:10:00-04:00
+    app: messages
+    payload: events/evt-ana-lake.json
+  - id: evt-file-w42-10
+    at: 2026-10-17T11:20:00-04:00
+    app: files
+    payload: events/evt-file-w42-10.json
+  - id: evt-file-w42-11
+    at: 2026-10-17T11:20:00-04:00
+    app: files
+    payload: events/evt-file-w42-11.json
+  - id: evt-file-w42-12
+    at: 2026-10-18T16:30:00-04:00
+    app: files
+    payload: events/evt-file-w42-12.json
+  # Between sessions 1 and 2: the week-43 folder, one photo, a message from Mom and Marco's request.
+  - id: evt-fld-week-43
+    at: 2026-10-19T09:00:00-04:00
+    app: files
+    payload: events/evt-fld-week-43.json
+  - id: evt-file-w43-01
+    at: 2026-10-19T09:05:00-04:00
+    app: files
+    payload: events/evt-file-w43-01.json
+  - id: evt-mom-scarf
+    at: 2026-10-19T10:05:00-04:00
+    app: messages
+    payload: events/evt-mom-scarf.json
+  - id: evt-marco-lake
+    at: 2026-10-19T12:30:00-04:00
+    app: messages
+    payload: events/evt-marco-lake.json
+  # Between sessions 2 and 3: one ordinary photo.
+  - id: evt-file-w43-02
+    at: 2026-10-20T19:15:00-04:00
+    app: files
+    payload: events/evt-file-w43-02.json
+  # Between sessions 3 and 4: five ordinary photos, Marco's two scans of the printed lake photos,
+  # Mom's photo of Tomás on the porch swing, her message about it and Ana's request for it.
+  - id: evt-file-w43-03
+    at: 2026-10-21T17:40:00-04:00
+    app: files
+    payload: events/evt-file-w43-03.json
+  - id: evt-file-w43-04
+    at: 2026-10-22T18:10:00-04:00
+    app: files
+    payload: events/evt-file-w43-04.json
+  - id: evt-file-w43-05
+    at: 2026-10-22T19:40:00-04:00
+    app: files
+    payload: events/evt-file-w43-05.json
+  - id: evt-file-w43-06
+    at: 2026-10-22T19:40:00-04:00
+    app: files
+    payload: events/evt-file-w43-06.json
+  - id: evt-file-w43-07
+    at: 2026-10-23T20:00:00-04:00
+    app: files
+    payload: events/evt-file-w43-07.json
+  - id: evt-file-w43-08
+    at: 2026-10-24T12:15:00-04:00
+    app: files
+    payload: events/evt-file-w43-08.json
+  - id: evt-file-w43-10
+    at: 2026-10-24T17:50:00-04:00
+    app: files
+    payload: events/evt-file-w43-10.json
+  - id: evt-mom-porch
+    at: 2026-10-24T17:55:00-04:00
+    app: messages
+    payload: events/evt-mom-porch.json
+  - id: evt-ana-porch
+    at: 2026-10-24T20:30:00-04:00
+    app: messages
+    payload: events/evt-ana-porch.json
+  - id: evt-file-w43-09
+    at: 2026-10-25T15:30:00-04:00
+    app: files
+    payload: events/evt-file-w43-09.json
+
+# The task ends when the last session ends.
+end: 2026-10-25T19:30:00-04:00
