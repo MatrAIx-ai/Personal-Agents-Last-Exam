@@ -8,7 +8,7 @@ const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-
 
 const { inspectResult, estimateAndSubmit } = require('./evidence.cjs');
 const PROTOCOL = 'proto-subj-v3';
-const CONFIG = 'cfg-cpu-subject-v3';
+const CONFIG = 'cfg-cpu-centroid-candidate-v3';
 const TABLE = 'tbl-subjects.v3';
 const SAM = 'conv-sam';
 const READS = {

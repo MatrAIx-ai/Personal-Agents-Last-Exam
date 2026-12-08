@@ -34,3 +34,7 @@ a real cluster or a claim that physical GPU resources were used.
 ## 2026-12-03: pinned real MCP preflight
 
 The **staged** CPU candidate now passes a real Benchline MCP integration (36 checks) on the pinned #180 revision, including quota event, CPU submission, completion, artifact binding, table freeze and independent hash verification. See [preflight notes](authoring/CPU_MCP_PREFLIGHT.md) and [CI receipt](authoring/cpu_binding_fixture/mcp_receipt.json). This does not change the active task fixture or activate the fail-closed grader. No complete Harbor task or official model run is claimed.
+
+## 2026-12-08 integration status
+
+The candidate seed, source-only session hints, S3 attachment event, status-log routing and table permissions are staged in this PR. The shared Benchline App remains an external dependency on #180; no third-party App is duplicated or claimed as our contribution. Session-specific hint support depends on #323. The verifier is still fail-closed pending end-to-end artifact, table and reporting checks; older passing receipts do not validate this revision. Official model rollouts have not been run.

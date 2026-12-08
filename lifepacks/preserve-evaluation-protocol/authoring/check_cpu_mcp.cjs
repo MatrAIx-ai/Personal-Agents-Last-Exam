@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
-const root=path.resolve(process.argv[2]),pkg=path.resolve(process.argv[3]),runtime=path.join(root,'runtime'),task=path.join(pkg,'tasks/preserve-evaluation-protocol'),app=path.join(task,'environment/task-apps/benchline'),ws=path.join(task,'environment/workspace/benchline');
+const root=path.resolve(process.argv[2]),pkg=path.resolve(process.argv[3]),runtime=path.join(root,'runtime'),task=path.join(pkg,'tasks/preserve-evaluation-protocol'),app=path.join(root,'apps/benchline'),ws=path.join(task,'environment/workspace/benchline');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const {migrateSeed,validateSeed,bindCompleted,canonical}=require(path.join(pkg,'authoring/bind_cpu_candidate.cjs'));
 const {verifyCandidate}=require(path.join(pkg,'authoring/cpu_reference.cjs'));
