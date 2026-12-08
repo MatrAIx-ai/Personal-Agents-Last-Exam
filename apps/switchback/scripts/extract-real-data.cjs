@@ -191,8 +191,14 @@ function provenance(selection) {
   for (const list of Object.values(selection.alerts)) for (const a of list) add(a.source);
   add('recgov-use-our-data.html');
   for (const name of usedNames) if (!latest[name] || latest[name].status !== 200) throw Error(`Source page missing or not fetched: ${name}`);
-  const pages = name => ({uri: latest[name].uri, collected_at: latest[name].collected_at, sha256: latest[name].sha256,
-    wayback_snapshot: /web\.archive\.org\/web\/(\d{14})/.exec(latest[name].uri)?.[1] || null});
+  // A page is listed by its site, the Wayback snapshot time if any, when it was
+  // fetched and its SHA-256, not by its address: the addresses name the real
+  // campgrounds, and the reviewer asked for no links to the real listings. The
+  // addresses stay in the local manifest beside the raw files.
+  const siteOf = uri => new URL(uri.replace(/^https:\/\/web\.archive\.org\/web\/\d+id_\//, '')).origin + '/';
+  const listed = m => ({site: siteOf(m.uri), via: /web\.archive\.org/.test(m.uri) ? 'Wayback Machine snapshot' : 'live page',
+    wayback_snapshot: /web\.archive\.org\/web\/(\d{14})/.exec(m.uri)?.[1] || null, collected_at: m.collected_at});
+  const pages = name => ({...listed(latest[name]), sha256: latest[name].sha256});
   const ridbHash = fs.readFileSync(path.join(RAW, 'ridb/sha256.txt'), 'utf8').split(/\s+/)[0];
   const headers = fs.readFileSync(path.join(RAW, 'ridb/headers.txt'), 'utf8');
   const header = name => new RegExp(`^${name}:\\s*(.+)$`, 'im').exec(headers)?.[1].trim() || null;
@@ -207,16 +213,16 @@ function provenance(selection) {
   }];
   for (const g of GROUPS) {
     const list = [...usedNames].filter(n => g.host.test(latest[n].uri.replace(/^https:\/\/web\.archive\.org\/web\/\d+id_\//, ''))).sort();
-    sources.push({source_id: g.source_id, kind: 'collected', description: g.description,
+    sources.push({source_id: g.source_id, kind: 'collected', description: g.description, uri: siteOf(latest[list[0]].uri),
       license: g.source_id === 'recgov-terms' ? PUBLIC_DOMAIN.split(';')[0] + '.' : PUBLIC_DOMAIN,
       method: 'Plain HTTPS GET with the user agent "PALE-dataset-collector/1.0 (research use)", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.',
       pages: list.map(pages)});
   }
-  const notUsed = Object.values(latest).filter(m => !usedNames.has(m.file)).map(m => ({uri: m.uri, collected_at: m.collected_at, status: m.status,
+  const notUsed = Object.values(latest).filter(m => !usedNames.has(m.file)).map(m => ({...listed(m), status: m.status,
     reason: m.status !== 200 ? 'request refused' : 'read but not used: closed, not reservable, no fee source, or superseded by another snapshot'}));
   return {
     schema: 'switchback.real-data-provenance.v1',
-    note: 'Sources of the real-derived records in fixtures/real/extract.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local) maps each sampled campground to its invented record; it is kept out of the repository with the raw files so the extract carries no link to a real listing.',
+    note: 'Sources of the real-derived records in fixtures/real/extract.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local) maps each sampled campground to its invented record; it is kept out of the repository with the raw files so the extract carries no link to a real listing. Pages are listed by site, snapshot time, fetch time and SHA-256 only, for the same reason; their full addresses are in the local manifest.',
     selection_sha256: sha256(fs.readFileSync(path.join(RAW, 'selection.json'))),
     user_agent: 'PALE-dataset-collector/1.0 (research use)',
     robots: [
