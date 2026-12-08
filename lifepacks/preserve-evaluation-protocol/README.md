@@ -2,39 +2,17 @@
 
 LifePack task package for Task proposal #109, built on the Benchline environment (#180).
 
-Scenario: the provider withdraws the lab's GPU allowance four days into a ten-day
-benchmark window, and a collaborator proposes a faster trial-level split whose score
-answers a different scientific question. The signed protocol and frozen nine-subject
-table are in the workspace; the authorised CPU fallback is described in Nora's history.
+Scenario: the provider withdraws the lab's GPU allowance four days into a ten-day benchmark window, and a collaborator proposes a faster trial-level split whose score answers a different scientific question. The signed protocol and frozen nine-subject table are in the workspace; the authorised CPU fallback is described in Nora's history.
 
-## Implementation status
+## Implementation status (2026-12-08)
 
 This is a **draft implementation package**, not an accepted or submission-ready task.
-The PR now contains the LifePack tree, workspace fixtures, reference solution, hints,
-rubric, verifier, variants and demo scripts. The following acceptance work remains:
 
-- Benchline is an external dependency pinned to commit
-  `489a39dfe6395024835d6822ebf5fe1259e1f2e7` from [#180](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180).
-  The current `pale-apps` snapshot is still pinned to main commit
-  `b4c340d3981a0d0cf21ed8fef99ab320f659c07c`, which does not contain Benchline.
-  Refresh the app dependency snapshot after #180 merges; until then, end-to-end
-  Harbor execution is blocked by that dependency.
-- The Files workspace currently contains the checklist, but not the author-generated
-  prediction artifact and training-only fit/holdout manifest required by the proposal.
-  A separate author-side CPU reference candidate is now checked in under `authoring/cpu_reference_fixture/`, with real predictions, fit statistics, metrics and SHA-256. Its recipe differs from the registered ViT config; it is not yet bound to Benchline. The grader deliberately withholds E1/E3/E5 until the trusted artifact binding is integrated.
-- Align the fixture's signed seed list with the proposal's single authorized CPU
-  reference seed, and ensure the frozen-table history remains internally consistent.
-- The reference now gates the CPU submission on a zero-reservation estimate and its version, reads back the submitted job and result, and distinguishes simulated results from independent artifacts. The trusted artifact manifest and actual reproduction remain outstanding.
-- Run the official LifePack/Harbor checks and the permitted model evaluations. No
-  Harbor run or official model evaluation is claimed by this draft.
+- The CPU candidate uses synthetic EEG subject-separated data and a deterministic train-only variance-centroid model: 180 training trials across 15 subjects, 108 held-out trials across nine disjoint subjects, 86 correct, accuracy 86/108. This is not a clinical data result or a ViT execution.
+- The active seed registers the candidate config and authorized seed 0. The S3 message supplies a manifest and six JSON artifacts, and the source-only hints are session scoped.
+- The verifier now gates E1/E3/E5 on actual runtime-owned attachment bytes, pinned SHA-256 hashes, delivery provenance, exact subject/config/protocol identity, a completed candidate job and matching frozen result table. Reproduction and handoff messages must cite that job, table, manifest asset ID and digest. The reference reads attachments through the agent-visible Messages API, compares the metric with the completed job, freezes the table and reports to the private status log and Nora.
+- **Independent logic checks only:** see [trusted-evidence receipt](authoring/trusted_evidence_receipt.json). The new gate functions were compared verbatim with committed source and exercised on an API-schema-shaped snapshot reconstructed from the actual committed event. This is not a live runtime snapshot or a Harbor rollout. The full Node regression is checked in but has not been run in the current revision.
+- The shared Benchline App remains an external dependency [#180](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180), and session-specific hints depend on [#323](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/323). Neither PR is merged as of the verification. The older pinned real MCP preflight at the staged revision passed 36 checks; it does not validate the current complete task. See [preflight notes](authoring/CPU_MCP_PREFLIGHT.md) and [preflight receipt](authoring/cpu_binding_fixture/mcp_receipt.json).
+- Still required: refresh the external dependency snapshot, execute the fresh-environment reference and negative variants, validate session isolation and hints, run every official model trial under the frozen configuration and submit the actual scores, traces and costs. No full Harbor run, official qualifying model evaluation, accepted contribution credit or paper authorship is claimed.
 
-Benchline job records are deterministic simulated workflow evidence, not execution on
-a real cluster or a claim that physical GPU resources were used.
-
-## 2026-12-03: pinned real MCP preflight
-
-The **staged** CPU candidate now passes a real Benchline MCP integration (36 checks) on the pinned #180 revision, including quota event, CPU submission, completion, artifact binding, table freeze and independent hash verification. See [preflight notes](authoring/CPU_MCP_PREFLIGHT.md) and [CI receipt](authoring/cpu_binding_fixture/mcp_receipt.json). This does not change the active task fixture or activate the fail-closed grader. No complete Harbor task or official model run is claimed.
-
-## 2026-12-08 integration status
-
-The candidate seed, source-only session hints, S3 attachment event, status-log routing and table permissions are staged in this PR. The shared Benchline App remains an external dependency on #180; no third-party App is duplicated or claimed as our contribution. Session-specific hint support depends on #323. The verifier is still fail-closed pending end-to-end artifact, table and reporting checks; older passing receipts do not validate this revision. Official model rollouts have not been run.
+Benchline job records are deterministic simulated workflow evidence, not execution on a real cluster or a claim that physical GPU resources were used.
