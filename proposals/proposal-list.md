@@ -8,12 +8,12 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**408 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
+**409 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 13 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 14 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 23 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 32 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 26 |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**182 proposals.**
+**183 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-08 13:42:31 | [#498](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/498) · Zillow, https://www.zillow.com/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/498/files) | Home &amp; utilities<br>Also: Money &amp; insurance | Zillow is a residential real-estate environment that faithfully replicates the Zillow website (zillow.com): the same search, the same home detail with price and tax history, the same Zestimate, the same tour and application flows, the same… | Design review | Review requested<br>@Jasonya |  | [QingyueJ-nd](https://github.com/QingyueJ-nd) |  |
 | 2026-12-08 06:34:55 | [#489](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/489) · The Home Depot, https://www.homedepot.com/ (workflow and layout reference only). The App is an original, fictional…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/489/files) | Shopping &amp; groceries<br>Also: Home &amp; utilities | Larkfield Home Supply is a large home-improvement retailer with several physical stores and an online catalog. It has six workflows:; Home Repair Slots (#5) and LookBoard (#240) are related but not dependencies. Tasks can combine them in… | Design review | Review requested<br>@Chenngzz |  | [gemiai](https://github.com/gemiai) |  |
 | 2026-12-08 06:08:46 | [#488](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/488) · Crowdgate, an independently branded synthetic environment for the part of live-event ticketing that decides who gets to…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/488/files) | Media &amp; entertainment<br>Also: Social &amp; communities | A resettable environment for getting access to tickets in demand: following artists and venues, registering the right household members for fan presales before their deadlines, being selected or waitlisted, receiving codes bound to one… | Design review | Review requested<br>@Chenngzz |  | [Jasonya](https://github.com/Jasonya) |  |
 | 2026-12-07 22:00:35 | [#476](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/476) · Uber — https://www.uber.com/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/476/files) | Travel &amp; commuting | Proposal for an Uber-based TravelBench environment covering the rider experience: pickup and destination selection, ride options with fare and pickup-time estimates, ride booking and status tracking, cancellations, and trip history with… | Design review | Review requested<br>@Chenngzz |  | [FanFan2021](https://github.com/FanFan2021) |  |
