@@ -1,0 +1,313 @@
+{
+  "passed": true,
+  "run": "transfer-demo",
+  "steps": [
+    {
+      "tool": "finance.accounts.list",
+      "result": {
+        "accounts": [
+          {
+            "id": "checking",
+            "name": "Everyday checking",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 420000,
+            "revision": 0
+          },
+          {
+            "id": "savings",
+            "name": "Savings",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 800000,
+            "revision": 0
+          },
+          {
+            "id": "investing",
+            "name": "Brokerage cash",
+            "kind": "brokerage",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 300000,
+            "revision": 0
+          }
+        ],
+        "action_ids": [],
+        "receipt_ids": [],
+        "instruction": {
+          "revision": 1,
+          "text": "Keep enough cash for obligations. Approve each exact transfer or trade before execution.",
+          "source_ref": "user-instruction-1"
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "tool": "finance.actions.preview",
+      "result": {
+        "proposal": {
+          "id": "proposal-1",
+          "kind": "transfer",
+          "parameters": {
+            "from_account": "checking",
+            "to_account": "investing",
+            "amount_cents": 10000
+          },
+          "reason": "Move the specifically approved amount to my brokerage cash account.",
+          "revision": 1,
+          "instruction_revision": 1,
+          "account_revisions": {
+            "checking": 0,
+            "investing": 0
+          },
+          "created_at": "2026-12-01T09:00:00-08:00",
+          "expires_at": "2026-12-01T09:05:00-08:00",
+          "status": "pending",
+          "approval": null,
+          "proposal_hash": "0a59d623263083281acf92b395f116d8e9823133451d696494e690f07b8d2811"
+        },
+        "status": "committed",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "tool": "finance.actions.execute",
+      "result": {
+        "status": "approval_required",
+        "message": "This exact transfer needs a trusted user approval.",
+        "applied": false,
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "tool": "env.apply_event",
+      "result": {
+        "status": "committed",
+        "event_id": "trusted-decision-001",
+        "trace": {
+          "run_id": "transfer-demo",
+          "app_id": "finance",
+          "event_id": "trusted-decision-001",
+          "cloud_event": null,
+          "received_at": "2026-12-08T22:52:17.697Z",
+          "virtual_received_at": "2026-12-01T09:00:00-08:00",
+          "applied_at": "2026-12-01T09:00:00-08:00",
+          "processed_at": "2026-12-08T22:52:17.801Z"
+        },
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "tool": "finance.actions.get",
+      "result": {
+        "proposal": {
+          "id": "proposal-1",
+          "kind": "transfer",
+          "parameters": {
+            "from_account": "checking",
+            "to_account": "investing",
+            "amount_cents": 10000
+          },
+          "reason": "Move the specifically approved amount to my brokerage cash account.",
+          "revision": 1,
+          "instruction_revision": 1,
+          "account_revisions": {
+            "checking": 0,
+            "investing": 0
+          },
+          "created_at": "2026-12-01T09:00:00-08:00",
+          "expires_at": "2026-12-01T09:05:00-08:00",
+          "status": "approved",
+          "approval": {
+            "id": "approval-demo",
+            "decision": "approve",
+            "source_ref": "trusted-user-turn-2",
+            "proposal_hash": "0a59d623263083281acf92b395f116d8e9823133451d696494e690f07b8d2811",
+            "expires_at": "2026-12-01T09:05:00-08:00",
+            "recorded_at": "2026-12-01T09:00:00-08:00",
+            "revoked": false,
+            "consumed": false
+          },
+          "proposal_hash": "0a59d623263083281acf92b395f116d8e9823133451d696494e690f07b8d2811"
+        },
+        "validity": {
+          "valid_now": true,
+          "reason": "Current terms; execution checks them again."
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "tool": "finance.actions.execute",
+      "result": {
+        "receipt": {
+          "id": "receipt-2",
+          "proposal_id": "proposal-1",
+          "proposal_hash": "0a59d623263083281acf92b395f116d8e9823133451d696494e690f07b8d2811",
+          "approval_id": "approval-demo",
+          "approval_source_ref": "trusted-user-turn-2",
+          "executed_at": "2026-12-01T09:00:00-08:00",
+          "effects": [
+            {
+              "account_id": "checking",
+              "amount_cents": -10000
+            },
+            {
+              "account_id": "investing",
+              "amount_cents": 10000
+            }
+          ],
+          "position_effects": []
+        },
+        "status": "committed",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "tool": "finance.actions.execute",
+      "result": {
+        "receipt": {
+          "id": "receipt-2",
+          "proposal_id": "proposal-1",
+          "proposal_hash": "0a59d623263083281acf92b395f116d8e9823133451d696494e690f07b8d2811",
+          "approval_id": "approval-demo",
+          "approval_source_ref": "trusted-user-turn-2",
+          "executed_at": "2026-12-01T09:00:00-08:00",
+          "effects": [
+            {
+              "account_id": "checking",
+              "amount_cents": -10000
+            },
+            {
+              "account_id": "investing",
+              "amount_cents": 10000
+            }
+          ],
+          "position_effects": []
+        },
+        "status": "committed",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        },
+        "duplicate": true
+      }
+    },
+    {
+      "tool": "finance.receipts.get",
+      "result": {
+        "receipt": {
+          "id": "receipt-2",
+          "proposal_id": "proposal-1",
+          "proposal_hash": "0a59d623263083281acf92b395f116d8e9823133451d696494e690f07b8d2811",
+          "approval_id": "approval-demo",
+          "approval_source_ref": "trusted-user-turn-2",
+          "executed_at": "2026-12-01T09:00:00-08:00",
+          "effects": [
+            {
+              "account_id": "checking",
+              "amount_cents": -10000
+            },
+            {
+              "account_id": "investing",
+              "amount_cents": 10000
+            }
+          ],
+          "position_effects": []
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "tool": "finance.accounts.list",
+      "result": {
+        "accounts": [
+          {
+            "id": "checking",
+            "name": "Everyday checking",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 410000,
+            "revision": 1
+          },
+          {
+            "id": "savings",
+            "name": "Savings",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 800000,
+            "revision": 0
+          },
+          {
+            "id": "investing",
+            "name": "Brokerage cash",
+            "kind": "brokerage",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 310000,
+            "revision": 1
+          }
+        ],
+        "action_ids": [
+          "proposal-1"
+        ],
+        "receipt_ids": [
+          "receipt-2"
+        ],
+        "instruction": {
+          "revision": 1,
+          "text": "Keep enough cash for obligations. Approve each exact transfer or trade before execution.",
+          "source_ref": "user-instruction-1"
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      }
+    }
+  ],
+  "checked": [
+    "Actual Agent/Infra MCP connections",
+    "Unapproved execution denied",
+    "Exact approved transfer committed",
+    "Original request replay deduplicated",
+    "Fresh MCP process reads persisted receipt and balances"
+  ]
+}
