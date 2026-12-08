@@ -39,6 +39,7 @@ An address with a confirmation number instead of a trip id (`/trips/K7ZQ2M`) is 
 - **Back link.** Pages under a trip start with a back link ("‹ Trip details", "‹ My trips") above the h1.
 - **Manage-page head.** Trip pages repeat the same head: h1 with the trip status badge, then the route, the confirmation number and the dates.
 - **Main column and side box.** On wide screens the main column sits on the left and the side box (`.price-box`, 355 px) on the right. The side box sticks while the page scrolls. It holds the page's summary and its decisive buttons.
+- **Grouping by distance.** The lines of one item sit closer together than to the next item, so each line reads as part of its own item. A list whose items have more than one line, such as "Your flights" on the status page, separates its items with a rule. A table's first line starts at least 12 px below the text above it.
 
 ### Breakpoints
 
@@ -184,7 +185,7 @@ After a purchase, the confirmation replaces the review page in the browser histo
 | Formatting and date helpers | `tests/gui-format.test.cjs` | `node --test tests/*.test.cjs` |
 | Host, routes and edge inputs to every tool the pages call | `tests/gui-host.test.cjs` | same |
 | Workflows in a real browser (30 tests): booking, live updates, lost answers, races with an Agent, time passing, every page at phone size, and the interaction rules of section 6 (an open offer named before paying, a codeshare twin counted as the booked flight, drafts that follow outside changes, an edit made elsewhere named before it is replaced, a stale write sent again only when what it edits is unchanged) | `tests/gui-browser.cjs` | `npm run test:gui` |
-| Design rules on every page at 390, 768 and 1280 px: no horizontal overflow, one h1 and no skipped heading levels, named controls, alerts for errors, fares inside their flight's row, 44 px primary controls | `tests/gui-design.cjs` | `npm run test:gui` |
+| Design rules on every page at 390, 768 and 1280 px: no horizontal overflow, one h1 and no skipped heading levels, named controls, alerts for errors, fares inside their flight's row, 44 px primary controls, the lines of a list item closer together than to the next item, and a table at least 12 px below the text above it | `tests/gui-design.cjs` | `npm run test:gui` |
 | Screenshots of every page at three widths, with a manifest (commit, browser, viewport, run, clock) | `scripts/gui-screenshots.cjs` | `node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui` |
 
 Set `PALE_BROWSER_CHANNEL=chrome` to use an installed Chrome instead of Playwright's Chromium.

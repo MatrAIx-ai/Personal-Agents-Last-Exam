@@ -268,14 +268,19 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
 .status-table th, .status-table td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid #eef0f3; }
 .status-table thead th { color: var(--muted); font-weight: 400; }
 .status-table td strong { font-size: 18px; }
-.status-links { display: grid; gap: 12px; }
-.status-links li { display: grid; gap: 2px; }
+/* One flight per item: its date sits right under its link, and a rule
+   separates it from the next flight. ul.plain sets a gap, so the selector
+   names the ul to win over it. */
+ul.status-links { gap: 0; }
+.status-links li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.status-links li:first-child { border-top: 0; padding-top: 0; }
+.status-links .panel-note { margin: 0; }
 .row-note { flex-basis: 100%; margin: 0; }
 .section-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 4px 0 8px; }
 .section-links .panel-note { margin: 0; }
 .section-links a { border: 1px solid #8a94a3; border-radius: 16px; padding: 4px 12px; font-size: 14px; color: var(--blue); text-decoration: none; background: #fff; }
 .section-links a:hover { background: var(--sky); }
-.notice-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.notice-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
 .notice-table th, .notice-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .notice-table thead th { font-weight: 400; color: var(--muted); font-size: 13px; padding-top: 0; }
 .notice-table tbody th { font-weight: 400; }

@@ -5,7 +5,9 @@
 // has an accessible name; errors are alerts; a fare always sits inside its
 // flight's row; buttons are large enough to tap; status words, not raw enum
 // names; city names are not cut off in the airport selects; pictures have alt
-// text; and no page logs a script or console error.
+// text; the lines of a list item sit closer together than to the next item; a
+// table starts clearly below the text before it; and no page logs a script or
+// console error.
 //
 // Run from the repository root after `npm ci`:
 //   node --test apps/paleair/tests/gui-design.cjs
@@ -89,6 +91,29 @@ function audit() {
   }
   // 9. Pictures have alt text (empty for decoration).
   for (const i of document.querySelectorAll('img')) if (!i.hasAttribute('alt')) out.push('image without alt: ' + i.src);
+  // 10. The lines of one list item sit closer together than to the next item,
+  // so each line reads as part of its own item.
+  for (const ul of document.querySelectorAll('main ul, main ol')) {
+    const items = [...ul.children].filter((li) => li.tagName === 'LI' && visible(li));
+    const parts = items.map((li) => [...li.children].filter(visible).map((c) => c.getBoundingClientRect()));
+    for (let i = 0; i + 1 < items.length; i++) {
+      const a = parts[i], b = parts[i + 1];
+      if (a.length < 2 || !b.length) continue;
+      let inner = 0;
+      for (let k = 0; k + 1 < a.length; k++) if (a[k + 1].top >= a[k].bottom - 1) inner = Math.max(inner, a[k + 1].top - a[k].bottom);
+      const outer = b[0].top - a[a.length - 1].bottom;
+      if (outer >= 0 && outer < inner + 4) out.push('list item lines are as far apart as the next item (' + Math.round(inner) + ' px inside, ' + Math.round(outer) + ' px to the next): ' + where(items[i]));
+    }
+  }
+  // 11. A table's first line starts at least 12 px below the text before it.
+  for (const t of document.querySelectorAll('main table')) {
+    if (!visible(t)) continue;
+    const prev = (t.closest('.table-scroll') || t).previousElementSibling;
+    const first = t.querySelector('tr > *');
+    if (!prev || !visible(prev) || !first) continue;
+    const gap = first.getBoundingClientRect().top + parseFloat(getComputedStyle(first).paddingTop) - prev.getBoundingClientRect().bottom;
+    if (gap < 12) out.push('table starts ' + Math.round(gap) + ' px below the text before it: ' + where(t));
+  }
   return out;
 }
 
