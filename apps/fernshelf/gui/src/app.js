@@ -1463,6 +1463,8 @@ dialog.fs-viewer.has-strip .fs-stage{bottom:88px}
 .fs-strip-thumb .fs-media{background:#1b2229}
 .fs-strip-cover{position:absolute;left:3px;bottom:2px;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 dialog.fs-viewer .detail{width:380px;flex:0 0 380px;background:#fff;overflow:auto;height:100vh}
+/* The info column scrolls, so its More menu opens towards the column's inside rather than past its left edge. */
+dialog.fs-viewer .detail .fs-menu{right:auto;left:0}
 dialog.fs-viewer.no-info .detail{display:none}
 dialog.fs-viewer .fs-photo>.fs-media.large{display:none}
 @media(max-width:1150px){body[data-app=fernshelf] .app-shell{grid-template-columns:220px minmax(0,1fr)}body[data-app=fernshelf] .toolbar .brand{flex-basis:196px}}
