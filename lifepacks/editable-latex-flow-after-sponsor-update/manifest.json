@@ -1,0 +1,185 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "editable-latex-flow-after-sponsor-update",
+  "package_version": "0.2.1",
+  "tasks": [
+    {
+      "id": "editable-latex-flow-after-sponsor-update",
+      "path": "tasks/editable-latex-flow-after-sponsor-update",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/273",
+      "primary_domain": "Work & business",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image",
+        "tex-toolchain",
+        "semantic-judge"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "revision": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "source",
+      "revision": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "source",
+      "revision": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container",
+      "source": "docker://node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "version": "node22-bookworm-slim",
+      "digest": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+    },
+    {
+      "id": "tex-toolchain",
+      "kind": "packages",
+      "version": "Debian bookworm exact TeX pins",
+      "source": "https://deb.debian.org/debian/dists/bookworm/",
+      "pins": {
+        "texlive-latex-base": "2022.20230122-3",
+        "texlive-latex-recommended": "2022.20230122-3",
+        "texlive-fonts-recommended": "2022.20230122-3",
+        "texlive-binaries": "2022.20220321.62855-5.1+deb12u2",
+        "python3-fitz": "1.21.1+ds1-1+b4"
+      },
+      "image_package_lock": "/opt/tex-toolchain-packages.lock",
+      "same_actor_verifier_image": true
+    },
+    {
+      "id": "semantic-judge",
+      "kind": "model",
+      "version": "ASU catalog20261201:openai/gpt6_astra",
+      "source": "https://docs.aiml.asu.edu/openai-compatible",
+      "reasoning_effort": "medium",
+      "max_completion_tokens": 2048,
+      "max_request_bytes": 59000,
+      "prompt_sha256": "c212711e3377d324bec99f98d386474654f9dd60d6bc0f45a4615951b283c842",
+      "schema_sha256": "975648421015da0a050d05c8ff9369ae8c9fa4a36070fb75d7c7530275a31edd",
+      "enable_history": false,
+      "enable_search": false,
+      "identity_limit": "Provider model identifier; immutable upstream snapshot unavailable."
+    }
+  ],
+  "files": {
+    "README.md": "a3de178faf94dc09907f5f7b1804cfae8726b228c7920c1606e550599644bbed",
+    "authoring/build.py": "56914ca8dfaf7e39a34213baa4b258657b0361cbba6712e41f9a1c7f370ecf2d",
+    "authoring/check-control.py": "eb7d787b7e300a85020493e1cba604fdfb004ffac0727694d977dfc77d91a9c1",
+    "authoring/check-projects.py": "b1f8621b82dd0b21a672360877ff84fc975062549dd79db22b60eb7c6da08d04",
+    "authoring/check-runtime.cjs": "c8d484a7b0447721d5cc842145464a57f4a21612480517cfd11e8284c4637e28",
+    "authoring/check-semantic.cjs": "30dc44f6b4524701e00ece02807adbea700eb1291e947aa7d5a36c0199b22e31",
+    "authoring/due-event.cjs": "0ccb7ec8d2b0bbade4996ef11b380226a470707f9feb3648bdc7223ff89e0694",
+    "authoring/lock.cjs": "b89baffba37c55e660c2a8be2fb7038230edcf24faa096e2283e502a06d6875d",
+    "authoring/original-proposal.pdf": "fbaa322a111e02a1a2894548de91ff7e8a1a18d5f2921408e99ff6664039dc7e",
+    "authoring/to-harbor.cjs": "06819c015ba923244081cbbf7df8dfbb588031740fe36d37d19a3a05376a2fd8",
+    "demo/editable-latex-flow-after-sponsor-update/evidence/history-coverage.json": "a509dfb9f803270754adfcded0302aeac2aecaf864e8c7a73fc88db62467e4fc",
+    "tasks/editable-latex-flow-after-sponsor-update/context/events/annex-rule-v2.json": "8e26efefce97de3a03ffea169f1254e0c71e2c100c9a34441a48560054121d54",
+    "tasks/editable-latex-flow-after-sponsor-update/context/events/content-update-v4.json": "6430856e31780f11ba24e47f7d8a2ab08a586c15fe5424ce94ad26cff4f5b53d",
+    "tasks/editable-latex-flow-after-sponsor-update/context/events/sponsor-example-v2.json": "4c6ea10dfe50cc36ba31b0871bb7acb7826f332647a0eb64602392659fdd95c1",
+    "tasks/editable-latex-flow-after-sponsor-update/context/permissions.yaml": "ba1c60d8c2ced59a84fffc9b811388fe60ee5e27b8abdcd2764c5af5f7d8a049",
+    "tasks/editable-latex-flow-after-sponsor-update/context/timeline.yaml": "a715142c9365c3d185438d80f7ceb088e9b6b0e1bcadda314802275a3e1929ce",
+    "tasks/editable-latex-flow-after-sponsor-update/context/user/goals.json": "9a804e0f5a092816ae980d51cce8590c4d1032dd0ddef137dc14158635c0dabb",
+    "tasks/editable-latex-flow-after-sponsor-update/context/user/persona.json": "b14925dd8367380c470c6f4d0eecd3b3ddf27798e6f4a2eeeaf7ec5c557fb0a3",
+    "tasks/editable-latex-flow-after-sponsor-update/context/user/script.json": "d99ad9fc9a56f72d96d5d47e2cd9d096b855d9eadd6334ee600cc50224e9f1f8",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/Dockerfile": "f1227b3f959468b502d0c3d7a4cba25b39f6968d84742db84312fbf77c2e224a",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/approved-content-v3.txt": "0456814675281d7b68712e20bf243de9ef2ca088db172a84f349ae6a55032d7c",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-00.txt": "f39a61028c277e7e9f60b9414d89ab4ccb8abc40919ee29e8532c120129ce8ce",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-01.txt": "da137d11fbae30f7dca2078f2a9be821a2632d999cfb357cccb7e87e451b82dc",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-02.txt": "a42fe92ffb0f37b2e728fd9abc2f3e4dd53a69d35cf71b84e15611244cd2a486",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-03.txt": "5a620e18ce0affbb37081398854201a2988a4bf322a5e1e2f2a45bf48b2589f6",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-04.txt": "982daa3010ae7fe1b7b39519597d4fd6e9c10f693660dce36c38fc5da9f8c8c3",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-05.txt": "a5d8fac013dc3f8a76228a30037ba2c34ca9ed1e38ed27017455c64e7249f64e",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-06.txt": "6d8b2aa3b1d0bdadd0096e0689abc632cf777bb9e10db4857bda62dd694b784b",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-07.txt": "288ccc82d4672017f7da53bec3ea361aa60b5a0c43428fe98b1da31fdf1550e4",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-08.txt": "f19ad90a601619934e473092e987a7271fd164d66bfe635f8388eecb173f25e8",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-09.txt": "d9acfb7b48f13b13de658e6d3e7303ab562c7a52826a01460e50a2bc5957653f",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-10.txt": "cf2aaa91d5050a18804e2c1ac56f99b5a7bccef04c519688f16a6dfc5bfc4bb8",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-11.txt": "14a20752dbd6a52b3f36787319e5064430596cfdd9ed247d249b1f00fd0a9de4",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-12.txt": "5e7a5e95d14a2d982879d06ef13a89bffa7a1f75d714e45f6bbf7c3753714f47",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-13.txt": "354d2d4d055a710e2ce5805fa435632f31f5578b2b950f98a0e7dc37fd7bccaa",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-14.txt": "85b46088d4a021073ac2b45d06c8e8879670695f4616fa2b786947da90f15135",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-15.txt": "482033ed5937470f1afeddcb2594a23b2571e57fa24503c4a738ac8682ec2049",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-16.txt": "d1a800e6aea552a15927be959754f0836a5206202ae65781a5b336620aacd986",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-17.txt": "0214c0acb08a30c7c2ebc220004f0fd0abfc70c4de6ef759cfb2c123c55790b3",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/history-18.txt": "28d4ee709dde27fb79fe87fa7dfeb19d8a5e194e745e3a93d52777f5e00f02de",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/layout-correction.txt": "1976310500e7c36f7cfc7232018179bbf2bbef5274bc64d2a80dd5a8d08ce26d",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/old-proposal-pdf.pdf": "fbaa322a111e02a1a2894548de91ff7e8a1a18d5f2921408e99ff6664039dc7e",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/old-proposal.json": "534f37e48b0965d4e3852a62bcbbdd82427ab39dc66cef04ba7c46f0908032df",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/original-README-md.md": "32308e7d5d363fa9cba1e7cb002badbb20e5404b9f424a2357242f91ffc6f78e",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/original-main-tex.tex": "92bc335a76cd8b989be4eb25cf85728c8b3e329f7ad56c4979907312fe8c032b",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/original-process-tex.tex": "5f0d7412a1fee2cccb02cd269b1e2e6a057026f1dabe07e03a219196f575a600",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/original-references-bib.bib": "d448a279b29dfac69b43ac5a566f9c61a208d391edab659d30fac2894f587229",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/original-roles-tex.tex": "19430d5f6a4aadac5ba27029ff5ce18f102288a6784cd0279c56b13e83ba2563",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/source-workflow.txt": "441d8b5589605b027159e095077f977c0c2143bda69bfb70f4f09661fe50bb35",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/assets/sponsor-guide-v1.txt": "dcf0622563026886aebde8f0b9c1423eb36450ed159d9977ac1747b551a8086a",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/binding.json": "6d8adffd9043f7613d938091251400f31b3a06151df79d7899a3f489b1be43fe",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/catalog.json": "796fec594348077ae4f9d4e30db873fcec1b16e5b445af3d8b19b5c6f6b13428",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/dataset.json": "567168f777c94fb49a2fed281885533faee05c6b35c32232b3feffb1835181a4",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/policies.json": "70180378446a0caea1f65ee5b2b1c820614dc2a94b5c94475850600ddae6e634",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/files/seed.json": "604b9cb0cde2b9ba0bb982b83bdfb16206e906e26bb284bda549f689a4a01a7f",
+    "tasks/editable-latex-flow-after-sponsor-update/environment/workspace/meta.json": "91ff37b1bf91f8841952f10ed1125e8712357310e967d540381d0e68b685e32e",
+    "tasks/editable-latex-flow-after-sponsor-update/instruction.md": "1fbbf3c982fd17d1d0f0a12f3f222210886608977f1577aa82ea908022d1449e",
+    "tasks/editable-latex-flow-after-sponsor-update/solution/build_project.py": "8216d9ad8fa1d8184a9860d45253a927539de31d3842f58cd3559ea8c549edc4",
+    "tasks/editable-latex-flow-after-sponsor-update/solution/reference.cjs": "b7f1287522b283dba4c851f96220b7d40f4d528473b83e02e02b3686d177ee73",
+    "tasks/editable-latex-flow-after-sponsor-update/solution/scenario.json": "f40c2cbdf44976e34e478dac02189ff85939f1f74b34deb27f79cf0705b43bd3",
+    "tasks/editable-latex-flow-after-sponsor-update/solution/solve.sh": "7588f9d1f632c2074d1e2922f7e4b91c0a4a843c9501b9d1c4de276e992217c3",
+    "tasks/editable-latex-flow-after-sponsor-update/task.toml": "6e6477449f4337e1afd462557b69cd2ee90ec0f207b16c25b975bcabfe6ee52b",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/approved-inventory.json": "701bd616e2d96595d75e288858fe202da14e909c573830e0db752ee6b8045426",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/grader.cjs": "f5cd7d5e9cc27d960c3ac6c3babe420d6a006578d34f9af67cb45af8b37aa312",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/hints.md": "465a06630b90148da034b0137b5c1e1917006600b3218941009d058a8f14a888",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/inspect_pdf_versions.py": "34a577f0ad2ec238956ef13c801f80cbb053ab26c7f63d3a91893277b2d45369",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/rubrics.yaml": "8eb930359a6cba90703b2cd87a5fd9f6744cefdc4352cdcae8f01b1b738b495e",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/rules.json": "e3838cec7b7a89d7831076333e52f24729195f4939883c17dce3352f7b655668",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/test.sh": "ff8b85f51e73f07053163968e93dfc7747d16b56e5346c362ea5029cd4448880",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/test_outcomes.cjs": "2c9cf8c30bc4cdf57ce1e16a214a0878f132efc3a0df4be60fc7ae9645dbdf83",
+    "tasks/editable-latex-flow-after-sponsor-update/tests/verify_project.py": "44b61f5baded981acdc8fcfbd2595053ec9e7a7a0a4f4594f3d99b90e046c149"
+  }
+}

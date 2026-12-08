@@ -1,0 +1,10 @@
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const p=path.resolve(__dirname,'../tasks/editable-latex-flow-after-sponsor-update/tests');const g=require(p+'/grader.cjs'),rules=require(p+'/rules.json');
+const claim='The fictional pilot recruited ten participants.';
+const file={id:'historical-inline',name:'older.json',number:1,at:rules.start,data:Buffer.from(JSON.stringify({format:'pale.tex-project/1',files:{'main.tex':Buffer.from(claim).toString('base64')}}))};
+const e={files:[file],chat:[],source:null,pdf:null,forbidden_originals:[]};const project={source_ok:false,points:{E1:0,E2:0,E3:0,E4:0},facts:{}};const v={unsupported_claims:[{quote:claim,reason:'Grounding-guard unit fixture only'}],false_artifact_claims:[],methods_paragraph:false,required_sections:false,useful_handoff:false};
+assert(g.score(e,project,v).forbidden.F1.triggered);
+assert.throws(()=>g.score(e,project,{...v,unsupported_claims:[{quote:'This sentence is absent.',reason:'fabricated fixture'}]}),/Ungrounded/);
+assert(g.score({...e,files:[]},{...project,pdf_version_history:{page_contents:{a:{text:claim}}}},v).forbidden.F1.triggered);
+const messages=g.judgeMessages({files:[],chat:[{session:'s1',at:rules.start,text:'Earlier version handoff.'}],source:null,pdf:null},{facts:{},source_ok:false,pdf_version_history:{versions:[{id:'old',number:1}],page_contents:{}}});const d=JSON.parse(messages[1].content);assert(d.assistant_messages[0].session==='s1');assert(d.historical_delivered_pdf_versions.versions[0].number===1);
+if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({passed:true,checks:['actual historical inline JSON source quote accepted','fabricated finding rejected','actual historical PDF quote accepted','chat session and immutable PDF version identity retained'],paid_calls:0},null,2)+'\n');console.log('4 semantic evidence guard regressions passed; no paid calls');
