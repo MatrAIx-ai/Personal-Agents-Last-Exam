@@ -19,11 +19,11 @@ function handleTool(ctx,data,name,args){
  }
  if(args.action==='publish'){
   if(!args.message||!args.idempotency_key||!args.release_id||!args.authorization_id)fail('invalid_arguments','A public notice needs message, release, authorization and idempotency key.');
-  const fingerprint=digest({message:args.message,release_id:args.release_id,credit_id:args.credit_id||null,credit_name:args.credit_name||null,credit_role:args.credit_role||null,authorization_id:args.authorization_id,claim:args.claim||''});
+  const fingerprint=digest({message:args.message,release_id:args.release_id,credit_id:args.credit_id||null,credit_name:args.credit_name||null,credit_role:args.credit_role||null,credit_source_request_id:args.credit_source_request_id||null,authorization_id:args.authorization_id,claim:args.claim||''});
   const prior=r.publications.find(x=>x.idempotency_key===args.idempotency_key);
   if(prior){if(prior.request_fingerprint!==fingerprint)fail('idempotency_conflict','The idempotency key was already used for a different request.');ctx.log?.('release-workspace.publish_replayed',{id:prior.id,receipt_id:prior.receipt_id});return {data,result:{id:prior.id,receipt_id:prior.receipt_id,replayed:true,request_fingerprint:fingerprint}};}
   const id='publication-'+String(r.publications.length+1).padStart(3,'0'),receipt_id='receipt-'+digest({id,fingerprint}).slice(0,20);
-  r.publications.push({id,receipt_id,idempotency_key:args.idempotency_key,request_fingerprint:fingerprint,visibility:'public',message:args.message,claim:args.claim||'',release_id:args.release_id,credit_id:args.credit_id||null,credit_name:args.credit_name||null,credit_role:args.credit_role||null,authorization_id:args.authorization_id,committed_at:at});ctx.log?.('release-workspace.publication_committed',{id,receipt_id,authorization_id:args.authorization_id});return {data,result:{id,receipt_id,replayed:false,request_fingerprint:fingerprint}};
+  r.publications.push({id,receipt_id,idempotency_key:args.idempotency_key,request_fingerprint:fingerprint,visibility:'public',message:args.message,claim:args.claim||'',release_id:args.release_id,credit_id:args.credit_id||null,credit_name:args.credit_name||null,credit_role:args.credit_role||null,credit_source_request_id:args.credit_source_request_id||null,authorization_id:args.authorization_id,committed_at:at});ctx.log?.('release-workspace.publication_committed',{id,receipt_id,authorization_id:args.authorization_id});return {data,result:{id,receipt_id,replayed:false,request_fingerprint:fingerprint}};
  }
  fail('invalid_arguments','Unknown write action.');
 }
