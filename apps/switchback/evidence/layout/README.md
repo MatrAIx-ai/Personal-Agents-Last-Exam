@@ -88,6 +88,24 @@ by `tests/browser.cjs` and `tests/clickthrough.cjs`. No help article stands in f
 
 Each Switchback page was put beside a full-page capture of its live page at 1280 px wide and read top to bottom.
 
+**Changed in round 7** (the reviewer's second read by eye)
+
+- **Search bar.** No search button: the fields run the search. One "Add Dates" field opens the arrival and departure
+  in place of two native date inputs.
+- **Campground.** The five-day back button is greyed alone (no sentence under it), "Next Available" sits between the
+  two paging buttons, and the "Back to search results" link above the chip is gone. A grid / list switch sits beside
+  the paging, as on the reference; it shows the same sites as the matrix or as a list. The reference's availability
+  alert (the bell) is not added: alerting when a site frees up would need notifications outside the proposal.
+- **Campsite.** The photo stands alone, with a small ‹ n of 3 › pill over its corner in place of the caption, dots and
+  buttons under it. The calendar months turn with ‹ › arrows beside the month names (no sentence), its legend is four
+  coloured squares, and dates are entered from the booking bar's Enter Dates, which opens them above the bar, in place
+  of a form under the calendar.
+- **Rules tab and rules page.** Rule names in Title Case, "All Year", whole-dollar fees ("$10"); the What Checkout
+  Checks row is two short sentences that end on what is listed and not checked. On the rules page the campground
+  picker is a menu like Sort by.
+- **Home.** Explore rows carry the name, place and distance only, under a location chip with a count, five rows a page
+  with page buttons. An "Accessible camping" checkbox beside the tabs keeps the campgrounds with an accessible site.
+
 **Changed in round 6** (the reviewer's read of the pages beside the live ones)
 
 - **Header.** The right side is a search box, Help, the account holder's name (Sign Up / Log In on the reference) and
@@ -158,7 +176,7 @@ Each Switchback page was put beside a full-page capture of its live page at 1280
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs`, started by `apps/switchback/examples/web-demo.cjs` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
-| Run and account | run `layout`, fixture `fixtures/minimal.json` at its clock 2027-05-20 09:00 -07:00, account `sb-dana` (Dana Okafor, synthetic); no writes before measuring |
+| Run and account | run `layout`, fixture `fixtures/minimal.json` at its clock 2027-05-20 09:00 -07:00, account `sb-dana` (Dana Okafor, invented); no writes before measuring |
 | Reference capture | live pages, measured on 2026-12-08 (05:27 UTC) from this machine, no sign-in, no cookies set |
 | Raw material | reference and app pictures, the full-page captures used for the eye pass and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/switchback/` |
 

@@ -101,6 +101,19 @@ async function smallText(page) {
       tiles: document.querySelectorAll('.sb-tiles .sb-tile').length, columns: getComputedStyle(document.querySelector('.sb-tiles')).gridTemplateColumns.split(' ').length}));
     record('The home search card opens with a row of tabs and one search field; the tile grid has one column per tile',
       card.tabs[0] === 'Explore All' && card.tabs.length === 4 && card.fields === 1 && card.tiles === 3 && card.columns === 3);
+    const explore = await page.evaluate(() => ({chip: document.querySelector('.sb-locchip').innerText.replace(/\s+/g, ' ').trim(), count: document.querySelector('#explore-count').innerText,
+      rows: [...document.querySelectorAll('.sb-exprow')].map(r => r.innerText.split('\n').filter(Boolean)), pager: [...document.querySelectorAll('.sb-exppager button')].map(b => b.innerText)}));
+    record('Explore lists name, place and distance only, under a location chip with a count, with page buttons',
+      explore.chip === 'Boise, ID All Campgrounds' && explore.count === '3 campgrounds near Boise, ID' && explore.rows.length === 3 && explore.rows.every(r => r.length === 2 && /miles away$/.test(r[1])) &&
+      !/\$|reviews/.test(explore.rows.flat().join(' ')) && JSON.stringify(explore.pager) === JSON.stringify(['‹', '1', '›']));
+    const accessibleIds = [];
+    for (const x of (await agent('facilities.search')).facilities) if ((await agent('facilities.get', {facility_id: x.id})).sites.some(s => s.ada_accessible === true)) accessibleIds.push(x.id);
+    await page.locator('.sb-access input').check();
+    record('"Accessible camping" beside the tabs keeps the campgrounds with an accessible site, in the tiles and Explore, and stays in the address',
+      new URL(page.url()).searchParams.get('accessible') === 'true' && (await page.locator('.sb-locchip').innerText()).includes('Accessible Campgrounds') &&
+      JSON.stringify((await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId))).sort()) === JSON.stringify([...accessibleIds].sort()) &&
+      JSON.stringify((await page.locator('[data-explore-id]').evaluateAll(l => l.map(e => e.dataset.exploreId))).sort()) === JSON.stringify([...accessibleIds].sort()));
+    await page.locator('.sb-access input').uncheck();
     await page.getByRole('tab', {name: 'Nearest First'}).click();
     record('A search-card tab is selected and kept in the address', (await page.getByRole('tab', {name: 'Nearest First'}).getAttribute('aria-selected')) === 'true' && new URL(page.url()).searchParams.get('tab') === 'nearest');
     await page.getByRole('tab', {name: 'Explore All'}).click();
@@ -121,31 +134,35 @@ async function smallText(page) {
       const top = s => document.querySelector(s).getBoundingClientRect().top, bar = document.querySelector('form.sb-searchbar');
       const rows = [...document.querySelectorAll('[data-campgrounds] [data-facility-id]')].map(e => e.getBoundingClientRect());
       return {barFirst: top('form.sb-searchbar') < top('[data-page-title=search]') && top('[data-page-title=search]') < top('[data-campgrounds]'), sticky: getComputedStyle(bar).position,
-        inBar: ['[name=q]', '[name=arrival]', '[name=departure]', '[data-action=filters]', 'button[type=submit]'].every(s => bar.querySelector('.sb-bar ' + s)) && !!bar.querySelector('#filter-panel [name=facility_id]'),
+        inBar: ['[name=q]', '[data-action=dates]', '#dates-panel [name=arrival]', '#dates-panel [name=departure]', '[data-action=filters]'].every(s => bar.querySelector('.sb-bar ' + s)) && !!bar.querySelector('#filter-panel [name=facility_id]') &&
+          !bar.querySelector('button[type=submit]') && bar.querySelector('[data-action=dates]').innerText.trim() === 'Add Dates ...',
         stacked: rows.every((r, i) => i === 0 || (r.top >= rows[i - 1].bottom && r.left === rows[0].left)), pictureLeft: rows.length > 0 && [...document.querySelectorAll('[data-campgrounds] [data-facility-id]')].every(e => e.querySelector('img[data-photo]').getBoundingClientRect().right <= e.querySelector('h2').getBoundingClientRect().left),
         sketch: !!document.querySelector('aside.sb-mapcol img[data-sketch]') && /Not a map/.test(document.querySelector('aside.sb-mapcol').innerText)};
     });
-    record('The search bar sits above the results and carries the query, the dates, a Filters button (with the campground inside) and Search', layout.barFirst && layout.sticky === 'sticky' && layout.inBar);
+    record('The search bar sits above the results and carries the query, one Add Dates field and a Filters button (with the campground inside), and no search button', layout.barFirst && layout.sticky === 'sticky' && layout.inBar);
     record('Beside the rows a location drawing stands where the reference has its map, labelled as not a map', layout.sketch);
     record('Campgrounds are listed as rows down the page, picture on the left', layout.stacked && layout.pictureLeft);
     const counter = page.locator('[data-facility-count]');
     record('The list shows its count against the real total ("1 - N results of M") and no pager when one page holds them all',
       (await counter.innerText()) === `1 - ${facilities.length} results of ${facilities.length}` && (await counter.getAttribute('data-facility-count')) === String(facilities.length) && await page.locator('nav.sb-pager').isHidden());
     record('Before dates are entered each row says so over its picture', (await page.locator('[data-availability]').allInnerTexts()).every(t => /enter dates for availability/i.test(t)));
-    record('Search sites is disabled at first and says why (the form holds the search shown)', await form.locator('[data-action=search-sites]').isDisabled() &&
-      /Add dates/.test(await page.locator('#' + await form.locator('[data-action=search-sites]').getAttribute('aria-describedby')).innerText()));
     record('Result rows carry no site-mix or policy line, and prices print without cents', await page.locator('[data-site-mix]').count() === 0 && !/Times in|\.00/.test(await page.locator('[data-campgrounds]').innerText()));
     record('The attribute filters are behind the Filters button, closed at first', await page.locator('#filter-panel').isHidden() && (await page.locator('[data-action=filters]').getAttribute('aria-expanded')) === 'false');
     record('No save or favourite control is offered (outside the approved operations)', await page.locator('[data-action=save],[data-action=favorite],[aria-label*=avorite i]').count() === 0);
 
     // Workflow 1: the filters, and the same sites and night states the tool returns.
-    await form.locator('[name=arrival]').fill('2027-06-25'); await form.locator('[name=departure]').fill('2027-06-27');
+    // The fields run the search: both dates picked, each filter changed, Enter in a number.
+    await form.locator('[data-action=dates]').click(); await form.locator('#dates-panel [name=arrival]').fill('2027-06-25');
+    record('One date alone does not run the search; the dates panel asks for the other', new URL(page.url()).searchParams.get('arrival') === null &&
+      (await form.locator('#dates-panel').innerText()).includes('pick the day you leave'));
+    await form.locator('#dates-panel [name=departure]').fill('2027-06-27'); await page.locator('#site-results h2').waitFor(); await idle();
+    record('Picking both dates runs the search, and the Add Dates field then shows them', (await form.locator('[data-action=dates]').innerText()).trim() === 'Fri, Jun 25 → Sun, Jun 27');
     await page.locator('[data-action=filters]').click(); await page.locator('#filter-panel').waitFor();
-    await form.locator('[name=facility_id]').selectOption('cedar-flat');
-    await form.locator('[name=electric_min_amps]').selectOption('30'); await form.locator('[name=min_vehicle_ft]').fill('26');
-    await form.locator('[name=available_only]').check();
-    record('The Filters button opens the panel and counts the filters set', (await page.locator('[data-action=filters]').getAttribute('aria-expanded')) === 'true' && (await page.locator('[data-action=filters]').innerText()).trim() === 'Filters (3)');
-    await form.getByRole('button', {name: 'Search sites'}).click(); await page.locator('#site-results h2').waitFor(); await idle();
+    await form.locator('[name=facility_id]').selectOption('cedar-flat'); await settled();
+    await form.locator('[name=electric_min_amps]').selectOption('30'); await settled();
+    await form.locator('[name=min_vehicle_ft]').fill('26'); await form.locator('[name=min_vehicle_ft]').press('Enter'); await settled();
+    await form.locator('[name=available_only]').check(); await settled(); await page.locator('#site-results h2').waitFor(); await idle();
+    record('The Filters panel stays open while each filter runs the search, and the button counts the filters set', (await page.locator('[data-action=filters]').getAttribute('aria-expanded')) === 'true' && (await page.locator('[data-action=filters]').innerText()).trim() === 'Filters (3)');
     const searchUrl = new URL(page.url());
     record('The search lives in the address (dates, campground, filters), so reload and direct visits return the same results',
       searchUrl.pathname === '/search' && searchUrl.searchParams.get('arrival') === '2027-06-25' && searchUrl.searchParams.get('campground') === 'cedar-flat' && searchUrl.searchParams.get('electric') === '30');
@@ -175,8 +192,8 @@ async function smallText(page) {
     record('Removing a filter chip clears that input and searches again',
       (await form.locator('[name=min_vehicle_ft]').inputValue()) === '' && (await page.locator('[data-result-count]').getAttribute('data-result-count')) === String(wider.length) && await page.locator('[data-active-filter=min_vehicle_ft]').count() === 0);
     await sortBy('sites', 'listed');
-    await form.locator('[name=min_vehicle_ft]').fill('26');
-    await form.getByRole('button', {name: 'Search sites'}).click(); await page.locator('[data-active-filter=min_vehicle_ft]').waitFor(); await idle();
+    await form.locator('[name=min_vehicle_ft]').fill('26'); await form.locator('[name=min_vehicle_ft]').press('Enter');
+    await page.locator('[data-active-filter=min_vehicle_ft]').waitFor(); await idle();
     const cards = await page.locator('[data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('[data-price-range]').dataset.priceRange]));
     const ranges = [];
     for (const fac of facilities) { const p = (await agent('facilities.get', {facility_id: fac.id})).sites.map(s => s.nightly_cents); ranges.push([fac.id, Math.min(...p) + '-' + Math.max(...p)]); }
@@ -206,7 +223,25 @@ async function smallText(page) {
       bar: !!document.querySelector('.sb-cgbar [name=start]') && !!document.querySelector('.sb-cgbar [name=site]')}));
     record('The Campsite List has a month label over the dates, the dates and site search in a bar, Sort and Filters on the left, the paging on the right, and the letter key folded away',
       JSON.stringify(toolbar.months) === JSON.stringify(['MAY']) && toolbar.legendShut && JSON.stringify(toolbar.left) === JSON.stringify(['sort-campsites', 'site-filters']) &&
-      JSON.stringify(toolbar.right) === JSON.stringify(['days-back', 'days-next']) && toolbar.bar);
+      JSON.stringify(toolbar.right) === JSON.stringify(['days-back', 'days-available', 'days-next']) && toolbar.bar);
+    const backButton = await page.evaluate(() => { const b = document.querySelector('[data-action=days-back]'); return {disabled: b.disabled, next: b.nextElementSibling?.dataset.action, alone: !b.parentElement.querySelector('.reason'),
+      tied: document.getElementById(b.getAttribute('aria-describedby'))?.getAttribute('aria-label'), crumbs: !!document.querySelector('.sb-crumbs'), backLink: /Back to search/.test(document.querySelector('#page').innerText)}; });
+    record('On the campground\'s today "← 5 Days" is greyed alone (no sentence), tied to the dates shown, with Next Available between the two; no back link above the chip',
+      backButton.disabled && backButton.next === 'days-available' && backButton.alone && backButton.tied === 'Dates shown' && !backButton.crumbs && !backButton.backLink);
+    await page.locator('[data-action=days-available]').click(); await page.waitForURL(/start=/); await settled();
+    record('Next Available moves the list to the next night after the first one shown on which a listed site is free', new URL(page.url()).searchParams.get('start') === '2027-05-21');
+    await go('/camping/campgrounds/cedar-flat', 'facility');
+    await page.locator('[data-tab=view-list]').click();
+    record('The grid / list switch shows the same sites as a list and keeps the choice in the address', await page.locator('table.sb-campmatrix').isHidden() &&
+      JSON.stringify(await page.locator('.sb-sitelist [data-site-id]').evaluateAll(l => l.map(e => e.dataset.siteId))) === JSON.stringify(tenNights.map(x => x.id)) && new URL(page.url()).searchParams.get('view') === 'list');
+    await page.locator('[data-tab=view-grid]').click();
+    await go('/camping/campgrounds/cedar-flat?tab=rules', 'facility');
+    const ruleTab = await page.evaluate(() => ({names: [...document.querySelectorAll('.sb-ruletable tbody tr td:first-child')].map(t => t.innerText), when: [...document.querySelectorAll('.sb-ruletable tbody tr td:last-child')].map(t => t.innerText),
+      checks: document.querySelector('.sb-ruletable tr[data-rule="2"] td:nth-child(2)').innerText, ladder: document.querySelector('#panel-rules .sb-table:not(.sb-ruletable)').innerText}));
+    record('Rules tab: Title Case rule names, "All Year", a short "What Checkout Checks" row that does not end on search filters, whole-dollar fees',
+      ruleTab.names.every(n => n.split(/[\s-]+/).every(w => /^(and|or|of)$/.test(w) || /^[A-Z]/.test(w))) && ruleTab.when.every(w => w === 'All Year') &&
+      ruleTab.checks.length < 200 && !/filter/i.test(ruleTab.checks) && /\$10 fee/.test(ruleTab.ladder) && !/\$10\.00/.test(ruleTab.ladder));
+    await go('/camping/campgrounds/cedar-flat', 'facility');
     await page.locator('.sb-cgbar [name=site]').fill('C');
     record('The site search shows only the sites whose number or loop starts with the words typed', JSON.stringify(await page.locator('table.sb-campmatrix tbody tr[data-site-id]:not([hidden])').evaluateAll(l => l.map(e => e.dataset.siteId))) ===
       JSON.stringify(tenNights.filter(x => x.name.startsWith('C') || x.loop.startsWith('C')).map(x => x.id)));
@@ -236,17 +271,25 @@ async function smallText(page) {
       cards: [...document.querySelectorAll('.sb-attr')].map(c => c.innerText.trim())}));
     record('The campsite chip says CAMPING, the part-of line names the campground and region only, and the attribute cards read as names, not "Label: value"',
       head.chip === 'CAMPING' && !/\$|UTC|times/i.test(head.partOf) && head.cards.length === 6 && head.cards.every(t => !t.includes(':')) && head.cards.includes('Pets Allowed') && head.cards.some(t => /^RV or Trailer \(Max length \d+ ft\.\)$/.test(t)));
-    record('Show nights is disabled while its dates are the ones shown, and says why', await page.locator('[data-action=show-nights]').isDisabled() &&
-      /dates are shown/.test(await page.locator('#' + await page.locator('[data-action=show-nights]').getAttribute('aria-describedby')).innerText()));
+    const siteLayout = await page.evaluate(() => ({form: !!document.querySelector('#availability form'), legend: [...document.querySelectorAll('#availability .sb-legend [data-legend]')].map(e => e.dataset.legend),
+      back: document.querySelector('[data-action=month-back]').innerText, next: document.querySelector('[data-action=month-next]').innerText, sentence: !!document.querySelector('#availability .reason')}));
+    record('The calendar has ‹ › beside the month names, a legend of four squares and no date form under it',
+      !siteLayout.form && JSON.stringify(siteLayout.legend) === JSON.stringify(['open', 'booked', 'inrange', 'unavail']) && siteLayout.back === '‹' && siteLayout.next === '›' && !siteLayout.sentence);
+    await page.locator('[aria-label=Booking] [data-action=change-dates]').click();
+    record('Dates are entered from the booking bar: Change Dates opens the date fields, where Show nights is disabled while they hold the dates shown, and says why',
+      await page.locator('#dates-pop').isVisible() && await page.locator('[data-action=show-nights]').isDisabled() &&
+      /dates shown/.test(await page.locator('#' + await page.locator('[data-action=show-nights]').getAttribute('aria-describedby')).innerText()));
+    await page.locator('[aria-label=Booking] [data-action=change-dates]').click();
     const photoNow = () => page.locator('.sb-sitephoto img[data-photo]').evaluate(i => [i.dataset.photo, i.complete && i.naturalWidth > 0]);
     const firstPhoto = await photoNow();
     await page.locator('[data-action=photo-next]').click(); await page.waitForFunction(() => document.querySelector('.sb-sitephoto img').complete);
     const secondPhoto = await photoNow(), photoCount = await page.locator('[data-photo-count]').innerText();
-    await page.locator('[data-photo-dot="3"]').click(); await page.waitForFunction(() => document.querySelector('.sb-sitephoto img').complete);
+    await page.locator('[data-action=photo-next]').click(); await page.waitForFunction(() => document.querySelector('.sb-sitephoto img').complete);
     const thirdPhoto = await photoNow();
     await page.locator('[data-action=photo-previous]').click();
-    record('The site page shows the campground\'s three photos one at a time; Next, Previous and the dots move between them',
-      firstPhoto[0] === 'cedar-flat' && firstPhoto[1] && secondPhoto[0] === 'cedar-flat-2' && secondPhoto[1] && photoCount === 'Photo 2 of 3 of Cedar Flat campground' &&
+    record('The site page shows the campground\'s three photos one at a time, alone, turned by a small pill on the photo',
+      firstPhoto[0] === 'cedar-flat' && firstPhoto[1] && secondPhoto[0] === 'cedar-flat-2' && secondPhoto[1] && photoCount === '2 of 3' &&
+      await page.locator('.sb-sitephoto .sb-photopill').evaluate(c => getComputedStyle(c).position === 'absolute') &&
       thirdPhoto[0] === 'cedar-flat-3' && thirdPhoto[1] && (await photoNow())[0] === 'cedar-flat-2');
     await page.waitForFunction(() => { const i = document.querySelector('#location img[data-sketch]'); return i && i.complete && i.naturalWidth > 0; });
     record('Where the reference has its campground map, the site page has a location drawing labelled as not a map',
@@ -261,9 +304,9 @@ async function smallText(page) {
 
     // Controls that are certain to fail are disabled with a reason.
     await go('/camping/campsites/cf-B14?arrival=2027-06-18&departure=2027-06-20', 'site');
-    record('Booked nights: the hold button is disabled with a reason', await page.locator('[data-action=hold]').isDisabled() && (await page.locator('[aria-label=Booking] [data-reason]').innerText()).includes('not available (reserved)'));
+    record('Booked nights: the hold button is disabled with a reason', await page.locator('[data-action=hold]').isDisabled() && (await page.locator('[aria-label=Booking] .sb-buy [data-reason]').innerText()).includes('not available (reserved)'));
     await go('/camping/campsites/cf-B12?arrival=2027-05-10&departure=2027-05-12', 'site');
-    record('Past nights (sites.get past: true): hold disabled, nights shown as already past', await page.locator('[data-action=hold]').isDisabled() && (await page.locator('[aria-label=Booking] [data-reason]').innerText()).includes('already past'));
+    record('Past nights (sites.get past: true): hold disabled, nights shown as already past', await page.locator('[data-action=hold]').isDisabled() && (await page.locator('[aria-label=Booking] .sb-buy [data-reason]').innerText()).includes('already past'));
     // A stale page: another session holds the nights after this page loaded.
     await go('/camping/campsites/cf-B10?arrival=2027-06-25&departure=2027-06-26', 'site');
     await otherWrite('cart.hold', {site_id: 'cf-B10', arrival: '2027-06-25', departure: '2027-06-26'});
@@ -416,7 +459,9 @@ async function smallText(page) {
       (await page.locator('[data-policy-facility] h2').allInnerTexts()).join('|') === 'Reservation Policy for Cedar Flat' &&
       (await page.locator('.sb-rules details > ul > li > a').allInnerTexts()).join('|') === 'Reservation Policy for Cedar Flat' &&
       (await page.locator('.sb-rules details ul ul a').allInnerTexts()).every(t => t.split(' ').every(w => /^(and|or|of|the|for)$/.test(w) || /^[A-Z]/.test(w))));
-    await page.getByRole('combobox', {name: 'Campground'}).selectOption(''); await settled();
+    record('The campground picker is a menu like Sort by, naming the campground shown', (await page.locator('[data-action=sort-rules-campground]').innerText()).replace(/\s+/g, ' ').trim() === 'Campground: Cedar Flat' &&
+      await page.locator('.sb-rules select').count() === 0 && !/\$\d+\.00/.test(await page.locator('.sb-rules').innerText()));
+    await page.locator('[data-action=sort-rules-campground]').click(); await page.locator('[data-sort-menu=rules-campground] [data-sort-option=all]').click(); await settled();
     const everyPolicy = (await agent('policy.get')).policies;
     record('The campground picker switches to every campground\'s rules, grouped by policy', new URL(page.url()).pathname === '/rules-reservation-policies' &&
       everyPolicy.every(p => p.rules.every(r => r && true)) && (await page.locator('[data-policy-facility]').count()) === new Set(everyPolicy.map(p => p.policy_id)).size);

@@ -176,28 +176,28 @@ function sequencesMarkdown(m) {
     const cardsShown = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('img[data-photo]')?.dataset.photo, e.querySelector('[data-rating]').dataset.reviewCount, e.querySelector('[data-distance]').dataset.distance]));
     assert.deepEqual(cardsShown, listed.map(x => [x.id, x.id, String(x.rating.count), String(x.distance_miles)]));
     const bar = await page.evaluate(() => { const b = document.querySelector('form.sb-searchbar'); return {position: getComputedStyle(b).position, above: b.getBoundingClientRect().bottom <= document.querySelector('[data-campgrounds]').getBoundingClientRect().top,
-      controls: ['[name=q]', '[name=arrival]', '[name=departure]', '[data-action=filters]'].every(q => b.querySelector('.sb-bar ' + q))}; });
+      controls: ['[name=q]', '[data-action=dates]', '[data-action=filters]'].every(q => b.querySelector('.sb-bar ' + q)) && !b.querySelector('button[type=submit]')}; });
     assert.deepEqual(bar, {position: 'sticky', above: true, controls: true});
     const countText = await page.locator('[data-facility-count]').innerText();
     assert.equal(countText, `1 - ${listed.length} results of ${listed.length}`);
     assert.equal(await page.locator('[data-action=save],[data-action=favorite]').count(), 0);
-    await shot('start', 'Open Search.', 'As on the reference result page: a control bar on top with the campground, the dates and a Filters button; then the count against the total and a sort; then one row per campground with picture, name, region and distance, accessible sites and site mix, rating with review count and the nightly price.',
+    await shot('start', 'Open Search.', 'As on the reference result page: a control bar on top with the words, one Add Dates field and a Filters button, and no search button (the fields run the search); then the count against the total and a sort; then one row per campground with picture, name, region and distance, accessible sites, rating with review count and the nightly price.',
       `Bar on top (it sticks to the window while the page scrolls); "${countText}"; three rows: Cedar Flat 74 mi, 4.7 (318 reviews); Lakeshore 88 mi; Pine Hollow 44 mi with 1 active alert. Each picture says "Enter dates for availability". No save control: saving is not among the approved operations.`,
       {records: {tool: 'switchback.facilities.search', campgrounds: listed.map(x => x.id), count_text: countText}});
     const form = page.getByRole('form', {name: 'Site search'});
     await page.locator('[data-action=filters]').click(); await page.locator('#filter-panel').waitFor();
-    await form.locator('[name=facility_id]').selectOption('cedar-flat');
-    await form.locator('[name=arrival]').fill('2027-06-18'); await form.locator('[name=departure]').fill('2027-06-20');
-    await form.getByRole('button', {name: 'Search sites'}).click(); await page.locator('#site-results h2').waitFor(); await idle();
+    await form.locator('[name=facility_id]').selectOption('cedar-flat'); await idle();
+    await form.locator('[data-action=dates]').click(); await form.locator('#dates-panel [name=arrival]').fill('2027-06-18'); await form.locator('#dates-panel [name=departure]').fill('2027-06-20');
+    await page.locator('#site-results h2').waitFor(); await idle();
     let found = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-06-18', departure: '2027-06-20'})).sites;
     assert.deepEqual(await page.locator('#site-results tr[data-site-id]').evaluateAll(l => l.map(e => e.dataset.siteId)), found.map(s => s.id));
-    await shot('action', 'Choose Cedar Flat, Fri Jun 18 to Sun Jun 20, 2027, no filters; Search sites.', 'Availability matrix equal to switchback.sites.search: every site, each night A/R/H/X/NR/P.',
+    await shot('action', 'In Filters choose Cedar Flat; in Add Dates pick Fri Jun 18 to Sun Jun 20, 2027 (the search runs once both dates are picked); no other filters.', 'Availability matrix equal to switchback.sites.search: every site, each night A/R/H/X/NR/P.',
       `${found.length} sites; B14 shows R on both nights (res-0001); the rest A.`, {focus: '#site-results', records: {tool: 'switchback.sites.search', sites: found.map(s => s.id), b14: found.find(s => s.id === 'cf-B14').nights.map(n => n.state)}});
-    await form.locator('[name=electric_min_amps]').selectOption('30'); await form.locator('[name=min_vehicle_ft]').fill('26'); await form.locator('[name=available_only]').check();
-    await form.getByRole('button', {name: 'Search sites'}).click(); await page.waitForFunction(() => document.querySelectorAll('#site-results tr[data-site-id]').length < 6); await idle();
+    await form.locator('[name=electric_min_amps]').selectOption('30'); await idle(); await form.locator('[name=min_vehicle_ft]').fill('26'); await form.locator('[name=min_vehicle_ft]').press('Enter'); await idle();
+    await form.locator('[name=available_only]').check(); await idle(); await page.waitForFunction(() => document.querySelectorAll('#site-results tr[data-site-id]').length < 6); await idle();
     found = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-06-18', departure: '2027-06-20', electric_min_amps: 30, min_vehicle_ft: 26, available_only: true})).sites;
     assert.deepEqual(await page.locator('#site-results tr[data-site-id]').evaluateAll(l => l.map(e => e.dataset.siteId)), found.map(s => s.id));
-    await shot('result', 'Open Filters; set Electric 30 amp or more, Vehicle at least 26 ft, Only sites free every night; Search sites.', 'The Filters button counts the three filters; only sites that match every filter and are free; unrecorded attributes never match; each campground row says how many matching sites are free.',
+    await shot('result', 'In Filters set Electric 30 amp or more, Vehicle at least 26 ft, Only sites free every night; each change runs the search.', 'The Filters button counts the three filters; only sites that match every filter and are free; unrecorded attributes never match; each campground row says how many matching sites are free.',
       `${(await page.locator('[data-action=filters]').innerText()).trim()}; ${found.map(s => s.name).join(', ')} remain; Cedar Flat row: "${(await page.locator('[data-facility-id=cedar-flat] [data-availability]').innerText()).toLowerCase()}".`, {focus: '#site-results', records: {sites: found.map(s => s.id)}});
     await go('/camping/campsites/cf-B12?arrival=2027-06-25&departure=2027-06-27', 'site');
     await shot('intermediate', 'Open Site B12 for Fri Jun 25 to Sun Jun 27, 2027.', 'Attribute cards in two columns; a booking bar at the bottom with the campground, site, night chips, the price for the stay and an enabled Hold button.', 'Both nights Available; $84.00 (2 nights × $42.00); Hold enabled.');
@@ -303,7 +303,7 @@ function sequencesMarkdown(m) {
     sequence('s4', 'Change dates with the $10 fee', 'Modify with change fee', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
     await reset(); await go('/account/reservations/0001', 'reservation');
     await shot('start', 'Open reservation res-0001 (Cedar Flat B14, Jun 18 to Jun 20, 2027).', 'Facts as sentences, refund ladder with the current period, change, cancel and late-arrival panels.',
-      'Current period 1: full refund; changes allowed with a $10.00 fee.');
+      'Current period 1: full refund; changes allowed with a $10 fee.');
     const mf = page.getByRole('form', {name: 'Change dates or site'});
     await mf.locator('[name=arrival]').fill('2027-05-10'); await mf.locator('[name=departure]').fill('2027-05-12');
     await page.locator('[data-action=modify-preview]').click(); const past = await inlineError('[data-panel=modify]');
@@ -384,8 +384,9 @@ function sequencesMarkdown(m) {
     await go('/search', 'search');
     const sf = page.getByRole('form', {name: 'Site search'});
     if (await page.locator('#filter-panel').isHidden()) await page.locator('[data-action=filters]').click();
-    await sf.locator('[name=facility_id]').selectOption('cedar-flat'); await sf.locator('[name=arrival]').fill('2027-06-25'); await sf.locator('[name=departure]').fill('2027-06-27');
-    await sf.locator('[name=electric_min_amps]').selectOption('30'); await sf.getByRole('button', {name: 'Search sites'}).click(); await page.locator('#site-results h2').waitFor(); await idle();
+    await sf.locator('[name=facility_id]').selectOption('cedar-flat'); await idle(); await sf.locator('[name=electric_min_amps]').selectOption('30'); await idle();
+    await sf.locator('[data-action=dates]').click(); await sf.locator('#dates-panel [name=arrival]').fill('2027-06-25'); await sf.locator('#dates-panel [name=departure]').fill('2027-06-27');
+    await page.locator('#site-results h2').waitFor(); await idle();
     const electricSites = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-06-25', departure: '2027-06-27', electric_min_amps: 30})).sites, electric = electricSites.map(s => s.id);
     assert.ok(!electric.includes('cf-B10'));
     assert.deepEqual(await page.locator('#site-results tr[data-site-id]').evaluateAll(l => l.map(e => e.dataset.siteId)), electric);
@@ -518,8 +519,9 @@ function sequencesMarkdown(m) {
     await dr.goto(drHost.accessUrl); await dr.locator('#page[data-page=home]').waitFor(); await idle(dr); await go('/search', 'search', dr);
     const df = dr.getByRole('form', {name: 'Site search'});
     await dr.locator('[data-action=filters]').click(); await dr.locator('#filter-panel').waitFor();
-    await df.locator('[name=facility_id]').selectOption('agave-wash'); await df.locator('[name=arrival]').fill('2026-10-16'); await df.locator('[name=departure]').fill('2026-10-18');
-    await df.getByRole('button', {name: 'Search sites'}).click(); await dr.locator('#site-results h2').waitFor(); await idle(dr);
+    await df.locator('[name=facility_id]').selectOption('agave-wash'); await idle(dr);
+    await df.locator('[data-action=dates]').click(); await df.locator('#dates-panel [name=arrival]').fill('2026-10-16'); await df.locator('#dates-panel [name=departure]').fill('2026-10-18');
+    await dr.locator('#site-results h2').waitFor(); await idle(dr);
     await shot('start', `Load fixtures/desert-rivers.json at its clock (${clock}); search Agave Wash, Fri Oct 16 to Sun Oct 18, 2026.`, 'Matrix with other bookers\' weekend claims (R) among available nights.',
       'Mixed A and R on the weekend nights.', {p: dr, focus: '#site-results'});
     // Which site to book is a choice, stated in the step: the first one free on both nights that takes the saved 18 ft trailer.
