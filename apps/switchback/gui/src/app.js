@@ -141,7 +141,7 @@ const attrCard={
 // The policy record's rules (switchback.policy.get), said to the camper. The figures (days, minutes, clock
 // times) are read from the record's own text, so the words follow the enforced rule; a rule whose text does
 // not have the expected shape is shown as the record words it.
-const RULE_NAMES=['Booking window','Cart holds and previews','What checkout checks','Arrival and no-shows','Refunds','Date and site changes','Alerts and closures'];
+const RULE_NAMES=['Booking Window','Cart Holds and Previews','What Checkout Checks','Arrival and No-Shows','Refunds','Date and Site Changes','Alerts and Closures'];
 function camperRule(i,text){
   let m;
   if(i===0&&(m=/released (\d+) days ahead at (\d{2}:\d{2})/.exec(text)))
@@ -165,7 +165,7 @@ const attrCells=s=>Object.keys(attrText).map(k=>el('td',{'data-attr':k},attrText
 const P={home:'/',search:'/search',facility:id=>'/camping/campgrounds/'+encodeURIComponent(id),
   site:(id,a,d)=>'/camping/campsites/'+encodeURIComponent(id)+(a&&d?'?arrival='+a+'&departure='+d:''),
   cart:'/cart',reservations:'/account/reservations',reservation:id=>'/account/reservations/'+refNo(id),receipt:id=>'/account/reservations/'+refNo(id)+'/receipt',
-  account:'/account/profile',rules:id=>'/rules-reservation-policies'+(id?'/'+encodeURIComponent(id):''),credits:'/photo-credits'};
+  account:'/account/profile',rules:id=>'/rules-reservation-policies'+(id?'/'+encodeURIComponent(id):''),credits:'/photo-credits',help:'/help'};
 const withQuery=(path,params)=>{const q=new URLSearchParams();for(const[k,v]of Object.entries(params))if(v!==undefined&&v!==null&&v!=='')q.set(k,v);const s=q.toString();return path+(s?'?'+s:'');};
 const cardText=c=>`${c.label} (${c.holder_name}, expires ${String(c.exp_month).padStart(2,'0')}/${c.exp_year})`;
 function cardLine(c){
@@ -200,15 +200,15 @@ function ladderTable(ladder,current,off){
 const status=el('p',{role:'status','aria-live':'polite',id:'status',class:'sb-sr'},'Connecting…');
 const main=el('main',{class:'sb-main',id:'page'});
 const dialog=el('dialog',{class:'sb-dialog','aria-label':'Please confirm'});
-// The header's right side, as the reference's: a search box, Help, the account link and a menu button.
-const navItems=[['search','Find camping',P.search],['reservations','My reservations',P.reservations],['account','Account and wallet',P.account],['policy','Rules and reservation policies',P.rules()],['credits','Photo credits',P.credits]];
+// The header's right side, as the reference's: a search box, Help (the Help Center page), the account link and a menu button.
+const navItems=[['search','Find camping',P.search],['reservations','My reservations',P.reservations],['account','Account and wallet',P.account],['policy','Rules and reservation policies',P.rules()],['help','Help Center',P.help],['credits','Photo credits',P.credits]];
 const nav=el('nav',{class:'sb-menu',id:'site-menu','aria-label':'Switchback menu',hidden:''});
 const menuButton=el('button',{type:'button',class:'sb-menubtn','aria-label':'Menu','aria-expanded':'false','aria-controls':'site-menu','data-action':'menu'},el('span',{}),el('span',{}),el('span',{}));
 const setMenu=open=>{nav.hidden=!open;menuButton.setAttribute('aria-expanded',String(open));};
 menuButton.addEventListener('click',()=>setMenu(nav.hidden));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nav.hidden){setMenu(false);menuButton.focus();}});
 document.addEventListener('click',e=>{if(!nav.hidden&&!e.target.closest?.('#site-menu,.sb-menubtn'))setMenu(false);});
-const helpLink=el('a',{class:'sb-headlink',href:P.rules(),'data-nav':'help'},'Help');
+const helpLink=el('a',{class:'sb-headlink',href:P.help,'data-nav':'help-head'},'Help');
 const accountName=el('span',{},'My Account');
 const accountLink=el('a',{class:'sb-headlink',href:P.account,'data-nav':'account-head'},icon('person'),accountName);
 const headQuery=el('input',{type:'search',name:'q','aria-label':'Search campgrounds',placeholder:'Search campgrounds or regions'});
@@ -218,7 +218,7 @@ const footer=el('footer',{class:'sb-footer'},el('div',{class:'sb-wrap'},
   el('div',{},el('h2',{},'Switchback'),el('p',{},'Campground reservations: find a site, hold it, book it, and change or cancel your stay. Times are each campground\'s local time.')),
   el('div',{},el('h2',{},'Camping'),link(P.search,'Find camping'),link(P.rules(),'Rules and reservation policies')),
   el('div',{},el('h2',{},'Your trips'),link(P.reservations,'Reservations'),link(P.account,'Account and wallet')),
-  el('div',{},el('h2',{},'About'),link(P.credits,'Photo credits'))));
+  el('div',{},el('h2',{},'About'),link(P.help,'Help Center'),link(P.credits,'Photo credits'))));
 document.title='Switchback';document.body.dataset.app='switchback';
 document.querySelector('#app').replaceChildren(
   el('div',{class:'sb-band'},el('div',{class:'sb-wrap'},el('span',{},'Switchback campground reservations'),status)),
@@ -1098,8 +1098,11 @@ const pages={
     const anchor=(g,i)=>'policy-'+(groups.length>1?groups.indexOf(g)+1+'-':'')+i;
     const picker=el('select',{name:'facility','aria-label':'Campground'},el('option',{value:''},'All campgrounds'),...facilities.map(f=>el('option',{value:f.id,selected:f.id===id},f.name)));
     picker.addEventListener('change',()=>navigate(P.rules(picker.value)));
-    const toc=el('details',{open:''},el('summary',{},'Table of Contents'),el('ul',{},...groups.map(g=>el('li',{},el('a',{href:'#'+anchor(g,'top')},g.name+(id?'':' ('+g.facilities.map(name).join(', ')+')')),
-      el('ul',{},el('li',{},el('a',{href:'#'+anchor(g,'fees')},'Fees and definitions')),...RULE.map((t,i)=>el('li',{},el('a',{href:'#'+anchor(g,i)},t))),el('li',{},el('a',{href:'#'+anchor(g,'ladder')},'Refunds and changes')))))));
+    // Each policy is headed for the camper by the campgrounds it applies to, not by the record's own name.
+    const and=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list.at(-1);
+    const headOf=g=>'Reservation Policy for '+and(g.facilities.map(name));
+    const toc=el('details',{open:''},el('summary',{},'Table of Contents'),el('ul',{},...groups.map(g=>el('li',{},el('a',{href:'#'+anchor(g,'top')},headOf(g)),
+      el('ul',{},el('li',{},el('a',{href:'#'+anchor(g,'fees')},'Fees and Definitions')),...RULE.map((t,i)=>el('li',{},el('a',{href:'#'+anchor(g,i)},t))),el('li',{},el('a',{href:'#'+anchor(g,'ladder')},'Refunds and Changes')))))));
     pageTitle=id?'Rules and reservation policies: '+name(id):'Rules and reservation policies';
     const fees=g=>{const changeFee=g.ladder.find(r=>r.change.allowed&&(r.change.fee_cents||r.change.percent));
       const row=(t,d)=>el('div',{class:'sb-defrow'},el('dt',{},t),el('dd',{},d));
@@ -1113,12 +1116,30 @@ const pages={
       el('div',{class:'sb-pick'},el('label',{for:'rules-campground'},'Campground'),Object.assign(picker,{id:'rules-campground'})),toc,
       el('p',{class:'sb-lead'},'These rules apply to every reservation. Times are the campground\'s local time, and each campground\'s own policy sets its refund and change periods.'),
       ...groups.map(g=>el('section',{'data-policy-facility':g.facilities.join(' ')},
-        el('h2',{id:anchor(g,'top')},g.name),el('p',{class:'sb-meta'},'Applies to '+g.facilities.map(name).join(', ')+'.'),
-        el('h3',{id:anchor(g,'fees')},'Fees and definitions'),fees(g),
+        el('h2',{id:anchor(g,'top')},headOf(g)),
+        el('h3',{id:anchor(g,'fees')},'Fees and Definitions'),fees(g),
         // The rules as name and text rows, as the reference's definitions; the refund and change table follows them.
         el('h3',{id:anchor(g,'rules')},'Rules'),
         el('dl',{class:'sb-defs'},...g.rules.map((r,i)=>el('div',{class:'sb-defrow'},el('dt',{id:anchor(g,i)},(RULE[i]||'Rule '+(i+1))+':'),el('dd',{},el('p',{'data-rule':String(i)},camperRule(i,r)))))),
-        el('h3',{id:anchor(g,'ladder')},'Refunds and changes'),ladderTable(g.ladder)))))];
+        el('h3',{id:anchor(g,'ladder')},'Refunds and Changes'),ladderTable(g.ladder)))))];
+  },
+  // 11. Help Center, where the header's Help leads, as the reference's Help opens its Help Center: topics that
+  // lead to the App's pages, then common questions answered with the rules switchback.policy.get returns.
+  async help(){
+    const policies=(await call('switchback.policy.get',{})).policies,rules=policies[0]?.rules||[];
+    const TOPICS=[['search','Find Camping','Search campgrounds, pick dates and see which sites are free.',P.search],
+      ['policy','Rules & Reservation Policies','Booking windows, holds, refunds, changes and no-shows, campground by campground.',P.rules()],
+      ['reservations','My Reservations','See your stays, change dates or site, cancel, or tell the campground you will arrive late.',P.reservations],
+      ['card','Account & Wallet','Your saved cards, equipment and the people who camp with you.',P.account]];
+    const QUESTIONS=['How far ahead can I reserve a campsite?','How long is a site held in my cart?','What does checkout check about my site?','What if I arrive late or do not arrive?',
+      'How do refunds work when I cancel?','Can I change my dates or site?','What happens when an alert or a closure is posted?'];
+    pageTitle='Help Center';
+    return [wrap(...heading('help','Help Center','Answers about finding, booking, changing and cancelling a campsite. Each campground\'s own refund and change periods are on its rules page.'),
+      el('section',{class:'sb-section'},el('h2',{},'Browse by Topic'),el('div',{class:'sb-helptopics'},...TOPICS.map(([ic,t,d,href])=>el('a',{class:'sb-helptopic',href,'data-help-topic':ic},
+        icon(ic==='search'?'search':ic==='reservations'?'receipt':ic,'',true),el('strong',{},t),el('span',{},d))))),
+      el('section',{class:'sb-section'},el('h2',{},'Common Questions'),el('div',{class:'sb-faq'},...rules.map((r,i)=>el('details',{'data-help-question':String(i)},
+        el('summary',{},QUESTIONS[i]||RULE_NAMES[i]||'Rule '+(i+1)),el('p',{},camperRule(i,r)))),
+        el('p',{class:'sb-muted'},link(P.rules(),'All rules and reservation policies')))))];
   },
   // 10. Photo credits: every photograph's source, author and licence.
   async credits(){
@@ -1140,8 +1161,8 @@ const cartUrl=h=>withQuery(P.cart,{hold:h.id,site:h.site_id,arrival:h.arrival,de
 // ---- Router ----------------------------------------------------------------------
 const ROUTES=[[/^\/$/,'home'],[/^\/search$/,'search'],[/^\/camping\/campgrounds\/([^/]+)$/,'facility'],[/^\/camping\/campsites\/([^/]+)$/,'site'],[/^\/cart$/,'checkout'],
   [/^\/account\/reservations$/,'reservations'],[/^\/account\/reservations\/(\d+)$/,'reservation'],[/^\/account\/reservations\/(\d+)\/receipt$/,'receipt'],
-  [/^\/account\/profile$/,'account'],[/^\/rules-reservation-policies(?:\/([^/]+))?$/,'policy'],[/^\/photo-credits$/,'credits']];
-const SECTION={search:'search',facility:'search',site:'search',checkout:'search',reservations:'reservations',reservation:'reservations',receipt:'reservations',account:'account',policy:'policy',credits:'credits'};
+  [/^\/account\/profile$/,'account'],[/^\/rules-reservation-policies(?:\/([^/]+))?$/,'policy'],[/^\/photo-credits$/,'credits'],[/^\/help$/,'help']];
+const SECTION={search:'search',facility:'search',site:'search',checkout:'search',reservations:'reservations',reservation:'reservations',receipt:'reservations',account:'account',policy:'policy',credits:'credits',help:'help'};
 let renderTicket=0;
 async function render(){
   const ticket=++renderTicket,path=location.pathname.replace(/\/+$/,'')||'/';
@@ -1150,7 +1171,7 @@ async function render(){
   nav.replaceChildren(...navItems.map(([id,label,href])=>el('a',{href,'aria-current':SECTION[page]===id?'page':false,'data-nav':id},label)));
   setMenu(false);reasonSeq=0;
   helpLink.toggleAttribute('aria-current',false);accountLink.toggleAttribute('aria-current',false);
-  if(page==='policy')helpLink.setAttribute('aria-current','page');if(SECTION[page]==='account')accountLink.setAttribute('aria-current','page');
+  if(page==='help')helpLink.setAttribute('aria-current','page');if(SECTION[page]==='account')accountLink.setAttribute('aria-current','page');
   headQuery.value=page==='search'?Q().get('q')||'':'';
   document.querySelector('#app').setAttribute('aria-busy','true');
   try{

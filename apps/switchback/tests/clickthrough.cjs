@@ -85,6 +85,7 @@ const STATES = [
   {name: 'rules', page: 'policy', path: '/rules-reservation-policies'},
   {name: 'campground rules', page: 'policy', path: '/rules-reservation-policies/cedar-flat'},
   {name: 'photo credits', page: 'credits', path: '/photo-credits'},
+  {name: 'help center', page: 'help', path: '/help'},
   {name: 'unknown reservation', page: 'error', path: '/account/reservations/9999'},
   {name: 'unknown address', page: 'error', path: '/no-such-page'},
 ];

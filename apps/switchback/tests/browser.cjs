@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Drives Switchback's eleven pages in Chromium on the public business Web Host
+// Drives Switchback's twelve pages in Chromium on the public business Web Host
 // and compares what they show with the same Agent tools and Infra snapshots.
 // Needs the repository's dev dependency: npm ci && npx playwright install chromium
 // Run from a full checkout: node apps/switchback/tests/browser.cjs
@@ -89,13 +89,13 @@ async function smallText(page) {
       (await page.locator('[data-campgrounds] img[data-photo]').evaluateAll(l => l.every(i => i.complete && i.naturalWidth > 0))));
     const upcoming0 = (await agent('reservations.list', {state: 'confirmed'})).reservations.map(r => r.id);
     record('Home shows the upcoming confirmed trips by reservation number', JSON.stringify(await page.locator('[data-reservation-id]').evaluateAll(l => l.map(e => e.dataset.reservationId))) === JSON.stringify(upcoming0.slice(0, 4)));
-    const header = await page.evaluate(() => { const h = document.querySelector('.sb-header'); return {search: !!h.querySelector('[role=search] input[type=search]'), help: h.querySelector('[data-nav=help]')?.innerText,
+    const header = await page.evaluate(() => { const h = document.querySelector('.sb-header'); return {search: !!h.querySelector('[role=search] input[type=search]'), help: h.querySelector('[data-nav=help-head]')?.innerText, helpHref: h.querySelector('[data-nav=help-head]')?.getAttribute('href'),
       account: h.querySelector('[data-nav=account-head]')?.innerText, menu: h.querySelector('[data-action=menu]')?.getAttribute('aria-expanded'), band: document.querySelector('.sb-band').innerText}; });
-    record('The header carries a search box, Help, the account link and a menu button; the band above shows no status line',
-      header.search && header.help === 'Help' && header.account.includes('Dana Okafor') && header.menu === 'false' && !/latest state/i.test(header.band));
+    record('The header carries a search box, Help (the Help Center), the account link and a menu button; the band above shows no status line',
+      header.search && header.help === 'Help' && header.helpHref === '/help' && header.account.includes('Dana Okafor') && header.menu === 'false' && !/latest state/i.test(header.band));
     await page.locator('[data-action=menu]').click();
     record('The menu button opens the menu with the App\'s pages', (await page.locator('[data-action=menu]').getAttribute('aria-expanded')) === 'true' &&
-      JSON.stringify(await page.locator('#site-menu a').evaluateAll(l => l.map(a => a.getAttribute('href')))) === JSON.stringify(['/search', '/account/reservations', '/account/profile', '/rules-reservation-policies', '/photo-credits']));
+      JSON.stringify(await page.locator('#site-menu a').evaluateAll(l => l.map(a => a.getAttribute('href')))) === JSON.stringify(['/search', '/account/reservations', '/account/profile', '/rules-reservation-policies', '/help', '/photo-credits']));
     await page.keyboard.press('Escape');
     const card = await page.evaluate(() => ({tabs: [...document.querySelectorAll('.sb-hometabs [role=tab]')].map(t => t.innerText), fields: document.querySelectorAll('form.sb-homesearch input').length,
       tiles: document.querySelectorAll('.sb-tiles .sb-tile').length, columns: getComputedStyle(document.querySelector('.sb-tiles')).gridTemplateColumns.split(' ').length}));
@@ -412,21 +412,37 @@ async function smallText(page) {
       ruleRows.length === rules.length && figures.every(Boolean) && ruleRows[0].includes(figures[0][1] + ' days') && ruleRows[0].includes((Number(figures[0][2]) % 12 || 12) + ':00 AM') &&
       ruleRows[1].includes(figures[1][1] + ' minutes') && ruleRows[3].includes((Number(figures[2][1]) % 12 || 12) + ':00 PM') && ruleRows[3].includes((Number(figures[2][2]) % 12 || 12) + ':00 PM') &&
       ruleRows.every(t => /\byou(r)?\b/i.test(t)) && !/UTC|rung|preview is void|booking tools/.test(shownText));
+    record('Each policy is headed for the camper by the campgrounds it applies to, in Title Case, in the heading and the table of contents',
+      (await page.locator('[data-policy-facility] h2').allInnerTexts()).join('|') === 'Reservation Policy for Cedar Flat' &&
+      (await page.locator('.sb-rules details > ul > li > a').allInnerTexts()).join('|') === 'Reservation Policy for Cedar Flat' &&
+      (await page.locator('.sb-rules details ul ul a').allInnerTexts()).every(t => t.split(' ').every(w => /^(and|or|of|the|for)$/.test(w) || /^[A-Z]/.test(w))));
     await page.getByRole('combobox', {name: 'Campground'}).selectOption(''); await settled();
     const everyPolicy = (await agent('policy.get')).policies;
     record('The campground picker switches to every campground\'s rules, grouped by policy', new URL(page.url()).pathname === '/rules-reservation-policies' &&
       everyPolicy.every(p => p.rules.every(r => r && true)) && (await page.locator('[data-policy-facility]').count()) === new Set(everyPolicy.map(p => p.policy_id)).size);
+    record('With every campground shown, each policy heading names its campgrounds and the table of contents lists the same headings',
+      (await page.locator('[data-policy-facility] h2').evaluateAll(l => l.every(h => /^Reservation Policy for /.test(h.innerText)))) &&
+      JSON.stringify(await page.locator('[data-policy-facility] h2').allInnerTexts()) === JSON.stringify(await page.locator('.sb-rules details > ul > li > a').allInnerTexts()));
     await shot('10-policy');
+
+    // Help: the header's Help opens the Help Center, whose answers are the rules policy.get returns.
+    await page.locator('.sb-header [data-nav=help-head]').click(); await page.locator('#page[data-page=help]').waitFor(); await idle();
+    const helpRules = (await agent('policy.get')).policies[0].rules;
+    await page.locator('[data-help-question="1"] summary').click();
+    record('Help opens the Help Center: topics that lead to the App\'s pages and one question per rule, each opening to the rule said to the camper',
+      new URL(page.url()).pathname === '/help' && (await page.title()) === 'Help Center · Switchback' && await page.locator('[data-help-topic]').count() === 4 &&
+      await page.locator('[data-help-question]').count() === helpRules.length && (await page.locator('[data-help-question="1"]').getAttribute('open')) !== null &&
+      (await page.locator('[data-help-question="1"] p').innerText()).includes((/hold lasts (\d+) minutes/.exec(helpRules[1]) || [])[1] + ' minutes'));
 
     // A missing record replaces the page and its title.
     await go('/account/reservations/9999', 'error');
     record('An unknown reservation shows Not found, with the page title updated and no earlier content left', (await page.title()) === 'Not found · Switchback' &&
-      (await page.locator('.sb-error').getAttribute('data-error-code')) === 'not_found' && !(await text()).includes('Refunds and changes'));
+      (await page.locator('.sb-error').getAttribute('data-error-code')) === 'not_found' && !(await text()).includes('Refunds and Changes'));
 
     // Every App-owned text is at least 12px on every page.
     const pagesToCheck = [['/', 'home'], ['/search', 'search'], ['/camping/campgrounds/cedar-flat', 'facility'], ['/camping/campsites/cf-B12?arrival=2027-06-25&departure=2027-06-27', 'site'], ['/cart', 'checkout'],
       ['/account/reservations/' + refNo(booked.id) + '/receipt', 'receipt'], ['/account/reservations', 'reservations'], ['/account/reservations/' + refNo(booked.id), 'reservation'], ['/account/profile', 'account'],
-      ['/rules-reservation-policies', 'policy'], ['/photo-credits', 'credits']];
+      ['/rules-reservation-policies', 'policy'], ['/photo-credits', 'credits'], ['/help', 'help']];
     const small = [], rawIds = [], offsets = [];
     for (const [where, name] of pagesToCheck) {
       await go(where, name); small.push(...(await smallText(page)).map(x => name + ': ' + x));
@@ -435,7 +451,7 @@ async function smallText(page) {
       if (/UTC|[+-]\d{2}:\d{2}\b/.test(shownText)) offsets.push(name);
     }
     assert.deepEqual(small, [], 'text under 12px');
-    record('All App text on the eleven pages is at least 12px');
+    record('All App text on the twelve pages is at least 12px');
     assert.deepEqual(rawIds, [], 'a stored ID is printed');
     record('No page prints a stored record ID; reservations, payments and closure notices show their number');
     assert.deepEqual(offsets, [], 'a UTC offset is printed');
@@ -496,7 +512,7 @@ async function smallText(page) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' overflows at 390 px');
     }
     await shot('11-narrow-policy');
-    record('All eleven pages render at 390 px with no horizontal page overflow');
+    record('All twelve pages render at 390 px with no horizontal page overflow');
     record('No JavaScript, console or content-policy errors', errors.length === 0);
     report.screenshots = shots;
     report.passed = true;
