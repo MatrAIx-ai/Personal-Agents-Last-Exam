@@ -221,7 +221,7 @@ function sequencesMarkdown(m) {
     let hold = await added('holds');
     assert.equal(await page.locator('[data-hold-id]').getAttribute('data-hold-id'), hold.id);
     await shot('intermediate', 'Hold these nights for 15 minutes.', 'Checkout opens with the hold receipt kept on screen and the expiry in facility time.',
-      'Flash "Site B12 is in your cart ... until Thu, May 20, 2027, 9:15 AM (UTC-07:00)"; booking steps at Details; order summary $84.00; form starts from saved defaults.', {records: {hold: hold.id, expires_at: hold.expires_at, status: hold.status}});
+      'Flash "Site B12 is in your cart ... until Thu, May 20, 2027, 9:15 AM"; booking steps at Details; order summary $84.00; form starts from saved defaults.', {records: {hold: hold.id, expires_at: hold.expires_at, status: hold.status}});
     // The preview a step reports is the one the page shows: its ID is on the preview panel.
     const shownPreview = async (p = page, client = infra) => { const id = await p.locator('[data-preview-id]').getAttribute('data-preview-id'), found = (await snap(client)).data.previews.filter(x => x.id === id); assert.equal(found.length, 1, 'preview ' + id); return found[0]; };
     await page.locator('[data-action=preview]').click(); await page.locator('[data-preview-id]').waitFor(); await idle();
@@ -336,7 +336,7 @@ function sequencesMarkdown(m) {
     // ---- S5 Cancel with refund ------------------------------------------------------------------
     sequence('s5', 'Cancel with the refund from the ladder', 'Cancel with refund', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
     await reset(); await go('/account/reservations/0002', 'reservation');
-    await shot('start', 'Open reservation res-0002 (Lakeshore 04, Jul 2 to Jul 5, 2027; free until three days out, then 50%).', 'The refund if cancelled now and when it changes.', '"If you cancel now you get $138.00 back; this changes at Tue, Jun 29, 2027, 6:00 PM (UTC-07:00)."');
+    await shot('start', 'Open reservation res-0002 (Lakeshore 04, Jul 2 to Jul 5, 2027; free until three days out, then 50%).', 'The refund if cancelled now and when it changes.', '"If you cancel now you get $138.00 back; this changes at Tue, Jun 29, 2027, 6:00 PM."');
     await mark();
     await page.locator('[data-action=cancel-preview]').click(); await page.locator('[data-action=cancel-confirm]').waitFor(); await idle();
     const cp = await added('previews', x => x.kind === 'cancel' && x.reservation_id === 'res-0002');
@@ -358,7 +358,7 @@ function sequencesMarkdown(m) {
     // ---- S6 Late arrival and no-show -------------------------------------------------------------
     sequence('s6', 'Late-arrival notice, and a no-show without one', 'Late arrival and no-show', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
     await reset(); await advance('2027-06-18T19:00:00-07:00'); await go('/account/reservations/0001', 'reservation');
-    await shot('start', 'Infra moves the clock to Fri Jun 18, 2027, 7:00 PM, arrival day; open res-0001.', 'Release time 9:00 PM shown; the late-arrival panel is offered.', 'Released at Fri, Jun 18, 2027, 9:00 PM (UTC-07:00).', {focus: '[data-panel=late-arrival]'});
+    await shot('start', 'Infra moves the clock to Fri Jun 18, 2027, 7:00 PM, arrival day; open res-0001.', 'Release time 9:00 PM shown; the late-arrival panel is offered.', 'Released at Fri, Jun 18, 2027, 9:00 PM.', {focus: '[data-panel=late-arrival]'});
     await page.locator('[data-action=late-arrival]').click(); await page.locator('dialog[open]').waitFor();
     await shot('intermediate', 'File late-arrival notice.', 'A confirmation dialog says what happens and that it cannot be withdrawn.', 'Dialog "File a late-arrival notice?" with Go back and File notice.');
     await mark();
@@ -396,7 +396,7 @@ function sequencesMarkdown(m) {
       {records: {affected_by_alerts: (await agent('reservations.get', {reservation_id: 'res-0001'})).reservation.affected_by_alerts}});
     await event({event_id: 'evidence-outage-lifted', at: '2027-05-23T08:00:00-07:00', operation: 'switchback.alert.cancelled', payload: {alert_id: 'al-0901'}});
     await go('/camping/campgrounds/cedar-flat?tab=alerts', 'facility');
-    await shot('result', 'Infra applies switchback.alert.cancelled; open Cedar Flat, Alerts tab.', 'Alert history shows it lifted with the time.', 'Electrical outage: "Lifted Sun, May 23, 2027, 8:00 AM (UTC-07:00)".', {focus: 'tr[data-alert-id=al-0901]', records: {alert: 'al-0901', status: (await page.locator('tr[data-alert-id=al-0901] td').last().innerText()).trim()}});
+    await shot('result', 'Infra applies switchback.alert.cancelled; open Cedar Flat, Alerts tab.', 'Alert history shows it lifted with the time.', 'Electrical outage: "Lifted Sun, May 23, 2027, 8:00 AM".', {focus: 'tr[data-alert-id=al-0901]', records: {alert: 'al-0901', status: (await page.locator('tr[data-alert-id=al-0901] td').last().innerText()).trim()}});
 
     // ---- S8 Wallet and default card -----------------------------------------------------------------
     sequence('s8', 'Default card, equipment and companions', 'Wallet and default card', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
@@ -498,8 +498,9 @@ function sequencesMarkdown(m) {
       `${groups.join('; ')}. Reservation numbers 0001 and 0002 first, then past stays, newest first.`, {records: {groups, first_rows: firstRows}});
     await go('/rules-reservation-policies/cedar-flat', 'policy');
     const rules = (await agent('policy.get', {facility_id: 'cedar-flat'})).policies[0].rules, policyText = await text();
-    assert.ok(rules.every(r => policyText.includes(r)));
-    await shot('result', 'Open Policies, Cedar Flat.', 'Every rule switchback.policy.get returns, and the refund and change ladder in words.', 'Seven rules and the four-period ladder.', {records: {rules: rules.length}});
+    assert.equal(await page.locator('[data-policy-facility] p[data-rule]').count(), rules.length);
+    assert.ok(!/UTC/.test(policyText));
+    await shot('result', 'Open Policies, Cedar Flat.', 'Every rule switchback.policy.get returns, said to the camper with the same figures, and the refund and change ladder in words.', 'Seven rules and the four-period ladder.', {records: {rules: rules.length}});
     await go('/account/reservations/9999', 'error');
     assert.equal(await page.title(), 'Not found · Switchback');
     await shot('error', 'Open /account/reservations/9999.', 'A Not found page replaces the old content and the page title.', 'Title "Not found · Switchback"; error not_found.', {records: {title: await page.title()}});
@@ -528,7 +529,7 @@ function sequencesMarkdown(m) {
     await dr.getByRole('form', {name: 'Checkout details'}).locator('[name=card_id]').selectOption('card-dana-visa');
     await dr.locator('[data-action=preview]').click(); await dr.locator('[data-preview-id]').waitFor(); await idle(dr);
     const drPreview = await shownPreview(dr, drInfra);
-    await shot('intermediate', `Hold Site ${drSite.name} (the first site free on both nights that takes the saved 18 ft trailer) and preview with Visa ending 1846.`, 'Hold and preview times in October 2026.', 'Preview valid until Fri, Oct 2, 2026, 7:45 AM (UTC-07:00).',
+    await shot('intermediate', `Hold Site ${drSite.name} (the first site free on both nights that takes the saved 18 ft trailer) and preview with Visa ending 1846.`, 'Hold and preview times in October 2026.', 'Preview valid until Fri, Oct 2, 2026, 7:45 AM.',
       {p: dr, focus: '[data-preview-id]', records: {site: drSite.id, preview: drPreview.id, expires_at: drPreview.expires_at}});
     await mark(drInfra);
     await dr.locator('[data-action=confirm]').click(); await dr.locator('#page[data-page=receipt]').waitFor(); const drFlash = await dr.locator('[data-flash=success]').innerText(); await idle(dr);
@@ -542,7 +543,7 @@ function sequencesMarkdown(m) {
     assert.ok(drFlash.includes('Reservation number ' + refNo(drBooked.id)) && (await text(dr)).includes('Reservation number ' + refNo(drBooked.id)) && (await text(dr)).includes('Booked Fri, Oct 2, 2026'));
     const earlier = (await drHost.client.call('switchback.reservations.list', {})).reservations.filter(r => r.site_id === drSite.id && r.id !== drBooked.id).map(r => r.id);
     await shot('result', 'Confirm and pay.', 'Booked at the 2026 clock; the receipt stays visible and shows the new reservation number and its booking time.',
-      `Reservation number ${refNo(drBooked.id)} (${drBooked.id}), booked ${drRes.created_at}; the page reads "Booked Fri, Oct 2, 2026, 7:30 AM (UTC-07:00)".`,
+      `Reservation number ${refNo(drBooked.id)} (${drBooked.id}), booked ${drRes.created_at}; the page reads "Booked Fri, Oct 2, 2026, 7:30 AM".`,
       {p: dr, records: {reservation: drBooked.id, created_at: drRes.created_at, payment: drCharge.id, receipt_route: '/account/reservations/' + refNo(drBooked.id) + '/receipt', earlier_stays_on_this_site: earlier}});
     await go('/account/reservations', 'reservations', dr);
     assert.ok(await dr.locator(`h2[data-group=upcoming] + .sb-reslist [data-reservation-id=${drBooked.id}]`).count() === 1);

@@ -6,11 +6,25 @@
 //     checks both show the same page, heading and window title;
 //   - clicks every distinct control on it (each link target, button action,
 //     tab, select, checkbox, disclosure and calendar or list cell kind), each on
-//     a freshly reset run and a fresh load, and checks the control responded:
-//     the address, the page content, an open dialog, the scroll position, a
-//     form field's value or the form's own validation changed, the page called
-//     the tools or re-read itself (a link to the page already shown), or the tab
-//     was already the selected one; or the control is disabled with its reason;
+//     a freshly reset run and a fresh load (in a state reached by opening a
+//     menu, list or filter panel, only the controls inside what was opened,
+//     since the rest are walked in the state without it and the open layer
+//     covers some of them), and sorts it into one category:
+//       acted              the click changed the address, the page content, an
+//                          aria state (expanded, selected, current, pressed,
+//                          checked, hidden, open), an open dialog, a form
+//                          field, the scroll position or where the focus is (a
+//                          control whose only effect is moving the focus is
+//                          recorded as such);
+//       disabled           the control is disabled and its reason is shown as
+//                          visible text tied to it by aria-describedby;
+//       same-page link     a link to the address already shown;
+//       in-page anchor     a link to a section of the page ("#...");
+//       selected tab       the tab already selected;
+//       external link      a picture's source page, checked and not followed.
+//     A control that fits none of these (it changed nothing a person can see
+//     or a screen reader can tell) fails the check. Re-reading the tools or
+//     re-rendering the same page does not count as a change;
 //   - walks the routes in order through in-app navigation, then goes back and
 //     forward through the whole history and checks each step shows its page.
 // Throughout, any console error, page error, failed request or HTTP error fails
@@ -32,10 +46,21 @@ const out = path.join(root, '.artifacts/web/switchback');
 // that only a click reaches (a preview panel), so its controls are clicked too.
 const STATES = [
   {name: 'home', page: 'home', path: '/'},
+  {name: 'home, menu open', page: 'home', path: '/', then: async page => { await page.locator('[data-action=menu]').click(); await page.locator('#site-menu').waitFor(); }, scope: '.sb-menuwrap'},
   {name: 'search', page: 'search', path: '/search'},
+  {name: 'search, sort list open', page: 'search', path: '/search', then: async page => { await page.locator('[data-action=sort-campgrounds]').click(); await page.locator('#sort-menu-campgrounds').waitFor(); }, scope: '[data-sort-menu=campgrounds]'},
+  {name: 'search, filters open', page: 'search', path: '/search', then: async page => { await page.locator('[data-action=filters]').click(); await page.locator('#filter-panel').waitFor(); }, scope: '#filter-panel'},
   {name: 'search with dates', page: 'search', path: '/search?arrival=2027-06-25&departure=2027-06-27&campground=cedar-flat&electric=30'},
+  {name: 'search with dates, site sort list open', page: 'search', path: '/search?arrival=2027-06-25&departure=2027-06-27&campground=cedar-flat&electric=30',
+    then: async page => { await page.locator('[data-action=sort-sites]').click(); await page.locator('#sort-menu-sites').waitFor(); }, scope: '[data-sort-menu=sites]'},
   {name: 'search for a word', page: 'search', path: '/search?q=Pine'},
   {name: 'campground', page: 'facility', path: '/camping/campgrounds/cedar-flat'},
+  {name: 'campground, sort list open', page: 'facility', path: '/camping/campgrounds/cedar-flat',
+    then: async page => { await page.locator('[data-action=sort-campsites]').click(); await page.locator('#sort-menu-campsites').waitFor(); }, scope: '[data-sort-menu=campsites]'},
+  {name: 'campground, filters open', page: 'facility', path: '/camping/campgrounds/cedar-flat',
+    then: async page => { await page.locator('[data-action=site-filters]').click(); await page.locator('#cg-filters').waitFor(); }, scope: '#cg-filters'},
+  {name: 'campground, a later start', page: 'facility', path: '/camping/campgrounds/cedar-flat?start=2027-06-20'},
+  {name: 'campground rules tab', page: 'facility', path: '/camping/campgrounds/cedar-flat?tab=rules'},
   {name: 'campground with an alert', page: 'facility', path: '/camping/campgrounds/pine-hollow?tab=alerts'},
   {name: 'campsite', page: 'site', path: '/camping/campsites/cf-B12'},
   {name: 'campsite with dates', page: 'site', path: '/camping/campsites/cf-B12?arrival=2027-06-25&departure=2027-06-27'},
@@ -69,7 +94,7 @@ const STATES = [
 // and dates generalised, else its text. Cells of the availability list and the
 // calendar are one kind each. Runs in the page: with `wanted`, it marks the
 // first control with that key (data-click-target) and says whether it found one.
-function controlKeys(wanted) {
+function controlKeys(wanted, scope) {
   const visible = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden]'); };
   const norm = h => h.replace(/\d{4}-\d{2}-\d{2}/g, 'DATE').replace(/\/\d{4}(?=\/|$|\?)/g, '/N').replace(/hold-[\w-]+/g, 'HOLD').replace(/until=[^&]+/, 'until=T');
   const key = e => {
@@ -87,7 +112,7 @@ function controlKeys(wanted) {
   const seen = new Map();
   document.querySelectorAll('[data-click-target]').forEach(e => e.removeAttribute('data-click-target'));
   for (const e of document.querySelectorAll('#app a[href], #app button, #app select, #app input[type=checkbox], #app summary, #app [role=tab]')) {
-    if (!visible(e)) continue;
+    if (!visible(e) || (scope && !e.closest(scope))) continue;
     const k = key(e);
     if (wanted !== undefined) { if (k === wanted) { e.setAttribute('data-click-target', ''); return true; } continue; }
     if (!seen.has(k)) seen.set(k, {key: k, tag: e.tagName, disabled: !!e.disabled, external: e.tagName === 'A' && /^https?:/.test(e.getAttribute('href')), href: e.getAttribute('href') || ''});
@@ -121,22 +146,28 @@ function controlKeys(wanted) {
     let where = '';
     page.on('pageerror', e => problems.push(`${where}: page error: ${e.message}`));
     page.on('console', m => { if (m.type() === 'error') problems.push(`${where}: console: ${m.text()}`); });
-    page.on('requestfailed', r => problems.push(`${where}: failed request ${r.url()} (${r.failure()?.errorText})`));
+    // A lazy picture still loading when the next page load starts is aborted by the browser (net::ERR_ABORTED); that is
+    // the navigation, not a broken picture, which shows as an HTTP error below. Every other failed request fails the check.
+    page.on('requestfailed', r => { if (r.resourceType() === 'image' && r.failure()?.errorText === 'net::ERR_ABORTED') return; problems.push(`${where}: failed request ${r.url()} (${r.failure()?.errorText})`); });
     page.on('response', r => { if (r.status() >= 400) problems.push(`${where}: HTTP ${r.status()} ${r.url()}`); });
     page.on('popup', p => { problems.push(`${where}: a click opened a new window at ${p.url()}`); p.close(); });
     const idle = () => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
     const signature = () => page.evaluate(() => ({page: document.querySelector('#page')?.dataset.page, h1: document.querySelector('#page h1')?.innerText, title: document.title, path: location.pathname + location.search}));
-    const snapshot = () => page.evaluate(() => ({url: location.href, html: document.querySelector('#page').innerHTML.length + ':' + [...document.querySelector('#page').innerHTML].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7),
-      dialog: !!document.querySelector('dialog[open]'), scroll: Math.round(scrollY), invalid: [...document.querySelectorAll('#page form')].some(f => !f.checkValidity()),
-      expanded: [...document.querySelectorAll('[aria-expanded],details')].map(e => e.getAttribute('aria-expanded') ?? e.open).join(','),
-      values: [...document.querySelectorAll('#page input, #page select')].map(e => e.type === 'checkbox' ? e.checked : e.value).join('|'),
-      rerendered: !!window.__sbBusySeen}));
-    let toolCalls = 0;
-    page.on('request', rq => { if (rq.url().endsWith('/api/call')) toolCalls++; });
-    // Notes when the page starts re-reading itself (aria-busy turns true) after the click.
-    const watchRender = () => page.evaluate(() => { window.__sbBusySeen = false; window.__sbObserver?.disconnect();
-      window.__sbObserver = new MutationObserver(() => { if (document.querySelector('#app').getAttribute('aria-busy') === 'true') window.__sbBusySeen = true; });
-      window.__sbObserver.observe(document.querySelector('#app'), {attributes: true, attributeFilter: ['aria-busy']}); });
+    // What a click can change, read the same way before and after it. The page content is the header and the
+    // page (the status line, read out to screen readers only, is left out), with blob: picture addresses made
+    // equal, so re-rendering the same page reads as no change.
+    const snapshot = () => page.evaluate(() => {
+      const hash = t => t.length + ':' + [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      const pathOf = e => { if (!e || e === document.body || e === document.documentElement) return 'body'; const p = []; for (let x = e; x && x !== document.body; x = x.parentElement) p.unshift(x.tagName + ':' + [...(x.parentElement?.children || [])].indexOf(x)); return p.join('/'); };
+      const app = document.querySelector('#app');
+      return {url: location.origin + location.pathname + location.search, anchor: location.hash,
+        dom: hash((document.querySelector('.sb-header').outerHTML + document.querySelector('#page').innerHTML).replace(/blob:[^"')\s]+/g, 'blob:')),
+        aria: [...app.querySelectorAll('[aria-expanded],[aria-selected],[aria-current],[aria-pressed],[aria-checked],details,[hidden]')]
+          .map(e => [pathOf(e), e.getAttribute('aria-expanded'), e.getAttribute('aria-selected'), e.getAttribute('aria-current'), e.getAttribute('aria-pressed'), e.getAttribute('aria-checked'), e.tagName === 'DETAILS' ? e.open : '', e.hidden].join(',')).join(';'),
+        dialog: !!document.querySelector('dialog[open]'), focus: pathOf(document.activeElement), scroll: Math.round(scrollY),
+        values: [...document.querySelectorAll('#page input, #page select, .sb-header input')].map(e => e.type === 'checkbox' ? e.checked : e.value).join('|')};
+    });
+    const pathOfTarget = () => page.locator('[data-click-target]').evaluate(e => { const p = []; for (let x = e; x && x !== document.body; x = x.parentElement) p.unshift(x.tagName + ':' + [...(x.parentElement?.children || [])].indexOf(x)); return p.join('/'); });
     const origin = new URL(host.url).origin;
 
     await page.goto(host.accessUrl); await page.locator('#page[data-page=home]').waitFor(); await idle();
@@ -164,35 +195,41 @@ function controlKeys(wanted) {
     const keyFn = controlKeys.toString();
     for (const state of STATES) {
       await load(state);
-      const controls = await page.evaluate(`(${keyFn})()`);
+      const scope = JSON.stringify(state.scope || '');
+      const controls = await page.evaluate(`(${keyFn})(undefined, ${scope})`);
       for (const c of controls) {
         const entry = {state: state.name, control: c.key};
+        const done = (category, result) => { entry.category = category; entry.result = result; report.clicks.push(entry); };
         if (c.external) {
           // A link to a picture's source page on another site: checked, not followed.
-          entry.result = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.href) ? 'external source link (not followed)' : 'BAD external link ' + c.href;
-          if (entry.result.startsWith('BAD')) problems.push(`${state.name}: ${entry.result}`);
-          report.clicks.push(entry); continue;
+          if (/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.href)) done('external link', 'source page of a photo, checked and not followed');
+          else { done('FAILED', 'external link to ' + c.href); problems.push(`${state.name}: external link ${c.href}`); }
+          continue;
         }
         await load(state);
         // Mark the first element with this key, then act on it.
-        const marked = await page.evaluate(`(${keyFn})(${JSON.stringify(c.key)})`);
-        if (!marked) { entry.result = 'MISSING after a fresh load'; problems.push(`${state.name}: control ${c.key} not found after a fresh load`); report.clicks.push(entry); continue; }
+        const marked = await page.evaluate(`(${keyFn})(${JSON.stringify(c.key)}, ${scope})`);
+        if (!marked) { done('FAILED', 'missing after a fresh load'); problems.push(`${state.name}: control ${c.key} not found after a fresh load`); continue; }
         const target = page.locator('[data-click-target]');
-        const before = await snapshot();
+        // Scroll the control into view first, so the scrolling the click itself needs is not read as its effect.
+        await target.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(50);
+        const before = await snapshot(), targetPath = await pathOfTarget();
         if (await target.isDisabled().catch(() => false)) {
-          const reason = await target.evaluate(e => e.closest('.sb-actions')?.querySelector('[data-reason]')?.innerText || e.title || '');
-          entry.result = reason ? 'disabled, reason shown: ' + reason.slice(0, 80) : 'disabled';
-          // A disabled pager button at either end of the list needs no reason; any other disabled control must give one.
-          if (!reason && !/action:(page-previous|page-next)/.test(c.key)) problems.push(`${state.name}: ${c.key} is disabled without a reason`);
-          report.clicks.push(entry); continue;
+          // A disabled control must show why: visible text tied to it by aria-describedby.
+          const reason = await target.evaluate(e => (e.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).map(id => document.getElementById(id))
+            .filter(r => r && r.getClientRects().length && !r.closest('[hidden]') && getComputedStyle(r).visibility !== 'hidden').map(r => r.innerText.trim()).filter(Boolean).join(' '));
+          if (reason) done('disabled', 'disabled, reason shown: ' + reason.slice(0, 100));
+          else { done('FAILED', 'disabled without a visible reason'); problems.push(`${state.name}: ${c.key} is disabled without a visible reason`); }
+          continue;
         }
-        const tag = await target.evaluate(e => e.tagName), selectedTab = await target.evaluate(e => e.getAttribute('role') === 'tab' && e.getAttribute('aria-selected') === 'true');
-        await watchRender(); const callsBefore = toolCalls;
-        if (tag === 'SELECT') {
+        const info = await target.evaluate(e => ({tag: e.tagName, selectedTab: e.getAttribute('role') === 'tab' && e.getAttribute('aria-selected') === 'true',
+          anchor: e.tagName === 'A' && (e.getAttribute('href') || '').startsWith('#'),
+          samePage: e.tagName === 'A' && /^\//.test(e.getAttribute('href') || '') && (() => { const u = new URL(e.href); return u.pathname + u.search === location.pathname + location.search; })()}));
+        if (info.tag === 'SELECT') {
           const options = await target.evaluate(e => [...e.options].map(o => o.value));
           const current = await target.inputValue();
           const next = options.find(v => v !== current);
-          if (next === undefined) { entry.result = 'select with one option'; report.clicks.push(entry); continue; }
+          if (next === undefined) { done('FAILED', 'a select with one option'); problems.push(`${state.name}: ${c.key} has one option`); continue; }
           await target.selectOption(next);
           entry.action = 'chose ' + JSON.stringify(next);
         } else {
@@ -200,9 +237,15 @@ function controlKeys(wanted) {
         }
         await page.waitForTimeout(150); await idle();
         let after = await snapshot();
-        const changed = ['url', 'html', 'dialog', 'scroll', 'invalid', 'expanded', 'values', 'rerendered'].filter(k => before[k] !== after[k]);
-        if (toolCalls > callsBefore) changed.push('called the tools');
-        if (!changed.length && selectedTab) changed.push('already the selected tab');
+        const changed = [];
+        if (after.url !== before.url) changed.push('address -> ' + new URL(after.url).pathname + new URL(after.url).search);
+        if (after.dom !== before.dom) changed.push('page content');
+        if (after.aria !== before.aria) changed.push('aria state');
+        if (after.dialog !== before.dialog) changed.push('dialog');
+        if (after.values !== before.values) changed.push('form field');
+        if (after.scroll !== before.scroll && !info.anchor) changed.push('scroll');
+        const focusMoved = after.focus !== before.focus && after.focus !== targetPath && after.focus !== 'body';
+        if (focusMoved) changed.push('focus');
         if (after.dialog) {
           // A dialog asks first: Go back closes it and changes nothing.
           await page.locator('dialog[open] [data-dialog=cancel]').click(); await idle();
@@ -210,10 +253,14 @@ function controlKeys(wanted) {
           if (after.dialog) problems.push(`${state.name}: ${c.key}: Go back left the dialog open`);
           entry.dialog = 'opened; Go back closed it';
         }
-        entry.result = changed.length ? 'responded: ' + changed.join(', ') + (after.url !== before.url ? ' -> ' + new URL(after.url).pathname + new URL(after.url).search : '') : 'NO RESPONSE';
-        if (!changed.length) problems.push(`${state.name}: ${c.key} did not respond`);
+        if (info.anchor) done('in-page anchor', 'link to a section of this page' + (after.anchor !== before.anchor ? '; the address now ends ' + after.anchor : '') + (after.scroll !== before.scroll ? '; the page scrolled to it' : '; the section was already in view'));
+        else if (info.samePage && changed.every(k => k === 'scroll' || k === 'focus')) done('same-page link', 'link to the address already shown; the page reads the same' + (changed.includes('scroll') ? ' (it scrolls back to the top)' : ''));
+        else if (changed.length === 1 && changed[0] === 'focus') done('acted', 'acts by moving the focus only (no other visible change): to ' + after.focus);
+        else if (changed.length) done('acted', 'changed: ' + changed.join(', '));
+        else if (info.samePage) done('same-page link', 'link to the address already shown; the page reads the same');
+        else if (info.selectedTab) done('selected tab', 'the tab already selected');
+        else { done('FAILED', 'changed nothing'); problems.push(`${state.name}: ${c.key} changed nothing (DOM, address, focus, aria state) and is not disabled with a reason`); }
         if (!(await page.evaluate(() => !!document.querySelector('#page')))) problems.push(`${state.name}: ${c.key} left no page`);
-        report.clicks.push(entry);
       }
     }
 
@@ -249,10 +296,14 @@ function controlKeys(wanted) {
 
     assert.deepEqual(problems, [], 'click-through problems');
     report.passed = true;
-    const clicked = report.clicks.filter(c => c.result.startsWith('responded')).length;
-    console.log(`switchback click-through: ${report.states.length} routes and states visited directly and reloaded; ${report.clicks.length} distinct controls (${clicked} clicked and responded, ` +
-      `${report.clicks.filter(c => c.result.startsWith('disabled')).length} disabled, ${report.clicks.filter(c => c.result.startsWith('external')).length} external source links checked); ` +
-      `back and forward through ${seen.length} pages; no console errors or failed requests`);
+    // The record by category, each with the controls in it by state and name.
+    report.categories = {};
+    for (const c of report.clicks) (report.categories[c.category] ||= []).push(c.state + ': ' + c.control);
+    report.counts = Object.fromEntries(Object.entries(report.categories).map(([k, v]) => [k, v.length]));
+    report.focus_only = report.clicks.filter(c => /moving the focus only/.test(c.result)).map(c => c.state + ': ' + c.control);
+    console.log(`switchback click-through: ${report.states.length} routes and states visited directly and reloaded; ${report.clicks.length} controls: ` +
+      Object.entries(report.counts).map(([k, n]) => `${n} ${k}`).join(', ') + (report.focus_only.length ? ` (${report.focus_only.length} of them act by moving the focus only)` : '') +
+      `; back and forward through ${seen.length} pages; no console errors or failed requests`);
   } catch (e) {
     report.error = e.stack;
     console.error(e.message, JSON.stringify(problems, null, 1));
