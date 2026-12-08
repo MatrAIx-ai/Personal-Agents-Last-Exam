@@ -26,7 +26,11 @@ import layout_facts as LF  # noqa: E402
 
 IM = 'https://demo.immich.app'
 SETTLE = 3000
-ALBUM_APRIL = IM + '/albums/cccdd9f7-6a0f-4ed1-9dc0-ad8774ff9798'
+# Reference albums chosen to hold about as much as the Fernshelf album of the same pair: three photos
+# (the new "Coast weekend" with three photos added) and twelve (Reunion 2026). The demo's albums change
+# when it is reset; these were checked on the capture date.
+ALBUM_THREE = IM + '/albums/1e7afa79-add2-4a7c-9139-00caea345068'
+ALBUM_TWELVE = IM + '/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d'
 ALBUM_REDCARS = IM + '/albums/c7e09884-c687-4ca3-8820-a5be692b1f37'
 
 
@@ -105,7 +109,7 @@ async def ref_add_to_album(p):
 
 
 async def ref_add_photos_picker(p):
-    await go(p, ALBUM_APRIL)
+    await go(p, ALBUM_THREE)
     await visible_click(p.get_by_role('button', name='Add photos'))
     await p.wait_for_timeout(3000)
 
@@ -119,7 +123,7 @@ def ref_share(url):
 
 
 async def ref_create_link(p):
-    await go(p, ALBUM_APRIL)
+    await go(p, ALBUM_THREE)
     await visible_click(p.get_by_role('button', name='Share', exact=True))
     await p.wait_for_timeout(1200)
     await p.get_by_role('button', name='Create link').first.click(timeout=5000)
@@ -127,7 +131,7 @@ async def ref_create_link(p):
 
 
 async def ref_delete_album_confirm(p):
-    await go(p, ALBUM_APRIL)
+    await go(p, ALBUM_TWELVE)
     await p.get_by_role('button', name='Album options').click(timeout=5000)
     await p.wait_for_timeout(700)
     await p.get_by_text('Delete album').first.click(timeout=5000)
@@ -145,19 +149,22 @@ REF = {
     'p05-storage': url_state(IM + '/user-settings?isOpen=user-usage-info'),
     'p06-add-to-album': ref_add_to_album,
     'p07-albums': url_state(IM + '/albums'),
-    'p08-album-page': url_state(ALBUM_APRIL),
+    'p08-album-page': url_state(ALBUM_THREE),
     'p09-add-items-picker': ref_add_photos_picker,
     'p10-create-link-form': ref_create_link,
     'p11-change-role': ref_share(ALBUM_REDCARS),
     'p12-sharing': url_state(IM + '/sharing'),
     'p13-delete-album-confirm': ref_delete_album_confirm,
-    'p15-stack-versions': url_state(IM + '/photos/11b84a96-f89e-4059-988f-67cb50a807dd'),
-    'p17-compare-copies': url_state(IM + '/utilities/duplicates'),
+    'p16-trash': url_state(IM + '/trash'),
 }
+# Not measured (N/A, left out of both lists): p15-stack-versions, because none of the demo's assets is in a
+# stack on the capture date, and p17-compare-copies, because the demo's duplicate finder lists none
+# ("Duplicates (0)"); an empty page cannot be scored, and making a stack or a duplicate would change the
+# shared demo.
 REF_PHONE = {
     'p18-phone-photos': url_state(IM + '/photos', 3500),
     'p19-phone-photo-info': ref_viewer_info(IM + '/photos/11b84a96-f89e-4059-988f-67cb50a807dd'),
-    'p20-phone-album': url_state(ALBUM_APRIL, 3500),
+    'p20-phone-album': url_state(ALBUM_TWELVE, 3500),
 }
 
 
@@ -286,8 +293,8 @@ async def filtered(p):
     await dlg(p).wait_for(state='hidden'); await idle(p)
 
 
-async def hall_photo(p):
-    await p.locator('.toolbar input[type=search]').fill('hall')
+async def rink_photo(p):
+    await p.locator('.toolbar input[type=search]').fill('rink')
     await p.wait_for_timeout(900); await idle(p)
     await select(p, 'it-2611-0931')
     await p.locator('.detail .fs-exposure .fs-surface').first.wait_for()
@@ -379,7 +386,7 @@ CAND = {
     'p01-photos-grid': cand(featured_ready),
     'p02-search-filters': cand(filters),
     'p03-search-filtered': cand(filtered),
-    'p04-photo-who-can-see': cand(hall_photo),
+    'p04-photo-who-can-see': cand(rink_photo),
     'p05-storage': cand(go_nav('Storage')),
     'p06-add-to-album': cand(add_to_album_chooser),
     'p07-albums': cand(go_nav('Albums')),
@@ -389,8 +396,7 @@ CAND = {
     'p11-change-role': cand(change_role),
     'p12-sharing': cand(go_nav('Sharing')),
     'p13-delete-album-confirm': cand(delete_end_access),
-    'p15-stack-versions': cand(stack_versions),
-    'p17-compare-copies': cand(compare_copies),
+    'p16-trash': cand(go_nav('Trash')),
 }
 CAND_PHONE = {
     'p18-phone-photos': cand(),

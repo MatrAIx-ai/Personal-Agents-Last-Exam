@@ -265,6 +265,7 @@ async function openForm({title,submit,tool,load,fields,args,intro,refused}){
   try{await write(tool,sent,{version:got.version,form:true,wait:false});}
   catch(e){refused?.(e,sent,got);throw e;}
  }});
+ d.classList.add('fs-form');
  d.querySelector('[data-field]')?.focus();
  return d;
 }
@@ -402,11 +403,11 @@ const albumTitle=id=>A.albums?.find(a=>a.id===id)?.title||A.details?.[id]?.title
 function chooseAlbum(ids,{after=null}={}){
  const version=seen,albums=A.albums.filter(a=>!a.deleted_at);
  const filter=el('input',{type:'search',placeholder:'Search albums','aria-label':'Search albums'}),list=el('div',{class:'fs-choices'});
- const d=dialog('Add '+plural(ids.length,'item')+' to an album',[filter,list]);
+ const d=dialog('Add '+plural(ids.length,'item')+' to an album',[filter,list]);d.classList.add('fs-chooser');
  const choice=a=>el('button',{type:'button',class:'fs-choice',onclick:async()=>{
   try{await write(T.edit,{id:a.id,add_ids:ids},{version});d.close();leavePicking();after?.();}
   catch(e){d.querySelector('.form-error').textContent=say(e);d.querySelector('.form-error').dataset.code=e.code||'request_failed';}
- }},cover(a,{small:true}),el('span',{class:'fs-choice-text'},el('strong',{},a.title),el('small',{},plural(a.item_count,'item')+' · '+(a.state==='shared'?'Shared':'Private'))));
+ }},cover(a,{small:true,eager:true}),el('span',{class:'fs-choice-text'},el('strong',{},a.title),el('small',{},plural(a.item_count,'item')+' · '+(a.state==='shared'?'Shared':'Private'))));
  const draw=()=>{
   const q=filter.value.trim().toLowerCase(),shown=albums.filter(a=>!q||a.title.toLowerCase().includes(q));list.replaceChildren();
   if(!q&&can(T.create))list.append(el('button',{type:'button',class:'fs-choice new',onclick:()=>{d.close();ui.action(T.create);}},el('span',{class:'fs-media none fs-plus','aria-hidden':'true'},'+'),el('span',{class:'fs-choice-text'},el('strong',{},'New album…'),el('small',{},'Create it, then add the items from its page'))));
@@ -530,6 +531,11 @@ function filterPanel(){
   if(next.start&&next.end&&next.start>next.end)throw Error('The start date is after the end date.');
   filters=next;await ui.refresh();}});
  d.querySelector('.form-actions').prepend(button('Clear',()=>{for(const n of d.querySelectorAll('[data-filter]'))n.type==='checkbox'?n.checked=false:n.value='';},'quiet'));
+ // Placed under the search box, as wide as it (the whole window less a margin on a phone).
+ const pill=document.querySelector('.fs-search'),r=pill?.getBoundingClientRect();
+ d.classList.add('fs-dropdown');
+ if(r&&!narrow()){d.style.left=Math.round(r.left)+'px';d.style.top=Math.round(r.bottom+6)+'px';d.style.width=Math.round(r.width)+'px';}
+ else{d.style.left='8px';d.style.right='8px';d.style.top='64px';d.style.width='auto';}
 }
 
 // ---------- list pane views ----------
@@ -583,7 +589,7 @@ const sessionSet=(k,v)=>{try{sessionStorage.setItem(k,v);}catch{}};
 const covers=new Map();
 const rangeText=(list)=>{const t=list.map(e=>Date.parse(e.taken_at)).filter(Number.isFinite);if(!t.length)return '';const lo=Math.min(...t),hi=Math.max(...t),a=new Date(lo).toISOString(),b=new Date(hi).toISOString();
  return monthShort(a)===monthShort(b)?(day(a)===day(b)?day(a):fmt(a,{month:'short',day:'numeric'})+' – '+day(b)):monthShort(a)+' – '+monthShort(b);};
-function cover(a,{small=false,range=null}={}){
+function cover(a,{small=false,range=null,eager=false}={}){
  const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},icon('album'));
  // An album with nothing in it has no picture to show (as in the reference product): an album icon.
  if(!a.item_count){box.dataset.empty='true';return box;}
@@ -594,7 +600,8 @@ function cover(a,{small=false,range=null}={}){
   const recs=d.entries.map(e=>e.mine?record(e.id)||{...e,state:'active'}:{...(d.contributions.find(x=>x.id===e.id)||e),kind:'photo'});
   const c={rec:recs.find(r=>previewId(r))||null,range:rangeText(d.entries)};covers.set(a.id,c);put(c);
  }).catch(e=>{box.dataset.refused=e.code||'unavailable';box.title='Cover not available';});
- requestAnimationFrame(()=>{if(box.isConnected)observer.observe(box);});
+ // In a short list that scrolls inside a dialog (the album chooser) every cover is read at once.
+ requestAnimationFrame(()=>{if(!box.isConnected)return;if(eager)box.loadImage();else observer.observe(box);});
  return box;
 }
 const openAlbum=id=>{picking=false;chosen.clear();closeViewer();return ui.navigate('album:'+id);};
@@ -653,7 +660,7 @@ function albumView(id){
   can(T.edit)?button('Rename',()=>{more.open=false;return renameAlbum(id);}):null,can(T.remove)?button('Delete album',()=>{more.open=false;deleteAlbum(a,summary);},'danger quiet'):null));
  if(more.querySelector('.fs-menu').children.length)tools.append(more);
  const members=a.members.filter(m=>['invited','joined'].includes(m.status));
- const faces=el('div',{class:'fs-faces'},
+ const faces=el('div',{class:'fs-faces'+(a.state==='shared'?'':' private')},
   el('button',{type:'button',class:'fs-face-list','aria-label':'Members: '+(members.length?members.map(m=>(m.display_name||personName(m.person_id))+', '+stateName(m.role)+', '+stateName(m.status)).join('; '):'not shared with anyone'),title:'Members',onclick:()=>shareAlbum(id)},
    el('span',{class:'avatar small fs-owner',title:(A.account?.display_name||'')+' · Owner'},initials(A.account?.display_name)),
    ...members.map(m=>el('span',{class:'avatar small'+(m.status==='invited'?' invited':''),title:(m.display_name||personName(m.person_id))+' · '+stateName(m.role)+' · '+stateName(m.status)},initials(m.display_name)))),
@@ -664,7 +671,7 @@ function albumView(id){
   const c=a.contributions.find(x=>x.id===e.id)||e;
   return {...c,taken_at:c.taken_at||e.taken_at,make:()=>{
    const b=el('button',{type:'button',class:'fs-tile contribution','data-contribution-id':e.id,'aria-label':'From '+personName(c.person_id)+': '+(c.caption||'untitled'),title:'From '+personName(c.person_id),onclick:()=>contribution(a,c)},
-    media({...c,has_file:false}),el('span',{class:'fs-marks'},badge('From '+personName(c.person_id).split(' ')[0],'member')));
+    media({...c,has_file:false}));
    b.style.setProperty('--a',String(aspect(c)));return b;}};
  });
  const g=grid(entries,{make:e=>e.make()});
@@ -951,17 +958,18 @@ function openViewer(id){
    if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}else if(e.key==='ArrowRight'){e.preventDefault();step(1);}});
   document.body.append(d);d.showModal();document.documentElement.classList.add('fs-locked');
   const detail=document.querySelector('.detail'),home=detail.parentNode,after=detail.nextSibling;
-  d.append(detail);
+  const head=el('div',{class:'fs-info-head'},el('button',{type:'button','aria-label':'Hide the panel',title:'Close',onclick:()=>{d.classList.add('no-info');info.setAttribute('aria-pressed','false');}},'✕'),el('span',{},'Info'));
+  d.append(head,detail);
   // The page behind the viewer is not drawn, so its status banner (confirmations and refusals) moves
   // into the viewer while it is open, over the picture.
   const status=document.querySelector('#status'),statusHome=status?.parentNode,statusAfter=status?.nextSibling;
   if(status)d.querySelector('.fs-vmain').append(status);
   viewer={d,stage,prev,next,strip,title:top.querySelector('.fs-vtitle'),detail,home,after,status,statusHome,statusAfter,id:null};
  }
- viewer.id=id;viewerStage(id);
+ viewer.id=id;viewerStage(id);address(ui.section,id);
  return ui.select(id).catch(fail);
 }
-function step(by){if(!viewer)return;const k=viewer.order.indexOf(viewer.id),to=viewer.order[k+by];if(!to)return;picked=to;viewer.id=to;viewerStage(to);ui.select(to).catch(fail);}
+function step(by){if(!viewer)return;const k=viewer.order.indexOf(viewer.id),to=viewer.order[k+by];if(!to)return;picked=to;viewer.id=to;viewerStage(to);{const r=fromHistory;fromHistory=true;address(ui.section,to);fromHistory=r;}ui.select(to).catch(fail);}
 function viewerStage(id){
  viewer.order=[...document.querySelectorAll('#records [data-record-id]')].map(b=>b.dataset.recordId);
  const r=record(id)||(ui.selected?.id===id?ui.selected:{id,state:'active'});
@@ -989,6 +997,7 @@ function closeViewer(){
  v.home.insertBefore(v.detail,v.after&&v.after.parentNode===v.home?v.after:null);
  if(v.status)v.statusHome.insertBefore(v.status,v.statusAfter&&v.statusAfter.parentNode===v.statusHome?v.statusAfter:null);
  v.d.close();v.d.remove();document.documentElement.classList.remove('fs-locked');
+ if(!fromHistory){fromHistory=true;address(ui.section);fromHistory=false;}
 }
 
 // ---------- reads per view ----------
@@ -1078,7 +1087,8 @@ function decorateShell(){
   const refresh=[...bar.querySelectorAll('button')].find(b=>b.textContent==='Refresh');
   if(refresh){refresh.textContent='↻';refresh.setAttribute('aria-label','Refresh');refresh.title='Refresh';refresh.classList.add('fs-icon-button');}
   const pill=el('div',{class:'fs-search'},el('span',{class:'fs-search-icon','aria-hidden':'true'},'⌕'));
-  search.replaceWith(pill);pill.append(search,el('button',{type:'button',class:'fs-filter-button',title:'Search filters','aria-label':'Search filters',onclick:()=>filterPanel()},'⚲ Filters'));
+  const back=el('button',{type:'button',class:'fs-icon-button fs-search-back','aria-label':'Back from search',title:'Back',onclick:()=>{searchBox().value='';filters={};return ui.refresh().catch(fail);}},'←');
+  search.replaceWith(pill);pill.before(back);pill.append(search,el('button',{type:'button',class:'fs-filter-button',title:'Search filters','aria-label':'Search filters',onclick:()=>filterPanel()},'⚲ Filters'));
   const menu=el('button',{type:'button',class:'fs-icon-button fs-menu-button','aria-label':'Menu',title:'Menu',onclick:()=>document.body.classList.toggle('fs-drawer')},'☰');
   // The top bar moves out of the main column to span the window above the sidebar, and takes the name.
   const brand=document.querySelector('.sidebar .brand');
@@ -1150,12 +1160,16 @@ export const config={
   // An album opens as a page of its own over the whole window; its back button returns to the last other view.
   document.body.classList.toggle('fs-full',s.startsWith('album:'));
   if(!s.startsWith('album:'))lastView=s;
+  address(s,viewer?viewer.id:null);routeReady=true;
+  if(openOnLoad&&!missing(s).length){const id=openOnLoad;openOnLoad=null;setTimeout(()=>{if(record(id))openViewer(id);else address(s);},0);}
   if(missing(s).length){
    // Reached through navigation, not a load: read what this view needs, then draw it again.
    if(!loadingView)ensure(s).catch(fail);
    return el('div',{class:'empty'},el('p',{},'Loading…'));
   }
   document.body.dataset.view=['albums','sharing','requests','storage','duplicates','activity'].includes(s)?'overview':'items';
+  document.body.dataset.section=s.startsWith('album:')?'album':s;
+  document.body.classList.toggle('fs-search-page',searching()&&['photos','favorites','archive'].includes(s));
   decorateNav(u);document.body.classList.remove('fs-drawer');
   if(s==='albums')return albumsView();
   if(s.startsWith('album:'))return albumView(s.slice(6));
@@ -1392,6 +1406,11 @@ body.fs-full[data-app=fernshelf] .app-main{min-height:100vh}
 .fs-choice-text{display:flex;flex-direction:column}.fs-choice small{font-size:11px;color:#5d6b7e}
 .fs-plus{font-size:20px;color:var(--accent)!important}
 .fs-dialog.wide{max-width:820px}
+/* Forms open as Immich's do: a narrow card with the title over a rule and the two buttons sharing the bottom row. */
+dialog.fs-dialog.fs-form{width:416px;max-width:calc(100vw - 24px)}
+dialog.fs-dialog.fs-form>h2{border-bottom:1px solid var(--line);padding-bottom:14px}
+dialog.fs-dialog.fs-form .form-actions{display:flex;gap:8px}
+dialog.fs-dialog.fs-form .form-actions>button{flex:1}
 dialog.fs-picker{max-width:none;max-height:none;width:100vw;height:100vh;margin:0;border:0;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
 dialog.fs-picker>h2{font-size:20px;margin:0;padding:0 220px 0 24px;height:64px;display:flex;align-items:center;flex:0 0 auto}
 dialog.fs-picker>.form-actions{position:absolute;top:12px;right:20px;margin:0}
@@ -1493,6 +1512,84 @@ dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#1f2b3a;border-color:#1f2
 dialog.fs-viewer:not(.no-info) .detail{top:56px}
 dialog.fs-viewer:not(.no-info) .fs-stage,dialog.fs-viewer:not(.no-info) .fs-prev,dialog.fs-viewer:not(.no-info) .fs-next,dialog.fs-viewer:not(.no-info) .fs-strip{visibility:hidden}
 }
+/* The timeline as the reference product draws it: no page heading over Photos, rows of about the same
+   height as there, filling the width. */
+@media(min-width:761px){body[data-app=fernshelf]{--row:224px}.fs-grid.small{--row:72px}}
+body[data-section=photos]:not(.fs-search-page) .collection-head,body[data-section=photos]:not(.fs-search-page) .fs-head>p.muted{display:none}
+body[data-section=photos]:not(.fs-search-page) #records{padding-top:12px}
+body[data-section=photos]:not(.fs-search-page) .fs-pane{position:relative}
+body[data-section=photos]:not(.fs-search-page) .fs-pane:not(.picking)>.fs-head{position:absolute;top:0;right:52px;padding:0;z-index:2}
+/* Selecting: the bar with the count and the actions takes the place of the top bar. */
+.picking .fs-bulk{position:fixed;top:8px;left:8px;right:8px;height:64px;z-index:15;background:#eef1f5;border-radius:32px;padding:0 20px;flex-wrap:nowrap;gap:8px;box-shadow:0 1px 3px #0002;flex-basis:auto}
+.picking .fs-bulk strong{font-size:18px;font-weight:500;color:var(--accent);margin-right:auto}
+.picking .fs-bulk button{border:0;background:transparent;border-radius:20px;padding:9px 14px;font-size:13px}
+.picking .fs-bulk button:hover{background:#e1e6ed}
+.picking .fs-bulk .fs-close{font-size:22px;width:44px;height:44px;padding:0;border-radius:50%}
+/* The album chooser is a narrow dialog whose list scrolls inside it. */
+dialog.fs-chooser{width:416px;max-width:calc(100vw - 32px);padding:0;border-radius:20px;overflow:hidden;max-height:min(564px,calc(100vh - 40px));display:flex;flex-direction:column}
+dialog.fs-chooser>h2{font-size:20px;font-weight:500;margin:0;padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+dialog.fs-chooser>.fs-dialog-body{flex:1;min-height:0;overflow:auto;padding:12px 20px 8px}
+dialog.fs-chooser>.form-error,dialog.fs-chooser>.form-actions{margin:0;padding:6px 20px}
+dialog.fs-chooser>.form-actions{border-top:1px solid var(--line);padding:10px 20px}
+dialog.fs-chooser input[type=search]{border:0;border-bottom:2px solid var(--accent);border-radius:0;font-size:18px;padding:10px 4px;background:transparent}
+dialog.fs-chooser .fs-choice{padding:10px 8px;gap:16px}
+dialog.fs-chooser .fs-choice .fs-media{width:64px;height:64px;flex-basis:64px;border-radius:12px}
+dialog.fs-chooser .fs-choice strong{font-size:15px;font-weight:500}dialog.fs-chooser .fs-choice small{font-size:13px}
+dialog.fs-chooser .fs-choices h3{font-size:11px;margin:10px 8px 2px}
+/* Search filters open as a panel under the search box, not as a dialog in the middle of the window. */
+dialog.fs-dropdown{margin:0;position:fixed;inset:auto;max-height:calc(100vh - 24px);overflow:auto;border-radius:24px;padding:20px 22px 16px;box-shadow:0 10px 30px #0f233533}
+dialog.fs-dropdown::backdrop{background:transparent;backdrop-filter:none}
+dialog.fs-chooser::backdrop{background:#1f2b3a66;backdrop-filter:none}
+dialog.fs-dropdown>h2{font-size:15px;font-weight:500;margin:0 0 10px}
+dialog.fs-dropdown .fs-dialog-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+dialog.fs-dropdown .fs-dialog-body>.fs-two{grid-column:span 1}
+dialog.fs-dropdown .fs-dialog-body>p{grid-column:1/-1}
+dialog.fs-dropdown .fs-check-line{align-self:center;border:1px solid #9aa6b5;border-radius:18px;padding:7px 14px;width:max-content}
+dialog.fs-dropdown .form-actions{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+dialog.fs-dropdown .form-actions button{border-radius:20px}
+/* Search results take the whole window, as on the reference product: a bar with a back arrow and the
+   search box, the active filters centred under it, and the results across the width. */
+.fs-search-back{display:none}
+body.fs-search-page[data-app=fernshelf] .app-shell{grid-template-columns:minmax(0,1fr)}
+body.fs-search-page[data-app=fernshelf] .sidebar{display:none}
+body.fs-search-page[data-app=fernshelf] .app-shell>.toolbar{margin:8px;height:68px;border-radius:34px;background:#f3f4f6;border:0;top:8px;padding:0 16px}
+body.fs-search-page[data-app=fernshelf] .toolbar .brand,body.fs-search-page[data-app=fernshelf] .fs-me,body.fs-search-page[data-app=fernshelf] .fs-bell{display:none}
+body.fs-search-page .fs-search-back{display:inline-grid;place-items:center;margin-left:0;font-size:22px!important}
+body.fs-search-page .fs-search{margin:0 auto;max-width:664px;background:#e6e9ee}
+body.fs-search-page[data-app=fernshelf] .collection-head{display:none}
+body.fs-search-page .fs-head{justify-content:center}
+body.fs-search-page .fs-chips{justify-content:center}
+body.fs-search-page .fs-days{padding:0 16px}
+/* An album page has its tools in one rounded bar across the top of the window. */
+.fs-album-bar{position:sticky;top:8px;z-index:6;margin:8px -16px 28px;height:64px;padding:0 10px;border-radius:32px;background:#f3f4f6}
+.fs-album-tools>button:not(.primary):hover,.fs-album-back:hover{background:#e3e7ec}
+/* The viewer's info column has its own header with a close button, as on the reference product. */
+.fs-info-head{position:absolute;top:0;right:0;width:360px;height:64px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#fff;z-index:3;font-size:20px;color:#1f2b3a}
+.fs-info-head button{border:0;background:transparent;font-size:22px;width:40px;height:40px;border-radius:50%;padding:0;color:#1f2b3a}
+.fs-info-head button:hover{background:#eef1f5}
+dialog.fs-viewer .detail{width:360px;flex:0 0 360px;padding-top:64px}
+dialog.fs-viewer.no-info .fs-info-head{display:none}
+@media(max-width:760px){
+.picking .fs-bulk{top:4px;left:4px;right:4px;height:52px;padding:0 8px;overflow-x:auto}
+.picking .fs-bulk strong{font-size:15px}
+dialog.fs-dropdown .fs-dialog-body{grid-template-columns:minmax(0,1fr)}
+body.fs-search-page[data-app=fernshelf] .app-shell>.toolbar{margin:4px;height:56px;padding:0 6px}
+.fs-album-bar{margin:4px -8px 16px;height:56px}
+body[data-app=fernshelf]{--row:106px}
+/* On a phone the info column is a sheet of up to 360 px over the right of the photo, which stays in view at its left with the back button. */
+dialog.fs-viewer .detail{left:auto;width:min(360px,calc(100% - 56px));padding-top:56px}
+.fs-info-head{left:auto;width:min(360px,calc(100% - 56px));height:56px;z-index:5;box-shadow:-6px 0 18px #0004}
+dialog.fs-viewer:not(.no-info) .detail{top:0}
+dialog.fs-viewer:not(.no-info) .fs-vtop{background:transparent;color:#fff}
+dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#fff;border-color:#fff}
+dialog.fs-viewer:not(.no-info) .fs-stage{visibility:visible}
+/* A phone album page is the title, its dates and count and the photos, as Immich's: who is in the album
+   is in the Share sheet and who added a photo in that photo's details. */
+.fs-album-page .fs-faces{display:none}
+}
+/* As Immich's album page: the title, its dates and item count, the members' faces only once it is shared, and day
+   headings with the date alone (the place is in each photo's details). */
+.fs-album-page .fs-album-sub,.fs-album-page .fs-faces.private,.fs-album-page .fs-day-head small{display:none}
 `;
 function addStyles(){
  const sheet=[...document.styleSheets].find(s=>s.href&&new URL(s.href).pathname==='/shared/style.css');
@@ -1502,6 +1599,39 @@ function addStyles(){
  for(let i=0;i<RULES.length;i++){const c=RULES[i];if(c==='{')depth++;else if(c==='}'){depth--;if(depth===0){sheet.insertRule(RULES.slice(start,i+1).trim(),sheet.cssRules.length);start=i+1;}}}
 }
 addStyles();
+// ---------- routes ----------
+// Every view has its own address, as on the reference product (#/photos, #/albums, #/albums/<id>,
+// #/sharing, #/utilities/duplicates, #/trash …), and an open photo adds /photos/<id> to it. Moving
+// between views adds a history entry, so the browser's back and forward buttons step through them;
+// a reload or a direct visit to an address opens that view (and that photo).
+const ROUTES={photos:'photos',favorites:'favorites',albums:'albums',sharing:'sharing',requests:'requests',storage:'storage',duplicates:'utilities/duplicates',activity:'activity',archive:'archive',trash:'trash'};
+const routeOf=s=>s.startsWith('album:')?'albums/'+s.slice(6):ROUTES[s]||'photos';
+function parseRoute(hash){
+ const h=(hash||'').replace(/^#\/?/,'');if(!h||/^access=/.test(h))return null;
+ const only=h.match(/^photos\/([A-Za-z0-9_-]+)$/);if(only)return {section:'photos',photo:only[1]};
+ const m=h.match(/^(.*?)(?:\/photos\/([A-Za-z0-9_-]+))?$/),path=m[1]||'photos';
+ const album=path.match(/^albums\/([A-Za-z0-9_-]+)$/);
+ const section=album?'album:'+album[1]:Object.keys(ROUTES).find(k=>ROUTES[k]===path);
+ return section?{section,photo:m[2]||null}:null;
+}
+const wanted=parseRoute(location.hash);
+let routeReady=false,fromHistory=false,openOnLoad=wanted?.photo||null;
+if(wanted)try{sessionStorage.setItem('fernshelf-section',wanted.section);}catch{}
+const addressFor=(s,photo)=>'#/'+routeOf(s)+(photo?(routeOf(s)==='photos'?'/':'/photos/')+photo:'');
+function address(s,photo=null){
+ const next=addressFor(s,photo);
+ if(location.hash===next)return;
+ if(!routeReady||fromHistory)history.replaceState(null,'',next);else history.pushState(null,'',next);
+}
+window.addEventListener('popstate',()=>{
+ const r=parseRoute(location.hash)||{section:'photos',photo:null};
+ fromHistory=true;
+ // An address that names no view is read as Photos and written as such.
+ if(!parseRoute(location.hash))history.replaceState(null,'',addressFor(r.section));
+ const done=()=>{fromHistory=false;};
+ const go=r.section===ui.section?Promise.resolve():(closeViewer(),picking=false,chosen.clear(),ui.navigate(r.section));
+ go.then(()=>{if(r.photo){if(!viewer||viewer.id!==r.photo)return openViewer(r.photo);}else closeViewer();}).catch(fail).finally(done);
+});
 // The page declares an icon so that browsers do not ask the Host for /favicon.ico (which it answers
 // 404). The Host's content policy allows images only from the page itself or blob: URLs (a data: URL
 // is refused), so the icon is an empty blob.

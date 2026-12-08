@@ -72,7 +72,7 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       assert.deepEqual(fs.readdirSync(path.join(pkg, 'gui/public')), ['previews']);
       // A preview is a same-origin JPEG, the bytes of the file, with or without the session; an
       // asset-backed preview is the asset file itself.
-      for (const [id, file] of [['it-2611-0931', 'gui/public/previews/it-2611-0931.jpg'], ['it-2401-0102', 'gui/public/previews/it-2401-0102.jpg'], ['ct-omar-0004', 'gui/public/previews/ct-omar-0004.jpg']])
+      for (const [id, file] of [['it-2611-0931', 'gui/public/previews/it-2611-0931.jpg'], ['it-2406-0101', 'gui/public/previews/it-2406-0101.jpg'], ['ct-omar-0004', 'gui/public/previews/ct-omar-0004.jpg']])
         for (const headers of [{}, {Cookie: s.cookie}]) {
           const r = await s.get('/previews/' + id + '.jpg', headers);
           assert.equal(r.status, 200, id);

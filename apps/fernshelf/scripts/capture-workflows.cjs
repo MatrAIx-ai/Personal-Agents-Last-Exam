@@ -115,16 +115,16 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       observed: (await page.locator('#records .fs-tile').count()) + ' tiles shown; first tile ' + JSON.stringify(await page.locator('#records .fs-tile').first().getAttribute('aria-label')) + '; photo panel shown: ' + (await page.locator('.workspace > .detail').isVisible()) + '; page title ' + JSON.stringify(await page.title()) + '.',
       mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first is ' + JSON.stringify(r.rows[0].caption || 'a photo without a caption'), version: ver(r)},
       test: 'web-browser.cjs "Photos is one column: the grid starts with the newest item, fills the main area and no photo panel is shown beside it"'});
-    await page.locator('.toolbar input[type=search]').fill('hall');
+    await page.locator('.toolbar input[type=search]').fill('rink');
     await page.waitForTimeout(700); await idle(); await until('filtered', async () => (await page.locator('#records .fs-tile').count()) < 20);
     const filtered = await page.locator('#records .fs-tile').count();
-    r = await mcp.call('fernshelf.items.search', {text: 'hall'});
-    await frame('W1', 'search-hall', {region: 'list', stage: 'action', action: 'Type "hall" in Search captions.', expected: 'Only photos whose caption contains "hall" (items.search text).',
-      observed: filtered + ' tile(s): ' + r.rows.map(x => JSON.stringify(x.caption) + (x.stack_size > 1 ? ' (a stack of ' + x.stack_size + ', shown by its cover)' : '')).join(', ') + '.', mcp: {call: 'fernshelf.items.search {"text":"hall"}', result: r.total + ' rows', version: ver(r)}, test: 'web-smoke.cjs reads for Photos'});
+    r = await mcp.call('fernshelf.items.search', {text: 'rink'});
+    await frame('W1', 'search-rink', {region: 'list', stage: 'action', action: 'Type "rink" in Search captions.', expected: 'Only photos whose caption contains "rink" (items.search text).',
+      observed: filtered + ' tile(s): ' + r.rows.map(x => JSON.stringify(x.caption) + (x.stack_size > 1 ? ' (a stack of ' + x.stack_size + ', shown by its cover)' : '')).join(', ') + '.', mcp: {call: 'fernshelf.items.search {"text":"rink"}', result: r.total + ' rows', version: ver(r)}, test: 'web-smoke.cjs reads for Photos'});
     await select('it-2611-0931');
     await page.locator('.detail .fs-exposure .fs-surface').first().waitFor();
     r = await mcp.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
-    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "Everyone on the hall steps".', expected: 'The full-screen viewer opens on the photo with its info panel: details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
+    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "From our seats, the whole rink".', expected: 'The full-screen viewer opens on the photo with its info panel: details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
       observed: 'Panel lists ' + JSON.stringify((await page.locator('.detail .fs-exposure').innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ')) + '.',
       mcp: {call: 'fernshelf.exposure.get {"id":"it-2611-0931"}', result: 'visible_to ' + r.visible_to.length + ' people, albums ' + r.albums.map(a => a.title).join(', ') + ', ' + r.views.length + ' recorded view(s)', version: ver(r)},
       test: 'web-browser.cjs "Before answering, the photo panel shows where the item is visible (exposure.get)"'});
@@ -150,12 +150,12 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     // W2: edit an item (save, cancel, invalid), new album, add items, rename, a stale rename, remove from album.
     await nav('Photos'); await select('it-2611-0943');
     await detailButton('Edit details').click();
-    await dialog.locator('[data-field="patch.caption"]').fill('Mum and me on the hall steps');
+    await dialog.locator('[data-field="patch.caption"]').fill('Mum and me on the library steps');
     await frame('W2', 'edit-details-form', {region: 'dialog', stage: 'action', action: 'On "Mum and me", click Edit details and change the caption.', expected: 'The form shows only caption, favourite, archived and corrected capture time.',
       observed: 'Form open with the new caption typed.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption ' + JSON.stringify((await item('it-2611-0943')).item.caption) + ' (unchanged until saved)', version: ver(await item('it-2611-0943'))},
       test: 'web-browser.cjs "Edit details: the dialog shows exactly patch.caption, patch.favorite, patch.archived, patch.taken_at"'});
     await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
-    r = await until('caption saved', async () => { const x = await item('it-2611-0943'); return x.item.caption === 'Mum and me on the hall steps' && x; });
+    r = await until('caption saved', async () => { const x = await item('it-2611-0943'); return x.item.caption === 'Mum and me on the library steps' && x; });
     await frame('W2', 'edit-details-saved', {region: 'panel', stage: 'outcome', action: 'Click Save.', expected: 'The dialog closes and the panel shows the new caption.',
       observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption ' + JSON.stringify(r.item.caption), version: ver(r)},
       test: 'web-browser.cjs "Hostile caption is stored as text and shown as text, never executed" (same form)'});
@@ -164,7 +164,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await dialog.locator('[data-field="patch.caption"]').fill('A caption that is not kept');
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     r = await item('it-2611-0943');
-    assert.equal(r.item.caption, 'Mum and me on the hall steps'); assert.equal(ver(r), vSaved);
+    assert.equal(r.item.caption, 'Mum and me on the library steps'); assert.equal(ver(r), vSaved);
     await frame('W2', 'edit-details-cancelled', {region: 'panel', stage: 'outcome', action: 'Open Edit details again, type another caption, click Cancel.', expected: 'Nothing is written; the caption and version stay.',
       observed: 'Panel still shows ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption unchanged', version: ver(r) + ' (same as before)'}, test: 'capture only'});
     await detailButton('Edit details').click();
@@ -467,7 +467,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('Reload', 'requests-after-reload', {region: 'list', stage: 'outcome', action: 'Reload the browser tab.', expected: 'The open view and every committed answer are read back.', observed: (await page.locator('[data-request-id]').count()) + ' request cards; the honoured and declined answers are shown.',
       mcp: {call: 'fernshelf.removals.list', result: r.removals.map(x => x.state).join(', '), version: ver(r)}, test: 'web-browser.cjs "Reload: committed caption and favourite are read back"'});
     await nav('Photos'); await select('it-2611-0943');
-    await frame('Reload', 'caption-after-reload', {region: 'panel', stage: 'outcome', action: 'Open "Mum and me on the hall steps" after the reload.', expected: 'The caption saved in W2.', observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
+    await frame('Reload', 'caption-after-reload', {region: 'panel', stage: 'outcome', action: 'Open "Mum and me on the library steps" after the reload.', expected: 'The caption saved in W2.', observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
       mcp: {call: 'fernshelf.items.get', result: 'caption ' + JSON.stringify((await item('it-2611-0943')).item.caption), version: ver(await item('it-2611-0943'))}, test: 'web-browser.cjs "Reload: committed caption and favourite are read back"'});
     await context.close();
 
@@ -486,8 +486,8 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('Phone', 'viewer', {stage: 'outcome', action: 'Close the drawer and tap the photo ' + JSON.stringify(featured.caption) + '.', expected: 'The full-screen viewer opens on the photo, with previous and next.',
       observed: 'Viewer open: ' + (await viewerOpen(p).count() === 1) + '.', mcp: null, test: 'web-browser.cjs "390 px: tapping a photo opens the full-screen viewer"'}, p);
     await viewerOpen(p).getByRole('button', {name: 'Info'}).click(); await p.waitForTimeout(500);
-    await frame('Phone', 'photo-info', {stage: 'outcome', action: 'Tap Info.', expected: 'The photo panel opens as a full-screen sheet.',
-      observed: 'Panel title visible: ' + (await p.locator('.detail .fs-photo h2').isVisible()) + '.', mcp: null, test: 'web-browser.cjs "390 px: Info opens the photo panel as a full-screen sheet"'}, p);
+    await frame('Phone', 'photo-info', {stage: 'outcome', action: 'Tap Info.', expected: 'The photo panel opens as a sheet over the photo.',
+      observed: 'Panel title visible: ' + (await p.locator('.detail .fs-photo h2').isVisible()) + '.', mcp: null, test: 'web-browser.cjs "390 px: Info opens the photo panel as a sheet over the photo"'}, p);
     await nav('Albums', p); await p.locator('[data-album-id="al-reunion-2026"]').click(); await idle(p);
     await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Reunion 2026.', expected: 'The album page takes the whole screen: no top bar, its own back button, the title, date range and count, and the grid by day; it fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
       mcp: null, test: 'web-browser.cjs "390 px: album page has no horizontal page overflow"'}, p);
