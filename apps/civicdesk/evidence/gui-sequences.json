@@ -1,9 +1,9 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-02T06:56:38.372Z",
+  "captured_at": "2026-12-08T06:41:48.077Z",
   "node": "v24.16.0",
-  "browser": "Chrome/158.0.8127.89",
+  "browser": "Chrome/158.0.8127.108",
   "viewport": {
     "width": 1280,
     "height": 900
@@ -12,7 +12,7 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:60280"
+      "url": "http://127.0.0.1:62807"
     }
   ],
   "passed": true,
@@ -27,7 +27,7 @@
       "control": null,
       "checks": [
         {
-          "label": "Target docket in the closing-soon grid with its days left",
+          "label": "The docket closing within the week leads the closing-soon grid with its days left",
           "passed": true
         },
         {
@@ -50,7 +50,7 @@
           "passed": true
         },
         {
-          "label": "Target docket is the first result and shows its Eastern deadline",
+          "label": "Soonest deadline first; the target docket shows its Eastern deadline",
           "passed": true
         }
       ]
@@ -58,7 +58,7 @@
     {
       "id": "03-docket",
       "file": "screenshots/03-docket.png",
-      "url": "/docket/OCDD-2026-0031",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
       "workflow": "dockets",
       "state": "intermediate",
       "description": "Docket page: title, agency, Open for Comments control, the deadline in the agency's time zone (Eastern), docket ID and submission count boxes, details, summary and supplementary information",
@@ -77,14 +77,14 @@
     {
       "id": "04-docket-documents",
       "file": "screenshots/04-docket-documents.png",
-      "url": "/docket/OCDD-2026-0031/document",
+      "url": "/docket/EPA-HQ-OAR-2025-0163/document",
       "workflow": "dockets",
       "state": "intermediate",
       "description": "Docket Documents tab: refine by type and format, one card per document with posted date, ID, format and size, Download and Comment controls",
       "control": "Docket Documents tab",
       "checks": [
         {
-          "label": "Two documents listed",
+          "label": "The proposed rule listed as a document",
           "passed": true
         }
       ]
@@ -92,10 +92,10 @@
     {
       "id": "05-document-downloaded",
       "file": "screenshots/05-document-downloaded.png",
-      "url": "/document/OCDD-2026-0031/doc-001",
+      "url": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
       "workflow": "dockets",
       "state": "result",
-      "description": "Document page: the notice text under Content, document ID, submissions, details with the SHA-256, and the Download control; the saved file matches dockets.documents byte for byte",
+      "description": "Document page: the Federal Register text under Content, document ID, submissions, details and the Download control; the saved file matches dockets.documents byte for byte",
       "control": "Download text",
       "checks": [
         {
@@ -111,7 +111,7 @@
     {
       "id": "06-draft-problems",
       "file": "screenshots/06-draft-problems.png",
-      "url": "/commenton/OCDD-2026-0031?draft=draft-1",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-1",
       "workflow": "comments",
       "state": "error",
       "description": "Comment form (identity cards, counter, supplemental option, public-record notice): a short draft as an individual without a name is saved but reported, too short and name required; nothing can be submitted yet",
@@ -130,7 +130,7 @@
     {
       "id": "07-review",
       "file": "screenshots/07-review.png",
-      "url": "/commenton/OCDD-2026-0031/review",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
       "workflow": "comments",
       "state": "intermediate",
       "description": "Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls",
@@ -149,7 +149,7 @@
     {
       "id": "08-submit-unacknowledged",
       "file": "screenshots/08-submit-unacknowledged.png",
-      "url": "/commenton/OCDD-2026-0031/review",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
       "workflow": "comments",
       "state": "error",
       "description": "Submitting without the acknowledgment is refused on the review page; nothing is submitted",
@@ -168,7 +168,7 @@
     {
       "id": "09-receipt",
       "file": "screenshots/09-receipt.png",
-      "url": "/comment/cmt-1?submitted=1",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551?submitted=1",
       "workflow": "comments",
       "state": "result",
       "description": "Receipt page after submission: success notice with the tracking number, comment ID, tracking number and status boxes, details and submitter tabs, the text as submitted, history",
@@ -214,7 +214,7 @@
     {
       "id": "11-duplicate-refused",
       "file": "screenshots/11-duplicate-refused.png",
-      "url": "/commenton/OCDD-2026-0031?draft=draft-1",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-1",
       "workflow": "comments",
       "state": "error",
       "description": "A second non-supplemental comment on the same docket is a possible duplicate; the form names the earlier comment and offers the supplemental option instead",
@@ -229,7 +229,7 @@
     {
       "id": "12-closed-docket",
       "file": "screenshots/12-closed-docket.png",
-      "url": "/docket/BSBR-2025-0004",
+      "url": "/docket/OSHA-2025-0072",
       "workflow": "dockets",
       "state": "error",
       "description": "Searching the closed docket by ID and opening it: a closed docket offers no comment control, shows Comment Period Closed with the closing date, and the member's posted comment under Your Comments",
@@ -248,11 +248,11 @@
     {
       "id": "13-extended",
       "file": "screenshots/13-extended.png",
-      "url": "/docket/OCDD-2026-0031",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
       "workflow": "dockets",
       "state": "result",
-      "description": "After Infra applied the extension event, the docket shows the new Eastern deadline and the date it was extended from; the member's comment stands",
-      "control": "env.apply_event docket.period_extended (Infra)",
+      "description": "After Infra applied the real extension event (EPA's Federal Register document of 2026-12-07), the docket shows the new Eastern deadline and the date it was extended from; the member's comment stands",
+      "control": "env.apply_event docket.period_extended (Infra, examples/schedule.json)",
       "checks": [
         {
           "label": "Extension committed",
@@ -267,7 +267,7 @@
     {
       "id": "14-posted",
       "file": "screenshots/14-posted.png",
-      "url": "/comment/cmt-1",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
       "workflow": "comments",
       "state": "result",
       "description": "After Infra applied the status event, the comment reads Posted on its receipt page, with the status change in its history",
@@ -290,7 +290,7 @@
     {
       "id": "15-direct-visit",
       "file": "screenshots/15-direct-visit.png",
-      "url": "/comment/cmt-1",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
       "workflow": "interaction",
       "state": "result",
       "description": "Interaction checks: every route by direct visit and after reload, back/forward between search and docket, sort and pagination controls, every internal link of the home, search, docket, receipt and guidance pages, no console errors and no failed requests; shown: the receipt page after a direct visit and reload",
@@ -313,7 +313,7 @@
           "passed": true
         },
         {
-          "label": "All 34 internal links resolve",
+          "label": "All 53 internal links resolve",
           "passed": true
         },
         {
@@ -354,37 +354,37 @@
         "reload": true
       },
       {
-        "path": "/docket/OCDD-2026-0031",
+        "path": "/docket/EPA-HQ-OAR-2025-0163",
         "page": "docket",
         "direct": true,
         "reload": true
       },
       {
-        "path": "/docket/OCDD-2026-0031/document",
+        "path": "/docket/EPA-HQ-OAR-2025-0163/document",
         "page": "docketDocuments",
         "direct": true,
         "reload": true
       },
       {
-        "path": "/document/OCDD-2026-0031/doc-002",
+        "path": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
         "page": "document",
         "direct": true,
         "reload": true
       },
       {
-        "path": "/commenton/OCDD-2026-0031",
+        "path": "/commenton/EPA-HQ-OAR-2025-0163",
         "page": "commentForm",
         "direct": true,
         "reload": true
       },
       {
-        "path": "/commenton/OCDD-2026-0031/review",
+        "path": "/commenton/EPA-HQ-OAR-2025-0163/review",
         "page": "review",
         "direct": true,
         "reload": true
       },
       {
-        "path": "/comment/cmt-1",
+        "path": "/comment/EPA-HQ-OAR-2025-0163-10551",
         "page": "comment",
         "direct": true,
         "reload": true
@@ -426,27 +426,27 @@
         "ok": true
       },
       {
-        "href": "/docket/OOLS-2026-0032",
+        "href": "/docket/APHIS-2026-0067",
         "ok": true
       },
       {
-        "href": "/docket/OCDD-2026-0027",
+        "href": "/docket/VA-2026-VBA-0430",
         "ok": true
       },
       {
-        "href": "/docket/OCDD-2026-0031",
+        "href": "/docket/EPA-HQ-OAR-2025-0163",
         "ok": true
       },
       {
-        "href": "/docket/BSBR-2026-0021",
+        "href": "/docket/FDA-2025-D-4023",
         "ok": true
       },
       {
-        "href": "/docket/BSBR-2026-0028",
+        "href": "/docket/SAMHSA-2026-0002",
         "ok": true
       },
       {
-        "href": "/docket/OOLS-2026-0034",
+        "href": "/docket/ETA-2026-0133",
         "ok": true
       },
       {
@@ -466,15 +466,95 @@
         "ok": true
       },
       {
-        "href": "/search?agency=ools",
+        "href": "/search?agency=APHIS",
         "ok": true
       },
       {
-        "href": "/search?agency=ocdd",
+        "href": "/search?agency=VA",
         "ok": true
       },
       {
-        "href": "/search?agency=bsbr",
+        "href": "/search?agency=EPA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FDA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=SAMHSA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ETA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=MSHA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FTC",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ACF",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=IRS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OPM",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=NIH",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=USCIS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=EBSA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OSHA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=HUD",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=CMS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=CPSC",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FNS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OFCCP",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ED",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=DOL",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FAA",
         "ok": true
       },
       {
@@ -490,55 +570,51 @@
         "ok": true
       },
       {
-        "href": "/commenton/OOLS-2026-0032",
+        "href": "/commenton/APHIS-2026-0067",
         "ok": true
       },
       {
-        "href": "/commenton/OCDD-2026-0027",
+        "href": "/commenton/VA-2026-VBA-0430",
         "ok": true
       },
       {
-        "href": "/commenton/OCDD-2026-0031",
+        "href": "/commenton/EPA-HQ-OAR-2025-0163",
         "ok": true
       },
       {
-        "href": "/commenton/BSBR-2026-0021",
+        "href": "/commenton/FDA-2025-D-4023",
         "ok": true
       },
       {
-        "href": "/commenton/BSBR-2026-0028",
+        "href": "/commenton/SAMHSA-2026-0002",
         "ok": true
       },
       {
-        "href": "/commenton/OOLS-2026-0034",
+        "href": "/commenton/ETA-2026-0133",
         "ok": true
       },
       {
-        "href": "/docket/BSBR-2026-0031",
+        "href": "/docket/MSHA-2025-0089",
         "ok": true
       },
       {
-        "href": "/commenton/BSBR-2026-0031",
+        "href": "/docket/FTC-2026-1783",
         "ok": true
       },
       {
-        "href": "/docket/BSBR-2026-0025",
+        "href": "/docket/ACF-2026-0628",
         "ok": true
       },
       {
-        "href": "/docket/BSBR-2026-0022",
+        "href": "/docket/IRS-2026-1223",
         "ok": true
       },
       {
-        "href": "/docket/BSBR-2026-0019",
+        "href": "/docket/EPA-HQ-OAR-2025-0163/document",
         "ok": true
       },
       {
-        "href": "/docket/OCDD-2026-0031/document",
-        "ok": true
-      },
-      {
-        "href": "/comments?docket=OCDD-2026-0031",
+        "href": "/comments?docket=EPA-HQ-OAR-2025-0163",
         "ok": true
       }
     ],

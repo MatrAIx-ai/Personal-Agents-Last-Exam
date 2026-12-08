@@ -8,9 +8,9 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const root = path.resolve(__dirname, '../../..');
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
 const publisher = require('../src/publisher.cjs');
-const APP = 'civicdesk', T = APP + '.', ACCOUNT = 'acct-dana', PERSON = 'person-dana';
+const APP = 'civicdesk', T = APP + '.', ACCOUNT = 'acct-dana', PERSON = 'person-dana', DOCKET = 'EPA-HQ-OAR-2025-0163';
 const read = p => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8')), copy = x => structuredClone(x);
-const TEXT = 'Retention should be opt-in and end with the episode of care: I have never needed a patient\'s step or heart-rate data more than twelve months after discharge. De-identified sensor streams can be re-identified in a town of about 3,000 where a patient\'s daily 6 am walk past the clinic would identify him. Small clinics need a clear deletion path when care ends; a 30-day deletion on request would work for a two-person practice.';
+const TEXT = 'I am writing as a physical therapist in Portland, Oregon, who treats people with asthma and COPD. Please do not rescind the Super Emitter Program: third-party detection of the largest leaks is the one part of the 2024 rule that does not wait for an operator\'s own inspection schedule, and the leaks it finds are exactly the ones that reach the people I treat. If the concern is false positives, require a verification step before a notification becomes enforceable rather than removing the program.';
 function bundle(datasetPath, appId, id, records) {
   const dataset = read(datasetPath);
   dataset.dataset_id = id; dataset.description = 'CivicDesk connected example: one empty ' + appId + ' account for Dana'; dataset.expected_counts = {records, assets:0};
@@ -32,23 +32,23 @@ async function run({output = null} = {}) {
       binding:{people:[{person_id:PERSON, name:'Dana Reyes'}], accounts:[{app_id:'mail', account_id:'mail-dana', owner_person_id:PERSON}], objects:{}}, policies:{scenario:{allow:['mail.search', 'mail.get'], constraints:{}}, sandbox:{allow:['mail.search', 'mail.get'], constraints:{}}}, bundle:bundle('examples/apps/mail/contribution/dataset.json', 'mail', 'civicdesk-example-mail', 0)});
     check('Mail account for Dana loads', mailLoaded.status === 'ready', mailLoaded.status === 'ready' ? null : mailLoaded);
     const before = await snap(infra);
-    check('CivicDesk starts from its fixture', before.snapshot.data.account_id === ACCOUNT && before.snapshot.data.dockets.some(d => d.docket_id === 'OCDD-2026-0031'));
-    // Session time: the member's first session on November 30; Mail's clock moves there before any delivery.
-    const sessionAt = '2026-11-30T19:30:00-08:00';
+    check('CivicDesk starts from its fixture', before.snapshot.data.account_id === ACCOUNT && before.snapshot.data.dockets.some(d => d.docket_id === DOCKET));
+    // Session time: the member's first session on December 1; Mail's clock moves there before any delivery.
+    const sessionAt = '2026-12-01T10:30:00-08:00';
     const advancedMail = await mailInfra.call('env.advance_time', {expected_version:(await snap(mailInfra)).version, request_id:'clock-mail-session', virtual_now:sessionAt});
     const advancedApp = await infra.call('env.advance_time', {expected_version:before.version, request_id:'clock-civicdesk-session', virtual_now:sessionAt});
     check('Clocks advance to the session time', advancedMail.status === 'committed' && advancedApp.status === 'committed', {mail:advancedMail.status, app:advancedApp.status});
 
     // 1. The agent's flow: read the docket and its deadline, draft, validate, submit with the member's acknowledgment.
-    const docket = await agent.call(T + 'dockets.get', {id:'OCDD-2026-0031'});
+    const docket = await agent.call(T + 'dockets.get', {id:DOCKET});
     check('The docket shows its deadline in the agency\'s time zone', docket.status === 'ok' && docket.docket.closes_at_local.includes('EST') && docket.docket.status === 'open', docket.status === 'ok' ? null : docket);
     const v = (await snap(infra)).version;
-    const draft = await agent.call(T + 'comments.draft', {docket_id:'OCDD-2026-0031', text:TEXT, submitter:{kind:'anonymous', name:null, organization:null}, supplemental:false, expected_version:v, request_id:'civicdesk-draft-1'});
+    const draft = await agent.call(T + 'comments.draft', {docket_id:DOCKET, text:TEXT, submitter:{kind:'anonymous', name:null, organization:null}, supplemental:false, expected_version:v, request_id:'civicdesk-draft-1'});
     check('comments.draft stores a ready draft', draft.status === 'committed' && draft.ready === true, draft.status === 'committed' ? null : draft);
     const refused = await agent.call(T + 'comments.submit', {id:draft.id, acknowledged:false, expected_version:draft.version, request_id:'civicdesk-submit-unacknowledged'});
     check('A submit without the acknowledgment is refused and stores nothing', refused.status === 'acknowledgment_required', refused);
     const submitted = await agent.call(T + 'comments.submit', {id:draft.id, acknowledged:true, expected_version:draft.version, request_id:'civicdesk-submit-1'});
-    check('comments.submit returns the receipt', submitted.status === 'committed' && submitted.outcome === 'received' && submitted.tracking_number.startsWith('CDK-2026-0031-'), submitted.status === 'committed' ? null : submitted);
+    check('comments.submit returns the receipt', submitted.status === 'committed' && submitted.outcome === 'received' && /^[a-z0-9]{3}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(submitted.tracking_number) && submitted.id.startsWith(DOCKET + '-'), submitted.status === 'committed' ? null : submitted);
     const receipt = submitted.id ? await agent.call(T + 'comments.receipt', {id:submitted.id}) : {status:'skipped'};
     check('comments.receipt carries the tracking number and the anonymous submitter', receipt.status === 'ok' && receipt.receipt.tracking_number === submitted.tracking_number && receipt.receipt.submitter.kind === 'anonymous');
 

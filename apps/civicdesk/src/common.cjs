@@ -51,8 +51,20 @@ function problems(data, d, {text, submitter, supplemental}, nowMs, {except = nul
   if (mine.length && !supplemental) out.push({code:'possible_duplicate', message:'You already submitted ' + mine.map(c => c.comment_id).join(', ') + ' on ' + d.docket_id + '. Mark this one supplemental to add to it; it is then labeled as a supplemental comment.'});
   return out;
 }
-const tracking = (d, text, at) => 'CDK-' + d.docket_id.split('-').slice(1).join('-') + '-' + sha256(d.docket_id + '|' + text + '|' + at).slice(0, 5).toUpperCase();
+// Tracking numbers look like the platform's (three groups of lowercase letters and digits); comment IDs continue the
+// docket's own numbering (<docket>-NNNN), the next number after its documents and the submissions already counted.
+function tracking(d, text, at) {
+  const h = crypto.createHash('sha256').update(d.docket_id + '|' + text + '|' + at).digest(), A = '0123456789abcdefghijklmnopqrstuvwxyz', ch = i => A[h[i] % 36];
+  return ch(0) + ch(1) + ch(2) + '-' + ch(3) + ch(4) + ch(5) + ch(6) + '-' + ch(7) + ch(8) + ch(9) + ch(10);
+}
+function commentId(data, d) {
+  const ids = new Set(allIds(data)), docs = data.documents.filter(x => x.docket_id === d.docket_id).length;
+  const numbered = [...data.documents, ...data.comments].filter(x => x.docket_id === d.docket_id).map(x => Number((x.document_id || x.comment_id).slice(d.docket_id.length + 1))).filter(Number.isFinite);
+  let n = Math.max(docs + d.public_comment_count, ...numbered) + 1;
+  while (ids.has(d.docket_id + '-' + String(n).padStart(4, '0'))) n++;
+  return d.docket_id + '-' + String(n).padStart(4, '0');
+}
 const file = (filename, mime_type, buffer) => ({filename, mime_type, base64:buffer.toString('base64'), sha256:sha256(buffer)});
 
 module.exports = {APP, PREFIX, fail, copy, references, log, parse, now, iso, days, local, dayIn, sha256, short, byId, agency, docket, document, draft, comment, allIds, nextId, stamp,
-  periodStatus, daysLeft, closesLocal, closingSoon, problems, tracking, file};
+  periodStatus, daysLeft, closesLocal, closingSoon, problems, tracking, commentId, file};

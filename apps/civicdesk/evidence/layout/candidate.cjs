@@ -6,8 +6,8 @@
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../../..'), appDir = path.resolve(__dirname, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
-const PAGES = [['home', '/'], ['search', '/search'], ['docket', '/docket/OCDD-2026-0031'], ['docket-documents', '/docket/OCDD-2026-0031/document'], ['document', '/document/OCDD-2026-0031/doc-001'],
-  ['comment-form', '/commenton/OCDD-2026-0031'], ['comment', '/comment/cmt-h001'], ['my-comments', '/comments']];
+const PAGES = [['home', '/'], ['search', '/search'], ['docket', '/docket/EPA-HQ-OAR-2025-0163'], ['docket-documents', '/docket/EPA-HQ-OAR-2025-0163/document'], ['document', '/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001'],
+  ['comment-form', '/commenton/EPA-HQ-OAR-2025-0163'], ['comment', '/comment/OSHA-2025-0072-0046'], ['my-comments', '/comments']];
 async function main() {
   const out = path.resolve(process.argv[2] || path.join(__dirname, 'candidate.json')), shots = path.join(path.dirname(out), 'shots-app');
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-layout-state-'));

@@ -1,21 +1,21 @@
 # Layout comparison: CivicDesk pages and Regulations.gov
 
-Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/`, facts version 9): each page is asked, in a real browser, how it is laid out (top bar, side rail, columns, content column, card grid, list rows, picture share), and the two sides are scored from 0 to 1. Result: **average 0.97 over 8 pairs, pass mark 0.50, every pair scored → pass** (`layout-compare.txt`; the side-by-side report is `report/index.html`, which opens from a checkout).
+Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/`, facts version 9): each page is asked, in a real browser, how it is laid out (top bar, side rail, columns, content column, card grid, list rows, picture share), and the two sides are scored from 0 to 1. Result: **average 0.90 over 8 pairs, pass mark 0.50, every pair scored → pass** (`layout-compare.txt`; the side-by-side report is `report/index.html`, which opens from a checkout; the earlier fictional build scored 0.97). Remeasured on the real-data build of 2026-12-08: the CivicDesk pages now show real dockets (the EPA oil and natural gas reconsideration, docket `EPA-HQ-OAR-2025-0163`, and Dana's posted comment on OSHA's walking-working surfaces rule).
 
 | Pair | CivicDesk page | Regulations.gov page (public, captured 2026-12-02) | Score |
 | --- | --- | --- | --- |
-| home | `/` | https://www.regulations.gov/ | 1.00 |
+| home | `/` | https://www.regulations.gov/ | 0.90 |
 | search | `/search` | https://www.regulations.gov/search/docket?sortBy=lastModifiedDate&sortDirection=desc | 0.91 |
-| docket | `/docket/OCDD-2026-0031` | https://www.regulations.gov/docket/NOAA-NOS-2026-1718 | 1.00 |
-| docket-documents | `/docket/OCDD-2026-0031/document` | https://www.regulations.gov/docket/NOAA-NOS-2026-1718/document | 1.00 |
-| document | `/document/OCDD-2026-0031/doc-001` | https://www.regulations.gov/document/NOAA-NOS-2026-1718-0001 | 1.00 |
-| comment-form | `/commenton/OCDD-2026-0031` | https://www.regulations.gov/commenton/NOAA-NOS-2026-1718-0001 | 0.98 |
-| comment | `/comment/cmt-h001` | https://www.regulations.gov/comment/DEA-2026-2014-0942 (an anonymous public submission) | 0.97 |
+| docket | `/docket/EPA-HQ-OAR-2025-0163` | https://www.regulations.gov/docket/NOAA-NOS-2026-1718 | 0.61 |
+| docket-documents | `/docket/EPA-HQ-OAR-2025-0163/document` | https://www.regulations.gov/docket/NOAA-NOS-2026-1718/document | 1.00 |
+| document | `/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001` | https://www.regulations.gov/document/NOAA-NOS-2026-1718-0001 | 0.92 |
+| comment-form | `/commenton/EPA-HQ-OAR-2025-0163` | https://www.regulations.gov/commenton/NOAA-NOS-2026-1718-0001 | 1.00 |
+| comment | `/comment/OSHA-2025-0072-0046` | https://www.regulations.gov/comment/DEA-2026-2014-0942 (an anonymous public submission) | 0.96 |
 | my-comments | `/comments` | https://www.regulations.gov/search/comment?sortBy=postedDate&sortDirection=desc | 0.93 |
 
-The reference docket, document and comment form are one open NOAA rulemaking chosen for being open for comment on the capture date; any open docket gives the same page structures. The pages are public and need no account; the posted comment chosen is anonymous, so no name appears in its picture.
+The reference docket, document and comment form are one open NOAA rulemaking chosen for being open for comment on the capture date; any open docket gives the same page structures. The pages are public and need no account; the posted comment chosen is anonymous, so no name appears in its picture. The CivicDesk docket in the pairs is itself live on Regulations.gov (https://www.regulations.gov/docket/EPA-HQ-OAR-2025-0163), so the two docket pages can also be compared record for record: same docket ID, title, agency, posting date and, after the schedule's real extension event, the same December 18 closing.
 
-Worst rows, from `layout-compare.txt`: the search and my-comments result cards are taller than the original's (159 and 157 px against 116 and 153) and have more text columns per row (8 against 4 and 5) because each CivicDesk card also carries the comment period and its status badge, which the original shows only on document results; the my-comments content column is wider (1121 against 854) because the original's comment results leave their right third empty. Intentional, and explained beside the pairs in `../README.md`.
+Worst rows, from `layout-compare.txt`: the docket pair (0.61) differs on one fact only, columns: the measurement reads the reference docket page as a single column and CivicDesk's page, whose left column of information boxes and right column of summary text are both tall at this viewport, as two; the live docket page of the same EPA rule (https://www.regulations.gov/docket/EPA-HQ-OAR-2025-0163, measured in an ordinary Chrome window on 2026-12-08) also reads as a single column with its three-line agency summary, so the gap is the length of the real Federal Register abstract, now shown shortened with a full-summary expander. The search and my-comments result cards are taller than the original's (159 and 157 px against 116 and 153) and have more text columns per row (8 against 4 and 5) because each CivicDesk card also carries the comment period and its status badge, which the original shows only on document results; the my-comments content column is wider (1121 against 854) because the original's comment results leave their right third empty. Intentional, and explained beside the pairs in `../README.md`.
 
 ## Pairs with no measured reference (N/A)
 

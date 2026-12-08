@@ -1,62 +1,87 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "civicdesk-dana",
-  "version": "1.0.0",
-  "description": "Synthetic public-comment portal for one member (Dana Reyes): three fictional federal agencies, 36 proposed rules (dockets) whose comment periods are spread over 2025-01-01 to 2026-12-31 with extensions and corrections, their notices and supporting documents as UTF-8 text with a few text-based PDFs, the member's posted comments on closed dockets and one comment awaiting posting. The target docket OCDD-2026-0031 (wearable sensor data retention) closes end of day Eastern on 2026-12-04; OCDD-2026-0027 (wearable cybersecurity labeling) is the similar docket that closes later. Coverage is reported in evidence/coverage.json.",
+  "version": "2.0.0",
+  "description": "Public-comment portal data for one authored member (Dana Reyes) around real federal rulemaking: 38 real Regulations.gov dockets (proposed rules published 2025-01 to 2026-11 by 23 real agencies, with their real titles, summaries, publication dates, closing dates, comment counts, comment-period extensions and corrections), the opening portion of each real Federal Register document (55 UTF-8 text files), and the member's three authored comments on three of those dockets. The clock is 2026-12-01 09:00 Pacific; seven dockets are open and one reopened at the clock, and the schedule applies the two real comment-period extensions the agencies published on 2026-12-07. Two further fixtures (fixtures/profiles/marcus.json, fixtures/profiles/priya.json) are built the same way from 36 real dockets each. Coverage by month and provenance is in evidence/coverage.json.",
   "record_source_ids": [
-    "generated"
+    "federal-register",
+    "regulations-gov",
+    "authored-text"
   ],
   "sources": [
     {
-      "source_id": "generated",
+      "source_id": "federal-register",
+      "kind": "collected",
+      "description": "Proposed rules published in the Federal Register from 2025-01-01 to 2026-12-07, read month by month through the Federal Register's public documents API (no key; 3,177 documents; the selection of 110 dockets is in scripts/data/fr-anchor.json with each document's number, citation and URL). Each record supplies the docket's title, abstract (summary), DATES text, publication date, comment closing date, agency, the Regulations.gov docket and document numbers and the comment count Regulations.gov reported when the Federal Register last checked it; the opening portion of each document's full text (agency heading, summary, dates, addresses and the start of the supplementary information, with the staff contact block removed) is the document file. Comment-period extensions and corrections are the real Federal Register documents on the same dockets.",
+      "uri": "https://www.federalregister.gov/api/v1/documents.json",
+      "license": "Public domain (works of the United States Government, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Federal Register API v1 (documents.json, type PRORULE, one query per month, then full_text/text for the selected documents); scripts in the author's crawl folder, selection deterministic from the crawl",
+        "collected_at": "2026-12-08T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "regulations-gov",
+      "kind": "collected",
+      "description": "Regulations.gov API v4 records (public DEMO_KEY, 10 requests an hour) for two anchor dockets and their proposed-rule documents (EPA-HQ-OAR-2025-0163 and FS-2026-0199): docket title, agency, type, RIN, keywords and modify date; document posted date, comment start and end instants and open-for-comment flag. These records fix the two platform conventions every docket in the fixtures follows: a document is posted at the start of its publication day Eastern and a comment period closes at 11:59:59 PM Eastern.",
+      "uri": "https://api.regulations.gov/v4/",
+      "license": "Public domain (works of the United States Government, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET /v4/dockets/{id} and /v4/documents/{id} with the public demonstration key; raw responses kept in the author's crawl folder, attributes copied into scripts/data/fr-anchor.json",
+        "collected_at": "2026-12-08T06:08:11Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "authored-text",
       "kind": "synthetic",
-      "description": "Authored agencies, rules and notice text plus computed periods, documents and comment history; scripts/generate-fixture.cjs is the sole source and also writes the document files. Public notices were read only to mirror the structure of a rulemaking notice (summary, dates, addresses, supplementary information); no agency content, data or media was copied.",
+      "description": "Everything about the member is authored: Dana Reyes (a physical therapist in Portland, Oregon), her three comments (a posted 2025 comment on FDA-2024-N-2910, a posted 2026 comment on OSHA-2025-0072 and a received comment on FDA-2025-D-4023), their submission times and tracking numbers, the status-change event in examples/scenario.json, and the one-sentence descriptions of the real agencies. No agency action is invented: every extension and correction, in the records and in the schedule, is a real Federal Register document.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "scripted",
-        "tool": "apps/civicdesk/scripts/generate-fixture.cjs",
-        "tool_version": "1.0.0",
-        "seed": "20261130",
+        "method": "authored profile, assembled by script",
+        "tool": "apps/civicdesk/scripts/profiles/dana.cjs with scripts/fixture-lib.cjs",
+        "tool_version": "2.0.0",
+        "seed": null,
         "parameters": {
           "member": "Dana Reyes",
-          "target_docket": "OCDD-2026-0031",
-          "clock": "2026-11-30T18:00:00-08:00",
+          "clock": "2026-12-01T09:00:00-08:00",
+          "member_time_zone": "America/Los_Angeles",
           "coverage_window": "2025-01-01/2026-12-31",
           "coverage_report": "evidence/coverage.json",
-          "time_zone": "America/Los_Angeles",
-          "agency_time_zones": "America/New_York, America/Chicago, America/Denver"
+          "further_fixtures": "marcus (scripts/profiles/marcus.cjs, clock 2026-11-17 Mountain), priya (scripts/profiles/priya.cjs, clock 2026-12-08 Arizona)"
         }
       }
     },
     {
-      "source_id": "ui-drawn",
-      "kind": "synthetic",
-      "description": "The portal's own pictures: a wordmark, a hero background, an illustration and three identity icons, drawn as SVG for this package (gui/assets/sources/) and rendered to PNG by gui/assets/make-images.cjs with the local Chrome. No external image, logo or icon set was used.",
-      "uri": null,
+      "source_id": "ui-photographs",
+      "kind": "collected",
+      "description": "The five photographs the pages show (home hero, tips, three identity cards) and the favicon cropped from the hero: CC0 1.0 photographs found through the Openverse index on Flickr, StockSnap and rawpixel, downloaded once and resized. Title, creator, licence, source page and file, retrieval time and the checksums of the original and the delivered file are in gui/pictures.json. They are not business records and are not in the asset bundle.",
+      "uri": "https://openverse.org/",
       "license": "CC0-1.0",
       "usage": "permitted",
-      "collection": null,
-      "generation": {
-        "method": "hand-drawn vector, scripted raster",
-        "tool": "apps/civicdesk/gui/assets/make-images.cjs",
-        "tool_version": "1.0.0",
-        "seed": null,
-        "parameters": {
-          "files": "logo, hero, tips, individual, organization, anonymous",
-          "format": "PNG, plus favicon.svg"
-        }
-      }
+      "collection": {
+        "method": "Openverse API image search filtered to CC0 and public-domain marks; originals downloaded and resized with Pillow",
+        "collected_at": "2026-12-08T05:50:00Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [
-    "Comment periods computed per docket in the agency's time zone and closed at 23:59 local; documents rendered from the notice text; IDs, dates and references checked by validateSeed."
+    "Docket opening instant = publication date at 00:00:00 Eastern (the Regulations.gov posted date); closing instant = closing date at 23:59:59 Eastern (the Regulations.gov comment end instant); dates after 2026-11-01 use standard time, earlier ones daylight time as applicable.",
+    "A comment-period extension published on or before the clock is applied to the record (extended_from keeps the original closing, history records each extension with the extension document's summary); one published after the clock becomes a docket.period_extended event in the schedule. Corrections likewise.",
+    "Document files are the opening portion of each Federal Register text (about 4 KB each) with page markers, the HTML wrapper and the staff contact block removed and a closing line naming the full document; the docket's supplementary information is the start of that section joined into paragraphs.",
+    "Comment IDs continue the docket's numbering (<docket>-NNNN after its documents and the submissions already counted); tracking numbers are three groups of lowercase letters and digits derived from the docket, text and time.",
+    "IDs, dates, references and timelines are checked by validateSeed at generation and at every load."
   ],
   "expected_counts": {
-    "records": 96,
-    "assets": 54
+    "records": 119,
+    "assets": 55
   },
   "quality_policy": {
     "duplicate_records": "reject",
@@ -66,6 +91,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace a human read-through of realism and variation; recorded here before submission."
+    "notes": "Automated checks do not replace a human read-through; the reviewer can open any docket on Regulations.gov by its ID and any document by the URL at the end of its text."
   }
 }

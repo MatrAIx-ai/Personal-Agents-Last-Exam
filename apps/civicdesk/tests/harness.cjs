@@ -13,18 +13,20 @@ const seedValid = compile(require('../schemas/seed.schema.json'), schemaDir);
 const eventValid = compile(require('../schemas/events.schema.json'), schemaDir);
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, path.resolve(__dirname,'..'))]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, path.resolve(__dirname,'..'))]));
-function fixture({logging=true, patch=null}={}) {
-  let data = structuredClone(require('../fixtures/minimal.json'));
+// fixture() loads the delivered fixture; fixture({seed, binding, clock, catalog}) loads another one, such as a profile
+// under fixtures/profiles/ (paths relative to the package root).
+function fixture({logging=true, patch=null, seed='fixtures/minimal.json', binding='fixtures/binding.json', clock='fixtures/clock.json', catalog='contribution/assets.catalog.json'}={}) {
+  const load = rel => JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8'));
+  let data = load(seed);
   if (patch) patch(data);
   let blobs = {};
-  for (const asset of require('../contribution/assets.catalog.json').assets) {
+  for (const asset of load(catalog).assets) {
     const bytes = fs.readFileSync(path.resolve(__dirname, '..', asset.storage.path));
     blobs[asset.asset_id] = {filename:path.basename(asset.storage.path), mime_type:asset.mime_type,
       base64:bytes.toString('base64'), sha256:asset.integrity.sha256, media:asset.media || {}};
   }
   const logs = [];
-  const ctx = {app_id:app, role:'agent', virtual_now:require('../fixtures/clock.json').initial_time,
-    binding:structuredClone(require('../fixtures/binding.json'))};
+  const ctx = {app_id:app, role:'agent', virtual_now:load(clock).initial_time, binding:load(binding)};
   if (logging) ctx.log = (step, details={}) => logs.push({step, details:structuredClone(details)});
   ctx.assets = {
     read(id) {if (!blobs[id]) throw Object.assign(Error('Missing asset'), {code:'not_available'}); return structuredClone(blobs[id]);},

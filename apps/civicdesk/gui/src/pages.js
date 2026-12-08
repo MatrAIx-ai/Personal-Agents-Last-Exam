@@ -3,8 +3,9 @@
 // Everything shown comes from the App's own tools; the browser keeps no business state of its own.
 const T = 'civicdesk.';
 const PAGE_SIZE = 10, MAX_CHARS = 5000, MIN_CHARS = 40;
-const KIND = {notice:'Notice of proposed rulemaking', analysis:'Regulatory analysis', supporting:'Supporting material'};
-const KIND_BADGE = {notice:'N', analysis:'A', supporting:'S'};
+const KIND = {notice:'Proposed Rule', extension:'Proposed Rule: Comment Period Extension', correction:'Proposed Rule: Correction', supporting:'Supporting & Related Material', analysis:'Regulatory Analysis'};
+const KIND_BADGE = {notice:'P', extension:'E', correction:'C', supporting:'S', analysis:'A'};
+const ACTION = {published:'Published', period_extended:'Comment period extended', correction_published:'Correction published', submitted:'Submitted', posted:'Posted', returned:'Returned', created:'Created', updated:'Updated'};
 const STATUS = {open:'Open for Comments', extended:'Open for Comments', closed:'Closed'};
 const CSTATUS = {received:'Received', posted:'Posted', returned:'Returned', draft:'Draft'};
 
@@ -24,13 +25,13 @@ const dayMs = 86400000;
 export function shell({el}, body) {
   const frag = document.createDocumentFragment();
   frag.append(
-    el('div', {class:'gov-banner'}, el('div', {class:'container'}, el('span', {}, 'A synthetic public-comment portal for agent evaluation. Not a government website.'))),
+    el('div', {class:'gov-banner'}, el('div', {class:'container'}, el('span', {}, 'CivicDesk · Public comments on proposed rules from federal agencies'))),
     el('header', {class:'site-header'}, el('div', {class:'container header-row'},
-      el('a', {class:'brand', href:'/', 'aria-label':'CivicDesk home'}, el('img', {src:'/logo.png', alt:'CivicDesk. Your voice on proposed rules', width:'236', height:'64'})),
+      el('a', {class:'brand', href:'/', 'aria-label':'CivicDesk home'}, el('span', {class:'brand-name'}, 'CivicDesk'), el('span', {class:'brand-tag'}, 'Your voice on proposed rules')),
       el('nav', {class:'header-nav', 'aria-label':'Site'}, el('a', {class:'btn btn-outline-light', href:'/comments'}, 'My Comments')))),
     el('main', {id:'main', class:'page-main'}, body),
     el('footer', {class:'site-footer'},
-      el('div', {class:'container footer-main'}, el('img', {src:'/logo.png', alt:'CivicDesk', width:'185', height:'50'}),
+      el('div', {class:'container footer-main'}, el('span', {class:'brand brand-footer'}, el('span', {class:'brand-name'}, 'CivicDesk'), el('span', {class:'brand-tag'}, 'Your voice on proposed rules')),
         el('ul', {class:'footer-links'}, [['Open dockets', '/search?status=open'], ['Closing soon', '/search?status=open&due=7'], ['All dockets', '/search'], ['Documents', '/search/document'], ['My comments', '/comments'], ['Commenting guidance', '/guidance']].map(([t, h]) => el('li', {}, el('a', {href:h}, t))))),
       el('div', {class:'footer-strip'}, el('div', {class:'container'},
         el('ul', {}, el('li', {}, el('a', {href:'/guidance#privacy'}, 'Privacy & public record notice')), el('li', {}, el('a', {href:'/guidance#checklist'}, 'Commenter’s checklist')), el('li', {}, el('a', {href:'/guidance#rules'}, 'Portal rules'))),
@@ -113,7 +114,7 @@ async function home(ctx) {
         el('h2', {id:'tips'}, 'Tips on Writing an Effective Comment'),
         el('p', {}, 'Learn how to write an effective comment to make your voice heard in the rulemaking process. Read the ', el('a', {href:'/guidance'}, 'Commenting Guidance'), ' for what agencies weigh: evidence and examples from your own experience, a clear position on the specific proposal, and alternatives the agency could adopt.'),
         el('p', {}, 'Comments are ' + MIN_CHARS + ' to ' + fmt.num(MAX_CHARS) + ' characters, may be anonymous, and become part of the public record once submitted. Deadlines are end of day in the agency’s own time zone.')),
-        el('img', {src:'/tips.png', alt:'Documents, a speech bubble and a magnifier', width:'137', height:'96'})),
+        el('img', {src:'/tips.jpg', alt:'A person writing notes in a notebook at a desk', width:'137', height:'96'})),
         el('section', {class:'due-section', 'aria-labelledby':'due'}, el('h2', {id:'due'}, 'Comment Periods Closing Soon'),
           el('div', {class:'due-grid'}, ...sortDockets(open.slice(), 'closing').slice(0, 6).map(d => el('article', {class:'due-card', 'data-id':d.docket_id},
             el('span', {class:'agency'}, badge('R')(ctx), d.agency.name), el('h3', {}, el('a', {href:'/docket/' + encodeURIComponent(d.docket_id)}, d.title)),
@@ -218,6 +219,12 @@ function docketHead(ctx, d, tab) {
       el('li', {}, el('a', {href:'/docket/' + id + '/document', 'aria-current':tab === 'documents' ? 'page' : false}, 'Docket Documents', el('span', {class:'n'}, d.documents.length))),
       d.my_comment_ids.length ? el('li', {}, el('a', {href:'/comments?docket=' + id}, 'Your Comments', el('span', {class:'n'}, d.my_comment_ids.length))) : null)));
 }
+// The docket page shows a short summary, as the original does; the full Federal Register abstract opens below it.
+function summaryBlocks(el, summary) {
+  if (summary.length <= 600) return [el('div', {class:'section-text'}, summary)];
+  const cut = summary.slice(0, 600).replace(/\s+\S*$/, '');
+  return [el('div', {class:'section-text'}, cut + '…'), el('details', {class:'more'}, el('summary', {}, 'Full summary'), el('div', {class:'section-text'}, summary))];
+}
 async function docket(ctx, id) {
   const {el, call} = ctx, d = (await call(T + 'dockets.get', {id})).docket, tz = d.agency.timezone;
   return el('div', {'data-docket':d.docket_id}, docketHead(ctx, d, 'details'),
@@ -229,8 +236,8 @@ async function docket(ctx, id) {
           el('dl', {}, el('dt', {}, 'Agency'), el('dd', {}, d.agency.name + ' (' + d.agency.acronym + ')'), el('dt', {}, 'Comment period'), el('dd', {}, fmt.date(d.opened_at, tz) + ' to ' + fmt.dateTime(d.closes_at, tz)),
             el('dt', {}, 'Status'), el('dd', {}, STATUS[d.status] + (d.status !== 'closed' && d.days_left != null ? ', ' + fmt.days(d.days_left) + ' left' : '') + (d.extended_from ? '; extended from ' + fmt.date(d.extended_from, tz) : '') + (d.corrections.length ? '; ' + fmt.plural(d.corrections.length, 'correction', 'corrections') : ''))))),
       el('div', {},
-        bar(el, 'Summary'), el('div', {class:'section-text'}, d.summary),
-        d.supplementary_information ? bar(el, 'Supplementary Information') : null, d.supplementary_information ? el('div', {class:'section-text'}, d.supplementary_information) : null,
+        bar(el, 'Summary'), ...summaryBlocks(el, d.summary),
+        d.supplementary_information ? el('details', {class:'more'}, el('summary', {}, 'Supplementary information (opening portion of the proposed rule)'), el('div', {class:'section-text'}, d.supplementary_information)) : null,
         d.corrections.length ? bar(el, 'Corrections') : null, d.corrections.length ? el('ol', {class:'history'}, ...d.corrections.map(c => el('li', {}, el('time', {datetime:c.at}, fmt.dateTime(c.at, tz)), c.text))) : null)));
 }
 async function docketDocuments(ctx, id) {
@@ -285,12 +292,12 @@ async function documentPage(ctx, docketId, documentId) {
           infoBox(el, 'n', 'Submissions received', fmt.num(d.public_comment_count)),
           el('div', {class:'details-card'}, el('div', {class:'card-tabs'}, el('button', {type:'button', 'aria-selected':'true'}, 'Document Details')),
             el('dl', {}, el('dt', {}, 'Comment Due Date'), el('dd', {}, fmt.date(d.closes_at, tz)), el('dt', {}, 'Document Type'), el('dd', {}, KIND[x.kind] || x.kind), el('dt', {}, 'Format'), el('dd', {}, isPdf ? 'PDF (text-based)' : 'UTF-8 text'),
-              el('dt', {}, 'Size'), el('dd', {}, fmt.bytes(x.bytes)), el('dt', {}, 'Posted'), el('dd', {}, fmt.dateTime(x.published_at, tz)), el('dt', {}, 'SHA-256'), el('dd', {}, x.file.sha256)),
+              el('dt', {}, 'Size'), el('dd', {}, fmt.bytes(x.bytes)), el('dt', {}, 'Posted'), el('dd', {}, fmt.dateTime(x.published_at, tz))),
             el('div', {class:'card-foot'}, downloadBtn))),
         el('div', {},
           bar(el, 'Content'),
           isPdf ? el('p', {class:'help'}, 'Text of the PDF, read from the file. Download it for the original bytes.') : null,
-          el('div', {class:'doc-body'}, ...(isPdf ? (text || []).join('\n') : text).split(/\n\s*\n/).map(par => el('p', {class:'doc-par' + (isPdf ? ' mono' : '')}, par.trim())))))));
+          el('div', {class:'doc-body'}, ...(isPdf ? (text || []).join('\n') : text).split(/\n\s*\n/).map(par => el('p', {class:'doc-par' + (isPdf ? ' mono' : '')}, isPdf ? par.trim() : par.trim().replace(/\s*\n\s*/g, ' '))))))));
 }
 
 // ---- comment form, review, receipt ----
@@ -318,7 +325,7 @@ async function commentForm(ctx, docketId) {
   const nameField = el('div', {class:'field-name field', 'data-for':'named'}, el('label', {for:'name'}, 'Name', el('span', {class:'req'}, '*')), name);
   const orgField = el('div', {class:'field-org field', 'data-for':'organization'}, el('label', {for:'organization'}, 'Organization', el('span', {class:'req'}, '*')), organization);
   const anonNote = el('p', {class:'help', 'data-for':'anonymous'}, 'Note: an anonymous comment is published without a name; the agency still receives it in full.');
-  const cards = [['individual', 'An Individual', 'Yourself or another person whom you represent with their consent', '/individual.png'], ['organization', 'An Organization', 'A company, organization or government agency', '/organization.png'], ['anonymous', 'Anonymous', 'A person who does not want their name associated with the comment', '/anonymous.png']];
+  const cards = [['individual', 'An Individual', 'Yourself or another person whom you represent with their consent', '/individual.jpg'], ['organization', 'An Organization', 'A company, organization or government agency', '/organization.jpg'], ['anonymous', 'Anonymous', 'A person who does not want their name associated with the comment', '/anonymous.jpg']];
   const identity = el('div', {class:'identity', role:'radiogroup', 'aria-label':'Identity'});
   const syncIdentity = () => {
     for (const b of identity.children) b.setAttribute('aria-pressed', String(b.dataset.kind === state.identity));
@@ -336,7 +343,7 @@ async function commentForm(ctx, docketId) {
     return out;
   };
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
-  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Draft ' + out.id + ' is saved and ready to review.')); else showProblems(out.problems, 'Draft ' + out.id + ' is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(errorBlock(el, e));} finally {busy(false);}}}, 'Save Draft');
+  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(errorBlock(el, e));} finally {busy(false);}}}, 'Save Draft');
   const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review'); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(errorBlock(el, e));} finally {busy(false);}}}, 'Review Comment');
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
@@ -385,7 +392,7 @@ async function comment(ctx, id) {
   const tz = x.agency.timezone, who = x.submitter.kind === 'anonymous' ? 'Anonymous public comment' : 'Comment from ' + x.submitter.name + (x.submitter.organization ? ', ' + x.submitter.organization : '');
   const card = el('div', {class:'details-card'}), tabs = el('div', {class:'card-tabs'}), body = el('dl', {});
   const panels = {
-    details:[['Received Date', receipt.submitted_at_local || fmt.dateTime(x.submitted_at, tz)], ['Status', CSTATUS[x.status] + (x.return_reason ? ': ' + x.return_reason : '')], ['Characters', fmt.num(x.text.trim().length)], ['Supplemental', x.supplemental ? 'Yes' : 'No'], ['Text SHA-256', x.text_sha256]],
+    details:[['Received Date', receipt.submitted_at_local || fmt.dateTime(x.submitted_at, tz)], ['Status', CSTATUS[x.status] + (x.return_reason ? ': ' + x.return_reason : '')], ['Characters', fmt.num(x.text.trim().length)], ['Supplemental', x.supplemental ? 'Yes' : 'No']],
     submitter:[['Submitter', x.submitter.kind === 'anonymous' ? 'Anonymous' : 'Named'], ['Name', x.submitter.name || '—'], ['Organization', x.submitter.organization || '—'], ['Docket', x.docket_title]]
   };
   const show = key => {for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === key)); body.replaceChildren(...panels[key].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));};
@@ -404,7 +411,7 @@ async function comment(ctx, id) {
         el('div', {}, infoBox(el, '', 'Comment ID', x.comment_id), infoBox(el, 't', 'Tracking Number', x.tracking_number), infoBox(el, 's', 'Status', CSTATUS[x.status], x.return_reason ? el('span', {}, ' — ' + x.return_reason) : null), card),
         el('div', {},
           el('section', {class:'block'}, bar(el, 'Comment'), el('div', {class:'section-text', 'data-text':'1'}, x.text)),
-          el('section', {class:'block'}, bar(el, 'History'), el('ol', {class:'history'}, ...x.history.map(h => el('li', {}, el('time', {datetime:h.at}, fmt.dateTime(h.at, tz)), el('strong', {}, h.action.replace(/_/g, ' ')), h.detail ? ' — ' + h.detail : '')))),
+          el('section', {class:'block'}, bar(el, 'History'), el('ol', {class:'history'}, ...x.history.map(h => el('li', {}, el('time', {datetime:h.at}, fmt.dateTime(h.at, tz)), el('strong', {}, ACTION[h.action] || h.action), h.detail ? ' — ' + h.detail : '')))),
           el('section', {class:'block'}, bar(el, 'Docket'), el('p', {class:'section-text'}, el('a', {href:'/docket/' + encodeURIComponent(x.docket_id)}, x.docket_id + ': ' + x.docket_title), ' — ' + x.agency.name + '.'))))));
 }
 
@@ -444,9 +451,9 @@ async function myComments(ctx) {
 function guidance({el}) {
   return el('div', {class:'container prose'},
     el('h1', {}, 'Commenting Guidance'),
-    el('p', {}, 'CivicDesk is a synthetic public-comment portal: three fictional agencies publish proposed rules (dockets), and one member can read them and submit comments. These are the rules the portal applies.'),
+    el('p', {}, 'CivicDesk is a portal for public comments on proposed federal rules. Agencies publish their proposed rules as dockets with a comment period; you can read a rule and its documents and submit a comment before the period closes. These are the rules the portal applies.'),
     el('h2', {id:'checklist'}, 'Commenter’s checklist'),
-    el('ul', {}, el('li', {}, 'Read the docket’s summary and supplementary information, and the notice under Docket Documents.'), el('li', {}, 'Say which part of the proposal you address and what you would change.'), el('li', {}, 'Give facts and examples from your own experience; the agency weighs reasoning, not volume.'), el('li', {}, 'Check the deadline: comment periods close at the end of the day in the agency’s own time zone.')),
+    el('ul', {}, el('li', {}, 'Read the docket’s summary and supplementary information, and the proposed rule under Docket Documents.'), el('li', {}, 'Say which part of the proposal you address and what you would change.'), el('li', {}, 'Give facts and examples from your own experience; the agency weighs reasoning, not volume.'), el('li', {}, 'Check the deadline: comment periods close at the end of the day in the agency’s own time zone.')),
     el('h2', {id:'rules'}, 'Portal rules'),
     el('ul', {}, el('li', {}, 'A comment is ' + MIN_CHARS + ' to ' + fmt.num(MAX_CHARS) + ' characters of text. Attachments are not accepted.'), el('li', {}, 'You may comment under your name (with an optional organization) or anonymously. A named submission needs a name.'), el('li', {}, 'One comment per docket; a further comment must be marked supplemental and is labelled as such.'), el('li', {}, 'A draft can be saved at any time; nothing reaches the agency until you acknowledge the public-record notice and submit.'), el('li', {}, 'A submission returns a tracking number. Its status is received, then posted by the agency, or returned with the agency’s reason.')),
     el('h2', {id:'privacy'}, 'Privacy and public record notice'),

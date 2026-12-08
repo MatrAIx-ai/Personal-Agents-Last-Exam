@@ -44,7 +44,7 @@ function submit(ctx, data, args) {
   const closed = p.find(x => x.code === 'period_closed'); if (closed) fail('period_closed', closed.message + ' Nothing was submitted.');
   const dup = p.find(x => x.code === 'possible_duplicate'); if (dup) fail('possible_duplicate', dup.message);
   if (p.length) fail('invalid_draft', 'The draft is not ready: ' + p.map(x => x.message).join(' '));
-  const x = {comment_id:c.nextId(data, 'cmt'), docket_id:d.docket_id, draft_id:r.draft_id, tracking_number:c.tracking(d, r.text, ctx.virtual_now), text:r.text, text_sha256:c.sha256(r.text), submitter:copy(r.submitter), supplemental:r.supplemental,
+  const x = {comment_id:c.commentId(data, d), docket_id:d.docket_id, draft_id:r.draft_id, tracking_number:c.tracking(d, r.text, ctx.virtual_now), text:r.text, text_sha256:c.sha256(r.text), submitter:copy(r.submitter), supplemental:r.supplemental,
     status:'received', return_reason:null, submitted_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[]};
   data.comments.push(x);
   data.drafts = data.drafts.filter(y => y.draft_id !== r.draft_id);

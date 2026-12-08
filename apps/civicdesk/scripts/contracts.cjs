@@ -24,8 +24,8 @@ const MEMBER = obj({name:TEXT(200), email:TEXT(200), organization:NULLABLE(TEXT(
 const AGENCY = obj({agency_id:ID, name:TEXT(200), acronym:TEXT(12), timezone:TEXT(60), description:TEXT(600, 0)});
 const CORRECTION = obj({at:DATE, text:TEXT(2000)});
 const DOCKET = obj({docket_id:ID, agency_id:ID, title:TEXT(300), summary:TEXT(6000), supplementary_information:TEXT(6000, 0), opened_at:DATE, closes_at:DATE, extended_from:NULLABLE(DATE),
-  corrections:arr(CORRECTION, {maxItems:20}), document_ids:arr(ID, {maxItems:20, uniqueItems:true}), public_comment_count:INT(0), created_at:DATE, updated_at:DATE, history:HISTORY});
-const DOC_KIND = ENUM('notice', 'supporting', 'analysis');
+  corrections:arr(CORRECTION, {maxItems:20}), document_ids:arr(ID, {maxItems:20, uniqueItems:true}), public_comment_count:INT(0, 10000000), created_at:DATE, updated_at:DATE, history:HISTORY});
+const DOC_KIND = ENUM('notice', 'extension', 'correction', 'supporting', 'analysis');
 const DOCUMENT = obj({document_id:ID, docket_id:ID, title:TEXT(300), kind:DOC_KIND, mime_type:ENUM('text/plain', 'application/pdf'), asset_id:ID, bytes:INT(1), published_at:DATE});
 const SUBMITTER = obj({kind:ENUM('named', 'anonymous'), name:NULLABLE(TEXT(200)), organization:NULLABLE(TEXT(200))});
 const PROBLEM = obj({code:ENUM('too_short', 'too_long', 'name_required', 'period_closed', 'unknown_docket', 'possible_duplicate'), message:TEXT(500)});
@@ -34,7 +34,7 @@ const COMMENT_STATUS = ENUM('received', 'posted', 'returned');
 const COMMENT = obj({comment_id:ID, docket_id:ID, draft_id:NULLABLE(ID), tracking_number:TEXT(40), text:TEXT(50000), text_sha256:{type:'string', pattern:'^[a-f0-9]{64}$'}, submitter:SUBMITTER, supplemental:BOOL,
   status:COMMENT_STATUS, return_reason:NULLABLE(TEXT(500)), submitted_at:DATE, updated_at:DATE, history:HISTORY});
 const SEED = {
-  ...obj({account_id:ID, owner_person_id:ID, settings:SETTINGS, member:MEMBER, agencies:arr(AGENCY, {minItems:1, maxItems:20}), dockets:arr(DOCKET, {maxItems:500}), documents:arr(DOCUMENT, {maxItems:64}),
+  ...obj({account_id:ID, owner_person_id:ID, settings:SETTINGS, member:MEMBER, agencies:arr(AGENCY, {minItems:1, maxItems:60}), dockets:arr(DOCKET, {maxItems:500}), documents:arr(DOCUMENT, {maxItems:64}),
     drafts:arr(DRAFT, {maxItems:100}), comments:arr(COMMENT, {maxItems:500})}),
   $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:' + APP + ':seed:1'
 };
@@ -54,7 +54,7 @@ const DOCUMENT_SUMMARY = obj({id:ID, ...DOCUMENT.properties});
 const DOCKET_VIEW = obj({id:ID, ...DOCKET.properties, agency:AGENCY_SUMMARY, status:PERIOD_STATUS, closes_at_local:TEXT(80), closing_soon:BOOL, days_left:NULLABLE(INT(0, 3660)), documents:arr(DOCUMENT_SUMMARY, {maxItems:20}),
   my_comment_ids:arr(ID, {maxItems:50}), my_draft_id:NULLABLE(ID)});
 const DOCKET_SUMMARY = obj({id:ID, docket_id:ID, title:TEXT(300), agency:AGENCY_SUMMARY, status:PERIOD_STATUS, opened_at:DATE, closes_at:DATE, closes_at_local:TEXT(80), extended_from:NULLABLE(DATE), closing_soon:BOOL, days_left:NULLABLE(INT(0, 3660)),
-  corrections:INT(0), document_count:INT(0), public_comment_count:INT(0), my_comment_ids:arr(ID, {maxItems:50}), my_draft_id:NULLABLE(ID)});
+  corrections:INT(0), document_count:INT(0), public_comment_count:INT(0, 10000000), my_comment_ids:arr(ID, {maxItems:50}), my_draft_id:NULLABLE(ID)});
 const DRAFT_VIEW = obj({id:ID, ...DRAFT.properties, problems:arr(PROBLEM, {maxItems:10}), ready:BOOL, docket_title:TEXT(300), docket_status:PERIOD_STATUS});
 const COMMENT_VIEW = obj({id:ID, ...COMMENT.properties, docket_title:TEXT(300), agency:AGENCY_SUMMARY});
 const RECEIPT = obj({comment_id:ID, tracking_number:TEXT(40), docket_id:ID, docket_title:TEXT(300), agency:AGENCY_SUMMARY, submitted_at:DATE, submitted_at_local:TEXT(80), submitter:SUBMITTER, supplemental:BOOL, text_sha256:{type:'string', pattern:'^[a-f0-9]{64}$'}, status:COMMENT_STATUS, text:TEXT(50000)});

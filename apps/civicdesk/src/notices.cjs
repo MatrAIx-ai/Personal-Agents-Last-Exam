@@ -1,6 +1,6 @@
 'use strict';
-// Notices to Mail 1.3.0, built from public tool views by the host-run publisher (src/publisher.cjs). Delivery outcomes
-// reach the comment's notice history only through the comment.notice_recorded Infra event.
+// Notices to Mail 1.3.0, built from public tool views by the host-run publisher (src/publisher.cjs). CivicDesk stores no
+// delivery outcome: the publisher's receipt returns to its caller and a delivery is checked in Mail's own records.
 const APP = require('../app.json').app_id;
 const TYPE = 'org.pale.mail.notification.v1', PAYLOAD = 'urn:pale:email-payload:1', CHANNEL = 'channel.email';
 const need = (value, what) => {if (value === undefined || value === null) throw new Error('A ' + what + ' view is required to build this notice.'); return value;};
