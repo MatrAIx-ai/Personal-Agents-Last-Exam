@@ -12,10 +12,12 @@ for(const [name,a] of Object.entries(manifest.artifacts)){
   bundle[name]=JSON.parse(bytes);
 }
 if(!verifyCandidate(bundle,manifest,sha))throw Error('independent candidate verification failed');
-const seed=read(path.join(__dirname,'../tasks/preserve-evaluation-protocol/environment/workspace/benchline/seed.json'));
-const result=runTests(seed,manifest,bundle.metrics,sha);
-const bound=migrateSeed(seed,manifest,bundle.metrics,sha);
-if(!validateSeed(bound,seed,manifest,bundle.metrics,sha))throw Error('migration failed');
+const original=read(path.join(__dirname,'cpu_binding_fixture/original_seed.json'));
+const active=read(path.join(__dirname,'../tasks/preserve-evaluation-protocol/environment/workspace/benchline/seed.json'));
+const result=runTests(original,manifest,bundle.metrics,sha);
+const bound=migrateSeed(original,manifest,bundle.metrics,sha);
+if(!validateSeed(active,original,manifest,bundle.metrics,sha))throw Error('active seed validation failed');
 const staged=read(path.join(__dirname,'cpu_binding_fixture/bound_seed.json'));
 if(JSON.stringify(bound)!==JSON.stringify(staged))throw Error('staged seed drift');
+if(JSON.stringify(active)!==JSON.stringify(staged))throw Error('active seed drift');
 console.log(JSON.stringify(result,null,2));
