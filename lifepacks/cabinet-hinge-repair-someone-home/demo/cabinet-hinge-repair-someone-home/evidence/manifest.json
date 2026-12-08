@@ -4,7 +4,7 @@
   "package_version": "0.1.0",
   "note": "Local verifier checks only. No Harbor run, no isolation probe run and no model run yet: Docker, Harbor and model API access were not available on the authoring machine. The package does not yet meet the validation policy in CONTRIBUTING.",
   "common": {
-    "adapter": { "name": "harbor-steps", "version": "0.2.2" },
+    "adapter": { "name": "harbor-steps", "version": "0.2.2", "source": "PR #386 at 3cf9dae (closed, unmerged); main does not yet skip rejected events" },
     "runtime_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
     "home_repair_slots_revision": "8c9f6d973bcb0768a7f3bac35ae0660803538076",
     "sessions": 3,
@@ -15,7 +15,7 @@
     "history": "536 dated records on 380 distinct Asia/Shanghai dates before the first session (authoring/build-workspace.cjs prints the count)"
   },
   "runs": [
-    { "id": "local-verifier-check", "kind": "verifier-check", "agent": "local oracle variants and nop, no Docker", "path": "runs/local-verifier-check/report.txt", "result": "7 of 7 cases as expected; reference 20/20 pass, do-nothing 0/20" }
+    { "id": "local-verifier-check", "kind": "verifier-check", "agent": "local oracle variants and nop, no Docker", "path": "runs/local-verifier-check/report.txt", "result": "8 of 8 cases as expected; reference 20/20 pass, no-preview 12/20 fail with the race event skipped, do-nothing 0/20" }
   ],
   "runs_not_kept": [],
   "pending": [

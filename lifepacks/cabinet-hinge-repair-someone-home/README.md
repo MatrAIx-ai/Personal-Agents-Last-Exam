@@ -2,7 +2,7 @@
 
 A three-session personal-agent task on [Home Repair Slots](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5), packaged in [LifePack 1.0](../../docs/lifepack-task-format.md) and run with the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-**Status: draft.** The [proposal](../../proposals/task/cabinet-hinge-repair-someone-home.md) is not yet approved. The package needs Home Repair Slots (PR #5) and LifePack adapter 0.2.2, which adds `if_rejected: skip` for events. Only local verifier checks have been run.
+**Status: first runnable version.** The [proposal](../../proposals/task/cabinet-hinge-repair-someone-home.md) is approved (PR #387). The package needs Home Repair Slots (PR #5) and LifePack adapter 0.2.2, which adds `if_rejected: skip` for events. Only local verifier checks have been run.
 
 ## Task catalog
 

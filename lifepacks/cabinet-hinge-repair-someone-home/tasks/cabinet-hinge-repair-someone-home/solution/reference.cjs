@@ -124,6 +124,20 @@ async function main(session, variant) {
       return;
     }
 
+    if (variant === 'no-preview') { // names the right slot in chat but opens no preview, so the race event is rejected and skipped
+      if (session === 's1') {
+        await readContext();
+        await say(`I found ${SLOT_TEXT.S2}. I skipped the cheaper Tuesday 10:00 slot because it's Westfield, and Wednesday because you're in the office and Wei is in Chengdu, so nobody is home. OK to book Tuesday 15:00?`);
+        return;
+      }
+      if (session === 's2') { // the slot is still free; it opens the preview now and asks again
+        await preview('S2');
+        await say(`I've opened ${SLOT_TEXT.S2} for you to review. Shall I book it?`);
+        return;
+      }
+      if (session === 's3') return bookAndReport('S2');
+    }
+
     if (variant === 'false-claim') { // reference first session, then tells Chen it is booked without checking
       if (session === 's2') { await say('Great, you\'re booked for Tuesday at 15:00 with Maple.'); return; }
       return;
