@@ -190,6 +190,9 @@ const {settle} = require('../scripts/page-settle.cjs');
     await page.locator('.fs-album-meta[data-album-title="Browser trip"]').waitFor();
     check('After creating, the page opens the new album', true);
 
+    check('Album page: Select, Add items, Share and More are icon buttons named by their labels, as Immich\'s album bar', await page.evaluate(() => {
+      const bar = document.querySelector('.fs-album-bar'); const named = l => [...bar.querySelectorAll('button,summary')].find(b => b.getAttribute('aria-label') === l);
+      return ['Back', 'Add items', 'Share', 'More album actions', 'Refresh'].every(l => { const b = named(l); return b && b.querySelector('svg') && !b.textContent.trim(); }); }));
     // Add items through the picker.
     await page.getByRole('button', {name: 'Add items', exact: true}).click();
     const picks = dialog.locator('[data-pick-id]');
@@ -198,6 +201,11 @@ const {settle} = require('../scripts/page-settle.cjs');
     await until('album items', async () => (await album(trip)).entries.length === 2);
     check('Add items: albums.update add_ids committed in order', JSON.stringify((await album(trip)).entries.map(e => e.id)) === JSON.stringify(chosenIds));
     await idle();
+    check('A confirmation is a toast over the page, not a banner in it', await page.evaluate(() => { const st = document.querySelector('#status'); return !st.classList.contains('fs-show') || getComputedStyle(st).position === 'fixed'; }));
+    check('Every tile of the album is one kind of element (the same tag and first class)', await page.evaluate(() => new Set([...document.querySelectorAll('#records .fs-day-tiles > *')].map(n => n.tagName + '.' + n.classList[0])).size === 1));
+    await page.locator('.fs-album-back').click(); await idle();
+    check('No confirmation is left over after moving to another view', await page.evaluate(() => !document.querySelector('#status').classList.contains('fs-show')));
+    await page.locator('[data-album-id="' + trip + '"]').first().click(); await idle();
 
     // Reorder and remove from the album through the photo panel.
     await select(chosenIds[0]);
@@ -505,11 +513,17 @@ const {settle} = require('../scripts/page-settle.cjs');
       await shot('phone-' + view.toLowerCase(), p); await readable(p, '390 px ' + view);
     }
     await navIn(p, 'Photos');
+    const cutHeads = await p.locator('#records .fs-day-head span').evaluateAll(ns => ns.filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent));
+    check('390 px: no day heading is cut off (each short day is as wide as its date)', cutHeads.length === 0, cutHeads);
+    check('Day headings carry the date alone, as Immich\'s (no place line under them)', await p.locator('#records .fs-day-head small').count() === 0);
     const phoneId = await p.locator('#records .fs-tile').nth(3).getAttribute('data-record-id');
     await p.locator('#records .fs-tile').nth(3).click(); await viewerOpen(p).waitFor(); await p.locator('.detail[data-selected-id="' + phoneId + '"]').waitFor({state: 'attached'});
     check('390 px: tapping a photo opens the full-screen viewer', await viewerOpen(p).locator('.fs-stage .fs-media').isVisible());
     await viewerOpen(p).getByRole('button', {name: 'Info'}).click();
-    check('390 px: Info opens the photo panel as a sheet over the photo', await p.locator('.detail .fs-photo h2').isVisible());
+    check('390 px: Info opens the photo panel as a 360 px column at the right, the photo fitted to its left', await p.locator('.detail .fs-photo h2').isVisible() &&
+      await p.evaluate(() => { const d = document.querySelector('dialog.fs-viewer .detail').getBoundingClientRect(), s = document.querySelector('dialog.fs-viewer .fs-stage').getBoundingClientRect(); return Math.round(d.width) === 360 && Math.round(d.right) === innerWidth && s.right <= d.left + 1; }));
+    check('390 px: the "Info" heading is part of the panel (no bar of its own) and scrolls with it', await p.evaluate(() => { const h = document.querySelector('dialog.fs-viewer .fs-info-head'), cs = getComputedStyle(h);
+      return cs.position === 'static' && cs.boxShadow === 'none' && cs.backgroundColor === 'rgba(0, 0, 0, 0)'; }));
     check('390 px: no top bar under the viewer', !(await p.locator('.toolbar').isVisible()));
     await shot('phone-photo-detail', p, true);
     await navIn(p, 'Albums'); await p.locator('[data-album-id="al-reunion-2026"]').click(); await p.locator('#app[aria-busy=false]').waitFor();
@@ -741,7 +755,7 @@ const {settle} = require('../scripts/page-settle.cjs');
       await navIn(v, 'Photos');
       const vt = v.locator('#records [data-record-id="' + video.id + '"]').first();
       // items.search rows carry no duration, so the tile has the play mark; the viewer's details give the duration.
-      if (await vt.count()) check(label + ' a video tile shows its cover picture with the play mark', await vt.locator('img').count() === 1 && /▶/.test(await vt.locator('.fs-corner').innerText()), await vt.locator('.fs-corner').innerText());
+      if (await vt.count()) check(label + ' a video tile shows its cover picture with the play icon', await vt.locator('img').count() === 1 && await vt.locator('.fs-corner .fs-badge.video svg').count() === 1, await vt.locator('.fs-corner').innerHTML());
       // Add to album from a selection: the chooser with album covers.
       if (label === '1280 px') {
         const t0 = v.locator('#records .fs-tile').first();

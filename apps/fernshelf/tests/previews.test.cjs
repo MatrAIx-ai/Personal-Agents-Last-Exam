@@ -26,8 +26,16 @@ test('every picture shows a catalogued photograph with an allowed licence; versi
     assert.ok(['CC0', 'Public domain'].includes(p.source.licence) || /^CC BY \d\.\d$/.test(p.source.licence), id + ' ' + p.source.licence);
     assert.ok(!/SA|NC|ND/.test(p.source.licence), id);
   }
-  // Items of one stack and items with the same content hash show the same photograph.
-  for (const s of data.stacks) assert.equal(new Set(s.item_ids.filter(i => uses.records[i]).map(i => uses.records[i].photo)).size, 1, s.id);
+  // Items of one stack and items with the same content hash show the same photograph; a burst may
+  // instead be consecutive real frames: one author, one place, taken within a minute.
+  for (const s of data.stacks) {
+    const shown = [...new Set(s.item_ids.filter(i => uses.records[i]).map(i => uses.records[i].photo))].map(id => photo.get(id));
+    if (shown.length === 1) continue;
+    assert.equal(s.kind, 'burst', s.id);
+    assert.equal(new Set(shown.map(p => p.source.author + ' / ' + p.place)).size, 1, s.id);
+    const times = shown.map(p => Date.parse(p.taken_original + 'Z'));
+    assert.ok(Math.max(...times) - Math.min(...times) <= 60000, s.id);
+  }
   const byHash = new Map();
   for (const i of data.items) if (i.content_hash && uses.records[i.id]) byHash.set(i.content_hash, [...(byHash.get(i.content_hash) || []), uses.records[i.id].photo]);
   for (const list of byHash.values()) assert.equal(new Set(list).size, 1);

@@ -4,7 +4,8 @@
 Reads a JSON list of jobs {src, out, width, height, op, long, target}: crops the source photograph to
 the record's aspect ratio (centred; `frame` for a video's cover still and `screen` for a screenshot are
 this crop alone), applies the derivation (none, shiftN = a neighbouring crop for a later frame of a
-burst or a near-duplicate, warmer, mono = black and white, crop = the edited crop), scales the long
+burst or a near-duplicate, warmer, mono = black and white, crop = the edited crop, top = the upper
+70 % of the frame, which leaves out spectators close to the camera; ops joined by + apply in order), scales the long
 edge to `long` pixels (never up), and writes a baseline JPEG without metadata at the highest quality
 that stays within `target` bytes (not below quality 16).
    python3 dev/encode-previews.py JOBS.json
@@ -34,6 +35,12 @@ def window(im, f, fx, fy):
 
 
 def derive(im, op):
+    if '+' in op:
+        for part in op.split('+'):
+            im = derive(im, part)
+        return im
+    if op == 'top':
+        return window(im, 0.7, 0.5, 0.0)
     if op in ('none', 'copy', 'frame', 'screen'):
         return im
     if op.startswith('shift'):

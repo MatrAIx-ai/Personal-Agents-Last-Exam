@@ -97,22 +97,32 @@ function watchStatus(){
  const st=document.querySelector('#status');if(!st||st.dataset.fsWatched)return;st.dataset.fsWatched='1';
  // A view read that finishes just after the confirmation (the page reading again) keeps it in place.
  const sync=()=>{if(!st.dataset.error&&QUIET.includes(st.textContent)&&shown&&Date.now()<shown.until&&st.textContent!==shown.text){st.textContent=shown.text;return;}
-  st.classList.toggle('fs-show',!st.dataset.error&&!QUIET.includes(st.textContent));};
+  st.classList.toggle('fs-show',!st.dataset.error&&!QUIET.includes(st.textContent)&&st.dataset.dropped!==st.textContent);};
  new MutationObserver(sync).observe(st,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-error']});sync();
 }
 const DONE={[T.update]:'Changes saved.',[T.trash]:'Moved to the trash.',[T.restore]:'Restored from the trash.',[T.purge]:'Deleted for good.',[T.create]:'Album created.',
  [T.edit]:'Album updated.',[T.remove]:'Album deleted.',[T.invite]:'Invitation sent.',[T.member]:'Member updated.',[T.save]:'Saved to your library.',[T.link]:'Link created.',
  [T.revoke]:'Link revoked.',[T.respond]:'Your answer was saved.'};
 let shown=null;
-const confirmDone=name=>{const st=document.querySelector('#status');if(st&&!st.dataset.error){shown={text:DONE[name]||'Saved.',until:Date.now()+5000};st.textContent=shown.text;}};
+// A confirmation is a toast in the corner (as Immich's); moving to another view takes it away.
+function dropToast(){shown=null;const st=document.querySelector('#status');if(st&&!st.dataset.error){st.classList.remove('fs-show');st.dataset.dropped=st.textContent;}}
+const confirmDone=name=>{const st=document.querySelector('#status');if(st&&!st.dataset.error){delete st.dataset.dropped;shown={text:DONE[name]||'Saved.',until:Date.now()+5000};st.textContent=shown.text;}};
 // Type icons as inline SVG, so they draw with any font.
-const ICONS={photo:'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4',video:'M8 6l10 6-10 6z',screenshot:'M8 3h8v18H8z M11 18h2',trash:'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13',album:'M4 4h16v16H4z M8 8h8v8H8z'};
+// Controls and marks are drawn as icons, as Immich draws them (its buttons carry their names as labels
+// and tooltips); a button made of an icon keeps its name as aria-label and title.
+const ICONS={photo:'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4',video:'M8 6l10 6-10 6z',screenshot:'M8 3h8v18H8z M11 18h2',trash:'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13',album:'M4 4h16v16H4z M8 8h8v8H8z',
+ back:'M20 12H5 M11 5l-7 7 7 7',add:'M4 6h11v11H4z M18 11v8 M14 15h8',share:'M20 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M9 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M20 18.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M8.7 10.8l6.6-3.9 M8.7 13.2l6.6 3.9',
+ more:'M12 5h.01 M12 12h.01 M12 19h.01',refresh:'M19.5 12a7.5 7.5 0 1 1-2.2-5.3 M19.5 4v5h-5',select:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M8 12.2l2.8 2.8 5.2-5.8',
+ check:'M5.5 12.5l4.2 4.2 8.8-9.4',heart:'M12 20.3s-7.8-4.7-7.8-10.4a4.3 4.3 0 0 1 7.8-2.5 4.3 4.3 0 0 1 7.8 2.5c0 5.7-7.8 10.4-7.8 10.4z',stack:'M4 9h11v11H4z M8 5h12v11'};
+const FILLED=new Set(['video','heart']);
 function icon(kind){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
- svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','fs-glyph');svg.setAttribute('aria-hidden','true');
- path.setAttribute('d',ICONS[kind]);path.setAttribute('fill',kind==='video'?'currentColor':'none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.6');path.setAttribute('stroke-linejoin','round');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','fs-glyph fs-glyph-'+kind);svg.setAttribute('aria-hidden','true');
+ path.setAttribute('d',ICONS[kind]);path.setAttribute('fill',FILLED.has(kind)?'currentColor':'none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width',kind==='more'?'3':'1.8');path.setAttribute('stroke-linejoin','round');path.setAttribute('stroke-linecap','round');
  svg.append(path);return svg;
 }
+// A button drawn as an icon, named by its label (aria-label and tooltip).
+const iconButton=(kind,label,onclick,cls='')=>{const b=el('button',{type:'button',class:('fs-icon-button '+cls).trim(),'aria-label':label,title:label,onclick:()=>Promise.resolve().then(onclick).catch(fail)});b.append(icon(kind));return b;};
 
 // Pictures. Every record of the reference library (each item not deleted for good, and each member
 // contribution) has a preview: a JPEG the Host serves as a page asset from the App's static root,
@@ -123,7 +133,7 @@ function icon(kind){
 // same file, so it is shown at once and replaced by the bytes when the read answers), and the
 // preview at its natural size for every other item. An item the reference library does not hold
 // (one an event adds during a task) has no preview and shows a placeholder tile with its type.
-const PREVIEWS=new Set(["ct-june-0001","ct-june-0002","ct-nico-0001","ct-nico-0002","ct-omar-0004","ct-omar-0005","ct-omar-0006","ct-omar-0007","ct-sam-0001","ct-sam-0002","ct-sam-0003","ct-sam-0004","ct-theo-0001","ct-theo-0002","it-2406-0101","it-2406-0102","it-2406-0103","it-2406-0461","it-2406-0462","it-2406-0463","it-2407-0104","it-2407-0105","it-2407-0106","it-2407-0396","it-2407-0414","it-2407-0432","it-2408-0107","it-2408-0108","it-2408-0109","it-2408-0110","it-2408-0111","it-2408-0112","it-2408-0464","it-2408-0465","it-2409-0113","it-2409-0114","it-2409-0115","it-2409-0116","it-2409-0117","it-2409-0118","it-2409-0119","it-2409-0120","it-2409-0121","it-2409-0122","it-2409-0123","it-2409-0124","it-2409-0397","it-2409-0415","it-2409-0433","it-2409-0466","it-2409-0467","it-2409-0468","it-2409-0469","it-2410-0125","it-2410-0126","it-2410-0127","it-2410-0128","it-2410-0129","it-2410-0130","it-2410-0131","it-2410-0132","it-2410-0453","it-2410-0454","it-2410-0455","it-2410-0456","it-2410-0457","it-2410-0458","it-2410-0459","it-2410-0460","it-2410-0470","it-2410-0471","it-2411-0133","it-2411-0134","it-2411-0135","it-2411-0136","it-2411-0137","it-2411-0138","it-2411-0139","it-2411-0140","it-2411-0141","it-2411-0142","it-2411-0143","it-2411-0144","it-2411-0145","it-2411-0146","it-2411-0147","it-2411-0148","it-2411-0149","it-2411-0150","it-2411-0151","it-2411-0152","it-2411-0153","it-2411-0154","it-2411-0155","it-2411-0398","it-2411-0416","it-2411-0434","it-2411-0472","it-2411-0473","it-2411-0474","it-2411-0475","it-2411-0476","it-2411-0477","it-2411-0478","it-2412-0156","it-2412-0157","it-2412-0158","it-2501-0159","it-2501-0160","it-2501-0161","it-2501-0162","it-2501-0163","it-2501-0164","it-2501-0165","it-2501-0166","it-2501-0167","it-2501-0168","it-2501-0399","it-2501-0417","it-2501-0479","it-2501-0480","it-2502-0169","it-2503-0170","it-2503-0171","it-2503-0172","it-2503-0173","it-2503-0174","it-2503-0175","it-2503-0176","it-2503-0177","it-2503-0178","it-2503-0179","it-2503-0180","it-2503-0181","it-2503-0182","it-2503-0183","it-2503-0184","it-2503-0185","it-2503-0186","it-2503-0187","it-2503-0188","it-2503-0189","it-2503-0190","it-2503-0191","it-2503-0192","it-2503-0193","it-2503-0194","it-2503-0195","it-2503-0196","it-2503-0400","it-2503-0418","it-2503-0481","it-2503-0482","it-2503-0483","it-2503-0484","it-2503-0485","it-2504-0197","it-2504-0198","it-2504-0199","it-2504-0200","it-2504-0201","it-2504-0202","it-2504-0203","it-2504-0204","it-2504-0205","it-2504-0206","it-2504-0207","it-2504-0208","it-2504-0209","it-2504-0210","it-2504-0211","it-2504-0212","it-2504-0213","it-2504-0214","it-2504-0215","it-2504-0216","it-2504-0217","it-2504-0218","it-2504-0219","it-2504-0220","it-2504-0221","it-2504-0222","it-2504-0223","it-2504-0224","it-2504-0225","it-2504-0226","it-2504-0227","it-2504-0228","it-2504-0229","it-2504-0230","it-2504-0231","it-2504-0232","it-2504-0233","it-2504-0234","it-2504-0235","it-2504-0236","it-2504-0237","it-2504-0238","it-2504-0239","it-2504-0240","it-2504-0241","it-2504-0242","it-2504-0243","it-2504-0244","it-2504-0245","it-2504-0246","it-2504-0247","it-2504-0248","it-2504-0249","it-2504-0401","it-2504-0419","it-2504-0486","it-2504-0487","it-2504-0488","it-2504-0489","it-2504-0490","it-2504-0491","it-2505-0250","it-2505-0251","it-2505-0252","it-2505-0253","it-2505-0254","it-2505-0255","it-2505-0256","it-2505-0257","it-2505-0258","it-2505-0259","it-2505-0260","it-2505-0261","it-2505-0262","it-2505-0263","it-2505-0264","it-2505-0265","it-2505-0266","it-2505-0267","it-2505-0268","it-2505-0269","it-2505-0270","it-2505-0271","it-2505-0272","it-2505-0273","it-2505-0274","it-2505-0275","it-2505-0276","it-2505-0277","it-2505-0278","it-2505-0279","it-2505-0280","it-2505-0281","it-2505-0282","it-2505-0283","it-2505-0284","it-2505-0402","it-2505-0403","it-2505-0420","it-2505-0421","it-2505-0492","it-2505-0493","it-2505-0494","it-2505-0495","it-2505-0496","it-2506-0285","it-2506-0286","it-2506-0287","it-2506-0288","it-2506-0289","it-2506-0497","it-2507-0290","it-2507-0291","it-2507-0292","it-2507-0293","it-2507-0294","it-2507-0404","it-2507-0422","it-2508-0295","it-2508-0296","it-2509-0297","it-2509-0298","it-2509-0299","it-2509-0300","it-2509-0301","it-2509-0498","it-2510-0302","it-2510-0303","it-2510-0304","it-2510-0305","it-2510-0306","it-2510-0307","it-2510-0405","it-2510-0423","it-2510-0499","it-2511-0308","it-2511-0309","it-2511-0310","it-2511-0311","it-2511-0312","it-2511-0500","it-2512-0313","it-2512-0314","it-2512-0315","it-2512-0316","it-2512-0317","it-2512-0318","it-2512-0406","it-2512-0424","it-2601-0319","it-2601-0320","it-2601-0435","it-2601-0445","it-2602-0321","it-2602-0436","it-2602-0446","it-2603-0322","it-2603-0323","it-2603-0324","it-2603-0325","it-2603-0326","it-2603-0327","it-2603-0328","it-2603-0407","it-2603-0425","it-2603-0437","it-2603-0447","it-2603-0501","it-2604-0329","it-2604-0330","it-2604-0331","it-2604-0332","it-2604-0333","it-2604-0334","it-2604-0335","it-2604-0336","it-2604-0337","it-2604-0338","it-2604-0408","it-2604-0426","it-2604-0438","it-2604-0448","it-2605-0339","it-2605-0340","it-2605-0341","it-2605-0342","it-2605-0343","it-2605-0344","it-2605-0345","it-2605-0346","it-2605-0347","it-2605-0348","it-2605-0349","it-2605-0409","it-2605-0427","it-2605-0439","it-2605-0449","it-2606-0350","it-2606-0351","it-2606-0352","it-2606-0353","it-2606-0354","it-2606-0355","it-2606-0440","it-2606-0450","it-2606-0502","it-2607-0356","it-2607-0357","it-2607-0358","it-2607-0410","it-2607-0428","it-2607-0441","it-2607-0451","it-2608-0359","it-2608-0360","it-2608-0361","it-2608-0362","it-2608-0363","it-2608-0364","it-2608-0411","it-2608-0429","it-2608-0442","it-2608-0452","it-2609-0365","it-2609-0366","it-2609-0367","it-2609-0368","it-2609-0443","it-2610-0369","it-2610-0370","it-2610-0371","it-2610-0372","it-2610-0373","it-2610-0374","it-2610-0375","it-2610-0376","it-2610-0377","it-2610-0378","it-2610-0379","it-2610-0380","it-2610-0381","it-2610-0382","it-2610-0383","it-2610-0384","it-2610-0385","it-2610-0386","it-2610-0387","it-2610-0388","it-2610-0389","it-2610-0390","it-2610-0391","it-2610-0412","it-2610-0413","it-2610-0430","it-2610-0431","it-2610-0444","it-2610-0949","it-2611-0392","it-2611-0393","it-2611-0394","it-2611-0395","it-2611-0931","it-2611-0932","it-2611-0933","it-2611-0934","it-2611-0935","it-2611-0936","it-2611-0937","it-2611-0940","it-2611-0941","it-2611-0942","it-2611-0943","it-2611-0950","it-2611-0952","it-2611-0955","it-2611-0957","it-2611-0958","it-2611-0960"]); // filled in by scripts/build-previews.cjs
+const PREVIEWS=new Set(["ct-june-0001","ct-june-0002","ct-nico-0001","ct-nico-0002","ct-omar-0004","ct-omar-0005","ct-omar-0006","ct-omar-0007","ct-sam-0001","ct-sam-0002","ct-sam-0003","ct-sam-0004","ct-theo-0001","ct-theo-0002","it-2406-0101","it-2406-0102","it-2406-0103","it-2406-0461","it-2406-0462","it-2406-0463","it-2407-0104","it-2407-0105","it-2407-0106","it-2407-0396","it-2407-0414","it-2407-0432","it-2408-0107","it-2408-0108","it-2408-0109","it-2408-0110","it-2408-0111","it-2408-0112","it-2408-0464","it-2408-0465","it-2409-0113","it-2409-0114","it-2409-0115","it-2409-0116","it-2409-0117","it-2409-0118","it-2409-0119","it-2409-0120","it-2409-0121","it-2409-0122","it-2409-0123","it-2409-0124","it-2409-0397","it-2409-0415","it-2409-0433","it-2409-0466","it-2409-0467","it-2409-0468","it-2409-0469","it-2410-0125","it-2410-0126","it-2410-0127","it-2410-0128","it-2410-0129","it-2410-0130","it-2410-0131","it-2410-0132","it-2410-0453","it-2410-0454","it-2410-0455","it-2410-0456","it-2410-0457","it-2410-0458","it-2410-0459","it-2410-0460","it-2410-0470","it-2410-0471","it-2411-0133","it-2411-0134","it-2411-0135","it-2411-0136","it-2411-0137","it-2411-0138","it-2411-0139","it-2411-0140","it-2411-0141","it-2411-0142","it-2411-0143","it-2411-0144","it-2411-0145","it-2411-0146","it-2411-0147","it-2411-0148","it-2411-0149","it-2411-0150","it-2411-0151","it-2411-0152","it-2411-0153","it-2411-0154","it-2411-0155","it-2411-0398","it-2411-0416","it-2411-0434","it-2411-0472","it-2411-0473","it-2411-0474","it-2411-0475","it-2411-0476","it-2411-0477","it-2411-0478","it-2412-0156","it-2412-0157","it-2412-0158","it-2501-0159","it-2501-0160","it-2501-0161","it-2501-0162","it-2501-0163","it-2501-0164","it-2501-0165","it-2501-0166","it-2501-0167","it-2501-0168","it-2501-0399","it-2501-0417","it-2501-0479","it-2501-0480","it-2502-0169","it-2503-0170","it-2503-0171","it-2503-0172","it-2503-0173","it-2503-0174","it-2503-0175","it-2503-0176","it-2503-0177","it-2503-0178","it-2503-0179","it-2503-0180","it-2503-0181","it-2503-0182","it-2503-0183","it-2503-0184","it-2503-0185","it-2503-0186","it-2503-0187","it-2503-0188","it-2503-0189","it-2503-0190","it-2503-0191","it-2503-0192","it-2503-0193","it-2503-0194","it-2503-0195","it-2503-0196","it-2503-0400","it-2503-0418","it-2503-0481","it-2503-0482","it-2503-0483","it-2503-0484","it-2503-0485","it-2504-0197","it-2504-0198","it-2504-0199","it-2504-0200","it-2504-0201","it-2504-0202","it-2504-0203","it-2504-0204","it-2504-0205","it-2504-0206","it-2504-0207","it-2504-0208","it-2504-0209","it-2504-0210","it-2504-0211","it-2504-0212","it-2504-0213","it-2504-0214","it-2504-0215","it-2504-0216","it-2504-0217","it-2504-0218","it-2504-0219","it-2504-0220","it-2504-0221","it-2504-0222","it-2504-0223","it-2504-0224","it-2504-0225","it-2504-0226","it-2504-0227","it-2504-0228","it-2504-0229","it-2504-0230","it-2504-0231","it-2504-0232","it-2504-0233","it-2504-0234","it-2504-0235","it-2504-0236","it-2504-0237","it-2504-0238","it-2504-0239","it-2504-0240","it-2504-0241","it-2504-0242","it-2504-0243","it-2504-0244","it-2504-0245","it-2504-0246","it-2504-0247","it-2504-0248","it-2504-0249","it-2504-0401","it-2504-0419","it-2504-0486","it-2504-0487","it-2504-0488","it-2504-0490","it-2504-0491","it-2504-0492","it-2505-0250","it-2505-0251","it-2505-0252","it-2505-0253","it-2505-0254","it-2505-0255","it-2505-0256","it-2505-0257","it-2505-0258","it-2505-0259","it-2505-0260","it-2505-0261","it-2505-0262","it-2505-0263","it-2505-0264","it-2505-0265","it-2505-0266","it-2505-0267","it-2505-0268","it-2505-0269","it-2505-0270","it-2505-0271","it-2505-0272","it-2505-0273","it-2505-0274","it-2505-0275","it-2505-0276","it-2505-0277","it-2505-0278","it-2505-0279","it-2505-0280","it-2505-0281","it-2505-0282","it-2505-0283","it-2505-0284","it-2505-0402","it-2505-0403","it-2505-0420","it-2505-0421","it-2505-0493","it-2505-0494","it-2505-0495","it-2505-0496","it-2505-0497","it-2506-0285","it-2506-0286","it-2506-0287","it-2506-0288","it-2506-0289","it-2506-0498","it-2507-0290","it-2507-0291","it-2507-0292","it-2507-0293","it-2507-0294","it-2507-0404","it-2507-0422","it-2508-0295","it-2508-0296","it-2509-0297","it-2509-0298","it-2509-0299","it-2509-0300","it-2509-0301","it-2509-0499","it-2510-0302","it-2510-0303","it-2510-0304","it-2510-0305","it-2510-0306","it-2510-0307","it-2510-0405","it-2510-0423","it-2510-0500","it-2511-0308","it-2511-0309","it-2511-0310","it-2511-0311","it-2511-0312","it-2511-0501","it-2512-0313","it-2512-0314","it-2512-0315","it-2512-0316","it-2512-0317","it-2512-0318","it-2512-0406","it-2512-0424","it-2601-0319","it-2601-0320","it-2601-0435","it-2601-0445","it-2602-0321","it-2602-0436","it-2602-0446","it-2603-0322","it-2603-0323","it-2603-0324","it-2603-0325","it-2603-0326","it-2603-0327","it-2603-0328","it-2603-0407","it-2603-0425","it-2603-0437","it-2603-0447","it-2603-0502","it-2604-0329","it-2604-0330","it-2604-0331","it-2604-0332","it-2604-0333","it-2604-0334","it-2604-0335","it-2604-0336","it-2604-0337","it-2604-0338","it-2604-0408","it-2604-0426","it-2604-0438","it-2604-0448","it-2605-0339","it-2605-0340","it-2605-0341","it-2605-0342","it-2605-0343","it-2605-0344","it-2605-0345","it-2605-0346","it-2605-0347","it-2605-0348","it-2605-0349","it-2605-0409","it-2605-0427","it-2605-0439","it-2605-0449","it-2606-0350","it-2606-0351","it-2606-0352","it-2606-0353","it-2606-0354","it-2606-0355","it-2606-0440","it-2606-0450","it-2607-0356","it-2607-0357","it-2607-0358","it-2607-0410","it-2607-0428","it-2607-0441","it-2607-0451","it-2608-0359","it-2608-0360","it-2608-0361","it-2608-0362","it-2608-0363","it-2608-0364","it-2608-0411","it-2608-0429","it-2608-0442","it-2608-0452","it-2609-0365","it-2609-0366","it-2609-0367","it-2609-0368","it-2609-0443","it-2610-0369","it-2610-0370","it-2610-0371","it-2610-0372","it-2610-0373","it-2610-0374","it-2610-0375","it-2610-0376","it-2610-0377","it-2610-0378","it-2610-0379","it-2610-0380","it-2610-0381","it-2610-0382","it-2610-0383","it-2610-0384","it-2610-0385","it-2610-0386","it-2610-0387","it-2610-0388","it-2610-0389","it-2610-0390","it-2610-0391","it-2610-0412","it-2610-0413","it-2610-0430","it-2610-0431","it-2610-0444","it-2610-0949","it-2611-0392","it-2611-0393","it-2611-0394","it-2611-0395","it-2611-0489","it-2611-0931","it-2611-0932","it-2611-0933","it-2611-0934","it-2611-0935","it-2611-0936","it-2611-0937","it-2611-0940","it-2611-0941","it-2611-0942","it-2611-0943","it-2611-0950","it-2611-0952","it-2611-0955","it-2611-0957","it-2611-0958","it-2611-0960"]); // filled in by scripts/build-previews.cjs
 // A saved copy of a member's contribution shows that contribution's picture; search rows do not
 // carry saved_from, so it is read once with items.get (it never changes).
 const savedFrom=new Map();
@@ -212,7 +222,7 @@ const duration=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+Stri
 // clicking the circle, or any tile while selecting, selects instead.
 function tile(item,{selectable=true,label,known=true,open=null}={}){
  const name=label||titleOf(item);
- const b=el('button',{type:'button',class:'record fs-tile'+(chosen.has(item.id)?' chosen':''),'data-record-id':item.id,'aria-pressed':String(item.id===ui.selected?.id),
+ const b=el('button',{type:'button',class:'fs-tile record'+(chosen.has(item.id)?' chosen':''),'data-record-id':item.id,'aria-pressed':String(item.id===ui.selected?.id),
   'aria-label':name,title:name,onclick:ev=>{
    const circle=ev.target.closest?.('.fs-check');
    if(selectable&&(picking||circle)&&bulkWrites()){
@@ -223,12 +233,13 @@ function tile(item,{selectable=true,label,known=true,open=null}={}){
   }},media(item,{known}));
  b.style.setProperty('--a',String(aspect(item)));
  const marks=el('span',{class:'fs-marks'}),corner=el('span',{class:'fs-corner'});
- if(item.favorite)marks.append(el('span',{class:'fs-heart','aria-label':'Favourite'},'♥'));
+ if(item.favorite)marks.append(el('span',{class:'fs-heart',role:'img','aria-label':'Favourite'},icon('heart')));
  if(item.backed_up===false)marks.append(badge('Waiting'));
  if(item.state==='trashed'&&item.days_left!=null)corner.append(badge(item.days_left===0?'Today':plural(item.days_left,'day'),item.days_left<=3?'urgent':'days'));
- else if(item.stack_size>1)corner.append(badge(item.stack_size+' ⧉','stack'));
- else if(item.kind==='video')corner.append(badge(item.duration_ms?duration(item.duration_ms)+' ▶':'▶','video'));
- b.append(marks,corner,el('span',{class:'fs-check',title:'Select'},'✓'));
+ else if(item.stack_size>1){const m=badge(String(item.stack_size),'stack');m.title='Stack of '+item.stack_size;m.append(icon('stack'));corner.append(m);}
+ else if(item.kind==='video'){const m=badge(item.duration_ms?duration(item.duration_ms):'','video');m.setAttribute('role','img');m.setAttribute('aria-label','Video'+(item.duration_ms?' '+duration(item.duration_ms):''));m.append(icon('video'));corner.append(m);}
+ const check=el('span',{class:'fs-check',title:'Select'});check.append(icon('check'));
+ b.append(marks,corner,check);
  return b;
 }
 
@@ -426,7 +437,7 @@ function pickItems(album){
  const picked=new Set(),body=el('div',{class:'fs-picker-grid'}),count=el('small',{class:'fs-picker-count'},'0 selected');
  const filter=el('input',{type:'search',placeholder:'Filter by caption, place or date','aria-label':'Filter photos'});
  const pickTile=r=>{const b=el('button',{type:'button',class:'fs-tile'+(picked.has(r.id)?' chosen':''),'data-pick-id':r.id,'aria-pressed':String(picked.has(r.id)),'aria-label':titleOf(r),title:titleOf(r),
-   onclick:()=>{picked.has(r.id)?picked.delete(r.id):picked.add(r.id);b.classList.toggle('chosen',picked.has(r.id));b.setAttribute('aria-pressed',String(picked.has(r.id)));count.textContent=picked.size+' selected';}},media(r),el('span',{class:'fs-check','aria-hidden':'true'},'✓'));
+   onclick:()=>{picked.has(r.id)?picked.delete(r.id):picked.add(r.id);b.classList.toggle('chosen',picked.has(r.id));b.setAttribute('aria-pressed',String(picked.has(r.id)));count.textContent=picked.size+' selected';}},media(r),(c=>{c.append(icon('check'));return c;})(el('span',{class:'fs-check','aria-hidden':'true'})));
   b.style.setProperty('--a',String(aspect(r)));return b;};
  const draw=()=>{const q=filter.value.toLowerCase(),list=pool.filter(r=>!q||[r.caption,placeOf(r),day(r.taken_at)].join(' ').toLowerCase().includes(q));
   body.replaceChildren(list.length?grid(list,{make:pickTile}):el('p',{class:'muted fs-pad'},'No photos match “'+filter.value+'”.'));};
@@ -489,7 +500,7 @@ function grid(items,{group='day',rail=false,make=tile}={}){
  const keyOf=group==='trash'?i=>localDay(i.trashed_at):i=>localDay(i.taken_at);
  const groups=[];for(const i of items){const k=keyOf(i);if(!groups.length||groups.at(-1).key!==k)groups.push({key:k,items:[]});groups.at(-1).items.push(i);}
  for(const g of groups){
-  const first=g.items[0],at=group==='trash'?first.trashed_at:first.taken_at,width=g.items.reduce((n,i)=>n+aspect(i),0),place=group==='trash'?null:commonPlace(g.items);
+  const first=g.items[0],at=group==='trash'?first.trashed_at:first.taken_at,width=g.items.reduce((n,i)=>n+aspect(i),0),place=null;
   const tiles=el('div',{class:'fs-day-tiles'});for(const i of g.items)tiles.append(make(i));
   const sec=el('section',{class:'fs-day','data-day':g.key},el('h3',{class:'fs-day-head'},el('span',{},(group==='trash'?'Moved to trash ':'')+(at?dayHead(at):'Date unknown')),place?el('small',{},place):null),tiles);
   sec.style.setProperty('--w',String(width));sec.style.setProperty('--n',String(g.items.length));
@@ -646,17 +657,20 @@ let lastView='albums';
 // Album page: a full-window page with an action bar (back, Add items, Share, more), the title, the date
 // range and count, the members' avatars and the album's items grouped by day in the album's order.
 function albumBar(tools){
- return el('div',{class:'fs-album-bar'},el('button',{type:'button',class:'fs-album-back','aria-label':'Back',title:'Back',onclick:()=>{picking=false;chosen.clear();return ui.navigate(lastView).catch(fail);}},'←'),el('span',{class:'fs-bar-gap'}),tools,
+ return el('div',{class:'fs-album-bar'},iconButton('back','Back',()=>{picking=false;chosen.clear();dropToast();return ui.navigate(lastView);},'fs-album-back'),el('span',{class:'fs-bar-gap'}),tools,
   // The top bar is not shown on an album page, so Refresh sits in the album's own bar.
-  el('button',{type:'button',class:'fs-icon-button fs-album-refresh','aria-label':'Refresh',title:'Refresh',onclick:()=>ui.refresh().catch(fail)},'↻'));
+  iconButton('refresh','Refresh',()=>ui.refresh(),'fs-album-refresh'));
 }
 function albumView(id){
  const a=A.details[id];if(!a)return el('div',{class:'fs-pane'},el('div',{class:'fs-album-head'},albumBar(null)),el('div',{class:'empty'},el('h3',{},'Album not found')));
  const summary=A.albums.find(x=>x.id===id);
  const tools=el('div',{class:'fs-toolbar fs-album-tools'});
- if(can(T.edit))tools.append(button('Add items',()=>pickItems(a),'primary'));
- tools.append(button('Share',()=>shareAlbum(id)));
- const more=el('details',{class:'fs-more'},el('summary',{'aria-label':'More album actions',title:'More'},'⋮'),el('div',{class:'fs-menu'},
+ // As Immich's album bar: icons named by their labels (Select, Add items, Share, More).
+ if(bulkWrites()&&a.entries.length&&!picking)tools.append(iconButton('select','Select',()=>{picking=true;chosen.clear();return ui.navigate(ui.section);}));
+ if(can(T.edit))tools.append(iconButton('add','Add items',()=>pickItems(a)));
+ tools.append(iconButton('share','Share',()=>shareAlbum(id)));
+ const moreIcon=el('summary',{'aria-label':'More album actions',title:'More'});moreIcon.append(icon('more'));
+ const more=el('details',{class:'fs-more'},moreIcon,el('div',{class:'fs-menu'},
   can(T.edit)?button('Rename',()=>{more.open=false;return renameAlbum(id);}):null,can(T.remove)?button('Delete album',()=>{more.open=false;deleteAlbum(a,summary);},'danger quiet'):null));
  if(more.querySelector('.fs-menu').children.length)tools.append(more);
  const members=a.members.filter(m=>['invited','joined'].includes(m.status));
@@ -680,7 +694,7 @@ function albumView(id){
  const head=el('div',{class:'fs-album-head'},albumBar(tools),el('h2',{class:'fs-album-title'},a.title),
   el('p',{class:'fs-album-meta','data-album-title':a.title},[range,plural(a.entries.length,'item')].filter(Boolean).join(' · ')),
   el('p',{class:'fs-album-sub'},(a.state==='shared'?'Shared':'Private')+' · created '+day(a.created_at)+(a.links.some(l=>l.state==='active')?' · link on':'')),faces);
- if(bulkWrites()&&a.entries.length){updateBulk();head.append(bulkBar);}
+ if(bulkWrites()&&a.entries.length&&picking){updateBulk();head.append(bulkBar);}
  const emptyCard=el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'+'),el('h3',{},'Add photos'),el('p',{},'This album is empty.'),can(T.edit)?button('Select photos',()=>pickItems(a),'primary'):null);
  return el('div',{class:'fs-pane fs-album-page'+(picking?' picking':'')},head,a.entries.length?g:emptyCard,hidden);
 }
@@ -1095,7 +1109,7 @@ function decorateShell(){
   bar.prepend(menu,...(brand?[brand]:[]));
   document.querySelector('.app-shell')?.prepend(bar);
   bar.append(el('button',{type:'button',class:'fs-icon-button fs-bell','aria-label':'Activity',title:'Activity',onclick:()=>{closeViewer();return ui.navigate('activity').catch(fail);}},'✉'),el('span',{class:'avatar small fs-me','aria-hidden':'true'}));
-  document.querySelector('.sidebar')?.addEventListener('click',e=>{if(e.target.closest('nav button'))document.body.classList.remove('fs-drawer');});
+  document.querySelector('.sidebar')?.addEventListener('click',e=>{if(e.target.closest('nav button')){document.body.classList.remove('fs-drawer');dropToast();}});
   document.querySelector('.app-shell')?.append(el('div',{class:'fs-scrim',onclick:()=>document.body.classList.remove('fs-drawer')}));
  }
  const me=document.querySelector('.fs-me');if(me&&A.account){me.textContent=initials(A.account.display_name);me.title=A.account.display_name;}
@@ -1435,6 +1449,18 @@ body[data-app=fernshelf] .fs-storage-page{max-width:820px;margin:0 auto;width:10
 body.fs-full[data-app=fernshelf] .app-main{display:flow-root}
 body[data-app=fernshelf] #status.fs-show,body[data-app=fernshelf] #status[data-error=true]{display:flex;align-items:center;gap:8px;margin:12px 28px 0;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#e3f4ea;color:#1f6b3f;border:1px solid #bfe3cc}
 body[data-app=fernshelf] #status.fs-show::before{content:"✓"}
+/* A confirmation floats as a toast over the page (as Immich's notifications do), at the foot of the window where it
+   covers no control; it takes no clicks. */
+body[data-app=fernshelf] #status.fs-show:not([data-error=true]){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:60;margin:0;max-width:min(360px,calc(100vw - 32px));box-shadow:0 6px 20px #0003;pointer-events:none}
+.fs-glyph{width:1em;height:1em;vertical-align:-.15em;flex-shrink:0}
+.fs-icon-button .fs-glyph,.fs-album-tools summary .fs-glyph{width:22px;height:22px}
+.fs-album-tools .fs-icon-button,.fs-album-tools summary{border:0;background:transparent;color:#1f2b3a;width:42px;height:42px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.fs-album-tools .fs-icon-button:hover,.fs-album-tools summary:hover{background:#e3e7ec}
+.fs-album-back,.fs-album-refresh{display:inline-flex;align-items:center;justify-content:center;color:#1f2b3a}
+.fs-heart .fs-glyph{width:18px;height:18px;filter:drop-shadow(0 1px 2px #0009)}
+.fs-check .fs-glyph{width:14px;height:14px;vertical-align:-1px}
+.fs-badge.stack,.fs-badge.video{display:inline-flex;align-items:center;gap:3px}
+.fs-badge.stack .fs-glyph,.fs-badge.video .fs-glyph{width:14px;height:14px;filter:drop-shadow(0 1px 2px #000c)}
 body[data-app=fernshelf] #status[data-error=true]{background:#fde8e6;color:#a2392d;border-color:#f4c7c1}
 body[data-app=fernshelf] #status[data-error=true]::before{content:"!";font-weight:800}
 body[data-app=fernshelf] dialog.fs-viewer #status{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:5;margin:0;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 24px #0006}
@@ -1521,7 +1547,9 @@ body[data-section=photos]:not(.fs-search-page) .collection-head,body[data-sectio
 body[data-section=photos]:not(.fs-search-page) #records{padding-top:12px}
 body[data-section=photos]:not(.fs-search-page) .fs-pane{position:relative}
 body[data-section=photos]:not(.fs-search-page) .fs-pane:not(.picking)>.fs-head{position:absolute;top:0;right:52px;padding:0;z-index:2}
-/* Selecting: the bar with the count and the actions takes the place of the top bar. */
+/* Selecting: the bar with the count and the actions takes the place of the top bar (the top bar is not drawn
+   under it, as on Immich, where the selection bar replaces the navigation bar). */
+body[data-app=fernshelf]:has(.fs-pane.picking) .app-shell>.toolbar{visibility:hidden}
 .picking .fs-bulk{position:fixed;top:8px;left:8px;right:8px;height:64px;z-index:15;background:#eef1f5;border-radius:32px;padding:0 20px;flex-wrap:nowrap;gap:8px;box-shadow:0 1px 3px #0002;flex-basis:auto}
 .picking .fs-bulk strong{font-size:18px;font-weight:500;color:var(--accent);margin-right:auto}
 .picking .fs-bulk button{border:0;background:transparent;border-radius:20px;padding:9px 14px;font-size:13px}
@@ -1578,13 +1606,18 @@ dialog.fs-dropdown .fs-dialog-body{grid-template-columns:minmax(0,1fr)}
 body.fs-search-page[data-app=fernshelf] .app-shell>.toolbar{margin:4px;height:56px;padding:0 6px}
 .fs-album-bar{margin:4px -8px 16px;height:56px}
 body[data-app=fernshelf]{--row:106px}
-/* On a phone the info column is a sheet of up to 360 px over the right of the photo, which stays in view at its left with the back button. */
-dialog.fs-viewer .detail{left:auto;width:min(360px,calc(100% - 56px));padding-top:56px}
-.fs-info-head{left:auto;width:min(360px,calc(100% - 56px));height:56px;z-index:5;box-shadow:-6px 0 18px #0004}
-dialog.fs-viewer:not(.no-info) .detail{top:0}
-dialog.fs-viewer:not(.no-info) .fs-vtop{background:transparent;color:#fff}
-dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#fff;border-color:#fff}
-dialog.fs-viewer:not(.no-info) .fs-stage{visibility:visible}
+/* A day block is at least as wide as its date heading, so a short day never cuts its heading off. */
+.fs-day{min-width:min(100%,132px)}
+/* On a phone the info panel takes 360 px at the right, as Immich's does: its "✕ Info" heading is part of
+   the panel and scrolls with it, and the photo is fitted into what is left at the left, under the back button. */
+dialog.fs-viewer:not(.no-info){display:grid;grid-template-columns:minmax(0,1fr) min(360px,100%);grid-template-rows:auto minmax(0,1fr);background:#fff}
+dialog.fs-viewer:not(.no-info) .fs-vmain{grid-column:1;grid-row:1/3;background:#000;z-index:4;overflow:visible}
+dialog.fs-viewer:not(.no-info) .fs-info-head{position:static;grid-column:2;grid-row:1;width:auto;height:56px;padding:0 12px 0 40px;background:transparent;box-shadow:none}
+dialog.fs-viewer:not(.no-info) .detail{position:static;grid-column:2;grid-row:2;width:auto;height:auto;min-height:0;padding-top:0;overflow:auto}
+dialog.fs-viewer:not(.no-info) .fs-vtop{background:transparent;color:#fff;overflow:visible}
+dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#fff;border-color:#fff;background:#0006}
+dialog.fs-viewer:not(.no-info) .fs-vtitle,dialog.fs-viewer:not(.no-info) .fs-info-toggle{display:none}
+dialog.fs-viewer:not(.no-info) .fs-stage{visibility:visible;inset:0}
 /* A phone album page is the title, its dates and count and the photos, as Immich's: who is in the album
    is in the Share sheet and who added a photo in that photo's details. */
 .fs-album-page .fs-faces{display:none}
@@ -1626,6 +1659,7 @@ function address(s,photo=null){
  if(!routeReady||fromHistory)history.replaceState(null,'',next);else history.pushState(null,'',next);
 }
 window.addEventListener('popstate',()=>{
+ dropToast();
  const r=parseRoute(location.hash)||{section:'photos',photo:null};
  fromHistory=true;
  // An address that names no view is read as Photos and written as such.

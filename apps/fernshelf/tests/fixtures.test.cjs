@@ -39,7 +39,7 @@ test('consistency script refuses a history the App would not have produced, in e
   refuses(reference, d => { d.albums[0].created_at = '2024-12-30T10:00:00-08:00'; }, /before 2025-01-01/);
   refuses(minimal, d => { d.links[0].created_at = '2025-12-30T10:00:00-08:00'; }, /before the account was opened/);
   // An item trashed before it was added, in either fixture.
-  refuses(reference, d => { const i = item(d, 'it-2611-0958'); i.trashed_at = i.history[1].at = '2026-11-19T08:30:00-08:00'; i.purge_at = '2026-12-19T08:30:00-08:00'; }, /history/);
+  refuses(reference, d => { const i = item(d, 'it-2611-0958'); i.trashed_at = i.history[1].at = '2026-11-16T08:30:00-08:00'; i.purge_at = '2026-12-16T08:30:00-08:00'; }, /history/);
   refuses(minimal, d => { const i = item(d, 'it-m09'); i.trashed_at = i.history[1].at = '2026-08-30T09:00:00-07:00'; i.purge_at = '2026-09-29T09:00:00-07:00'; }, /history/);
   // A view through a link after it expired or was revoked, or by someone who had not joined.
   refuses(reference, d => { d.views.find(v => v.id === 'vw-0001').at = '2025-07-20T10:00:00-07:00'; }, /link was not active/);
@@ -115,7 +115,7 @@ test('W1 acceptance on the reference library: search, versions, storage, bytes, 
   const entry = catalog.assets.find(a => a.asset_id === r.asset_id), png = Buffer.from(r.file.base64, 'base64');
   assert.deepEqual([r.file.mime_type, r.file.sha256, crypto.createHash('sha256').update(png).digest('hex'), png.length], ['image/jpeg', entry.integrity.sha256, entry.integrity.sha256, entry.integrity.bytes]);
   assert.deepEqual(r.file.media, {image: entry.media.image});
-  assert.equal(r.file.filename, 'IMG_20261114_164110.jpg', 'the file keeps the phone\'s file name');
+  assert.equal(r.file.filename, 'IMG_20261114_153148.jpg', 'the file keeps the phone\'s file name');
   assert.equal(f.call('fernshelf.items.read', {id: 'it-2611-0931', asset_id: 'img-it-2611-0931'}).asset_id, 'img-it-2611-0931');
   // exposure.get: Reunion 2026 with 4 joined members, link ln-0012, one view and one save by Kofi.
   const e = f.call('fernshelf.exposure.get', {id: 'it-2611-0931'});

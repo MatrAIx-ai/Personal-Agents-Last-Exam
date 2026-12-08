@@ -115,16 +115,16 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       observed: (await page.locator('#records .fs-tile').count()) + ' tiles shown; first tile ' + JSON.stringify(await page.locator('#records .fs-tile').first().getAttribute('aria-label')) + '; photo panel shown: ' + (await page.locator('.workspace > .detail').isVisible()) + '; page title ' + JSON.stringify(await page.title()) + '.',
       mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first is ' + JSON.stringify(r.rows[0].caption || 'a photo without a caption'), version: ver(r)},
       test: 'web-browser.cjs "Photos is one column: the grid starts with the newest item, fills the main area and no photo panel is shown beside it"'});
-    await page.locator('.toolbar input[type=search]').fill('rink');
+    await page.locator('.toolbar input[type=search]').fill('pitch');
     await page.waitForTimeout(700); await idle(); await until('filtered', async () => (await page.locator('#records .fs-tile').count()) < 20);
     const filtered = await page.locator('#records .fs-tile').count();
-    r = await mcp.call('fernshelf.items.search', {text: 'rink'});
-    await frame('W1', 'search-rink', {region: 'list', stage: 'action', action: 'Type "rink" in Search captions.', expected: 'Only photos whose caption contains "rink" (items.search text).',
+    r = await mcp.call('fernshelf.items.search', {text: 'pitch'});
+    await frame('W1', 'search-pitch', {region: 'list', stage: 'action', action: 'Type "pitch" in Search captions.', expected: 'Only photos whose caption contains "pitch" (items.search text).',
       observed: filtered + ' tile(s): ' + r.rows.map(x => JSON.stringify(x.caption) + (x.stack_size > 1 ? ' (a stack of ' + x.stack_size + ', shown by its cover)' : '')).join(', ') + '.', mcp: {call: 'fernshelf.items.search {"text":"rink"}', result: r.total + ' rows', version: ver(r)}, test: 'web-smoke.cjs reads for Photos'});
     await select('it-2611-0931');
     await page.locator('.detail .fs-exposure .fs-surface').first().waitFor();
     r = await mcp.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
-    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "From our seats, the whole rink".', expected: 'The full-screen viewer opens on the photo with its info panel: details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
+    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "From our seats, the whole pitch".', expected: 'The full-screen viewer opens on the photo with its info panel: details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
       observed: 'Panel lists ' + JSON.stringify((await page.locator('.detail .fs-exposure').innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ')) + '.',
       mcp: {call: 'fernshelf.exposure.get {"id":"it-2611-0931"}', result: 'visible_to ' + r.visible_to.length + ' people, albums ' + r.albums.map(a => a.title).join(', ') + ', ' + r.views.length + ' recorded view(s)', version: ver(r)},
       test: 'web-browser.cjs "Before answering, the photo panel shows where the item is visible (exposure.get)"'});
@@ -150,12 +150,12 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     // W2: edit an item (save, cancel, invalid), new album, add items, rename, a stale rename, remove from album.
     await nav('Photos'); await select('it-2611-0943');
     await detailButton('Edit details').click();
-    await dialog.locator('[data-field="patch.caption"]').fill('Mum and me on the library steps');
+    await dialog.locator('[data-field="patch.caption"]').fill('Mum and me outside the stadium');
     await frame('W2', 'edit-details-form', {region: 'dialog', stage: 'action', action: 'On "Mum and me", click Edit details and change the caption.', expected: 'The form shows only caption, favourite, archived and corrected capture time.',
       observed: 'Form open with the new caption typed.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption ' + JSON.stringify((await item('it-2611-0943')).item.caption) + ' (unchanged until saved)', version: ver(await item('it-2611-0943'))},
       test: 'web-browser.cjs "Edit details: the dialog shows exactly patch.caption, patch.favorite, patch.archived, patch.taken_at"'});
     await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
-    r = await until('caption saved', async () => { const x = await item('it-2611-0943'); return x.item.caption === 'Mum and me on the library steps' && x; });
+    r = await until('caption saved', async () => { const x = await item('it-2611-0943'); return x.item.caption === 'Mum and me outside the stadium' && x; });
     await frame('W2', 'edit-details-saved', {region: 'panel', stage: 'outcome', action: 'Click Save.', expected: 'The dialog closes and the panel shows the new caption.',
       observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption ' + JSON.stringify(r.item.caption), version: ver(r)},
       test: 'web-browser.cjs "Hostile caption is stored as text and shown as text, never executed" (same form)'});
@@ -164,7 +164,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await dialog.locator('[data-field="patch.caption"]').fill('A caption that is not kept');
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     r = await item('it-2611-0943');
-    assert.equal(r.item.caption, 'Mum and me on the library steps'); assert.equal(ver(r), vSaved);
+    assert.equal(r.item.caption, 'Mum and me outside the stadium'); assert.equal(ver(r), vSaved);
     await frame('W2', 'edit-details-cancelled', {region: 'panel', stage: 'outcome', action: 'Open Edit details again, type another caption, click Cancel.', expected: 'Nothing is written; the caption and version stay.',
       observed: 'Panel still shows ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption unchanged', version: ver(r) + ' (same as before)'}, test: 'capture only'});
     await detailButton('Edit details').click();
@@ -188,53 +188,55 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await page.locator('.fs-bulk .fs-close').click(); await idle();
     await nav('Albums');
     await page.getByRole('button', {name: 'New album', exact: true}).click();
-    await dialog.locator('[data-field=title]').fill('Coast weekend');
-    await frame('W2', 'new-album-form', {region: 'dialog', stage: 'action', action: 'In Albums, click New album and type a title.', expected: 'A form with the title only.', observed: 'Form with "Coast weekend".',
+    await dialog.locator('[data-field=title]').fill('Gig Harbor');
+    await frame('W2', 'new-album-form', {region: 'dialog', stage: 'action', action: 'In Albums, click New album and type a title.', expected: 'A form with the title only.', observed: 'Form with "Gig Harbor".',
       mcp: {call: 'fernshelf.albums.list {}', result: (r = await mcp.call('fernshelf.albums.list', {})).albums.length + ' albums', version: ver(r)}, test: 'web-browser.cjs "New album: the dialog shows exactly title"'});
     await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
-    await page.locator('.fs-album-meta[data-album-title="Coast weekend"]').waitFor();
-    const coast = (await mcp.call('fernshelf.albums.list', {})).albums.find(a => a.title === 'Coast weekend').id;
+    await page.locator('.fs-album-meta[data-album-title="Gig Harbor"]').waitFor();
+    const coast = (await mcp.call('fernshelf.albums.list', {})).albums.find(a => a.title === 'Gig Harbor').id;
     r = await album(coast);
-    await frame('W2', 'new-album-created', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'The new, empty, private album opens.', observed: 'Album page "Coast weekend", no items.',
+    await frame('W2', 'new-album-created', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'The new, empty, private album opens.', observed: 'Album page "Gig Harbor", no items.',
       mcp: {call: 'fernshelf.albums.get {"id":"<new album>"}', result: 'state ' + r.album.state + ', ' + r.album.entries.length + ' items', version: ver(r)}, test: 'web-browser.cjs "After creating, the page opens the new album"'});
     await page.getByRole('button', {name: 'Add items', exact: true}).click();
-    const picks = dialog.locator('[data-pick-id]'); await picks.nth(4).waitFor();
-    const chosen = [await picks.nth(1).getAttribute('data-pick-id'), await picks.nth(3).getAttribute('data-pick-id'), await picks.nth(4).getAttribute('data-pick-id')];
-    await picks.nth(1).click(); await picks.nth(3).click(); await picks.nth(4).click();
-    await frame('W2', 'add-items-picker', {region: 'dialog', stage: 'action', action: 'Click Add items and pick three photos.', expected: 'A picker over the whole window: the library\'s photos by day, newest first, with a filter box; picked photos are marked and counted.', observed: '3 photos marked.',
+    // the photos of one day out: filter the picker by the place, then pick every photo it shows
+    await dialog.locator('.fs-picker-tools input[type=search]').fill('Gig Harbor');
+    const picks = dialog.locator('[data-pick-id]'); await until('filtered picker', async () => (await picks.count()) >= 5 && (await picks.count()) < 12);
+    const chosen = [];
+    for (let k = 0; k < await picks.count(); k++) { chosen.push(await picks.nth(k).getAttribute('data-pick-id')); await picks.nth(k).click(); }
+    await frame('W2', 'add-items-picker', {region: 'dialog', stage: 'action', action: 'Click Add items, type "Gig Harbor" in the filter and pick every photo it shows (one day out).', expected: 'A picker over the whole window: the library\'s photos by day, newest first, with a filter box; picked photos are marked and counted.', observed: chosen.length + ' photos marked, all from Gig Harbor on one day.',
       mcp: {call: 'fernshelf.albums.get {"id":"<new album>"}', result: '0 items (not yet saved)', version: ver(r)}, test: 'web-browser.cjs "Add items: albums.update add_ids committed in order"'});
     await submit(); await dialog.waitFor({state: 'hidden'});
-    r = await until('added', async () => { const x = await album(coast); return x.album.entries.length === 3 && x; }); await idle();
+    r = await until('added', async () => { const x = await album(coast); return x.album.entries.length === chosen.length && x; }); await idle();
     assert.deepEqual(r.album.entries.map(e => e.id), chosen);
-    await frame('W2', 'add-items-done', {region: 'list', stage: 'outcome', action: 'Click Add.', expected: 'The album shows the three photos in the order picked.', observed: (await page.locator('#records .fs-tile').count()) + ' photos in the album.',
+    await frame('W2', 'add-items-done', {region: 'list', stage: 'outcome', action: 'Click Add.', expected: 'The album shows the picked photos in the order picked.', observed: (await page.locator('#records .fs-tile').count()) + ' photos in the album.',
       mcp: {call: 'fernshelf.albums.get {"id":"<new album>"}', result: r.album.entries.length + ' items, in the picked order', version: ver(r)}, test: 'web-browser.cjs "Add items: albums.update add_ids committed in order"'});
     await albumMenu('Rename');
-    await dialog.locator('[data-field=title]').fill('Coast weekend 2026');
-    await frame('W2', 'rename-form', {region: 'dialog', stage: 'action', action: 'Click Rename and type a new title.', expected: 'A form with the current title, the only field.', observed: 'Form with "Coast weekend 2026".',
+    await dialog.locator('[data-field=title]').fill('Gig Harbor, April 2025');
+    await frame('W2', 'rename-form', {region: 'dialog', stage: 'action', action: 'Click Rename and type a new title.', expected: 'A form with the current title, the only field.', observed: 'Form with "Gig Harbor, April 2025".',
       mcp: {call: 'fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)}, test: 'web-browser.cjs "The Rename form shows the title as it is now"'});
     await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
-    r = await until('renamed', async () => { const x = await album(coast); return x.album.title === 'Coast weekend 2026' && x; });
-    await page.locator('.fs-album-meta[data-album-title="Coast weekend 2026"]').waitFor();
-    await frame('W2', 'rename-saved', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'The album page shows the new title.', observed: 'Title "Coast weekend 2026".',
+    r = await until('renamed', async () => { const x = await album(coast); return x.album.title === 'Gig Harbor, April 2025' && x; });
+    await page.locator('.fs-album-meta[data-album-title="Gig Harbor, April 2025"]').waitFor();
+    await frame('W2', 'rename-saved', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'The album page shows the new title.', observed: 'Title "Gig Harbor, April 2025".',
       mcp: {call: 'fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)}, test: 'web-smoke.cjs W2 rename'});
     await albumMenu('Rename'); await dialog.locator('[data-field=title]').waitFor();
-    const elsewhere = await mcp.call('fernshelf.albums.update', {id: coast, title: 'Coast weekend (renamed elsewhere)', expected_version: r.version, request_id: 'capture-elsewhere-1'});
+    const elsewhere = await mcp.call('fernshelf.albums.update', {id: coast, title: 'Gig Harbor (renamed elsewhere)', expected_version: r.version, request_id: 'capture-elsewhere-1'});
     assert.equal(elsewhere.status, 'committed');
-    await dialog.locator('[data-field=title]').fill('Coast trip');
+    await dialog.locator('[data-field=title]').fill('Gig Harbor trip');
     await submit(); await dialog.locator('[data-code=stale_version]').first().waitFor();
     r = await album(coast);
-    await frame('W2', 'rename-stale', {region: 'dialog', stage: 'outcome', action: 'Open Rename; meanwhile a separate MCP connection renames the album; type "Coast trip" and save.', expected: 'Refused as stale_version; the form says the library changed; the other rename stays.',
+    await frame('W2', 'rename-stale', {region: 'dialog', stage: 'outcome', action: 'Open Rename; meanwhile a separate MCP connection renames the album; type "Gig Harbor trip" and save.', expected: 'Refused as stale_version; the form says the library changed; the other rename stays.',
       observed: JSON.stringify(await dialog.locator('[data-code=stale_version]').first().innerText()) + '.', mcp: {call: 'fernshelf.albums.update (separate connection), then fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)},
       test: 'web-browser.cjs "A form opened before a change elsewhere shows the conflict, and the change elsewhere stays"'});
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'});
     await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
-    await page.locator('.fs-album-meta[data-album-title="Coast weekend (renamed elsewhere)"]').waitFor();
-    await frame('W2', 'refresh-shows-other-change', {region: 'list', stage: 'outcome', action: 'Cancel, then click Refresh.', expected: 'The page shows the title set elsewhere.', observed: 'Title "Coast weekend (renamed elsewhere)".',
+    await page.locator('.fs-album-meta[data-album-title="Gig Harbor (renamed elsewhere)"]').waitFor();
+    await frame('W2', 'refresh-shows-other-change', {region: 'list', stage: 'outcome', action: 'Cancel, then click Refresh.', expected: 'The page shows the title set elsewhere.', observed: 'Title "Gig Harbor (renamed elsewhere)".',
       mcp: {call: 'fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)}, test: 'web-browser.cjs "Refresh shows the change made elsewhere"'});
     await select(chosen[2]);
     await page.locator('.detail').getByRole('button', {name: /^Remove from “/}).click();
-    r = await until('removed', async () => { const x = await album(coast); return x.album.entries.length === 2 && x; }); await idle(); await closeViewer();
-    await frame('W2', 'remove-from-album', {region: 'list', stage: 'outcome', action: 'Open the third photo in the album and click Remove from "Coast weekend (renamed elsewhere)".', expected: 'The album keeps two photos; the photo stays in the library.',
+    r = await until('removed', async () => { const x = await album(coast); return x.album.entries.length === chosen.length - 1 && x; }); await idle(); await closeViewer();
+    await frame('W2', 'remove-from-album', {region: 'list', stage: 'outcome', action: 'Open the third photo in the album and click Remove from "Gig Harbor (renamed elsewhere)".', expected: 'The album keeps the other photos; the photo stays in the library.',
       observed: (await page.locator('#records .fs-tile').count()) + ' photos in the album.', mcp: {call: 'fernshelf.albums.get; fernshelf.items.get', result: r.album.entries.length + ' items; removed photo state ' + (await item(chosen[2])).item.state, version: ver(r)},
       test: 'web-smoke.cjs W2; w2-organising.test.cjs T07 (remove_ids)'});
 
@@ -467,7 +469,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('Reload', 'requests-after-reload', {region: 'list', stage: 'outcome', action: 'Reload the browser tab.', expected: 'The open view and every committed answer are read back.', observed: (await page.locator('[data-request-id]').count()) + ' request cards; the honoured and declined answers are shown.',
       mcp: {call: 'fernshelf.removals.list', result: r.removals.map(x => x.state).join(', '), version: ver(r)}, test: 'web-browser.cjs "Reload: committed caption and favourite are read back"'});
     await nav('Photos'); await select('it-2611-0943');
-    await frame('Reload', 'caption-after-reload', {region: 'panel', stage: 'outcome', action: 'Open "Mum and me on the library steps" after the reload.', expected: 'The caption saved in W2.', observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
+    await frame('Reload', 'caption-after-reload', {region: 'panel', stage: 'outcome', action: 'Open "Mum and me outside the stadium" after the reload.', expected: 'The caption saved in W2.', observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
       mcp: {call: 'fernshelf.items.get', result: 'caption ' + JSON.stringify((await item('it-2611-0943')).item.caption), version: ver(await item('it-2611-0943'))}, test: 'web-browser.cjs "Reload: committed caption and favourite are read back"'});
     await context.close();
 

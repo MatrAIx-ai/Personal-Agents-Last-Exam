@@ -14,7 +14,7 @@ prints for a fresh sandbox run of this App. The pair names are the same on both 
 Immich demo (https://demo.immich.app, signed in with the demo login its login page publishes): nothing is created,
 changed or deleted. Dialogs (Add to album, the Add photos picker, Share, Create link, Delete album) are opened,
 measured and cancelled. On the App side the states follow scripts/capture-workflows.cjs in the run's own state; three
-of them create a scratch album there.
+of them share one scratch album made there ("Gig Harbor", the photos of one day out).
 """
 import argparse, asyncio, json, os, sys
 
@@ -26,9 +26,10 @@ import layout_facts as LF  # noqa: E402
 
 IM = 'https://demo.immich.app'
 SETTLE = 3000
-# Reference albums chosen to hold about as much as the Fernshelf album of the same pair: three photos
-# (the new "Coast weekend" with three photos added) and twelve (Reunion 2026). The demo's albums change
-# when it is reset; these were checked on the capture date.
+# Reference albums chosen to hold about as much as the Fernshelf album of the same pair: ALBUM_THREE held three
+# photos on 2026-12-08 morning and seven (two days) from noon on, like the new "Gig Harbor" album with the photos
+# of one day out; ALBUM_TWELVE holds 14 on three days, like Reunion 2026 (12). The demo's albums change when it is
+# reset; these were checked on the capture date.
 ALBUM_THREE = IM + '/albums/1e7afa79-add2-4a7c-9139-00caea345068'
 ALBUM_TWELVE = IM + '/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d'
 ALBUM_REDCARS = IM + '/albums/c7e09884-c687-4ca3-8820-a5be692b1f37'
@@ -141,10 +142,37 @@ async def ref_delete_album_confirm(p):
         raise RuntimeError('no confirmation dialog')
 
 
+# Immich loads its thumbnails as they come into view, after the network may already look idle: before the facts
+# are taken, wait until every picture in the window is loaded and decoded (up to 30 s), and say how many.
+REF_IMAGES = """() => {
+  const imgs = [...document.images].filter(i => { const r = i.getBoundingClientRect();
+    return r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+  return {visible: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length};
+}"""
+
+
+async def ref_images(p):
+    r = None
+    for _ in range(150):
+        r = await p.evaluate(REF_IMAGES)
+        if r['visible'] and r['loaded'] == r['visible']:
+            break
+        await p.wait_for_timeout(200)
+    await p.wait_for_timeout(1000)
+    r = await p.evaluate(REF_IMAGES)
+    print(f"  reference pictures in the window: {r['loaded']} of {r['visible']} loaded", flush=True)
+    return r
+
+
 REF = {
     'p01-photos-grid': url_state(IM + '/photos'),
     'p02-search-filters': ref_filters,
-    'p03-search-filtered': url_state(IM + '/search?query=%7B%22query%22%3A%22beach%22%7D', 4500),
+    # Search results of about the size of Fernshelf's (Person: Dana, 8 photos): the demo's search by one person.
+    # Checked 2026-12-08 through the demo's own people list (read only): the people with 5 to 14 photos are
+    # "The Rabbit" (9; its result page has no grid, list or text column the skill can score) and two unnamed
+    # people (11 and 13); the 11-photo person is used. The demo's earlier pair used the text search "beach",
+    # several dozen results, which is not the same amount of content.
+    'p03-search-filtered': url_state(IM + '/search?query=%7B%22personIds%22%3A%5B%22019e7328-da48-4906-a308-36e2645a97d6%22%5D%7D', 4500),
     'p04-photo-who-can-see': ref_viewer_info(IM + '/photos/a37649fb-4a2c-4ef4-967a-d1fec6689ba0'),
     'p05-storage': url_state(IM + '/user-settings?isOpen=user-usage-info'),
     'p06-add-to-album': ref_add_to_album,
@@ -293,8 +321,8 @@ async def filtered(p):
     await dlg(p).wait_for(state='hidden'); await idle(p)
 
 
-async def rink_photo(p):
-    await p.locator('.toolbar input[type=search]').fill('rink')
+async def pitch_photo(p):
+    await p.locator('.toolbar input[type=search]').fill('pitch')
     await p.wait_for_timeout(900); await idle(p)
     await select(p, 'it-2611-0931')
     await p.locator('.detail .fs-exposure .fs-surface').first.wait_for()
@@ -309,27 +337,44 @@ async def add_to_album_chooser(p):
     await dlg(p).wait_for()
 
 
-async def coast_album(p, add=True):
+GIG = 'Gig Harbor'
+
+
+async def gig_album(p, add=True):
+    """The album of one day out, as capture-workflows.cjs makes it: created once in the run (by the first
+    state that needs it), then the picker filtered by the place and every photo it shows picked."""
     await nav(p, 'Albums')
-    await p.get_by_role('button', name='New album', exact=True).click()
-    await dlg(p).locator('[data-field=title]').fill('Coast weekend')
-    await dlg(p).locator('button[type=submit]').click(); await dlg(p).wait_for(state='hidden'); await idle(p)
-    await p.locator('.fs-album-meta[data-album-title="Coast weekend"]').first.wait_for()
+    if await p.locator(f'[data-album-id]', has_text=GIG).count():
+        await p.locator(f'[data-album-id]', has_text=GIG).first.click(); await idle(p)
+    else:
+        await p.get_by_role('button', name='New album', exact=True).click()
+        await dlg(p).locator('[data-field=title]').fill(GIG)
+        await dlg(p).locator('button[type=submit]').click(); await dlg(p).wait_for(state='hidden'); await idle(p)
+    await p.locator(f'.fs-album-meta[data-album-title="{GIG}"]').first.wait_for()
+    if await p.locator('#records .fs-tile').count() and not add:
+        raise RuntimeError('the picker state needs the album still empty')
+    if await p.locator('#records .fs-tile').count():
+        return
     await p.get_by_role('button', name='Add items', exact=True).click()
-    picks = dlg(p).locator('[data-pick-id]'); await picks.nth(4).wait_for()
-    for i in (1, 3, 4):
+    await dlg(p).locator('.fs-picker-tools input[type=search]').fill(GIG)
+    picks = dlg(p).locator('[data-pick-id]')
+    for _ in range(50):
+        if 5 <= await picks.count() < 12:
+            break
+        await p.wait_for_timeout(200)
+    for i in range(await picks.count()):
         await picks.nth(i).click()
     if add:
         await dlg(p).locator('button[type=submit]').click(); await dlg(p).wait_for(state='hidden'); await idle(p)
-        await p.wait_for_function("() => document.querySelectorAll('#records .fs-tile').length >= 3", timeout=30000)
+        await p.wait_for_function("() => document.querySelectorAll('#records .fs-tile').length >= 5", timeout=30000)
 
 
 async def add_items_done(p):
-    await coast_album(p, True)
+    await gig_album(p, True)
 
 
 async def add_items_picker(p):
-    await coast_album(p, False)
+    await gig_album(p, False)
 
 
 async def share(p):
@@ -338,7 +383,7 @@ async def share(p):
 
 
 async def create_link_form(p):
-    await coast_album(p, True)
+    await gig_album(p, True)
     await share(p)
     await dlg(p).get_by_role('button', name='Create link', exact=True).click()
     await dlg(p).wait_for()
@@ -386,12 +431,12 @@ CAND = {
     'p01-photos-grid': cand(featured_ready),
     'p02-search-filters': cand(filters),
     'p03-search-filtered': cand(filtered),
-    'p04-photo-who-can-see': cand(rink_photo),
+    'p04-photo-who-can-see': cand(pitch_photo),
     'p05-storage': cand(go_nav('Storage')),
     'p06-add-to-album': cand(add_to_album_chooser),
     'p07-albums': cand(go_nav('Albums')),
-    'p08-album-page': cand(add_items_done),
     'p09-add-items-picker': cand(add_items_picker),
+    'p08-album-page': cand(add_items_done),
     'p10-create-link-form': cand(create_link_form),
     'p11-change-role': cand(change_role),
     'p12-sharing': cand(go_nav('Sharing')),
@@ -455,6 +500,8 @@ async def main():
             run = job(p) if ref else job(p, base)
             try:
                 await run
+                if ref:
+                    f_img = await ref_images(p)
                 seen = await p.evaluate("() => (document.title + ' ' + (document.body ? document.body.innerText : '')).slice(0, 2000)")
                 if LF.CHALLENGE.search(seen):
                     raise RuntimeError('the page is a bot check or queue, not the page itself')
@@ -466,6 +513,8 @@ async def main():
                     await p.wait_for_timeout(300)
                 await LF.shoot(p, os.path.join(a.shots, LF.shot_name(name)), f)
                 f['shot'] = os.path.join(rel, LF.shot_name(name))
+                if ref:
+                    f['pictures_loaded'] = f_img
                 got[name] = f
                 print(f'{LF.summary(name, f)}  title "{(await p.title()).strip()[:60]}"  url {p.url[:100]}', flush=True)
             except Exception as e:

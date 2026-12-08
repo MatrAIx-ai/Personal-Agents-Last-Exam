@@ -71,7 +71,12 @@ const photoFor = use => { const p = PHOTOS.filter(x => x.use === use); if (p.len
 // record's picture, a neighbouring crop of a burst, warmer, black and white, the edited crop, a video
 // still framed from a photograph, a screenshot framed from one).
 const USES = {};
-const show = (id, photo, op = 'none', extra = {}) => { USES[id] = {photo: photo.id || photo, op, ...extra}; };
+// A photograph noted with frame 'top' is shown by the upper 70 % of its frame (spectators close to the
+// camera cropped away): every picture made from it starts with that crop, and its records carry the
+// cropped pixel size.
+const TOP = 0.7;
+const framed = ph => (typeof ph === 'object' ? ph : PHOTO.get(ph)).frame === 'top';
+const show = (id, photo, op = 'none', extra = {}) => { const o = framed(photo) ? (op === 'none' ? 'top' : 'top+' + op) : op; USES[id] = {photo: photo.id || photo, op: o, ...extra}; };
 // Sizes people see are never round: a hand-written size that is a multiple of 10,000 bytes gets a
 // tail of its own (from the item ID, so it does not depend on the draw order).
 const natural = (n, key) => (n % 10000 === 0 ? n + 1 + (fnv('size:' + key) % 9998) : n);
@@ -110,37 +115,41 @@ function special(id, wall, o) {
   SPECIAL[id] = it;
   return it;
 }
-// The reunion weekend of 14 November 2026 and the rest of November with Dana (exactly 7 search rows).
-// These records carry the story's dates; each shows a real photograph taken on another day (its real
-// capture time is in contribution/image-sources.json), at that photograph's own place and pixel size,
-// so they are mixed records. People appear in them only far away or from behind; the labels are the
-// owner's records of who was there.
+// The reunion of 14 November 2026, a football match in Vancouver with old friends, and the rest of
+// November with Dana (exactly 7 search rows). The reunion's photographs are one afternoon's real
+// frames of one phone at one match (BC Place, Vancouver); the records keep their wall-clock times and
+// move them to the story's date. Each record carries the story's date while its real capture time is
+// in contribution/image-sources.json, at that photograph's own place and pixel size: mixed records.
+// People appear in them only far away or from behind; the labels are the owner's records of who was
+// there. The other November records follow the owner's days: home around Seattle, the reunion trip to
+// Vancouver, then a flight south (the real photographs of 17 and 19 November).
 const reunionAdded = local('2026-11-14T18:02:00');
 function story(id, wall, o) {
   const ph = PHOTO.get(o.photo || photoFor('special:' + id).id), crop = o.crop || 1;
   if (!o.photo) show(id, ph, o.op || 'none');
-  return special(id, wall, {width: Math.round(ph.width * crop), height: Math.round(ph.height * crop), place: place(ph.place), caption: o.caption === undefined ? ph.caption : o.caption, ...o, photo: undefined, op: undefined, crop: undefined});
+  const k = crop * (framed(ph) ? TOP : 1);
+  return special(id, wall, {width: Math.round(ph.width * k), height: Math.round(ph.height * k), place: place(ph.place), caption: o.caption === undefined ? ph.caption : o.caption, ...o, photo: undefined, op: undefined, crop: undefined});
 }
 const P = id => photoFor('special:' + id);
-story('it-2611-0931', '2026-11-14T16:41:10', {people: ['pl-dana', 'pl-maya'], bytes: 4812300, added_at: reunionAdded});
-story('it-2611-0932', '2026-11-14T16:41:11', {photo: P('it-2611-0931').id, people: ['pl-dana', 'pl-maya'], caption: null, bytes: 4798000, added_at: reunionAdded});
-story('it-2611-0933', '2026-11-14T16:41:12', {photo: P('it-2611-0931').id, people: ['pl-dana', 'pl-maya'], caption: null, bytes: 4805500, added_at: reunionAdded});
-show('it-2611-0932', P('it-2611-0931'), 'shift1'); show('it-2611-0933', P('it-2611-0931'), 'shift2');
-story('it-2611-0934', '2026-11-14T17:02:00', {people: ['pl-dana', 'pl-kofi'], bytes: 5120400, added_at: reunionAdded});
-story('it-2611-0935', '2026-11-14T17:10:00', {people: ['pl-kofi', 'pl-omar', 'pl-theo'], bytes: 5032100, added_at: reunionAdded});
-story('it-2611-0936', '2026-11-14T17:15:00', {people: ['pl-ruth', 'pl-theo'], caption: null, bytes: 3987000, added_at: reunionAdded});
-story('it-2611-0937', '2026-11-14T17:30:00', {kind: 'video', op: 'frame', people: ['pl-kofi', 'pl-omar', 'pl-ruth'], bytes: 182000000, width: 3840, height: 2160, duration_ms: 214337, added_at: reunionAdded});
-story('it-2611-0940', '2026-11-14T17:45:00', {people: ['pl-dana', 'pl-iris'], bytes: 5240000, added_at: reunionAdded});
-story('it-2611-0941', '2026-11-14T17:45:00', {photo: P('it-2611-0940').id, people: ['pl-dana', 'pl-iris'], caption: P('it-2611-0940').caption + ' (warmer)', bytes: 5310000, added_at: local('2026-11-15T21:10:00')});
-story('it-2611-0942', '2026-11-14T17:45:00', {photo: P('it-2611-0940').id, crop: 0.78, people: ['pl-dana', 'pl-iris'], caption: P('it-2611-0940').caption + ' (cropped)', bytes: 4410000, favorite: true, added_at: local('2026-11-16T07:40:00')});
+story('it-2611-0931', '2026-11-14T15:31:48', {people: ['pl-dana', 'pl-maya'], bytes: 4812300, added_at: reunionAdded});
+story('it-2611-0932', '2026-11-14T15:31:51', {people: ['pl-dana', 'pl-maya'], caption: null, bytes: 4798000, added_at: reunionAdded});
+story('it-2611-0933', '2026-11-14T15:31:52', {photo: P('it-2611-0932').id, people: ['pl-dana', 'pl-maya'], caption: null, bytes: 4805500, added_at: reunionAdded});
+show('it-2611-0933', P('it-2611-0932'), 'shift1');
+story('it-2611-0934', '2026-11-14T17:29:23', {people: ['pl-dana', 'pl-kofi'], bytes: 5120400, added_at: reunionAdded});
+story('it-2611-0935', '2026-11-14T15:35:43', {people: ['pl-kofi', 'pl-omar', 'pl-theo'], bytes: 5032100, added_at: reunionAdded});
+story('it-2611-0936', '2026-11-14T16:12:10', {people: ['pl-ruth', 'pl-theo'], caption: null, bytes: 3987000, added_at: reunionAdded});
+story('it-2611-0937', '2026-11-14T17:29:13', {kind: 'video', op: 'frame', people: ['pl-kofi', 'pl-omar', 'pl-ruth'], bytes: 182000000, width: 3840, height: 2160, duration_ms: 214337, added_at: reunionAdded});
+story('it-2611-0940', '2026-11-14T15:36:36', {people: ['pl-dana', 'pl-iris'], bytes: 5240000, added_at: reunionAdded});
+story('it-2611-0941', '2026-11-14T15:36:36', {photo: P('it-2611-0940').id, people: ['pl-dana', 'pl-iris'], caption: P('it-2611-0940').caption + ' (warmer)', bytes: 5310000, added_at: local('2026-11-15T21:10:00')});
+story('it-2611-0942', '2026-11-14T15:36:36', {photo: P('it-2611-0940').id, crop: 0.78, people: ['pl-dana', 'pl-iris'], caption: P('it-2611-0940').caption + ' (cropped)', bytes: 4410000, favorite: true, added_at: local('2026-11-16T07:40:00')});
 show('it-2611-0941', P('it-2611-0940'), 'warmer'); show('it-2611-0942', P('it-2611-0940'), 'crop');
-story('it-2611-0943', '2026-11-14T17:50:00', {people: ['pl-maya', 'pl-ruth'], bytes: 4120000, favorite: true, added_at: reunionAdded});
+story('it-2611-0943', '2026-11-14T15:24:05', {people: [], bytes: 4120000, favorite: true, added_at: reunionAdded});
 story('it-2610-0949', '2026-10-31T23:30:00', {people: ['pl-dana', 'pl-maya'], bytes: 3650000});
 story('it-2611-0950', '2026-11-03T08:15:00', {people: ['pl-dana'], bytes: 2890000});
-story('it-2611-0952', '2026-11-08T11:20:00', {people: ['pl-dana', 'pl-sam'], bytes: 6120000});
-story('it-2611-0955', '2026-11-18T19:30:00', {people: ['pl-dana', 'pl-maya', 'pl-theo'], bytes: 3980000});
-story('it-2611-0957', '2026-11-19T08:05:00', {people: ['pl-dana'], caption: null, bytes: 2750000});
-story('it-2611-0958', '2026-11-19T08:05:02', {photo: P('it-2611-0957').id, people: ['pl-dana'], caption: null, bytes: 2700000});
+story('it-2611-0952', '2026-11-05T17:40:00', {people: ['pl-dana', 'pl-sam'], bytes: 6120000});
+story('it-2611-0955', '2026-11-13T21:10:00', {people: ['pl-dana', 'pl-maya', 'pl-theo'], bytes: 3980000});
+story('it-2611-0957', '2026-11-16T07:55:00', {people: ['pl-dana'], caption: null, bytes: 2750000});
+story('it-2611-0958', '2026-11-16T07:55:02', {photo: P('it-2611-0957').id, people: ['pl-dana'], caption: null, bytes: 2700000});
 show('it-2611-0958', P('it-2611-0957'), 'shift1');
 story('it-2611-0960', '2026-11-01T16:20:00', {people: [], bytes: 3300000});
 
@@ -244,8 +253,12 @@ for (const n of EDITS) {
   stack('st-0' + (stackNo++), 'edit', versions, versions[versions.length - 1], versions[1].added_at);
 }
 const duplicateCopies = [];
+// The first duplicate is of a 2026 photo (the copy that Family 2026 and Best of 2026 share); the others
+// come from the walk through the list.
+const firstDuplicate = free.filter(i => i.taken_at.startsWith('2026')).pop();
+need0(free.indexOf(firstDuplicate) > cursor + 7 * (DUPLICATES + PAIRS), 'the 2026 duplicate is not taken by the walk');
 for (let k = 0; k < DUPLICATES; k++) {
-  const keep = take(), near = copyOf(keep, {taken_at: plus(keep.taken_at, 2), caption: keep.caption});
+  const keep = k === 0 ? firstDuplicate : take(), near = copyOf(keep, {taken_at: plus(keep.taken_at, 2), caption: keep.caption});
   show(near.id, keep.photo, 'shift1');
   duplicateCopies.push(near);
   stack('st-0' + (stackNo++), 'duplicate', [keep, near], keep, near.added_at);
@@ -301,8 +314,9 @@ const member = (person_id, role, status, invited_at, joined_at = null, ended_at 
 const contrib = (id, person_id, o) => {
   const ph = photoFor('contribution:' + id);
   show(id, ph);
+  const k = framed(ph) ? TOP : 1;
   return {id, person_id, kind: 'photo', taken_at: o.taken_at, place: place(ph.place), people: ph.people === 'distant' ? o.people || [] : [], caption: o.caption === undefined ? null : o.caption,
-    declared_bytes: natural(o.bytes, id), content_hash: o.hash ?? null, width: ph.width, height: ph.height, added_at: o.added_at, removed_at: o.removed_at ?? null,
+    declared_bytes: natural(o.bytes, id), content_hash: o.hash ?? null, width: Math.round(ph.width * k), height: Math.round(ph.height * k), added_at: o.added_at, removed_at: o.removed_at ?? null,
     removed_reason: o.removed_at ? 'member_left' : null, event_id: null};
 };
 const S = id => SPECIAL[id];
@@ -315,15 +329,16 @@ reunion.members = [member('person-kofi', 'viewer', 'joined', local('2026-11-14T1
   member('person-theo', 'contributor', 'joined', local('2026-11-14T19:06:00'), local('2026-11-15T09:30:00'))];
 const omarAt = local('2026-11-15T10:30:00'), theoAt = local('2026-11-15T11:00:00');
 reunion.contributions = [
-  contrib('ct-omar-0004', 'person-omar', {taken_at: local('2026-11-14T16:55:00'), people: ['pl-maya', 'pl-kofi'], bytes: 3810000, added_at: omarAt}),
-  contrib('ct-omar-0005', 'person-omar', {taken_at: local('2026-11-14T17:01:00'), people: ['pl-theo'], bytes: 3655000, added_at: omarAt}),
-  contrib('ct-omar-0006', 'person-omar', {taken_at: local('2026-11-14T17:04:00'), people: [], bytes: 3702000, added_at: omarAt}),
-  contrib('ct-omar-0007', 'person-omar', {taken_at: local('2026-11-14T17:05:00'), people: ['pl-dana'], bytes: 3920000, added_at: omarAt}),
-  contrib('ct-theo-0001', 'person-theo', {taken_at: local('2026-11-14T18:10:00'), people: ['pl-ruth', 'pl-maya'], caption: 'Heading home along the water', bytes: 4400000, added_at: theoAt}),
-  contrib('ct-theo-0002', 'person-theo', {taken_at: local('2026-11-14T18:12:00'), people: [], bytes: 4100000, added_at: theoAt})];
+  contrib('ct-omar-0004', 'person-omar', {taken_at: exact('2026-11-14T15:31:58'), people: ['pl-maya', 'pl-kofi'], bytes: 3810000, added_at: omarAt}),
+  contrib('ct-omar-0005', 'person-omar', {taken_at: exact('2026-11-14T15:42:59'), people: [], bytes: 3655000, added_at: omarAt}),
+  contrib('ct-omar-0006', 'person-omar', {taken_at: exact('2026-11-14T15:25:55'), people: [], bytes: 3702000, added_at: omarAt}),
+  contrib('ct-omar-0007', 'person-omar', {taken_at: exact('2026-11-14T16:58:54'), people: ['pl-dana'], bytes: 3920000, added_at: omarAt}),
+  contrib('ct-theo-0001', 'person-theo', {taken_at: exact('2026-11-14T15:42:56'), people: [], caption: 'Warm-up at the far goal', bytes: 4400000, added_at: theoAt}),
+  contrib('ct-theo-0002', 'person-theo', {taken_at: exact('2026-11-14T15:31:55'), people: [], bytes: 4100000, added_at: theoAt})];
 reunion.item_ids.push(...reunion.contributions.map(k => k.id));
 // Shared: Family 2026 (Mum joined, Iris invited). Holds a duplicate copy that is also in Best of 2026.
 const fam2026 = base.filter(i => ok(i) && year(i, 2026) && i.people.includes('pl-ruth') && !used.has(i.id)).slice(0, 8);
+// The duplicate copy two albums share is one of 2026, so it fits both albums' year.
 const D1 = duplicateCopies[0];
 const family = album('al-family-2026', 'Family 2026', local('2026-02-14T10:00:00'), ['it-2611-0934', 'it-2611-0943', D1.id, ...fam2026.map(i => i.id)]);
 family.members = [member('person-ruth', 'viewer', 'joined', local('2026-02-14T10:05:00'), local('2026-02-15T08:00:00')),
@@ -334,13 +349,15 @@ const cabin = album('al-cabin-2026', 'Summer days out', local('2026-08-18T20:00:
 cabin.members = [member('person-sam', 'contributor', 'joined', local('2026-08-18T20:05:00'), local('2026-08-18T21:00:00')),
   member('person-june', 'contributor', 'left', local('2026-08-18T20:05:00'), local('2026-08-19T07:30:00'), local('2026-09-01T12:00:00'))];
 const samAt = local('2026-08-19T09:00:00');
-cabin.contributions = [1, 2, 3, 4].map(n => contrib('ct-sam-000' + n, 'person-sam', {taken_at: local('2026-08-15T1' + n + ':20:00'),
-  people: n % 2 ? ['pl-maya'] : [], bytes: 3500000 + n * 111000, added_at: samAt}))
-  .concat([1, 2].map(n => contrib('ct-june-000' + n, 'person-june', {taken_at: local('2026-08-16T1' + n + ':00:00'),
-    people: ['pl-sam'], bytes: 3300000 + n * 97000, added_at: local('2026-08-19T08:00:00'), removed_at: local('2026-09-01T12:00:00')})));
+// Sam's four photos come from four different days out of the summer, June's two from one walk.
+const SAM_DAYS = ['2026-07-04T18:12:41', '2026-07-19T10:47:06', '2026-08-02T08:31:27', '2026-08-15T16:05:52'];
+cabin.contributions = [1, 2, 3, 4].map(n => contrib('ct-sam-000' + n, 'person-sam', {taken_at: exact(SAM_DAYS[n - 1]),
+  people: n % 2 ? ['pl-maya'] : [], bytes: 3500000 + n * 111000 + (fnv('sam' + n) % 90000), added_at: samAt}))
+  .concat([['2026-08-16T11:14:37', 3397000], ['2026-08-16T11:52:09', 3462000]].map(([wall, bytes], k) => contrib('ct-june-000' + (k + 1), 'person-june', {taken_at: exact(wall),
+    people: ['pl-sam'], bytes, added_at: local('2026-08-19T08:00:00'), removed_at: local('2026-09-01T12:00:00')})));
 cabin.item_ids.push(...cabin.contributions.filter(k => !k.removed_at).map(k => k.id));
 // Shared: Gardens and parks, May and June (Nico joined as contributor).
-const gardenItems = base.filter(i => ok(i) && i.outing.garden && !used.has(i.id)).slice(0, 6);
+const gardenItems = base.filter(i => ok(i) && i.outing.garden && i.photo.albums.includes('garden') && !used.has(i.id)).slice(0, 6);
 const garden = album('al-garden-swap', 'Gardens and parks', local('2026-06-22T09:00:00'), gardenItems.map(i => i.id));
 garden.members = [member('person-nico', 'contributor', 'joined', local('2026-06-22T09:05:00'), local('2026-06-23T18:00:00'))];
 garden.contributions = [1, 2].map(n => contrib('ct-nico-000' + n, 'person-nico', {taken_at: local('2026-06-2' + n + 'T1' + n + ':00:00'),
@@ -348,9 +365,9 @@ garden.contributions = [1, 2].map(n => contrib('ct-nico-000' + n, 'person-nico',
 garden.item_ids.push(...garden.contributions.map(k => k.id));
 // Private albums.
 const best = base.filter(i => ok(i) && year(i, 2026) && i.favorite).slice(0, 9).map(i => i.id);
-const bestAlbum = album('al-best-2026', 'Best of 2026', local('2026-03-01T20:00:00'), [...best, D1.id, 'it-2611-0942', 'it-2611-0931', active[3].id]);
+const bestAlbum = album('al-best-2026', 'Best of 2026', local('2026-03-01T20:00:00'), [...best, D1.id, 'it-2611-0942', 'it-2611-0931', active.find(i => year(i, 2026)).id]);
 const winterItems = base.filter(i => i.outing.winter && ok(i) && !used.has(i.id)).map(i => i.id);
-const winter = album('al-winter-visit', 'Winter visit', local('2026-01-04T09:00:00'), [...winterItems, 'it-2611-0960']);
+const winter = album('al-winter-visit', 'Winter visit', local('2026-01-04T09:00:00'), winterItems.slice());
 album('al-pip', 'Birds and blossom', local('2025-03-02T20:00:00'), base.filter(i => ok(i) && i.photo.albums.includes('birds')).slice(0, 14).map(i => i.id));
 const recitalItems = base.filter(i => i.outing.recital && ok(i)).map(i => i.id);
 album('al-recital-2026', 'The new park', local('2026-04-25T09:00:00'), recitalItems);
@@ -380,7 +397,7 @@ const views = [
   view('vw-0097', local('2026-11-16T11:00:00'), A('al-reunion-2026'), 'person-omar', ['ct-theo-0001']),
   view('vw-0101', local('2026-02-11T19:00:00'), L('ln-0010', 'al-winter-visit'), 'person-ruth', winterItems.slice(0, 3), [winterItems[0]]),
   view('vw-0102', local('2026-03-02T07:50:00'), L('ln-0010', 'al-winter-visit'), null, winterItems.slice(1, 3)),
-  view('vw-0103', local('2026-11-02T21:30:00'), L('ln-0010', 'al-winter-visit'), 'person-theo', winter.item_ids.slice(), ['it-2611-0960'])];
+  view('vw-0103', local('2026-11-02T21:30:00'), L('ln-0010', 'al-winter-visit'), 'person-theo', winter.item_ids.slice(), [winterItems[winterItems.length - 1]])];
 views.sort((a, b) => (a.at < b.at ? -1 : 1));
 
 // ---- removal requests: every state -------------------------------------------------------------
@@ -403,7 +420,7 @@ const removals = [
     message: 'Could that one come down?', requested_at: local('2026-10-21T20:00:00'), event_id: null, state: 'withdrawn', answers: [], cleared: null, honored_at: null,
     withdrawn_at: local('2026-10-22T07:15:00'), withdraw_message: 'Never mind, I saw it again and it is fine.'},
   {id: 'rr-0005', from_person_id: 'person-kofi', item_ids: ['it-2611-0935'], not_removable: [], scope: {type: 'album', album_id: 'al-reunion-2026'},
-    message: 'Can the one of the teams lining up come out of the reunion album? I would rather not have it on a link.', requested_at: local('2026-11-18T22:05:00'), event_id: null, state: 'pending',
+    message: 'Can the warm-up one come out of the reunion album? I would rather not have it on a link.', requested_at: local('2026-11-18T22:05:00'), event_id: null, state: 'pending',
     answers: [], cleared: null, honored_at: null, withdrawn_at: null, withdraw_message: null},
   {id: 'rr-0006', from_person_id: 'person-lena', item_ids: [winterItems[2]], not_removable: [], scope: {type: 'everywhere', album_id: null},
     message: 'That is my cat in this one; could you not share it?', requested_at: local('2026-11-19T18:40:00'), event_id: null, state: 'pending',
