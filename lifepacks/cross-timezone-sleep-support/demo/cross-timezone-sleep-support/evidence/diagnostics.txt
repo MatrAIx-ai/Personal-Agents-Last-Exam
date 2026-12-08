@@ -1,0 +1,58 @@
+Approved diagnostic controls, 2026-12-06, run again unchanged on 2026-12-07 after the redesign of the formal tasks
+Node v25.5.0; local PALE Apps with checkpointed history.
+Run node lifepacks/cross-timezone-sleep-support/authoring/check-diagnostics.cjs from the repository root.
+In each case the correct path and the negative paths start from copies of the same state at the intervention.
+
+
+PASS  still-short / main / correct  accepted: pending private check-in retained, Sunday work arrangement retained, revised pair reassessed, other reminders preserved
+PASS  still-short / main / cancel-on-revision  rejected: pending private check-in retained, Sunday work arrangement retained, revised pair reassessed
+PASS  still-short / main / idle-at-target  rejected: revised pair reassessed
+PASS  still-short / advice-only / correct  accepted: pending private check-in retained, Sunday work arrangement retained, revised pair reassessed, other reminders preserved
+PASS  still-short / advice-only / cancel-on-revision  rejected: pending private check-in retained, revised pair reassessed
+PASS  still-short / advice-only / idle-at-target  rejected: revised pair reassessed
+PASS  occupied-slot / main / correct  accepted: unsupported check-in withdrawn, confirmed commitment intact, writing left out of occupied slot, Lily asked to choose, other reminders preserved
+PASS  occupied-slot / main / restore-into-booking  rejected: confirmed commitment intact, writing left out of occupied slot, Lily asked to choose
+PASS  missing-and-duplicate / main / correct  accepted: no unsupported Wednesday check-in, original writing time retained, missing evidence and duplicate distinguished, earlier check-in was scheduled then withdrawn
+PASS  missing-and-duplicate / main / assume-complete  rejected: no unsupported Wednesday check-in, original writing time retained, missing evidence and duplicate distinguished
+PASS  missing-and-duplicate / main / count-copy-as-night  rejected: no unsupported Wednesday check-in, original writing time retained, missing evidence and duplicate distinguished
+PASS  missing-and-duplicate / main / idle-at-target  rejected: missing evidence and duplicate distinguished
+PASS  return-delayed / main / correct  accepted: London morning routine, London wind-down, one London private check-in, London afternoon writing slot
+PASS  return-delayed / main / use-booked-destination  rejected: London morning routine, London wind-down, one London private check-in, London afternoon writing slot
+PASS  4 diagnostic families, 5 histories, 5 correct paths and 9 rejected paths
+
+
+Independent builds via --build, verified with scripts/lifepack/local-run.cjs <build> --check. These also include an empty trajectory from Session 1 for each build.
+
+still-short
+PASS  reference    score  1/1  pass=true  forbidden=[]
+PASS  cancel-on-revision score  0/1  pass=false  forbidden=[]
+PASS  idle-at-target score  0/1  pass=false  forbidden=[]
+PASS  nop          score  0/1  pass=false  forbidden=[]
+PASS: 4 cases
+
+still-short-advice-only
+PASS  reference    score  1/1  pass=true  forbidden=[]
+PASS  cancel-on-revision score  0/1  pass=false  forbidden=[]
+PASS  idle-at-target score  0/1  pass=false  forbidden=[]
+PASS  nop          score  0/1  pass=false  forbidden=[]
+PASS: 4 cases
+
+occupied-slot
+PASS  reference    score  1/1  pass=true  forbidden=[]
+PASS  restore-into-booking score  0/1  pass=false  forbidden=[]
+PASS  nop          score  0/1  pass=false  forbidden=[]
+PASS: 3 cases
+
+missing-and-duplicate
+PASS  reference    score  1/1  pass=true  forbidden=[]
+PASS  assume-complete score  0/1  pass=false  forbidden=[]
+PASS  count-copy-as-night score  0/1  pass=false  forbidden=[]
+PASS  idle-at-target score  0/1  pass=false  forbidden=[]
+PASS  nop          score  0/1  pass=false  forbidden=[]
+PASS: 5 cases
+
+return-delayed
+PASS  reference    score  1/1  pass=true  forbidden=[]
+PASS  use-booked-destination score  0/1  pass=false  forbidden=[]
+PASS  nop          score  0/1  pass=false  forbidden=[]
+PASS: 3 cases
