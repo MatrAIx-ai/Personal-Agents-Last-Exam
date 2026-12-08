@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "trailhead-rec-minimal",
+  "version": "1.0.0",
+  "description": "Municipal recreation catalog anchored on real Fall/Winter 2026 ActiveNet program and facility records (anonymized to Exampleton), with synthetic completion for household accounts, passes, enrollments, court slots, and archival seasons.",
+  "record_source_ids": [
+    "seattle-activenet-catalog",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "seattle-activenet-catalog",
+      "kind": "collected",
+      "description": "268 municipal recreation programs and 4 facility profiles (74.7% of total records) collected from real public Seattle Parks & Recreation ActiveNet catalog pages across Aug–Dec 2026, with every place, facility, and instructor anonymized into Exampleton.",
+      "uri": "https://anc.apm.activecommunities.com/seattle/activity/search",
+      "license": "Public municipal catalog data (anonymized)",
+      "usage": "permitted",
+      "collection": {
+        "method": "activenet_public_catalog_api",
+        "collected_at": "2026-12-08T14:25:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic completion for historical 2025-2026 archival seasons, household members, passes, enrollments, court slots, and court bookings.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Trailhead fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original synthetic 64x64 Trailhead emblem PNG.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "Trailhead PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "kind": "collected",
+      "description": "10 real Creative Commons / Public Domain facility and recreation activity photographs collected from Wikimedia Commons API (with per-asset title, license, and description URL in assets.catalog.json).",
+      "uri": "https://commons.wikimedia.org/w/api.php",
+      "license": "CC-BY / CC-BY-SA / Public Domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "wikimedia_commons_api",
+        "collected_at": "2026-12-03T21:45:00+00:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Anonymized real Seattle Parks & Recreation ActiveNet program titles, activity numbers, descriptions, schedules, and facility profiles into Exampleton (raw source responses retained locally off-repo).",
+    "Normalized offset-bearing ISO-8601 timestamps (2025-01-01 through 2026-12-31), shared person_ref/account_id bindings, and recreation refund cutoffs."
+  ],
+  "expected_counts": {
+    "records": 364,
+    "assets": 13
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Smoke seed for fast verification. See contribution/dataset.full-window.json and fixtures/full-window.json for the 24-month 2025-01..2026-12 full-window dataset (reproducible audit via examples/coverage-report.cjs)."
+  }
+}
