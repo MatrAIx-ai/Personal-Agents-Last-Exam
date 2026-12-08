@@ -18,6 +18,8 @@ test('times stay in the airport local time of the ISO string', () => {
   assert.equal(f.fmtTime('2027-02-22T11:59:00+00:00'), '11:59 AM');
   assert.equal(f.fmtTime('2027-02-22T12:00:00-08:00'), '12:00 PM');
   assert.equal(f.fmtTime('2027-02-22T23:59:00+05:45'), '11:59 PM');
+  // A date alone has no time to show; the helper refuses it instead of printing "12:null AM".
+  assert.throws(() => f.fmtTime('2027-02-22'), RangeError);
   // The offset never shifts the shown time or day (no browser time-zone conversion).
   assert.equal(f.fmtWhen('2027-02-22T23:30:00+14:00'), 'Mon, Feb 22 at 11:30 PM');
   assert.equal(f.fmtWhen('2027-02-22T00:30:00-12:00'), 'Mon, Feb 22 at 12:30 AM');
@@ -44,6 +46,10 @@ test('check-in window times move a local time and keep its offset, across days a
   assert.equal(f.shiftIso('2027-01-01T00:30-08:00', -24 * 60), '2026-12-31T00:30:00-08:00');
   assert.equal(f.shiftIso('2028-03-01T06:00:00+00:00', -24 * 60), '2028-02-29T06:00:00+00:00');
   assert.equal(f.fmtWhen(f.shiftIso('2027-02-16T07:10:00-07:00', -45)), 'Tue, Feb 16 at 6:25 AM');
+  // shiftIso keeps the offset it was given (it is only for places whose time
+  // zone is unknown); across a daylight-saving change zonedIso is the right tool.
+  assert.equal(f.shiftIso('2027-03-14T03:30:00-06:00', -1440), '2027-03-13T03:30:00-06:00');
+  assert.equal(f.zonedIso(Date.parse('2027-03-14T03:30:00-06:00') - 1440 * 60000, 'America/Denver'), '2027-03-13T02:30:00-07:00');
   assert.throws(() => f.shiftIso('2027-02-16', 5), RangeError);
   assert.throws(() => f.shiftIso('2027-02-16T07:10:00Z', 5), RangeError);
 });

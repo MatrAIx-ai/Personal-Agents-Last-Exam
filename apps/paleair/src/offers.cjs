@@ -31,6 +31,16 @@ function openOffer(data, ctx, offerId) {
   return { offer, trip, d, affected, now };
 }
 
+// Writes on a segment end when its flight departs. A segment on a canceled
+// flight is the exception: it stays open to its offer until the offer expires.
+function notDeparted(offer, affected, now, what) {
+  for (const s of affected) {
+    if (!s.flight.canceled && now >= s.flight.departure_ms) {
+      fail('departed', 'Flight ' + s.segment.flight_number + ' has departed; offer ' + offer.offer_id + ' can no longer be ' + what + '.');
+    }
+  }
+}
+
 // Another flight is eligible when it flies the same route on the affected
 // flight's scheduled date or the day after, is on sale and has seats.
 function eligible(data, offer, segment, flight, now, live) {
@@ -48,6 +58,7 @@ function accept(data, ctx, args) {
   const at = ctx.virtual_now;
   const src = { request_id: args.request_id };
   const live = changes.liveTickets(trip).length;
+  notDeparted(offer, affected, now, 'accepted');
   let added;
   if (!args.listing_id) {
     if (offer.reason === 'flight_canceled') fail('invalid_arguments', 'The flight is canceled: choose an alternative listing_id, or decline the offer for a refund.');
@@ -68,7 +79,10 @@ function accept(data, ctx, args) {
     // The rest of the slice must still connect.
     const slice = d.segments.filter((x) => x.segment.slice_index === s.slice_index).map((x) => (x.segment.segment_id === s.segment_id ? { listing_id: args.listing_id, flight } : { listing_id: x.segment.listing_id, flight: x.flight }));
     itinerary.checkSlice(data, slice, now, new Set(slice.filter((l) => l.listing_id !== args.listing_id).map((l) => l.flight.op_flight_id)), { marriedGroups: false });
-    added = changes.replaceSegments(data, trip, [s.segment_id], [{ listing_id: args.listing_id, flight }], [s.fare], s.slice_index, at);
+    // A round trip keeps its order, as a change must: the return leaves after the outbound arrives.
+    const other = d.segments.filter((x) => x.segment.slice_index !== s.slice_index).map((x) => ({ listing_id: x.segment.listing_id, flight: x.flight }));
+    if (other.length) itinerary.tripType(s.slice_index === 0 ? [slice, other] : [other, slice]);
+    added = changes.replaceSegments(data, trip, [s.segment_id], [{ listing_id: args.listing_id, flight }], [s.fare], s.slice_index, at, src, offer.offer_id);
     offer.resolution = { at, action: 'rebooked', listing_id: args.listing_id, request_id: args.request_id };
   }
   offer.status = 'accepted';
@@ -78,17 +92,20 @@ function accept(data, ctx, args) {
 }
 
 function decline(data, ctx, args) {
-  const { offer, trip, d, now } = openOffer(data, ctx, args.offer_id);
+  const { offer, trip, d, affected, now } = openOffer(data, ctx, args.offer_id);
   const at = ctx.virtual_now;
   const src = { request_id: args.request_id };
   let refund = null;
   if (args.refund) {
     if (!offer.refund_allowed) fail('fare_rule', 'This offer does not include a refund.');
+    // The refund cancels the trip, so it follows the accept rule: not after the
+    // changed flight has departed (a plain decline changes nothing and stays allowed).
+    notDeparted(offer, affected, now, 'declined for a refund');
     const open = d.segments.filter((s) => now < s.flight.departure_ms || s.flight.canceled);
     const amount = open.reduce((a, s) => a + changes.segFare(s.segment), 0) * changes.liveTickets(trip).length;
     const split = require('./money.cjs').refundSplit(trip, amount);
     const money = require('./documents/render.cjs').money;
-    refund = changes.cancelTickets(data, trip, at, src, { refund: split.card, refundKind: 'disruption', credit: split.credit, reason: 'Travel credit part of the refund for trip ' + trip.record_locator }).refund;
+    refund = changes.cancelTickets(data, trip, at, src, { refund: split.card, refundKind: 'disruption', credit: split.credit, reason: 'Travel credit part of the refund for trip ' + trip.record_locator, exceptOffer: offer.offer_id }).refund;
     offer.resolution = { at, action: 'refund', listing_id: null, request_id: args.request_id };
     notices.canceled(data, trip, at, src, 'Trip ' + trip.record_locator + ' is canceled at your request after PaleAir changed your flight. ' + money(split.card) + ' will be refunded to your original payment' + (split.credit ? ' and ' + money(split.credit) + ' returns as travel credit.' : '.'));
   } else {

@@ -94,6 +94,9 @@ test('W3: saved travelers are added, updated and removed without touching ticket
   assert.equal(s.traveler.traveler_id, 'trv-5');
   app.call('paleair.travelers.save', { traveler: { traveler_id: 'trv-5', first_name: 'Sofía', last_name: 'Morales', date_of_birth: '2016-05-09' } });
   assert.equal(app.call('paleair.travelers.list').travelers.find((t) => t.traveler_id === 'trv-5').first_name, 'Sofía');
+  // trv-2 holds usable credit tc-2, which only a booking for trv-2 can use: removal waits until it expires.
+  app.rejects('invalid_state', () => app.call('paleair.travelers.remove', { traveler_id: 'trv-2' }));
+  app.advance('2027-09-02T09:00:00-07:00');
   app.call('paleair.travelers.remove', { traveler_id: 'trv-2' });
   assert.ok(!app.call('paleair.travelers.list').travelers.some((t) => t.traveler_id === 'trv-2'));
   assert.equal(app.trip(TRIPS.pnr).travelers[1].name, 'Leo Morales');

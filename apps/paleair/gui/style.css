@@ -22,6 +22,8 @@
 body { margin: 0; }
 a { color: var(--blue); }
 button, input, select { font: inherit; }
+/* Keyboard focus is always visible. */
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Header */
@@ -53,19 +55,28 @@ button, input, select { font: inherit; }
 .field label { display: block; font-size: 14px; margin-bottom: 6px; }
 .field input, .field select { width: 100%; height: 44px; border: 1px solid #6f7884; border-radius: var(--radius); padding: 0 10px; background: #fff; }
 .field input:focus, .field select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* A field that does not apply (Return on a one-way search) looks switched off. */
+.field input:disabled, .field select:disabled { background: #eef0f3; border-color: #c3c8d0; color: var(--muted); cursor: not-allowed; }
+.field input:disabled + *, .field:has(:disabled) label { color: var(--muted); }
 .swap { width: 36px; height: 44px; border: 0; background: none; color: var(--blue); font-size: 20px; cursor: pointer; }
 .card-actions { display: grid; gap: 12px; margin-top: 20px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 22px; border-radius: 22px; border: 2px solid var(--blue); background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; text-decoration: none; }
-.btn:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+.btn:not([disabled]):hover { background: var(--blue-dark); border-color: var(--blue-dark); }
 .btn.secondary { background: #fff; color: var(--blue); }
-.btn.secondary:hover { background: var(--sky); }
+.btn.secondary:not([disabled]):hover { background: var(--sky); }
 .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .form-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
 .form-error, .page-error { color: var(--bad); font-size: 14px; margin: 10px 0 0; }
 
 /* Results */
 .search-strip { background: #f4f6f9; border-bottom: 1px solid var(--line); }
-.search-strip form { max-width: 1120px; margin: 0 auto; padding: 14px 16px; display: grid; grid-template-columns: 1.2fr auto 1.2fr 1fr 1fr 0.8fr auto; gap: 10px; align-items: end; }
+.search-strip form { max-width: 1120px; margin: 0 auto; padding: 12px 16px 14px; display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; grid-template-areas: "trip trip trip trip trip trip trip" "from swap to depart ret trav go"; gap: 10px; align-items: end; }
+.search-strip .trip-type { margin: 0; font-size: 14px; }
+/* Areas only in the strip: the home form reuses .s-swap in a plain grid. */
+.search-strip .s-trip { grid-area: trip; } .search-strip .s-from { grid-area: from; } .search-strip .s-swap { grid-area: swap; } .search-strip .s-to { grid-area: to; }
+.search-strip .s-depart { grid-area: depart; } .search-strip .s-ret { grid-area: ret; } .search-strip .s-trav { grid-area: trav; } .search-strip .s-go { grid-area: go; }
+.search-strip .s-swap { align-self: start; padding-top: 22px; }
+.search-strip .form-error { grid-column: 1 / -1; margin: 0; }
 .search-strip .hint { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 16px; white-space: nowrap; }
 .results { max-width: 1120px; margin: 0 auto; padding: 18px 16px 60px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -78,7 +89,11 @@ button, input, select { font: inherit; }
 .info-note { font-size: 13px; color: var(--muted); margin: 8px 0 14px; }
 .tool-links { display: flex; gap: 18px; font-size: 14px; }
 .tool-links button { border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 14px; }
-.fare-grid { display: grid; grid-template-columns: 2.2fr repeat(var(--brands, 3), 1fr); gap: 8px; }
+.fare-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(var(--brands, 3), minmax(0, 1fr)); gap: 8px; }
+/* Each flight is one row that spans the grid; its fare cells line up under the brand headings. */
+.fare-heads, .fare-rows, .fare-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.fare-rows { row-gap: 8px; }
+.fare-cells { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; }
 .fare-head { background: var(--navy); color: #fff; padding: 10px 12px; border-bottom: 6px solid var(--band); border-radius: var(--radius) var(--radius) 0 0; font-size: 14px; }
 .fare-head strong { display: block; font-size: 15px; }
 .fare-head small { opacity: 0.85; }
@@ -141,7 +156,10 @@ dialog .dialog-body { padding: 14px 18px 20px; max-height: 70vh; overflow: auto;
 .price-box h2 { font-size: 18px; margin: 0; }
 .price-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .price-table th { text-align: left; font-weight: 400; padding: 5px 0; }
-.price-table td { text-align: right; padding: 5px 0; }
+.price-table td { text-align: right; padding: 5px 0 5px 12px; white-space: nowrap; }
+.price-table tr.wrap td { white-space: normal; }
+.stack { display: grid; gap: 10px; }
+.stack > p { margin: 0; }
 .price-table tr.total th, .price-table tr.total td { font-weight: 700; border-top: 1px solid var(--line); }
 .btn.wide { width: 100%; }
 .banner { border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; border-left: 6px solid var(--navy); background: #f4f6f9; }
@@ -209,7 +227,9 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
 .seat.available:hover:not([disabled]) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
 .seat.occupied { background: #d9dde3; border-color: #c3c9d2; cursor: not-allowed; }
 .seat.yours { background: var(--navy); border-color: var(--navy); color: #fff; }
-.seat.picked { background: var(--blue); border-color: var(--blue); color: #fff; }
+/* An unsaved pick differs from a saved seat by more than color: white with a dashed border. */
+.seat.picked { background: #fff; border: 2px dashed var(--blue); color: var(--blue); }
+.seat-save-bar { display: none; }
 .seat.active { outline: 3px solid #f2b705; outline-offset: 1px; }
 .seat[disabled]:not(.occupied) { cursor: default; }
 .seat-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
@@ -217,13 +237,14 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
 .seat-legend .seat { display: inline-block; width: 18px; height: 18px; cursor: default; }
 
 /* Change flight, cancel trip */
-.slice-choice legend { font-size: 14px; margin-bottom: 6px; }
+.slice-choice { margin-top: 14px; }
+.slice-choice legend { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 8px; }
 .date-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
 .date-row .field { width: 240px; max-width: 100%; }
 .change-list { display: grid; gap: 10px; margin-top: 12px; }
 .change-option { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr); gap: 8px; }
 .btn.danger { background: var(--bad); border-color: var(--bad); }
-.btn.danger:hover { background: #8e1e18; border-color: #8e1e18; }
+.btn.danger:not([disabled]):hover { background: #8e1e18; border-color: #8e1e18; }
 .panel h3 { font-size: 16px; margin: 18px 0 0; }
 .offer-flight { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 10px 12px; display: grid; gap: 4px; align-content: start; font-size: 14px; }
 .offer-flight .segment-head { flex-wrap: wrap; }
@@ -247,7 +268,21 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
 .status-table th, .status-table td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid #eef0f3; }
 .status-table thead th { color: var(--muted); font-weight: 400; }
 .status-table td strong { font-size: 18px; }
+.status-links { display: grid; gap: 12px; }
 .status-links li { display: grid; gap: 2px; }
+.row-note { flex-basis: 100%; margin: 0; }
+.section-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 4px 0 8px; }
+.section-links .panel-note { margin: 0; }
+.section-links a { border: 1px solid #8a94a3; border-radius: 16px; padding: 4px 12px; font-size: 14px; color: var(--blue); text-decoration: none; background: #fff; }
+.section-links a:hover { background: var(--sky); }
+.notice-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.notice-table th, .notice-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.notice-table thead th { font-weight: 400; color: var(--muted); font-size: 13px; padding-top: 0; }
+.notice-table tbody th { font-weight: 400; }
+.notice-table tbody th a { font-weight: 700; }
+.notice-table td { width: 110px; text-align: center; }
+.notice-table thead th:not(:first-child) { text-align: center; }
+.notice-table input { width: 18px; height: 18px; }
 
 /* Account */
 .traveler-list > li { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
@@ -262,9 +297,20 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
 @media (max-width: 860px) {
   .hero .inner { flex-direction: column; }
   .hero-copy { padding-top: 0; }
-  .search-strip form { grid-template-columns: 1fr 1fr; }
+  .search-strip form { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "trip trip trip" "from swap to" "depart . ret" "trav . go"; }
+  .search-strip .s-go .btn { width: 100%; }
+  /* Narrow screens: the brand headings go; each flight becomes one card with its fares in a row inside it. */
   .fare-grid { grid-template-columns: 1fr; }
-  .fare-head { display: none; }
+  .fare-heads { display: none; }
+  .fare-rows { row-gap: 12px; }
+  .fare-row { grid-template-columns: 1fr; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding-bottom: 12px; gap: 0; }
+  .fare-row > .flight-card { border: 0; }
+  .fare-cells { grid-column: auto; grid-template-columns: repeat(var(--brands, 3), minmax(0, 1fr)); gap: 6px; padding: 0 12px; }
+  .fare-cell { padding: 8px; }
+  .fare-cell .price { font-size: 18px; }
+  .change-option { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding-bottom: 12px; gap: 0; }
+  .change-option > .flight-card, .change-option > .offer-flight { border: 0; }
+  .change-option > .fare-cell { margin: 0 12px; }
   /* The menu wraps to its own row instead of disappearing, so every page stays reachable. */
   .site-header .bar { flex-wrap: wrap; height: auto; gap: 8px 16px; padding: 10px 16px; }
   .main-nav { order: 3; flex-basis: 100%; overflow-x: auto; gap: 18px; }
@@ -274,9 +320,33 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
   .trip-card .card-actions { grid-auto-flow: row; }
   .review-layout { grid-template-columns: 1fr; }
   .price-box { position: static; }
+  /* Trip details: what can be done with the trip comes before the long lists. */
+  .manage-layout > .price-box { order: -1; }
+  /* Seats: unsaved picks get a bar at the bottom of the screen; the side box's buttons give way to it. */
+  .seat-save-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; position: sticky; bottom: 0; z-index: 5; margin: 12px -18px 0; padding: 10px 18px; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgba(0, 0, 0, .08); }
+  .seat-save-bar > span { flex-basis: 100%; font-weight: 700; }
+  .seat-save-bar .btn.wide { width: auto; flex: 1; margin: 0; }
+  .review-main:has(.seat-save-bar) ~ .price-box .seat-actions { display: none; }
   .change-option { grid-template-columns: 1fr; }
   .seat { width: 30px; height: 30px; }
   .seat-head .col { width: 30px; }
   .seat-row .aisle { width: 14px; }
   .traveler-form .grid2b { grid-template-columns: 1fr; }
 }
+
+/* Phones: From and To each get the full width, so city names are not cut off;
+   the swap button sits between them. */
+@media (max-width: 520px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .grid2 .s-swap, .search-strip .s-swap { justify-self: end; padding: 0; margin: -4px 0 -10px; }
+  .s-swap .swap { height: 32px; transform: rotate(90deg); }
+  .search-strip form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "trip trip" "from from" "swap swap" "to to" "depart ret" "trav go"; row-gap: 6px; }
+  .notice-table td { width: 72px; }
+}
+
+/* Small controls still give a 24 px target. */
+.details-toggle, .chip-reset, .tool-links button, .link-btn { min-height: 28px; }
+.chip select { min-height: 26px; }
+/* A failed refresh shows above the page. */
+.refresh-error { background: #fbeceb; color: var(--bad); border-left: 4px solid var(--bad); margin: 0; padding: 10px 16px; font-size: 14px; }
+.refresh-error[hidden] { display: none; }

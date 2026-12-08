@@ -39,9 +39,20 @@ function save(data, ctx, args) {
   return { traveler: view(t) };
 }
 
+// A travel credit can pay only for a booking that includes its traveler, and a
+// removed traveler cannot be booked, so removing one who still holds a usable
+// credit would strand its value. Such a removal is refused until the credit is
+// used or has expired.
 function remove(data, ctx, args) {
   const i = data.travelers.findIndex((x) => x.traveler_id === args.traveler_id);
   if (i < 0) fail('not_found', 'Traveler ' + args.traveler_id + ' was not found.');
+  const now = Date.parse(ctx.virtual_now);
+  const derive = require('./derive.cjs');
+  const held = data.credits.filter((c) => c.traveler_id === args.traveler_id && derive.creditState(data, c, now).status === 'usable');
+  if (held.length) {
+    fail('invalid_state', 'Traveler ' + args.traveler_id + ' still holds usable travel credit (' + held.map((c) => c.credit_id).join(', ') +
+      ') that only a booking for this traveler can use. Use it or let it expire before removing the traveler.');
+  }
   data.travelers.splice(i, 1);
   return { traveler_id: args.traveler_id, removed: true };
 }

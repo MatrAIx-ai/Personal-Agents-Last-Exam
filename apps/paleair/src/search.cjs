@@ -152,12 +152,20 @@ function fareDetail(data, ctx, args) {
   const counts = derive.occupancy(data, now);
   const tripType = args.trip_type || 'one_way';
   const travelers = args.travelers || 1;
+  // The same sale check as search: a canceled or departed flight, or one inside
+  // the booking cutoff, is not offered, and the reason says why.
+  const closed = sellable(flight, now, data) ? null
+    : flight.canceled ? 'Flight ' + args.listing_id + ' is canceled.'
+      : now >= flight.departure_ms ? 'Flight ' + args.listing_id + ' has departed.'
+        : 'Sales close ' + data.policy.booking_cutoff_minutes + ' minutes before departure.';
+  const fares = fareOptions(data, [{ listing_id: args.listing_id, flight }], now, counts, travelers, tripType)
+    .map((f) => (closed ? { ...f, offered: false, not_offered_reason: closed, price_per_traveler_cents: null, total_cents: null, seats_left: 0, available: false } : f));
   return {
     flight: { ...views.listingView(data, args.listing_id, flight), aircraft: flight.aircraft },
     operated_by: catalog.carrier(data, flight.operating_carrier).name,
     other_listings: flight.listings.filter((l) => l !== args.listing_id),
     trip_type: tripType,
-    fares: fareOptions(data, [{ listing_id: args.listing_id, flight }], now, counts, travelers, tripType),
+    fares,
   };
 }
 
@@ -174,7 +182,7 @@ function policies(data) {
     travel_credit_valid_days: p.credit_valid_days,
     payment_holds: 'Some banks verify a new booking before it is ticketed. A held booking keeps its seats and fare but is not ticketed or charged until the bank approves; if the bank has not approved by the release time, the booking is released and nothing is charged. The release time is the earlier of the hold period and 3 hours before the first departure.',
     name_corrections: { max_changed_characters: p.name_correction_max_chars, date_of_birth: 'correctable', known_traveler_number: 'correctable' },
-    disruptions: 'When PaleAir changes a schedule or cancels a flight, it offers alternatives at no charge until the offer expires; a refund to the original payment is also available.',
+    disruptions: 'When PaleAir changes a schedule or cancels a flight with a rebooking offer, until the offer expires the traveler can keep the new time, move to an eligible flight at no charge, or decline the offer for a refund of the unflown flights to the original payment. When PaleAir cancels a flight without an offer, canceling the trip refunds its unflown flights to the original payment with no fee.',
     fare_brands: data.fare_brands.map(pricing.brandRules),
     services: data.policy.services.map((s) => ({ ...s })),
   };

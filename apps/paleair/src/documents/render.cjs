@@ -68,9 +68,13 @@ function boardingPass(data, trip, ticket, segment, flightView, gate, seat) {
 
 // Snapshot used both by itinerary.get and by notices, so a notice renders the
 // times it announced even if the flight changes later.
+// A canceled trip (every ticket canceled) or a canceled flight reads CANCELLED.
+// Canceling a trip stores no new ICS sequence, so its itinerary adds one to the
+// sequence it had: Calendar applies a changed event only with a newer SEQUENCE.
 function icsEvent(data, trip, segment, flight, stampMs) {
   const o = catalog.airport(data, segment.origin);
   const d = catalog.airport(data, segment.destination);
+  const tripCanceled = trip.tickets.length > 0 && trip.tickets.every((t) => t.status === 'canceled');
   return {
     uid: trip.trip_id + '-' + segment.segment_id + '@paleair.example',
     dtstamp_ms: Math.floor(stampMs / 1000) * 1000,
@@ -78,8 +82,8 @@ function icsEvent(data, trip, segment, flight, stampMs) {
     end_ms: flight.arrival_ms,
     summary: 'PaleAir ' + segment.flight_number + ' ' + o.city + ' (' + o.code + ') to ' + d.city + ' (' + d.code + ') - record locator ' + trip.record_locator,
     location: o.name + ' (' + o.code + ')',
-    sequence: (flight.sequence || 0) + (segment.ics_sequence || 0),
-    status: flight.canceled || segment.status === 'canceled' ? 'canceled' : 'confirmed',
+    sequence: (flight.sequence || 0) + (segment.ics_sequence || 0) + (tripCanceled ? 1 : 0),
+    status: flight.canceled || tripCanceled ? 'canceled' : 'confirmed',
   };
 }
 

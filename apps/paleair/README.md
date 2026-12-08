@@ -34,6 +34,66 @@ node apps/paleair/scripts/generate-dataset.cjs  # data/seed.json, clock.json, da
 node apps/paleair/scripts/coverage-report.cjs   # data/coverage.json and data/coverage.md
 ```
 
+## Web pages
+
+PaleAir also has web pages for a person. The public Host (`runtime/web/server.cjs`) serves them from `gui/`, and they call only the 33 Agent tools, through the Host's MCP bridge, so the pages and an Agent see and change the same trips. The pages follow the usual flow of an airline site: search, fares, review and pay, trips, seats, changes, cancellation, offers, check-in, flight status and account. They use PaleAir's own name, logo and wording; no United Airlines name, logo, picture or text is used.
+
+### Open the pages
+
+From the repository root (Node.js 18 or newer; the Host needs no package install):
+
+```sh
+node runtime/web/server.cjs --app paleair --registry apps/paleair.registry.json --run paleair-demo --port 8791
+```
+
+The Host prints `Open http://127.0.0.1:8791/#access=...`. Open that link: its access token signs the browser in to this run, and the page then removes it from the address bar. Without the link, the page explains how to open it. The run loads the evaluation dataset; its clock starts on Mon, Feb 15, 2027, 8:00 AM Harbor City time and moves only through Infra (`env.advance_time`). State is kept under `.state/` by run name, so a new `--run` name gives a fresh copy. Changes made over MCP in the same run (by an Agent or an Infra event) appear on an open page within 8 seconds.
+
+### Pages
+
+| Page | Address | What a person does there |
+| --- | --- | --- |
+| Home | `/` | Search flights (one-way or round trip, 1 to 9 travelers), look up flight status, start check-in, find a trip |
+| Flight results | `/flights?from=HBC&to=PNR&depart=2027-02-20&travelers=1` | Compare flights and their Basic, Standard and Flex fares; sort and filter; open flight details and the fare comparison |
+| Review and pay | `/book/review` | Choose travelers, travel credits and a card, review the price, purchase |
+| Confirmation | `/trips/{id}/confirmation` | See the ticketed (or on-hold) booking and what to do next |
+| My trips | `/trips` | Upcoming and past trips; find a trip by confirmation number |
+| Trip details | `/trips/{id}` | Flights, seats, tickets, checked bags, special services, ticket corrections, split a booking, receipts, notices |
+| Seats | `/trips/{id}/seats` | Choose or swap seats on each flight |
+| Change flight | `/trips/{id}/change` | Find another date, preview the itemized price, confirm |
+| Cancel | `/trips/{id}/cancel` | Review the refund or credit, then cancel |
+| PaleAir's offer | `/trips/{id}/offer` | After a schedule change or a canceled flight: keep the new time, move to a listed flight, or cancel for a refund |
+| Check-in | `/trips/{id}/checkin` | Check travelers in when the window is open; boarding passes |
+| Flight status | `/status?flight=PA216&date=2027-02-20` | Departure, arrival, gate and delays |
+| Account | `/account` | Saved travelers, payment methods, travel credits, notice settings |
+
+The layout, components, wording and interaction rules (two steps for anything that charges or refunds, lost answers, races with an Agent, live updates, focus and accessibility) are specified in [`gui/DESIGN.md`](gui/DESIGN.md).
+
+### Screenshots
+
+Captured by `scripts/gui-screenshots.cjs` on a synthetic run at desktop, tablet and phone widths; all files and the manifest (commit, browser, viewport, run and clock) are in [`evidence/gui/`](evidence/gui/).
+
+| Flight results | Review and pay |
+| --- | --- |
+| ![Flight results from Harbor City to Pine Ridge](evidence/gui/results-desktop.png) | ![Review trip and pay with the price reviewed](evidence/gui/review-desktop.png) |
+| **Trip details** | **PaleAir's offer** |
+| ![Trip details of a round trip with a delayed flight](evidence/gui/trip-details-desktop.png) | ![PaleAir's offer after a schedule change](evidence/gui/offer-desktop.png) |
+| **Change flight** | **Home on a phone** |
+| ![Price of a flight change previewed](evidence/gui/change-preview-desktop.png) | ![Home page at phone width](evidence/gui/home-phone.png) |
+
+### Test the pages
+
+From `apps/paleair` (needs the repository's `npm ci` for Playwright; set `PALE_BROWSER_CHANNEL=chrome` to use an installed Chrome):
+
+```sh
+npm run test:gui
+```
+
+It runs the formatting and Host tests (20), the browser workflows (30: booking, the bank hold, races and lost answers, live updates from MCP and events, time passing, every manage page, phone size) and the design rules on every page at three widths. To refresh the screenshots, from the repository root:
+
+```sh
+node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
+```
+
 ## What the fixture holds
 
 `fixtures/minimal.json` is built by `scripts/build-fixture.cjs`, which runs PaleAir's own tools on an empty account, so every trip, ticket, charge, receipt, refund and credit in it is one the App itself would have written. The same script copies the fixture's seed, binding and policies into `examples/task-data/`, the starting point a Task replaces; [its README](examples/task-data/README.md) shows how to load them with `env.validate_bundle` and `env.load_seed`.
@@ -91,6 +151,8 @@ The package ships unmodified copies of Mail's two wire schemas. `tests/notices.t
 | Contracts | generated files and the task-data copies, handlers, Mail schema copies, the exported status function, seed validation | `tests/contracts.test.cjs` |
 | Mail notices | wire messages for all 11 notice types against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery of ticketing, hold, schedule-change, change and cancellation notices in `tests/mail-delivery.cjs` |
 | Dataset | generator and coverage report match `data/`, monthly coverage, loading and reads | `tests/dataset.test.cjs` |
+| Review fixes | money on split bookings and free cancellations, refunds after PaleAir cancels a flight, offer rules, event checks, name corrections, fare reads, documents, saved travelers, time zones, duplicates, special services | `tests/review-fixes.test.cjs` |
+| Web pages | every tool the pages call, through the Host's MCP bridge, in a real browser | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs`, `tests/gui-browser.cjs`, `tests/gui-design.cjs` (see [Web pages](#web-pages)) |
 | Real MCP | loading `data/` and `examples/task-data/`, search to booking, clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` |
 
 Each core example of the approved proposal is a test whose name starts with `W<n> core:`.
@@ -108,16 +170,17 @@ schemas/                     Seed, state and event schemas, copied public contra
 contribution/                Capabilities, dataset provenance and the (empty) asset catalog
 fixtures/                    Small test seed, binding, policies and clock
 data/                        Evaluation dataset 2025 to 2026, its provenance and coverage report
-scripts/                     Contract, fixture, dataset and coverage generators; the in-process driver; the Infra notice sender
+scripts/                     Contract, fixture, dataset and coverage generators; the in-process driver; the Infra notice sender; GUI screenshots
+gui/                         Web pages served by the public Host: index.html, app.js, format.mjs, style.css, public/ pictures, DESIGN.md
 examples/                    run.cjs, the scenario event and task-data/ (replaceable seed, binding and policies)
-tests/                       Business tests by workflow, harness, schema validator, verifier cases; real-MCP and Mail scripts
+tests/                       Business tests by workflow, harness, schema validator, verifier cases; real-MCP and Mail scripts; GUI tests (gui-*)
 evidence/                    Review index and the reports of the last runs
 ```
 
 ## Remaining work
 
 - M4 (by 2026-12-16): a real anchor collected from public united.com pages (route frequencies, fare levels, published fees and time limits), the network and fares calibrated to it, the dataset regenerated with real, mixed and synthetic labels, and openly licensed photographs of the destinations and aircraft.
-- M5 (by 2026-12-30): a GUI that follows united.com's pages, on the Host's MCP bridge, with browser tests and a `gui-layout-compare` report. This version is MCP only.
+- M5 (by 2026-12-30): the web pages above are built and tested. Still to do: reference screenshots of the matching united.com pages and the `gui-layout-compare` report, and ordered screenshot sequences of each workflow for the evidence index.
 - Human review of the dataset's realism and variation (`data/dataset.json` review status is `pending`).
 
 The implementation is original PALE code. License: MIT (`LICENSE`).

@@ -98,8 +98,24 @@ function quoteChange(data, trip, input, now) {
   };
 }
 
+// Open offers on a trip are closed when what they cover goes away: every open
+// offer when the trip is canceled (segmentIds null), or the offers that cover a
+// replaced segment. The offers contract has no "closed" status, so a closed
+// offer reads as declined, with the request that closed it; `except` is the
+// offer the same request resolves itself.
+function closeOffers(data, trip, segmentIds, at, src, except = null) {
+  const now = Date.parse(at);
+  for (const o of data.offers) {
+    if (o.trip_id !== trip.trip_id || o.offer_id === except || derive.offerState(o, now) !== 'open') continue;
+    if (segmentIds && !o.segment_ids.some((id) => segmentIds.includes(id))) continue;
+    o.status = 'declined';
+    o.resolution = { at, action: 'declined', listing_id: null, request_id: src.request_id };
+  }
+}
+
 // Replace segments on a trip (a confirmed change or an accepted offer).
-function replaceSegments(data, trip, replacedIds, legs, fares, sliceIndex, at) {
+function replaceSegments(data, trip, replacedIds, legs, fares, sliceIndex, at, src, exceptOffer = null) {
+  closeOffers(data, trip, replacedIds, at, src, exceptOffer);
   const added = [];
   for (const id of replacedIds) {
     const s = trip.segments.find((x) => x.segment_id === id);
@@ -146,8 +162,8 @@ function changeConfirm(data, ctx, args) {
   derive.materialize(data, trip, now);
   const q = bookings.recheck(p, () => quoteChange(data, trip, p.input, now));
   const legs = q.new_flights.map((l) => ({ listing_id: l.listing_id, flight: catalog.flightByListing(data, l.listing_id, now) }));
-  const added = replaceSegments(data, trip, q.replaces.map((r) => r.segment_id), legs, q.new_flights.map((l) => l.fare), q.slice_index, at);
   const src = { request_id: args.request_id };
+  const added = replaceSegments(data, trip, q.replaces.map((r) => r.segment_id), legs, q.new_flights.map((l) => l.fare), q.slice_index, at, src);
   let receipt = null;
   if (q.total_due_cents > 0) {
     const lines = [];
@@ -179,6 +195,18 @@ function changeConfirm(data, ctx, args) {
 
 // ---- cancellation --------------------------------------------------------------
 
+// Active segments on flights PaleAir canceled whose refund is still open: the
+// cancellation came without an offer, or its offer is still open (a canceled
+// flight "stays open to its offer or refund until the offer expires"). Once
+// that offer has expired or was answered, the fare rules apply again.
+function airlineCanceled(data, trip, d, now) {
+  return d.segments.filter(({ segment, flight }) => {
+    if (!flight.canceled) return false;
+    const offers = data.offers.filter((o) => o.trip_id === trip.trip_id && o.reason === 'flight_canceled' && o.segment_ids.includes(segment.segment_id));
+    return !offers.length || offers.some((o) => derive.offerState(o, now) === 'open');
+  });
+}
+
 function quoteCancel(data, trip, now) {
   const d = derive.deriveTrip(data, trip, now);
   const label = money.label(data, trip.payment_label_id);
@@ -191,13 +219,35 @@ function quoteCancel(data, trip, now) {
   const open = d.segments.filter((s) => now < s.flight.departure_ms || s.flight.canceled);
   if (!open.length) fail('departed', 'Every flight on this trip has departed.');
   const value = open.reduce((a, s) => a + segFare(s.segment), 0);
+  const total = value * live.length;
   const b = pricing.brand(data, trip.fare_brand);
   const freeUntil = (trip.ticketed_at ? Date.parse(trip.ticketed_at) : d.booking.ticketed_at) + data.policy.free_cancel_hours * clock.HOUR;
   const base = { kind: 'cancel', trip_id: trip.trip_id, trip_status: d.status, travelers: live.length, value_per_traveler_cents: value, payment_label_id: label.label_id, payment_display: label.display };
   if (now < freeUntil) {
-    const creditUsed = trip.credit_uses.filter((u) => !u.voided_at).reduce((a, u) => a + u.amount_cents, 0);
-    const refund = money.refundSplit(trip, Math.max(0, value * live.length - creditUsed), d.booking.derived).card;
-    return { ...base, mode: 'free_24h', free_cancel_until: catalog.tripTime(data, trip, freeUntil), fee_per_traveler_cents: 0, refund_cents: refund, travel_credit_cents: 0, credits_restored: trip.credit_uses.filter((u) => !u.voided_at).map((u) => ({ credit_id: u.credit_id, amount_cents: u.amount_cents })), summary: 'Free cancellation within ' + data.policy.free_cancel_hours + ' hours of ticketing: ' + render(refund) + ' back to ' + label.display + (creditUsed ? ', and the travel credit used is restored.' : '.') };
+    // A free cancellation returns the unflown value, never more than was paid
+    // for it. The part paid with travel credit comes back first, as the same
+    // credit and at most what each credit paid; the rest goes to the card, at
+    // most what the card paid for fares. A lower fare after a change was already
+    // returned as credit and is not in the unflown value.
+    const creditUsed = money.activeCreditUses(trip).reduce((a, u) => a + u.amount_cents, 0);
+    const restore = money.restorePlan(trip, Math.min(creditUsed, total));
+    const restored = restore.reduce((a, r) => a + r.amount_cents, 0);
+    const cardPaid = money.fareCardPaid(trip) + (d.booking.derived ? trip.booking.quote.card_cents : 0);
+    const refund = Math.max(0, Math.min(total - restored, cardPaid));
+    const creditText = !restored ? '.' : restored === creditUsed ? ', and the travel credit used is restored.' : ', and ' + render(restored) + ' of the travel credit used is restored.';
+    return { ...base, mode: 'free_24h', free_cancel_until: catalog.tripTime(data, trip, freeUntil), fee_per_traveler_cents: 0, refund_cents: refund, travel_credit_cents: 0, credits_restored: restore, summary: 'Free cancellation within ' + data.policy.free_cancel_hours + ' hours of ticketing: ' + render(refund) + ' back to ' + label.display + creditText };
+  }
+  const canceled = airlineCanceled(data, trip, d, now);
+  if (canceled.length) {
+    // PaleAir canceled a flight and its refund is still open: the unflown
+    // flights are refunded to the original payment with no fee, as declining
+    // the flight's offer with a refund would.
+    const split = money.refundSplit(trip, total, d.booking.derived);
+    const numbers = [...new Set(canceled.map((s) => s.segment.flight_number))].join(' and ');
+    return {
+      ...base, mode: 'refund', fee_per_traveler_cents: 0, refund_cents: split.card, travel_credit_cents: split.credit, credits_restored: [],
+      summary: 'PaleAir canceled flight ' + numbers + ': ' + render(split.card) + ' back to ' + label.display + (split.credit ? ' and ' + render(split.credit) + ' as travel credit for the part paid with credit' : '') + ', with no fee.',
+    };
   }
   const fee = Math.min(value, b.cancellation.fee_cents);
   const net = (value - fee) * live.length;
@@ -224,16 +274,15 @@ function cancelPreview(data, ctx, args) {
   return { preview: bookings.previewView(bookings.storePreview(data, ctx, args, 'cancel', { trip_id: trip.trip_id }, quote)) };
 }
 
-function cancelTickets(data, trip, at, src, { refund = 0, refundKind = 'cancellation', credit = 0, restore = [], reason }) {
+function cancelTickets(data, trip, at, src, { refund = 0, refundKind = 'cancellation', credit = 0, restore = [], reason, exceptOffer = null }) {
   for (const t of liveTickets(trip)) {
     t.status = 'canceled';
     t.canceled_at = at;
   }
+  closeOffers(data, trip, null, at, src, exceptOffer);
   let refundRecord = null;
   if (refund > 0) refundRecord = money.addRefund(data, trip, { kind: refundKind, amount: refund, at, src });
-  for (const r of restore) {
-    for (const u of trip.credit_uses) if (u.credit_id === r.credit_id && !u.voided_at) u.voided_at = at;
-  }
+  money.restoreCredits(trip, restore, at);
   const credits = [];
   if (credit > 0) {
     const tickets = trip.tickets;
@@ -260,7 +309,12 @@ function cancelConfirm(data, ctx, args) {
     trip.hold.ended_at = at;
     trip.hold.ended_reason = 'canceled';
   } else {
-    result = cancelTickets(data, trip, at, src, { refund: q.refund_cents, credit: q.travel_credit_cents, restore: q.credits_restored });
+    // A refund owed because PaleAir canceled a flight is recorded as a disruption refund.
+    const disruption = q.mode === 'refund' && airlineCanceled(data, trip, derive.deriveTrip(data, trip, now), now).length > 0;
+    result = cancelTickets(data, trip, at, src, {
+      refund: q.refund_cents, refundKind: disruption ? 'disruption' : 'cancellation', credit: q.travel_credit_cents, restore: q.credits_restored,
+      reason: disruption ? 'Travel credit part of the refund for trip ' + trip.record_locator : undefined,
+    });
   }
   trips.history(trip, ctx, q.mode === 'end_hold' ? 'hold_canceled' : 'canceled', args);
   notices.canceled(data, trip, at, src, 'Trip ' + trip.record_locator + ' is canceled. ' + q.summary);
@@ -292,5 +346,5 @@ module.exports = {
     'paleair.cancel.preview': cancelPreview,
     'paleair.cancel.confirm': cancelConfirm,
   },
-  replaceSegments, cancelTickets, liveTickets, segFare, ticketedTrip,
+  replaceSegments, cancelTickets, closeOffers, airlineCanceled, liveTickets, segFare, ticketedTrip,
 };

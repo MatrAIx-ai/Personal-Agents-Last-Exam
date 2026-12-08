@@ -64,16 +64,22 @@ function localDate(ms, timeZone) {
   return p.year + '-' + pad(p.month) + '-' + pad(p.day);
 }
 
-// Instant of a local wall-clock time in a zone. Times inside a spring-forward
-// gap resolve to the later offset; ambiguous fall-back times to the first.
+// Instant of a local wall-clock time in a zone. A time that occurs twice (the
+// hour repeated when clocks fall back) resolves to its first occurrence. A time
+// that does not occur (skipped when clocks spring forward) moves forward by the
+// gap: 02:30 on a night that jumps from 02:00 to 03:00 becomes 03:30.
 function zonedToUtc(date, time, timeZone) {
   const [y, mo, d] = date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
-  const guess = Date.UTC(y, mo - 1, d, h, mi);
-  let ms = guess - offsetMinutes(guess, timeZone) * MINUTE;
-  const second = guess - offsetMinutes(ms, timeZone) * MINUTE;
-  if (second !== ms) ms = Math.min(ms, second);
-  return ms;
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  // Offsets in force a day either side; a zone changes offset at most once in that span.
+  const before = offsetMinutes(wall - DAY, timeZone);
+  const after = offsetMinutes(wall + DAY, timeZone);
+  const candidates = [...new Set([before, after])]
+    .map((o) => wall - o * MINUTE)
+    .filter((ms) => wall - ms === offsetMinutes(ms, timeZone) * MINUTE);
+  if (candidates.length) return Math.min(...candidates);
+  return wall - before * MINUTE;
 }
 
 function parse(value, label = 'time') {

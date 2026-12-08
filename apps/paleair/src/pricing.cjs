@@ -51,7 +51,7 @@ function brandRules(b) {
     name: b.name,
     changes: b.changes.allowed
       ? 'Changes allowed for a $' + dollars(b.changes.fee_cents) + ' change fee plus any fare difference; a lower new fare is returned as travel credit.'
-      : 'Changes are not allowed after the free 24-hour cancellation period.',
+      : 'Changes are not allowed; within 24 hours of ticketing the trip can still be canceled free.',
     late_change: b.late_change
       ? 'Replacing a flight within ' + b.late_change.within_days + ' days of its departure adds $' + dollars(b.late_change.fee_cents) + ' per traveler for each flight replaced.'
       : null,

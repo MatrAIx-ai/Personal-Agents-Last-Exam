@@ -56,7 +56,9 @@ const ticket = obj({
   status: { enum: ['booked', 'changed', 'canceled'] }, issued_at: nullable(DT), canceled_at: nullable(DT),
   seats: map(nullable(SEAT)), checked_bags: INT(0, 5), services: arr(service, 20), checkins: map(DT),
   corrections: arr(obj({ at: DT, fields: arr(str(1, 40), 4), request_id: ID }), 20),
-}, ['canceled_at']);
+  // The name as booked, stored by the first correction: the name-correction limit is measured against it.
+  booked_name: obj({ first_name: str(1, 60), last_name: str(1, 60) }),
+}, ['canceled_at', 'booked_name']);
 const segment = obj({
   segment_id: ID, slice_index: INT(0, 1), listing_id: LISTING, op_flight_id: OP_FLIGHT, flight_number: NUMBER,
   marketing_carrier: CARRIER, operating_carrier: CARRIER, operating_number: NUMBER, origin: AIRPORT, destination: AIRPORT,
@@ -336,7 +338,7 @@ const TOOLS = [
     { trip_id: ID, slice_index: INT(0, 1), listing_ids: arr(LISTING, MAX_LEGS, 1) }, { preview: changePreview }),
   Wt('paleair.changes.confirm', 'Make exactly the change a preview showed. Rejected as preview_stale, with nothing charged, if fees, fares, schedule or seats changed since the preview.',
     { preview_id: ID }, { trip: tripDetail, charged_cents: CENTS, receipt_id: nullable(ID), credits_issued: arr(ID, 6) }),
-  Wt('paleair.cancel.preview', 'Preview canceling a whole trip: free within 24 hours of ticketing, otherwise as the fare brand states (refund to the original payment, travel credit, or nothing), minus any fee. On a held trip, cancellation ends the hold with nothing charged.',
+  Wt('paleair.cancel.preview', 'Preview canceling a whole trip: free within 24 hours of ticketing, otherwise as the fare brand states (refund to the original payment, travel credit, or nothing), minus any fee. When PaleAir canceled a flight on the trip and its offer, if any, is still open, the unflown flights are refunded to the original payment with no fee. On a held trip, cancellation ends the hold with nothing charged.',
     { trip_id: ID }, { preview: cancelPreview }),
   Wt('paleair.cancel.confirm', 'Cancel exactly as a preview showed. Rejected as preview_stale if the outcome changed since the preview (for example the 24-hour window ended or the bank approved a held booking).',
     { preview_id: ID }, { trip: tripDetail, refund: nullable(refund), credits_issued: arr(ID, 6) }),

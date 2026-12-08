@@ -177,6 +177,7 @@ function requestService(data, ctx, args) {
   if (!def) fail('invalid_arguments', 'Unknown special service ' + args.service_code + '.');
   const open = d.segments.filter((s) => now < s.flight.departure_ms && !s.flight.canceled).map((s) => s.segment.segment_id);
   const segs = args.segment_ids || open;
+  if (new Set(segs).size !== segs.length) fail('invalid_arguments', 'Each segment may be listed only once.');
   if (!segs.length) fail('departed', 'No open flight is left on this trip.');
   for (const id of segs) if (!open.includes(id)) fail('invalid_arguments', 'Segment ' + id + ' is not an open flight of this trip.');
   if (t.services.some((x) => x.status === 'requested' && x.code === def.code && x.segment_ids.some((id) => segs.includes(id)))) {
@@ -191,12 +192,26 @@ function requestService(data, ctx, args) {
   return { trip_id: trip.trip_id, traveler_id: t.traveler_id, service: { ...service } };
 }
 
+// A service can be canceled only on flights that have not departed (a canceled
+// flight counts as not departed). When some of its flights have departed, the
+// cancellation covers the rest: the service keeps its ID for the canceled
+// flights, and the departed flights keep a requested record of their own, so
+// nothing is written on a departed flight.
 function cancelService(data, ctx, args) {
-  const { trip } = writable(data, ctx, args.trip_id);
+  const { trip, d, now } = writable(data, ctx, args.trip_id);
   for (const t of trip.tickets) {
     const s = t.services.find((x) => x.service_id === args.service_id);
     if (!s) continue;
     if (s.status !== 'requested') fail('invalid_state', 'Service ' + args.service_id + ' is already canceled.');
+    const departed = s.segment_ids.filter((id) => {
+      const x = d.segments.find((y) => y.segment.segment_id === id);
+      return x && !x.flight.canceled && now >= x.flight.departure_ms;
+    });
+    if (departed.length === s.segment_ids.length) fail('departed', 'Every flight of service ' + args.service_id + ' has departed; it can no longer be canceled.');
+    if (departed.length) {
+      t.services.push({ ...s, service_id: nextId(data, 'service', 'svc-'), segment_ids: departed });
+      s.segment_ids = s.segment_ids.filter((id) => !departed.includes(id));
+    }
     s.status = 'canceled';
     s.canceled_at = ctx.virtual_now;
     history(trip, ctx, 'service_canceled', args);
@@ -222,13 +237,17 @@ function correctTraveler(data, ctx, args) {
   const t = liveTicket(trip, args.traveler_id);
   const c = args.corrections;
   if (!Object.keys(c).length) fail('invalid_arguments', 'No corrections were supplied.');
-  const before = { ...t.traveler };
+  // The limit applies to the name as booked, not to each call, so a series of
+  // small corrections cannot turn the ticket into another person's. The first
+  // correction stores the booked name on the ticket.
+  const booked = t.booked_name || { first_name: t.traveler.first_name, last_name: t.traveler.last_name };
   const next = { ...t.traveler, ...c };
-  const changed = distance((before.first_name + ' ' + before.last_name).toUpperCase(), (next.first_name + ' ' + next.last_name).toUpperCase());
+  const changed = distance((booked.first_name + ' ' + booked.last_name).toUpperCase(), (next.first_name + ' ' + next.last_name).toUpperCase());
   if (changed > data.policy.name_correction_max_chars) {
-    fail('correction_limit', 'A name correction may change at most ' + data.policy.name_correction_max_chars + ' characters; this one changes ' + changed + '. A different person needs a new ticket.');
+    fail('correction_limit', 'A name correction may change at most ' + data.policy.name_correction_max_chars + ' characters of the name as booked (' + booked.first_name + ' ' + booked.last_name + '); this one changes ' + changed + '. A different person needs a new ticket.');
   }
   if (c.date_of_birth !== undefined) require('./travelers.cjs').checkDate(c.date_of_birth, now);
+  if (!t.booked_name) t.booked_name = booked;
   t.traveler = next;
   t.corrections.push({ at: ctx.virtual_now, fields: Object.keys(c).sort(), request_id: args.request_id });
   history(trip, ctx, 'traveler_corrected', args);
@@ -246,11 +265,27 @@ function setAlerts(data, ctx, args) {
 
 // ---- split ---------------------------------------------------------------
 
+// The moving travelers keep their rights under PaleAir's open offers: each open
+// offer that covers a flight of the trip is copied to the new trip, with the
+// same terms and deadline, as <offer_id>/<new record locator>.
+function copyOffers(data, trip, child, idMap, now) {
+  for (const o of data.offers.filter((x) => x.trip_id === trip.trip_id && derive.offerState(x, now) === 'open')) {
+    const segmentIds = o.segment_ids.filter((id) => idMap[id]).map((id) => idMap[id]);
+    if (!segmentIds.length) continue;
+    const offerId = o.base_offer_id + '/' + child.record_locator;
+    data.offers.push({ ...structuredClone(o), offer_id: offerId, trip_id: child.trip_id, segment_ids: segmentIds, status: 'open', resolution: null });
+    const index = data.offer_index.find((x) => x.offer_id === o.base_offer_id);
+    if (index) index.reached.push(offerId);
+  }
+}
+
 function split(data, ctx, args) {
   const { trip, d, now } = writable(data, ctx, args.trip_id);
   if (!d.segments.some((s) => now < s.flight.departure_ms)) fail('departed', 'Every flight on this trip has departed.');
+  if (new Set(args.traveler_ids).size !== args.traveler_ids.length) fail('invalid_arguments', 'Each traveler may be listed only once.');
   const moving = args.traveler_ids.map((id) => liveTicket(trip, id));
-  const staying = trip.tickets.filter((t) => t.status !== 'canceled' && !args.traveler_ids.includes(t.traveler_id));
+  const live = trip.tickets.filter((t) => t.status !== 'canceled');
+  const staying = live.filter((t) => !args.traveler_ids.includes(t.traveler_id));
   if (!staying.length) fail('invalid_arguments', 'At least one traveler must stay on the original booking.');
   const locator = require('./bookings.cjs').newLocator(data);
   const idMap = {};
@@ -272,6 +307,8 @@ function split(data, ctx, args) {
     external_ref: trip.external_ref ? { ...trip.external_ref } : null, split_from: trip.trip_id,
     history: [{ at: ctx.virtual_now, action: 'split_from_' + trip.record_locator, request_id: args.request_id }],
   };
+  money.moveFareShare(data, trip, child, tickets, live.length, ctx.virtual_now, { request_id: args.request_id });
+  copyOffers(data, trip, child, idMap, now);
   trip.tickets = trip.tickets.filter((t) => !args.traveler_ids.includes(t.traveler_id));
   history(trip, ctx, 'split_to_' + locator, args);
   data.trips.push(child);
@@ -322,11 +359,13 @@ function itineraryFiles(data, ctx, args) {
   if (['released', 'canceled'].includes(d.status) && d.booking.status !== 'ticketed') fail('invalid_state', 'Trip ' + trip.record_locator + ' is ' + d.status + '.');
   const segs = d.segments.filter((s) => !args.segment_id || s.segment.segment_id === args.segment_id);
   if (!segs.length) fail('not_found', 'Segment ' + args.segment_id + ' is not an active flight of this trip.');
+  // A canceled trip's files read CANCELLED, stamped when it was canceled.
+  const canceledAt = Math.max(0, ...trip.tickets.filter((t) => t.canceled_at).map((t) => Date.parse(t.canceled_at)));
   return {
     trip_id: trip.trip_id,
     files: segs.map(({ segment, flight }) => {
       const st = data.flight_state[segment.op_flight_id];
-      const stamp = Math.max(Date.parse(segment.added_at), st && st.updated_at ? Date.parse(st.updated_at) : 0);
+      const stamp = Math.max(Date.parse(segment.added_at), st && st.updated_at ? Date.parse(st.updated_at) : 0, d.status === 'canceled' ? canceledAt : 0);
       return render.icsFile(trip, segment, render.icsEvent(data, trip, segment, flight, stamp));
     }),
   };

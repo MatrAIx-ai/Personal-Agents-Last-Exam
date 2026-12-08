@@ -149,7 +149,8 @@ const h1 = (page) => page.locator('main h1').first().innerText();
 const see = (page, text, timeout) => page.getByText(text).first().waitFor({ timeout });
 const seeAfterRefresh = async (page, text) => { await refresh(page); await see(page, text, 15000); };
 const noProblems = (page) => assert.deepEqual(page.problems, [], 'page problems');
-const fareButton = (page, brand, o) => page.getByRole('button', { name: new RegExp('^' + brand + ' fare \\$[\\d,.]+, Nonstop departing ' + fmt.fmtTime(o.departs_at) + '$') }).first();
+// A fare cell's name: "From $389.00 Main, 3 seats left at this price, PA214, Nonstop, departing 7:10 AM".
+const fareButton = (page, brand, o) => page.getByRole('button', { name: new RegExp('^From \\$[\\d,.]+ ' + brand + '(, \\d+ seats? left at this price)?, ' + o.flights.map((f) => f.flight_number).join(' and ') + ', Nonstop, departing ' + fmt.fmtTime(o.departs_at) + '$') });
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true });
 const checks = [];
 const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
@@ -238,8 +239,8 @@ test('access: without the access link the page explains how to open it; a lost s
   check('reload keeps the session (cookie)', (await h1(page)) === 'My trips');
   await ctx.clearCookies();
   await refresh(page);
-  await page.locator('.status-line', { hasText: 'Access link required' }).waitFor({ state: 'attached' });
-  check('a lost session is reported on the open page, which stays usable to read');
+  await page.locator('.refresh-error', { hasText: 'Open the access link again' }).waitFor();
+  check('a lost session is reported on the open page, visibly, which stays usable to read');
   noProblems(page);
   await ctx.close();
 });
@@ -276,10 +277,12 @@ test('search form and page addresses: edge inputs give clear messages, never a b
   }
   await visit(page, A, '/flights?to=PNR&depart=2027-02-22');
   check('a results address without From is explained', (await page.getByRole('alert').innerText()).includes('missing where or when'));
-  for (const [extra, label] of [[{ to: 'HBC' }, 'same airports'], [{ from: 'ZZZ' }, 'unknown airport'], [{ depart: 'not-a-date' }, 'bad date'], [{ depart: '2027-02-30' }, 'impossible date'], [{ return: '2027-02-20' }, 'return before departure']]) {
+  for (const [extra, label, says] of [[{ to: 'HBC' }, 'same airports', 'same airport for From and To'], [{ from: 'ZZZ' }, 'unknown airport', 'does not fly to an airport with the code "ZZZ"'],
+    [{ from: 'hbc' }, 'lower-case code', null], [{ depart: 'not-a-date' }, 'bad date', 'departure date in the link is not a date'], [{ depart: '2027-02-30' }, 'impossible date', 'departure date in the link is not a date'],
+    [{ return: '2027-02-20' }, 'return before departure', 'return date in the link is before the departure date'], [{ return: '2027-13-01' }, 'bad return date', 'return date in the link is not a date']]) {
     await visit(page, A, flights(extra));
-    const alert = await page.locator('.results [role="alert"]').innerText();
-    check('results address with ' + label + ' shows PaleAir\'s message', alert.length > 5);
+    if (says) check('results address with ' + label + ' is explained', (await page.getByRole('alert').innerText()).includes(says) && (await h1(page)) === 'This link does not work');
+    else check('results address with a ' + label + ' is read as the airport', (await page.getByRole('heading', { name: /^Depart on:/ }).count()) === 1);
   }
   await visit(page, A, flights({ depart: '2000-01-01' }));
   await see(page, 'No flights are on sale for this date.');
@@ -287,6 +290,7 @@ test('search form and page addresses: edge inputs give clear messages, never a b
   await visit(page, A, flights({ stops: 'bogus', sort: 'bogus', carrier: 'XX', time: 'bogus' }));
   await page.getByRole('heading', { name: /^Depart on:/ }).waitFor();
   check('unknown filter values in the address are ignored or show an empty list, not an error', (await page.locator('.empty, .fare-grid').count()) > 0);
+  check('an airline in the address with no flights stays shown as the chosen filter', (await page.locator('option:checked', { hasText: 'XX (no flights)' }).count()) === 1);
 
   const review = (extra) => '/book/review?' + new URLSearchParams({ ...base, travelers: '1', brand: 'standard', out: 'x', ...extra });
   await visit(page, A, '/book/review?' + new URLSearchParams(base));
@@ -406,7 +410,7 @@ test('bank hold: on hold, not ticketed and nothing charged, until a bank approva
   await page.getByRole('link', { name: 'View trip details' }).click();
   await idle(page);
   await see(page, 'Nothing is charged while your bank verifies the booking.');
-  check('a held trip offers no bag or service changes', (await page.getByRole('button', { name: 'Confirm bags' }).count()) === 0 && (await page.getByRole('button', { name: 'Request', exact: true }).count()) === 0);
+  check('a held trip offers no bag or service changes', (await page.getByRole('button', { name: 'Confirm bags' }).count()) === 0 && (await page.getByRole('button', { name: /^Request service for / }).count()) === 0);
   check('a held trip can be canceled', await page.getByRole('link', { name: 'Cancel booking' }).isVisible());
   await A.event('paleair.payment.verified', { payment_label_id: 'pl-mc-2210' });
   await seeAfterRefresh(page, 'Payment and receipts');
@@ -428,7 +432,7 @@ test('price and seats change while reviewing: the preview is dropped, a stale pu
   await page.getByRole('button', { name: 'Review price' }).click();
   await page.getByRole('button', { name: 'Purchase' }).waitFor();
   await A.event('paleair.fare.changed', { flight_id: pick.op, fare_brand: 'standard', base_fare_cents: 25000 });
-  await seeAfterRefresh(page, 'The price or seats changed since you reviewed the price. Review it again.');
+  await seeAfterRefresh(page, 'The flights, fare or credits changed since you reviewed the price. Review it again.');
   check('a fare change drops the open preview');
   const before = (await A.trips()).length;
   await page.getByRole('button', { name: 'Review price' }).click();
@@ -480,7 +484,7 @@ test('two browsers race for the last seat: one booking, the other is refused wit
     await purchase.click();
     await p2.getByRole('button', { name: 'Review price' }).waitFor();
     check('the second purchase was refused', p2.calls.some((c) => c.name === 'paleair.bookings.confirm' && c.status === 'preview_stale'));
-  } else check('the second page dropped its preview when the seat was sold', await p2.getByText('The price or seats changed').isVisible());
+  } else check('the second page dropped its preview when the seat was sold', await p2.getByText('changed since you reviewed the price').isVisible());
   await refresh(p2);
   await see(p2, 'There are not enough seats left at this fare for 1 traveler.', 15000);
   check('exactly one booking for the last seat', (await A.trips()).length === before + 1);
@@ -507,13 +511,18 @@ test('lost answers and double clicks: a purchase and a bag fee happen once', T, 
   await page.getByRole('button', { name: 'Purchase' }).click();
   await see(page, 'The connection was interrupted before PaleAir answered.');
   check('a lost answer is reported, and the trip already exists', (await A.trips()).length === before + 1);
+  check('the reviewed price stays and the button says the same request is sent', await page.getByRole('button', { name: 'Purchase (send again)' }).isVisible());
   await page.unroute('**/api/call');
-  await page.getByRole('button', { name: 'Purchase' }).click();
-  await idle(page);
-  await see(page, 'Your trip is booked');
-  check('trying again shows the same booking, not a second one', (await A.trips()).length === before + 1);
-  check('the retry was a replay of the same request', page.calls.filter((c) => c.name === 'paleair.bookings.confirm').length === 1);
+  // The page looks for the booking by its request id on its next refresh.
+  await refresh(page);
+  await see(page, 'Your trip is booked', 15000);
+  check('the page found the booking PaleAir made: one trip', (await A.trips()).length === before + 1);
+  check('nothing was sent again', page.calls.filter((c) => c.name === 'paleair.bookings.confirm').length === 0);
   const locator = await page.locator('.locator strong').innerText();
+  // The confirmation replaced the review page in the history, so Back leaves it.
+  await page.goBack();
+  await page.waitForLoadState();
+  check('Back after a purchase does not reopen the price that was bought', !page.url().includes('/book/review'));
   const trip = await A.trip(locator);
   check('one booking charge', trip.charges.filter((c) => c.kind === 'booking').length === 1);
 
@@ -535,12 +544,11 @@ test('lost answers and double clicks: a purchase and a bag fee happen once', T, 
     if (!dropped && route.request().postDataJSON().name === 'paleair.bags.set') { dropped = true; await route.fetch(); await route.abort('failed'); } else await route.continue();
   });
   await page.getByRole('button', { name: 'Confirm bags' }).click();
-  await see(page, 'The connection was interrupted before PaleAir answered.');
+  await see(page, 'the trip history shows the change was made');
   await page.unroute('**/api/call');
-  await page.getByRole('button', { name: 'Confirm bags' }).click();
-  await see(page, 'now has 1 checked bag');
+  check('a lost answer PaleAir committed is reported as done, and the bag choice is closed', (await page.getByRole('button', { name: 'Confirm bags' }).count()) === 0);
   const after = await A.trip(trip.trip_id);
-  check('one bag charge after a lost answer and a retry', after.charges.filter((c) => c.kind === 'bags').length === 1 && after.travelers[0].checked_bags === 1);
+  check('one bag charge after a lost answer', after.charges.filter((c) => c.kind === 'bags').length === 1 && after.travelers[0].checked_bags === 1);
   noProblems(page);
   await ctx.close();
 });
@@ -580,22 +588,41 @@ test('trip details: bags, services and notices; an agent writing at the same mom
   await page.getByLabel('Checked bags for ' + ana.name).selectOption('1');
   await page.getByRole('button', { name: 'Keep 0' }).click();
   check('a bag change can be abandoned', (await page.getByRole('button', { name: 'Confirm bags' }).count()) === 0);
+  // An agent sets the same traveler's bags after the page was drawn: the page does not overwrite them.
+  const bagCharges = (x) => x.charges.filter((c) => c.kind === 'bags').length;
+  const before0 = bagCharges(await A.trip(trip.trip_id));
+  await page.getByLabel('Checked bags for ' + ana.name).selectOption('2');
+  const doneBags = await before(page, 'bags.set', () => A.write('bags.set', { trip_id: trip.trip_id, traveler_id: 'trv-1', checked_bags: 1 }));
+  await page.getByRole('button', { name: 'Confirm bags' }).click();
+  await see(page, 'This changed after the page was drawn');
+  await doneBags();
+  t = await A.trip(trip.trip_id);
+  check('the agent\'s bags stand and the page charged nothing', t.travelers.find((x) => x.traveler_id === 'trv-1').checked_bags === 1 && bagCharges(t) === before0 + 1);
+  await page.getByRole('button', { name: 'Confirm bags' }).waitFor({ state: 'detached' });
+  check('the page drops the draft and shows the bags as they are now', (await page.getByLabel('Checked bags for ' + ana.name).inputValue()) === '1');
 
   const services = page.locator('.traveler-block', { hasText: ana.name });
-  await services.getByRole('button', { name: 'Request', exact: true }).click();
+  await services.getByRole('button', { name: /^Request service for / }).click();
   await see(page, 'Choose a service first.');
   check('a service request needs a service');
   await page.getByLabel('Special service for ' + ana.name).selectOption('WCHR');
-  await services.getByRole('button', { name: 'Request', exact: true }).click();
+  await services.getByRole('button', { name: /^Request service for / }).click();
   await see(page, 'Wheelchair to the gate is requested for ' + ana.name);
-  await page.getByLabel('Special service for ' + ana.name).selectOption('WCHR');
-  await services.getByRole('button', { name: 'Request', exact: true }).click();
-  await services.locator('.form-error').waitFor();
-  check('a duplicate service request shows PaleAir\'s refusal', (await services.locator('.form-error').innerText()).includes('already requested'));
-  await services.getByRole('button', { name: 'Cancel request' }).click();
+  // The status line announces the result first; the page then redraws from PaleAir.
+  check('a service already requested is not offered again', await page.getByLabel('Special service for ' + ana.name).locator('option[value="WCHR"]').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false));
+  // An agent requests the same service after the page was drawn: PaleAir's refusal is shown.
+  await page.getByLabel('Special service for ' + ana.name).selectOption('BLND');
+  const done = await before(page, 'services.request', () => A.write('services.request', { trip_id: trip.trip_id, traveler_id: 'trv-1', service_code: 'BLND' }));
+  await services.getByRole('button', { name: /^Request service for / }).click();
+  await services.locator('.form-error', { hasText: 'already requested' }).waitFor();
+  await done();
+  check('a duplicate request made elsewhere first shows PaleAir\'s refusal', await services.locator('.form-error', { hasText: 'already requested' }).isVisible());
+  check('the agent\'s request is listed after the refusal', await services.getByRole('button', { name: /^Cancel request for Assistance for a blind/ }).isVisible());
+  await services.getByRole('button', { name: /^Cancel request for Wheelchair to the gate/ }).click();
   await see(page, 'Wheelchair to the gate was canceled for ' + ana.name);
   t = await A.trip(trip.trip_id);
-  check('the service was requested and canceled', t.travelers.find((x) => x.traveler_id === 'trv-1').services.every((s) => s.status === 'canceled'));
+  const svc = t.travelers.find((x) => x.traveler_id === 'trv-1').services;
+  check('one service was canceled and the other is still requested', svc.find((s) => s.code === 'WCHR').status === 'canceled' && svc.find((s) => s.code === 'BLND').status === 'requested' && svc.length === 2);
   await page.getByRole('checkbox', { name: 'Delay notices' }).uncheck();
   await see(page, 'Delay notices off.');
   check('delay notices turned off', (await A.trip(trip.trip_id)).alerts.flight_delayed === false);
@@ -629,15 +656,17 @@ test('disruptions: a schedule change with an offer and a delay show on the open 
   check('chosen seats are shown', await page.getByRole('cell', { name: '10A' }).first().isVisible());
   await A.event('paleair.schedule.changed', { flight_id: 'op-PA218-2027-02-22', new_departure: '2027-02-22T19:40:00-07:00', new_arrival: '2027-02-22T21:25:00-08:00', offer: { offer_id: 'of-gui-1', alternatives: ['PA214-2027-02-22', 'PA220-2027-02-23'], expires_at: '2027-02-20T18:00:00-07:00' } });
   await seeAfterRefresh(page, 'PaleAir changed the time of a flight on this trip.');
-  check('the offer and its deadline are shown', await page.getByText('Respond by Sat, Feb 20 at 6:00 PM.').isVisible());
+  check('the offer and its deadline are shown', await page.getByText('Respond by Sat, Feb 20 at 6:00 PM (Harbor City time).').isVisible());
   check('the new time and the booked time are both shown', await page.getByText('Booked for 4:40 PM').isVisible() && await page.getByText('7:40 PM').first().isVisible());
+  check('a flight with a new time is marked in words, not as a raw status', (await page.locator('.flight-meta .badge').first().innerText()) === 'New time');
   check('the offer can be opened', await page.getByRole('link', { name: 'Review PaleAir\'s offer' }).isVisible());
   await shot(page, 'trip-details-offer');
   const cvl = trips.find((t) => t.slices[0]?.segments[0]?.listing_id === 'PA301-2027-02-22');
   const seg = cvl.slices[0].segments[0];
   await visit(page, A, '/trips/' + cvl.trip_id);
   await A.event('paleair.flight.delayed', { flight_id: 'op-PA301-2027-02-22', new_departure: shiftIso(seg.departs_at, 95), new_arrival: shiftIso(seg.arrives_at, 95) });
-  await seeAfterRefresh(page, 'Status: delayed');
+  await refresh(page);
+  await page.locator('.flight-meta .badge.warn', { hasText: /^Delayed$/ }).first().waitFor({ timeout: 15000 });
   check('a delay shows on the open page with the new time', await page.getByText(fmt.fmtTime(shiftIso(seg.departs_at, 95))).first().isVisible());
   noProblems(page);
   await ctx.close();
@@ -991,13 +1020,12 @@ test('change flight: a round trip changes one flight; a stale preview and a lost
     if (!dropped && route.request().postDataJSON().name === 'paleair.changes.confirm') { dropped = true; await route.fetch(); await route.abort('failed'); } else await route.continue();
   });
   await page.getByRole('button', { name: /^Confirm change/ }).click();
-  await see(page, 'The connection was interrupted before PaleAir answered.');
-  await page.unroute('**/api/call');
-  check('the change was made before the answer was lost', (await A.trip(trip.trip_id)).slices[1].segments[0].listing_id === back.listing);
-  await page.getByRole('button', { name: /^Confirm change/ }).click();
   await see(page, 'Your flight is changed');
+  await page.unroute('**/api/call');
+  check('a lost answer PaleAir committed is found in the trip history', await page.getByText('the trip history shows the change was made').isVisible());
+  check('focus moves to the banner that says what happened', await page.evaluate(() => document.activeElement?.textContent) === 'Your flight is changed');
   t = await A.trip(trip.trip_id);
-  check('the retry did not change or charge twice', t.charges.filter((c) => c.kind === 'change').length <= 1 && t.history.filter((h) => h.action === 'changed').length === 1);
+  check('the change was made and charged once', t.charges.filter((c) => c.kind === 'change').length <= 1 && t.history.filter((h) => h.action === 'changed').length === 1);
   check('only the return flight changed', t.slices[0].segments[0].listing_id === trip.slices[0].segments[0].listing_id && t.slices[1].segments[0].listing_id === back.listing);
   noProblems(page);
   await ctx.close();
@@ -1117,7 +1145,7 @@ test('time passes: banks approve or holds are released, a canceled trip shows it
 
 // ---------- PaleAir's offers ----------
 const offerOf = async (run, tripId) => (await run.trip(tripId)).offers;
-const moveButton = (page, number, day, time) => page.getByRole('button', { name: 'Move to ' + number + ' on ' + day + ' departing ' + time + ', no charge' });
+const moveButton = (page, number, day, time) => page.getByRole('button', { name: 'No charge, move to this flight: ' + number + ' on ' + day + ' departing ' + time, exact: true });
 // Lets a request reach PaleAir only after something else happened first.
 async function before(page, tool, fn) {
   let armed = true;
@@ -1149,11 +1177,11 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   await page.getByRole('heading', { name: 'PaleAir changed the time of PA215' }).waitFor();
   check('the offer page opens from trip details', (await h1(page)) === 'PaleAir\'s offer');
   check('the new and the booked time are named', await page.getByText('PA215 PNR → HBC now departs Sat, Feb 27 at ' + fmt.fmtTime(newDep) + ' instead of ' + fmt.fmtTime(seg.departs_at) + '.').isVisible());
-  check('the deadline is named', await page.getByText('Respond by Fri, Feb 26 at 6:00 PM.').isVisible());
+  check('the deadline is named in the time of the city the flight leaves from', await page.getByText('Respond by Fri, Feb 26 at 5:00 PM (Pine Ridge time).').isVisible());
   check('a schedule change offers keeping the new time and a refund', await page.getByRole('button', { name: 'Keep the new time' }).isVisible() && await page.getByRole('button', { name: 'Cancel the trip for a refund' }).isVisible());
   const rows = page.getByRole('list', { name: 'Flights you can move to' }).getByRole('listitem');
-  check('PaleAir\'s suggestion is listed first', (await rows.first().innerText()).includes('PA217') && (await rows.first().innerText()).includes('Suggested by PaleAir'));
-  check('the changed flight itself is not offered as a move', (await page.getByRole('button', { name: /^Move to PA215 on Sat, Feb 27/ }).count()) === 0);
+  check('the flight named in PaleAir\'s offer is listed first', (await rows.first().innerText()).includes('PA217') && (await rows.first().innerText()).includes('Named in PaleAir\'s offer'));
+  check('the changed flight itself is not offered as a move', (await page.getByRole('button', { name: /move to this flight: PA215 on Sat, Feb 27/ }).count()) === 0);
   check('flights the next day are offered too', await moveButton(page, 'PA215', 'Sun, Feb 28', '6:30 AM').isVisible());
   await shot(page, 'offer-schedule-change');
 
@@ -1183,7 +1211,7 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   check('PaleAir refused the full flight', page.calls.some((c) => c.name === 'paleair.offers.accept' && c.status === 'not_eligible'));
   t = await A.trip(y.trip_id);
   check('trip Y is unchanged and its offer still open', t.slices[0].segments[0].listing_id === 'PA215-' + date && t.offers[0].status === 'open');
-  check('the full flight can no longer be chosen', await page.getByRole('button', { name: /^PA221 on Sat, Feb 27 departing 7:20 PM: Not enough seats in PaleAir Standard$/ }).isDisabled());
+  check('the full flight can no longer be chosen', await page.getByRole('button', { name: /^Not enough seats in PaleAir Standard: PA221 on Sat, Feb 27 departing 7:20 PM$/ }).isDisabled());
   await page.getByRole('button', { name: 'Keep the new time' }).click();
   await page.getByRole('button', { name: 'Accept the new time' }).click();
   await see(page, 'You kept the new time');
@@ -1224,7 +1252,7 @@ test('offers: a canceled flight is refunded in full, a voluntary offer is declin
   await idle(page);
   await page.getByRole('heading', { name: 'PaleAir canceled ' + wSeg.flight_number }).waitFor();
   check('a canceled flight cannot be kept', (await page.getByRole('button', { name: 'Keep the new time' }).count()) === 0 && (await page.getByRole('button', { name: 'Keep my flight' }).count()) === 0);
-  check('the canceled flight is not offered as a move', (await page.getByRole('button', { name: new RegExp('^Move to ' + wSeg.flight_number + ' on Fri, Feb 26') }).count()) === 0);
+  check('the canceled flight is not offered as a move', (await page.getByRole('button', { name: new RegExp('move to this flight: ' + wSeg.flight_number + ' on Fri, Feb 26') }).count()) === 0);
   await page.getByRole('button', { name: 'Cancel the trip for a refund' }).click();
   await page.getByRole('button', { name: 'Cancel trip and refund' }).click();
   await see(page, 'Your trip is canceled');
@@ -1248,12 +1276,10 @@ test('offers: a canceled flight is refunded in full, a voluntary offer is declin
     if (!dropped && route.request().postDataJSON().name === 'paleair.offers.decline') { dropped = true; await route.fetch(); await route.abort('failed'); } else await route.continue();
   });
   await page.getByRole('button', { name: 'Decline the offer' }).click();
-  await see(page, 'The connection was interrupted before PaleAir answered.');
-  await page.unroute('**/api/call');
-  check('the decline was recorded before the answer was lost', (await offerOf(A, v.trip_id))[0].status === 'declined');
-  check('the answer can still be sent again', await page.getByRole('button', { name: 'Decline the offer' }).isVisible());
-  await page.getByRole('button', { name: 'Decline the offer' }).click();
   await see(page, 'You kept your flight');
+  await page.unroute('**/api/call');
+  check('a lost answer PaleAir took is found in the trip history', await page.getByText('the trip history shows your answer was taken').isVisible());
+  check('the decline was recorded', (await offerOf(A, v.trip_id))[0].status === 'declined');
   const vt = await A.trip(v.trip_id);
   check('declined once, flight and payment unchanged', vt.history.filter((h) => h.action === 'offer_declined').length === 1 && vt.slices[0].segments[0].listing_id === vSeg.listing_id && vt.refunds.length === 0 && vt.status === 'ticketed');
 
@@ -1302,7 +1328,7 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   await page.getByRole('button', { name: 'Check in 1 traveler' }).click();
   await see(page, 'assigned at check-in');
   t = await A.trip(k.trip_id);
-  check('a traveler without a seat is given one at check-in', cin(t, 'trv-2').checked_in && cin(t, 'trv-2').seat && await page.getByText('Checked in: ' + leo + ' (seat ' + cin(t, 'trv-2').seat + ', assigned at check-in).').isVisible());
+  check('a traveler without a seat is given one at check-in', cin(t, 'trv-2').checked_in && cin(t, 'trv-2').seat && await page.locator('.ok-note', { hasText: 'Checked in: ' + leo + ' (seat ' + cin(t, 'trv-2').seat + ', assigned at check-in).' }).isVisible());
   check('everyone is checked in', await page.getByText('Everyone on this trip is checked in for PA214.').isVisible() && (await page.getByRole('button', { name: /^Check in/ }).count()) === 0);
   await shot(page, 'checkin-done');
 
@@ -1530,7 +1556,7 @@ test('account: travelers added, edited and removed with edge inputs; credits and
 
   // Removing asks first.
   await page.getByRole('button', { name: 'Remove José Núñez' }).click();
-  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await page.getByRole('button', { name: 'Keep José Núñez', exact: true }).click();
   check('Keep leaves the traveler', (await A.read('travelers.list')).travelers.some((x) => x.traveler_id === added.traveler_id));
   await page.getByRole('button', { name: 'Remove José Núñez' }).click();
   await page.getByRole('button', { name: 'Remove traveler' }).click();
@@ -1597,7 +1623,7 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   const [leo, grace] = [nameOf('trv-2'), nameOf('trv-4')];
   const max = (await A.read('policies.get')).name_corrections.max_changed_characters;
   await visit(page, A, '/trips/' + trip.trip_id);
-  await page.getByRole('button', { name: 'Correct ticket details for Ana Morales' }).click();
+  await page.getByRole('button', { name: 'Correct name or details for Ana Morales' }).click();
   const anaForm = page.getByRole('form', { name: 'Correct ticket details for Ana Morales' });
   const save = (form) => form.getByRole('button', { name: 'Save correction' }).click();
   check('the form starts from the saved traveler\'s name', (await page.locator('#fix-first-trv-1').inputValue()) === 'Ana' && (await page.locator('#fix-last-trv-1').inputValue()) === 'Morales');
@@ -1622,7 +1648,7 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   check('the ticket carries the corrected name', t.travelers.find((x) => x.traveler_id === 'trv-1').name === 'Anna Morales');
   check('the saved traveler keeps its name', (await A.read('travelers.list')).travelers.find((x) => x.traveler_id === 'trv-1').first_name === 'Ana');
 
-  await page.getByRole('button', { name: 'Correct ticket details for ' + leo }).click();
+  await page.getByRole('button', { name: 'Correct name or details for ' + leo }).click();
   const leoForm = page.getByRole('form', { name: 'Correct ticket details for ' + leo });
   await page.locator('#fix-dob-trv-2').fill('2099-01-01');
   await save(leoForm);
@@ -1633,7 +1659,7 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   check('PaleAir made two corrections', (await A.trip(trip.trip_id)).history.filter((h) => h.action === 'traveler_corrected').length === 2);
 
   // Typing is not interrupted by a refresh; Cancel closes the form and the page catches up.
-  await page.getByRole('button', { name: 'Correct ticket details for ' + grace }).click();
+  await page.getByRole('button', { name: 'Correct name or details for ' + grace }).click();
   await page.locator('#fix-first-trv-4').fill('Gracie');
   await A.write('alerts.set', { trip_id: trip.trip_id, gate_changed: false });
   await refresh(page);
@@ -1649,7 +1675,7 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
     if (!dropped && route.request().postDataJSON().name === 'paleair.' + tool) { dropped = true; await route.fetch(); await route.abort('failed'); } else await route.continue();
   });
   await dropFirst('travelers.correct');
-  await page.getByRole('button', { name: 'Correct ticket details for Anna Morales' }).click();
+  await page.getByRole('button', { name: 'Correct name or details for Anna Morales' }).click();
   await page.locator('#fix-ktn-trv-1').fill('KT0002');
   await save(page.getByRole('form', { name: 'Correct ticket details for Anna Morales' }));
   await see(page, 'Corrected the known traveler number on the ticket for Anna Morales.');
@@ -1657,8 +1683,8 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   check('a lost answer still reports the correction PaleAir made, once', dropped && (await A.trip(trip.trip_id)).history.filter((h) => h.action === 'traveler_corrected').length === 3);
 
   // Splitting: the choice is checked on the page first.
-  await page.getByRole('button', { name: 'Split this booking' }).click();
-  const split = page.getByRole('group', { name: 'Split this booking' });
+  await page.getByRole('button', { name: 'Choose who moves' }).click();
+  const split = page.getByRole('group', { name: 'Travelers to move' });
   const before = page.calls.length;
   await split.getByRole('button', { name: 'Move to a new booking' }).click();
   await see(page, 'Choose who moves to the new booking.');
@@ -1668,8 +1694,8 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   await shot(page, 'trip-details-split-choice');
   check('nothing is sent until someone moves and someone stays', !page.calls.slice(before).some((c) => c.name === 'paleair.trips.split'));
   await split.getByRole('button', { name: 'Keep together' }).click();
-  check('Keep together closes the choice', (await page.getByRole('group', { name: 'Split this booking' }).count()) === 0);
-  await page.getByRole('button', { name: 'Split this booking' }).click();
+  check('Keep together closes the choice', (await page.getByRole('group', { name: 'Travelers to move' }).count()) === 0);
+  await page.getByRole('button', { name: 'Choose who moves' }).click();
   await split.getByRole('checkbox', { name: 'Move ' + grace }).check();
   await split.getByRole('button', { name: 'Move to a new booking' }).click();
   await see(page, grace + ' is now on booking ');
@@ -1677,12 +1703,14 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   const g = await A.trip(await locOf(grace));
   t = await A.trip(trip.trip_id);
   check('the new booking has Grace on the same flight', g.travelers.map((x) => x.traveler_id).join() === 'trv-4' && g.split_from === trip.trip_id && g.slices[0].segments[0].listing_id === trip.slices[0].segments[0].listing_id);
-  check('the others stay, and nothing is charged or refunded', t.travelers.map((x) => x.traveler_id).sort().join() === 'trv-1,trv-2' && t.paid_cents === paid && g.charges.length === 0 && g.refunds.length === 0);
+  check('the others stay', t.travelers.map((x) => x.traveler_id).sort().join() === 'trv-1,trv-2');
+  check('nothing is charged or refunded: Grace\'s share of the fare paid moves with her, with its own receipt', g.paid_cents > 0 && t.paid_cents + g.paid_cents === paid && t.refunds.length === 0 && g.refunds.length === 0 && g.receipts.length === 1);
+  check('the page says what happened to the money', (await page.locator('.ok-note', { hasText: grace + ' is now on booking' }).innerText()).includes('Nothing was charged or refunded: their share of what was paid for fares moved to that booking.'));
 
   // The answer of the next split is lost: the page finds the new booking in the trip's history.
   dropped = false;
   await dropFirst('trips.split');
-  await page.getByRole('button', { name: 'Split this booking' }).click();
+  await page.getByRole('button', { name: 'Choose who moves' }).click();
   await split.getByRole('checkbox', { name: 'Move ' + leo }).check();
   await split.getByRole('button', { name: 'Move to a new booking' }).click();
   await see(page, leo + ' is now on booking ');
@@ -1690,7 +1718,7 @@ test('trip details: ticket names corrected within PaleAir\'s limit, larger chang
   const leoLoc = await locOf(leo);
   t = await A.trip(trip.trip_id);
   check('a lost answer still names the booking PaleAir made, once', dropped && t.history.filter((h) => h.action.startsWith('split_to_')).length === 2 && t.travelers.map((x) => x.traveler_id).join() === 'trv-1');
-  check('a booking with one traveler cannot be split', (await page.getByRole('button', { name: 'Split this booking' }).count()) === 0);
+  check('a booking with one traveler cannot be split', (await page.getByRole('button', { name: 'Choose who moves' }).count()) === 0);
   await page.getByRole('link', { name: 'Open booking ' + leoLoc }).click();
   await idle(page);
   check('the link opens the new booking, which says where it came from', page.url().endsWith('/trips/trip-' + leoLoc) && await page.getByText('This booking was split from').isVisible() && await page.getByText(leo, { exact: true }).first().isVisible());
@@ -1719,7 +1747,7 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
     await visit(page, C, '/trips/' + std.trip_id + '/cancel');
     await page.getByRole('button', { name: 'Review cancellation' }).click();
     await page.getByRole('heading', { name: 'Free cancellation' }).waitFor();
-    check('the free period\'s end is shown', await page.getByText('Free until Tue, Feb 16 at 8:00 AM.').isVisible());
+    check('the free period\'s end is shown', await page.getByText('Free until Tue, Feb 16 at 8:00 AM (Harbor City time).').isVisible());
     // The 24 hours end between "Cancel trip" and PaleAir receiving it.
     let armed = true;
     await page.route('**/api/call', async (route) => {
@@ -1776,7 +1804,7 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
     await off();
     check('PaleAir refused the expired offer', page.calls.some((c) => c.name === 'paleair.offers.accept' && c.status === 'offer_expired'));
     check('the offer is expired and unanswered', (await C.trip(late.trip_id)).offers[0].status === 'expired' && (await C.trip(late.trip_id)).offers[0].resolution === null);
-    check('the page lists it as expired', await page.getByText('Expired Tue, Feb 16 at 8:50 AM without an answer.').isVisible() && (await page.getByRole('button', { name: 'Keep the new time' }).count()) === 0);
+    check('the page lists it as expired', await page.getByText('Expired Tue, Feb 16 at 8:50 AM (Harbor City time) without an answer.').isVisible() && (await page.getByRole('button', { name: 'Keep the new time' }).count()) === 0);
 
     // The round trip's departing flight leaves.
     await C.advance('2027-02-16T09:00:00-07:00');
@@ -1784,7 +1812,7 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
     await visit(page, C, '/status?flight=' + out.flight_number + '&date=' + out.listing_id.slice(-10));
     check('the flight that left shows as departed', (await badgeOf(page)) === 'Departed');
     await visit(page, C, '/trips/' + rt.trip_id);
-    check('with a flight still to fly, tickets can be corrected and the booking split', await page.getByRole('button', { name: /^Correct ticket details for / }).first().isVisible() && await page.getByRole('button', { name: 'Split this booking' }).isVisible());
+    check('with a flight still to fly, tickets can be corrected and the booking split', await page.getByRole('button', { name: /^Correct name or details for / }).first().isVisible() && await page.getByRole('button', { name: 'Choose who moves' }).isVisible());
     await visit(page, C, '/trips/' + rt.trip_id + '/seats');
     check('the seat map opens on the next flight that has not left', await page.getByRole('heading', { name: new RegExp('^Seat map: ' + back.flight_number) }).isVisible());
     await page.getByRole('navigation', { name: 'Flights on this trip' }).getByRole('button').first().click();
@@ -1818,7 +1846,7 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
       check('a completed trip: ' + p + ' explains why nothing can be done');
     }
     await visit(page, C, '/trips/' + rt.trip_id);
-    check('after every flight has left, tickets cannot be corrected and the booking cannot be split', (await page.getByRole('button', { name: /^Correct ticket details for / }).count()) === 0 && (await page.getByRole('button', { name: 'Split this booking' }).count()) === 0);
+    check('after every flight has left, tickets cannot be corrected and the booking cannot be split', (await page.getByRole('button', { name: /^Correct name or details for / }).count()) === 0 && (await page.getByRole('button', { name: 'Choose who moves' }).count()) === 0);
     await visit(page, C, '/status?flight=' + out.flight_number + '&date=' + out.listing_id.slice(-10));
     check('a flight that landed shows as arrived', (await badgeOf(page)) === 'Arrived');
     noProblems(page);
@@ -1826,4 +1854,199 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
     await ctx.close();
     await C.close();
   }
+});
+
+// ---------- Interaction rules from the GUI review (gui/DESIGN.md, section 6) ----------
+test('interaction rules, booking: home tabs and facts, fare names, too few seats, a departing flight gone, choices locked while pricing', T, async () => {
+  const D = await openRun('gui-browser-d');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    const policies = await D.read('policies.get');
+    await visit(page, D, '/');
+    const hero = await page.locator('.hero-copy').innerText();
+    check('the home page names the partner airline and counts cities from PaleAir', hero.includes('Lumora Airways') && hero.includes('12 cities in the United States and Portugal'));
+    // Tabs follow the ARIA pattern and keep what was typed.
+    await page.locator('#from').selectOption('CVL');
+    await page.getByRole('tab', { name: 'Book' }).focus();
+    await page.keyboard.press('ArrowRight');
+    check('ArrowRight selects and focuses the next tab', (await page.getByRole('tab', { name: 'Flight status' }).getAttribute('aria-selected')) === 'true' && (await page.evaluate(() => document.activeElement.textContent)) === 'Flight status');
+    check('each tab shows its own panel', await page.getByRole('tabpanel', { name: 'Flight status' }).isVisible() && !(await page.locator('#panel-book').isVisible()));
+    await page.keyboard.press('End');
+    await page.getByRole('tabpanel', { name: 'My trips' }).waitFor();
+    await page.keyboard.press('Home');
+    check('switching tabs keeps what was typed', (await page.locator('#from').inputValue()) === 'CVL');
+    await page.getByRole('tab', { name: 'Check-in' }).click();
+    check('the check-in hours come from PaleAir', await page.getByText('Check-in opens ' + policies.checkin.opens_hours_before + ' hours before departure.').isVisible());
+    await page.getByRole('tab', { name: 'Book' }).click();
+    check('travelers are counted as travelers, not adults', (await page.locator('#travelers option').nth(1).innerText()) === '2 travelers');
+    await page.locator('#from').selectOption('HBC');
+    await page.locator('#to').selectOption('PNR');
+    await page.locator('#depart').fill('2027-02-22');
+    await page.locator('#return').fill('');
+    await page.getByRole('button', { name: 'Find flights' }).click();
+    check('a round trip without a return date is explained, not searched one-way', (await page.locator('form .form-error').innerText()).includes('Choose a return date, or choose One-way.') && new URL(page.url()).pathname === '/');
+
+    // Every fare cell has its own name: price, brand, seats left and the flight.
+    const date = '2027-02-22';
+    await visit(page, D, '/flights?' + new URLSearchParams({ from: 'HBC', to: 'PNR', depart: date, travelers: '2' }));
+    const names = await page.locator('.fare-cell').evaluateAll((cells) => cells.map((c) => c.getAttribute('aria-label')));
+    check('no two fare cells share an accessible name', names.length > 3 && new Set(names).size === names.length);
+    check('a fare cell names price, brand and flight', names.some((n) => /^From \$[\d,.]+ \w+(, \d+ seats? left at this price)?, PA\d+, Nonstop, departing \d/.test(n)));
+    check('results fare cells carry no pressed state', (await page.locator('.fare-cell[aria-pressed]').count()) === 0);
+    // Fewer seats than travelers: the cell says how many are left.
+    const pick = await D.nonstop({ date });
+    await D.event('paleair.seats.sold', { flight_id: pick.op, fare_brand: 'flex', seats: pick.fare('flex').seats_left - 1 });
+    await refresh(page);
+    await page.getByRole('button', { name: 'Flex: Only 1 left, not enough for 2 travelers, ' + pick.o.flights[0].flight_number + ', Nonstop, departing ' + fmt.fmtTime(pick.o.departs_at), exact: true }).waitFor({ timeout: 15000 });
+    check('a fare with fewer seats than travelers says how many are left, not "Sold out"');
+
+    // A round trip whose departing flight is gone leads back to choosing one.
+    await visit(page, D, '/flights?' + new URLSearchParams({ from: 'HBC', to: 'PNR', depart: date, return: '2027-02-24', travelers: '1', out: 'gone', brand: 'standard' }));
+    await see(page, 'Your departing flight is no longer on sale');
+    await page.getByRole('button', { name: 'Choose a departing flight' }).click();
+    await page.getByRole('heading', { name: /^Depart on:/ }).waitFor();
+    check('the way forward drops the gone flight from the address', !new URL(page.url()).searchParams.has('out'));
+
+    // While PaleAir prices the trip, the choices it depends on are locked.
+    const p2 = await D.nonstop({ date: '2027-02-23' });
+    await visit(page, D, '/book/review?' + new URLSearchParams({ from: 'HBC', to: 'PNR', depart: '2027-02-23', travelers: '1', brand: 'standard', out: p2.o.option_id }));
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    await page.route('**/api/call', async (route) => {
+      if (route.request().postDataJSON().name === 'paleair.bookings.preview') await gate;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Review price' }).click();
+    await page.locator('#app .check-list input[disabled]').first().waitFor({ state: 'attached' });
+    check('while the price is reviewed, travelers and cards cannot change', await page.getByRole('radio', { name: /^Visa/ }).isDisabled() && await page.getByRole('checkbox', { name: /^Ana Morales/ }).isDisabled());
+    release();
+    await page.getByRole('button', { name: 'Purchase' }).waitFor();
+    await page.unroute('**/api/call');
+    check('the choices unlock with the price', await page.getByRole('radio', { name: /^Visa/ }).isEnabled());
+    check('focus moves to the price details', (await page.evaluate(() => document.activeElement?.textContent)) === 'Price details');
+    // An address with a lower-case airport code is read as the airport.
+    await visit(page, D, '/flights?from=hbc&to=pnr&depart=2027-02-23&travelers=1');
+    check('airport codes in the address are not case-sensitive', (await page.getByRole('heading', { name: /^Depart on:/ }).count()) === 1);
+    noProblems(page);
+  } finally {
+    await ctx.close();
+    await D.close();
+  }
+});
+
+test('interaction rules, manage: an open offer named before paying, a codeshare twin is your flight, a canceled flight can be changed, drafts follow outside changes', T, async () => {
+  const E = await openRun('gui-browser-e');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    // A trip booked as PA7402: LU402 is the same flight, not a change.
+    const s = await E.read('flights.search', { origin: 'HBC', destination: 'ALV', depart_date: '2027-02-22', travelers: 1 });
+    const cs = s.outbound.options.find((o) => o.flights.length === 1 && o.flights[0].flight_number === 'PA7402');
+    assert.ok(cs, 'PA7402 is on sale on 2027-02-22');
+    const pv = await E.write('bookings.preview', { slices: [{ listing_ids: [cs.flights[0].listing_id] }], fare_brand: 'standard', traveler_ids: ['trv-1'], payment_label_id: 'pl-visa-4417', credit_ids: [] });
+    const lis = (await E.write('bookings.confirm', { preview_id: pv.preview.preview_id })).trip;
+    await visit(page, E, '/trips/' + lis.trip_id + '/change');
+    const twin = page.getByRole('button', { name: /^LU402 departing .*: Your current flight$/ });
+    await twin.waitFor();
+    check('the codeshare twin of the booked flight reads "Your current flight" and cannot be chosen', await twin.isDisabled());
+
+    // An open offer is named before a paid change or a cancellation.
+    const trip = await E.agentBook({ date: '2027-02-25', travelers: ['trv-1', 'trv-2'] });
+    const seg = trip.slices[0].segments[0];
+    await E.event('paleair.schedule.changed', { flight_id: 'op-' + seg.listing_id, new_departure: shiftIso(seg.departs_at, 120), new_arrival: shiftIso(seg.arrives_at, 120), offer: { offer_id: 'of-gui-e1', alternatives: [], expires_at: '2027-02-24T18:00:00-07:00' } });
+    for (const p of ['change', 'cancel']) {
+      await visit(page, E, '/trips/' + trip.trip_id + '/' + p);
+      await see(page, 'PaleAir has an open offer for this trip');
+      check('the ' + p + ' page names the open offer and links to it first', await page.getByRole('link', { name: 'Review PaleAir\'s offer' }).isVisible() && await page.getByText('(Harbor City time)').first().isVisible());
+    }
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.locator('aside h2').filter({ hasText: /cancellation|refund|credit/i }).first().waitFor();
+    check('after Review cancellation, focus is on what you get back', (await page.evaluate(() => document.activeElement?.closest('aside') !== null)));
+    check('the free-cancellation rule does not promise a full refund', !(await page.getByText('full refund').count()));
+
+    // A flight PaleAir canceled without an offer can still be changed.
+    const other = await E.agentBook({ date: '2027-02-26', travelers: ['trv-3'] });
+    const oSeg = other.slices[0].segments[0];
+    await E.event('paleair.flight.canceled', { flight_id: 'op-' + oSeg.listing_id });
+    await visit(page, E, '/trips/' + other.trip_id + '/change');
+    await page.getByRole('heading', { name: /^Flights on / }).waitFor();
+    check('a canceled flight does not block a change', !(await page.getByText('This trip can no longer be changed').count()) && (await page.getByRole('button', { name: /^Preview change to / }).count()) > 0);
+
+    // Trip details: a bag draft that an agent makes true closes; a name an
+    // agent corrects replaces the name in the open correction form.
+    await visit(page, E, '/trips/' + trip.trip_id);
+    await page.getByLabel('Checked bags for Ana Morales').selectOption('2');
+    await page.getByRole('button', { name: 'Confirm bags for Ana Morales' }).waitFor();
+    await E.write('bags.set', { trip_id: trip.trip_id, traveler_id: 'trv-1', checked_bags: 2 });
+    await refresh(page);
+    await page.getByRole('button', { name: 'Confirm bags for Ana Morales' }).waitFor({ state: 'detached', timeout: 15000 });
+    check('a bag draft equal to the saved count closes');
+    await page.getByRole('button', { name: 'Correct name or details for Leo Morales' }).click();
+    await E.write('travelers.correct', { trip_id: trip.trip_id, traveler_id: 'trv-2', corrections: { first_name: 'Leon', last_name: 'Morales' } });
+    await page.locator('main h1').click();
+    await refresh(page);
+    await see(page, 'was changed to Leon Morales while you were editing', 15000);
+    const form = page.getByRole('form', { name: 'Correct ticket details for Leon Morales' });
+    await form.getByLabel('Date of birth (leave empty to keep)').fill('1988-03-09');
+    await form.getByRole('button', { name: 'Save correction' }).click();
+    await see(page, 'Corrected the date of birth');
+    check('the agent\'s name correction is kept', (await E.trip(trip.trip_id)).travelers.find((x) => x.traveler_id === 'trv-2').name === 'Leon Morales');
+    // A notice setting shows the value asked for while it is saved.
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    await page.route('**/api/call', async (route) => {
+      if (route.request().postDataJSON().name === 'paleair.alerts.set') await gate;
+      await route.continue();
+    });
+    const delay = page.getByRole('checkbox', { name: 'Delay notices' });
+    const was = await delay.isChecked();
+    await delay.click();
+    check('the notice box does not snap back while it is saved', (await delay.isChecked()) === !was);
+    release();
+    await see(page, 'Delay notices ' + (was ? 'off.' : 'on.'));
+    await page.unroute('**/api/call');
+    // On a phone, the trip's actions come before the lists.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = await page.locator('aside.price-box').boundingBox(), first = await page.locator('.review-main .panel').first().boundingBox();
+    check('on a narrow screen the trip summary and actions come first', box.y < first.y);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    // Seats: an unsaved pick differs from a saved seat by more than color.
+    await visit(page, E, '/trips/' + trip.trip_id + '/seats');
+    await page.locator('button.seat.available:not([disabled])').first().click();
+    const picked = page.locator('button.seat.picked').first();
+    await picked.waitFor();
+    check('an unsaved seat pick has a dashed border', (await picked.evaluate((e) => getComputedStyle(e).borderStyle)) === 'dashed');
+    check('focus stays on the seat just picked', (await page.evaluate(() => document.activeElement?.id)) === (await picked.getAttribute('id')));
+    noProblems(page);
+  } finally {
+    await ctx.close();
+    await E.close();
+  }
+});
+
+test('interaction rules, account: an edit made elsewhere is named before it is overwritten; a traveler holding credit is kept', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  await visit(page, A, '/account');
+  await page.getByRole('button', { name: 'Remove Ana Morales' }).click();
+  const credit = (await A.read('credits.list')).credits.filter((c) => c.status === 'usable' && c.traveler_id === 'trv-1');
+  await see(page, 'PaleAir keeps them saved until the credit is used or expires.');
+  check('a traveler who holds usable credit is not offered for removal, and the credit is named', credit.length > 0 && await page.getByText(credit[0].credit_id, { exact: false }).first().isVisible() && (await page.getByRole('button', { name: 'Remove traveler' }).count()) === 0);
+  await page.getByRole('button', { name: 'Keep Ana Morales' }).click();
+  // An agent changes the traveler while the form is open.
+  await page.getByRole('button', { name: 'Edit Grace Okafor' }).click();
+  const grace = (await A.read('travelers.list')).travelers.find((x) => x.traveler_id === 'trv-4');
+  await A.write('travelers.save', { traveler: { ...grace, known_traveler_number: 'KT9911' } });
+  await page.locator('main h1').click();
+  await refresh(page);
+  await see(page, 'This traveler was changed while you were editing.', 15000);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await see(page, 'Save again to replace them');
+  check('the first Save names the outside change and sends nothing', (await A.read('travelers.list')).travelers.find((x) => x.traveler_id === 'trv-4').known_traveler_number === 'KT9911');
+  await page.getByRole('button', { name: 'Use the saved details' }).click();
+  check('the form can take the saved details', (await page.locator('#trv-ktn').inputValue()) === 'KT9911');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  noProblems(page);
+  await ctx.close();
 });

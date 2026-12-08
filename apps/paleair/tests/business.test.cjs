@@ -11,3 +11,4 @@ require('./disruptions.test.cjs');
 require('./travelday.test.cjs');
 require('./notices.test.cjs');
 require('./dataset.test.cjs');
+require('./review-fixes.test.cjs');

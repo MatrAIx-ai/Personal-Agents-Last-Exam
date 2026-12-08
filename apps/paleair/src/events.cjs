@@ -26,10 +26,13 @@ function openFlight(f, now, what) {
   if (now >= f.departure_ms) fail('invalid_event', 'Flight ' + f.op_flight_id + ' has departed; it cannot be ' + what + '.');
 }
 
-function times(p) {
+function times(p, now) {
   const dep = Date.parse(p.new_departure);
   const arr = Date.parse(p.new_arrival);
   if (!(dep < arr)) fail('invalid_event', 'The new arrival must follow the new departure.');
+  // A flight cannot be moved to a time that has already passed: it would depart
+  // the moment the event applies, with no notice or offer reaching anyone.
+  if (dep <= now) fail('invalid_event', 'The new departure must be after the event time.');
   return { dep, arr };
 }
 
@@ -65,8 +68,9 @@ function openOffers(data, offer, flight, reason, matches, at, event) {
     data.offers.push({
       offer_id: id, base_offer_id: offer.offer_id, trip_id: trip.trip_id, op_flight_id: flight.op_flight_id,
       flight_date: flight.date, reason, segment_ids: segs.map((s) => s.segment_id), alternatives: offer.alternatives.slice(),
-      // The airline's own change or cancellation allows a refund; a voluntary offer does not.
-      refund_allowed: reason !== 'offered', issued_at: at, expires_at: offer.expires_at, status: 'open', resolution: null, event_id: event.event_id,
+      // The airline's own change or cancellation allows a refund; a voluntary
+      // offer does not, unless PaleAir has already canceled the flight it covers.
+      refund_allowed: reason !== 'offered' || Boolean(flight.canceled), issued_at: at, expires_at: offer.expires_at, status: 'open', resolution: null, event_id: event.event_id,
     });
     reached.push(id);
   }
@@ -105,7 +109,7 @@ const handlers = {
     const now = Date.parse(ctx.virtual_now);
     const f = flightOrFail(data, p.flight_id, now);
     openFlight(f, now, 'rescheduled');
-    const t = times(p);
+    const t = times(p, now);
     if (p.offer) checkOffer(data, p.offer, now);
     const st = state(data, p.flight_id);
     st.departs_at = p.new_departure;
@@ -136,7 +140,7 @@ const handlers = {
     const now = Date.parse(ctx.virtual_now);
     const f = flightOrFail(data, p.flight_id, now);
     openFlight(f, now, 'delayed');
-    const t = times(p);
+    const t = times(p, now);
     if (t.dep <= f.departure_ms) fail('invalid_event', 'A delay must move the departure later than ' + views.iso(f.departure_ms, f.origin, data) + '.');
     const st = state(data, p.flight_id);
     st.departs_at = p.new_departure;
@@ -181,7 +185,8 @@ const handlers = {
         type: 'flight_canceled', at: ctx.virtual_now, trip, src: event,
         title: 'PaleAir ' + segs[0].flight_number + ' is canceled',
         text: segs[0].flight_number + ' on ' + render.localText(views.iso(f.departure_ms, f.origin, data)) + ' is canceled.' +
-          (p.offer ? ' You can rebook on ' + alternativesText(p.offer) + ' or another eligible flight at no charge, or take a refund to your original payment, until ' + deadline(data, f, p.offer.expires_at) + '.' : ' A refund to your original payment is available.'),
+          // Without an offer, paleair.cancel.preview gives the refund with no fee (changes.cjs, airlineCanceled).
+          (p.offer ? ' You can rebook on ' + alternativesText(p.offer) + ' or another eligible flight at no charge, or take a refund to your original payment, until ' + deadline(data, f, p.offer.expires_at) + '.' : ' A refund to your original payment is available: cancel the trip to take it, with no fee.'),
       });
     }
     return ticketed.length + held.length;
