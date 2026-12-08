@@ -15,7 +15,7 @@ The report pages load nothing from elsewhere; open them from a checkout (GitHub 
 
 | Item | Value |
 | --- | --- |
-| App | `platewright` 1.0.0 at App code commit `a69a64e` (the page commit; later commits change only scripts, evidence and documents) |
+| App | `platewright` 1.0.0 at App code commit `a69a64e` (the page commit; the only page change after it is the recipe form's message for a missing method, "Tick at least one method." → "Choose at least one method." in commit `3a1c03e`, which no measured state shows; other later commits change only scripts, evidence and documents) |
 | Host | the shared Web Host `runtime/web/server.cjs` on Node 22.23.1, `--registry apps/platewright/web.registry.json --run layout --profile sandbox`, a fresh state directory (the reference household, loaded time Sun 8 Nov 2026 08:00 America/New_York; account `platewright-nora`, synthetic) |
 | Browser | Chromium 147.0.7727.15 headless shell (Python Playwright 1.59.0, Python 3.12); Google Chrome is not installed, so `pw.chromium.launch()` is used, which is what `--browser chromium` does |
 | Viewport | 1280 × 900 for the desktop pairs, 390 × 844 for the phone pairs, device scale 1, the same on both sides |
