@@ -50,7 +50,10 @@ In this repository, Task Track packages live in [`lifepacks/<package>/`](../life
 │           ├── rules.json                  *
 │           ├── rubrics.yaml
 │           ├── reference.json              *
-│           ├── hints.md
+│           ├── hints.md                     # optional global hint
+│           ├── hints/                       # optional session-specific hints
+│           │   ├── <session-id>.md
+│           │   └── ...
 │           └── test_outcomes.py
 └── demo/
     └── <task-id>/
@@ -90,7 +93,7 @@ Use stable lowercase task IDs with hyphens. The same ID links `tasks/<task-id>/`
 | `solution/solve.sh` | Executable reference solution using the same permitted interfaces and scenario constraints as the evaluated agent. Supporting replay files may live alongside it. LifePack requires a reference solution for validation, although Harbor makes this directory optional. |
 | `tests/rubrics.yaml` | Stable rubric IDs, weights, evaluator types, evidence sources, partial credit, forbidden actions, success gates and the full-pass rule. Preserve the approved proposal's criteria. |
 | `tests/rules.json`, `tests/reference.json` | Optional deterministic rules and expected outcomes/evidence. Keep one source of truth for each criterion and reference its rubric ID. |
-| `tests/hints.md` | Fixed hint text and injection point for a separate hinted run. It is unavailable during ordinary rollouts. |
+| `tests/hints.md` or `tests/hints/<session-id>.md` | Fixed hint text for a separate hinted run. A `hints.md` file is applied to every session; files under `hints/` are applied only to the matching timeline session. Do not use both forms. Hints are unavailable during ordinary rollouts and are not copied into agent or verifier workdirs. |
 | `tests/test.sh` and scoring code | Execute the verifier, emit the Harbor reward and retain item-level scores, gate results and supporting evidence. |
 | `demo/<task-id>/story.md` | Optional human review narrative: background, story, personalization insight and a reference to the approved proposal. It is not agent context or an executable scenario. |
 | `demo/<task-id>/evidence/` | Run manifest, complete run artifacts and failure analysis. Include reference, unhinted, hinted and grader-validation runs. |

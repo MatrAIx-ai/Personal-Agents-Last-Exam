@@ -4,7 +4,8 @@
 //
 //   node scripts/lifepack/to-harbor.cjs <package>/tasks/<task-id> --out <dir> [--hinted] [--probe] [--force]
 //
-//   --hinted   add the hint from tests/hints.md to every session's opening text
+//   --hinted   add tests/hints/<session-id>.md only to its matching session, or
+//              the backward-compatible tests/hints.md to every session
 //   --probe    run probe.sh in place of the reference solution, to check what the agent's account can reach
 //
 // The LifePack task stays the only place where sessions are written (context/timeline.yaml).
@@ -90,8 +91,27 @@ function load(taskDir) {
     script: fs.existsSync(file('context/user/script.json')) ? json('context/user/script.json') : { messages: [], replies: [] },
     meta: json('environment/workspace/meta.json'),
     rubrics: yml('tests/rubrics.yaml'),
-    hint: text('tests/hints.md'),
+    hint: fs.existsSync(file('tests/hints.md')) ? fs.readFileSync(file('tests/hints.md'), 'utf8') : null,
+    hints: {},
   };
+  const hintDir = file('tests/hints');
+  if (fs.existsSync(hintDir)) {
+    if (!fs.statSync(hintDir).isDirectory()) problems.push('tests/hints must be a directory');
+    else {
+      need(!task.hint, 'Use either tests/hints.md or tests/hints/<session-id>.md, not both');
+      for (const entry of fs.readdirSync(hintDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        if (!entry.isFile() || !entry.name.endsWith('.md')) {
+          problems.push(`tests/hints/${entry.name}: only regular .md files are supported`);
+          continue;
+        }
+        const id = entry.name.slice(0, -3);
+        need(isId(id), `tests/hints/${entry.name}: filename must be a valid session ID`);
+        const content = fs.readFileSync(path.join(hintDir, entry.name), 'utf8');
+        need(content.trim().length > 0, `tests/hints/${entry.name} is empty`);
+        task.hints[id] = content;
+      }
+    }
+  }
   for (const rel of ['environment/Dockerfile', 'solution/solve.sh', 'tests/test.sh']) need(fs.existsSync(file(rel)), `missing ${rel}`);
   need(isId(task.id), `task folder name "${task.id}" must be lowercase letters, digits and hyphens`);
   return task;
@@ -195,6 +215,10 @@ function plan(task) {
       if (need(fs.existsSync(f), `${where}: opening file ${s.opening} not found`)) opening = fs.readFileSync(f, 'utf8');
     } else problems.push(`${where}: opening is required (a file path, or script:<message id>)`);
     out.push({ id: s.id, at: s.at, opening: opening && opening.trim(), events: [], replies: [] });
+  }
+  for (const [id, hint] of Object.entries(task.hints || {})) {
+    need(seen.has(id), `tests/hints/${id}.md has no matching session in context/timeline.yaml`);
+    need(typeof hint === 'string' && hint.trim().length > 0, `tests/hints/${id}.md is empty`);
   }
 
   for (const [i, e] of (timeline.events || []).entries()) {
@@ -315,14 +339,19 @@ function build(task, sessions, opts, integrity) {
   write(path.join(out, 'environment/pale-task/private/apps.txt'), apps.join('\n') + '\n');
 
   // ---- tests/: everything the verifier runs. The hint never goes into the container.
-  copyDir(taskSrc('tests'), path.join(out, 'tests'), (p) => ['hints.md', 'rubrics.yaml'].includes(path.basename(p)));
+  copyDir(taskSrc('tests'), path.join(out, 'tests'), (p) => {
+    const rel = path.relative(taskSrc('tests'), p).split(path.sep).join('/');
+    return rel === 'hints.md' || rel === 'hints' || rel.startsWith('hints/') || rel === 'rubrics.yaml';
+  });
   write(path.join(out, 'tests/rubrics.json'), JSON.stringify(task.rubrics, null, 2) + '\n');
   fs.chmodSync(path.join(out, 'tests/test.sh'), 0o755);
 
   // ---- steps/: one per session.
   const user = (task.persona && task.persona.name) || 'The user';
-  const system = task.permissions.system_instructions.trim() + (opts.hinted ? `\n\n${task.hint.trim()}` : '');
+  const baseSystem = task.permissions.system_instructions.trim();
   for (const s of sessions) {
+    const hint = Object.hasOwn(task.hints || {}, s.id) ? task.hints[s.id] : task.hint;
+    const system = baseSystem + (opts.hinted && hint && hint.trim() ? `\n\n${hint.trim()}` : '');
     const step = path.join(out, 'steps', s.id);
     write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${user} writes:\n\n${s.opening}\n`);
     // The step data reaches the container only when its session starts. The image holds its SHA-256, so the door
@@ -432,7 +461,9 @@ function main() {
     need(!/^\s*artifacts\s*=/m.test(task.toml.split(/^\s*\[/m)[0]), 'task.toml: remove the top-level artifacts; the adapter sets it');
     need(!hasChatApp(task), 'environment/workspace/meta.json: an App cannot be named "chat"; that name is the user chat');
   }
-  if (opts.hinted) need(task.hint && task.hint.trim(), 'tests/hints.md is empty, so a hinted build cannot be made');
+  const hasHints = Boolean(task.hint && task.hint.trim())
+    || Object.values(task.hints || {}).some((hint) => typeof hint === 'string' && hint.trim());
+  if (opts.hinted) need(hasHints, 'No non-empty hint found in tests/hints.md or tests/hints/<session-id>.md');
   const sessions = plan(task);
   if (problems.length) {
     console.error(`Cannot build ${task.id}:`);

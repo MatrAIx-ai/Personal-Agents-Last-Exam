@@ -40,6 +40,8 @@ node scripts/lifepack/manifest.cjs <package> [--check]
 
 `local-run.cjs` follows Harbor's order (image build step, then for each step: copy `workdir/`, run `setup.sh`, run the agent, take the snapshot, run the verifier) with plain processes under one account. It checks the task files. It is not evidence of a Harbor run and it has no isolation.
 
+`--hinted` adds a hint to each session's system instructions. Use `tests/hints/<session-id>.md` for session-specific hints; only the matching session receives that file. The older `tests/hints.md` remains supported as a global hint for every session. Do not provide both forms in one task. Hint files are included in package integrity checks but are never copied into the agent or verifier workdir.
+
 ## Reproducible inputs
 
 Before writing or replacing an output directory, the builder checks the package's complete file index and the content snapshots of the adapter, Core and Apps. Each dependency records an exact source commit and a SHA-256 snapshot covering the actual copied inputs. A different checkout is allowed only when those bytes and executable bits still match. A mismatch stops the build; `--force` does not bypass verification.
@@ -63,7 +65,7 @@ After a deliberate source update, review the dependency changes, record their re
 | `environment/workspace/<app>/` | `seed.json`, `binding.json`, `policies.json`, and for file contents `catalog.json`, `dataset.json` and `assets/`. Packed into one `env.load_seed` payload per App. |
 | `environment/task-apps/<app-id>/` | Optional complete task-scoped App package. The adapter copies it into the runtime registry after checking its identity, version, synthetic-only capabilities and confined package paths. The standard Core loader then validates its tools, schemas, fixtures and dependencies. |
 | `solution/` | Copied into every step. `solve.sh` is called with the session ID. |
-| `tests/` | Copied, except `hints.md`. `rubrics.yaml` is converted to `rubrics.json`, because the image has no YAML reader. |
+| `tests/` | Copied, except `hints.md`, `hints/` and `rubrics.yaml`. `rubrics.yaml` is converted to `rubrics.json`, because the image has no YAML reader. |
 
 `context/user/goals.json`, the rest of `permissions.yaml` and `demo/` are not read. They describe the task for people and for a later user simulator.
 

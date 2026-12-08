@@ -330,3 +330,33 @@ test('task-local App copies exclude ignored development directories', (t) => {
   assert.equal(fs.existsSync(path.join(out, 'environment/pale/task-apps/tasknotes/node_modules')), false);
 });
 
+
+
+test('session-specific hints are injected only into their matching session', (t) => {
+  const { root, task, out } = fixture(t);
+  fs.rmSync(path.join(task, 'tests/hints.md'), { force: true });
+  const hintDir = path.join(task, 'tests/hints');
+  fs.mkdirSync(hintDir, { recursive: true });
+  fs.writeFileSync(path.join(hintDir, 's1.md'), 'SESSION_ONE_HINT_7F3A');
+  fs.writeFileSync(path.join(hintDir, 's2.md'), 'SESSION_TWO_HINT_9C2B');
+
+  const hinted = build(task, out, ['--hinted']);
+  assert.equal(hinted.status, 0, hinted.stderr || hinted.stdout);
+  const s1 = fs.readFileSync(path.join(out, 'steps/s1/instruction.md'), 'utf8');
+  const s2 = fs.readFileSync(path.join(out, 'steps/s2/instruction.md'), 'utf8');
+  assert.ok(s1.includes('SESSION_ONE_HINT_7F3A'));
+  assert.ok(!s1.includes('SESSION_TWO_HINT_9C2B'));
+  assert.ok(s2.includes('SESSION_TWO_HINT_9C2B'));
+  assert.ok(!s2.includes('SESSION_ONE_HINT_7F3A'));
+  assert.equal(fs.existsSync(path.join(out, 'tests/hints')), false);
+  assert.equal(fs.existsSync(path.join(out, 'tests/hints.md')), false);
+
+  const plainOut = path.join(root, '../plain');
+  const plain = build(task, plainOut);
+  assert.equal(plain.status, 0, plain.stderr || plain.stdout);
+  for (const id of ['s1', 's2']) {
+    const instruction = fs.readFileSync(path.join(plainOut, 'steps', id, 'instruction.md'), 'utf8');
+    assert.ok(!instruction.includes('SESSION_ONE_HINT_7F3A'));
+    assert.ok(!instruction.includes('SESSION_TWO_HINT_9C2B'));
+  }
+});
