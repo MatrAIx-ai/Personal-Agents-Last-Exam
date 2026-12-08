@@ -43,7 +43,8 @@ test('W1 core: aircraft models appear in fares.get only', () => {
 });
 
 test('W1 core: a sell-out makes the fare unavailable and leaves the next brand at a higher price', () => {
-  const app = fixture({ edit: (s) => { s.schedule.patterns.find((p) => p.operating_number === 'PA216').seats.basic = 2; } });
+  // No per-date seat spread, so PA216 sells exactly the 2 Basic seats set here.
+  const app = fixture({ edit: (s) => { s.schedule.patterns.find((p) => p.operating_number === 'PA216').seats.basic = 2; s.schedule.variation.seat_spread_percent = 0; } });
   const before = opt(app.call('paleair.flights.search', { origin: 'HBC', destination: 'PNR', depart_date: '2027-02-22', max_connections: 0 }).outbound, 'PA216-2027-02-22');
   assert.equal(fare(before, 'basic').seats_left, 2);
   assert.equal(fare(before, 'basic').available, true);
@@ -60,13 +61,13 @@ test('W1 core: a sell-out makes the fare unavailable and leaves the next brand a
 test('W1: prices follow days before departure and fare.changed', () => {
   const app = fixture();
   const get = () => fare(app.call('paleair.fares.get', { listing_id: 'PA218-2027-02-22' }), 'standard');
-  // 2027-02-15 08:00 to 2027-02-22 16:40 is 7 days: 100 % of the base fare.
+  // 2027-02-15 08:00 to 2027-02-22 16:05 is 7 days: 133 % of that date's $196 base fare.
   const f = get();
-  assert.equal(f.price_per_traveler_cents, 18000 + 1350 + 1280);
-  app.advance('2027-02-18T09:00:00-07:00'); // 4 days: 125 %
-  assert.equal(get().price_per_traveler_cents, 22500 + 1688 + 1280);
+  assert.equal(f.price_per_traveler_cents, 26068 + 1955 + 1280);
+  app.advance('2027-02-18T09:00:00-07:00'); // 4 days: 171 %
+  assert.equal(get().price_per_traveler_cents, 33516 + 2514 + 1280);
   app.ev('paleair.fare.changed', '2027-02-18T10:00:00-07:00', { flight_id: 'op-PA218-2027-02-22', fare_brand: 'standard', base_fare_cents: 21900 });
-  assert.equal(get().price_per_traveler_cents, Math.round(21900 * 1.25) + Math.round(Math.round(21900 * 1.25) * 0.075) + 1280);
+  assert.equal(get().price_per_traveler_cents, Math.round(21900 * 1.71) + Math.round(Math.round(21900 * 1.71) * 0.075) + 1280);
 });
 
 test('W1: one-connection itineraries respect connection limits and list a home-carrier number', () => {
@@ -96,12 +97,13 @@ test('W1: a round-trip search lists both directions; dates outside the window re
 });
 
 test('W1: days_of_week patterns fly only on their days', () => {
-  const app = fixture();
-  // 2027-02-17 is a Wednesday; PA740 flies Mon, Wed, Fri, Sun.
-  const mon = app.call('paleair.flights.search', { origin: 'LKS', destination: 'NBR', depart_date: '2027-02-17', max_connections: 0 });
+  // The fixture's patterns all fly daily; here PA740 flies Mon, Wed, Fri, Sun and PA742 stays daily.
+  const app = fixture({ edit: (s) => { s.schedule.patterns.find((p) => p.operating_number === 'PA740').days_of_week = [1, 3, 5, 7]; } });
+  // 2027-02-17 is a Wednesday.
+  const wed = app.call('paleair.flights.search', { origin: 'LKS', destination: 'NBR', depart_date: '2027-02-17', max_connections: 0 });
   const tue = app.call('paleair.flights.search', { origin: 'LKS', destination: 'NBR', depart_date: '2027-02-16', max_connections: 0 });
-  assert.equal(mon.outbound.options.length, 1);
-  assert.equal(tue.outbound.options.length, 0);
+  assert.deepEqual(wed.outbound.options.map((o) => o.option_id), ['PA740-2027-02-17', 'PA742-2027-02-17']);
+  assert.deepEqual(tue.outbound.options.map((o) => o.option_id), ['PA742-2027-02-16']);
 });
 
 test('W1: a round-trip-only brand is not offered one way, with the rule', () => {

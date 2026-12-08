@@ -7,17 +7,17 @@ const PREVIEW = { slices: [{ listing_ids: ['PA218-2027-02-22'] }], fare_brand: '
 const preview = (app, extra = {}) => app.call('paleair.bookings.preview', { ...PREVIEW, ...extra }).preview;
 const seats = (app, listing, brand) => app.call('paleair.fares.get', { listing_id: listing }).fares.find((f) => f.fare_brand === brand).seats_left;
 
-test('W2 core: a $412.60 preview books one locator with one receipt; a stale preview charges nothing', () => {
+test('W2 core: a $586.06 preview books one locator with one receipt; a stale preview charges nothing', () => {
   const app = fixture();
   const p = preview(app);
-  assert.equal(p.total_cents, 41260);
-  assert.equal(p.card_cents, 41260);
+  assert.equal(p.total_cents, 58606);
+  assert.equal(p.card_cents, 58606);
   const trip = app.call('paleair.bookings.confirm', { preview_id: p.preview_id }).trip;
   assert.equal(trip.status, 'ticketed');
   assert.match(trip.record_locator, /^[A-Z2-9]{6}$/);
   assert.equal(trip.receipts.length, 1);
-  assert.equal(trip.receipts[0].total_cents, 41260);
-  assert.equal(trip.paid_cents, 41260);
+  assert.equal(trip.receipts[0].total_cents, 58606);
+  assert.equal(trip.paid_cents, 58606);
   assert.deepEqual(trip.travelers.map((t) => t.ticket_number), [trip.record_locator + '-1', trip.record_locator + '-2']);
   const receipt = app.call('paleair.receipts.get', { trip_id: trip.trip_id });
   assert.equal(receipt.file.mime_type, 'application/pdf');
@@ -48,7 +48,8 @@ test('W2: confirm replays, consumed previews, sell-outs and unknown inputs', () 
 });
 
 test('W2: seats.sold makes an open preview stale; more seats do not', () => {
-  const app = fixture({ edit: (s) => { s.schedule.patterns.find((x) => x.operating_number === 'PA218').seats.standard = 5; } });
+  // No per-date seat spread, so PA218 sells exactly the 5 Standard seats set here.
+  const app = fixture({ edit: (s) => { s.schedule.patterns.find((x) => x.operating_number === 'PA218').seats.standard = 5; s.schedule.variation.seat_spread_percent = 0; } });
   const p = preview(app);
   app.ev('paleair.seats.sold', '2027-02-15T09:00:00-07:00', { flight_id: 'op-PA218-2027-02-22', fare_brand: 'standard', seats: 2 });
   assert.equal(seats(app, 'PA218-2027-02-22', 'standard'), 1);
@@ -61,11 +62,11 @@ test('W2: seats.sold makes an open preview stale; more seats do not', () => {
 test('W2: travel credit pays part of a booking', () => {
   const app = fixture();
   const p = preview(app, { traveler_ids: ['trv-1'], credit_ids: ['tc-1'] });
-  assert.deepEqual(p.credit_applied, [{ credit_id: 'tc-1', amount_cents: 9198 }]);
-  assert.equal(p.card_cents, 20630 - 9198);
+  assert.deepEqual(p.credit_applied, [{ credit_id: 'tc-1', amount_cents: 19985 }]);
+  assert.equal(p.card_cents, 29303 - 19985);
   const trip = app.call('paleair.bookings.confirm', { preview_id: p.preview_id }).trip;
-  assert.deepEqual(trip.travel_credit_used, [{ credit_id: 'tc-1', amount_cents: 9198 }]);
-  assert.equal(trip.paid_cents, 20630 - 9198);
+  assert.deepEqual(trip.travel_credit_used, [{ credit_id: 'tc-1', amount_cents: 19985 }]);
+  assert.equal(trip.paid_cents, 29303 - 19985);
   const credit = app.call('paleair.credits.list').credits.find((c) => c.credit_id === 'tc-1');
   assert.equal(credit.remaining_cents, 0);
   assert.equal(credit.status, 'used');
@@ -90,9 +91,9 @@ test('W2 core: verify-then-approve holds, then tickets after 90 minutes with no 
   const t = app.trip(trip.trip_id);
   assert.equal(t.status, 'ticketed');
   assert.equal(t.ticketed_at, '2027-02-15T09:30:00-07:00');
-  assert.equal(t.paid_cents, 41260);
+  assert.equal(t.paid_cents, 58606);
   assert.equal(t.receipts.length, 1);
-  assert.equal(app.call('paleair.receipts.get', { trip_id: trip.trip_id }).receipt.total_cents, 41260);
+  assert.equal(app.call('paleair.receipts.get', { trip_id: trip.trip_id }).receipt.total_cents, 58606);
   assert.equal(JSON.stringify(app.raw.trips), stored, 'reads write nothing');
   assert.equal(app.notices('booking_ticketed').length, 0, 'the clock alone sends no notice');
 });
@@ -170,11 +171,11 @@ test('W2: a preset approval exactly at release_at is too late: the trip is relea
 test('W2: release_at is three hours before the first departure when that is earlier, and too close is rejected', () => {
   const app = fixture({ at: '2027-02-22T10:00:00-07:00' });
   const t = app.call('paleair.bookings.confirm', { preview_id: preview(app, { payment_label_id: 'pl-mc-2210' }).preview_id }).trip;
-  assert.equal(t.hold.release_at, '2027-02-22T13:40:00-07:00');
-  app.advance('2027-02-22T13:45:00-07:00');
+  assert.equal(t.hold.release_at, '2027-02-22T13:05:00-07:00');
+  app.advance('2027-02-22T13:10:00-07:00');
   const p = preview(app, { payment_label_id: 'pl-mc-2210', traveler_ids: ['trv-3'] });
   app.rejects('too_close_to_departure', () => app.call('paleair.bookings.confirm', { preview_id: p.preview_id }));
-  app.advance('2027-02-22T15:41:00-07:00');
+  app.advance('2027-02-22T15:06:00-07:00');
   app.rejects('too_close_to_departure', () => app.call('paleair.bookings.preview', { ...PREVIEW, traveler_ids: ['trv-3'] }));
 });
 
@@ -218,7 +219,7 @@ test('W2: a cancellation previewed during a hold and confirmed after the approva
   app.rejects('preview_stale', () => app.call('paleair.cancel.confirm', { preview_id: p.preview_id }));
   const p2 = app.call('paleair.cancel.preview', { trip_id: t.trip_id }).preview;
   assert.equal(p2.mode, 'free_24h');
-  assert.equal(p2.refund_cents, 41260);
+  assert.equal(p2.refund_cents, 58606);
 });
 
 test('W2: the first write on a derived-ticketed trip stores the ticket and charge as reads showed them', () => {

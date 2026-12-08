@@ -60,7 +60,8 @@ async function run() {
       return { valid, loaded };
     };
     const history = await load('data/seed.json', 'data/dataset.json', 'data/catalog.json', 'data/clock.json', 'load-dataset');
-    check('The 2025-2026 dataset in data/ passes env.validate_bundle and loads with env.load_seed (55 trips)', history.valid.status === 'ok' && history.loaded.status === 'ready' && history.loaded.quality.counts.records === 55, { valid: history.valid.status, loaded: history.loaded.status });
+    const trips = json('data/dataset.json').expected_counts.records;
+    check('The 2025-2026 dataset in data/ passes env.validate_bundle and loads with env.load_seed (' + trips + ' trips)', history.valid.status === 'ok' && history.loaded.status === 'ready' && history.loaded.quality.counts.records === trips, { valid: history.valid.status, loaded: history.loaded.status, records: history.loaded.quality?.counts?.records });
     const taskData = await load('examples/task-data/seed.json', 'contribution/dataset.json', 'contribution/assets.catalog.json', 'fixtures/clock.json', 'load-task-data');
     check('examples/task-data passes env.validate_bundle', taskData.valid.status === 'ok', taskData.valid);
     check('examples/task-data loads with env.load_seed', taskData.loaded.status === 'ready' && taskData.loaded.quality.counts.records === 8, taskData.loaded);

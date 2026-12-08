@@ -47,20 +47,22 @@ test('W3: the seat map marks positions and occupancy; a taken seat is rejected',
 });
 
 test('W3: bags beyond the fare charge at once and are not refunded when removed', () => {
-  const app = fixture();
+  // The fixture's Flex includes no checked bag; this test's Flex includes one.
+  const app = fixture({ edit: (s) => { s.fare_brands.find((b) => b.brand_id === 'flex').bags.checked_included = 1; } });
+  // trv-1 already has one bag: the second and third cost $55 and $200.
   const r = app.call('paleair.bags.set', { trip_id: TRIPS.pnr, traveler_id: 'trv-1', checked_bags: 3 });
-  assert.equal(r.fee_charged_cents, 4500 + 15000);
+  assert.equal(r.fee_charged_cents, 5500 + 20000);
   assert.ok(r.receipt_id);
   const down = app.call('paleair.bags.set', { trip_id: TRIPS.pnr, traveler_id: 'trv-1', checked_bags: 0 });
   assert.equal(down.fee_charged_cents, 0);
   const up = app.call('paleair.bags.set', { trip_id: TRIPS.pnr, traveler_id: 'trv-1', checked_bags: 1 });
-  assert.equal(up.fee_charged_cents, 3500, 'a bag re-added after a removal is charged again');
+  assert.equal(up.fee_charged_cents, 4500, 'a bag re-added after a removal is charged again');
   app.rejects('fare_rule', () => app.call('paleair.bags.set', { trip_id: TRIPS.pnr, traveler_id: 'trv-1', checked_bags: 4 }));
   const flex = app.call('paleair.bags.set', { trip_id: TRIPS.lisbon, traveler_id: 'trv-3', checked_bags: 1 });
   assert.equal(flex.fee_charged_cents, 0, 'flex includes one bag');
   const receipt = app.call('paleair.receipts.get', { trip_id: TRIPS.pnr, receipt_id: r.receipt_id });
   assert.equal(receipt.receipt.kind, 'bags');
-  assert.equal(receipt.receipt.total_cents, 19500);
+  assert.equal(receipt.receipt.total_cents, 25500);
 });
 
 test('W3: special services are requested and canceled', () => {
@@ -158,7 +160,7 @@ test('W3: itinerary ICS files parse with Calendar\'s importer and are byte-stabl
   }
   const one = app.call('paleair.itinerary.get', { trip_id: TRIPS.pnr, segment_id: seg(app.trip(TRIPS.pnr), 1) });
   assert.equal(one.files.length, 1);
-  if (calendarParse) assert.equal(calendarParse(Buffer.from(one.files[0].base64, 'base64').toString('utf8')).start, '2027-02-26T23:10:00Z');
+  if (calendarParse) assert.equal(calendarParse(Buffer.from(one.files[0].base64, 'base64').toString('utf8')).start, '2027-02-27T00:32:00Z');
 });
 
 test('W3: receipts are byte-stable PDFs and a held or unknown trip has none', () => {

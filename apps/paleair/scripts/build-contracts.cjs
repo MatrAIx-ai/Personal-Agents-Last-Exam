@@ -134,7 +134,11 @@ const seed = {
     }),
     fare_brands: arr(brand, 6, 1),
     policy,
-    schedule: obj({ start_date: DATE, days: INT(1, 21), patterns: arr(pattern, 400), flights: arr(explicitFlight, 2000) }),
+    schedule: obj({
+      start_date: DATE, days: INT(1, 21), patterns: arr(pattern, 400), flights: arr(explicitFlight, 2000),
+      // Optional: generated flights' fares and seats vary by weekday and by flight (see src/catalog.cjs variedOffer).
+      variation: obj({ key: str(1, 60), weekday_percent: arr(INT(50, 200), 7, 7), fare_spread_percent: INT(0, 50), seat_spread_percent: INT(0, 100) }),
+    }, ['variation']),
     travelers: arr(traveler, 50),
     payment_labels: arr(obj({ label_id: ID, display: str(1, 80), bank }), 10),
     trips: arr(trip, 500),

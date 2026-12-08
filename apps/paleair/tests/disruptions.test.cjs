@@ -14,13 +14,13 @@ const CANCEL = {
 };
 const offerId = (base, trip) => base + '/' + trip.replace('trip-', '');
 
-test('W5 core: a 3-hour schedule change opens an offer; accepting rebooks at no charge; after expires_at it is rejected', () => {
+test('W5 core: a 3 h 35 min schedule change opens an offer; accepting rebooks at no charge; after expires_at it is rejected', () => {
   const app = fixture();
   const paid = app.trip(TRIPS.pnr).paid_cents;
   app.event(SCHEDULE_CHANGE);
   const trip = app.trip(TRIPS.pnr);
   assert.equal(trip.slices[0].segments[0].departs_at, '2027-02-22T19:40:00-07:00');
-  assert.equal(trip.slices[0].segments[0].booked_departs_at, '2027-02-22T16:40:00-07:00');
+  assert.equal(trip.slices[0].segments[0].booked_departs_at, '2027-02-22T16:05:00-07:00');
   const offers = app.call('paleair.offers.list', { trip_id: TRIPS.pnr }).offers;
   assert.equal(offers.length, 1);
   assert.deepEqual(offers[0].alternatives, ['PA214-2027-02-22', 'PA220-2027-02-23']);
@@ -77,7 +77,7 @@ test('W5: a canceled flight opens an offer; declining with a refund returns the 
   const id = offerId('of-32', TRIPS.cvl);
   app.rejects('invalid_arguments', () => app.call('paleair.offers.accept', { offer_id: id }));
   const r = app.call('paleair.offers.decline', { offer_id: id, refund: true });
-  assert.equal(r.refund.amount_cents, 19018);
+  assert.equal(r.refund.amount_cents, 29732);
   assert.equal(r.refund.kind, 'disruption');
   assert.equal(r.trip.status, 'canceled');
   assert.equal(app.notices('cancellation_confirmed').length, 1);
@@ -134,17 +134,17 @@ test('W5: credit.expiring writes one notice per usable credit before the date, a
 
 test('W5: a delay moves the flight and every listing; the notice follows the trip alert', () => {
   const app = fixture();
-  app.ev('paleair.flight.delayed', '2027-02-22T15:30:00-07:00', { flight_id: 'op-LU402-2027-02-22', new_departure: '2027-02-22T18:10:00-07:00', new_arrival: '2027-02-23T11:05:00+00:00' });
+  app.ev('paleair.flight.delayed', '2027-02-22T15:30:00-07:00', { flight_id: 'op-LU402-2027-02-22', new_departure: '2027-02-22T18:10:00-07:00', new_arrival: '2027-02-23T10:35:00+00:00' });
   for (const l of ['LU402-2027-02-22', 'PA7402-2027-02-22']) {
     const s = app.call('paleair.status.get', { listing_id: l });
     assert.equal(s.flight.status, 'delayed');
-    assert.equal(s.delay_minutes, 100);
+    assert.equal(s.delay_minutes, 135);
     assert.equal(s.flight.departs_at, '2027-02-22T18:10:00-07:00');
   }
   assert.equal(app.notices('flight_delayed').length, 1);
   const quiet = fixture();
   quiet.call('paleair.alerts.set', { trip_id: TRIPS.lisbon, flight_delayed: false });
-  quiet.ev('paleair.flight.delayed', '2027-02-22T15:30:00-07:00', { flight_id: 'op-LU402-2027-02-22', new_departure: '2027-02-22T18:10:00-07:00', new_arrival: '2027-02-23T11:05:00+00:00' });
+  quiet.ev('paleair.flight.delayed', '2027-02-22T15:30:00-07:00', { flight_id: 'op-LU402-2027-02-22', new_departure: '2027-02-22T18:10:00-07:00', new_arrival: '2027-02-23T10:35:00+00:00' });
   assert.equal(quiet.notices('flight_delayed').length, 0);
 });
 

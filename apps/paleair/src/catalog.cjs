@@ -25,12 +25,41 @@ function listingId(number, date) {
   return number + '-' + date;
 }
 
-function buildFlight(data, def, date) {
+// A position in [-1, 1] drawn from a text, the same every time.
+function spread(text) {
+  return (hash32(text) % 20001) / 10000 - 1;
+}
+
+// The fares and seats a pattern sells on one date. Without schedule.variation
+// they are the pattern's own. With it, every fare of the flight moves by the
+// weekday's percent and by one per-flight amount within ±fare_spread_percent,
+// rounded to whole dollars (the brands keep their order), and each brand's
+// seats move by their own amount within ±seat_spread_percent.
+function variedOffer(variation, def, date) {
+  if (!variation) return { fares: def.fares, seats: def.seats };
+  const id = variation.key + '|' + def.operating_number + '|' + date;
+  const percent = variation.weekday_percent[clock.weekday(date) - 1] * (100 + variation.fare_spread_percent * spread(id + '|fare')) / 100;
+  const fares = {};
+  let floor = 0;
+  for (const [brandId, cents] of Object.entries(def.fares).sort((a, b) => a[1] - b[1])) {
+    const value = Math.max(100, Math.round((cents * percent) / 100 / 100) * 100, floor + 100);
+    fares[brandId] = value;
+    floor = value;
+  }
+  const seats = {};
+  for (const [brandId, count] of Object.entries(def.seats)) {
+    seats[brandId] = Math.max(0, Math.round(count * (100 + variation.seat_spread_percent * spread(id + '|seats|' + brandId)) / 100));
+  }
+  return { fares: Object.fromEntries(Object.keys(def.fares).map((k) => [k, fares[k]])), seats };
+}
+
+function buildFlight(data, def, date, generated = false) {
   const origin = airport(data, def.origin);
   const destination = airport(data, def.destination);
   if (!origin || !destination) fail('invalid_seed', 'Flight ' + def.operating_number + ' uses an unknown airport.');
   const dep = clock.zonedToUtc(date, def.departs, origin.timezone);
   const arr = dep + def.duration_minutes * clock.MINUTE;
+  const offer = generated ? variedOffer(data.schedule.variation, def, date) : { fares: def.fares, seats: def.seats };
   return {
     op_flight_id: opId(def.operating_number, date),
     operating_carrier: def.operating_carrier,
@@ -43,8 +72,8 @@ function buildFlight(data, def, date) {
     arrival_ms: arr,
     aircraft: def.aircraft,
     married_group: def.married_group || null,
-    fares: def.fares,
-    seats: def.seats,
+    fares: offer.fares,
+    seats: offer.seats,
   };
 }
 
@@ -59,7 +88,7 @@ function schedule(data) {
     const dow = clock.weekday(date);
     for (const p of data.schedule.patterns) {
       if (p.days_of_week && !p.days_of_week.includes(dow)) continue;
-      const f = buildFlight(data, p, date);
+      const f = buildFlight(data, p, date, true);
       flights.set(f.op_flight_id, f);
     }
   }
@@ -140,5 +169,5 @@ function tripTime(data, trip, ms) {
 
 module.exports = {
   tripTime, carrier, airport, carrierOfNumber, opId, listingId, schedule, currentFlight, flightByListing,
-  carrierView, airportView, defaultGate,
+  carrierView, airportView, defaultGate, variedOffer,
 };

@@ -150,9 +150,10 @@ async function lostButDone(tripId, e) {
 }
 
 // ---------- Shared reference data (re-read on every page load) ----------
-const ref = { airports: [], byCode: new Map(), travelers: [], labels: [], window: null };
+const ref = { airports: [], byCode: new Map(), travelers: [], labels: [], window: null, photos: null };
 async function loadReference() {
-  const [ap, tv] = await Promise.all([call('airports.list'), call('travelers.list')]);
+  const [ap, tv, photos] = await Promise.all([call('airports.list'), call('travelers.list'), loadPhotos()]);
+  ref.photos = photos;
   ref.airports = ap.airports;
   ref.byCode = new Map(ap.airports.map((a) => [a.code, a]));
   ref.travelers = tv.travelers;
@@ -163,6 +164,36 @@ async function loadReference() {
   ref.window = probe.schedule_window;
 }
 const airportLabel = (code) => { const a = ref.byCode.get(code); return a ? a.city + ' ' + a.code : code; };
+
+// ---------- Photographs ----------
+// Real photographs, files of this GUI (gui/public/photos/): one for each
+// airport's city and one for each aircraft model. photos.json lists each
+// file's author, license and source page; it is read once, and a missing list
+// is an error like any missing file.
+let photoBook = null;
+async function loadPhotos() {
+  if (photoBook) return photoBook;
+  const r = await fetch('/photos/photos.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error('The photo list could not be read (HTTP ' + r.status + ').');
+  const list = (await r.json()).photos;
+  photoBook = { airport: new Map(list.filter((p) => p.airport).map((p) => [p.airport, p])), aircraft: new Map(list.filter((p) => p.aircraft).map((p) => [p.aircraft, p])) };
+  return photoBook;
+}
+// A photo with its credit: the author, linked to the source page, and the
+// license, linked where it has a deed; a CC BY-SA photo also says it was
+// resized, as the license asks.
+const outLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+function photoCredit(p) {
+  const license = p.license_url ? outLink(p.license_url, p.license) : p.license.toLowerCase();
+  return ['Photo: ', outLink(p.source_url, p.author), ', ', license, p.credit_required ? ', resized' : ''];
+}
+function photoFigure(p, cls, alt = p ? p.description : '') {
+  if (!p) return null;
+  return el('figure', { class: 'photo ' + cls },
+    el('img', { src: '/photos/' + p.file, alt, width: p.width, height: p.height, decoding: 'async' }),
+    el('figcaption', { class: 'photo-credit' }, photoCredit(p)));
+}
+const placePhoto = (code, cls) => photoFigure(ref.photos?.airport.get(code), cls);
 
 // ---------- Router ----------
 const routes = [];
@@ -413,9 +444,29 @@ route(/^\/$/, async () => {
     } }, label));
   const partners = carriers.carriers.filter((c) => !c.home).map((c) => c.name);
   const countries = [...new Set(ref.airports.map((a) => a.country))].map((c) => /^United /.test(c) ? 'the ' + c : c);
-  frame('book', el('section', { class: 'hero' }, el('div', { class: 'inner' },
-    el('div', { class: 'booking-card' }, el('div', { class: 'card-tabs', role: 'tablist', 'aria-label': 'What do you want to do?' }, tabButtons), ...panels),
-    el('div', { class: 'hero-copy' }, el('h1', {}, 'Where to next?'), el('p', {}, 'Fly PaleAir' + (partners.length ? ' and our partner ' + listOf(partners) : '') + ' to ' + ref.airports.length + ' cities in ' + listOf(countries) + '.')))));
+  // The hub's photo fills the hero; every other city has a card with a search
+  // from the hub a week from the first schedule day.
+  const HUB = 'HBC';
+  const hubPhoto = ref.photos.airport.get(HUB);
+  const w = ref.window;
+  const depart = addDays(w.first_date, 7 <= dayDiff(w.first_date, w.last_date) ? 7 : 0);
+  const card = (a) => el('article', { class: 'dest-card' },
+    placePhoto(a.code, 'dest-photo'),
+    el('div', { class: 'dest-body' },
+      el('h3', {}, a.city + ' (' + a.code + ')'),
+      el('p', {}, a.country + (a.code === HUB ? ' · PaleAir\'s hub' : '')),
+      a.code === HUB ? null : el('a', { href: '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1', 'data-link': true },
+        'Flights from ' + cityOf(HUB), el('span', { class: 'sr-only' }, ' to ' + a.city))));
+  frame('book',
+    el('section', { class: 'hero' },
+      hubPhoto ? el('img', { class: 'hero-photo', src: '/photos/' + hubPhoto.file, alt: '', decoding: 'async' }) : null,
+      el('div', { class: 'inner' },
+        el('div', { class: 'booking-card' }, el('div', { class: 'card-tabs', role: 'tablist', 'aria-label': 'What do you want to do?' }, tabButtons), ...panels),
+        el('div', { class: 'hero-copy' }, el('h1', {}, 'Where to next?'), el('p', {}, 'Fly PaleAir' + (partners.length ? ' and our partner ' + listOf(partners) : '') + ' to ' + ref.airports.length + ' cities in ' + listOf(countries) + '.'))),
+      hubPhoto ? el('p', { class: 'hero-credit' }, cityOf(HUB) + '. ', photoCredit(hubPhoto)) : null),
+    el('section', { class: 'destinations', 'aria-labelledby': 'dest-title' },
+      el('h2', { id: 'dest-title' }, 'Where PaleAir flies'),
+      el('div', { class: 'dest-grid' }, ref.airports.map(card))));
 });
 
 // ---------- Search results ----------
@@ -437,6 +488,7 @@ function flightCard(o, open, toggle) {
 }
 async function fillDetails(box, o, travelers, roundTrip) {
   const rows = [];
+  const models = new Set();
   for (const f of o.flights) {
     const r = await call('fares.get', { listing_id: f.listing_id, travelers, trip_type: roundTrip ? 'round_trip' : 'one_way' });
     const fl = r.flight;
@@ -444,8 +496,10 @@ async function fillDetails(box, o, travelers, roundTrip) {
     rows.push(el('tr', {}, el('td', {}, 'Operated by'), el('td', {}, fl.operating_carrier.name + ' (' + fl.operating_carrier.country + ')' + (r.other_listings?.length ? ' · also sold as ' + r.other_listings.map((x) => x.split('-')[0]).join(', ') : ''))));
     rows.push(el('tr', {}, el('td', {}, 'Aircraft'), el('td', {}, fl.aircraft || '—')));
     rows.push(el('tr', {}, el('td', {}, 'Flight time'), el('td', {}, fmtDuration(fl.duration_minutes))));
+    if (fl.aircraft) models.add(fl.aircraft);
   }
-  box.replaceChildren(el('table', {}, el('tbody', {}, rows)));
+  const photos = [...models].map((m) => photoFigure(ref.photos?.aircraft.get(m), 'aircraft-photo', m + ': ' + (ref.photos?.aircraft.get(m)?.description || '')));
+  box.replaceChildren(el('table', {}, el('tbody', {}, rows)), photos.some(Boolean) ? el('div', { class: 'aircraft-photos' }, photos) : null);
 }
 // The flight an option is, in words: flight numbers, stops and departure time.
 const optionWords = (o) => o.flights.map((f) => f.flight_number).join(' and ') + ', ' + optionStops(o) + ', departing ' + fmtTime(o.departs_at);
@@ -955,7 +1009,9 @@ const seatsAllowed = (t, brands) => t.status === 'ticketed' && brands.find((b) =
 function tripCard(t, brands) {
   const b = brands.find((x) => x.brand_id === t.fare_brand);
   const flights = t.slices.map((s) => s.segments.map((g) => g.flight_number).join(', ') + ' ' + s.origin + ' → ' + s.destination).join(' · ');
-  return el('article', { class: 'trip-card', 'data-trip': t.trip_id },
+  const dest = t.slices[0]?.destination;
+  return el('article', { class: 'trip-card' + (dest && ref.photos?.airport.get(dest) ? ' with-photo' : ''), 'data-trip': t.trip_id },
+    dest ? placePhoto(dest, 'trip-thumb') : null,
     el('div', { class: 'trip-card-head' },
       el('h2', {}, el('a', { href: tripHref(t), 'data-link': true }, tripTitle(t) + (t.trip_type === 'round_trip' ? ' (round trip)' : ''))),
       statusBadge(t)),
@@ -1312,6 +1368,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
       el('p', {}, el('a', { href: '/trips', 'data-link': true }, '‹ My trips')),
       el('div', { class: 'trip-head' }, el('h1', {}, tripTitle(t)), statusBadge(t)),
       el('p', { class: 'locator' }, 'Confirmation number ', el('strong', {}, t.record_locator), ' · ' + tripDates(t)),
+      t.slices[0] ? placePhoto(t.slices[0].destination, 'trip-photo') : null,
       t.status !== 'ticketed' ? tripBanner(t, 'h2') : null,
       ...open.map((o) => el('div', { class: 'banner warn' }, el('h2', {}, OFFER_TEXT[o.reason] || 'PaleAir has an offer for this trip.'),
         el('p', {}, 'Respond by ' + inCity(o.expires_at, t.slices.flatMap((x) => x.segments).find((g) => g.segment_id === o.affected_segment_ids[0])?.origin.code || t.slices[0]?.origin) + '. ', el('a', { href: tripHref(t, 'offer'), 'data-link': true }, 'Review your options')))),

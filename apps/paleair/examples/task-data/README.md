@@ -40,4 +40,4 @@ await infra.call('env.load_seed', {
 
 ## History from 2025 through 2026
 
-For a longer history, load the delivered evaluation dataset the same way: `data/seed.json` as `data`, `data/dataset.json` and `data/catalog.json` in the bundle, the same binding and policies, and `virtual_now` from `data/clock.json` (2027-01-11T08:00:00-07:00). It holds 55 trips for the same account; `tests/mcp.cjs` loads it too. If a Task keeps only part of it, keep the record IDs and update `expected_counts`. Its coverage is in `data/coverage.md`.
+For a longer history, load the delivered evaluation dataset the same way: `data/seed.json` as `data`, `data/dataset.json` and `data/catalog.json` in the bundle, the same binding and policies, and `virtual_now` from `data/clock.json` (2027-01-11T08:00:00-07:00). It holds 54 trips for the same account; `tests/mcp.cjs` loads it too. If a Task keeps only part of it, keep the record IDs and update `expected_counts`. Its coverage is in `data/coverage.md`.

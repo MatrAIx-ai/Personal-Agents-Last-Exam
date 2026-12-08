@@ -11,17 +11,29 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createDriver } = require('./driver.cjs');
-const { baseSeed, patterns } = require('./fixture-data.cjs');
+const { baseSeed, patterns, VARIATION, seasonPercent } = require('./fixture-data.cjs');
+const { variedOffer } = require('../src/catalog.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const PATTERNS = new Map(patterns().map((p) => [p.operating_number, p]));
 
-// A temporary explicit flight for a past date, copied from its daily pattern.
+// A temporary explicit flight for a past date, copied from its daily pattern
+// with the fares and seats the schedule would have sold on that date, and,
+// before the anchor season, the month's stated fare level (whole dollars, the
+// brands kept in order).
 function explicit(number, date) {
   const p = PATTERNS.get(number);
   if (!p) throw new Error('No pattern for ' + number);
   const { days_of_week, ...def } = p;
-  return { ...def, date };
+  const offer = variedOffer(VARIATION, def, date);
+  const season = seasonPercent(date);
+  let floor = 0;
+  const fares = {};
+  for (const [brand, cents] of Object.entries(offer.fares).sort((a, b) => a[1] - b[1])) {
+    fares[brand] = Math.max(Math.round(cents * season / 10000) * 100, floor + 100);
+    floor = fares[brand];
+  }
+  return { ...def, fares: Object.fromEntries(Object.keys(offer.fares).map((k) => [k, fares[k]])), seats: offer.seats, date };
 }
 
 function opOf(listing) {
@@ -141,6 +153,44 @@ function write(rel, value, check) {
   return null;
 }
 
+// Provenance for the fixture (contribution/dataset.json): its people and trips
+// are generated; its network is the one calibrated to the united.com anchor,
+// and the GUI's photographs are listed as reused sources.
+function contributionDataset(seed) {
+  const { anchorSource, calibratedSource, photoSources } = require('./sources.cjs');
+  return {
+    schema_version: 'pale.dataset.v1',
+    dataset_id: 'paleair-minimal',
+    version: '2.0.0',
+    description: 'PaleAir fixture: an invented airline network whose schedule and fares are calibrated to values read from united.com in December 2026, a 14-day generated schedule and one account\'s trips, travel credits and saved travelers, written by running the App\'s own tools. Not a benchmark task.',
+    record_source_ids: ['generated', 'calibrated-network'],
+    sources: [{
+      source_id: 'generated',
+      kind: 'synthetic',
+      description: 'Invented people; past and upcoming trips booked, checked in and canceled through PaleAir\'s tools on a simulated clock. No real booking, payment or personal data.',
+      uri: null,
+      license: 'MIT',
+      usage: 'permitted',
+      collection: null,
+      generation: {
+        method: 'scripted',
+        tool: 'scripts/build-fixture.cjs',
+        tool_version: '2.0.0',
+        seed: null,
+        parameters: { schedule_start: seed.schedule.start_date, schedule_days: seed.schedule.days, history_from: '2026-01-10' },
+      },
+    }, calibratedSource(), anchorSource(), ...photoSources()],
+    transformations: [
+      'The schedule patterns and fares come from data/anchor/calibration.json, fitted to the united.com anchor by scripts/calibrate.cjs.',
+      'Temporary explicit flights for past dates are removed after booking; past trips keep their booked times.',
+      'Previews, notification records and the event log are cleared from the seed; ID counters are kept.',
+    ],
+    expected_counts: { records: require('../plugin.cjs').records(seed).length, assets: 0 },
+    quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism and variation, or of the reuse terms of the united.com values and the photographs.' },
+  };
+}
+
 // examples/task-data/ holds byte copies of the fixture files, as the starting
 // point a Task replaces.
 const TASK_DATA = [
@@ -164,13 +214,14 @@ function copyTaskData(check) {
   return drift;
 }
 
-module.exports = { createBuilder, explicit, minimal, copyTaskData, TASK_DATA };
+module.exports = { createBuilder, explicit, minimal, copyTaskData, contributionDataset, TASK_DATA };
 if (require.main === module) {
   const check = process.argv.includes('--check');
-  const drift = [write('fixtures/minimal.json', minimal(), check), ...copyTaskData(check)].filter(Boolean);
+  const seed = minimal();
+  const drift = [write('fixtures/minimal.json', seed, check), ...copyTaskData(check), write('contribution/dataset.json', contributionDataset(seed), check)].filter(Boolean);
   if (drift.length) {
     console.error('Fixture drift: ' + drift.join(', ') + '. Run node scripts/build-fixture.cjs');
     process.exit(1);
   }
-  console.log(check ? 'fixtures/minimal.json and examples/task-data/ match their sources.' : 'Wrote fixtures/minimal.json and examples/task-data/');
+  console.log(check ? 'fixtures/minimal.json, examples/task-data/ and contribution/dataset.json match their sources.' : 'Wrote fixtures/minimal.json, examples/task-data/ and contribution/dataset.json');
 }

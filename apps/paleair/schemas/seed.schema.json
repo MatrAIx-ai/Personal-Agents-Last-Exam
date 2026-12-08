@@ -622,6 +622,43 @@
           },
           "minItems": 0,
           "maxItems": 2000
+        },
+        "variation": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "weekday_percent": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 200
+              },
+              "minItems": 7,
+              "maxItems": 7
+            },
+            "fare_spread_percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "seat_spread_percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "key",
+            "weekday_percent",
+            "fare_spread_percent",
+            "seat_spread_percent"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

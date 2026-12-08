@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createBuilder } = require('./build-fixture.cjs');
 const { baseSeed, patterns } = require('./fixture-data.cjs');
+const { anchorSource, calibratedSource, photoSources } = require('./sources.cjs');
 const clock = require('../src/clock.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -106,7 +107,7 @@ function planTrips(r) {
     // The history starts on 2025-01-02; earlier bookings move into its first week.
     let bookDay = clock.localIso(dep - lead * DAY, HOME_TZ).slice(0, 10);
     if (bookDay < '2025-01-03') bookDay = clock.addDays('2025-01-02', r.int(1, 6));
-    const bookAt = clock.zonedToUtc(bookDay, String(r.weighted(BOOKING_HOURS)).padStart(2, '0') + ':' + String(r.int(0, 3) * 15).padStart(2, '0'), HOME_TZ);
+    const bookAt = clock.zonedToUtc(bookDay, String(r.weighted(BOOKING_HOURS)).padStart(2, '0') + ':' + String(r.int(0, 59)).padStart(2, '0'), HOME_TZ);
     const brand = r.weighted([['basic', 30], ['standard', 50], ['flex', 20]]);
     const label = r.weighted([['pl-visa-4417', 74], ['pl-mc-2210', 19], ['pl-amex-1009', 7]]);
     const plan = {
@@ -117,9 +118,14 @@ function planTrips(r) {
       service: party === 'teresa' ? 'WCHR' : null, noShow: r.chance(0.03),
     };
     const roll = r.next();
-    if (brand !== 'basic' && roll < 0.12) plan.change = { at: awake(dep - r.int(2, Math.max(2, Math.min(lead - 1, 12))) * DAY + r.int(1, 8) * HOUR) };
-    else if (roll < 0.36) plan.disruption = { kind: r.weighted([['delay', 50], ['schedule', 30], ['cancel', 20]]), minutes: r.int(35, 160) };
-    else if (roll < 0.45) plan.cancel = { at: r.chance(0.3) ? awake(bookAt + r.int(1, 20) * HOUR, HOME_TZ, bookAt + 23 * HOUR) : awake(bookAt + Math.max(r.int(1, Math.max(1, lead - 3)) * DAY, 25 * HOUR)) };
+    if (brand !== 'basic' && roll < 0.12) plan.change = { at: awake(dep - r.int(2, Math.max(2, Math.min(lead - 1, 12))) * DAY + r.int(60, 8 * 60) * MIN) };
+    else if (roll < 0.36) {
+      const kind = r.weighted([['delay', 50], ['schedule', 30], ['cancel', 20]]);
+      // When the airline announces it, and by how much a schedule change moves the flight.
+      const before = kind === 'delay' ? r.int(45, 5 * 60) * MIN : kind === 'schedule' ? r.int(2 * 24 * 60, 9 * 24 * 60) * MIN : r.int(5 * 60, 40 * 60) * MIN;
+      plan.disruption = { kind, minutes: r.int(35, 160), shift: r.int(6, 30) * 5, before, answer: r.int(15, 6 * 60) * MIN };
+    }
+    else if (roll < 0.45) plan.cancel = { at: r.chance(0.3) ? awake(bookAt + r.int(30, 20 * 60) * MIN, HOME_TZ, bookAt + 23 * HOUR) : awake(bookAt + Math.max(r.int(1, Math.max(1, lead - 3)) * DAY + r.int(0, 600) * MIN, 25 * HOUR)) };
     plans.push(plan);
     cursor = (back ? departure(back, backDate) : dep) + r.int(3, 16) * DAY;
   }
@@ -173,8 +179,12 @@ function generate({ until = null } = {}) {
         });
       }
     });
+    // Seats, bags and assistance are added on a later visit, from about an hour
+    // to two days after booking; an American Express booking waits for its
+    // rebooking on the Visa (the hold is released after 24 hours).
+    const later = () => (p.label === 'pl-amex-1009' ? 28 * HOUR : 50 * MIN) + r.int(0, 46 * 60) * MIN;
     if (p.seats) {
-      at(awake(p.bookAt + 26 * HOUR + 10 * MIN), 'seats ' + p.n, () => {
+      at(awake(p.bookAt + later()), 'seats ' + p.n, () => {
         if (!live(p)) return;
         for (const slice of p.slices.keys()) {
           const s = segment(p, slice);
@@ -186,8 +196,8 @@ function generate({ until = null } = {}) {
         }
       });
     }
-    if (p.bags) at(awake(p.bookAt + 26 * HOUR + 15 * MIN), 'bags ' + p.n, () => live(p) && d.call('paleair.bags.set', { trip_id: p.trip, traveler_id: p.travelers[0], checked_bags: p.party === 'family' ? 2 : 1 }));
-    if (p.service) at(awake(p.bookAt + 26 * HOUR + 20 * MIN), 'service ' + p.n, () => live(p) && d.call('paleair.services.request', { trip_id: p.trip, traveler_id: 'trv-3', service_code: p.service }));
+    if (p.bags) at(awake(p.bookAt + later()), 'bags ' + p.n, () => live(p) && d.call('paleair.bags.set', { trip_id: p.trip, traveler_id: p.travelers[0], checked_bags: p.party === 'family' ? 2 : 1 }));
+    if (p.service) at(awake(p.bookAt + later()), 'service ' + p.n, () => live(p) && d.call('paleair.services.request', { trip_id: p.trip, traveler_id: 'trv-3', service_code: p.service }));
     if (p.change) {
       at(p.change.at, 'change ' + p.n, () => {
         if (!live(p)) return;
@@ -206,7 +216,7 @@ function generate({ until = null } = {}) {
     }
     if (p.disruption) {
       const x = p.disruption;
-      const when = x.kind === 'delay' ? p.dep - 3 * HOUR : x.kind === 'schedule' ? p.dep - 4 * DAY : p.dep - 30 * HOUR;
+      const when = p.dep - x.before;
       at(when, x.kind + ' ' + p.n, () => {
         if (!live(p)) return;
         const s = segment(p, 0);
@@ -222,11 +232,11 @@ function generate({ until = null } = {}) {
         const alt = otherFlight(p, 0);
         const offer = { offer_id: 'hof-' + String(ev).padStart(3, '0'), alternatives: alt ? [alt.listing] : [], expires_at: iso(Math.min(now + 2 * DAY, p.dep - 2 * HOUR)) };
         if (x.kind === 'schedule') {
-          d.event({ event_id: id, at: iso(now), operation: 'paleair.schedule.changed', payload: { flight_id: flight, new_departure: shift(s.booked_departs_at, 120), new_arrival: shiftTo(s.booked_arrives_at, 120), offer } });
+          d.event({ event_id: id, at: iso(now), operation: 'paleair.schedule.changed', payload: { flight_id: flight, new_departure: shift(s.booked_departs_at, x.shift), new_arrival: shiftTo(s.booked_arrives_at, x.shift), offer } });
         } else {
           d.event({ event_id: id, at: iso(now), operation: 'paleair.flight.canceled', payload: { flight_id: flight, offer } });
         }
-        at(awake(now + 50 * MIN, HOME_TZ, Date.parse(offer.expires_at) - HOUR), 'answer offer ' + p.n, () => {
+        at(awake(now + Math.min(x.answer, Date.parse(offer.expires_at) - HOUR - now), HOME_TZ, Date.parse(offer.expires_at) - HOUR), 'answer offer ' + p.n, () => {
           const o = d.call('paleair.offers.list', { trip_id: p.trip }).offers.find((y) => y.status === 'open');
           if (!o) return log.push('no open offer for ' + p.n);
           if (x.kind === 'cancel' && (!alt || r.chance(0.35))) return d.call('paleair.offers.decline', { offer_id: o.offer_id, refund: true });
@@ -243,7 +253,7 @@ function generate({ until = null } = {}) {
       const depMs = departure(pattern, p.slices[slice][0].slice(-10));
       let when = depMs - 2 * HOUR;
       for (let i = 0; i < 8; i++) {
-        const t = depMs - r.int(2 * 12, 23 * 12) * 5 * MIN;
+        const t = depMs - r.int(2 * 60, 23 * 60) * MIN;
         if (awake(t, tzOf(pattern.origin)) === t) { when = t; break; }
       }
       at(when, 'check in ' + p.n + '/' + slice, () => {
@@ -312,13 +322,16 @@ function descriptor(data) {
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'paleair-2025-2026',
-    version: '1.0.0',
-    description: 'PaleAir evaluation dataset: one account (Ana Morales, five saved travelers) with two years of synthetic travel history, January 2025 through December 2026, and three upcoming trips in a generated 14-day schedule from 2027-01-11. Every trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer was written by running PaleAir\'s own tools and events on a simulated clock. See data/coverage.md for the monthly distribution.',
-    record_source_ids: ['generated'],
+    version: '2.0.0',
+    description: 'PaleAir evaluation dataset: one account (Ana Morales, five saved travelers) with two years of travel history, January 2025 through December 2026, and three upcoming trips in a generated 14-day schedule from 2027-01-11. ' +
+      'The airline and its network are invented; their schedule and fares are calibrated to a real anchor read from united.com in December 2026 (data/anchor/). ' +
+      'Labels: the anchor observations are real; the calibrated flights and fares from November 2026 on are mixed; earlier flights, and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer, are synthetic, written by running PaleAir\'s own tools and events on a simulated clock. ' +
+      'See data/coverage.md for the distribution by month, source and label and the checks for generator patterns.',
+    record_source_ids: ['generated', 'calibrated-network', 'united-anchor'],
     sources: [{
       source_id: 'generated',
       kind: 'synthetic',
-      description: 'Invented airline, airports, routes, fares, schedule and people. Trip plans are drawn from a fixed pseudo-random seed (party, destination, lead time, fare brand, card, seats, bags, changes, cancellations, delays, schedule changes and flight cancellations) and carried out through PaleAir\'s tools. No real airline, booking, payment or personal data; PaleAir has no website to collect from, so the dataset has no real portion.',
+      description: 'Invented people and their activity, labeled synthetic. Trip plans are drawn from a fixed pseudo-random seed (party, destination, lead time, booking time, fare brand, card, seats, bags, changes, cancellations, delays, schedule changes and flight cancellations, and when each happens) and carried out through PaleAir\'s tools. No real booking, payment or personal data.',
       uri: null,
       license: 'MIT',
       usage: 'permitted',
@@ -326,18 +339,21 @@ function descriptor(data) {
       generation: {
         method: 'scripted simulation through the App\'s own tools',
         tool: 'scripts/generate-dataset.cjs',
-        tool_version: '1.0.0',
+        tool_version: '2.0.0',
         seed: SEED,
         parameters: { history_from: HISTORY_FROM, history_to: HISTORY_TO, schedule_start: WINDOW.start_date, schedule_days: WINDOW.days, clock: CLOCK, time_zone: HOME_TZ },
       },
-    }],
+    }, calibratedSource(), anchorSource(), ...photoSources()],
     transformations: [
-      'Flights on past dates are added as explicit schedule flights before each booking and kept, so past trips show their operated times, delays and gates.',
+      'data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs); a route and date read twice counts once, from the later reading.',
+      'data/anchor/calibration.json fits PaleAir\'s schedule and fares to the anchor (scripts/calibrate.cjs); scripts/fixture-data.cjs turns it into the schedule patterns.',
+      'Flights on past dates are added as explicit schedule flights before each booking and kept, so past trips show their operated times, delays and gates; before November 2026 their fares are the calibrated fares times the stated monthly level.',
       'Previews, notification records and the event log are cleared from the seed; ID counters are kept.',
+      'Photos were resized to at most 200,000 bytes; their files are part of the GUI (gui/public/photos/), not seed assets.',
     ],
     expected_counts: { records: data.trips.length, assets: 0 },
     quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
-    review: { status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism and variation.' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism and variation, or of the reuse terms of the united.com values and the photographs.' },
   };
 }
 

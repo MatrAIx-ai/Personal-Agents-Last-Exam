@@ -78,10 +78,11 @@ Type sizes: h1 is 32 px on most pages, 22 px capitals over flight results and 40
 | Secondary button | `.btn.secondary` | Other actions on the same level ("Edit choices", "Keep my trip", "Choose seats"). |
 | Danger button | `.btn.danger` | Only for the second step of an irreversible action ("Cancel trip" after the refund is shown). |
 | Link button | `.link-btn` | Opens an inline form in place ("Correct name or details", "Edit", "Remove"). |
+| Photograph | `figure.photo` | A real, openly licensed photograph from `public/photos/`, listed in `photos.json` with its source, author and license. Its credit sits underneath: "Photo: *author*, *license*", each linked to its page, plus ", resized" where the license asks for changes to be marked. Photos appear for each destination on Home ("Where PaleAir flies"), on trip cards and in trip details (the destination), and in flight details (one per aircraft model). The alt text describes the scene without naming a real place. The Harbor City photo behind the Home booking card is decorative (empty alt), and its credit is set under the hero. No drawn or generated picture stands in for a photo. |
 | Panel | `.panel` | A titled group in the main column. Its title is an h2. |
 | Side box | `.price-box` | The summary and decisive buttons of the page. Its children are stacked with a 10 px gap (`.stack` when wrapped). |
 | Flight card | `.flight-card` | Stops and layover, times, airports, flight numbers, and a Details toggle (`aria-expanded`). |
-| Fare cell | `.fare-cell` | A button with the price, the brand and the seats left. Its accessible name starts with what it shows and names the flight, so no two cells share a name ("From $254.68 Standard, 3 seats left at this price, PA214, Nonstop, departing 7:10 AM"). If the fare cannot be chosen, the cell is disabled and shows the brand and the reason ("Standard: Only 1 left, not enough for 2 travelers"). |
+| Fare cell | `.fare-cell` | A button with the price, the brand and the seats left. Its accessible name starts with what it shows and names the flight, so no two cells share a name ("From $254.68 Standard, 3 seats left at this price, PA214, Nonstop, departing 7:40 AM"). If the fare cannot be chosen, the cell is disabled and shows the brand and the reason ("Standard: Only 1 left, not enough for 2 travelers"). |
 | Fare row | `.fare-row` | One flight and its fare cells. It is a list item, so a flight's prices always stay with it. |
 | Badge | `.badge` + `ok`/`warn`/`bad` | A status in words: trip status, flight status, credit status. A flight named in PaleAir's offer gets a neutral badge ("Named in PaleAir's offer"): the pages never recommend an option. |
 | Banner | `.banner` + `ok`/`warn` | The outcome of a finished action, or why an action is not available, with a way forward. |
@@ -157,7 +158,7 @@ After a purchase, the confirmation replaces the review page in the browser histo
 
 - Internal links use the router (`data-link`), so the page changes without a reload. Modified clicks open new tabs as usual.
 - Addresses are checked before anything is read: airport codes are upper-cased and must be PaleAir airports, dates must be real dates, the return must not be before the departure. A failing address shows "This link does not work" with the reason. An airline filter with no flights stays shown as chosen ("XX (no flights)").
-- Every list a user can act on (flights, trips, options) is a list with list items, and every action names its object ("Preview change to PA216 departing 11:25 AM, Standard $254.68 per traveler").
+- Every list a user can act on (flights, trips, options) is a list with list items, and every action names its object ("Preview change to PA216 departing 11:28 AM, Standard $254.68 per traveler").
 
 ## 7. Wording
 

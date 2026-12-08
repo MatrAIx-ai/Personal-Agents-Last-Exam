@@ -38,8 +38,13 @@ button, input, select { font: inherit; }
 .account-chip .avatar { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 
 /* Home */
-.hero { background: linear-gradient(160deg, var(--navy-deep) 0%, var(--navy) 55%, #2b5aa8 100%); min-height: 560px; padding: 40px 16px 64px; }
-.hero .inner { max-width: 1120px; margin: 0 auto; display: flex; gap: 40px; align-items: flex-start; }
+.hero { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--navy-deep) 0%, var(--navy) 55%, #2b5aa8 100%); min-height: 560px; padding: 40px 16px 64px; }
+/* The hub's photo fills the hero under a dark wash, so the white text keeps its contrast. */
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(7, 28, 61, 0.35) 0%, rgba(7, 28, 61, 0.55) 45%, rgba(7, 28, 61, 0.8) 100%); }
+.hero .inner { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; display: flex; gap: 40px; align-items: flex-start; }
+.hero-credit { position: absolute; z-index: 1; right: 16px; bottom: 8px; margin: 0; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; }
+.hero-credit a { color: #fff; }
 .hero-copy { color: #fff; flex: 1; padding-top: 48px; }
 .hero-copy h1 { font-size: 40px; margin: 0 0 12px; font-weight: 600; }
 .hero-copy p { font-size: 18px; opacity: 0.9; max-width: 420px; }
@@ -355,3 +360,33 @@ ul.status-links { gap: 0; }
 /* A failed refresh shows above the page. */
 .refresh-error { background: #fbeceb; color: var(--bad); border-left: 4px solid var(--bad); margin: 0; padding: 10px 16px; font-size: 14px; }
 .refresh-error[hidden] { display: none; }
+
+/* Photographs and their credits */
+.photo { margin: 0; }
+.photo img { display: block; width: 100%; height: auto; border-radius: var(--radius); background: var(--sky); }
+.photo-credit { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.photo-credit a { color: inherit; }
+.destinations { max-width: 1120px; margin: 0 auto; padding: 32px 16px 48px; }
+.destinations h2 { font-size: 26px; margin: 0 0 18px; }
+.dest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px 20px; }
+.dest-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.dest-photo img { aspect-ratio: 3 / 2; object-fit: cover; border-radius: 0; }
+.dest-photo .photo-credit { padding: 0 12px; }
+.dest-body { padding: 4px 12px 14px; }
+.dest-body h3 { font-size: 18px; margin: 4px 0 2px; }
+.dest-body p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.dest-body a { font-weight: 600; font-size: 14px; display: inline-block; min-height: 24px; }
+.trip-card.with-photo { display: grid; grid-template-columns: 168px minmax(0, 1fr); column-gap: 18px; }
+.trip-card.with-photo > * { grid-column: 2; }
+.trip-card.with-photo > .trip-thumb { grid-column: 1; grid-row: 1 / span 5; }
+.trip-thumb img { aspect-ratio: 3 / 2; object-fit: cover; }
+.trip-photo { margin: 12px 0 16px; }
+.trip-photo img { max-height: 180px; object-fit: cover; }
+.aircraft-photos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.aircraft-photo { width: 260px; max-width: 100%; }
+.aircraft-photo img { aspect-ratio: 3 / 2; object-fit: cover; }
+@media (max-width: 520px) {
+  .trip-card.with-photo { grid-template-columns: minmax(0, 1fr); }
+  .trip-card.with-photo > .trip-thumb { grid-row: auto; }
+  .trip-card.with-photo > * { grid-column: 1; }
+}

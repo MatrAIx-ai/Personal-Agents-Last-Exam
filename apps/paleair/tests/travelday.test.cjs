@@ -6,9 +6,9 @@ const { fixture, assert, TRIPS } = require('./harness.cjs');
 const seg = (trip, slice = 0) => trip.slices.find((s) => s.slice_index === slice).segments[0].segment_id;
 
 test('W6 core: check-in opens 24 hours before departure and yields a boarding pass; earlier is rejected', () => {
-  const app = fixture({ at: '2027-02-21T16:39:59-07:00' });
+  const app = fixture({ at: '2027-02-21T16:04:59-07:00' });
   app.rejects('outside_checkin_window', () => app.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0 }));
-  app.advance('2027-02-21T16:40:00-07:00');
+  app.advance('2027-02-21T16:05:00-07:00');
   const r = app.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0 });
   assert.equal(r.checked_in.length, 2);
   const trip = app.trip(TRIPS.pnr);
@@ -24,18 +24,18 @@ test('W6: the window closes 45 minutes before departure; a seat is assigned to t
   const app = fixture({ at: '2027-02-22T09:24:59-07:00' });
   const r = app.call('paleair.checkin.complete', { trip_id: TRIPS.cvl, slice_index: 0 });
   assert.match(r.checked_in[0].seats[Object.keys(r.checked_in[0].seats)[0]], /^\d{1,2}[A-F]$/);
-  const late = fixture({ at: '2027-02-22T13:25:00-07:00' });
+  const late = fixture({ at: '2027-02-22T12:55:00-07:00' });
   late.rejects('outside_checkin_window', () => late.call('paleair.checkin.complete', { trip_id: TRIPS.cvl, slice_index: 0 }));
-  late.advance('2027-02-22T14:10:00-07:00');
+  late.advance('2027-02-22T13:40:00-07:00');
   late.rejects('departed', () => late.call('paleair.checkin.complete', { trip_id: TRIPS.cvl, slice_index: 0 }));
 });
 
 test('W6: a delay moves the check-in window', () => {
   const app = fixture({ at: '2027-02-21T15:00:00-07:00' });
-  app.ev('paleair.flight.delayed', '2027-02-21T15:30:00-07:00', { flight_id: 'op-LU402-2027-02-22', new_departure: '2027-02-22T18:10:00-07:00', new_arrival: '2027-02-23T11:05:00+00:00' });
+  app.ev('paleair.flight.delayed', '2027-02-21T15:30:00-07:00', { flight_id: 'op-LU402-2027-02-22', new_departure: '2027-02-22T18:10:00-07:00', new_arrival: '2027-02-23T10:35:00+00:00' });
   app.advance('2027-02-21T17:00:00-07:00');
   app.rejects('outside_checkin_window', () => app.call('paleair.checkin.complete', { trip_id: TRIPS.lisbon, slice_index: 0 }));
-  app.advance('2027-02-22T17:00:00-07:00'); // after the old closing time (15:45), before the new one (17:25)
+  app.advance('2027-02-22T17:00:00-07:00'); // after the old closing time (15:10), before the new one (17:25)
   assert.equal(app.call('paleair.checkin.complete', { trip_id: TRIPS.lisbon, slice_index: 0 }).checked_in.length, 1);
 });
 
@@ -43,9 +43,9 @@ test('W6: each segment reads flown or no_show after its departure; the return st
   const app = fixture({ at: '2027-02-21T17:00:00-07:00' });
   app.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0, traveler_ids: ['trv-1'] });
   const stored = JSON.stringify(app.raw.trips);
-  app.advance('2027-02-22T16:39:59-07:00');
+  app.advance('2027-02-22T16:04:59-07:00');
   assert.deepEqual(app.trip(TRIPS.pnr).travelers.map((t) => t.coupons[0].status), ['booked', 'booked']);
-  app.advance('2027-02-22T16:40:00-07:00');
+  app.advance('2027-02-22T16:05:00-07:00');
   const trip = app.trip(TRIPS.pnr);
   assert.deepEqual(trip.travelers.map((t) => t.coupons[0].status), ['flown', 'no_show']);
   assert.deepEqual(trip.travelers.map((t) => t.coupons[1].status), ['booked', 'booked']);
@@ -53,7 +53,7 @@ test('W6: each segment reads flown or no_show after its departure; the return st
   assert.equal(JSON.stringify(app.raw.trips), stored, 'nothing is written when a departure passes');
   app.rejects('departed', () => app.call('paleair.seats.select', { trip_id: TRIPS.pnr, segment_id: seg(trip), assignments: [{ traveler_id: 'trv-2', seat: '30F' }] }));
   // The return is still open to seats and check-in.
-  app.advance('2027-02-25T15:10:00-08:00');
+  app.advance('2027-02-25T16:32:00-08:00');
   app.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 1 });
   app.advance('2027-02-26T18:00:00-08:00');
   const done = app.trip(TRIPS.pnr);

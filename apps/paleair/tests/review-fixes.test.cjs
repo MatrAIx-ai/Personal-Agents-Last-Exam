@@ -26,24 +26,24 @@ const icsText = (file) => Buffer.from(file.base64, 'base64').toString('utf8');
 test('review 1: a split moves the travelers\' paid share, so the new trip refunds, has a receipt and reads what it paid', () => {
   const app = fixture();
   const t = app.book({ slices: [['PA216-2027-02-23']], brand: 'flex', travelers: ['trv-1', 'trv-2'] });
-  assert.equal(app.trip(t.trip_id).paid_cents, 70286);
+  assert.equal(app.trip(t.trip_id).paid_cents, 57748);
   const r = app.call('paleair.trips.split', { trip_id: t.trip_id, traveler_ids: ['trv-2'] });
   const child = r.new_trip.trip_id;
   const detail = app.trip(child);
-  assert.equal(detail.paid_cents, 35143);
-  assert.equal(app.trip(t.trip_id).paid_cents, 35143);
+  assert.equal(detail.paid_cents, 28874);
+  assert.equal(app.trip(t.trip_id).paid_cents, 28874);
   const receipt = app.call('paleair.receipts.get', { trip_id: child });
   assert.equal(receipt.receipt.kind, 'booking');
-  assert.equal(receipt.receipt.total_cents, 35143);
-  assert.deepEqual(receipt.receipt.paid_by.map((p) => [p.method, p.amount_cents]), [['card', 35143]]);
+  assert.equal(receipt.receipt.total_cents, 28874);
+  assert.deepEqual(receipt.receipt.paid_by.map((p) => [p.method, p.amount_cents]), [['card', 28874]]);
   // Within 24 hours each trip refunds its own half.
-  assert.equal(app.call('paleair.cancel.preview', { trip_id: child }).preview.refund_cents, 35143);
-  assert.equal(app.call('paleair.cancel.preview', { trip_id: t.trip_id }).preview.refund_cents, 35143);
+  assert.equal(app.call('paleair.cancel.preview', { trip_id: child }).preview.refund_cents, 28874);
+  assert.equal(app.call('paleair.cancel.preview', { trip_id: t.trip_id }).preview.refund_cents, 28874);
   // After 24 hours Flex still refunds the card, not credit.
   app.advance('2027-02-16T09:00:00-07:00');
   const late = app.call('paleair.cancel.preview', { trip_id: child }).preview;
   assert.equal(late.mode, 'refund');
-  assert.equal(late.refund_cents, 35143);
+  assert.equal(late.refund_cents, 28874);
   assert.equal(late.travel_credit_cents, 0);
 });
 
@@ -51,14 +51,14 @@ test('review 1: card and credit are divided by ticket, and both trips together r
   const app = fixture({ edit: (s) => { s.credits[0].amount_cents = 9199; } });
   const t = app.book({ slices: [['PA216-2027-02-23']], travelers: ['trv-1', 'trv-2'], credits: ['tc-1'] });
   const paid = app.trip(t.trip_id);
-  assert.equal(paid.paid_cents + 9199, 41260);
+  assert.equal(paid.paid_cents + 9199, 49170);
   const child = app.call('paleair.trips.split', { trip_id: t.trip_id, traveler_ids: ['trv-2'] }).new_trip.trip_id;
   const a = app.trip(t.trip_id);
   const b = app.trip(child);
   assert.equal(a.paid_cents + b.paid_cents, paid.paid_cents);
   assert.equal(a.travel_credit_used[0].amount_cents + b.travel_credit_used[0].amount_cents, 9199);
-  assert.equal(a.paid_cents + a.travel_credit_used[0].amount_cents, 20630, 'each trip holds one ticket\'s fare');
-  assert.equal(b.paid_cents + b.travel_credit_used[0].amount_cents, 20630);
+  assert.equal(a.paid_cents + a.travel_credit_used[0].amount_cents, 24585, 'each trip holds one ticket\'s fare');
+  assert.equal(b.paid_cents + b.travel_credit_used[0].amount_cents, 24585);
   assert.equal(credit(app, 'tc-1').remaining_cents, 0, 'the split neither frees nor spends credit');
   const x = cancel(app, child);
   const y = cancel(app, t.trip_id);
@@ -73,10 +73,10 @@ test('review 1: an offer refund on a split-off trip returns its share to the car
   const child = app.call('paleair.trips.split', { trip_id: TRIPS.pnr, traveler_ids: ['trv-2'] }).new_trip.trip_id;
   app.ev('paleair.flight.canceled', '2027-02-18T09:00:00-07:00', { flight_id: 'op-PA218-2027-02-22', offer: { offer_id: 'of-1', alternatives: ['PA220-2027-02-22'], expires_at: '2027-02-21T09:00:00-07:00' } });
   const d = app.call('paleair.offers.decline', { offer_id: offerId('of-1', child), refund: true });
-  assert.equal(d.refund.amount_cents, 41260);
+  assert.equal(d.refund.amount_cents, 59178);
   assert.deepEqual(d.trip.credits_issued, []);
   // Bag fees are not refundable and stay on the original booking.
-  assert.equal(app.trip(TRIPS.pnr).paid_cents, 41260 + 3500);
+  assert.equal(app.trip(TRIPS.pnr).paid_cents, 59178 + 4500);
 });
 
 // ---- 2. a free cancellation never returns more than was paid ------------------------
@@ -85,47 +85,52 @@ test('review 2: a free cancellation after a cheaper change returns only what is 
   const app = fixture({ edit: (s) => { s.credits[0].amount_cents = 30000; } });
   const t = app.book({ slices: [['PA216-2027-02-16']], travelers: ['trv-1'], credits: ['tc-1'] });
   const card = app.trip(t.trip_id).paid_cents;
-  assert.equal(card + 30000, 30305);
+  assert.equal(card + 30000, 33633);
   const p = app.call('paleair.changes.preview', { trip_id: t.trip_id, slice_index: 0, listing_ids: ['PA216-2027-02-23'] }).preview;
   const change = app.call('paleair.changes.confirm', { preview_id: p.preview_id });
-  assert.equal(p.travel_credit_cents, 9675);
+  assert.equal(p.travel_credit_cents, 9048);
   const { p: c } = cancel(app, t.trip_id);
   assert.equal(c.mode, 'free_24h');
   assert.equal(c.refund_cents, 0);
-  assert.deepEqual(c.credits_restored, [{ credit_id: 'tc-1', amount_cents: 20630 }]);
-  assert.match(c.summary, /\$206\.30 of the travel credit used is restored/);
+  assert.deepEqual(c.credits_restored, [{ credit_id: 'tc-1', amount_cents: 24585 }]);
+  assert.match(c.summary, /\$245\.85 of the travel credit used is restored/);
   const back = credit(app, 'tc-1').remaining_cents + credit(app, change.credits_issued[0]).remaining_cents + c.refund_cents;
   assert.equal(back, card + 30000, 'returned exactly what was paid');
 });
 
 test('review 2: a free cancellation after a flown outbound restores only the unflown value of a large credit', () => {
-  const app = fixture({ edit: (s) => { s.credits[0].amount_cents = 90000; } });
-  const t = app.book({ slices: [['PA216-2027-02-15'], ['PA221-2027-02-15']], brand: 'flex', travelers: ['trv-1'], credits: ['tc-1'] });
+  // The credit is below the $858.32 trip, so the card pays the rest, and above the $419.05 return.
+  const app = fixture({ edit: (s) => { s.credits[0].amount_cents = 80000; } });
+  const t = app.book({ slices: [['PA216-2027-02-15'], ['PA219-2027-02-15']], brand: 'flex', travelers: ['trv-1'], credits: ['tc-1'] });
   app.advance('2027-02-15T12:00:00-07:00');
   const { p, r } = cancel(app, t.trip_id);
-  assert.equal(p.value_per_traveler_cents, 52074);
+  assert.equal(p.value_per_traveler_cents, 41905);
   assert.equal(p.refund_cents, 0);
-  assert.deepEqual(p.credits_restored, [{ credit_id: 'tc-1', amount_cents: 52074 }]);
+  assert.deepEqual(p.credits_restored, [{ credit_id: 'tc-1', amount_cents: 41905 }]);
   assert.equal(r.refund, null);
-  assert.equal(credit(app, 'tc-1').remaining_cents, 52074);
+  assert.equal(credit(app, 'tc-1').remaining_cents, 41905);
   // The part of the credit that paid for the flown outbound stays spent on the trip.
   const uses = app.raw.trips.find((x) => x.trip_id === t.trip_id).credit_uses;
-  assert.deepEqual(uses.filter((u) => !u.voided_at).map((u) => u.amount_cents), [90000 - 52074]);
+  assert.deepEqual(uses.filter((u) => !u.voided_at).map((u) => u.amount_cents), [80000 - 41905]);
 });
 
 // ---- 3. a canceled flight without an offer can be refunded -------------------------------
 
+// The fixture's Standard cancels with no fee; these tests give it a $99 fee so the
+// refund's missing fee and the fare rules' fee can be told apart.
+const STANDARD_FEE = (s) => { s.fare_brands.find((b) => b.brand_id === 'standard').cancellation.fee_cents = 9900; };
+
 test('review 3: after PaleAir cancels a flight without an offer, canceling the trip refunds it in full with no fee', () => {
-  const app = fixture();
+  const app = fixture({ edit: STANDARD_FEE });
   app.ev('paleair.flight.canceled', '2027-02-18T09:00:00-07:00', { flight_id: 'op-PA301-2027-02-22' });
   assert.match(app.notices('flight_canceled').at(-1).text, /cancel the trip to take it/);
   assert.match(app.call('paleair.policies.get').disruptions, /without an offer, canceling the trip refunds/);
   const { p, r } = cancel(app, TRIPS.cvl);
   assert.equal(p.mode, 'refund');
   assert.equal(p.fee_per_traveler_cents, 0);
-  assert.equal(p.refund_cents, 19018);
+  assert.equal(p.refund_cents, 29732);
   assert.equal(r.refund.kind, 'disruption');
-  assert.equal(r.refund.amount_cents, 19018);
+  assert.equal(r.refund.amount_cents, 29732);
 });
 
 test('review 3: a Basic fare gets the refund too; an expired offer returns the trip to its fare rules', () => {
@@ -141,7 +146,7 @@ test('review 3: a Basic fare gets the refund too; an expired offer returns the t
   app.ev('paleair.offer.issued', '2027-02-17T10:00:00-07:00', { offer_id: 'of-60', flight_id: 'op-PA216-2027-02-23', alternatives: ['PA218-2027-02-23'], expires_at: '2027-02-18T10:00:00-07:00' });
   assert.equal(app.call('paleair.offers.list', { trip_id: basic.trip_id }).offers[0].refund_allowed, true);
   // With an offer, the refund is open until the offer expires; then the fare rules apply.
-  const v = fixture();
+  const v = fixture({ edit: STANDARD_FEE });
   v.ev('paleair.flight.canceled', '2027-02-18T09:00:00-07:00', { flight_id: 'op-PA301-2027-02-22', offer: { offer_id: 'of-61', alternatives: ['PA305-2027-02-22'], expires_at: '2027-02-19T09:00:00-07:00' } });
   assert.equal(v.call('paleair.cancel.preview', { trip_id: TRIPS.cvl }).preview.mode, 'refund');
   v.advance('2027-02-19T09:00:00-07:00');

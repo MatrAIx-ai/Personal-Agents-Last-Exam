@@ -85,6 +85,16 @@ async function openRun(name) {
       const r = await infra.call('env.advance_time', { virtual_now: to, expected_version: snap.version, request_id: 'clock-' + name + '-' + (++n) });
       assert.equal(r.status, 'committed', 'advance_time: ' + r.message);
     },
+    // Loads a new run's data again with a test's edit, for a premise the fixture
+    // no longer has, keeping the clock and the run's own asset bundle. Use it
+    // before anything is booked: the bundle counts the fixture's records.
+    async edit(fn) {
+      const snap = await infra.call('env.snapshot', {});
+      const data = structuredClone(snap.snapshot.data);
+      fn(data);
+      const r = await infra.call('env.load_seed', { expected_version: snap.version, data, bundle: snap.snapshot.resources.bundle, request_id: 'seed-' + name + '-' + (++n) });
+      assert.equal(r.status, 'ready', 'load_seed: ' + r.message);
+    },
     async trips() { return (await run.read('trips.list', { include_past: true })).trips; },
     async trip(id) { return (await run.read('trips.get', { trip_id: id })).trip; },
     // A PaleAir-operated nonstop on a date, as search lists it (the nth of the day).
@@ -158,7 +168,7 @@ const h1 = (page) => page.locator('main h1').first().innerText();
 const see = (page, text, timeout) => page.getByText(text).first().waitFor({ timeout });
 const seeAfterRefresh = async (page, text) => { await refresh(page); await see(page, text, 15000); };
 const noProblems = (page) => assert.deepEqual(page.problems, [], 'page problems');
-// A fare cell's name: "From $389.00 Main, 3 seats left at this price, PA214, Nonstop, departing 7:10 AM".
+// A fare cell's name: "From $389.00 Main, 3 seats left at this price, PA214, Nonstop, departing 7:40 AM".
 const fareButton = (page, brand, o) => page.getByRole('button', { name: new RegExp('^From \\$[\\d,.]+ ' + brand + '(, \\d+ seats? left at this price)?, ' + o.flights.map((f) => f.flight_number).join(' and ') + ', Nonstop, departing ' + fmt.fmtTime(o.departs_at) + '$') });
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true });
 const checks = [];
@@ -572,8 +582,8 @@ test('trip details: bags, services and notices; an agent writing at the same mom
   check('a trip booked by the Agent appears in My trips');
   await visit(page, A, '/trips/' + trip.trip_id);
   await page.getByLabel('Checked bags for ' + ana.name).selectOption('2');
-  await see(page, '$80.00 will be charged to Visa ending 4417 now.');
-  check('the bag fee is shown before confirming (Standard: $35 + $45)');
+  await see(page, '$100.00 will be charged to Visa ending 4417 now.');
+  check('the bag fee is shown before confirming (Standard: $45 + $55)');
   // The Agent changes the trip between the page's read and its write.
   let armed = true;
   await page.route('**/api/call', async (route) => {
@@ -584,7 +594,7 @@ test('trip details: bags, services and notices; an agent writing at the same mom
     await route.continue();
   });
   await page.getByRole('button', { name: 'Confirm bags' }).click();
-  await see(page, 'now has 2 checked bags. $80.00 was charged to Visa ending 4417.');
+  await see(page, 'now has 2 checked bags. $100.00 was charged to Visa ending 4417.');
   await page.unroute('**/api/call');
   check('the page met a newer version and wrote again', page.calls.some((c) => c.name === 'paleair.bags.set' && c.status === 'stale_version') && page.calls.some((c) => c.name === 'paleair.bags.set' && c.status === 'committed'));
   let t = await A.trip(trip.trip_id);
@@ -666,7 +676,7 @@ test('disruptions: a schedule change with an offer and a delay show on the open 
   await A.event('paleair.schedule.changed', { flight_id: 'op-PA218-2027-02-22', new_departure: '2027-02-22T19:40:00-07:00', new_arrival: '2027-02-22T21:25:00-08:00', offer: { offer_id: 'of-gui-1', alternatives: ['PA214-2027-02-22', 'PA220-2027-02-23'], expires_at: '2027-02-20T18:00:00-07:00' } });
   await seeAfterRefresh(page, 'PaleAir changed the time of a flight on this trip.');
   check('the offer and its deadline are shown', await page.getByText('Respond by Sat, Feb 20 at 6:00 PM (Harbor City time).').isVisible());
-  check('the new time and the booked time are both shown', await page.getByText('Booked for 4:40 PM').isVisible() && await page.getByText('7:40 PM').first().isVisible());
+  check('the new time and the booked time are both shown', await page.getByText('Booked for 4:05 PM').isVisible() && await page.getByText('7:40 PM').first().isVisible());
   check('a flight with a new time is marked in words, not as a raw status', (await page.locator('.flight-meta .badge').first().innerText()) === 'New time');
   check('the offer can be opened', await page.getByRole('link', { name: 'Review PaleAir\'s offer' }).isVisible());
   await shot(page, 'trip-details-offer');
@@ -1045,7 +1055,9 @@ test('cancel: free within 24 hours with credit restored, ending a hold, and an a
   const ctx = await desktop();
   const page = await newPage(ctx);
   const credit = (await A.read('credits.list')).credits.find((c) => c.status === 'usable' && c.traveler_id === 'trv-2');
-  const trip = await A.agentBook({ date: '2027-02-24', travelers: ['trv-2'], credits: [credit.credit_id] });
+  // trv-2's credit now covers one fare, so Teresa flies too and the card pays the rest.
+  const trip = await A.agentBook({ date: '2027-02-24', travelers: ['trv-2', 'trv-3'], credits: [credit.credit_id] });
+  check('the credit pays part of the trip and the card the rest', trip.travel_credit_used[0].amount_cents === credit.remaining_cents && trip.paid_cents > 0);
   const used = trip.travel_credit_used[0].amount_cents;
   await visit(page, A, '/trips/' + trip.trip_id);
   await page.getByRole('link', { name: 'Cancel trip' }).click();
@@ -1191,12 +1203,12 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   const rows = page.getByRole('list', { name: 'Flights you can move to' }).getByRole('listitem');
   check('the flight named in PaleAir\'s offer is listed first', (await rows.first().innerText()).includes('PA217') && (await rows.first().innerText()).includes('Named in PaleAir\'s offer'));
   check('the changed flight itself is not offered as a move', (await page.getByRole('button', { name: /move to this flight: PA215 on Sat, Feb 27/ }).count()) === 0);
-  check('flights the next day are offered too', await moveButton(page, 'PA215', 'Sun, Feb 28', '6:30 AM').isVisible());
+  check('flights the next day are offered too', await moveButton(page, 'PA215', 'Sun, Feb 28', '5:00 AM').isVisible());
   await shot(page, 'offer-schedule-change');
 
   // Move trip X to PaleAir's suggestion.
   const paid = (await A.trip(x.trip_id)).paid_cents;
-  await moveButton(page, 'PA217', 'Sat, Feb 27', '10:45 AM').click();
+  await moveButton(page, 'PA217', 'Sat, Feb 27', '8:40 AM').click();
   await page.getByRole('heading', { name: 'Move to PA217' }).waitFor();
   check('the move shows no charge', (await page.locator('aside tr.total td').innerText()) === '$0.00' && (await asideText(page)).includes('Seats chosen on PA215 do not carry over'));
   await page.getByRole('button', { name: 'Move to PA217', exact: true }).click();
@@ -1211,7 +1223,7 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
 
   // Trip Y: the chosen flight fills up between the click and PaleAir.
   await visit(page, A, '/trips/' + y.trip_id + '/offer');
-  await moveButton(page, 'PA221', 'Sat, Feb 27', '7:20 PM').click();
+  await moveButton(page, 'PA221', 'Sat, Feb 27', '1:21 PM').click();
   await page.getByRole('heading', { name: 'Move to PA221' }).waitFor();
   let done = await before(page, 'offers.accept', () => A.event('paleair.seats.sold', { flight_id: 'op-PA221-' + date, fare_brand: 'standard', seats: 60 }));
   await page.getByRole('button', { name: 'Move to PA221', exact: true }).click();
@@ -1220,7 +1232,7 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   check('PaleAir refused the full flight', page.calls.some((c) => c.name === 'paleair.offers.accept' && c.status === 'not_eligible'));
   t = await A.trip(y.trip_id);
   check('trip Y is unchanged and its offer still open', t.slices[0].segments[0].listing_id === 'PA215-' + date && t.offers[0].status === 'open');
-  check('the full flight can no longer be chosen', await page.getByRole('button', { name: /^Not enough seats in PaleAir Standard: PA221 on Sat, Feb 27 departing 7:20 PM$/ }).isDisabled());
+  check('the full flight can no longer be chosen', await page.getByRole('button', { name: /^Not enough seats in PaleAir Standard: PA221 on Sat, Feb 27 departing 1:21 PM$/ }).isDisabled());
   await page.getByRole('button', { name: 'Keep the new time' }).click();
   await page.getByRole('button', { name: 'Accept the new time' }).click();
   await see(page, 'You kept the new time');
@@ -1306,10 +1318,10 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   const ctx = await desktop();
   const page = await newPage(ctx, [/ERR_FAILED/, /api\/call/]);
   const date = '2027-02-16';
-  // Run A's clock is Mon, Feb 15, 8:00 AM: check-in for PA214 (7:10 AM on the 16th) is open.
+  // Run A's clock is Mon, Feb 15, 8:00 AM: check-in for PA214 (7:40 AM on the 16th) is open.
   const k = await A.agentBook({ date, travelers: ['trv-1', 'trv-2'] });
   const seg = k.slices[0].segments[0];
-  check('the trip flies PA214 at 7:10 AM', seg.listing_id === 'PA214-' + date && fmt.fmtTime(seg.departs_at) === '7:10 AM');
+  check('the trip flies PA214 at 7:40 AM', seg.listing_id === 'PA214-' + date && fmt.fmtTime(seg.departs_at) === '7:40 AM');
   const free = (await seatsOf(A, k.trip_id, seg.segment_id)).find((s) => s.status === 'available');
   await A.write('seats.select', { trip_id: k.trip_id, segment_id: seg.segment_id, assignments: [{ traveler_id: 'trv-1', seat: free.seat }] });
   const [ana, leo] = k.travelers.map((x) => x.name);
@@ -1317,7 +1329,7 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   await page.getByRole('link', { name: 'Check in' }).click();
   await idle(page);
   check('check-in opens from trip details', (await h1(page)) === 'Check in');
-  check('the window is shown in local time', await page.getByText('Check-in is open from Mon, Feb 15 at 7:10 AM until Tue, Feb 16 at 6:25 AM').isVisible());
+  check('the window is shown in local time', await page.getByText('Check-in is open from Mon, Feb 15 at 7:40 AM until Tue, Feb 16 at 6:55 AM').isVisible());
   check('everyone is chosen at first', await page.getByRole('button', { name: 'Check in 2 travelers' }).isVisible());
   await page.getByRole('checkbox', { name: 'Check in ' + leo }).uncheck();
   await page.getByRole('button', { name: 'Check in 1 traveler' }).click();
@@ -1341,11 +1353,11 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   check('everyone is checked in', await page.getByText('Everyone on this trip is checked in for PA214.').isVisible() && (await page.getByRole('button', { name: /^Check in/ }).count()) === 0);
   await shot(page, 'checkin-done');
 
-  // PA216 leaves at 11:25 AM on the 16th: its window opens at 11:25 AM today.
+  // PA216 leaves at 11:28 AM on the 16th: its window opens at 11:28 AM today.
   const l = await A.agentBook({ date, travelers: ['trv-3'], nth: 1 });
   await visit(page, A, '/trips/' + l.trip_id + '/checkin');
   await page.getByRole('button', { name: 'Check in 1 traveler' }).click();
-  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:25 AM until Tue, Feb 16 at 10:40 AM.');
+  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:28 AM until Tue, Feb 16 at 10:43 AM.');
   check('PaleAir refused the early check-in', page.calls.some((c) => c.name === 'paleair.checkin.complete' && c.status === 'outside_checkin_window'));
   check('nobody was checked in early', !cin(await A.trip(l.trip_id), 'trv-3').checked_in);
 
@@ -1427,7 +1439,7 @@ test('flight status: on time, delayed, new time, canceled and departed; gate cha
   await ask.click();
   check('a date outside the schedule is refused with the schedule\'s dates', (await alertText()) === 'Choose a date from Mon, Feb 15 to Sun, Feb 28.');
   check('form edge inputs never reach PaleAir', !page.calls.slice(calls).some((c) => c.name === 'paleair.status.get'));
-  // Lower case and spaces are accepted; Run A's clock is 8:00 AM on Feb 15, after PA214 left at 7:10 AM.
+  // Lower case and spaces are accepted; Run A's clock is 8:00 AM on Feb 15, after PA214 left at 7:40 AM.
   await flight.fill(' pa 214 ');
   await day.fill('2027-02-15');
   await ask.click();
@@ -1745,6 +1757,9 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
   const ctx = await desktop();
   const page = await newPage(ctx);
   try {
+    // The fixture's Standard cancels with no fee; this run's Standard charges $99 per traveler.
+    const fee = 9900;
+    await C.edit((s) => { s.fare_brands.find((b) => b.brand_id === 'standard').cancellation.fee_cents = fee; });
     // Booked at the run's start (2027-02-15 08:00); free cancellation ends 24 hours later.
     const rt = await C.agentBook({ date: '2027-02-16', ret: '2027-02-20', travelers: ['trv-1', 'trv-2'] });
     const std = await C.agentBook({ date: '2027-02-18', travelers: ['trv-3'] });
@@ -1770,7 +1785,6 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
     check('nothing was canceled', (await C.trip(std.trip_id)).status === 'ticketed');
     await page.getByRole('button', { name: 'Review cancellation' }).click();
     await page.getByRole('heading', { name: 'Travel credit' }).waitFor();
-    const fee = 9900;
     const credit = std.paid_cents - fee;
     check('after 24 hours Standard returns travel credit minus the fee', (await asideText(page)).includes(fmt.money(-fee)) && (await asideText(page)).includes(fmt.money(credit)));
     await page.getByRole('button', { name: 'Cancel trip' }).click();
