@@ -27,8 +27,8 @@ import layout_facts as LF  # noqa: E402
 M = 'https://demo.mealie.io'
 # The Mealie demo is reset and edited by its visitors, so a recipe or list can disappear. These are the ones the
 # committed measurement used; MEALIE_RECIPE and MEALIE_LIST (environment) point the script at others.
-MEALIE_RECIPE = M + '/g/home/r/' + os.environ.get('MEALIE_RECIPE', 'aalsterse-vlaaien')
-MEALIE_LIST = M + '/shopping-lists/' + os.environ.get('MEALIE_LIST', 'b94fc0ca-f3b4-4c03-8121-4760115fd651')
+MEALIE_RECIPE = M + '/g/home/r/' + os.environ.get('MEALIE_RECIPE', 'hokkaido-hahnchen-auflauf')
+MEALIE_LIST = M + '/shopping-lists/' + os.environ.get('MEALIE_LIST', '7c1035a2-c60d-467a-b8a8-5286d8dd924c')
 SETTLE = 2500
 UNLOCK = "() => document.documentElement.classList.remove('v-overlay-scroll-blocked')"
 
@@ -109,13 +109,6 @@ async def ref_plan_dialog(p):
     await opened(p)
 
 
-async def ref_last_made(p):
-    await go(p, MEALIE_RECIPE)
-    await whole_page(p)
-    await p.locator('button:has-text("Last Made")').first.click(timeout=8000)
-    await opened(p)
-
-
 async def ref_delete(p):
     await go(p, MEALIE_RECIPE + '?edit=true')
     await whole_page(p)
@@ -154,7 +147,6 @@ REF = {
     'p01-planner': url_state(MEALIE_WEEK),
     'p02-this-week': url_state(MEALIE_WEEK),
     'p03-plan-form': ref_plan_dialog,
-    'p05-cook-form': ref_last_made,
     'p06-recipe-box': url_state(M + '/g/home'),
     'p07-recipe': url_state(MEALIE_RECIPE),
     'p08-edit-form': url_state(MEALIE_RECIPE + '?edit=true'),
@@ -212,13 +204,6 @@ async def plan_form(p):
     await p.wait_for_function("() => /Priya: Unsafe/.test(document.querySelector('dialog[open] .pw-chosen')?.textContent || '')", timeout=20000)
 
 
-async def cook_form(p):
-    await p.wait_for_selector('dialog.pw-sheet[open]', timeout=20000)
-    await p.click('dialog.pw-sheet .pw-actions button:has-text("Mark cooked")')
-    d = p.locator('[data-operation="platewright.plan.slot.mark"]'); await d.wait_for(timeout=20000)
-    await d.locator('label.pw-checks input[type=checkbox]').check()
-
-
 async def edit_title(p):
     d = p.locator('[data-operation="platewright.recipes.update"]'); await d.wait_for(timeout=20000)
     await d.locator('label.field:has-text("Title") input').fill('Sweet potato green curry for Saturdays')
@@ -244,7 +229,6 @@ CAND = {
     'p01-planner': cand('#/mealplan?week=2026-11-09'),
     'p02-this-week': cand('#/mealplan'),
     'p03-plan-form': cand('#/mealplan?week=2026-11-09', plan_form),
-    'p05-cook-form': cand('#/mealplan?meal=2026-11-08%3Adinner', cook_form),
     'p06-recipe-box': cand('#/recipes'),
     'p07-recipe': cand('#/recipes/rec-green-curry'),
     'p08-edit-form': cand('#/recipes/rec-green-curry?edit=true', edit_title),

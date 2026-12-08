@@ -3,11 +3,11 @@
 // Builds the page controller the shared Web Host serves (gui/src/app.js, named by contribution/gui.json)
 // from the hand-written controller source (gui/src/controller.js) and the recipe pictures
 // (gui/public/pictures/<recipe-id>.jpg). The pictures stay files: contribution/gui.json declares gui/public/,
-// which holds nothing else, as the App's static root, so the Host serves gui/public/pictures/<id>.jpg at
+// which holds only the pictures and the page illustrations, as the App's static root, so the Host serves gui/public/pictures/<id>.jpg at
 // /pictures/<id>.jpg and no page source is published (same origin, as its
 // content policy requires). The build writes into the controller which recipe IDs have a picture file and,
 // for the variants of the reference household, the base recipe whose picture they show (PICTURE_ALIASES).
-// A recipe with neither (one a task adds) gets the designed placeholder tile, never a broken image.
+// A recipe with neither (one a task adds) gets the fork-and-knife drawing (gui/public/illustrations/no-picture.svg), never a broken image.
 // Deterministic: files are read in sorted order and nothing depends on the clock.
 //   node scripts/build-controller.cjs          write gui/src/app.js
 //   node scripts/build-controller.cjs --check  fail when gui/src/app.js is not what the sources give

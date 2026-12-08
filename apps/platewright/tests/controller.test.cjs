@@ -29,10 +29,15 @@ test('the pictures are files under the declared static root, served as /pictures
   const web = gui.extensions.find(e => e.namespace === 'pale.web').data;
   assert.equal(web.root, 'gui/public');
   assert.equal(web.public, undefined, 'one published directory');
-  // The published directory holds the pictures and nothing else: no page source, document or script.
+  // The published directory holds the recipe pictures and the page illustrations (SVG drawings) and nothing else: no page source, document or script.
   const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.relative(path.join(root, web.root), path.join(d, e.name))]);
   const published = walk(path.join(root, web.root));
-  assert.deepEqual(published.filter(f => !/^pictures\/[a-z0-9-]+\.jpg$/.test(f)), [], 'only pictures are published');
+  assert.deepEqual(published.filter(f => !/^pictures\/[a-z0-9-]+\.jpg$/.test(f) && !/^illustrations\/[a-z-]+\.svg$/.test(f)), [], 'only pictures and the page illustrations are published');
+  // The illustrations are plain drawings: shapes only, no script, link, text or embedded image.
+  for (const f of published.filter(x => x.startsWith('illustrations/'))) {
+    const svg = fs.readFileSync(path.join(root, web.root, f), 'utf8');
+    assert.ok(svg.startsWith('<svg ') && !/<script|<foreignObject|<text|<image|href=|on[a-z]+=|url\(/i.test(svg) && svg.length < 4000, f);
+  }
   const controller = fs.readFileSync(path.join(root, TARGET), 'utf8');
   assert.ok(controller.includes("'/pictures/'+key+'.jpg'"), 'the controller names pictures by their path under the root');
   assert.ok(!/base64|atob\(|createObjectURL/.test(controller), 'no picture travels inside the controller');
