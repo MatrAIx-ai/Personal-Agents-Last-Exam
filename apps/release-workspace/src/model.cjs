@@ -3,6 +3,7 @@ const crypto=require('node:crypto');
 function validateSeed(ctx,data){
  const need=(v,m)=>{if(!v)throw Object.assign(Error(m),{code:'invalid_seed'});};
  need(data&&typeof data.account_id==='string'&&typeof data.owner_person_id==='string','Invalid account binding.');
+ need(ctx.binding?.accounts?.some(a=>a.app_id==='release-workspace'&&a.account_id===data.account_id&&a.owner_person_id===data.owner_person_id),'Account does not match trusted binding.');
  const r=data.records;need(r&&typeof r==='object'&&!Array.isArray(r),'Missing records object.');
  for(const k of ['history','candidates','correction_requests','decisions','ledger','reports','drafts','publications','event_log','rejected_actions'])need(Array.isArray(r[k]),'Missing or invalid '+k+'.');
  need(r.checklist&&r.checklist.no_interim_public===true&&r.checklist.allow_final_public===true,'Checklist policy mismatch.');
@@ -13,5 +14,5 @@ function validateSeed(ctx,data){
  const postIds=new Set();for(const x of r.publications){need(x.id&&x.receipt_id&&x.idempotency_key&&!postIds.has(x.id),'Invalid publication.');postIds.add(x.id);}
  let previous='0'.repeat(64),seq=0;for(const x of r.event_log){const raw={seq:x.seq,event_id:x.event_id,at:x.at,operation:x.operation,payload:x.payload,actor:x.actor,previous_hash:x.previous_hash};need(x.seq===++seq&&x.actor==='controller'&&x.previous_hash===previous,'Invalid controller event chain.');const h=crypto.createHash('sha256').update(JSON.stringify(raw)).digest('hex');need(h===x.event_hash,'Controller event hash mismatch.');previous=h;}
 }
-const records=data=>data.records;const objects=data=>Object.keys(data.records||{});const references=()=>[];const assetReferences=()=>[];
+const records=data=>Object.values(data.records||{}).flatMap(v=>v==null?[]:Array.isArray(v)?v:[v]);const objects=data=>records(data).map(r=>r.id||r.event_id).filter(Boolean);const references=()=>[];const assetReferences=()=>[];
 module.exports={validateSeed,records,objects,references,assetReferences};
