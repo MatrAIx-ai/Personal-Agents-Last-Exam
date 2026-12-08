@@ -5,13 +5,13 @@ The images in this directory are side-by-side composites: on the left a screensh
 - The left-hand screenshots are **not covered by this package's MIT licence**. Immich is AGPL-3.0 software of its authors; the photographs in its demo library belong to their owners. Product names and marks belong to their owners. Nothing here is endorsed by them.
 - Every photograph on the reference side is blurred (a blur filter applied to the demo's pictures after the layout facts were taken, so real people's faces cannot be recognised). The names shown in the demo are the demo instance's own demo accounts.
 - The right-hand side is Fernshelf's own page (MIT) with a fictional account; its pictures are real, openly licensed photographs credited in [`../../ATTRIBUTION.md`](../../ATTRIBUTION.md), with no recognisable person.
-- P15 (stack versions) and P17 (compare copies) have no composite: on 2026-12-08 the demo held no stack and its duplicate finder was empty, so both pairs are N/A ([`../reference-pairs.md`](../reference-pairs.md)). P04's pair is not scored by the layout tool (the demo's viewer has no text, grid or list in its main area); its composite is here so it can be judged by eye.
+- P15 (stack versions) and P17 (compare copies) have no composite: on 2026-12-08 the demo held no stack and its duplicate finder was empty, so both pairs are N/A ([`../reference-pairs.md`](../reference-pairs.md)). P16's pair is not scored by the layout tool at this run (the demo's trash was empty); its composite is here so it can be judged by eye. P04 is scored only through Immich's closed ⋮ menu (see `../layout/README.md`).
 
 | File | Pair | Reference source URL (state) | Captured |
 | --- | --- | --- | --- |
 | `p01-photos-grid.jpg` | P01 | https://demo.immich.app/photos (photos-grid) | 2026-12-08 |
 | `p02-search-filters.jpg` | P02 | https://demo.immich.app/photos (search-filters) | 2026-12-08 |
-| `p03-search-results.jpg` | P03 | https://demo.immich.app/search?query=%7B%22query%22%3A%22beach%22%7D (search-filtered) | 2026-12-08 |
+| `p03-search-results.jpg` | P03 | https://demo.immich.app/search?query=%7B%22personIds%22%3A%5B%22019e7328-da48-4906-a308-36e2645a97d6%22%5D%7D (search-filtered) | 2026-12-08 |
 | `p04-viewer-info.jpg` | P04 | https://demo.immich.app/photos/a37649fb-4a2c-4ef4-967a-d1fec6689ba0 (photo-who-can-see) | 2026-12-08 |
 | `p05-storage.jpg` | P05 | https://demo.immich.app/user-settings?isOpen=user-usage-info (storage) | 2026-12-08 |
 | `p06-add-to-album.jpg` | P06 | https://demo.immich.app/photos (add-to-album) | 2026-12-08 |
