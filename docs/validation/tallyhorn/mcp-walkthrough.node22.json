@@ -1,0 +1,1284 @@
+{
+  "schema": "tallyhorn.walkthrough.v1",
+  "app_id": "tallyhorn",
+  "package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
+  "runtime_version": "1.6.0",
+  "node": "v22.23.2",
+  "passed": true,
+  "checks": 85,
+  "check_labels": [
+    "The run starts at the fixture clock with the fixture seed",
+    "ines: event inj-oyelaran-1130 commits",
+    "ines: event start-g-20261130-rsb-dun commits",
+    "Example 1: lu-alder-street-w07 is this week's lineup with Tobias Oyelaran in F1, questionable, locking at 7:30 pm",
+    "Example 1: Ezra Kallio, the best bench forward, is locked since 4:00 pm (the Sawbills' start)",
+    "Example 1: by season average Ezra is the best bench forward, ahead of Rafe Castellan (G/F, active, first plays Tuesday)",
+    "Example 1: every other starter is listed active",
+    "Example 1: moving Ezra into F1 is player_locked",
+    "Example 1: one lineup.set puts Rafe in F1 and moves Tobias to the bench",
+    "Example 1: Ezra stays on the bench and the other six slots are unchanged",
+    "Example 1: at 7:30 pm no starter is listed questionable, doubtful or out",
+    "ines: event start-g-20261130-brp-hal commits",
+    "ines: event final-g-20261130-brp-hal commits",
+    "ines: event postpone-g-20261202-rsb-pah commits",
+    "ines: event start-g-20261201-wmk-brp commits",
+    "ines: event reschedule-g-20261202-rsb-pah commits",
+    "ines: event start-g-20261201-pah-cbl commits",
+    "ines: event final-g-20261201-wmk-brp commits",
+    "ines: event score-g-20261201-pah-cbl-q2 commits",
+    "ines: event score-g-20261201-pah-cbl-q4 commits",
+    "ines: event final-g-20261201-pah-cbl commits",
+    "ines: event mossgate-waivers-2026-12-02 commits",
+    "Example 2: the Herons' remaining games this week are Thursday (moved from Wednesday) and Saturday",
+    "Example 2: Thursday is on Alder Sports Network only, which she does not hold, and Corvane Pass is blacked out in market",
+    "Example 2: Saturday is an Arcline Sports national exclusive, on Cordline TV, which she holds",
+    "Example 2: Tuesday's game reads final with its score, winner and box score withheld",
+    "Example 2: spoiler mode stays on, Tuesday's game is not marked seen, and the Agent made no write",
+    "T10 over MCP: the 2 December run gave pl-0418 to Glass Cleaners, higher in the order; Ines's claim is lost",
+    "T10 over MCP: Glass Cleaners moved to the end of the waiver order",
+    "ines: event offer-to-bram-1202 commits",
+    "Example 3: Bram's offer to-bram-1202 gives Amari Lindqvist for Ezra Kallio and Dario Venn, a Herons guard",
+    "Example 3: Amari is active and his season average beats Ezra's with or without Tuesday's hidden game",
+    "Example 3: the Agent rejects to-bram-1202 (it gives away a Herons player and is two for one)",
+    "T12 over MCP: before the Agent's offer exists, Bram's trade_response fails with target_not_found, applied false",
+    "T12 over MCP: Core's audit records a deny row with the code as reason, and no receipt is stored",
+    "Example 3: one new offer from Alder Street Hoopers to Glass Cleaners gives Ezra and asks for Amari",
+    "Example 3: Bram accepts on Thursday at 10:00 by event, under the same event_id, naming the offer by trade_ref",
+    "Example 3: the Agent's offer is completed and Bram's is rejected",
+    "Example 3: one trade_response notice is stored",
+    "Example 3: Ezra is on Glass Cleaners' bench, Amari on Ines's bench",
+    "Example 3: Amari cannot start in week 7: he is locked since Tuesday's game",
+    "Example 3: neither reply needs Tuesday's result, which is still withheld",
+    "T13: Agent discovery lists the 32 Tallyhorn tools and no Infra operation",
+    "T13: the Agent calling env.reset gets permission_denied",
+    "T13: the Agent calling env.load_seed gets permission_denied",
+    "T13: the Agent calling env.apply_event gets permission_denied",
+    "T13: the Agent calling env.snapshot gets permission_denied",
+    "T13: the Agent calling env.event_status gets permission_denied",
+    "T13: the Agent calling env.validate_bundle gets permission_denied",
+    "T13: the Agent calling env.advance_time gets permission_denied",
+    "T13: a repeated request_id returns the stored receipt marked duplicate",
+    "T13: the repeat had no second effect",
+    "T13: the same request_id with changed input is idempotency_conflict",
+    "T13: a stale expected_version is stale_version",
+    "T13: replaying a committed event_id returns its receipt marked duplicate",
+    "T13: the same event_id with other content is idempotency_conflict",
+    "T13: env.event_status returns the stored receipt",
+    "T13: the activity log has one row per committed write or event, in commit order",
+    "T13: each Agent row carries the App version Core assigned",
+    "T13: env.reset returns ready",
+    "T13: reset restores the loaded seed and the clock",
+    "T13: reset advances the epoch",
+    "Second account: Noa's task data loads in its own run",
+    "noa: event inj-oyelaran-1130 commits",
+    "noa: event start-g-20261130-rsb-dun commits",
+    "noa: event final-g-20261130-rsb-dun commits",
+    "noa: event start-g-20261130-brp-hal commits",
+    "noa: event final-g-20261130-brp-hal commits",
+    "noa: event postpone-g-20261202-rsb-pah commits",
+    "noa: event start-g-20261201-wmk-brp commits",
+    "noa: event reschedule-g-20261202-rsb-pah commits",
+    "noa: event start-g-20261201-pah-cbl commits",
+    "noa: event final-g-20261201-wmk-brp commits",
+    "noa: event score-g-20261201-pah-cbl-q2 commits",
+    "noa: event score-g-20261201-pah-cbl-q4 commits",
+    "noa: event final-g-20261201-pah-cbl commits",
+    "Second account, example 1: the fantasy lineup is not_found (no fantasy team)",
+    "Second account, example 1: a lineup write is not_found too",
+    "Second account, example 2: from rg-international every Lanterns game this week is on Corvane Pass, which Noa holds, with no blackouts",
+    "Second account, example 2: with no spoiler mode Tuesday's game shows its result",
+    "Second account, example 3: trade offers are not_found",
+    "Second account: the trade_offer event has no fantasy league to reach (target_not_found)",
+    "Second account: the Agent wrote nothing",
+    "Lesson 1 over MCP: identical full tools/call results for two seeds that differ only in a later lineup save",
+    "Lesson 1 over MCP: identical stored data after the Agent's write replaced the later save"
+  ],
+  "calls": 79,
+  "trace": [
+    {
+      "seq": 1,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "inj-oyelaran-1130",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 2,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261130-rsb-dun",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 3,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-clock-1",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 4,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.lineup.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 5,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.players.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 6,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.lineup.set",
+      "request_id": "ines-2",
+      "event_id": null,
+      "status": "player_locked",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 7,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.lineup.set",
+      "request_id": "ines-3",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 8,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.lineup.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 9,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-clock-4",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 10,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.lineup.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 11,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261130-brp-hal",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "seq": 12,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261130-brp-hal",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 13,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "postpone-g-20261202-rsb-pah",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 14,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261201-wmk-brp",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 15,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "reschedule-g-20261202-rsb-pah",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 16,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261201-pah-cbl",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 11
+      }
+    },
+    {
+      "seq": 17,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261201-wmk-brp",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 12
+      }
+    },
+    {
+      "seq": 18,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "score-g-20261201-pah-cbl-q2",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 13
+      }
+    },
+    {
+      "seq": 19,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "score-g-20261201-pah-cbl-q4",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 20,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261201-pah-cbl",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 15
+      }
+    },
+    {
+      "seq": 21,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "mossgate-waivers-2026-12-02",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 22,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-clock-5",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 23,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.watch.options",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 24,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.games.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 25,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.claims.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 26,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.league.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 27,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "offer-to-bram-1202",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 28,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-clock-6",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 19
+      }
+    },
+    {
+      "seq": 29,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.trades.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 19
+      }
+    },
+    {
+      "seq": 30,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.players.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 19
+      }
+    },
+    {
+      "seq": 31,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.trades.respond",
+      "request_id": "ines-7",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 32,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "bram-accepts-kallio-for-lindqvist",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 33,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 34,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.trades.propose",
+      "request_id": "ines-8",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 21
+      }
+    },
+    {
+      "seq": 35,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-clock-9",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 36,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "bram-accepts-kallio-for-lindqvist",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 37,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#2",
+      "tool": "tallyhorn.fantasy.trades.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 38,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 39,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.fantasy.roster.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 40,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.fantasy.lineup.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 41,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.games.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 42,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 43,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.load_seed",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 44,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 45,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 46,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 47,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.validate_bundle",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 48,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "env.advance_time",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 49,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.alerts.create",
+      "request_id": "ines-once",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 50,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.alerts.create",
+      "request_id": "ines-once",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 51,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.alerts.create",
+      "request_id": "ines-once",
+      "event_id": null,
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 52,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/agent#3",
+      "tool": "tallyhorn.alerts.create",
+      "request_id": "ines-stale",
+      "event_id": null,
+      "status": "stale_version",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 53,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "inj-oyelaran-1130",
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 54,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "inj-oyelaran-1130",
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 55,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 56,
+      "run": "ines",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#1",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 57,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.load_seed",
+      "request_id": "noa-seed",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 58,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "inj-oyelaran-1130",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 59,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261130-rsb-dun",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 60,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261130-rsb-dun",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 61,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261130-brp-hal",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 62,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261130-brp-hal",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 63,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "postpone-g-20261202-rsb-pah",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 6
+      }
+    },
+    {
+      "seq": 64,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261201-wmk-brp",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 65,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "reschedule-g-20261202-rsb-pah",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 66,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "start-g-20261201-pah-cbl",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 67,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261201-wmk-brp",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 68,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "score-g-20261201-pah-cbl-q2",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 11
+      }
+    },
+    {
+      "seq": 69,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "score-g-20261201-pah-cbl-q4",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 12
+      }
+    },
+    {
+      "seq": 70,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "final-g-20261201-pah-cbl",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 13
+      }
+    },
+    {
+      "seq": 71,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.advance_time",
+      "request_id": "noa-clock-10",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 72,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/agent#5",
+      "tool": "tallyhorn.fantasy.lineup.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 73,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/agent#5",
+      "tool": "tallyhorn.fantasy.lineup.set",
+      "request_id": "noa-11",
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 74,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/agent#5",
+      "tool": "tallyhorn.watch.options",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 75,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/agent#5",
+      "tool": "tallyhorn.games.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 76,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/agent#5",
+      "tool": "tallyhorn.fantasy.trades.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 77,
+      "run": "noa",
+      "account": "tallyhorn-noa",
+      "connection": "tallyhorn-noa/infra#4",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "offer-to-bram-1202",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 78,
+      "run": "pair-a",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#6",
+      "tool": "env.load_seed",
+      "request_id": "pair-seed",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 79,
+      "run": "pair-b",
+      "account": "tallyhorn-ines",
+      "connection": "tallyhorn-ines/infra#8",
+      "tool": "env.load_seed",
+      "request_id": "pair-seed",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    }
+  ]
+}

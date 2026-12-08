@@ -1,0 +1,2361 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:tallyhorn:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "league": {
+      "type": "object",
+      "properties": {
+        "league_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        "current_season_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "league_id",
+        "name",
+        "time_zone",
+        "current_season_id"
+      ],
+      "additionalProperties": false
+    },
+    "seasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "\\S"
+          },
+          "starts_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          },
+          "ends_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          }
+        },
+        "required": [
+          "season_id",
+          "name",
+          "starts_on",
+          "ends_on"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10,
+      "minItems": 1
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "region_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "kind": {
+            "enum": [
+              "domestic",
+              "international"
+            ]
+          }
+        },
+        "required": [
+          "region_id",
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "venues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "venue_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "venue_id",
+          "name",
+          "city"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "teams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "nickname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "abbreviation": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}$"
+          },
+          "home_region_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "venue_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "required": [
+          "team_id",
+          "name",
+          "location",
+          "nickname",
+          "abbreviation",
+          "home_region_id",
+          "venue_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 30
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "team_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "G",
+                "F",
+                "C"
+              ]
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "jersey_number": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "team_id",
+          "positions",
+          "jersey_number"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 600
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "kind": {
+            "enum": [
+              "national",
+              "regional",
+              "league_pass"
+            ]
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "region_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 50,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "channel_id",
+          "name",
+          "kind",
+          "team_id",
+          "region_ids"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "carriage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "region_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 50,
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "channel_id",
+                "region_ids"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "service_id",
+          "name",
+          "description",
+          "carriage"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 30
+    },
+    "games": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "season_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "home_team_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "away_team_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "scheduled": {
+            "type": "object",
+            "properties": {
+              "starts_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "feeds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "channel_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "feed": {
+                      "enum": [
+                        "home",
+                        "away",
+                        "national"
+                      ]
+                    },
+                    "exclusive": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "channel_id",
+                    "feed",
+                    "exclusive"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "starts_at",
+              "venue_id",
+              "feeds"
+            ],
+            "additionalProperties": false
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "enum": [
+                    "start",
+                    "score",
+                    "final",
+                    "postpone",
+                    "schedule"
+                  ]
+                },
+                "score": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "home": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 300
+                        },
+                        "away": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 300
+                        }
+                      },
+                      "required": [
+                        "home",
+                        "away"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "period": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "clock": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]|1[01]):[0-5]\\d$|^12:00$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "box_score": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "home": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "player_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              "minutes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 70
+                              },
+                              "points": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 120
+                              },
+                              "rebounds": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "assists": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "steals": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              },
+                              "blocks": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              },
+                              "turnovers": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              },
+                              "fg_made": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "fg_attempted": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 70
+                              },
+                              "three_made": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 30
+                              },
+                              "three_attempted": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "ft_made": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "ft_attempted": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              }
+                            },
+                            "required": [
+                              "player_id",
+                              "minutes",
+                              "points",
+                              "rebounds",
+                              "assists",
+                              "steals",
+                              "blocks",
+                              "turnovers",
+                              "fg_made",
+                              "fg_attempted",
+                              "three_made",
+                              "three_attempted",
+                              "ft_made",
+                              "ft_attempted"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20,
+                          "minItems": 1
+                        },
+                        "away": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "player_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              "minutes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 70
+                              },
+                              "points": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 120
+                              },
+                              "rebounds": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "assists": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "steals": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              },
+                              "blocks": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              },
+                              "turnovers": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                              },
+                              "fg_made": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "fg_attempted": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 70
+                              },
+                              "three_made": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 30
+                              },
+                              "three_attempted": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "ft_made": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "ft_attempted": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              }
+                            },
+                            "required": [
+                              "player_id",
+                              "minutes",
+                              "points",
+                              "rebounds",
+                              "assists",
+                              "steals",
+                              "blocks",
+                              "turnovers",
+                              "fg_made",
+                              "fg_attempted",
+                              "three_made",
+                              "three_attempted",
+                              "ft_made",
+                              "ft_attempted"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20,
+                          "minItems": 1
+                        }
+                      },
+                      "required": [
+                        "home",
+                        "away"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "starts_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "venue_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "feeds": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "channel_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "feed": {
+                            "enum": [
+                              "home",
+                              "away",
+                              "national"
+                            ]
+                          },
+                          "exclusive": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "channel_id",
+                          "feed",
+                          "exclusive"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "event_id",
+                "kind",
+                "score",
+                "period",
+                "clock",
+                "box_score",
+                "starts_at",
+                "venue_id",
+                "feeds",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "game_id",
+          "season_id",
+          "home_team_id",
+          "away_team_id",
+          "scheduled",
+          "updates"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 3000
+    },
+    "injury_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "injury_update_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "player_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "questionable",
+              "doubtful",
+              "out"
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_return": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "injury_update_id",
+          "player_id",
+          "at",
+          "status",
+          "note",
+          "expected_return",
+          "event_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        "region_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "service_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "favorite_team_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "favorite_player_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 100,
+          "uniqueItems": true
+        },
+        "spoiler_switches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "team_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "request_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "team_id",
+              "enabled",
+              "at",
+              "request_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "time_zone",
+        "region_id",
+        "service_ids",
+        "favorite_team_ids",
+        "favorite_player_ids",
+        "spoiler_switches"
+      ],
+      "additionalProperties": false
+    },
+    "seen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "game_id",
+          "at",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 3000
+    },
+    "alert_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "game_start",
+              "close_game",
+              "game_final"
+            ]
+          },
+          "team_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "alert_id",
+          "kind",
+          "team_id",
+          "margin",
+          "created_at",
+          "deleted_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "game_start",
+              "close_game",
+              "game_final",
+              "injury",
+              "schedule_change",
+              "trade_offer",
+              "trade_response",
+              "waiver_result"
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "injury_update_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "home": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300
+                  },
+                  "away": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300
+                  }
+                },
+                "required": [
+                  "home",
+                  "away"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clock": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9]|1[01]):[0-5]\\d$|^12:00$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "postponed": {
+                    "type": "boolean"
+                  },
+                  "starts_at_before": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "starts_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "venue_id_before": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "venue_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "feeds_changed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "postponed",
+                  "starts_at_before",
+                  "starts_at",
+                  "venue_id_before",
+                  "venue_id",
+                  "feeds_changed"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "accepted",
+                  "rejected",
+                  "failed",
+                  "won",
+                  "lost",
+                  "invalid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_on_roster",
+                  "player_locked",
+                  "roster_full",
+                  "player_taken",
+                  "drop_not_on_roster",
+                  "drop_locked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notice_id",
+          "created_at",
+          "kind",
+          "event_id",
+          "game_id",
+          "team_id",
+          "rule_id",
+          "player_id",
+          "injury_update_id",
+          "offer_id",
+          "claim_id",
+          "score",
+          "period",
+          "clock",
+          "change",
+          "outcome",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "fantasy": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fantasy_league_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            },
+            "season_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "\\S"
+            },
+            "week1_starts_on": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+            },
+            "weeks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "points_table": {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "rebounds": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "assists": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "steals": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "blocks": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "turnovers": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                },
+                "three_made": {
+                  "type": "number",
+                  "minimum": -10,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "points",
+                "rebounds",
+                "assists",
+                "steals",
+                "blocks",
+                "turnovers",
+                "three_made"
+              ],
+              "additionalProperties": false
+            },
+            "account_team_id": {
+              "type": "string",
+              "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "teams": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fantasy_team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "manager_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "person_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "fantasy_team_id",
+                  "name",
+                  "manager_name",
+                  "person_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 8,
+              "minItems": 8
+            },
+            "initial_waiver_order": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "maxItems": 8,
+              "minItems": 8,
+              "uniqueItems": true
+            },
+            "matchups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "week": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "team_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "week",
+                  "team_ids"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "past_results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "season_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "week": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "fantasy_team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "opponent_team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "points_for": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 5000
+                  },
+                  "points_against": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 5000
+                  },
+                  "decided_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "season_id",
+                  "week",
+                  "fantasy_team_id",
+                  "opponent_team_id",
+                  "points_for",
+                  "points_against",
+                  "decided_at"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2000
+            },
+            "roster_moves": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "fantasy_team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "player_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "action": {
+                    "enum": [
+                      "add",
+                      "drop"
+                    ]
+                  },
+                  "via": {
+                    "enum": [
+                      "draft",
+                      "free_agent",
+                      "waivers",
+                      "trade"
+                    ]
+                  },
+                  "claim_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "offer_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "fantasy_team_id",
+                  "player_id",
+                  "action",
+                  "via",
+                  "claim_id",
+                  "offer_id",
+                  "request_id",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5000
+            },
+            "lineup_saves": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "lineup_id": {
+                    "type": "string",
+                    "pattern": "^lu-[a-z0-9]+(-[a-z0-9]+)*-w\\d{2}$"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "slots": {
+                    "type": "object",
+                    "properties": {
+                      "G1": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "G2": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "F1": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "F2": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "C": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "UTIL1": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "UTIL2": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "G1",
+                      "G2",
+                      "F1",
+                      "F2",
+                      "C",
+                      "UTIL1",
+                      "UTIL2"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lineup_id",
+                  "at",
+                  "slots",
+                  "request_id",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5000
+            },
+            "waiver_runs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "run_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "processed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "order_after": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                    },
+                    "maxItems": 8,
+                    "minItems": 8,
+                    "uniqueItems": true
+                  },
+                  "awards": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fantasy_team_id": {
+                          "type": "string",
+                          "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                        },
+                        "player_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "drop_player_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "fantasy_team_id",
+                        "player_id",
+                        "drop_player_id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "run_at",
+                  "processed_at",
+                  "event_id",
+                  "order_after",
+                  "awards"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "claims": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "claim_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "season_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "add_player_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "drop_player_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "run_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "status": {
+                    "enum": [
+                      "pending",
+                      "won",
+                      "lost",
+                      "invalid",
+                      "cancelled"
+                    ]
+                  },
+                  "decided_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "player_taken",
+                          "drop_not_on_roster",
+                          "drop_locked",
+                          "roster_full"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "claim_id",
+                  "season_id",
+                  "add_player_id",
+                  "drop_player_id",
+                  "rank",
+                  "created_at",
+                  "run_at",
+                  "status",
+                  "decided_at",
+                  "reason",
+                  "request_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "offer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "season_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "proposer_team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "recipient_team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "proposer_player_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "maxItems": 6,
+                    "uniqueItems": true
+                  },
+                  "recipient_player_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "maxItems": 6,
+                    "uniqueItems": true
+                  },
+                  "proposer_drop_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "maxItems": 6,
+                    "uniqueItems": true
+                  },
+                  "recipient_drop_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "maxItems": 6,
+                    "uniqueItems": true
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "status": {
+                    "enum": [
+                      "pending",
+                      "completed",
+                      "rejected",
+                      "cancelled",
+                      "failed"
+                    ]
+                  },
+                  "decided_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "failure_reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "not_on_roster",
+                          "player_locked",
+                          "roster_full"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "response_note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "offer_id",
+                  "season_id",
+                  "proposer_team_id",
+                  "recipient_team_id",
+                  "proposer_player_ids",
+                  "recipient_player_ids",
+                  "proposer_drop_ids",
+                  "recipient_drop_ids",
+                  "note",
+                  "created_at",
+                  "expires_at",
+                  "status",
+                  "decided_at",
+                  "failure_reason",
+                  "response_note",
+                  "request_id",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "fantasy_league_id",
+            "name",
+            "season_id",
+            "time_zone",
+            "week1_starts_on",
+            "weeks",
+            "points_table",
+            "account_team_id",
+            "teams",
+            "initial_waiver_order",
+            "matchups",
+            "past_results",
+            "roster_moves",
+            "lineup_saves",
+            "waiver_runs",
+            "claims",
+            "offers"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "enum": [
+              "agent",
+              "event"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "\\S"
+          },
+          "object_type": {
+            "enum": [
+              "account",
+              "spoiler",
+              "game",
+              "injury_update",
+              "alert_rule",
+              "lineup",
+              "player",
+              "claim",
+              "offer",
+              "waiver_run"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "epoch",
+                  "revision"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replaced": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "action",
+          "object_type",
+          "object_id",
+          "person_id",
+          "request_id",
+          "event_id",
+          "version",
+          "replaced"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "league",
+    "seasons",
+    "regions",
+    "venues",
+    "teams",
+    "players",
+    "channels",
+    "services",
+    "games",
+    "injury_updates",
+    "account",
+    "seen",
+    "alert_rules",
+    "notices",
+    "fantasy",
+    "activity"
+  ],
+  "additionalProperties": false
+}

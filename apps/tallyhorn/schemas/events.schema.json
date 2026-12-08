@@ -1,0 +1,827 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:tallyhorn:events:1",
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.game.start"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "game_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.game.score"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "score": {
+              "type": "object",
+              "properties": {
+                "home": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                },
+                "away": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                }
+              },
+              "required": [
+                "home",
+                "away"
+              ],
+              "additionalProperties": false
+            },
+            "period": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "clock": {
+              "type": "string",
+              "pattern": "^(?:[0-9]|1[01]):[0-5]\\d$|^12:00$"
+            }
+          },
+          "required": [
+            "game_id",
+            "score",
+            "period",
+            "clock"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.game.final"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "score": {
+              "type": "object",
+              "properties": {
+                "home": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                },
+                "away": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                }
+              },
+              "required": [
+                "home",
+                "away"
+              ],
+              "additionalProperties": false
+            },
+            "periods": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 10
+            },
+            "box_score": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "home": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "player_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 70
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 120
+                          },
+                          "rebounds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          },
+                          "assists": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 40
+                          },
+                          "steals": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "blocks": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "turnovers": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "fg_made": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          },
+                          "fg_attempted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 70
+                          },
+                          "three_made": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 30
+                          },
+                          "three_attempted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 40
+                          },
+                          "ft_made": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 40
+                          },
+                          "ft_attempted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          }
+                        },
+                        "required": [
+                          "player_id",
+                          "minutes",
+                          "points",
+                          "rebounds",
+                          "assists",
+                          "steals",
+                          "blocks",
+                          "turnovers",
+                          "fg_made",
+                          "fg_attempted",
+                          "three_made",
+                          "three_attempted",
+                          "ft_made",
+                          "ft_attempted"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20,
+                      "minItems": 1
+                    },
+                    "away": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "player_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 70
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 120
+                          },
+                          "rebounds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          },
+                          "assists": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 40
+                          },
+                          "steals": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "blocks": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "turnovers": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "fg_made": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          },
+                          "fg_attempted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 70
+                          },
+                          "three_made": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 30
+                          },
+                          "three_attempted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 40
+                          },
+                          "ft_made": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 40
+                          },
+                          "ft_attempted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          }
+                        },
+                        "required": [
+                          "player_id",
+                          "minutes",
+                          "points",
+                          "rebounds",
+                          "assists",
+                          "steals",
+                          "blocks",
+                          "turnovers",
+                          "fg_made",
+                          "fg_attempted",
+                          "three_made",
+                          "three_attempted",
+                          "ft_made",
+                          "ft_attempted"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20,
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "home",
+                    "away"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "game_id",
+            "score",
+            "periods",
+            "box_score"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.game.postpone"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "game_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.game.schedule_update"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "starts_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "venue_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "feeds": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "feed": {
+                    "enum": [
+                      "home",
+                      "away",
+                      "national"
+                    ]
+                  },
+                  "exclusive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "feed",
+                  "exclusive"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 10,
+              "minItems": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "game_id"
+          ],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "starts_at"
+              ]
+            },
+            {
+              "required": [
+                "venue_id"
+              ]
+            },
+            {
+              "required": [
+                "feeds"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.player.injury_update"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "player_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "status": {
+              "enum": [
+                "active",
+                "questionable",
+                "doubtful",
+                "out"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            },
+            "expected_return": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+            }
+          },
+          "required": [
+            "player_id",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.fantasy.trade_offer"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "offer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "proposer_team_id": {
+              "type": "string",
+              "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "recipient_team_id": {
+              "type": "string",
+              "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "proposer_player_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 6,
+              "uniqueItems": true
+            },
+            "recipient_player_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 6,
+              "uniqueItems": true
+            },
+            "proposer_drop_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 6,
+              "uniqueItems": true
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "offer_id",
+            "proposer_team_id",
+            "recipient_team_id",
+            "proposer_player_ids",
+            "recipient_player_ids",
+            "expires_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.fantasy.trade_response"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "trade_ref": {
+              "type": "object",
+              "properties": {
+                "proposer_team_id": {
+                  "type": "string",
+                  "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "recipient_team_id": {
+                  "type": "string",
+                  "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "player_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 12,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "proposer_team_id",
+                "recipient_team_id",
+                "player_ids"
+              ],
+              "additionalProperties": false
+            },
+            "response": {
+              "enum": [
+                "accept",
+                "reject"
+              ]
+            },
+            "recipient_drop_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 6,
+              "uniqueItems": true
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "trade_ref",
+            "response"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "tallyhorn.fantasy.waivers.process"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "fantasy_league_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "run_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "other_claims": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "team_id": {
+                    "type": "string",
+                    "pattern": "^ft-[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "add_player_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "drop_player_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "team_id",
+                  "rank",
+                  "add_player_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "fantasy_league_id",
+            "run_at",
+            "other_claims"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

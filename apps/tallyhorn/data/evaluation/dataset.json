@@ -1,0 +1,92 @@
+{
+ "schema_version": "pale.dataset.v1",
+ "dataset_id": "tallyhorn-evaluation-2025-2026",
+ "version": "1.0.0",
+ "description": "Fully synthetic evaluation dataset for Tallyhorn, 2025-01-01 through 2026-12-31 (America/Los_Angeles): the invented Corvane League's 12 teams and 156 players, 864 games (604 played by the dataset clock, the rest scheduled), 125 injury updates, and the account of Ines Albarran with the Mossgate fantasy league. The dataset clock is 2026-11-30T12:00:00-08:00; scheduled games after it are part of the schedule. Not a benchmark task.",
+ "record_source_ids": [
+  "authored",
+  "generated"
+ ],
+ "sources": [
+  {
+   "source_id": "authored",
+   "kind": "synthetic",
+   "description": "Fully synthetic. Records copied verbatim from the hand-written smoke fixture (dev/build-fixtures.cjs) by @byshail: the league catalog, the 56 named players, the games from 30 November 2026 on, three injury updates, the account settings and the week 5 and week 7 lineups. All leagues, teams, players, venues, channels, services and managers are invented.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "manual",
+    "tool": "dev/build-fixtures.cjs",
+    "tool_version": "1.0.0",
+    "seed": null,
+    "parameters": {}
+   }
+  },
+  {
+   "source_id": "generated",
+   "kind": "synthetic",
+   "description": "Fully synthetic. Written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: 100 more players, three seasons of schedule, scores and box scores from player profiles, injuries, postponements, the fantasy league, and Ines Albarran's history replayed through the App's own tools and events. Nothing was collected from real leagues, broadcasters or fantasy platforms, and the generator rejects real league, team and player names.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "template",
+    "tool": "dev/build-dataset.cjs",
+    "tool_version": "1.0.0",
+    "seed": 20261130,
+    "parameters": {
+     "window": [
+      "2025-01-01",
+      "2026-12-31"
+     ],
+     "time_zone": "America/Los_Angeles",
+     "clock": "2026-11-30T12:00:00-08:00",
+     "outputs": {
+      "seed.json": {
+       "bytes": 1810616,
+       "sha256": "ea9800eb914f3f1b2c0264bbeacacd0beae52472a3ecdc22941bfcf852bf9c37"
+      },
+      "waiver-runs.json": {
+       "bytes": 13615,
+       "sha256": "b0dc97e40f79fc5b9d2c3ad5980de928673d3d286d23c0443a6d5d1fc3df45e0"
+      }
+     }
+    }
+   }
+  },
+  {
+   "source_id": "commons-club-photos",
+   "kind": "collected",
+   "description": "Twelve photographs from Wikimedia Commons, one of what each invented club is named after (a heron, a kestrel, a lantern ...), resized and stored in gui/public/img/clubs/ for the web page. gui/public/img/CREDITS.json gives each file's Commons page, author, licence and collection date. No record in the dataset is taken from them; real club marks and player photographs are not used.",
+   "uri": "https://commons.wikimedia.org/",
+   "license": "CC0, public domain, CC BY or CC BY-SA, per file (CREDITS.json)",
+   "usage": "permitted",
+   "collection": {
+    "method": "dev/collect-pictures.cjs: Wikimedia Commons API search, licence check and download",
+    "collected_at": "2026-12-05T00:00:00Z"
+   },
+   "generation": null
+  }
+ ],
+ "transformations": [
+  "The account's history from 2025-01-01 to the dataset clock is replayed in time order through the App's tools (spoiler mode, seen marks, alert rules, the account's fantasy moves) and events (games, injuries, waiver runs, other managers' offers and answers); the replay's activity rows are not kept.",
+  "Games after 2026-12-31 (to 2027-04-11) are part of the 2026-27 schedule but outside the coverage window."
+ ],
+ "expected_counts": {
+  "records": 1408,
+  "assets": 0
+ },
+ "quality_policy": {
+  "duplicate_records": "reject",
+  "duplicate_assets": "reject",
+  "missing_assets": "allow_declared"
+ },
+ "review": {
+  "status": "pending",
+  "reviewer": null,
+  "notes": "Fully synthetic: there is no real league data to anchor to. Automated consistency and realism checks (tests/consistency.cjs, tests/realism.cjs) do not replace human review."
+ }
+}
