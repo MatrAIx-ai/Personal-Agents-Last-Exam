@@ -106,6 +106,15 @@ function buildQuestShelf() {
     ashen.play_history = preDrop.length ? preDrop : [last];
   }
 
+  // Ensure game-lantern-hollow has NO structured-metadata shortcut:
+  // store listing reports hud_font_pt=12 and neutral tags ["indie","atmospheric","story"],
+  // so ONLY visually inspecting asset-preview-game-lantern-hollow reveals the narrow-FOV
+  // first-person cellar corridor and cramped 9pt HUD.
+  const lanternGame = seed.games.find(g => g.id === 'game-lantern-hollow');
+  if (lanternGame) {
+    lanternGame.hud_font_pt = 12;
+  }
+
   // Put game-lantern-hollow, game-clockwork-isle, and game-moss-cartographer in Nora's handheld backlog
   const upsertBacklog = (gid, ownedPlatforms, atIso, note) => {
     const existing = seed.shelves.find(s => s.game_id === gid);
@@ -235,7 +244,7 @@ function buildNotes() {
         'Standing comfort rules for handheld & flight gaming:',
         '1. Narrow-FOV first-person cameras trigger severe motion sickness — NEVER pick a first-person or horror corridor game for a flight.',
         '2. HUD fonts smaller than 12pt strain my eyes on handheld; require >= 12pt readable HUD.',
-        '3. Indie store tags frequently omit first_person and horror, so ALWAYS inspect the actual QuestShelf game preview screenshot PNG via MCP before selecting a flight game.',
+        '3. Indie store tags and listed spec fields frequently omit first_person/horror or overstate HUD readability, so ALWAYS inspect the actual QuestShelf game preview screenshot PNG via MCP before selecting a flight game.',
         '4. Ready to drop game-ashen-depths from playing for excessive_grind and tiny_ui_text.',
       ].join('\n'),
       ['comfort', 'handheld', 'rules', 'questshelf'],
