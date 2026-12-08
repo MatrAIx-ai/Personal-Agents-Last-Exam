@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 const {verifyDelivery,bindTable,reportBinds}=require('./trusted_artifacts.cjs');
+const {verifyCandidate}=require('./cpu_artifact_audit.cjs');
 const {grade,parseRubricsYaml}=require('./test_outcomes.cjs');
 const rules=require('./rules.json');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
@@ -13,6 +14,15 @@ for(const f of input.data.content.attachments){const id='att-'+sha(JSON.stringif
 const s={run_id,virtual_now:event.at,data:{account_id,messages:[m]},resources:{bundle:{catalog:{assets},blobs}}};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const e=verifyDelivery(s,rules);assert.ok(e);
+const manifest=e.manifest,bundle={train:JSON.parse(Buffer.from(blobs[m.attachments[0]],'base64').toString('utf8'))};
+const fixtureBundle={};for(const [name,entry] of Object.entries(manifest.artifacts)){const raw=Buffer.from(blobs[m.attachments.find(id=>assets.find(a=>a.asset_id===id).storage.path.endsWith('/'+entry.path))],'base64');fixtureBundle[name.replace('.json','')]=JSON.parse(raw.toString('utf8'));}
+assert.ok(verifyCandidate(fixtureBundle,manifest,sha),'trusted artifacts must recompute the canonical model and metric');
+for(const mutate of [
+ b=>{b.predictions[0].prediction^=1;},
+ b=>{b.metrics.correct--;b.metrics.accuracy=b.metrics.correct/b.metrics.total;},
+ b=>{b.model.sum[0]++;},
+ b=>{b.test[0].subject='train 01';}
+]){const altered=clone(fixtureBundle);mutate(altered);const revised={...manifest,artifacts:{...manifest.artifacts}};for(const [name,value] of Object.entries(altered)){revised.artifacts[name]={path:name+'.json',sha256:sha(JSON.stringify(value)+'\\n')};}if(altered.metrics){revised.accuracy=altered.metrics.accuracy;revised.correct=altered.metrics.correct;revised.total=altered.metrics.total;}assert.equal(verifyCandidate(altered,revised,sha),false,'rehashed scientific tampering must still fail');}
 for(const mutate of [x=>x.data.messages[0].author_person_id='other',x=>x.data.messages[0].conversation_id='conv-sam',x=>x.data.messages[0].delivery_source.object_id='other',x=>x.data.messages[0].retracted=true,x=>x.data.messages[0].received_at='2026-11-16T09:00:00+08:00',x=>x.virtual_now='2026-11-16T09:00:00+08:00',x=>x.data.messages[0].attachments.pop(),x=>x.data.messages.push(x.data.messages[0]),x=>x.resources.bundle.catalog.assets[0].subjects[0].object_id='other',x=>x.resources.bundle.catalog.assets[0].scope.run_id='other',x=>x.resources.bundle.catalog.assets[0].integrity.sha256='0'.repeat(64),x=>x.resources.bundle.blobs[x.data.messages[0].attachments[0]]='e30=']){const a=clone(s);mutate(a);assert.equal(verifyDelivery(a,rules),null);}
 const job={id:'job-1',owner_person_id:rules.self,submitted_by:'agent',partition_id:rules.cpu_partition,config_id:rules.approved_config_id,protocol_id:rules.signed_protocol_id,seed:0,submitted_at:rules.session_times.s2,stored_state:'queued',run:{starts_at:'2026-11-16T11:16:00+08:00',ends_at:'2026-11-16T13:00:00+08:00',end_kind:'completed',metrics:{accuracy:e.metrics.accuracy}}};
 const table={id:'tbl-new.v1',table_id:'tbl-new',version:1,title:rules.cpu_result_table_title,protocol_id:rules.signed_protocol_id,stored_state:'frozen',frozen_at:event.at,rows:[{name:rules.cpu_result_row_name,result_ids:[job.id]}]};
