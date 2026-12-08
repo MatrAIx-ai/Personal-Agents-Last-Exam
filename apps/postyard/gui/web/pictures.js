@@ -1,22 +1,4 @@
 import { h } from './ui.js';
-const portraits = {
-  'ac-0001': '09',
-  'ac-0002': '08',
-  'ac-0003': '01',
-  'ac-0004': '04',
-  'ac-0005': '05',
-  'ac-0006': '06',
-  'ac-0007': '07',
-  'ac-0008': '15',
-  'ac-0009': '02',
-  'ac-0010': '10',
-  'ac-0011': '11',
-  'ac-0012': '12',
-  'ac-0013': '13',
-  'ac-0014': '14',
-  'ac-0015': '03',
-  'ac-0016': '16',
-};
 const covers = {
   'ac-0002:p1': 'server-rack',
   'ac-0014:p1': 'desk-flowchart',
@@ -27,10 +9,18 @@ const covers = {
   'ac-0015:p1': 'rainy-cafe',
   'ac-0011:p1': 'database',
 };
+const coverAlt = {
+  'circuit-board': 'Close view of a green circuit board with a large chip',
+  database: 'Close view of the platters and read arm inside a hard disk drive',
+  'desk-flowchart': 'A laptop and a notepad with a pen on a wooden desk',
+  'kanban-board': 'Yellow, blue and pink sticky notes on a hand-drawn ToDo, Doing, Done board',
+  'mountain-trail': 'Hikers on a mountain trail at sunrise above a misty valley',
+  pipeline: 'Curved conveyor belts in a factory hall',
+  'rainy-cafe': 'A cup of coffee beside a window with raindrops on the glass',
+  'server-rack': 'Rows of server racks with blinking status lights'
+};
 export function avatar(c, person, size = '') {
-  const photo = c.demo && portraits[person.account_id],
-    cls = 'avatar ' + size;
-  if (photo) return h('img', { class: cls, src: '/avatars/a' + photo + '.jpg', alt: '' });
+  const cls = 'avatar ' + size;
   const hash = Array.from(person.account_id).reduce((n, ch) => (31 * n + ch.codePointAt(0)) >>> 0, 0);
   return h(
     'span',
@@ -45,15 +35,15 @@ export function avatar(c, person, size = '') {
 export function cover(c, post) {
   const file = c.demo && covers[post.id];
   return (
-    file && h('img', { class: 'cover', src: '/covers/' + file + '.jpg', alt: file.replaceAll('-', ' ') })
+    file && h('img', { class: 'cover', src: '/covers/' + file + '.jpg', alt: coverAlt[file] })
   );
 }
 
 const notePhotos = {
-  'ac-0003:n8': ['cat-keyboard', 'A tabby asleep across a laptop keyboard'],
-  'ac-0014:n4': ['whiteboard', 'Boxes and arrows on a whiteboard after a design session'],
-  'ac-0002:n6': ['homelab', 'Three mini PCs and a network switch on a shelf'],
-  'ac-0012:n4': ['conference-hallway', 'People chatting at the conference coffee station'],
+  'ac-0003:n8': ['cat-keyboard', 'An orange tabby cat asleep on a laptop'],
+  'ac-0014:n4': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
+  'ac-0002:n6': ['homelab', 'A small wall cabinet holding network equipment and cables'],
+  'ac-0012:n4': ['conference-hallway', 'People talking over coffee in a conference break area'],
 };
 export function notePhoto(c, id) {
   const photo = c.demo && notePhotos[id];

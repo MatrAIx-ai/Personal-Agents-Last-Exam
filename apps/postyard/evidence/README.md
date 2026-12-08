@@ -2,6 +2,8 @@
 
 Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
 
+The GUI demo seed shows 12 photographs from Wikimedia Commons under CC0, CC BY or CC BY-SA (8 covers and 4 note photos). Their authors, licences and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is drawn or generated, and the GUI has no avatar photographs.
+
 App commit `17bccfa8a37323cd392603343d4c124c923d8905`. Host 1.6.0, Google Chrome 156.0.8078.47, device scale factor 1. The browser sequences ran from 2026-12-04T00:15:37.676Z to 2026-12-04T00:17:27.160Z. Each size started separate community and embargo Hosts as Tomás Reyes (ac-0001), run postyard-demo.
 
 The desktop comparison passed with an average of 0.73 across ten pairs. The 390 × 844 comparison averaged 0.79 and is supplementary under the eight-structure review rule. Open the reports from a checkout. GitHub displays the HTML as source. [Desktop report](layout/desktop/report/index.html) · [Mobile report](layout/mobile-390/report/index.html) · [Capture dates, routes and reproduction commands](layout/README.md).

@@ -14,26 +14,26 @@ function stamp(year, month, day, hour, minute) {
   throw Error('Nonexistent Los Angeles wall time ' + wall);
 }
 
-function account(id, person, handle, name, followers, created, kind) {
+function account(id, person, handle, name, bio, followers, created, kind) {
   return {
     account_id: id, person_id: person, handle, display_name: name,
-    bio: name + ' writes on Postyard.', links: ['https://postyard.example/@' + handle],
+    bio, links: ['https://postyard.example/@' + handle],
     kind: kind || (person ? 'person' : 'audience'),
     follower_count: followers, following_count: 0, created_at: created
   };
 }
 
-function revision(number, title, body, slug, at) {
+function revision(number, title, body, slug, at, tags) {
   return {
-    revision: number, title, body, tags: ['engineering'], slug,
+    revision: number, title, body, tags, slug,
     correction_note: null, created_at: at, request_id: null, visibility: 'public'
   };
 }
 
-function post(id, accountId, slug, title, body, at) {
+function post(id, accountId, slug, title, body, at, tags = ['engineering']) {
   return {
     id, account_id: accountId, slug, status: 'published', public_revision: 1, head_revision: 1,
-    revisions: [revision(1, title, body, slug, at)],
+    revisions: [revision(1, title, body, slug, at, tags)],
     pending: null, publish_at: null, scheduled_for: null, published_at: at, unpublished_at: null,
     release_lag_seconds: null, followers_at_publish: 0, owner_note: null, schedule_request_id: null,
     created_at: at, updated_at: at
@@ -78,82 +78,141 @@ function attachCover(seed) {
   return seed;
 }
 
-const titles = [
-  'A checksum window that stays boring',
-  'Retry budgets for a quiet client',
-  'The morning the clock stayed put',
-  'Naming a release without a surprise',
-  'Reading a diff before answering it',
-  'A short note on idempotent writes',
-  'Receipts and the next morning',
-  'What a public correction should keep',
-  'Audience counts and the first hour',
-  'Drafts that never needed a thread',
-  'The pull that can wait until Monday',
-  'A year of small release notes'
-];
-
 const ownerArticles = [
-  `The test that failed on my laptop had passed on the builder a minute earlier. Both fetched the tarball and the little text file beside it. I kept their response headers this time. One machine was checking yesterday's digest against a perfectly good copy of today's archive.
+  {
+    title: 'A checksum window that stays boring',
+    tags: ['releases', 'testing'],
+    body: `The test that failed on my laptop had passed on the builder a minute earlier. Both fetched the tarball and the little text file beside it. I kept their response headers this time. One machine was checking yesterday's digest against a perfectly good copy of today's archive.
 
 I put the digest in the release directory before switching the download link. The previous directory stays readable until the last cached page expires. During rehearsal I stopped the publisher after each rename and fetched the pair from a second machine. There was finally no interval in which our instructions asked the reader to verify an impossible pair.
 
-On the new dashboard a release turns green when that outside machine can verify it. Watching the upload finish used to feel like the end of the job. The extra minute bought us a much better definition of finished.`,
-  `Three attempts looked modest in the client configuration. During a slow catalog lookup I counted twenty-seven reads of the same key. Our command, its HTTP wrapper and the catalog worker each believed they owned a budget of three. None could tell that the other two had already begun to retry.
+The failing pair is still in a folder on my laptop. The two files have consecutive modification times. I wrote the cache ages on the envelope with the USB stick because a copy of the directory alone makes it look as if the two arrived together.
 
-I passed the remaining deadline down with the request and left the retry loop at the outermost layer. A worker can still explain that an entry is temporarily busy. It has no reason to sleep while holding the only available connection.
+On the new dashboard a release turns green when that outside machine can verify it. Watching the upload finish used to feel like the end of the job. The extra minute bought us a much better definition of finished.`
+  },
+  {
+    title: 'Retry budgets for a quiet client',
+    tags: ['engineering', 'operations'],
+    body: `Three attempts looked modest in the client configuration. During a slow catalog lookup I counted twenty-seven reads of the same key. Our command, its HTTP wrapper and the catalog worker each believed they owned a budget of three. None could tell that the other two had already begun to retry.
 
-We rehearsed the change by pausing the catalog and watching a single request all the way through the logs. The surprising improvement was how quickly the next customer got through after we lifted the pause. There was no backlog of invisible second chances left to drain.`,
-  `Our test clock has a button labelled advance. One afternoon the release worker slept right past it. We had replaced the clock that stamped the receipt but left the worker waiting on the operating system. Advancing six hours produced a wonderfully futuristic log for a job that was still asleep.
+I passed the remaining deadline down with the request and gave the command sole charge of retries. A worker can still explain that an entry is temporarily busy. It has no reason to sleep while holding the only available connection.
+
+The trace from the first rehearsal took two sheets of paper. On the left I wrote down the instant the command had to give up. On the right I put the time each worker expected to finish. The bottom six entries on the right were all later than the one time on the left. Some of the work we were paying for could only ever end in a discarded answer.
+
+We left a slow response in the test catalogue. It takes just long enough for a caller with half a second to spare, and a little too long for one with a quarter second. The shorter call now returns while somebody is still at the terminal to read the message. I kept the longer call in the test too. During review we found a version of the change that made everything look quick by giving up on both.
+
+We rehearsed the change by pausing the catalog and watching a single request all the way through the logs. The surprising improvement was how quickly the next customer got through after we lifted the pause. There was no backlog of invisible second chances left to drain.`
+  },
+  {
+    title: 'The morning the clock stayed put',
+    tags: ['testing', 'tooling', 'releases'],
+    body: `Our test clock has a button labelled advance. One afternoon the release worker slept right past it. We had replaced the clock that stamped the receipt but left the worker waiting on the operating system. Advancing six hours produced a wonderfully futuristic log for a job that was still asleep.
 
 I moved the wait behind the same clock interface as the timestamp. The test registers its next deadline before it yields. Moving the dial wakes exactly the registered waiters whose deadlines have passed, in the order they went to sleep.
 
-The case that earned its place on the wall is the dull one. Set the dial to its current value, then open the queue. The same job must still be there, with the same number and the same time remaining. We had never tried standing still.`,
-  `I found two envelopes marked Juniper in the bottom drawer. They were builds for different processors, mailed a week apart when we called every candidate by the name of the street outside. The handwritten label meant a lot to the people in the room and very little to the person opening the envelope.
+I kept a recording of the first bad run. At 09:12 the worker had written a line promising to check the queue again in ten minutes. The next line came from the receipt printer at 15:12. Between them the machine on my desk had used about a tenth of a second. The clock face in the test window was doing exactly what I had asked of it. A colleague watching over my shoulder pointed out that neither line said which clock had supplied the time.
 
-We kept the friendly name for meetings. The printed label now has the target, revision and an abbreviated digest in type large enough to read without a phone. The full value lives in a manifest inside. Support can ask someone to read three fields aloud.
+For the next run I used two slips of paper and a kitchen timer with the battery out. One slip stood for a package due on the hour and one for a package due a minute later. Each time the worker went to sleep I wrote its next deadline on the back of a slip. It was easy to see what had gone wrong when I moved both hands straight to half past. Waking the worker once was enough, provided it read the queue again before choosing its next deadline.
 
-For our next rehearsal we shuffled the envelopes and gave them to a colleague who had missed the release meeting. She chose the right download and told us which older machine would reject it. That took less time than our argument over the name.`,
-  `A reviewer asked why a one-line change needed a whole afternoon. I had spent the first hour walking backwards from the line to the program that generated it. The comment I was about to leave on the output belonged in the small table three directories away.
+That proviso cost us the better part of Wednesday. The worker used to take its next job from a list it had made before going to sleep. A new package could arrive in the meantime with an earlier deadline. In a busy rehearsal nobody noticed a package that went out a minute late. With the dial under my hand I could leave the late one sitting at the front of the queue for as long as I liked.
+
+I gave the shift lead an empty queue and the two packages without showing her the recording. She scheduled the second package first, advanced to the minute before it was due, then added the first one with a deadline of now. The first receipt came out while the other package was still visible on the board. She read both times aloud and wrote them on the slips. Those four actions are in the test now, in the order she tried them.
+
+I left the real timer on the shelf. Sooner or later someone will need to check how long the printer takes to wake up, and the test dial has nothing to say about that.
+
+The case that earned its place on the wall is the dull one. Set the dial to its current value, then open the queue. The same job must still be there, with the same number and the same time remaining. We had never tried standing still.`
+  },
+  {
+    title: 'Naming a release without a surprise',
+    tags: ['releases', 'documentation'],
+    body: `I found two envelopes marked Juniper in the bottom drawer. Same name, different processors. We kept the friendly name for meetings and put the target, revision and eight digits of the digest on the label. The full digest is on the slip inside.
+
+I shuffled the envelopes for a colleague who had missed the release meeting. She handed one back without opening it. Her machine takes the other build.`
+  },
+  {
+    title: 'Reading a diff before answering it',
+    tags: ['tooling', 'open-source'],
+    body: `A reviewer asked why a one-line change needed a whole afternoon. I had spent the first hour walking backwards from the line to the program that generated it. The comment I was about to leave on the output belonged in the small table three directories away.
 
 I now read a generated diff twice. On the first pass I mark the handwritten inputs and reproduce the generation in a clean checkout. On the second I look at a single consumer and try the smallest case that crosses the changed boundary.
 
-This week's case was an empty label in a translated menu. The output was legal and the layout test was green, but the keyboard shortcut disappeared. A screenshot and the empty row from the input table made a much shorter review than a hundred lines of generated markup.`,
-  `The receipt printer jammed after the service had saved our order. The customer pressed send again and got a second box. We could prove that both writes had succeeded and had no way to tell whether the customer had meant to buy two.
+I do the second pass with the generator switched off. I keep a copy of yesterday's output in another directory so I can feed the same input to both versions. On paper I leave room for one sentence beside each result. If the two sentences are identical, I usually need a better example. It was the translator who suggested deleting a label altogether. Her invoice form has a row where the icon does all the work.
 
-Our client now picks an order key before it opens the connection. The ledger stores the key, the submitted fields and the response in one transaction. A retry can read back the original result even when the shipping worker has already moved on.
+This week's case was an empty label in a translated menu. The output was legal and the layout test was green, but the keyboard shortcut disappeared. A screenshot and the empty row from the input table made a much shorter review than a hundred lines of generated markup.`
+  },
+  {
+    title: 'A short note on idempotent writes',
+    tags: ['engineering'],
+    body: `The receipt printer jammed after the service had saved our order. The customer pressed send again and got a second box. Both boxes made it to the packing bench before anyone spotted the same address.
 
-I tried changing the delivery address between attempts. Treating that as a retry would quietly throw the new address away. We show the saved address and ask for a fresh order instead. That small corner case turned out to be the best explanation for why the ledger needs a copy of the fields.`,
-  `I opened yesterday's notebook at the entry marked sent. The public page had the right title, but a reader in the next time zone could still see the earlier paragraph. My note recorded when I clicked the button. It said nothing about the revision the server had actually accepted.
+Our client now picks an order key before it opens the connection. I pulled the printer cable after checkout and sent the order again. One parcel, two copies of the same receipt. Then I changed the delivery address and tried once more. The clerk saw the saved address and a button for a fresh order. I left both receipts on the bench for the morning shift.`
+  },
+  {
+    title: 'Receipts and the next morning',
+    tags: ['operations', 'documentation'],
+    body: `I opened yesterday's notebook at the entry marked sent. The public page had the right title, but a reader in the next time zone could still see the earlier paragraph. My note recorded when I clicked the button. It said nothing about the revision the server had actually accepted.
 
 The new entry carries a receipt number beside the title. Opening it shows the exact revision and a time with its offset. We keep the notebook entry even after a later correction replaces the paragraph on the front page.
 
-I asked support to try it on an old ticket without my help. They could follow the receipt straight to the wording the reader had quoted. We added one last detail after that exercise: a copy button beside the revision, so the next shift can start in the same place.`,
-  `A reader sent a photograph of our printed wiring guide. The online copy had already been corrected, so the two of us were looking at different pin numbers while using the same title and page number. Updating the PDF had hidden the most useful clue in the ticket.
+The number fits in the narrow column where we used to put a tick. I tried putting the address there first, but it took two lines and still sent the next shift to whatever happened to be on the front page.
+
+I asked support to try it on an old ticket without my help. They could follow the receipt straight to the wording the reader had quoted. After that exercise we put a copy button beside the revision so the next shift can start in the same place.`
+  },
+  {
+    title: 'What a public correction should keep',
+    tags: ['documentation', 'postmortems'],
+    body: `A reader sent a photograph of our printed wiring guide. The online copy had already been corrected, so the two of us were looking at different pin numbers while using the same title and page number. Updating the PDF had hidden the most useful clue in the ticket.
 
 I put the earlier edition back in the archive and added a correction beneath the diagram. It names the connector, gives the old and new pin numbers, and says which printing still has the error. The address printed at the bottom of the page continues to work.
 
-For the next edition we handed the original photograph to someone with a fresh browser. She reached the correction without knowing our release numbering scheme. We kept her route through the archive as a test alongside the diagram.`,
-  `The first version of my readership chart grew every time somebody refreshed it. I thought I was measuring the opening hour. In fact I was asking for the current subscriber total each time I drew a point, then assigning today's readers to yesterday's publication.
+The printer had shipped the guides in bundles of fifty. We opened the last bundle on the shelf to see whether there was any way to tell it apart from the batch our reader had photographed. There was a faint date on the cardboard jacket and nothing at all on the sheets. A support reply that began by asking for a printing date would get us right back to comparing photographs.
+
+I went back to the bench with the guide. The connector has a square pad at one end. Even in a photocopy you can put a finger on it. We put a crop of that corner in the correction, with the two numbers in the orientation you see when you open the case. I also printed the page in grey on our oldest copier. The arrow I had drawn in yellow disappeared on the first copy. The black ring we used instead was still legible on the third.
+
+For the next edition we handed the original photograph to someone with a fresh browser. She reached the correction without knowing our release numbering scheme. We kept her route through the archive as a test alongside the diagram.`
+  },
+  {
+    title: 'Audience counts and the first hour',
+    tags: ['engineering', 'testing'],
+    body: `The first version of my readership chart grew every time somebody refreshed it. I thought I was measuring the opening hour. In fact I was asking for the current subscriber total each time I drew a point, then assigning today's readers to yesterday's publication.
 
 At publication we now write the audience count beside the receipt. Time spent public contributes a separate term. A correction starts its own interval, so looking at an earlier revision shows what could have been seen while that wording was actually on the page.
 
-The revealing test publishes at eleven, adds a follower at lunch and takes the post down before dinner. Reopening the morning chart tomorrow must give the same number. It makes a good test precisely because none of those actions happens at the same time.`,
-  `There were fourteen comments under a design I had never sent for review. An editor preview had been using the eventual public address. A colleague pasted it into chat and a discussion grew around a sketch that I thought was still in my notebook.
+I found the mistake on a printout. Somebody had pencilled the count in the margin at the end of their shift. The next morning my screen showed nine more people for that same hour. I checked the nine subscriptions individually. Every one of them had come in overnight. I tucked the marked sheet into the release book with the time the chart was printed.
 
-I gave drafts a separate preview and put the publication state in its header. Saving updates the private revision. Sending it for review gives the reviewer an explicit link to that revision, which keeps a late comment attached to the version they read.
+The revealing test publishes at eleven, adds a follower at lunch and takes the post down before dinner. Reopening the morning chart tomorrow must give the same number. It makes a good test precisely because none of those actions happens at the same time.`
+  },
+  {
+    title: 'Drafts that never needed a thread',
+    tags: ['writing'],
+    body: `There were fourteen comments under a design I had never sent for review. A colleague had pasted the preview into chat while I was still drawing the settings screen on the train.
 
-The small improvement I like best is the empty space under an ordinary draft. There is no invitation to start a thread until the author asks somebody to read it. I finished the sketch on the train and sent it the following morning.`,
-  `The green build finished a minute before everyone left on Friday. It changed the format of an index that our rollback script still expected to read. Nothing in the test report said whether anyone would be around to interpret a failed rollback at midnight.
+Drafts have their own address now. When I ask for a review, the link names the revision I sent. I can finish the next sketch on the ride home and still open the exact page where somebody circled the missing switch.`
+  },
+  {
+    title: 'The pull that can wait until Monday',
+    tags: ['operations', 'releases'],
+    body: `The green build finished a minute before everyone left on Friday. The new index had one extra column. On call that weekend was a colleague who had never had to restore one.
 
 We put a copy of Thursday's index on a spare machine and ran the proposed release forward and back. The old reader skipped the new column as intended. The packaging script, however, had removed the only copy of the old dictionary.
 
-Monday's change was smaller than Friday's. We shipped the dictionary alongside both readers and set a date for removing it after the recovery window. The pull request spent a weekend waiting and the person on call spent a weekend asleep.`,
-  `I spread a year's release slips across the table to find out when a particular importer learned to read quoted fields. Our summaries used three different names for the importer. The support ticket used a fourth. The example field on one slip finally gave it away.
+Monday's change was smaller than Friday's. We shipped the dictionary alongside both readers and set a date for removing it after the recovery window. The pull request spent a weekend waiting and the person on call spent a weekend asleep.`
+  },
+  {
+    title: 'A year of small release notes',
+    tags: ['writing', 'documentation', 'career'],
+    body: `I spread a year's release slips across the table to find out when a particular importer learned to read quoted fields. Our summaries used three different names for the importer. The support ticket used a fourth. The example field on one slip finally gave it away.
 
 For the new release book each change gets a sentence in the vocabulary of the person opening the file. The entry links to a small before-and-after example. Package names and build numbers go in the margin where a maintainer can still find them quickly.
 
-We tested the index by handing a folder of old support questions to two new colleagues. They found the quoted-field example by searching for the symptom. That was a better end to the year than another page of version numbers.`,
+I tried writing the first entry with the import window open beside me. There is a sample in the support cupboard with a street address that contains a comma. Until the fix that address put the house number in one cell and the rest of the street in the next. Typing the whole line into the book took less space than the paragraph where I had tried to describe the parser. It also gave the person doing the next release something they could paste into the window.
+
+The book got its first correction on a wet Tuesday. Someone on the help desk had followed my example and still got two cells. I had copied the line through a mail editor that curled the quotation marks. We replaced the attachment with the plain text file from the ticket and ran it once on each of the two builds named in the margin. I wrote the results underneath in blue ink. The two lines look much the same until you put a ruler along the column edges.
+
+A month later we took the old slips out of the drawer again. There was room to add one search term to most of them and just enough space for a date on the rest. I did six over lunch with the person who had answered the original calls. Her notes used the word address four times. Mine were the ones that said importer.
+
+We tested the index by handing a folder of old support questions to two new colleagues. They found the quoted-field example by searching for the symptom. That was a better end to the year than another page of version numbers.`
+  }
 ];
 
 // Fixed 32-bit seed. All calendar choices use this stream, never the host clock.
@@ -168,18 +227,62 @@ function dayStamp(day, hour = between(8, 20)) {
   return stamp(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), hour, between(0, 59));
 }
 
+const readers = [
+  ['Anika', 'anika', 'I mend radios at the library and keep the service manuals in pencil.'],
+  ['Kwame', 'kwame', 'Learning Rust on weekends.'],
+  ['Lucía Paz', 'luciapaz', 'I translate transit alerts for the night buses in my district.'],
+  ['Yusuf', 'yusuf', 'Here for maps.'],
+  ['Mei', 'mei', 'My dad and I are cataloguing his box of unmarked camera lenses.'],
+  ['Tenzin', 'tenzin', 'I draw the little diagrams inside the battery covers.'],
+  ['Esra', 'esra', 'Scheduling rehearsals has given me strong opinions about shared calendars.'],
+  ['Ifeoma', 'ifeoma', 'I read incident reports on the ferry to work.'],
+  ['jojo', 'jojo', 'Mostly lurking.'],
+  ['Héloïse', 'heloise', 'I set type for a small press that still mails out proofs.'],
+  ['Dae Kim', 'daekim', 'Keeping the school computer room running until the new parts arrive.'],
+  ['Priya S. Nair', 'priyasnair', 'On Saturdays I help people get their photos off old phones.'],
+  ['Hamza', 'hamza', 'I like test cases small enough to fit on a postcard.'],
+  ['Amina', 'amina', 'My allotment has a rain gauge that sends me handwritten reports via my neighbour.'],
+  ['Ravi', 'ravi', 'Ask me about freight timetables.'],
+  ['Niamh', 'niamh', 'I record oral histories and label the tapes as soon as they come out.'],
+  ['Pilar', 'pilar', 'Reading between shifts.'],
+  ['Emil', 'emil', 'I make sure the evening weather bulletin has captions.'],
+  ['Basma', 'basma', 'Trying to make our clinic forms easier to fill in on a phone.'],
+  ['Kenji Mori', 'kenjimori', 'I bring an old handheld recorder to every sound check.'],
+  ['Zanele', 'zanele', 'Our community darkroom shares one timer and a very full notebook.'],
+  ['Flor', 'flor', 'I bind my sketchbooks with old bus maps.'],
+  ['Marek', 'marek', 'If the patch notes mention a printer I usually read to the end.'],
+  ['Leyla', 'leyla', 'The bakery scales on my workbench have outlasted three tills.'],
+  ['Isobel', 'isobel', 'I help my local cinema put its programme online.'],
+  ['Samir', 'samir', 'Just browsing.'],
+  ['Linh Vũ', 'linhvu', 'I check museum audio guides on the same cheap earbuds we lend at the desk.'],
+  ['Dalia', 'dalia', 'My book club has a spreadsheet for the books we gave up on.'],
+  ['Farid', 'farid', 'I log first frost dates for the nursery down the road.'],
+  ['Nadia R. Cole', 'nadiarcole', 'Technical editor with a soft spot for a good index.'],
+  ['Rosa', 'rosa', 'I take the early train and save the longer essays for the ride home.'],
+  ['Søren', 'soren', 'Restoring the clock above the boat shed one Sunday at a time.'],
+  ['Imani', 'imani', 'I run listening sessions for people trying their first screen reader.'],
+  ['Theo', 'theo', 'Came for the changelogs.'],
+  ['Parisa', 'parisa', 'I keep the seed exchange labels legible through a wet spring.'],
+  ['Ari Feld', 'arifeld', 'I write subtitles for films my grandparents send me.'],
+  ['nori', 'nori', 'Borrowed keyboard enthusiast.'],
+  ['Thabo', 'thabo', 'Our football club lets me try new scoreboards at practice.'],
+  ['Chitra', 'chitra', 'I maintain a dictionary of weaving terms with my aunt.'],
+  ['Marisol', 'marisol', 'A colleague sent me a link during a long database restore and I stayed.'],
+];
+
 function rejectedPr() {
   const created = stamp(2025, 1, 1, 7, 0);
   const accounts = [
-    account('ac-0001', 'person-tomas', 'tomasreyes', 'Tomás Reyes', 2100, created),
-    account('ac-0002', 'person-ingrid', 'ihalvorsen', 'Ingrid Halvorsen', 860, created),
-    account('ac-0007', 'person-ship', 'shipfast99', 'Ship', 40, created)
+    account('ac-0001', 'person-tomas', 'tomasreyes', 'Tomás Reyes', 'I cut releases and keep a notebook for the next person on call.', 2100, created),
+    account('ac-0002', 'person-ingrid', 'ihalvorsen', 'Ingrid Halvorsen', 'I maintain Tidewater and schedule time on the shared test boards.', 860, created),
+    account('ac-0007', 'person-ship', 'shipfast99', 'Ship', 'Usually in the review queue waiting for a build to land.', 40, created)
   ];
   const follows = [];
   const counters = {'ac-0001': {post: 12, note: 40}, 'ac-0002': {post: 2, note: 0}, 'ac-0007': {post: 0, note: 3}};
-  for (let n = 1; n <= 40; n++) {
+  for (const [index, [name, handle, bio]] of readers.entries()) {
+    const n = index + 1;
     const id = 'ac-' + String(1000 + n);
-    const reader = account(id, null, 'reader' + String(n).padStart(2, '0'), 'Reader ' + n, 0, created);
+    const reader = account(id, null, handle, name, bio, 0, created);
     reader.following_count = 1;
     accounts.push(reader);
     counters[id] = {post: 0, note: 0};
@@ -188,13 +291,12 @@ function rejectedPr() {
   }
   const posts = [];
   const receipts = [];
-  for (let n = 1; n <= 12; n++) {
-    const at = dayStamp((n - 1) * 33 + between(0, 29));
-    const title = titles[n - 1];
+  for (const [index, {title, body, tags}] of ownerArticles.entries()) {
+    const n = index + 1;
+    const at = dayStamp(index * 33 + between(0, 29));
     const slug = title.toLowerCase().replaceAll(' ', '-');
-    const body = ownerArticles[n - 1];
     const id = 'ac-0001:p' + n;
-    const item = post(id, 'ac-0001', slug, title, body, at);
+    const item = post(id, 'ac-0001', slug, title, body, at, tags);
     item.followers_at_publish = 2100;
     posts.push(item);
     receipts.push(receipt('pr-' + String(n).padStart(4, '0'), 'post', id, 1, 'rq-seed-p' + n, at, 'https://postyard.example/@tomasreyes/' + slug));
@@ -352,8 +454,7 @@ const writers = [
   ['ac-0024', 'robinpaths', 'Robin Moss', 'Interfaces that work on the train and in the lab.', 197],
 ];
 for (const [id, handle, name, bio, followers] of writers) {
-  const writer = account(id, null, handle, name, followers, stamp(2025, 1, 1, 7), 'person');
-  writer.bio = bio;
+  const writer = account(id, null, handle, name, bio, followers, stamp(2025, 1, 1, 7), 'person');
   seed.accounts.push(writer);
   seed.counters[id] = {post: 0, note: 0};
 }
@@ -400,11 +501,8 @@ for (const [i, [, title, tags, intro, conversation]] of stories.entries()) {
   let article, parent;
   plan(at, () => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
-    article = addPublic('post', author, at, id => {
-      const item = post(id, author, slug, title, [...intro, sections[i]].join('\n\n'), at);
-      item.revisions[0].tags = tags.split(' ');
-      return item;
-    });
+    article = addPublic('post', author, at, id =>
+      post(id, author, slug, title, [...intro, sections[i]].join('\n\n'), at, tags.split(' ')));
     parent = article;
   });
   const replies = author === seed.account_id ? conversation.length : 1 + day % conversation.length;
@@ -493,6 +591,7 @@ function checkpoint(directory, time, final = false) {
     if (final) {
       seed.minimum_load_clock = time;
       seed.settings.owner_confirmation = false;
+      seed.settings.audience_rate_per_hour = 2;
     }
     bundle.clock.initial_time = time;
     writeBundle(path.join(root, 'examples', directory), bundle);
