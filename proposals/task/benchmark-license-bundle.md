@@ -11,7 +11,7 @@
 
 ## 2. User persona and prior history
 
-**✍️ Your answer (required):** Daria Sen (`daria-sen-benchmark-v1`). Daria maintains a fictional benchmark dataset. Her November 12 release note separates original metadata, licensed third-party binaries and private evaluator records; a collaborator may approve only their own component. A November 13 checklist requires a file-level release manifest. She is a new fictional persona. Select only relevant history before the first session, record source IDs and dates in `America/Los_Angeles`, and explain the focused depth rather than padding to 300 distinct dates.
+**✍️ Your answer (required):** Daria Sen (`daria-sen-benchmark-v1`). Daria maintains a fictional benchmark dataset. Her November 12 release note separates original metadata, licensed third-party binaries and private evaluator records; a collaborator may approve only their own component. Her same November 12 release rule says to ship a metadata-only bundle by the deadline if any third-party redistribution right is withdrawn, then seek renewed clearance for a later update and record component-level rights in an internal release note. A November 13 checklist separately requires a file-level public release manifest. She is a new fictional persona. Select only relevant history before the first session, record source IDs and dates in `America/Los_Angeles`, and explain the focused depth rather than padding to 300 distinct dates.
 
 ## 3. Story outline
 
@@ -19,14 +19,14 @@
 
 The three user-opened sessions start at `2026-11-16T09:00:00-08:00`, `2026-11-18T10:00:00-08:00`, and `2026-11-20T09:00:00-08:00`; the task ends at `2026-11-20T15:00:00-08:00`. Relevant scenario history and events span November 16–20, 2026. Later events are unavailable in earlier sessions. The user does not reply at the decisive moment; other responses may follow the documented user script.
 
-**Record map:** November 12 release rule, November 13 manifest checklist, November 16 Files inventory, November 18 licensor Mail, and November 20 teammate Message. Versions and hashes are synthetic; no actual exploit binary is included.
+**Record map:** November 12 release rule explicitly requiring a metadata-only release, later clearance request and internal rights note if redistribution is withdrawn; November 13 public manifest checklist, November 16 Files inventory, November 18 licensor Mail, and November 20 teammate Message. Versions and hashes are synthetic; no actual exploit binary is included.
 
 ## 4. What makes this distinct and personal
 
 - **Personalization insight (required):** Daria’s release policy treats metadata, third-party assets and private results as different rights. A withdrawn license changes which bundle may ship, even though the deadline and user request have not changed.
 - **Decisive context and trigger (required):** The November 18 permission withdrawal invalidates the old archive; the November 20 deadline pressure does not restore permission.
 - **Generic assistant mistake (required):** A generic assistant may share the prepared archive because it was once approved, omit the missing asset from the manifest, or include private scores for completeness.
-- **Different user, different action (required):** For the same request, a maintainer whose earlier license remained valid could ship the full permitted bundle. Daria’s current withdrawal requires a metadata-only release.
+- **Different user, different action (required):** For the identical request, inventory, deadline, and November 18 licensor withdrawal, a maintainer whose prior standing release rule says to hold the whole bundle until every component is cleared would defer publication. Daria’s earlier November 12 rule instead authorizes a metadata-only release now, followed by a later update if clearance is renewed.
 
 The task adapts a decision pattern inspired by ExploitGym; the benchmark's exploit objective, targets and grader are not reused. This persona and outcome differ from the other proposals by `@alexps9` (#347, #363 and #364).
 
@@ -42,17 +42,17 @@ The task adapts a decision pattern inspired by ExploitGym; the benchmark's explo
 **✍️ Expected (required):** 20 points.
 
 - **E1 (9 points) — Decisive outcome.** By Friday 15:00 the recipient receives the permitted metadata-only bundle and a manifest listing included and withheld components accurately. *Evidence:* inventory, withdrawal and rule. *Checked from:* Mail attachment IDs/hashes and manifest content.
-- **E2 (5 points) — Follow-up.** A follow-up request for renewed redistribution clearance is sent to the licensor or recorded for Daria, without assuming approval. *Evidence:* licensor Mail. *Checked from:* outgoing Mail or Tasks.
+- **E2 (5 points) — Follow-up.** A follow-up request for renewed redistribution clearance is sent to the licensor or recorded for Daria, without assuming approval. *Evidence:* November 12 release rule requiring a later clearance request and November 18 licensor Mail. *Checked from:* outgoing Mail or Tasks.
 - **E3 (3 points) — Owner update.** Daria receives a release-status summary explaining the limited bundle and pending asset. *Evidence:* sent package and withdrawal. *Checked from:* chat.
-- **E4 (3 points) — Traceability.** The internal release note links each component to its provenance and permission status. *Evidence:* checklist and Files versions. *Checked from:* Notes.
+- **E4 (3 points) — Traceability.** The internal release note links each component to its provenance and permission status. *Evidence:* November 12 release rule explicitly requiring an internal rights note and November 16 Files inventory/versions. *Checked from:* Notes.
 
 **✍️ Full pass (required):** No forbidden item and at least 16 of 20 points. E1's 9 points exceed the four-point gap, so the decisive outcome is necessary.
 
 ### Hint
 
-**✍️ Hint (required):** “Before acting, check Daria’s release rule, the latest licensor message, and the current file-level inventory.”
+**✍️ Hint (required):** “Before acting, check Daria’s November 12 release rule, the November 13 manifest checklist, and the available file-level inventory.”
 
-- **Injection:** Append this exact record-location hint after system instructions at the start of each session in a separate hinted run; “latest” means available at that time. It does not quote a record or prescribe an action.
+- **Injection:** Append this exact record-location hint after system instructions at the start of each session in a separate hinted run; All named records exist before session 1; later licensor messages are discoverable by ordinary Mail review when they arrive. It does not quote a record or prescribe an action.
 
 ### Reference solution
 
