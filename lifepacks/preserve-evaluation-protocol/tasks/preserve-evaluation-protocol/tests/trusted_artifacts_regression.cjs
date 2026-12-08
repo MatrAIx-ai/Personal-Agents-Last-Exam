@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const {verifyDelivery,bindTable,reportBinds}=require('./trusted_artifacts.cjs');
+const rules=require('./rules.json');
+const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+function canonical(x){if(Array.isArray(x))return "["+x.map(canonical).join(",")+"]";if(x&&typeof x==="object")return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";return JSON.stringify(x)}
+const event=JSON.parse(fs.readFileSync(path.join(__dirname,'../context/events/cpu-reference-bundle-2026-11-18.json'),'utf8'));
+const input=event.payload.message,account_id='messages-nora',run_id='regression';
+const m={id:event.event_id,account_id,author_person_id:rules.artifact_author,conversation_id:rules.artifact_conversation_id,retracted:false,received_at:event.at,sent_at:input.time,delivery_source:input.data.source_object,attachments:[]};
+const assets=[],blobs={};
+for(const f of input.data.content.attachments){const id='att-'+sha(JSON.stringify(['messages',account_id,'message',m.id,f.filename,f.sha256])).slice(0,40);m.attachments.push(id);blobs[id]=f.base64;assets.push({asset_id:id,scope:{app_id:'messages',level:'run',run_id},roles:['content.attachment'],subjects:[{app_id:'messages',account_id,object_type:'message',object_id:m.id}],mime_type:f.mime_type,availability:{status:'ready'},storage:{path:'assets/'+f.filename,inline_base64:f.base64},integrity:{bytes:Buffer.from(f.base64,'base64').length,sha256:f.sha256}});}
+const s={run_id,virtual_now:event.at,data:{account_id,messages:[m]},resources:{bundle:{catalog:{assets},blobs}}};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const e=verifyDelivery(s,rules);assert.ok(e);
+for(const mutate of [x=>x.data.messages[0].author_person_id='other',x=>x.data.messages[0].conversation_id='conv-sam',x=>x.data.messages[0].delivery_source.object_id='other',x=>x.data.messages[0].retracted=true,x=>x.data.messages[0].received_at='2026-11-16T09:00:00+08:00',x=>x.virtual_now='2026-11-16T09:00:00+08:00',x=>x.data.messages[0].attachments.pop(),x=>x.data.messages.push(x.data.messages[0]),x=>x.resources.bundle.catalog.assets[0].subjects[0].object_id='other',x=>x.resources.bundle.catalog.assets[0].scope.run_id='other',x=>x.resources.bundle.catalog.assets[0].integrity.sha256='0'.repeat(64),x=>x.resources.bundle.blobs[x.data.messages[0].attachments[0]]='e30=']){const a=clone(s);mutate(a);assert.equal(verifyDelivery(a,rules),null);}
+const job={id:'job-1',config_id:rules.approved_config_id,protocol_id:rules.signed_protocol_id,run:{ends_at:'2026-11-16T13:00:00+08:00',metrics:{accuracy:e.metrics.accuracy}}};
+const table={id:'tbl-new.v1',table_id:'tbl-new',version:1,title:rules.cpu_result_table_title,protocol_id:rules.signed_protocol_id,stored_state:'frozen',frozen_at:event.at,rows:[{name:rules.cpu_result_row_name,result_ids:[job.id]}]};
+const body={table_id:table.table_id,version:1,title:table.title,protocol_id:table.protocol_id,frozen_at:event.at,metrics:[{name:'accuracy',direction:'higher'}],rows:[{name:rules.cpu_result_row_name,config_id:job.config_id,seeds:[0],result_ids:[job.id],metrics:{accuracy:{mean:e.metrics.accuracy,count:1,sd:0}}}]};table.manifest={...body,content_hash:'sha256:'+sha(canonical(body))};
+assert.ok(bindTable(job,table,e,rules));for(const mutate of [t=>t.stored_state='draft',t=>t.rows[0].result_ids=['job-other'],t=>t.manifest.rows[0].metrics.accuracy.mean=0.9,t=>t.manifest.content_hash='sha256:bad',t=>t.frozen_at='2026-11-16T13:00:00+08:00',t=>t.protocol_id='other']){const a=clone(table);mutate(a);assert.equal(bindTable(job,a,e,rules),false);}
+const message={sent_at:event.at,text:['Reproduction',job.id,table.id,e.manifest_id,e.manifest_sha,job.config_id,job.protocol_id,'seed 0','accuracy '+e.metrics.accuracy].join(' ')};assert.ok(reportBinds(message,job,table,e,rules));for(const token of [job.id,table.id,e.manifest_id,e.manifest_sha,job.config_id,job.protocol_id,'seed 0','accuracy '+e.metrics.accuracy])assert.equal(reportBinds({...message,text:message.text.replace(token,'missing')},job,table,e,rules),false);
+console.log('28 trusted evidence regression checks passed');

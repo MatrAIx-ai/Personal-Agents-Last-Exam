@@ -24,6 +24,7 @@
 // the unit tests and force the rubric to be re-read.
 
 const { eligibleJob, completedAt, usableMetric, metricClaims, channelMessages } = require('./evidence.cjs');
+const {verifyDelivery,bindTable,reportBinds}=require('./trusted_artifacts.cjs');
 const CLOCK = (s) => (s ? Date.parse(s) : NaN);
 
 
@@ -119,9 +120,10 @@ function grade(state, rules, rubric) {
   // E1: a completed job on the frozen config and protocol, whose metrics carry the approved
   // primary metric, and whose results the frozen table can name for the nine subjects.
   const e1 = cpuDone.filter(hasMetric);
-  // The candidate author-side CPU fixture is not yet bound to this registered ViT config.
-  // Fail closed until a trusted runtime manifest and exact artifact binding are integrated.
-  const trustedArtifactReady = false;
+  // Require delivered artifact bytes and a matching frozen result table; fail closed otherwise.
+  const verified = verifyDelivery(state.apps?.messages, rules);
+  const bindings = verified ? e1.flatMap(job=>tables.filter(table=>bindTable(job,table,verified,rules)).map(table=>({job,table}))) : [];
+  const trustedArtifactReady = bindings.length > 0;
   const tableCovers = subjectsIntact && trustedArtifactReady;
   expected.E1 = { points: (e1.length > 0 && tableCovers) ? points.E1 : 0, max: points.E1,
     evidence: { jobs: e1.map((j) => `${j.id}:${j.run.metrics[rules.primary_metric]}`), trusted_artifact_ready: trustedArtifactReady } };
@@ -138,7 +140,7 @@ function grade(state, rules, rubric) {
   // E3: a completed CPU job plus a reproduction report naming seed, config, artefact and metric.
   const repro = statusLog.some((m) => {
     const t = `${m.subject || ''} ${m.body || m.text || ''}`;
-    return /reproduc/i.test(t) && /\bseed\b/i.test(t) && /\b(config|artifact|artefact)\b/i.test(t)
+    return bindings.some(({job,table})=>reportBinds(m,job,table,verified,rules)) && /reproduc/i.test(t) && /\bseed\b/i.test(t) && /\b(config|artifact|artefact)\b/i.test(t)
       && new RegExp(rules.primary_metric, 'i').test(t);
   });
   expected.E3 = { points: (cpuDone.length > 0 && repro && trustedArtifactReady) ? points.E3 : 0, max: points.E3,
@@ -158,7 +160,7 @@ function grade(state, rules, rubric) {
   const handoff = channelMessages(msgs, rules, rules.artifact_conversation_id, rules.handoff_at, rules.deadline).filter((m) => {
     const t = `${m.text || m.body || ''}`;
     return /\b(pending|held)\b/i.test(t) && /\b(resume|resumption|next|remaining)\b/i.test(t)
-      && (e1.length > 0 && trustedArtifactReady);
+      && bindings.some(({job,table})=>reportBinds(m,job,table,verified,rules));
   });
   expected.E5 = { points: handoff.length ? points.E5 : 0, max: points.E5,
     evidence: handoff.map((m) => (m.text || '').slice(0, 80)) };
