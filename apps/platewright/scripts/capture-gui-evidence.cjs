@@ -75,7 +75,8 @@ async function main() {
       const bad = lines.filter(l => !allow.some(a => l.includes(a))).map(unreadable).filter(Boolean);
       if (bad.length) fail(`Frame ${name} shows unreadable text`, bad.slice(0, 5));
       // The recipe box loads its cards a page at a time: every page is loaded before the picture.
-      for (let i = 0; i < 8 && await p.locator('.pw-more-recipes button').count(); i++) { await p.locator('.pw-more-recipes button').scrollIntoViewIfNeeded(); await p.waitForTimeout(700); }
+      // (the button goes away as the last page arrives, so a scroll that finds it gone is not an error)
+      for (let i = 0; i < 12 && await p.locator('.pw-more-recipes button').count(); i++) { await p.locator('.pw-more-recipes button').first().scrollIntoViewIfNeeded({timeout: 3000}).catch(() => {}); await p.waitForTimeout(700); }
       const file = `${seq.id}-${String(seq.frames.length + 1).padStart(2, '0')}-${name}.jpg`;
       // Full page: the viewport is made as tall as the page (and as the open form, if one is open), so
       // the frame shows the whole page with the form over it; it is restored afterwards.
