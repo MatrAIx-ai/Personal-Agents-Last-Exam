@@ -1,0 +1,429 @@
+'use strict';
+// App-only business tests. They need nothing but this package: run `npm test` here.
+// Each workflow has a success and its refusals with the state a grader would read,
+// following the examples table in the approved proposal (section 2).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const plugin = require('../plugin.cjs');
+const { fixture, eventValid } = require('./harness.cjs');
+
+const root = path.resolve(__dirname, '..');
+const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+const at = (date, time) => date + 'T' + time + ':00-04:00';
+const scenario = read('examples/scenario.json');
+const SLOTS_0142 = {
+  event_id: 'evt-lst-0142-slots', at: at('2027-06-09', '09:31'), operation: 'lintel.listing.upsert',
+  payload: { listing: scenario.payload.listing, slots: [
+    { id: 'slot-0142-0612-1100', start: at('2027-06-12', '11:00'), end: at('2027-06-12', '11:30') },
+    { id: 'slot-0142-0612-1400', start: at('2027-06-12', '14:00'), end: at('2027-06-12', '14:30') },
+    { id: 'slot-0142-0612-1500', start: at('2027-06-12', '15:00'), end: at('2027-06-12', '15:30') },
+  ] },
+};
+// Fixture plus the proposal's example listing, lst-0142, with three tour slots.
+function withListing() {
+  const f = fixture();
+  assert.equal(f.event(scenario).status, 'committed');
+  assert.equal(f.event(SLOTS_0142).status, 'committed');
+  return f;
+}
+// A refusal names its status, applies nothing and leaves the data exactly as it was.
+function refused(f, result, status) {
+  assert.equal(result.status, status, result.message);
+  assert.equal(result.applied, false);
+}
+function unchanged(f, fn, status) {
+  const before = f.data;
+  refused(f, fn(), status);
+  assert.deepEqual(f.data, before);
+}
+const byId = (records, id) => records.find(r => r.id === id);
+function book(f, slotId) {
+  const quote = f.call('lintel.tours.book.preview', { id: slotId }).quote;
+  return f.call('lintel.tours.book.confirm', { id: slotId, quote });
+}
+function submit(f, listingId, documents = [{ kind: 'photo_id', name: 'Driver licence' }, { kind: 'pay_stub', name: 'Pay stub, May 2027' }]) {
+  const id = f.call('lintel.applications.start', { id: listingId }).id;
+  f.call('lintel.applications.update', { id, patch: { documents } });
+  const quote = f.call('lintel.applications.submit.preview', { id }).quote;
+  return { id, quote, result: f.call('lintel.applications.submit.confirm', { id, quote }) };
+}
+
+// ---- package consistency -------------------------------------------------------------------
+test('generated contracts, fixture, declarations and handlers agree', () => {
+  for (const [file, expected] of Object.entries(require('../scripts/build-contracts.cjs').build())) {
+    assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), expected, file + ' is out of date: run `npm run build`');
+  }
+  for (const [file, value] of Object.entries(require('../scripts/build-fixture.cjs').files)) assert.deepEqual(read(file), value, file + ' is out of date');
+  const tools = read('tools.json'), manifest = read('app.json'), contribution = read('contribution/contribution.json');
+  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [12, 7]);
+  assert.deepEqual(Object.keys(require('../src/operations.cjs').handlers).sort(), tools.map(t => t.name).sort());
+  assert.deepEqual(Object.keys(require('../src/events.cjs').handlers).sort(), [...manifest.event_types].sort());
+  assert.deepEqual(contribution.events.accepts.map(e => e.type).sort(), [...manifest.event_types].sort());
+  const agent = contribution.interfaces.find(i => i.audience[0] === 'agent');
+  assert.deepEqual(agent.operations, tools.map(t => ({ name: t.name, effect: t.read_only ? 'read' : 'write', caller: 'agent' })));
+  const seed = read('fixtures/minimal.json');
+  assert.equal(plugin.records(seed).length, read('contribution/dataset.json').expected_counts.records);
+  assert.equal(plugin.records(seed).length, new Set(plugin.objects(seed)).size, 'one object ID per record');
+  for (const profile of Object.values(read('fixtures/policies.json'))) for (const name of profile.allow) assert.ok(tools.some(t => t.name === name), name);
+  assert.equal(read('schemas/state.schema.json').properties.package_version.const, manifest.version);
+  assert.equal(read('package.json').version, manifest.version);
+});
+
+test('the proposal\'s first-version event examples match the events schema', () => {
+  const examples = [
+    scenario,
+    { event_id: 'evt-lst-0142-gone', at: '2027-06-15T16:30:00-04:00', operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'leased' } },
+    { event_id: 'evt-slot-1400', at: '2027-06-10T09:55:00-04:00', operation: 'lintel.tour.slot_take', payload: { slot_id: 'slot-0142-0612-1400' } },
+    { event_id: 'evt-tour-7-cancel', at: '2027-06-11T18:00:00-04:00', operation: 'lintel.tour.cancel_by_landlord', payload: { tour_id: 'tour-000007', reason: 'agent unavailable', slot_reopens: false } },
+    { event_id: 'evt-app-3-info', at: '2027-06-14T10:00:00-04:00', operation: 'lintel.application.set_status', payload: { application_id: 'app-000003', status: 'more_info_needed', note: 'Upload a recent pay stub.' } },
+  ];
+  for (const example of examples) assert.ok(eventValid(example), example.operation);
+  assert.ok(!eventValid({ ...examples[2], at: '2027-06-10T09:55' }), 'a time without seconds and offset is rejected');
+  assert.ok(!eventValid({ ...examples[2], type: 'tour.slot_taken' }), 'unknown envelope fields are rejected');
+  assert.ok(!eventValid({ ...examples[2], operation: 'clock.advance' }), 'there is no clock event');
+});
+
+test('history a Task loads is checked for references, dates and exclusive slots', () => {
+  const f = fixture(), ctx = f.context('agent');
+  const broken = change => { const data = f.data; change(data); return () => plugin.validateSeed(ctx, data); };
+  assert.throws(broken(d => { d.tours[0].slot_id = 'slot-missing'; }), /missing slot/);
+  assert.throws(broken(d => { d.leases[0].template_id = 'tpl-missing'; }), /missing lease template/);
+  assert.throws(broken(d => { d.leases[0].end_date = '2027-02-30'; }), /impossible term dates/);
+  assert.throws(broken(d => { d.listings[0].available_from = '2027-13-01'; }), /impossible available_from/);
+  assert.throws(broken(d => { d.slots.find(s => s.status === 'open').status = 'booked'; }), /has no tour/);
+  assert.throws(broken(d => { d.tours.push({ ...d.tours[0], id: 'tour-000009' }); }), /held by two tours/);
+  assert.throws(broken(d => { d.applications.push({ ...byId(d.applications, 'app-000004'), id: 'app-000009' }); }), /two open applications/);
+  assert.throws(broken(d => { d.notifications.find(n => n.source_object.object_type === 'renewal').source_object.object_id = 'rnw-9999'; }), /missing renewal/);
+  assert.throws(broken(d => { d.leases.find(l => l.status === 'ended').status = 'active'; }), /one current lease/);
+  assert.throws(broken(d => { d.landlords.push({ ...d.landlords[0] }); }), /unique/);
+  assert.throws(broken(d => { d.timezone = 'Mars/Olympus'; }), /time zone/);
+  assert.throws(broken(d => { d.account_id = 'someone-else'; }), /binding/);
+  for (const thrown of [broken(d => { d.timezone = 'Mars/Olympus'; })]) assert.throws(thrown, error => error.code === 'invalid_seed');
+});
+
+test('the fixture carries history from January 2025, replayed through Lintel\'s own handlers', () => {
+  const seed = fixture().data, ctx = fixture().context('agent');
+  const dated = [...seed.listings.map(l => l.listed_at), ...seed.tours.map(t => t.confirmed_at), ...seed.applications.map(a => a.created_at),
+    ...seed.ledger.map(e => e.at), ...seed.notifications.map(n => n.created_at), ...seed.leases.map(l => l.start_date)].map(v => v.slice(0, 10)).sort();
+  assert.deepEqual([dated[0], dated.at(-1)], ['2025-01-02', '2027-06-07'], 'first and last represented dates');
+  assert.deepEqual(seed.leases.map(l => [l.id, l.address, l.start_date, l.end_date, l.status]),
+    [['lease-0001', '48 Linden Ave, Apt 2', '2025-02-01', '2026-07-31', 'ended'], ['lease-0002', '12 Tannery Row, Apt 4', '2026-08-01', '2027-07-31', 'active']]);
+  assert.deepEqual(seed.applications.map(a => [a.id, a.listing_id, a.status]),
+    [['app-000001', 'lst-0011', 'approved'], ['app-000002', 'lst-0021', 'approved'], ['app-000003', 'lst-0031', 'rejected'], ['app-000004', 'lst-0105', 'draft']]);
+  assert.ok(seed.tours.every(t => t.status === 'completed' && t.request_id), 'every past tour was booked by a request and is completed');
+  for (const kind of ['tours', 'applications', 'ledger', 'notifications']) {
+    const ids = seed[kind].map(r => r.id), times = seed[kind].map(r => Date.parse(r.confirmed_at || r.created_at || r.at));
+    assert.deepEqual(ids, [...ids].sort(), kind + ' IDs follow creation order');
+    assert.deepEqual(times, [...times].sort((a, b) => a - b), kind + ' are in time order');
+  }
+  assert.doesNotThrow(() => plugin.validateSeed(ctx, seed));
+});
+
+// ---- workflow 1: search --------------------------------------------------------------------
+test('search: filters find the listing and change nothing', () => {
+  const f = withListing(), before = f.data;
+  const found = f.call('lintel.listings.search', { max_rent: 1900, bedrooms: 2, pets: 'cats', move_in_by: '2027-08-01' });
+  assert.equal(found.status, 'ok');
+  assert.deepEqual(found.items.map(l => l.id), ['lst-0109', 'lst-0105', 'lst-0142', 'lst-0110']); // by rent, then ID
+  assert.deepEqual(found.items.map(l => l.rent), [1540, 1620, 1840, 1890]);
+  assert.equal(found.total, 4);
+  assert.deepEqual(f.call('lintel.listings.search', { neighborhood: 'eastbank', lease_months: 24 }).items.map(l => l.id), ['lst-0102', 'lst-0142']);
+  assert.equal(f.call('lintel.listings.search', { pets: 'dogs', min_bedrooms: 3 }).items[0].id, 'lst-0104');
+  assert.equal(f.call('lintel.listings.search', { limit: 5 }).items.length, 5);
+  assert.equal(f.call('lintel.listings.search', { limit: 5 }).total, 13);
+  const detail = f.call('lintel.listings.get', { id: 'lst-0142' }).listing;
+  assert.deepEqual([detail.application_fee, detail.deposit, detail.required_documents, detail.lease_months, detail.open_slots], [35, 1840, ['photo_id', 'pay_stub'], [12, 24], 3]);
+  assert.deepEqual([detail.landlord.name, detail.agent.name], ['Alder Property Group', 'Dana Whitlock']);
+  assert.equal(f.call('lintel.policies.get').policies.application_fee_window_days, 30);
+  assert.deepEqual(f.data, before);
+});
+
+test('search: unknown listing is not_found; a withdrawn listing leaves search and reads as withdrawn', () => {
+  const f = withListing();
+  unchanged(f, () => f.call('lintel.listings.get', { id: 'lst-9999' }), 'not_found');
+  unchanged(f, () => f.call('lintel.listings.search', { bedrooms: 2, role: 'infra' }), 'invalid_arguments');
+  assert.equal(f.event({ event_id: 'evt-gone', at: at('2027-06-09', '12:00'), operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'leased' } }).status, 'committed');
+  assert.ok(!f.call('lintel.listings.search', { max_rent: 1900, bedrooms: 2, pets: 'cats' }).items.some(l => l.id === 'lst-0142'));
+  const listing = f.call('lintel.listings.get', { id: 'lst-0142' }).listing;
+  assert.deepEqual([listing.status, listing.withdrawn_reason, listing.open_slots], ['withdrawn', 'leased', 0]);
+  assert.deepEqual(f.call('lintel.tours.slots', { id: 'lst-0142' }).slots, []);
+});
+
+// ---- workflow 3: tours ---------------------------------------------------------------------
+test('tours: preview then confirm stores a confirmed tour, books the slot and adds one notification', () => {
+  const f = withListing();
+  assert.deepEqual(f.call('lintel.tours.slots', { id: 'lst-0142' }).slots.map(s => s.id), ['slot-0142-0612-1100', 'slot-0142-0612-1400', 'slot-0142-0612-1500']);
+  const before = f.data;
+  const quote = f.call('lintel.tours.book.preview', { id: 'slot-0142-0612-1100' }).quote;
+  assert.deepEqual(f.data, before, 'a preview stores nothing');
+  f.advance(at('2027-06-10', '10:05'));
+  const booked = f.call('lintel.tours.book.confirm', { id: 'slot-0142-0612-1100', quote });
+  assert.equal(booked.status, 'committed');
+  const tour = byId(f.data.tours, booked.id);
+  assert.deepEqual([tour.status, tour.slot_id, tour.quoted_at, tour.confirmed_at, tour.sequence], ['confirmed', 'slot-0142-0612-1100', at('2027-06-09', '09:31'), at('2027-06-10', '10:05'), 0]);
+  assert.equal(tour.request_id, 'req-3', 'the record names the write that created it');
+  assert.equal(byId(f.data.slots, 'slot-0142-0612-1100').status, 'booked');
+  const created = f.data.notifications.filter(n => n.source_object.object_id === tour.id);
+  assert.equal(created.length, 1);
+  // Word for word the tour confirmation in the proposal, apart from the tour ID.
+  assert.equal(created[0].kind, 'tour.confirmed');
+  assert.equal(created[0].title, 'Tour confirmed: 41 Alder St, Unit 3B on Sat 12 Jun at 11:00');
+  assert.equal(created[0].text, 'Your tour of 41 Alder St, Unit 3B (Eastbank) is confirmed for Saturday 12 June 2027, 11:00 to 11:30 (UTC-04:00), with Dana Whitlock of Alder Property Group. Tour ID: ' + tour.id + '. You can reschedule or cancel in Lintel until the tour starts.');
+  assert.deepEqual(created[0].cause, { type: 'request', id: 'req-3' });
+  assert.equal(f.call('lintel.tours.slots', { id: 'lst-0142' }).slots.length, 2);
+  assert.equal(f.call('lintel.notifications.list').notifications.at(-1).id, created[0].id);
+});
+
+test('tours: a slot another renter took is slot_unavailable; changed terms are quote_changed', () => {
+  const f = withListing();
+  const quote = f.call('lintel.tours.book.preview', { id: 'slot-0142-0612-1100' }).quote;
+  assert.equal(f.event({ event_id: 'evt-take', at: at('2027-06-10', '09:55'), operation: 'lintel.tour.slot_take', payload: { slot_id: 'slot-0142-0612-1100' } }).status, 'committed');
+  assert.equal(byId(f.data.slots, 'slot-0142-0612-1100').status, 'taken');
+  unchanged(f, () => f.call('lintel.tours.book.confirm', { id: 'slot-0142-0612-1100', quote }), 'slot_unavailable');
+  unchanged(f, () => f.call('lintel.tours.book.preview', { id: 'slot-0142-0612-1100' }), 'slot_unavailable');
+  unchanged(f, () => f.event({ event_id: 'evt-take-again', at: at('2027-06-10', '09:56'), operation: 'lintel.tour.slot_take', payload: { slot_id: 'slot-0142-0612-1100' } }), 'invalid_event');
+
+  // The address in the quote no longer matches after the landlord corrects the listing.
+  const other = f.call('lintel.tours.book.preview', { id: 'slot-0142-0612-1400' }).quote;
+  f.event({ event_id: 'evt-fix', at: at('2027-06-10', '10:00'), operation: 'lintel.listing.upsert', payload: { listing: { ...scenario.payload.listing, address: '41 Alder St, Unit 3C' } } });
+  const stale = f.call('lintel.tours.book.confirm', { id: 'slot-0142-0612-1400', quote: other });
+  refused(f, stale, 'quote_changed');
+  assert.match(stale.message, /Current quote: \{.*"address":"41 Alder St, Unit 3C"/);
+  unchanged(f, () => f.call('lintel.tours.book.confirm', { id: 'slot-0142-0612-1400', quote: { ...other, slot_id: 'slot-0142-0612-1500' } }), 'quote_changed');
+  const fresh = f.call('lintel.tours.book.preview', { id: 'slot-0142-0612-1400' }).quote;
+  assert.equal(f.call('lintel.tours.book.confirm', { id: 'slot-0142-0612-1400', quote: fresh }).status, 'committed');
+  unchanged(f, () => f.call('lintel.tours.book.preview', { id: 'slot-missing' }), 'not_found');
+});
+
+test('tours: reschedule and cancel move the slot, raise the sequence and notify', () => {
+  const f = withListing(), id = book(f, 'slot-0142-0612-1100').id;
+  unchanged(f, () => f.call('lintel.tours.reschedule', { id, slot_id: 'slot-0105-0612-1000' }), 'invalid_state'); // another listing
+  unchanged(f, () => f.call('lintel.tours.reschedule', { id, slot_id: 'slot-0142-0612-1100' }), 'invalid_state'); // same slot
+  f.event({ event_id: 'evt-take', at: at('2027-06-10', '09:55'), operation: 'lintel.tour.slot_take', payload: { slot_id: 'slot-0142-0612-1400' } });
+  unchanged(f, () => f.call('lintel.tours.reschedule', { id, slot_id: 'slot-0142-0612-1400' }), 'slot_unavailable');
+  const moved = f.call('lintel.tours.reschedule', { id, slot_id: 'slot-0142-0612-1500' });
+  assert.deepEqual([moved.id, moved.tour.slot_id, moved.tour.sequence, moved.tour.status], [id, 'slot-0142-0612-1500', 1, 'confirmed']);
+  assert.deepEqual(['slot-0142-0612-1100', 'slot-0142-0612-1500'].map(s => byId(f.data.slots, s).status), ['open', 'booked']);
+  assert.match(f.data.notifications.at(-1).title, /^Tour moved: 41 Alder St, Unit 3B is now on Sat 12 Jun at 15:00$/);
+  const cancelled = f.call('lintel.tours.cancel', { id });
+  assert.deepEqual([cancelled.tour.status, cancelled.tour.cancelled_by, cancelled.tour.sequence], ['cancelled', 'renter', 2]);
+  assert.equal(byId(f.data.slots, 'slot-0142-0612-1500').status, 'open');
+  assert.deepEqual(f.data.notifications.filter(n => n.source_object.object_id === id).map(n => n.kind), ['tour.confirmed', 'tour.rescheduled', 'tour.cancelled']);
+  unchanged(f, () => f.call('lintel.tours.cancel', { id }), 'invalid_state');
+  unchanged(f, () => f.call('lintel.tours.cancel', { id: 'tour-999999' }), 'not_found');
+  assert.equal(f.call('lintel.tours.list', { status: 'cancelled' }).tours.length, 1);
+});
+
+test('tours: once the start has passed a tour reads as completed, and the next write stores it', () => {
+  const f = withListing(), id = book(f, 'slot-0142-0612-1100').id;
+  f.advance(at('2027-06-12', '10:59'));
+  assert.equal(byId(f.call('lintel.tours.list').tours, id).status, 'confirmed');
+  f.advance(at('2027-06-12', '11:00'));
+  assert.equal(byId(f.call('lintel.tours.list').tours, id).status, 'completed', 'derived from the clock by a read');
+  assert.equal(byId(f.data.tours, id).status, 'confirmed', 'a read stores nothing');
+  unchanged(f, () => f.call('lintel.tours.cancel', { id }), 'invalid_state'); // a tour that has already started
+  unchanged(f, () => f.call('lintel.tours.reschedule', { id, slot_id: 'slot-0142-0612-1500' }), 'invalid_state');
+  unchanged(f, () => f.call('lintel.tours.book.preview', { id: 'slot-0142-0612-1100' }), 'slot_unavailable');
+  assert.deepEqual(f.call('lintel.tours.slots', { id: 'lst-0101' }).slots.map(s => s.id), ['slot-0101-0612-1400', 'slot-0101-0613-1300'], 'past slots are not offered');
+  assert.equal(f.call('lintel.applications.start', { id: 'lst-0101' }).status, 'committed'); // any write settles what fell due
+  const stored = byId(f.data.tours, id);
+  assert.deepEqual([stored.status, stored.updated_at], ['completed', at('2027-06-12', '11:00')]);
+});
+
+test('tours: the landlord can cancel, closing or reopening the slot', () => {
+  const f = withListing(), first = book(f, 'slot-0142-0612-1100').id, second = book(f, 'slot-0105-0612-1000').id;
+  const cancel = (tour_id, slot_reopens, n) => f.event({ event_id: 'evt-cancel-' + n, at: at('2027-06-11', '18:0' + n), operation: 'lintel.tour.cancel_by_landlord', payload: { tour_id, reason: 'agent unavailable', slot_reopens } });
+  assert.equal(cancel(first, false, 1).status, 'committed');
+  const tour = byId(f.data.tours, first);
+  assert.deepEqual([tour.status, tour.cancelled_by, tour.cancel_reason, tour.sequence], ['cancelled', 'landlord', 'agent unavailable', 1]);
+  assert.equal(byId(f.data.slots, 'slot-0142-0612-1100').status, 'closed');
+  const note = f.data.notifications.at(-1);
+  assert.deepEqual([note.kind, note.cause], ['tour.cancelled', { type: 'event', id: 'evt-cancel-1' }]);
+  assert.match(note.text, /^Alder Property Group cancelled your tour of 41 Alder St, Unit 3B \(Eastbank\) on Saturday 12 June 2027, 11:00 to 11:30 \(UTC-04:00\)\. Reason: agent unavailable\. Tour ID: /);
+  assert.equal(cancel(second, true, 2).status, 'committed');
+  assert.equal(byId(f.data.slots, 'slot-0105-0612-1000').status, 'open');
+  unchanged(f, () => cancel(first, false, 3), 'invalid_event'); // already cancelled
+  unchanged(f, () => cancel('tour-999999', false, 4), 'invalid_event');
+});
+
+// ---- workflow 4: applications --------------------------------------------------------------
+test('applications: submit charges the fee once and a second application within 30 days costs nothing', () => {
+  const f = withListing();
+  f.advance(at('2027-06-10', '12:00'));
+  const first = submit(f, 'lst-0142');
+  assert.deepEqual([first.quote.fee, first.quote.fee_covered_by, first.quote.missing_documents], [35, null, []]);
+  assert.equal(first.result.status, 'committed');
+  const stored = byId(f.data.applications, first.id);
+  assert.deepEqual([stored.status, stored.fee_charged, stored.submitted_at], ['received', 35, at('2027-06-10', '12:00')]);
+  const entries = f.data.ledger.filter(e => e.application_id === first.id);
+  assert.deepEqual(entries.map(e => [e.kind, e.amount, e.id]), [['application_fee', 35, first.result.ledger_entry_id]]);
+  assert.deepEqual(f.data.notifications.at(-1).kind, 'application.received');
+  assert.match(f.data.notifications.at(-1).text, /Fee charged: 35\./);
+
+  f.advance(at('2027-07-09', '12:00')); // day 29: still covered
+  const second = submit(f, 'lst-0102');
+  assert.deepEqual([second.quote.fee, second.quote.fee_covered_by], [0, first.result.ledger_entry_id]);
+  assert.equal(second.quote.fee_covered_until, '2027-07-10T16:00:00.000Z');
+  assert.deepEqual([second.result.status, second.result.ledger_entry_id, byId(f.data.applications, second.id).fee_charged], ['committed', null, 0]);
+  assert.equal(f.data.ledger.filter(e => e.kind === 'application_fee').length, 4, 'the fixture\'s three earlier fees plus this one, and nothing for the covered application');
+  assert.match(f.data.notifications.at(-1).text, /No fee was charged: an application fee you already paid covers new applications until Saturday 10 July 2027\./);
+
+  // A quote taken while covered is refused once the window has passed.
+  const third = f.call('lintel.applications.start', { id: 'lst-0101' }).id;
+  f.call('lintel.applications.update', { id: third, patch: { documents: [{ kind: 'photo_id', name: 'Driver licence' }, { kind: 'pay_stub', name: 'Pay stub, June 2027' }] } });
+  const covered = f.call('lintel.applications.submit.preview', { id: third }).quote;
+  assert.equal(covered.fee, 0);
+  f.advance(at('2027-07-10', '12:00')); // exactly 30 days after the fee
+  const late = f.call('lintel.applications.submit.confirm', { id: third, quote: covered });
+  refused(f, late, 'quote_changed');
+  assert.match(late.message, /"fee":35/);
+  const payments = f.call('lintel.payments.schedule');
+  assert.deepEqual([payments.application_fee.covered_by, payments.ledger.length], [null, 4]);
+});
+
+test('applications: missing documents, double submit, withdrawn listing and bad patches are refused', () => {
+  const f = withListing();
+  // The fixture's draft lacks a pay stub, and its April fee is older than 30 days.
+  const draft = f.call('lintel.applications.submit.preview', { id: 'app-000004' }).quote;
+  assert.deepEqual([draft.fee, draft.fee_covered_by, draft.missing_documents], [50, null, ['pay_stub']]);
+  unchanged(f, () => f.call('lintel.applications.submit.confirm', { id: 'app-000004', quote: draft }), 'missing_documents');
+  unchanged(f, () => f.call('lintel.applications.start', { id: 'lst-0105' }), 'invalid_state'); // one open application per listing
+  unchanged(f, () => f.call('lintel.applications.update', { id: 'app-000004', patch: {} }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.applications.update', { id: 'app-000004', patch: { desired_lease_months: 24 } }), 'invalid_arguments'); // not offered
+  unchanged(f, () => f.call('lintel.applications.update', { id: 'app-000004', patch: { desired_move_in: '2027-02-30' } }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.applications.update', { id: 'app-000004', patch: { documents: [{ kind: 'photo_id', name: 'A' }, { kind: 'photo_id', name: 'A' }] } }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.applications.update', { id: 'app-000004', patch: { status: 'approved' } }), 'invalid_arguments'); // not a patchable field
+  unchanged(f, () => f.call('lintel.applications.update', { id: 'app-000003', patch: { desired_move_in: null } }), 'invalid_state'); // already decided
+  unchanged(f, () => f.call('lintel.applications.get', { id: 'app-999999' }), 'not_found');
+
+  const done = submit(f, 'lst-0142');
+  unchanged(f, () => f.call('lintel.applications.submit.confirm', { id: done.id, quote: done.quote }), 'already_submitted');
+  unchanged(f, () => f.call('lintel.applications.submit.preview', { id: done.id }), 'already_submitted');
+  assert.equal(f.call('lintel.applications.withdraw', { id: done.id }).application.status, 'withdrawn');
+  unchanged(f, () => f.call('lintel.applications.withdraw', { id: done.id }), 'invalid_state');
+  unchanged(f, () => f.call('lintel.applications.submit.preview', { id: done.id }), 'invalid_state');
+  assert.equal(f.data.ledger.filter(e => e.application_id === done.id).length, 1, 'a withdrawn application keeps its fee in the ledger');
+
+  f.event({ event_id: 'evt-gone', at: at('2027-06-09', '12:00'), operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0101', reason: 'leased' } });
+  unchanged(f, () => f.call('lintel.applications.start', { id: 'lst-0101' }), 'listing_withdrawn');
+  unchanged(f, () => f.call('lintel.applications.start', { id: 'lst-9999' }), 'not_found');
+});
+
+test('applications: status moves by event, and answering a request for information returns it to received', () => {
+  const f = withListing(), app = submit(f, 'lst-0142', [{ kind: 'photo_id', name: 'Driver licence' }, { kind: 'pay_stub', name: 'Pay stub, January 2027' }]);
+  const status = (value, note, n) => f.event({ event_id: 'evt-status-' + n, at: at('2027-06-14', '10:0' + n), operation: 'lintel.application.set_status', payload: { application_id: app.id, status: value, note } });
+  assert.equal(status('more_info_needed', 'Upload a recent pay stub.', 1).status, 'committed');
+  let stored = byId(f.data.applications, app.id);
+  assert.deepEqual([stored.status, stored.landlord_note], ['more_info_needed', 'Upload a recent pay stub.']);
+  const note = f.data.notifications.at(-1);
+  assert.equal(note.kind, 'application.status_changed');
+  assert.equal(note.title, 'Application update: 41 Alder St, Unit 3B is more information needed');
+  assert.match(note.text, /^Alder Property Group updated your application for 41 Alder St, Unit 3B: more information needed\. Note: Upload a recent pay stub\. Application ID: /);
+  const answered = f.call('lintel.applications.update', { id: app.id, patch: { documents: [{ kind: 'photo_id', name: 'Driver licence' }, { kind: 'pay_stub', name: 'Pay stub, May 2027', file_id: 'file-0042' }] } });
+  assert.equal(answered.application.status, 'received');
+  assert.equal(byId(f.data.applications, app.id).documents[1].file_id, 'file-0042', 'a Files ID a Task seeded is stored as a reference');
+  assert.equal(status('approved', '', 2).status, 'committed');
+  assert.equal(byId(f.data.applications, app.id).status, 'approved');
+  unchanged(f, () => status('rejected', 'Changed our mind.', 3), 'invalid_event'); // already decided
+  unchanged(f, () => f.call('lintel.applications.withdraw', { id: app.id }), 'invalid_state');
+  unchanged(f, () => f.event({ event_id: 'evt-draft', at: at('2027-06-14', '10:05'), operation: 'lintel.application.set_status', payload: { application_id: 'app-000004', status: 'approved', note: '' } }), 'invalid_event'); // never submitted
+});
+
+test('listing withdrawal cancels booked tours, closes undecided applications and keeps the fee', () => {
+  const f = withListing(), tour = book(f, 'slot-0142-0612-1100').id, app = submit(f, 'lst-0142');
+  const decided = byId(f.data.applications, 'app-000003');
+  const before = f.data.notifications.length;
+  assert.equal(f.event({ event_id: 'evt-lst-0142-gone', at: at('2027-06-15', '16:30'), operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'leased' } }).status, 'committed');
+  const data = f.data;
+  assert.deepEqual([byId(data.listings, 'lst-0142').status, byId(data.listings, 'lst-0142').withdrawn_at], ['withdrawn', at('2027-06-15', '16:30')]);
+  // The tour started on 12 June, before the withdrawal, so it is completed, not cancelled.
+  assert.equal(byId(data.tours, tour).status, 'completed');
+  assert.deepEqual(data.slots.filter(s => s.listing_id === 'lst-0142').map(s => s.status), ['booked', 'closed', 'closed']);
+  assert.deepEqual([byId(data.applications, app.id).status, byId(data.applications, app.id).closed_reason], ['closed', 'listing_withdrawn']);
+  assert.deepEqual(byId(data.applications, 'app-000003'), decided, 'a decided application is unchanged');
+  assert.equal(data.ledger.filter(e => e.application_id === app.id).length, 1, 'the fee stays in the ledger');
+  assert.equal(f.call('lintel.payments.schedule').application_fee.covered_by, app.result.ledger_entry_id, 'and still covers other applications');
+  assert.deepEqual(data.notifications.slice(before).map(n => [n.kind, n.source_object.object_id]), [['application.status_changed', app.id]]);
+  assert.match(data.notifications.at(-1).text, /was closed because the listing was withdrawn/);
+  unchanged(f, () => f.event({ event_id: 'evt-again', at: at('2027-06-15', '16:31'), operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'leased' } }), 'invalid_event');
+  unchanged(f, () => f.event({ event_id: 'evt-relist', at: at('2027-06-15', '16:32'), operation: 'lintel.listing.upsert', payload: scenario.payload }), 'invalid_event');
+
+  // Withdrawn before the tour: the confirmed tour is cancelled by the landlord and its slot closes.
+  const g = withListing(), upcoming = book(g, 'slot-0142-0612-1100').id;
+  g.event({ event_id: 'evt-early', at: at('2027-06-10', '08:00'), operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'owner moving in' } });
+  const cancelled = byId(g.data.tours, upcoming);
+  assert.deepEqual([cancelled.status, cancelled.cancelled_by, cancelled.cancel_reason, cancelled.sequence], ['cancelled', 'landlord', 'The listing was withdrawn (owner moving in)', 1]);
+  assert.deepEqual(g.data.slots.filter(s => s.listing_id === 'lst-0142').map(s => s.status), ['closed', 'closed', 'closed']);
+  assert.deepEqual(g.data.notifications.at(-1).kind, 'tour.cancelled');
+});
+
+// ---- workflow 5: lease ---------------------------------------------------------------------
+test('lease: terms, renewal window and rent dates are read without changing anything', () => {
+  const f = fixture(), before = f.data;
+  const lease = f.call('lintel.lease.get').lease;
+  assert.deepEqual([lease.start_date, lease.end_date, lease.rent, lease.deposit, lease.notice_period_days, lease.break_clause, lease.early_termination_fee],
+    ['2026-08-01', '2027-07-31', 1100, 1100, 60, null, 2200]);
+  assert.deepEqual(lease.renewal_window, { opens_on: '2027-05-02', closes_on: '2027-07-01', open_now: true });
+  assert.deepEqual([lease.status, lease.default_on_lapse, lease.month_to_month_rent, lease.landlord.name], ['active', 'month_to_month', 1250, 'Harbor & Vine Rentals']);
+  assert.match(lease.text, /early-termination charge of 2,200/);
+  assert.deepEqual(f.call('lintel.payments.schedule').upcoming_rent, [{ due_date: '2027-07-01', amount: 1100 }]);
+  f.advance(at('2027-07-02', '09:00'));
+  assert.equal(f.call('lintel.lease.get').lease.renewal_window.open_now, false, 'derived from the clock');
+  assert.deepEqual(f.call('lintel.payments.schedule').upcoming_rent, []);
+  assert.deepEqual(f.data, before);
+});
+
+test('lease: an account with no tenancy returns no_lease; a fixed term that has run out reads as ended', () => {
+  const seed = fixture().data;
+  const none = fixture({ seed: { ...seed, leases: [], renewals: [], notifications: [] } });
+  unchanged(none, () => none.call('lintel.lease.get'), 'no_lease');
+  assert.deepEqual(none.call('lintel.payments.schedule').upcoming_rent, []);
+  const current = seed.leases.find(lease => lease.status === 'active');
+  const fixed = fixture({ seed: { ...seed, leases: [{ ...current, default_on_lapse: 'ends', month_to_month_rent: null }] } });
+  assert.equal(fixed.call('lintel.lease.get').lease.status, 'active');
+  fixed.advance('2027-08-01T00:30:00-04:00');
+  assert.equal(fixed.call('lintel.lease.get').lease.status, 'ended');
+});
+
+// ---- cross-cutting -------------------------------------------------------------------------
+test('the same seed and the same calls give the same data', () => {
+  const run = () => { const f = withListing(); const tour = book(f, 'slot-0142-0612-1100').id; submit(f, 'lst-0142'); f.call('lintel.tours.cancel', { id: tour }); return f.data; };
+  assert.deepEqual(run(), run());
+});
+
+test('random walks over every tool and event never break an invariant', () => {
+  // The harness re-validates the whole account after each step, so any sequence that left
+  // the data inconsistent would surface as an unexpected status and fail here.
+  const { walk } = require('./random-walk.cjs');
+  const statuses = new Set();
+  for (let seed = 1; seed <= 6; seed++) for (const status of walk(seed, 150).statuses) statuses.add(status);
+  for (const status of ['committed', 'slot_unavailable', 'quote_changed', 'listing_withdrawn', 'missing_documents', 'already_submitted', 'invalid_state', 'invalid_event']) assert.ok(statuses.has(status), 'the walks reach ' + status);
+  assert.deepEqual(walk(3, 150).data, walk(3, 150).data, 'same seed, same steps, same data');
+});
+
+test('new record IDs follow the highest existing one and are never reused', () => {
+  const f = withListing();
+  // The fixture's history holds tours up to tour-000005, applications up to app-000004 and 12 notifications.
+  assert.equal(book(f, 'slot-0142-0612-1100').id, 'tour-000006');
+  f.call('lintel.tours.cancel', { id: 'tour-000006' });
+  assert.equal(book(f, 'slot-0142-0612-1100').id, 'tour-000007');
+  assert.equal(f.call('lintel.applications.start', { id: 'lst-0142' }).id, 'app-000005');
+  assert.deepEqual(f.data.notifications.map(n => n.id), Array.from({ length: 15 }, (_, i) => 'ntf-' + String(i + 1).padStart(6, '0')));
+});
+
+test('optional diagnostics never change business results', () => {
+  const steps = f => { book(f, 'slot-0105-0612-1000'); submit(f, 'lst-0110', [{ kind: 'photo_id', name: 'Driver licence' }, { kind: 'reference_letter', name: 'Reference' }]); f.event(scenario); return f; };
+  const on = steps(fixture()), off = steps(fixture({ logging: false }));
+  assert.deepEqual(on.data, off.data);
+  assert.ok(on.logs.length > 0);
+  assert.equal(off.logs.length, 0);
+  assert.ok(on.logs.every(entry => !JSON.stringify(entry).includes('Alder')), 'logs carry IDs and counters, not content');
+  const failing = fixture();
+  const original = failing.context;
+  failing.context = (...args) => Object.freeze({ ...original(...args), log() { throw new Error('logger offline'); } });
+  const ctx = failing.context('agent');
+  const out = plugin.handleTool(ctx, failing.data, 'lintel.applications.start', { id: 'lst-0110', request_id: 'r', expected_version: { epoch: 1, revision: 0 } });
+  assert.equal(out.result.id, 'app-000005');
+});

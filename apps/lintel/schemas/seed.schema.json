@@ -1,0 +1,1571 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lintel account, catalog and history",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "application_fee_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "digest_hour_local": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        }
+      },
+      "required": [
+        "application_fee_window_days",
+        "digest_hour_local"
+      ],
+      "additionalProperties": false
+    },
+    "landlords": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "enum": [
+              "company",
+              "individual"
+            ]
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "person_id",
+          "contact_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "landlord_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "landlord_id",
+          "name",
+          "person_id",
+          "contact_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "listings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "landlord_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "neighborhood": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "rent": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bedrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "bathrooms": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "pets": {
+            "enum": [
+              "none",
+              "cats",
+              "cats_and_dogs"
+            ]
+          },
+          "available_from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "lease_months": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 36
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "application_fee": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deposit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "required_documents": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "photo_id",
+                "pay_stub",
+                "bank_statement",
+                "employment_letter",
+                "reference_letter",
+                "credit_report",
+                "pet_record"
+              ]
+            },
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          },
+          "walk_to_transit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "listed",
+              "withdrawn"
+            ]
+          },
+          "listed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawn_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "landlord_id",
+          "agent_id",
+          "address",
+          "neighborhood",
+          "rent",
+          "bedrooms",
+          "bathrooms",
+          "pets",
+          "available_from",
+          "lease_months",
+          "application_fee",
+          "deposit",
+          "required_documents",
+          "description",
+          "walk_to_transit_minutes",
+          "status",
+          "listed_at",
+          "updated_at",
+          "withdrawn_at",
+          "withdrawn_reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "booked",
+              "taken",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "agent_id",
+          "start",
+          "end",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "tours": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "slot_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "cancelled",
+              "completed"
+            ]
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "renter",
+                  "landlord"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quoted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "slot_id",
+          "status",
+          "cancelled_by",
+          "cancel_reason",
+          "sequence",
+          "quoted_at",
+          "confirmed_at",
+          "updated_at",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "applications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "received",
+              "more_info_needed",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "closed"
+            ]
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "photo_id",
+                    "pay_stub",
+                    "bank_statement",
+                    "employment_letter",
+                    "reference_letter",
+                    "credit_report",
+                    "pet_record"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "file_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "name",
+                "file_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "desired_move_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "desired_lease_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee_charged": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee_covered_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "listing_withdrawn"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "landlord_note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "status",
+          "documents",
+          "desired_move_in",
+          "desired_lease_months",
+          "fee_charged",
+          "fee_covered_by",
+          "quoted_at",
+          "submitted_at",
+          "created_at",
+          "updated_at",
+          "closed_reason",
+          "landlord_note",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "application_fee",
+              "incentive_credit",
+              "adjustment"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "at",
+          "application_id",
+          "description",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "lease_templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "leases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "landlord_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "template_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "start_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "end_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "rent": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deposit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "notice_period_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "break_clause": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "after_months": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60
+                  },
+                  "notice_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 365
+                  }
+                },
+                "required": [
+                  "after_months",
+                  "notice_days"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "early_termination_fee": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "renewal_window": {
+            "type": "object",
+            "properties": {
+              "opens_days_before_end": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 365
+              },
+              "closes_days_before_end": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 365
+              }
+            },
+            "required": [
+              "opens_days_before_end",
+              "closes_days_before_end"
+            ],
+            "additionalProperties": false
+          },
+          "default_on_lapse": {
+            "enum": [
+              "month_to_month",
+              "ends"
+            ]
+          },
+          "month_to_month_rent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "notice_given",
+              "ended"
+            ]
+          },
+          "next_term": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "renewal",
+                      "landlord_offer",
+                      "default"
+                    ]
+                  },
+                  "source_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "term_months": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rent": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "end_date": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "source_id",
+                  "term_months",
+                  "rent",
+                  "start_date",
+                  "end_date"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "id",
+          "landlord_id",
+          "template_id",
+          "address",
+          "start_date",
+          "end_date",
+          "rent",
+          "deposit",
+          "notice_period_days",
+          "break_clause",
+          "early_termination_fee",
+          "renewal_window",
+          "default_on_lapse",
+          "month_to_month_rent",
+          "status",
+          "next_term",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "renewals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "lease_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "declined",
+              "lapsed"
+            ]
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respond_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "term_months": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "rent": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "early_termination_fee": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "break_clause_after_months": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              },
+              "required": [
+                "option_id",
+                "term_months",
+                "rent"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 12,
+            "minItems": 1
+          },
+          "accepted_option_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "responded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "lease_id",
+          "status",
+          "issued_at",
+          "respond_by",
+          "options",
+          "accepted_option_id",
+          "responded_at",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "terms_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "renewal_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "granted",
+              "declined"
+            ]
+          },
+          "term_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "break_clause_after_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "option_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "renewal_id",
+          "status",
+          "term_months",
+          "break_clause_after_months",
+          "note",
+          "created_at",
+          "answered_at",
+          "option_id",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "lease_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "convert_term"
+            ]
+          },
+          "term_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "incentive": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "declined",
+              "expired"
+            ]
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respond_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "responded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "lease_id",
+          "kind",
+          "term_months",
+          "incentive",
+          "status",
+          "issued_at",
+          "respond_by",
+          "responded_at",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "lease_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "given",
+              "withdrawn"
+            ]
+          },
+          "end_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "charge": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quoted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "lease_id",
+          "status",
+          "end_date",
+          "charge",
+          "quoted_at",
+          "confirmed_at",
+          "withdrawn_at",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "saved_searches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "deleted"
+            ]
+          },
+          "criteria": {
+            "type": "object",
+            "properties": {
+              "min_rent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max_rent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bedrooms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "min_bedrooms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "pets": {
+                "enum": [
+                  "cats",
+                  "dogs"
+                ]
+              },
+              "move_in_by": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "lease_months": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              "neighborhood": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_digest_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "criteria",
+          "created_at",
+          "last_digest_at",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "notifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "tour.confirmed",
+              "tour.rescheduled",
+              "tour.cancelled",
+              "application.received",
+              "application.status_changed",
+              "renewal.offer_issued",
+              "renewal.terms_answered",
+              "offer.issued",
+              "saved_search.digest"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_object": {
+            "type": "object",
+            "properties": {
+              "object_type": {
+                "enum": [
+                  "tour",
+                  "application",
+                  "renewal",
+                  "offer",
+                  "saved_search"
+                ]
+              },
+              "object_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "object_type",
+              "object_id"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "cause": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "request",
+                  "event",
+                  "seed"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "created_at",
+          "source_object",
+          "title",
+          "text",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "timezone",
+    "rules",
+    "landlords",
+    "agents",
+    "listings",
+    "slots",
+    "tours",
+    "applications",
+    "ledger",
+    "lease_templates",
+    "leases",
+    "renewals",
+    "terms_requests",
+    "offers",
+    "notices",
+    "saved_searches",
+    "notifications"
+  ],
+  "additionalProperties": false
+}

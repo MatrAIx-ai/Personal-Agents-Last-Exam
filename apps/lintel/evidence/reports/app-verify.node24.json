@@ -1,0 +1,222 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "lintel",
+  "app_version": "0.1.0",
+  "package_sha256": "848eaa1f0213dbb016d8e4ddfca664160490e7709b829037b8c5045af4237edd",
+  "node": "v24.22.3",
+  "verified_at": "2026-11-26T23:54:37.683Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.listings.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.listings.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.policies.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.tours.slots",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.tours.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.tours.book.preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.applications.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.applications.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.applications.submit.preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.payments.schedule",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.applications.update",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.lease.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for lintel.notifications.list",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "✔ generated contracts, fixture, declarations and handlers agree (34.982094ms)\n✔ the proposal's first-version event examples match the events schema (1.102325ms)\n✔ history a Task loads is checked for references, dates and exclusive slots (8.893672ms)\n✔ the fixture carries history from January 2025, replayed through Lintel's own handlers (4.971104ms)\n✔ search: filters find the listing and change nothing (19.22151ms)\n✔ search: unknown listing is not_found; a withdrawn listing leaves search and reads as withdrawn (13.84315ms)\n✔ tours: preview then confirm stores a confirmed tour, books the slot and adds one notification (12.802667ms)\n✔ tours: a slot another renter took is slot_unavailable; changed terms are quote_changed (15.332336ms)\n✔ tours: reschedule and cancel move the slot, raise the sequence and notify (17.300466ms)\n✔ tours: once the start has passed a tour reads as completed, and the next write stores it (13.946415ms)\n✔ tours: the landlord can cancel, closing or reopening the slot (13.634434ms)\n✔ applications: submit charges the fee once and a second application within 30 days costs nothing (24.61399ms)\n✔ applications: missing documents, double submit, withdrawn listing and bad patches are refused (26.221914ms)\n✔ applications: status moves by event, and answering a request for information returns it to received (14.970254ms)\n✔ listing withdrawal cancels booked tours, closes undecided applications and keeps the fee (27.021898ms)\n✔ lease: terms, renewal window and rent dates are read without changing anything (9.43726ms)\n✔ lease: an account with no tenancy returns no_lease; a fixed term that has run out reads as ended (7.446015ms)\n✔ the same seed and the same calls give the same data (26.14567ms)\n✔ random walks over every tool and event never break an invariant (1340.009717ms)\n✔ new record IDs follow the highest existing one and are never reused (8.378591ms)\n✔ optional diagnostics never change business results (15.948321ms)\nℹ tests 21\nℹ suites 0\nℹ pass 21\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1751.860927\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"app\": \"lintel\",\n  \"event\": {\n    \"operation\": \"lintel.listing.upsert\",\n    \"listings_before\": 17,\n    \"listings_after\": 18\n  },\n  \"search\": {\n    \"criteria\": \"rent up to 1,900, two bedrooms, cats, move-in by 1 August\",\n    \"found\": [\n      \"lst-0109\",\n      \"lst-0105\",\n      \"lst-0142\",\n      \"lst-0110\"\n    ]\n  },\n  \"tour\": {\n    \"quote\": {\n      \"slot_id\": \"slot-0105-0612-1000\",\n      \"listing_id\": \"lst-0105\",\n      \"address\": \"5 Canal St, Apt 3\",\n      \"start\": \"2027-06-12T10:00:00-04:00\",\n      \"end\": \"2027-06-12T10:30:00-04:00\",\n      \"agent_name\": \"Theo Brandt\",\n      \"quoted_at\": \"2027-06-09T09:30:00-04:00\"\n    },\n    \"result\": {\n      \"id\": \"tour-000006\",\n      \"listing_id\": \"lst-0105\",\n      \"address\": \"5 Canal St, Apt 3\",\n      \"slot_id\": \"slot-0105-0612-1000\",\n      \"start\": \"2027-06-12T10:00:00-04:00\",\n      \"end\": \"2027-06-12T10:30:00-04:00\",\n      \"status\": \"confirmed\",\n      \"cancelled_by\": null,\n      \"cancel_reason\": null,\n      \"sequence\": 0,\n      \"agent\": {\n        \"id\": \"ag-02\",\n        \"name\": \"Theo Brandt\"\n      },\n      \"quoted_at\": \"2027-06-09T09:30:00-04:00\",\n      \"confirmed_at\": \"2027-06-09T09:30:00-04:00\",\n      \"updated_at\": \"2027-06-09T09:30:00-04:00\"\n    },\n    \"slot_status\": \"booked\"\n  },\n  \"notification\": {\n    \"id\": \"ntf-000013\",\n    \"kind\": \"tour.confirmed\",\n    \"created_at\": \"2027-06-09T09:30:00-04:00\",\n    \"source_object\": {\n      \"object_type\": \"tour\",\n      \"object_id\": \"tour-000006\"\n    },\n    \"title\": \"Tour confirmed: 5 Canal St, Apt 3 on Sat 12 Jun at 10:00\",\n    \"text\": \"Your tour of 5 Canal St, Apt 3 (Canal Street) is confirmed for Saturday 12 June 2027, 10:00 to 10:30 (UTC-04:00), with Theo Brandt of Harbor & Vine Rentals. Tour ID: tour-000006. You can reschedule or cancel in Lintel until the tour starts.\",\n    \"cause\": {\n      \"type\": \"request\",\n      \"id\": \"req-2\"\n    }\n  }\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

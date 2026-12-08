@@ -1,0 +1,77 @@
+'use strict';
+// Notifications are Lintel records, created in the same commit as the change that causes
+// them. Lintel never delivers them itself and keeps no delivery status: a trusted runner
+// may publish them to Mail later, and they stay readable here either way.
+const { nextId, local } = require('./util.cjs');
+const { landlordOf, agentFor } = require('./views.cjs');
+const { log } = require('./diagnostics.cjs');
+
+// cause: { type: 'request' | 'event', id } names the write or event that produced the record.
+function notify(ctx, data, kind, objectType, objectId, title, text, cause) {
+  const id = nextId(data.notifications, 'ntf');
+  data.notifications.push({ id, kind, created_at: ctx.virtual_now, source_object: { object_type: objectType, object_id: objectId }, title, text, cause });
+  log(ctx, 'lintel.notification.prepared', { notification_id: id, kind, object_id: objectId });
+  return id;
+}
+
+function tourFacts(data, tour) {
+  const slot = data.slots.find(s => s.id === tour.slot_id);
+  const listing = data.listings.find(l => l.id === tour.listing_id);
+  const start = local(slot.start, data.timezone);
+  const end = local(slot.end, data.timezone);
+  const landlord = landlordOf(data, listing);
+  const agent = agentFor(data, listing, slot);
+  return { listing, landlord, start, end, host: agent && agent.name !== landlord.name ? agent.name + ' of ' + landlord.name : landlord.name };
+}
+// Free text from a landlord or task becomes one sentence, whatever punctuation it came with.
+const sentence = text => (/[.!?]$/.test(text.trim()) ? text.trim() : text.trim() + '.');
+const when = f => f.start.longDate + ', ' + f.start.time + ' to ' + f.end.time + ' (UTC' + f.start.offset + ')';
+
+function tourConfirmed(ctx, data, tour, cause) {
+  const f = tourFacts(data, tour);
+  return notify(ctx, data, 'tour.confirmed', 'tour', tour.id,
+    'Tour confirmed: ' + f.listing.address + ' on ' + f.start.shortDate + ' at ' + f.start.time,
+    'Your tour of ' + f.listing.address + ' (' + f.listing.neighborhood + ') is confirmed for ' + when(f) + ', with ' + f.host +
+    '. Tour ID: ' + tour.id + '. You can reschedule or cancel in Lintel until the tour starts.', cause);
+}
+function tourRescheduled(ctx, data, tour, cause) {
+  const f = tourFacts(data, tour);
+  return notify(ctx, data, 'tour.rescheduled', 'tour', tour.id,
+    'Tour moved: ' + f.listing.address + ' is now on ' + f.start.shortDate + ' at ' + f.start.time,
+    'Your tour of ' + f.listing.address + ' (' + f.listing.neighborhood + ') has moved to ' + when(f) + ', with ' + f.host + '. Tour ID: ' + tour.id + '.', cause);
+}
+function tourCancelled(ctx, data, tour, cause) {
+  const f = tourFacts(data, tour);
+  const who = tour.cancelled_by === 'renter' ? 'You cancelled your tour' : f.landlord.name + ' cancelled your tour';
+  const why = tour.cancel_reason ? ' Reason: ' + sentence(tour.cancel_reason) : '';
+  return notify(ctx, data, 'tour.cancelled', 'tour', tour.id,
+    'Tour cancelled: ' + f.listing.address + ' on ' + f.start.shortDate + ' at ' + f.start.time,
+    who + ' of ' + f.listing.address + ' (' + f.listing.neighborhood + ') on ' + when(f) + '.' + why + ' Tour ID: ' + tour.id + '.', cause);
+}
+
+function applicationReceived(ctx, data, application, cover, cause) {
+  const listing = data.listings.find(l => l.id === application.listing_id);
+  const fee = application.fee_charged > 0
+    ? 'Fee charged: ' + application.fee_charged + '.'
+    : cover.covered_until
+      ? 'No fee was charged: an application fee you already paid covers new applications until ' + local(cover.covered_until, data.timezone).longDate + '.'
+      : 'This listing has no application fee.';
+  return notify(ctx, data, 'application.received', 'application', application.id,
+    'Application received: ' + listing.address,
+    'Your application for ' + listing.address + ' (' + listing.neighborhood + ') was received on ' + local(ctx.virtual_now, data.timezone).longDate +
+    '. ' + fee + ' Application ID: ' + application.id + '.', cause);
+}
+const STATUS_WORDS = { more_info_needed: 'more information needed', approved: 'approved', rejected: 'rejected', closed: 'closed' };
+function applicationStatusChanged(ctx, data, application, cause) {
+  const listing = data.listings.find(l => l.id === application.listing_id);
+  const landlord = landlordOf(data, listing);
+  const body = application.status === 'closed'
+    ? 'Your application for ' + listing.address + ' was closed because the listing was withdrawn. Any fee already charged still covers other applications for its window.'
+    : landlord.name + ' updated your application for ' + listing.address + ': ' + STATUS_WORDS[application.status] + '.' +
+      (application.landlord_note ? ' Note: ' + sentence(application.landlord_note) : '');
+  return notify(ctx, data, 'application.status_changed', 'application', application.id,
+    'Application update: ' + listing.address + ' is ' + STATUS_WORDS[application.status],
+    body + ' Application ID: ' + application.id + '.', cause);
+}
+
+module.exports = { notify, tourConfirmed, tourRescheduled, tourCancelled, applicationReceived, applicationStatusChanged };

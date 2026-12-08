@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "app_id": "lintel",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:lintel (@raunak2007)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "lintel.listing.upsert",
+    "lintel.listing.withdraw",
+    "lintel.tour.slot_take",
+    "lintel.tour.cancel_by_landlord",
+    "lintel.application.set_status"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "none",
+    "real_delivery": false
+  },
+  "limitations": [
+    "First version: search, tours, applications and lease reading (19 of the 34 planned tools, 5 of the 8 planned events), MCP only.",
+    "Deferred to later milestones: renewal, landlord offers, notice to vacate, saved searches and their digest, the tour iCalendar export, the App-owned pages and the 2025-2026 evaluation dataset.",
+    "Mail and Calendar integrations are deferred and not claimed: notifications are Lintel records only, with no Mail publisher declaration or outbound adapter, and no Calendar import run.",
+    "No media assets and no GUI in this version."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

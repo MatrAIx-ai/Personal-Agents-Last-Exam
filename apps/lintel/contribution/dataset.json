@@ -1,0 +1,51 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "lintel-minimal",
+  "version": "0.1.0",
+  "description": "Invented rental catalog and one renter account for a fictional metro, with history from January 2025 to the fixture clock on 8 June 2027: 17 listings (5 of them from earlier moves and now withdrawn), 3 landlords, 48 tour slots, 5 completed tours, 4 applications with 3 fees, an ended lease and the current one with an open renewal offer, and 12 notifications. No real listings, people, addresses or prices.",
+  "record_source_ids": [
+    "scripted"
+  ],
+  "sources": [
+    {
+      "source_id": "scripted",
+      "kind": "synthetic",
+      "description": "Records written by the deterministic script scripts/build-fixture.cjs. The catalog, leases and renewal offer are hand-authored templates; listings, tour slots, tours, applications, fees and notifications come from replaying a scripted history through Lintel's own handlers. No external collection, no model output and no reference-product data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic template script with scripted replay through the App handlers",
+        "tool": "apps/lintel/scripts/build-fixture.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {
+          "listings": 17,
+          "landlords": 3,
+          "tour_slots": 48,
+          "history_from": "2025-01-02",
+          "history_to": "2027-06-07",
+          "time_zone": "America/New_York"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "None. The script output is the fixture."
+  ],
+  "expected_counts": {
+    "records": 99,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human provenance and realism review."
+  }
+}
