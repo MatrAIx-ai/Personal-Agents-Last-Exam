@@ -8,7 +8,7 @@ From the repository root (Node 18+; no install needed for the App):
 node runtime/web/server.cjs --app pawstay --registry apps/pawstay/registry.json --run pawstay-demo --profile sandbox
 ```
 
-Open the loopback access link printed by the shared Host. The four views are Find boarding, My pets, Stays & care and Timeline. The initial virtual clock is 2026-01-01; fixture availability runs from January 1 to January 15. The initial household has a confirmed Maple stay and an unconfirmed Otis offer. Use a new run name for a fresh demo. `scenario` is a read-only policy sample; `sandbox` permits household writes.
+Open the loopback access link printed by the shared Host. The four views are Find boarding, My pets, Stays & care and Timeline. The initial virtual clock is 2027-01-01 UTC. Fixture availability runs from January 1 to January 15. The initial household has a confirmed Maple stay and an unconfirmed Otis offer. Use a new run name for a fresh demo. `scenario` is a read-only policy sample; `sandbox` permits household writes.
 
 ```sh
 cd apps/pawstay
@@ -33,6 +33,6 @@ Core owns persistence, policy, concurrency, retries, audit and clock. `reset_sco
 
 M1 defaults for this runnable version: timezone **Etc/UTC**, half-open noon-to-noon intervals, whole overnight nights, per-dog nightly prices in integer USD cents, a 24-hour maximum offer hold, a $15 pre-arrival owner cancellation fee capped by the reservation charge, and proportional unserved-time refunds on provider cancellation. These are synthetic business rules for reviewer inspection; they are not Rover policies. Full details and boundary tests are in the contract and evidence index.
 
-The full evaluation dataset (`fixtures/dataset.json`) covers 2025-01-01 through 2026-12-31. Load it at `2027-01-01T00:00:00Z` through Infra `env.load_seed`; early scenario fixtures contain only prior history. The seed/binding schemas can be replaced by Task authors. No future history is preloaded into January 2026 runs.
+The full evaluation dataset (`fixtures/dataset.json`) covers 2025-01-01 through 2026-12-31. Fresh runs load this history by default. For a January 2026 task, load the `data` and `virtual_now` from one of the six files under `fixtures/snapshots/` through Infra `env.load_seed`. Each contains history from before its cutoff.
 
-The [December 3 validation follow-up](evidence/dec03-review.md) includes two author-side Agent smoke trials and their receipts. Independent human reproduction and original GUI comparison remain open for review.
+The [December 3 validation follow-up](evidence/dec03-review.md) includes two author-side Agent smoke trials and their receipts. [Jasonya reproduced the December 3 build](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7456035306). The [layout index](evidence/layout/README.md) tracks the outstanding Rover search comparison.

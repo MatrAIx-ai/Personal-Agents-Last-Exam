@@ -18,14 +18,20 @@ function sourceManifest() {
       else
         files.push({
           path: path.relative(app, full).split(path.sep).join("/"),
-          sha256_lf: sha(fs.readFileSync(full, "utf8").replace(/\r\n/g, "\n")),
+          ...(item.name.endsWith(".jpg")
+            ? { sha256: sha(fs.readFileSync(full)) }
+            : {
+                sha256_lf: sha(
+                  fs.readFileSync(full, "utf8").replace(/\r\n/g, "\n"),
+                ),
+              }),
         });
     }
   }
   walk(app);
   return {
     normalization:
-      "UTF-8 text with CRLF normalized to LF; evidence outputs excluded to avoid self-reference",
+      "JPEG bytes as stored, UTF-8 text with CRLF normalized to LF; evidence outputs excluded to avoid self-reference",
     sha256: sha(JSON.stringify(files)),
     files,
   };
@@ -36,13 +42,7 @@ function main() {
       app: "pawstay",
       app_version: "1.0.0",
       approved_proposal_commit: "2e8678e52e00e6aa83ee8c5a6b1d5e37885ea9d2",
-      candidate_runtime_revision: "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
-      independent_base_revision: fs
-        .readFileSync(
-          path.join(repo, ".artifacts/pawstay/current-base-sha.txt"),
-          "utf8",
-        )
-        .trim(),
+      candidate_runtime_revision: "40393ae0b3678ed39435542f184b6b4c48c08ea4",
       runtime_version: "1.6.0",
       core_api: "1.2.0",
       web_host: "runtime/web/server.cjs",

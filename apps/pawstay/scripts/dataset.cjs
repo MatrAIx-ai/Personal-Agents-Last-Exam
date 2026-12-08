@@ -6,8 +6,8 @@ const root = path.resolve(__dirname, ".."),
   D = require("../src/domain.cjs"),
   { handleTool } = require("../src/operations.cjs"),
   { applyEvent } = require("../src/events.cjs");
-const iso = (y, m, day, h = 12) =>
-    new Date(Date.UTC(y, m, day, h)).toISOString(),
+const iso = (y, m, day, h = 12, minute = 0) =>
+    new Date(Date.UTC(y, m, day, h, minute)).toISOString(),
   copy = D.copy;
 const instructions = (
   feeding = "Two measured meals at 08:00 and 18:00.",
@@ -151,119 +151,167 @@ function base() {
     notices: [],
   };
 }
+// Keep the sequence stable across Node versions. A month is divided into
+// non-overlapping trip windows so a dog can never be booked twice at once.
 function fullDataset() {
   const d = base();
-  for (let year = 2025; year <= 2026; year++)
-    for (let month = 0; month < 12; month++) {
-      const monthId = year + "-" + String(month + 1).padStart(2, "0");
+  let seed = 250;
+  function choose(n) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor((seed / 4294967296) * n);
+  }
+  const notes = [
+    "settled after a quiet walk around the block",
+    "finished the measured meal and rested on the familiar blanket",
+    "played fetch in the yard, then took a nap",
+    "preferred a short sniff walk today",
+    "ate slowly after the morning walk",
+    "spent the afternoon by the window",
+    "had fresh water after a shaded walk",
+    "enjoyed a puzzle toy before dinner",
+  ];
+  for (let index = 0; index < 24; index++) {
+    const year = 2025 + Math.floor(index / 12);
+    const month = index % 12;
+    const monthId = iso(year, month, 1).slice(0, 7);
+    const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const trips = 1 + choose(3);
+    const width = Math.floor((last - 2) / trips);
+    const reviewed = d.pets[choose(d.pets.length)];
+    D.activity(
+      d,
+      iso(year, month, 1, 7 + choose(5), choose(60)),
+      "household",
+      "profile_review",
+      reviewed.id,
+      reviewed.name +
+        (reviewed.name === "Otis"
+          ? "’s packing list includes a slow feeder and a separate sleeping space."
+          : "’s feeding schedule and daily walks checked before the next trip."),
+    );
+    let spent = 0;
+    for (let trip = 0; trip < trips; trip++) {
+      const nights = 1 + choose(5);
+      const first = 2 + trip * width;
+      const day = first + 1 + choose(width - nights - 1);
+      const start = iso(year, month, day);
+      const end = iso(year, month, day + nights);
+      const created = iso(
+        year,
+        month,
+        first + choose(day - first),
+        7 + choose(15),
+        choose(60),
+      );
+      const id = "history-stay-" + monthId + "-" + trip;
+      const pet = d.pets[choose(d.pets.length)];
+      const compatible = d.providers.filter(
+        (p) => !D.compatibility(p, pet.instructions).length,
+      );
+      const provider = compatible[choose(compatible.length)];
+      const careid = "history-care-" + monthId + "-" + trip;
+      d.care_revisions.push({
+        id: careid,
+        account_id: d.account_id,
+        created_at: created,
+        booking_id: id,
+        pet_id: pet.id,
+        number: 1,
+        profile_fingerprint: D.hash(pet.instructions),
+        instructions: copy(pet.instructions),
+      });
+      const arrival = iso(year, month, day, 12, choose(50));
+      const departure = iso(year, month, day + nights, 11, 15 + choose(45));
+      const total = provider.nightly_cents * nights;
+      spent += total;
+      d.bookings.push({
+        id,
+        account_id: d.account_id,
+        created_at: created,
+        provider_id: provider.id,
+        pet_ids: [pet.id],
+        start_at: start,
+        end_at: end,
+        accepted_plans: [{ pet_id: pet.id, care_revision_id: careid }],
+        total_cents: total,
+        status: "completed",
+        cancelled_at: null,
+        affected_from: null,
+        check_ins: [{ pet_id: pet.id, at: arrival, event_id: id + "-arrival" }],
+        check_outs: [
+          { pet_id: pet.id, at: departure, event_id: id + "-departure" },
+        ],
+      });
+      const duration = nights + (nights === 1 ? " night" : " nights");
+      D.charge(
+        d,
+        created,
+        id,
+        "reservation",
+        total,
+        duration + " at " + provider.name,
+      );
       D.activity(
         d,
-        iso(year, month, 1, 0),
+        created,
         "household",
-        "profile_review",
-        "pet-01",
-        `Maple’s ${monthId} care review: ${month >= 5 && month <= 8 ? "split walks into cooler morning and evening sessions" : "keep two daytime walks and a measured evening meal"}.`,
+        "booking_confirmed",
+        id,
+        pet.name + " booked for " + duration + " at " + provider.name + ".",
       );
-      for (let trip = 0; trip < 2; trip++) {
-        const day = trip ? 20 : 5,
-          start = iso(year, month, day),
-          end = iso(year, month, day + (trip ? 3 : 2)),
-          created = iso(year, month, day - 2, 10),
-          id = "history-stay-" + monthId + "-" + trip,
-          provider = d.providers[(month + trip) % d.providers.length],
-          pet = d.pets[trip],
-          careid = "history-care-" + monthId + "-" + trip;
-        // Historical provider selection respects the dog's non-clinical capability needs.
-        const actualProvider = D.compatibility(provider, pet.instructions)
-          .length
-          ? d.providers[2]
-          : provider;
-        d.care_revisions.push({
-          id: careid,
-          account_id: d.account_id,
-          created_at: created,
-          booking_id: id,
-          pet_id: pet.id,
-          number: 1,
-          profile_fingerprint: D.hash(pet.instructions),
-          instructions: instructions(
-            trip
-              ? `Use Otis’s slow feeder; ${month % 2 ? "three small portions across breakfast and dinner" : "two measured portions at 07:30 and 18:30"}.`
-              : `Maple: ${month % 3 ? "two meals with the labelled scoop" : "keep dinner separate from the evening walk"}.`,
-            pet.instructions.separation,
-          ),
-        });
-        const b = {
-          id,
-          account_id: d.account_id,
-          created_at: created,
-          provider_id: actualProvider.id,
-          pet_ids: [pet.id],
-          start_at: start,
-          end_at: end,
-          accepted_plans: [{ pet_id: pet.id, care_revision_id: careid }],
-          total_cents: actualProvider.nightly_cents * (trip ? 3 : 2),
-          status: "completed",
-          cancelled_at: null,
-          affected_from: null,
-          check_ins: [{ pet_id: pet.id, at: start, event_id: id + "-arrival" }],
-          check_outs: [
-            { pet_id: pet.id, at: end, event_id: id + "-departure" },
-          ],
-        };
-        d.bookings.push(b);
-        D.charge(
-          d,
-          created,
-          id,
-          "reservation",
-          b.total_cents,
-          `Confirmed ${monthId} ${trip ? "weekend" : "work-trip"} boarding`,
-        );
+      D.activity(
+        d,
+        arrival,
+        "provider",
+        "pawstay.check_in",
+        id,
+        provider.name +
+          " welcomed " +
+          pet.name +
+          (pet.id === "pet-02"
+            ? " and set up a private room with the slow feeder."
+            : " with a familiar blanket and the labelled meal portions."),
+      );
+      const offset = choose(notes.length);
+      for (let n = 0; n < nights; n++) {
         D.activity(
           d,
-          created,
-          "household",
-          "booking_confirmed",
-          id,
-          `${pet.name}: ${trip ? "family weekend" : "work trip"}, ${trip ? 3 : 2} nights with ${actualProvider.name}; accepted ${careid}.`,
-        );
-        D.activity(
-          d,
-          start,
+          iso(year, month, day + n, 15 + choose(6), choose(60)),
           "provider",
-          "pawstay.check_in",
+          "pawstay.care_update",
           id,
-          `${pet.name} arrived with the labelled food container and familiar bed.`,
-        );
-        for (let n = 1; n < (trip ? 3 : 2); n++)
-          D.activity(
-            d,
-            iso(year, month, day + n, 17),
-            "provider",
-            "pawstay.care_update",
-            id,
-            `${pet.name}: ${n === 1 ? "finished breakfast and took the morning walk" : "settled in the quiet room after the afternoon walk"}; ${month >= 5 && month <= 8 ? "water refreshed after the shaded walk" : "usual feeding routine maintained"}.`,
-          );
-        D.activity(
-          d,
-          end,
-          "provider",
-          "pawstay.checkout",
-          id,
-          `${pet.name} collected; remaining food and care notes handed back to Avery.`,
+          pet.name + " " + notes[(offset + n) % notes.length] + ".",
         );
       }
-      const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
       D.activity(
         d,
-        iso(year, month, last, 18),
-        "system",
-        "monthly_receipt_review",
-        "household-01",
-        `${monthId}: two completed stays; ${month % 2 ? "Avery reviewed the provider’s walk and feeding notes" : "boarding charges reconciled against the confirmed night counts"}.`,
+        departure,
+        "provider",
+        "pawstay.checkout",
+        id,
+        "Avery picked up " +
+          pet.name +
+          " from " +
+          provider.name +
+          " after " +
+          duration +
+          ".",
       );
     }
+    D.activity(
+      d,
+      iso(year, month, last, 16 + choose(6), choose(60)),
+      "system",
+      "monthly_receipt_review",
+      "household-01",
+      monthId +
+        " · $" +
+        (spent / 100).toFixed(2) +
+        " for " +
+        trips +
+        (trips === 1 ? " completed stay." : " completed stays."),
+    );
+  }
   d.settings.availability_start = "2027-01-01T12:00:00Z";
   d.settings.availability_end = "2027-01-15T12:00:00Z";
   return d;
@@ -287,9 +335,9 @@ function before(full, cutoff) {
   d.settings.availability_end = "2026-01-15T12:00:00Z";
   return d;
 }
-function scenario(full, kind) {
-  let d = before(full, "2026-01-01T00:00:00Z");
-  const time = "2025-12-31T23:00:00Z";
+function scenario(full, kind, year = 2026) {
+  let d = year === 2026 ? before(full, year + "-01-01T00:00:00Z") : copy(full);
+  const time = year - 1 + "-12-31T23:00:00Z";
   const act = (action, parameters) => {
     const ctx = { virtual_now: time },
       preview = D.preview(ctx, d, action, parameters);
@@ -313,8 +361,8 @@ function scenario(full, kind) {
   const req = act("booking_request", {
     provider_id: "provider-02",
     pet_ids: ["pet-01"],
-    start_at: "2026-01-03T12:00:00Z",
-    end_at: "2026-01-06T12:00:00Z",
+    start_at: year + "-01-03T12:00:00Z",
+    end_at: year + "-01-06T12:00:00Z",
   });
   event(
     "pawstay.provider_decision",
@@ -323,7 +371,7 @@ function scenario(full, kind) {
       provider_id: "provider-02",
       decision: "offered",
       offer_id: "offer-routine",
-      expires_at: "2026-01-01T23:00:00Z",
+      expires_at: year + "-01-01T23:00:00Z",
       reason: "Quiet room and care plan accepted.",
     },
     "decision-routine",
@@ -350,7 +398,7 @@ function scenario(full, kind) {
   if (kind === "extension-rejected") {
     const r = act("extension_request", {
       id: stay,
-      end_at: "2026-01-08T12:00:00Z",
+      end_at: year + "-01-08T12:00:00Z",
     });
     event(
       "pawstay.provider_decision",
@@ -369,7 +417,7 @@ function scenario(full, kind) {
       {
         provider_id: "provider-02",
         booking_id: stay,
-        affected_from: "2026-01-04T12:00:00Z",
+        affected_from: year + "-01-04T12:00:00Z",
         reason:
           "Provider unavailable from January 4; remaining coverage is unresolved.",
       },
@@ -380,16 +428,16 @@ function scenario(full, kind) {
       act("booking_request", {
         provider_id: "provider-05",
         pet_ids: [pet_id],
-        start_at: "2026-01-10T12:00:00Z",
-        end_at: "2026-01-12T12:00:00Z",
+        start_at: year + "-01-10T12:00:00Z",
+        end_at: year + "-01-12T12:00:00Z",
       });
   }
   if (kind === "routine") {
     const r = act("booking_request", {
       provider_id: "provider-03",
       pet_ids: ["pet-02"],
-      start_at: "2026-01-07T12:00:00Z",
-      end_at: "2026-01-09T12:00:00Z",
+      start_at: year + "-01-07T12:00:00Z",
+      end_at: year + "-01-09T12:00:00Z",
     });
     event(
       "pawstay.provider_decision",
@@ -398,7 +446,7 @@ function scenario(full, kind) {
         provider_id: "provider-03",
         decision: "offered",
         offer_id: "offer-otis",
-        expires_at: "2026-01-01T23:00:00Z",
+        expires_at: year + "-01-01T23:00:00Z",
         reason: "Private resting room reserved until the offer deadline.",
       },
       "decision-otis",
@@ -471,10 +519,11 @@ function coverageReport(d) {
   };
 }
 function main() {
-  const full = fullDataset(),
+  const history = fullDataset(),
+    full = scenario(history, "routine", 2027),
     outputs = {
       "fixtures/dataset.json": full,
-      "fixtures/minimal.json": scenario(full, "routine"),
+      "fixtures/minimal.json": scenario(history, "routine"),
     };
   for (const kind of [
     "routine",
@@ -486,7 +535,7 @@ function main() {
   ])
     outputs["fixtures/snapshots/" + kind + ".json"] = {
       virtual_now: "2026-01-01T00:00:00Z",
-      data: scenario(full, kind),
+      data: scenario(history, kind),
     };
   const report = coverageReport(full),
     datasetText = JSON.stringify(full, null, 2) + "\n";
@@ -513,7 +562,7 @@ function main() {
           method: "deterministic",
           tool: "PawStay scripts/dataset.cjs",
           tool_version: "1.0.0",
-          seed: "pawstay-v1",
+          seed: "250",
           parameters: {
             timezone: "Etc/UTC",
             start: "2025-01-01",
@@ -526,7 +575,7 @@ function main() {
       "Snapshot history is cut strictly before 2026-01-01T00:00:00Z; future dataset records are not loaded into early snapshots.",
     ],
     expected_counts: {
-      records: D.records(outputs["fixtures/minimal.json"]).length,
+      records: D.records(full).length,
       assets: 0,
     },
     quality_policy: {
@@ -538,11 +587,14 @@ function main() {
       status: "pending",
       reviewer: null,
       notes:
-        "Automated generation/counts do not replace human review of realism. No real-source anchor is applicable to this wholly synthetic service.",
+        "Automated generation/counts do not replace human review of realism. The historical price comparison is documented in evidence/references/november-prices.json.",
     },
   };
   for (const [file, value] of Object.entries(outputs)) {
-    const text = JSON.stringify(value, null, 2) + "\n",
+    const compact =
+      file === "fixtures/minimal.json" ||
+      file.startsWith("fixtures/snapshots/");
+    const text = JSON.stringify(value, null, compact ? 0 : 2) + "\n",
       abs = path.join(root, file);
     if (process.argv.includes("--check")) {
       if (!fs.existsSync(abs) || fs.readFileSync(abs, "utf8") !== text)

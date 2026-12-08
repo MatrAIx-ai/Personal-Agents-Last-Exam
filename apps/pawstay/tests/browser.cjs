@@ -26,10 +26,20 @@ async function run() {
     checks.push({ name, status: "passed" });
   };
   const shot = async (page, file, action, observed) => {
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await Promise.all(Array.from(document.images, (image) => image.decode()));
+    });
     await page.screenshot({ path: path.join(screens, file + ".png") });
-    steps.push({ file: "screenshots/" + file + ".png", action, observed });
+    steps.push({
+      file: "screenshots/" + file + ".png",
+      run: pageRuns.get(page),
+      viewport: page.viewportSize(),
+      action,
+      observed,
+    });
   };
+  const pageRuns = new Map();
   async function setup(run, profile = "sandbox") {
     const host = await start({
       app: "pawstay",
@@ -59,6 +69,7 @@ async function run() {
     await infra.initialize();
     await agent.initialize();
     const page = await browser.newPage({ viewport });
+    pageRuns.set(page, run);
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(host.accessUrl);
     await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
@@ -154,7 +165,6 @@ async function run() {
       .accepted_plans[0].care_revision_id;
     await page.reload();
     await page.getByRole("status").filter({ hasText: "Updated" }).waitFor();
-    await nav(page, "My pets");
     check(
       "Reload retains the GUI profile write",
       await page
@@ -219,7 +229,7 @@ async function run() {
         provider_id: "provider-05",
         decision: "offered",
         offer_id: "browser-offer",
-        expires_at: "2026-01-02T00:00:00Z",
+        expires_at: "2027-01-02T00:00:00Z",
         reason: "The requested room and exact care plan are available.",
       },
       "browser-provider-offer",
@@ -319,7 +329,7 @@ async function run() {
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
     await page
       .locator(".detail")
-      .getByText(revision, { exact: true })
+      .locator(`[data-accepted-revision="${revision}"]`)
       .waitFor();
     await shot(
       page,
@@ -332,7 +342,7 @@ async function run() {
       .click();
     await page
       .getByLabel("New pick-up date", { exact: true })
-      .fill("2026-01-08");
+      .fill("2027-01-08");
     await page
       .getByRole("button", { name: "Review changes", exact: true })
       .click();
@@ -351,7 +361,7 @@ async function run() {
     check(
       "Pending GUI extension preserves original end date",
       snap.snapshot.data.bookings.find((b) => b.id === "stay-1").end_at,
-      "2026-01-06T12:00:00Z",
+      "2027-01-06T12:00:00Z",
     );
     await shot(
       page,
@@ -479,7 +489,7 @@ async function run() {
       "pawstay.check_in",
       { provider_id: "provider-05", booking_id: newStay.id, pet_id: "pet-01" },
       "browser-check-in",
-      "2026-01-10T12:00:00Z",
+      "2027-01-10T12:00:00Z",
     );
     await event(
       infra,
@@ -491,9 +501,13 @@ async function run() {
         note: "Ate breakfast, walked in the courtyard and settled in the quiet room.",
       },
       "browser-care-note",
-      "2026-01-10T13:00:00Z",
+      "2027-01-10T13:00:00Z",
     );
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page
+      .getByRole("status")
+      .filter({ hasText: /Jan 10, 2027, 13:00/ })
+      .waitFor();
     await nav(page, "Stays & care");
     await page.locator('[data-record-id="' + newStay.id + '"]').click();
     await shot(
@@ -505,6 +519,10 @@ async function run() {
     await nav(page, "Timeline");
     await page.locator("#records .record").first().waitFor();
     await page.locator("#records .record").first().click();
+    await page
+      .locator(".detail")
+      .getByText(/Ate breakfast, walked in the courtyard/)
+      .waitFor();
     await shot(
       page,
       "23-timeline",
@@ -516,9 +534,13 @@ async function run() {
       "pawstay.checkout",
       { provider_id: "provider-05", booking_id: newStay.id, pet_id: "pet-01" },
       "browser-checkout",
-      "2026-01-12T12:00:00Z",
+      "2027-01-12T12:00:00Z",
     );
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page
+      .getByRole("status")
+      .filter({ hasText: /Jan 12, 2027/ })
+      .waitFor();
     await nav(page, "Stays & care");
     await page.locator("#records summary").click();
     await page.locator('[data-record-id="' + newStay.id + '"]').click();
@@ -564,6 +586,100 @@ async function run() {
       ),
       true,
     );
+    const { page: routes } = await setup("browser-routes");
+    await routes.goto(routes.url().split("#")[0] + "#/my-pets");
+    const petTitle = routes.locator(".detail h2");
+    await petTitle.filter({ hasText: "Maple" }).waitFor();
+    await routes.locator('[data-record-id="pet-02"]').click();
+    await nav(routes, "Stays & care");
+    const filter = routes.getByLabel("Filter visible records");
+    await filter.fill("Otis");
+    const mapleStay = routes.locator('[data-record-id="stay-1"]');
+    const otisOffer = routes.locator('[data-record-id="offer-otis"]');
+    check(
+      "Stays search hides Maple and keeps the Otis offer",
+      [await mapleStay.count(), await otisOffer.count()],
+      [0, 1],
+    );
+    await routes.goBack();
+    await petTitle.filter({ hasText: "Otis" }).waitFor();
+    await routes.reload();
+    await petTitle.filter({ hasText: "Otis" }).waitFor();
+    check(
+      "Deep link, Back and reload preserve the selected dog",
+      await petTitle.innerText(),
+      "Otis",
+    );
+    await routes.goForward();
+    await otisOffer.waitFor();
+    check(
+      "Forward restores the Stays query",
+      await filter.inputValue(),
+      "Otis",
+    );
+    await filter.fill("unmatched-household");
+    await routes.getByRole("button", { name: "Clear search" }).click();
+    check(
+      "Clearing an empty search restores active stays",
+      await mapleStay.count(),
+      1,
+    );
+    await nav(routes, "Timeline");
+    await routes.getByRole("button", { name: "Older" }).click();
+    await routes
+      .locator(".pager span")
+      .filter({ hasText: /^2 \/ / })
+      .waitFor();
+    await routes.reload();
+    await routes
+      .locator(".pager span")
+      .filter({ hasText: /^2 \/ / })
+      .waitFor();
+    await routes.getByRole("button", { name: "Newer" }).click();
+    await routes
+      .locator(".pager span")
+      .filter({ hasText: /^1 \/ / })
+      .waitFor();
+    check(
+      "Timeline pagination survives reload and returns to the latest page",
+      await routes.locator("#records .record").count(),
+      12,
+    );
+    for (const width of [1280, 390]) {
+      await routes.setViewportSize({
+        width,
+        height: width === 390 ? 844 : 900,
+      });
+      for (const [slug, label] of Object.entries({
+        boarding: "Find boarding",
+        pets: "My pets",
+        stays: "Stays & care",
+        timeline: "Timeline",
+      })) {
+        await nav(routes, label);
+        await routes.locator(".detail h2").waitFor();
+        await shot(
+          routes,
+          slug + "-" + width,
+          "Open " + label + " at " + width + "px",
+          "Local images decoded and the page fits the viewport.",
+        );
+        check(
+          label + " fits " + width + "px and loads local imagery",
+          await routes.evaluate(
+            () =>
+              document.documentElement.scrollWidth <= innerWidth &&
+              document.images.length > 0 &&
+              Array.from(document.images).every(
+                (i) =>
+                  i.naturalWidth > 0 &&
+                  new URL(i.src).origin === location.origin,
+              ),
+          ),
+          true,
+        );
+      }
+    }
     const restricted = await setup("browser-denied", "scenario");
     await nav(restricted.page, "My pets");
     await restricted.page
@@ -592,7 +708,7 @@ async function run() {
       "Read-only GUI cannot change business records",
       (await restricted.infra.call("env.snapshot")).snapshot.data.pets[0]
         .instructions.feeding,
-      require("../fixtures/minimal.json").pets[0].instructions.feeding,
+      require("../fixtures/dataset.json").pets[0].instructions.feeding,
     );
     check("Browser JavaScript errors", errors, []);
     const report = {
@@ -604,7 +720,8 @@ async function run() {
       }).trim(),
       source_state:
         "Exact implementation source identified by normalized source hash; see evidence/manifest.json for commit correlation.",
-      app_source_sha256: require('../scripts/evidence.cjs').sourceManifest().sha256,
+      app_source_sha256: require("../scripts/evidence.cjs").sourceManifest()
+        .sha256,
       browser: browser.version(),
       playwright: require("playwright/package.json").version,
       node: process.version,

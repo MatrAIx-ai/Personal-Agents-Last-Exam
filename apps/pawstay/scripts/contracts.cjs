@@ -361,7 +361,7 @@ write("app.json", {
     events: "schemas/events.schema.json",
   },
   fixtures: {
-    seed: "fixtures/minimal.json",
+    seed: "fixtures/dataset.json",
     binding: "fixtures/binding.json",
     policies: "fixtures/policies.json",
   },
@@ -417,10 +417,10 @@ write("fixtures/binding.json", {
 // Registry paths resolve relative to this package, so it also works outside the root registry.
 write("registry.json", {
   schema_version: 1,
-  initial_time: "2026-01-01T00:00:00Z",
+  initial_time: "2027-01-01T00:00:00Z",
   apps: [{ app_id: "pawstay", version: "1.0.0", path: "." }],
 });
-write("fixtures/clock.json", { initial_time: "2026-01-01T00:00:00Z" });
+write("fixtures/clock.json", { initial_time: "2027-01-01T00:00:00Z" });
 write("tests/cases.json", { read: { name: "pawstay.overview", args: {} } });
 const c = {
   schema_version: "pale.app-contribution.v1",
@@ -520,7 +520,11 @@ write("contribution/gui.json", {
     adapter: "pale.mcp_bridge",
     authoritative_state: "app_runtime",
   },
-  routes: [{ route_id: "main", path: "/", asset_bindings: [] }],
+  routes: ["find-boarding", "my-pets", "stays-care", "timeline"].map((route_id) => ({
+    route_id,
+    path: "/#/" + route_id,
+    asset_bindings: [],
+  })),
   content_policy: {
     untrusted_html: "text_only",
     svg: "disabled",
@@ -540,6 +544,8 @@ write("contribution/gui.json", {
       data: {
         page: "gui/index.html",
         controller: "gui/src/app.js",
+        style: "gui/style.css",
+        root: "gui/public",
         audience: ["agent", "user"],
         host: "runtime/web/server.cjs",
         transport: "agent-mcp-bridge",

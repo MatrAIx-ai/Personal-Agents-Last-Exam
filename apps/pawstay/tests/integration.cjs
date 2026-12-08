@@ -77,6 +77,11 @@ async function run() {
         (await a.call(tool, {})).status,
         "permission_denied",
       );
+    const initialHistory = await call(a, "pawstay.activity_list");
+    check("Fresh Agent sees the full default ledger before any seed load",
+      initialHistory.activity, require("../fixtures/dataset.json").activity);
+    check("Default clock follows the entire evaluation window",
+      baseline.snapshot.virtual_now, "2027-01-01T00:00:00Z");
     const payload = await actionArgs(
       a,
       "confirm_offer",
@@ -225,7 +230,7 @@ async function run() {
     const clockData = snap.snapshot.data,
       clockArgs = {
         expected_version: snap.version,
-        virtual_now: "2026-01-02T00:00:00Z",
+        virtual_now: "2027-01-02T00:00:00Z",
         request_id: "clock-session-2",
       };
     check(
@@ -240,7 +245,7 @@ async function run() {
     );
     const cutSnapshot = await infra.call("env.snapshot");
     const bad = structuredClone(cutSnapshot.snapshot.data);
-    bad.activity[0].at = "2027-01-01T00:00:00Z";
+    bad.activity[0].at = "2028-01-01T00:00:00Z";
     check(
       "Future seed history rejected",
       (
