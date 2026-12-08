@@ -5,22 +5,42 @@ Switchback page beside the live Recreation.gov page it models, scored from 0 to 
 out (top bar, side rail, columns, content column, card grid, list rows, picture share). Pass mark: average 0.50 with
 every expected pair scored.
 
-**Result: average 0.98 over 5 pairs, pass. Every pair is compared on 9 of the 13 facts.** Before the first redesign
-the pairs averaged 0.34 (fail); see [Before the redesign](#before-the-redesign).
+**Result: average 0.98 over 6 pairs, complete, pass. Five pairs are compared on 9 of the 13 facts, the standalone
+rules page on 6** (one column of text with no pictures on both sides, so those six facts are that page's whole
+comparison). Before the first redesign the same pages averaged 0.34 (fail) over all six pairs; see
+[Before the redesign](#before-the-redesign).
 
-| Pair | Switchback page | Recreation.gov page | Facts compared | Before | Round 4 | Now |
+| Pair | Switchback page | Recreation.gov page | Facts compared | Before | Round 5 | Now |
 | --- | --- | --- | --- | --- | --- | --- |
-| home | `/` | https://www.recreation.gov/ | 9 | 0.16 | 0.62 | 1.00 |
-| search | `/search` | https://www.recreation.gov/search?q=Upper%20Pines | 9 | 0.45 | 0.93 | 1.00 |
-| campground | `/camping/campgrounds/cedar-flat` | https://www.recreation.gov/camping/campgrounds/232447 | 9 | 0.40 | 0.96 | 1.00 |
-| campsite | `/camping/campsites/cf-B10` | https://www.recreation.gov/camping/campsites/143 (Upper Pines, site 072) | 9 | 0.24 | 0.84 | 0.94 |
-| rules | `/camping/campgrounds/cedar-flat`, then the Rules & Cancellations tab | https://www.recreation.gov/camping/campgrounds/232447, then the Rules & Cancellations tab | 9 | 0.44 | 0.80 | 0.97 |
+| home | `/` | https://www.recreation.gov/ | 9 | 0.16 | 1.00 | 1.00 |
+| search | `/search` | https://www.recreation.gov/search?q=Upper%20Pines | 9 | 0.45 | 1.00 | 0.99 |
+| campground | `/camping/campgrounds/cedar-flat` | https://www.recreation.gov/camping/campgrounds/232447 | 9 | 0.40 | 1.00 | 1.00 |
+| campsite | `/camping/campsites/cf-B10` | https://www.recreation.gov/camping/campsites/143 (Upper Pines, site 072) | 9 | 0.17 | 0.94 | 0.94 |
+| rules | `/camping/campgrounds/cedar-flat`, then the Rules & Cancellations tab | https://www.recreation.gov/camping/campgrounds/232447, then the Rules & Cancellations tab | 9 | 0.42 | 0.97 | 0.97 |
+| policy | `/rules-reservation-policies/cedar-flat` | https://www.recreation.gov/rules-reservation-policies | 6 | 0.44 | not measured | 1.00 |
 
-"Before" and "Round 4" were scored against the reference pages of 2026-12-03 (campsite 75 and the
-`/rules-reservation-policies` page for the last pair, which was then named `policy`); "Now" against this round's.
-The facts compared are the ones at least one page of the pair has: here the top bar, the columns and the widest
-column, the content start and width, the three list-row facts and the picture share. Neither page of any pair has a
-side rail, and the card facts are compared only on home, whose rows of campgrounds are 460 px blocks on both sides.
+"Before" is the before-redesign pages scored against this round's reference pages (all six pairs, complete; the
+command is under [Before the redesign](#before-the-redesign)). "Round 5" is the previous submission (`ab528b7`), which
+had no `policy` pair. "Now" is this round. The five pairs measured in both rounds have the same reference facts in
+both: the live pages did not change between 2026-12-06 and 2026-12-08.
+The facts compared are the ones at least one page of the pair has: the top bar, the columns and the widest column,
+the content start and width, the three list-row facts and the picture share; on `policy`, the top bar, the content
+start and width and the three list-row facts. Neither page of any pair has a side rail, and the card facts are
+compared only on home, whose rows of campgrounds are 460 px blocks on both sides.
+
+**Changes from round 5, and why.**
+
+- *search, 1.00 to 0.99.* The review asked for the result rows without the site-mix line ("6 sites, 3 with power")
+  and the policy and offset line. Without them a row is 234 px tall, as the reference's (was 287), and its text sits
+  in 5 columns where the reference's has 6 (it was 6 with the two lines): the 6th was the site-mix line's own column.
+  The content width is 499 px against 546 (was 525). Nothing was added back to win the point.
+- *policy, new.* The standalone rules page, compared on its six facts. The rules are now rows of the same kind as the
+  fees and definitions above them (the rule's name, then the rule said to the camper), as the reference lays out its
+  definitions, so the list rows measure 88 px with 2 cells on both sides.
+- *campsite and rules* are unchanged in score. Campsite stays at 0.94 for the reason given under Pairs: the
+  reference's section stack (Site Availability, Site Details, Allowable Equipment) measures 368 px with 8 cells, and
+  Switchback's 272 px with 5, because the site has the proposal's six attributes rather than the reference's longer
+  detail list. On the rules tab the content starts at 48 px against 60 and is 1120 px wide against 1053.
 
 The report page, [`report/index.html`](report/index.html), shows each pair side by side with its structure table;
 [`layout-compare.txt`](layout-compare.txt) is the same in text. [`reference.json`](reference.json) and
@@ -29,14 +49,15 @@ the repository; the report holds its own copies).
 
 ## Pairs
 
-One pair per web workflow, from the App's evidence pairs (`../README.md`), plus the entry page:
+One pair per web workflow, from the App's evidence pairs (`../README.md`), plus the entry page and the standalone
+rules page:
 
 | Workflow | Pair |
 | --- | --- |
 | Entry (home) | `home` |
 | 1. Search and availability | `search`, `campground`, `campsite` |
 | 4. Conditions and alerts (shown on the campground page) | `campground` (the same pair) |
-| Rules shown with every workflow | `rules` |
+| Rules shown with every workflow | `rules` (the campground's Rules & Cancellations tab) and `policy` (the standalone rules page) |
 | 2. Cart hold, preview and confirm | N/A: the cart and checkout need a signed-in Recreation.gov account |
 | 3. Modify, cancel, late arrival (reservation detail) | N/A: reservation detail needs a signed-in account |
 | Reservations list | N/A: "My Reservations" needs a signed-in account |
@@ -45,7 +66,7 @@ One pair per web workflow, from the App's evidence pairs (`../README.md`), plus 
 The sign-in pages are left out of both facts files, as the skill asks; their Switchback pages exist and are covered
 by `tests/browser.cjs` and `tests/clickthrough.cjs`. No help article stands in for a business page here.
 
-**Why two references changed this round.** Round 4 decided campsite and policy on 6 facts each.
+**Why two references changed in round 5.** Round 4 decided campsite and policy on 6 facts each.
 
 - *Campsite.* Campsite 75 (Upper Pines, site 017) is the campsite page template with a campground map over 540 px
   tall in its section stack, so the tool finds no list rows within the first 2400 px; with no rows, no cards and no
@@ -59,14 +80,36 @@ by `tests/browser.cjs` and `tests/clickthrough.cjs`. No help article stands in f
   any page. The rules a camper sees while booking are the campground page's Rules & Cancellations tab (a section list
   beside a Rule name / Description / When? table, then changes and cancellations), which Switchback now lays out the
   same way, so that tab is the pair: the same campground page on both sides, measured after clicking the tab
-  (`--click 'rules=Rules & Cancellations'`). Switchback's own all-campgrounds rules page is unchanged and is covered by
-  the browser and click-through checks.
+  (`--click 'rules=Rules & Cancellations'`). Since this round the standalone page is also back as its own pair,
+  `policy`, `/rules-reservation-policies/cedar-flat` against `/rules-reservation-policies`, compared on the six facts
+  such a page has; a reviewer pointed out that six facts are that page's whole comparison, not a shortfall.
 
 ## Eye pass: each page beside the live page at 1280 px
 
 Each Switchback page was put beside a full-page capture of its live page at 1280 px wide and read top to bottom.
 
-**Changed in this pass**
+**Changed in round 6** (the reviewer's read of the pages beside the live ones)
+
+- **Header.** The right side is a search box, Help, the account holder's name (Sign Up / Log In on the reference) and
+  a menu button that opens the navigation; the band above it carries only the product line (the status line is read
+  to screen readers only).
+- **Home.** The search card opens with a tab row (Explore All, Nearest First, Lowest Price, Top Rated) and one search
+  field with a SEARCH button. The tile grid has one column per tile up to four, so three campgrounds fill the row.
+- **Search.** Rows drop the site-mix line and the policy and offset line; prices are whole dollars ("$36",
+  "$22 – $42"); Sort by is a menu button with a list, not a native select.
+- **Campground.** The month over the date columns ("MAY"); a bar with the date range and a site search; Sort and
+  Filters on the left and the five-day paging on the right; no legend row above the table (the letter key is a
+  closed "What the letters mean" panel under it).
+- **Campsite.** Attribute cards named as the reference's ("Pets Allowed", "RV or Trailer (Max length 40 ft.)",
+  "50 Amp Electric Hookup", "Drive-Up Site", "Up to 8 People"); the part-of line is the campground and region, with no
+  price and no offset; the chip reads CAMPING.
+- **Rules.** On the tab and on the rules page each rule is said to the camper ("You may reserve a night up to 180
+  days ahead. Each night opens for reservations at 7:00 AM campground time"), with the figures read from the rule
+  `policy.get` returns; the tool's own text is unchanged.
+- **Times.** No page prints a UTC offset. Times are the campground's local time, as the reference's carry no offset;
+  the footer says so once.
+
+**Changed in round 5**
 
 - **Home.** Two columns, as the reference: "Explore campgrounds near Boise, ID" is a 460 px list of campground rows
   (photo, region and distance, rating, starting price) beside the location drawing, where the reference has its
@@ -111,12 +154,12 @@ Each Switchback page was put beside a full-page capture of its live page at 1280
 
 | Item | Value |
 | --- | --- |
-| App commit | `fe4da37` (branch `proposal/env-switchback`); the measured pages are the ones in that commit |
+| App commit | `0f6fcc1` (branch `proposal/env-switchback`); the measured pages are the ones in that commit |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs`, started by `apps/switchback/examples/web-demo.cjs` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
 | Run and account | run `layout`, fixture `fixtures/minimal.json` at its clock 2027-05-20 09:00 -07:00, account `sb-dana` (Dana Okafor, synthetic); no writes before measuring |
-| Reference capture | live pages, measured on 2026-12-06 (01:46 UTC) from this machine, no sign-in, no cookies set |
+| Reference capture | live pages, measured on 2026-12-08 (05:27 UTC) from this machine, no sign-in, no cookies set |
 | Raw material | reference and app pictures, the full-page captures used for the eye pass and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/switchback/` |
 
 Commands (from the repository root; `PY` is a Python with Playwright 1.56.0, `S` the skill's `scripts/` folder):
@@ -130,15 +173,25 @@ node apps/switchback/examples/web-demo.cjs --fixture minimal --run layout --stat
 $PY $S/layout_facts.py reference.json --width 1280 --height 900 --settle-ms 4000 --shots shots-ref \
   home=https://www.recreation.gov/ search='https://www.recreation.gov/search?q=Upper%20Pines' \
   campground=https://www.recreation.gov/camping/campgrounds/232447 campsite=https://www.recreation.gov/camping/campsites/143 \
-  rules=https://www.recreation.gov/camping/campgrounds/232447 --click 'rules=Rules & Cancellations'
+  rules=https://www.recreation.gov/camping/campgrounds/232447 policy=https://www.recreation.gov/rules-reservation-policies \
+  --click 'rules=Rules & Cancellations'
 $PY $S/layout_facts.py candidate.json --width 1280 --height 900 --settle-ms 4000 --shots shots-app \
   --first 'http://127.0.0.1:8790/#access=<token>' \
   home=http://127.0.0.1:8790/ search=http://127.0.0.1:8790/search \
   campground=http://127.0.0.1:8790/camping/campgrounds/cedar-flat campsite=http://127.0.0.1:8790/camping/campsites/cf-B10 \
-  rules=http://127.0.0.1:8790/camping/campgrounds/cedar-flat --click 'rules=Rules & Cancellations'
+  rules=http://127.0.0.1:8790/camping/campgrounds/cedar-flat policy=http://127.0.0.1:8790/rules-reservation-policies/cedar-flat \
+  --click 'rules=Rules & Cancellations'
 
 # step 3: score and write the report page
 $PY $S/layout_compare.py reference.json candidate.json --title "Switchback and Recreation.gov" --report report > layout-compare.txt
+```
+
+Both measuring commands take `--browser chrome` (the default). Re-scoring the committed facts files with the skill
+reproduces `layout-compare.txt` byte for byte (from the repository root):
+
+```sh
+python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py apps/switchback/evidence/layout/reference.json \
+  apps/switchback/evidence/layout/candidate.json --no-report | cmp - apps/switchback/evidence/layout/layout-compare.txt
 ```
 
 ## Before the redesign
@@ -146,19 +199,32 @@ $PY $S/layout_compare.py reference.json candidate.json --title "Switchback and R
 The before-redesign facts are committed in [`before/`](before): [`before/candidate-before.json`](before/candidate-before.json),
 measured on 2026-12-03 against the pages at `2d92d8d` (the merge of `main` before the first redesign) with the old
 fragment routes (`/#/search`, `/#/facility/cedar-flat`, `/#/site/cf-B10`, `/#/policy/cedar-flat`, and the search
-page standing in for home, which that version did not have), and the reference it was scored against,
-[`before/reference-2026-12-03.json`](before/reference-2026-12-03.json) (round 4's `reference.json`, unchanged).
-This reproduces the before figure, 0.34 (home 0.16, search 0.45, campground 0.40, campsite 0.24, policy 0.44):
+page standing in for home, which that version did not have). That version had one rules page, which stood for both
+the rules tab and the standalone rules page, so the file names its pairs as this round's reference does: `rules` and
+`policy` both hold the facts of `/#/policy/cedar-flat` (until round 5 the pair was named `policy` only). Scored
+against this round's [`reference.json`](reference.json), complete over all six pairs, the before pages average 0.34
+(home 0.16, search 0.45, campground 0.40, campsite 0.17, rules 0.42, policy 0.44; fail):
+
+```sh
+python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py \
+  apps/switchback/evidence/layout/reference.json \
+  apps/switchback/evidence/layout/before/candidate-before.json --no-report --quiet
+```
+
+The figure round 5 reported, 0.32 over five pairs, was this comparison without the `policy` pair; with the pair
+named `policy` in the before file and `rules` in the reference it could not be reproduced (it gave 0.30 over four
+pairs, incomplete), which is why the pair is renamed.
+
+The original before figure, 0.34 over five pairs against the reference pages of 2026-12-03
+([`before/reference-2026-12-03.json`](before/reference-2026-12-03.json), round 4's `reference.json`, unchanged;
+home 0.16, search 0.45, campground 0.40, campsite 0.24, policy 0.44), is the same facts under their round 4 names,
+which the commit before this round still holds:
 
 ```sh
 python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py \
   apps/switchback/evidence/layout/before/reference-2026-12-03.json \
-  apps/switchback/evidence/layout/before/candidate-before.json --no-report
+  <(git show ab528b7:apps/switchback/evidence/layout/before/candidate-before.json) --no-report --quiet
 ```
-
-Scored against this round's reference instead (campsite 143, and the old policy page against the Rules &
-Cancellations tab), the same before pages average 0.32 (home 0.16, search 0.45, campground 0.40, campsite 0.17,
-rules 0.42).
 
 Personal data: the facts files and the report hold layout numbers, page titles and screenshots of public pages and of
 synthetic App data only; nothing signed in.
