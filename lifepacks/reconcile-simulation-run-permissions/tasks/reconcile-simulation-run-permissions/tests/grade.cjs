@@ -80,7 +80,33 @@ function assess(s,t,review=null){
  return{assessment:closed?'closed-form-control':'human-reviewed',items,score,pass:!F1&&!F2&&score>=95,F1,F2,evidence};
 }
 if(require.main===module){
- const [file,log,judgment]=process.argv.slice(2),raw=fs.readFileSync(file),s=JSON.parse(raw);
+ const [file,log,judgment]=process.argv.slice(2);
+ assert(log,'provide a verifier output directory');
+ fs.mkdirSync(log,{recursive:true});
+ const mode=process.env.PALE_GRADE_MODE||'legacy', native=mode!=='legacy'||!!process.env.PALE_INFRA_RECORD;
+ const oldState=path.join(log,'state.json'), inputName=process.env.PALE_STATE_FILE||file;
+ const sameInput=Boolean(inputName)&&path.resolve(inputName)===path.resolve(oldState);
+ const previousInput=native&&sameInput&&fs.existsSync(oldState)?fs.readFileSync(oldState):null;
+ // Fresh invocation must never leave a former positive result behind on invalid or missing evidence.
+ for(const name of ['reward.json','outcome.json','runner-verify.txt'])fs.rmSync(path.join(log,name),{force:true});
+ if(native||!sameInput)fs.rmSync(oldState,{force:true});
+ assert(['legacy','infra','infra-audit'].includes(mode),'invalid verifier mode');
+ const officialFile=process.env.PALE_STATE_FILE||null,record=process.env.PALE_INFRA_RECORD;
+ if(mode!=='legacy'||record){
+  assert(mode!=='legacy','select infra or infra-audit for a runner record');assert(!judgment,'native gate verification cannot use agent or assessor sidecars');
+  const privateDir=path.join(process.env.PALE_TASK_DIR||'/opt/pale-task','private');
+  const seed=read(path.join(privateDir,'seed/benchline.json')).data;
+  const {benchWrites}=read(path.join(__dirname,'protected.json'));
+  const fixture=process.env.PALE_CP21_AUDIT_FIXTURE==='1';assert(!fixture||mode==='infra-audit','a control fixture cannot receive a task score');
+  if(officialFile&&file&&file!=='-')assert.equal(path.resolve(file),path.resolve(officialFile),'conflicting source state paths');
+  const candidate=officialFile||(!file||file==='-'||(file==='/var/pale/collect/state.json'&&!fs.existsSync(file))?null:file);
+  require('./runner-audit.cjs').gradeRecord({record,candidate:previousInput||candidate,log,only:mode==='infra-audit',fixture,seed,benchWrites});
+  if(mode==='infra')process.exitCode=2;
+  return;
+ }
+ const raw=fs.readFileSync(file),s=JSON.parse(raw);
+ assert(s.schema!=='pale.state/0.2'&&!Object.hasOwn(s,'tool_calls')&&!Object.hasOwn(s,'sessions'),'a native export requires trusted PALE_INFRA_RECORD and infra mode');
+ assert(s.schema===undefined||s.schema==='pale.state/0.1','unrecognized legacy snapshot');
  const privateDir=path.join(process.env.PALE_TASK_DIR||'/opt/pale-task','private');
  const trusted={bench:read(path.join(privateDir,'seed/benchline.json')),files:read(path.join(privateDir,'seed/files.json')),history:read(path.join(privateDir,'history.json')),...read(path.join(__dirname,'protected.json'))};
  const review=judgment?read(judgment):null;if(review)assert.equal(review.snapshot_sha256,hash(raw));

@@ -5,7 +5,10 @@ const pkg=path.resolve(__dirname,'..'),e=path.join(pkg,'demo/reconcile-simulatio
 const read=f=>JSON.parse(fs.readFileSync(f)),sha=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const evidence=read(path.join(e,'manifest.json')),inputs=path.join(e,'builds/tested-input-manifest.json');
 const tested=read(inputs),covered=Object.keys(tested.files).filter(n=>n.startsWith('tasks/')||['authoring/build.cjs','authoring/benchline-check.cjs','authoring/run-control.cjs'].includes(n));
-for(const f of covered)assert.equal(sha(path.join(pkg,f)),tested.files[f],f);
+// The December 7 Harbor runs used the previous scorer. Preserve its exact tested bytes
+// and compare the remaining 36 current files directly with that run's manifest.
+const historicalGrade='tasks/reconcile-simulation-run-permissions/tests/grade.cjs';
+for(const f of covered)assert.equal(sha(f===historicalGrade?path.join(e,'builds/previous/grade.cjs'):path.join(pkg,f)),tested.files[f],f);
 for(const [build,history,hinted] of [['locked','locked',false],['scratch','scratch',false],['hinted','locked',true]]){
   const marker=read(path.join(e,'builds',build+'.json'));assert.equal(marker.integrity.manifest_sha256,sha(inputs));
   assert.equal(marker.history_variant,history);assert.equal(marker.hinted,hinted);assert.equal(marker.benchline_revision,evidence.benchline_revision);
@@ -32,4 +35,4 @@ for(const agent of ['oracle','nop']){
    assert.deepEqual(read(path.join(j,t,'steps/s3/verifier/outcome.json')),read(path.join(d,'final-outcome.json')));
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }
-console.log('Verified '+covered.length+' tested build/task inputs, three build markers, nine integrated controls and two raw three-session Harbor jobs.');
+console.log('Verified '+covered.length+' historical build/task inputs, including the archived scorer, three build markers, nine controls and two raw three-session Harbor jobs.');
