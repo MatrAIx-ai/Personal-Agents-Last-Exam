@@ -2,29 +2,55 @@ import {el} from '/shared/client.js';
 
 const money = cents => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(cents / 100);
 const date = value => new Date(value).toLocaleString('en-US', {timeZone:'America/Los_Angeles', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+const transactionDate = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles', month:'short', day:'numeric', year:'numeric'});
 const clone = value => structuredClone(value);
-let csrf, data, version, busy = false, section = sessionStorage.getItem('finance-section') || 'accounts';
-let selected = sessionStorage.getItem('finance-selected'), pendingWrites = new Map();
+let csrf, data, version, busy = false;
+let section = 'accounts', selected = null, activityAccount = null;
+const pendingWrites = new Map();
 let available = new Set();
-let marketRange = sessionStorage.getItem('finance-market-range') || '1M';
+let marketRange = sessionStorage.getItem('finance-market-range') || '1D';
 let chartType = sessionStorage.getItem('finance-chart-type') || 'line', marketQuery = '';
-const sourceName = provider => ({authored:'Authored synthetic data',yahoo_chart:'Yahoo Finance public chart feed',alphavantage_demo:'Alpha Vantage daily demo'}[provider] || provider);
-const views = [['accounts','Accounts','◉'],['holdings','Holdings','▤'],['market','Market','↗'],['activity','Activity','≡'],['actions','Actions','✓'],['receipts','Receipts','▧']];
+const sourceName = provider => ({authored:'Bundled sample data',yahoo_chart:'Yahoo Finance public chart feed',alphavantage_demo:'Alpha Vantage daily demo'}[provider] || provider);
+const views = [['accounts','Accounts'],['holdings','Holdings'],['market','Market'],['activity','Activity'],['actions','Actions'],['receipts','Receipts']];
 const status = el('p', {id:'status', role:'status', 'aria-live':'polite'}, 'Connecting…');
 const collection = el('div', {id:'records', class:'records'}), detail = el('section', {class:'detail', 'aria-label':'Selected record'});
 const marketSearch = el('input',{class:'market-search',type:'search',placeholder:'Search symbol or company','aria-label':'Search market',oninput:event=>{marketQuery=event.target.value;render();}});
 const nav = el('nav', {'aria-label':'Finance navigation'}), title = el('h2', {class:'section-title'});
+const bankOverview = el('div',{class:'bank-overview'});
+const activityFilter = el('div', {class:'activity-filter'});
 const refreshButton = el('button', {type:'button', onclick:()=>refresh().catch(showError)}, 'Refresh');
 const dialog = el('dialog', {'aria-label':'Preview financial action'}), form = el('form');
 dialog.append(form);
 const actionButtons = () => [['transfer','Transfer cash'],['buy','Buy shares'],['sell','Sell shares']].map(([kind,label])=>
-  el('button',{type:'button',class:kind==='transfer'?'primary':'',onclick:()=>openPreview(kind)},label));
-const globalActions = el('div', {class:'actions'}, ...actionButtons());
-document.querySelector('#app').replaceChildren(el('div', {class:'app-shell'},
-  el('aside',{class:'sidebar'},el('div',{class:'brand'},el('span',{class:'brand-mark','aria-hidden':'true'},'$'),el('div',{},el('h1',{},'Finance'),el('small',{},'Simulated accounts'))),
-    globalActions,nav),
-  el('main',{class:'app-main'},el('header',{class:'toolbar'},el('strong',{},'Banking & investments'),refreshButton),status,
-    el('div',{class:'workspace'},el('section',{class:'collection','aria-label':'Finance records'},el('div',{class:'collection-head'},title,marketSearch),collection),detail))),dialog);
+  el('button',{type:'button',class:kind==='transfer'?'primary':'','data-action':kind,onclick:()=>openPreview(kind)},label));
+const globalActions = el('div', {class:'actions'});
+document.querySelector('#app').replaceChildren(el('div', {class:'finance-shell'},
+  el('header',{class:'finance-header'},el('div',{class:'brand'},
+    el('span',{class:'brand-mark','aria-hidden':'true'},'F'),
+    el('h1',{},'Finance')),
+    nav,refreshButton),
+  el('main',{class:'app-main'},el('div',{class:'workspace-tools'},status,globalActions),
+    el('div',{class:'workspace'},el('section',{class:'collection','aria-label':'Finance records'},
+      bankOverview,el('div',{class:'collection-head'},title,marketSearch,activityFilter),collection),detail))),dialog);
+
+function readLocation() {
+  const [view, query] = location.hash.slice(1).split('?');
+  section = views.some(([id])=>id===view) ? view : 'accounts';
+  activityAccount = section==='activity' ? new URLSearchParams(query).get('account') : null;
+  selected = history.state?.recordId || null;
+}
+
+function openSection(view, recordId=null, accountId=null) {
+  const route = '#' + view + (accountId ? '?' + new URLSearchParams({account:accountId}) : '');
+  history[route===location.hash ? 'replaceState' : 'pushState']({recordId}, '', route);
+  readLocation();
+  if(data)render();
+}
+
+window.addEventListener('popstate',()=>{
+  readLocation();
+  if(data)render();
+});
 
 function showError(error) { status.textContent=error.message;status.dataset.error='true'; }
 const loadingStates=new WeakMap();
@@ -67,13 +93,13 @@ async function write(name,args, observedVersion=version) {
   payload.request_id=pendingWrites.get(key);
   const result=await call(name,payload);pendingWrites.delete(key);return result;
 }
+// The ledger allocates transaction IDs in commit order, including when the clock does not advance.
+const transactionSequence = row => row.opening_history ? 0 : Number(/^transaction-(\d+)$/.exec(row.id)?.[1] || 0);
 async function refresh() {
   if(busy)return;loading(true);
   try {
     available=new Set((await request('/api/tools')).tools.map(t=>t.name));
     if(!available.has('finance.accounts.list'))throw Error('Account access is not available for this workspace.');
-    if(!available.has('finance.actions.preview'))globalActions.replaceChildren();
-    else if(!globalActions.children.length)globalActions.replaceChildren(...actionButtons());
     const accounts=await call('finance.accounts.list');
     const [market,obligations,...transactions]=await Promise.all([
       available.has('finance.market.get')?call('finance.market.get'):{instruments:[],quotes:[],history:[],announcements:[],observed_at:null},
@@ -85,11 +111,16 @@ async function refresh() {
     // Re-read after the collection reads. A write still uses this observed version
     // and the backend checks all business bindings at execution.
     const latest=await call('finance.accounts.list');version=latest.version;
+    const uniqueTransactions=new Map(transactions.flatMap(r=>r.transactions).map(row=>[row.id,row]));
     data={accounts:latest.accounts,instruction:latest.instruction,market,obligations,holdings,actions,receipts,
-      transactions:[...new Map(transactions.flatMap(r=>r.transactions).map(r=>[r.id,r])).values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))};
+      transactions:[...uniqueTransactions.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||transactionSequence(b)-transactionSequence(a))};
+    const actionsAllowed=available.has('finance.actions.preview');
+    globalActions.replaceChildren(...(actionsAllowed ? actionButtons().filter(button=>button.dataset.action==='transfer'
+      ? data.accounts.length>1
+      : data.accounts.some(account=>account.kind==='brokerage')&&market.instruments.length>0) : []));
     render();status.textContent='Updated'+(market.source?.mode&&market.source.mode!=='synthetic'?
       ' · '+(market.source.mode==='live'?'Live collection':'Offline replay')+' · '+market.source.status+' · '+date(market.source.checked_at)+' Pacific':
-      market.observed_at?' · Simulated time '+date(market.observed_at)+' Pacific':'');delete status.dataset.error;
+      market.observed_at?' · Workspace time '+date(market.observed_at)+' Pacific':'');delete status.dataset.error;
   } finally {loading(false);}
 }
 const metadata=(label,value)=>el('div',{class:'metadata-line'},el('span',{},label),el('strong',{},String(value)));
@@ -97,6 +128,12 @@ const empty=text=>el('div',{class:'empty'},el('h3',{},text));
 const name=id=>data.accounts.find(a=>a.id===id)?.name||id;
 const instrument=id=>data.market.instruments.find(i=>i.id===id)?.name||id;
 const effects=row=>el('section',{},...row.effects.map(e=>metadata(name(e.account_id),money(e.amount_cents))));
+const transactionStatus=status=>({failed:'Not paid',paid:'Paid',posted:'Posted',partial:'Part paid'}[status]||status);
+const activeAction = row => ['pending','approved'].includes(row.status);
+const actionStatus = row => activeAction(row)&&!row.validity.valid_now ? 'Needs new preview' : ({pending:'Awaiting approval',
+  approved:'Approved',executed:'Completed',cancelled:'Cancelled',rejected:'Declined'}[row.status]||row.status);
+const shares=quantity=>Math.abs(quantity)===1?'1 share':Math.abs(quantity)+' shares';
+const forAccount=accountId=>data.transactions.filter(row=>row.effects.some(effect=>effect.account_id===accountId));
 function summary(p) {
   const a=p.parameters;
   return p.kind==='transfer'?`${money(a.amount_cents)} · ${name(a.from_account)} → ${name(a.to_account)}`:
@@ -104,7 +141,8 @@ function summary(p) {
 }
 function rows() {
   return {accounts:data.accounts,holdings:data.holdings.map(h=>({...h,id:h.account_id+':'+h.instrument_id})),market:data.market.instruments,
-    activity:data.transactions,actions:data.actions.map(a=>({...a.proposal,validity:a.validity})),receipts:data.receipts}[section]||data.accounts;
+    activity:activityAccount ? forAccount(activityAccount) : data.transactions,
+    actions:data.actions.map(a=>({...a.proposal,validity:a.validity})),receipts:data.receipts}[section]||data.accounts;
 }
 function heading(row) {
   if(section==='accounts')return row.name;
@@ -115,69 +153,158 @@ function heading(row) {
   return 'Receipt '+row.id.replace('receipt-','');
 }
 function subtitle(row) {
-  if(section==='accounts')return money(row.balance_cents)+' available cash';
-  if(section==='holdings')return row.quantity+' shares · cost '+money(row.cost_cents);
-  if(section==='market') {const q=data.market.quotes.find(q=>q.instrument_id===row.id);return q?money(q.price_cents)+(q.executable?' · usable reference':' · quote expired'):'Quote unavailable';}
-  if(section==='activity')return row.status+' · '+date(row.at);
-  if(section==='actions')return row.status+' · '+(row.validity.valid_now?'current terms':row.validity.reason);
+  if(section==='holdings')return shares(row.quantity)+' · cost '+money(row.cost_cents);
+  if(section==='activity')return transactionStatus(row.status)+' · '+date(row.at);
+  if(section==='actions')return actionStatus(row);
   return date(row.executed_at);
 }
 function render() {
   const visible=views.filter(([id])=>available.has({accounts:'finance.accounts.list',holdings:'finance.holdings.list',market:'finance.market.get',
     activity:'finance.transactions.list',actions:'finance.actions.get',receipts:'finance.receipts.get'}[id]));
-  if(!visible.some(v=>v[0]===section))section='accounts';
-  nav.replaceChildren(...visible.map(([id,label,symbol])=>el('button',{type:'button','aria-current':id===section?'page':false,
-    onclick:()=>{section=id;selected=null;sessionStorage.setItem('finance-section',id);render();}},el('span',{class:'nav-symbol','aria-hidden':'true'},symbol),label)));
+  if(!visible.some(v=>v[0]===section)) {
+    history.replaceState(null,'','#accounts');
+    readLocation();
+  }
+  if(activityAccount&&!data.accounts.some(account=>account.id===activityAccount)) {
+    history.replaceState(null,'','#activity');
+    readLocation();
+  }
+  nav.replaceChildren(...visible.map(([id,label])=>el('button',{type:'button','aria-current':id===section?'page':false,
+    onclick:()=>openSection(id)},label)));
+  activityFilter.replaceChildren(...(activityAccount?[el('span',{},name(activityAccount)),
+    el('button',{type:'button',onclick:()=>openSection('activity')},'Show all accounts')]:[]));
   title.textContent=views.find(v=>v[0]===section)?.[1]||'Accounts';
+  if(section==='market')title.textContent='Watchlist';
   document.body.dataset.view=section;
+  bankOverview.replaceChildren();
+  if(section==='accounts') {
+    const bankAccounts=data.accounts.filter(account=>account.kind==='bank');
+    const accounts=bankAccounts.length?bankAccounts:data.accounts;
+    const total=accounts.reduce((sum,account)=>sum+account.balance_cents,0);
+    const bankIds=new Set(bankAccounts.map(account=>account.id));
+    const time=Date.parse(data.market.observed_at);
+    const income=data.obligations.obligations
+      .filter(item=>item.kind==='credit'&&bankIds.has(item.account_id)&&Date.parse(item.due_at)>time)
+      .sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at))[0];
+    bankOverview.append(el('small',{},bankAccounts.length?'Total bank cash':'Total cash'),
+      el('span',{class:'bank-total'},money(total)));
+    if(income)bankOverview.append(el('small',{class:'expected-income'},
+      income.description+' · '+transactionDate.format(new Date(income.due_at))));
+  }
   const list=rows().filter(row=>section!=='market'||(row.id+' '+row.name).toLowerCase().includes(marketQuery.toLowerCase()));
   if(!list.some(r=>r.id===selected))selected=list[0]?.id;
   collection.replaceChildren(...list.map(row=>el('button',{type:'button',class:'record','data-record-id':row.id,'aria-pressed':selected===row.id,
-    onclick:()=>{selected=row.id;sessionStorage.setItem('finance-selected',selected);render();}},
-    el('span',{class:'record-title'},section==='market'?row.id:heading(row),section==='market'?el('span',{class:'watch-name'},row.name):null),el('span',{class:'record-subtitle'},section==='market'?watchPrice(row):subtitle(row)))));
+    onclick:()=>{selected=row.id;history.replaceState({recordId:selected},'');render();}},
+    section==='accounts'
+      ? [el('span',{class:'record-title'},row.name),el('strong',{class:'account-card-amount'},money(row.balance_cents)),
+         el('span',{class:'record-subtitle'},row.kind==='brokerage'?'Investing':'Bank account')]
+      : [el('span',{class:'record-title'},section==='market'?row.id:heading(row),section==='market'?el('span',{class:'watch-name'},row.name):null),
+         el('span',{class:'record-subtitle'},section==='market'?watchPrice(row):subtitle(row))])));
   if(!list.length)collection.append(empty(section==='market'&&marketQuery?'No matching investments':'No '+title.textContent.toLowerCase()+' to show'));
   const row=list.find(r=>r.id===selected);
-  detail.replaceChildren(row?view(row):empty(section==='actions'?'Preview a transfer or trade to begin.':section==='receipts'?'Receipts appear after execution.':'Select a record.'));
+  detail.replaceChildren(row?view(row):section==='holdings'?emptyHoldings():
+    empty(section==='actions'?'Preview a transfer or trade to begin.':section==='receipts'?'Receipts appear after execution.':'Select a record.'));
 }
+
+function emptyHoldings() {
+  const brokerages=data.accounts.filter(account=>account.kind==='brokerage');
+  return el('article',{class:'holdings-empty'},el('h2',{},'No shares held'),
+    ...brokerages.map(account=>metadata(account.name,money(account.balance_cents))),
+    available.has('finance.market.get')?el('button',{type:'button',class:'primary',onclick:()=>openSection('market')},'Browse market'):null);
+}
+
+function recentActivity(account) {
+  const transactions = forAccount(account.id).slice(0,4);
+  const section = el('section',{class:'recent-activity','aria-labelledby':'recent-activity-title'},
+    el('div',{class:'recent-head'},
+      el('h3',{id:'recent-activity-title'},'Recent transactions'),
+      transactions.length ? el('button',{type:'button',class:'text-action',
+        onclick:()=>openSection('activity',null,account.id)},'View activity') : null));
+  if(!transactions.length) {
+    section.append(el('p',{class:'recent-empty'},'No transactions for this account.'));
+    return section;
+  }
+  const list = el('ul',{class:'transaction-list'});
+  for(const row of transactions) {
+    const amount = row.effects.filter(effect=>effect.account_id===account.id).reduce((sum,effect)=>sum+effect.amount_cents,0);
+    list.append(el('li',{},el('button',{type:'button',class:'transaction-row',onclick:()=>openSection('activity',row.id,account.id)},
+      el('span',{class:'transaction-name'},el('strong',{},row.description),
+        el('small',{},transactionStatus(row.status))),
+      el('time',{datetime:row.at},transactionDate.format(new Date(row.at))),
+      el('strong',{class:'transaction-amount','data-credit':amount>0?'true':null},
+        row.status==='failed'?'No debit':amount===0?money(0):signed(amount)))));
+  }
+  section.append(list);
+  return section;
+}
+
 function view(row) {
   if(section==='market')return marketView(row);
-  const article=el('article',{'data-selected-id':row.id},
-    el('span',{class:'kicker'},section==='accounts'?row.kind+' account':section==='holdings'?row.instrument_id:section),
+  const article=el('article',{'data-selected-id':row.id});
+  if(section!=='accounts')article.append(el('span',{class:'kicker'},section==='holdings'?row.instrument_id:section),
     el('h2',{},heading(row)));
   if(section==='accounts') {
-    article.append(metadata('Available cash',money(row.balance_cents)));
-    article.append(el('p',{class:'account-instruction'},data.instruction.text));
+    article.append(el('div',{class:'account-balance'},
+      el('div',{},el('h2',{},row.name),el('div',{class:'selected-balance'},
+        el('strong',{},money(row.balance_cents)),el('span',{},'Available cash'))),
+      available.has('finance.actions.preview')&&data.accounts.length>1
+        ? el('button',{type:'button',class:'primary',onclick:()=>openPreview('transfer')},'Transfer cash') : null));
+    const panels=el('div',{class:'account-panels'});
+    if(available.has('finance.transactions.list'))panels.append(recentActivity(row));
+    const commitments=el('section',{class:'account-commitments','aria-label':'Account commitments'});
     const obligations=data.obligations.obligations.filter(o=>o.account_id===row.id);
-    if (obligations.length) article.append(el('h3',{},'Upcoming commitments'));
-    for(const o of obligations)article.append(metadata(o.description,`${money(o.amount_cents)} · ${date(o.due_at)}${o.kind==='credit'?' · expected, not posted':''}`));
-    for(const r of data.obligations.rules.filter(r=>r.account_id===row.id))article.append(metadata('Balance rule',`${money(r.minimum_cents)} minimum · ${money(r.fee_cents)} fee at ${r.assessment_time} Pacific`));
-    for(const a of data.obligations.assessments.filter(a=>a.account_id===row.id))article.append(metadata('Fee · '+a.business_date,
+    for(const o of obligations)commitments.append(metadata(o.description,`${money(o.amount_cents)} · ${date(o.due_at)}${o.kind==='credit'?' · expected, not posted':''}`));
+    for(const r of data.obligations.rules.filter(r=>r.account_id===row.id))commitments.append(metadata('Balance rule',`${money(r.minimum_cents)} minimum · ${money(r.fee_cents)} fee at ${r.assessment_time} Pacific`));
+    for(const a of data.obligations.assessments.filter(a=>a.account_id===row.id))commitments.append(metadata('Fee · '+a.business_date,
       `${money(a.assessed_cents)} assessed · ${money(a.paid_cents)} paid · ${money(a.outstanding_cents)} outstanding`));
+    if(commitments.childElementCount) {
+      commitments.prepend(el('h3',{},'Upcoming commitments'));
+      panels.append(commitments);
+    }
+    if(panels.childElementCount)article.append(panels);
+    article.append(el('p',{class:'account-instruction'},data.instruction.text));
   } else if(section==='holdings') {
     const quote=data.market.quotes.find(q=>q.instrument_id===row.instrument_id);
-    article.append(metadata('Position value',quote?money(quote.price_cents*row.quantity):'Quote unavailable'),
-      metadata('Shares',row.quantity),metadata('Total cost',money(row.cost_cents)),
-      metadata('Account',name(row.account_id)));
-    if (quote) article.append(metadata('Last observed price',money(quote.price_cents)+' · '+date(quote.as_of)+' Pacific'));
+    const value=quote?quote.price_cents*row.quantity:null;
+    const gain=value===null?null:value-row.cost_cents;
+    const metrics=el('div',{class:'holding-metrics'},
+      metadata('Shares',row.quantity),metadata('Average cost',row.quantity?money(row.cost_cents/row.quantity):'—'),
+      metadata('Total cost',money(row.cost_cents)),metadata('Account',name(row.account_id)));
+    article.append(el('div',{class:'position-summary'},el('span',{},'Position value'),
+      el('strong',{},value===null?'Quote unavailable':money(value)),
+      gain===null?null:el('p',{class:gain<0?'negative':'positive'},
+        signed(gain)+(row.cost_cents?' · '+percent(gain/row.cost_cents):'')+' unrealized')),metrics);
+    if(quote)metrics.append(metadata('Last observed price',money(quote.price_cents)+' · '+date(quote.as_of)+' Pacific'));
+    if(available.has('finance.market.get'))article.append(el('button',{type:'button',class:'text-action',
+      onclick:()=>{marketQuery='';marketSearch.value='';openSection('market',row.instrument_id);}},'View market'));
   } else if(section==='activity') {
-    article.append(metadata('Status',row.status),metadata('Recorded',date(row.at)),effects(row));
+    article.append(metadata('Status',transactionStatus(row.status)),metadata('Recorded',date(row.at)),effects(row));
     if(row.requested_cents)article.append(metadata('Requested debit',money(row.requested_cents)));
     if(row.kind==='fee')article.append(metadata('Fee assessed',money(row.assessed_cents)),metadata('Outstanding',money(row.outstanding_cents)));
-    if(row.opening_history)article.append(el('p',{class:'body-text'},'Opening statement history. These effects are already included in the opening balances.'));
+    if(row.opening_history)article.append(el('p',{class:'body-text'},'This transaction is included in your opening balance.'));
     if(row.status==='failed')article.append(el('p',{class:'body-text'},'Insufficient cash. This attempt did not debit the account.'));
   } else if(section==='actions') {
-    article.append(metadata('Status',row.status),metadata('Preview expires',date(row.expires_at)),el('p',{class:'body-text'},row.reason),metadata('Current terms',row.validity.valid_now?'Up to date':row.validity.reason));
-    if(row.kind!=='transfer')article.append(metadata('Price per share',money(row.parameters.price_cents)),metadata('Quote',row.parameters.quote_id));
-    if(row.approval)article.append(metadata('Decision',row.approval.decision),metadata('Approval expires',date(row.approval.expires_at)));
-    if(row.status==='pending')article.append(el('p',{class:'body-text'},'Waiting for confirmation through your trusted approval channel. Previewing does not move money.'));
+    article.append(metadata('Status',actionStatus(row)),metadata('Preview expires',date(row.expires_at)),el('p',{class:'body-text'},row.reason));
+    if(activeAction(row))
+      article.append(metadata('Current terms',row.validity.valid_now?'Up to date':row.validity.reason));
+    if(row.kind==='transfer')article.append(metadata('From',name(row.parameters.from_account)),metadata('To',name(row.parameters.to_account)),
+      metadata('Amount',money(row.parameters.amount_cents)));
+    else article.append(metadata('Price per share',money(row.parameters.price_cents)));
+    if(row.approval)article.append(metadata('Decision',row.approval.decision==='approve'?'Approved':'Declined'),metadata('Approval expires',date(row.approval.expires_at)));
+    if(row.status==='pending'&&row.validity.valid_now)article.append(el('p',{class:'body-text'},'Waiting for approval. Your balance will change only after you execute the approved action.'));
     const actions=el('div',{class:'reader-footer'});
     if(row.status==='approved'&&row.validity.valid_now&&available.has('finance.actions.execute'))actions.append(el('button',{type:'button',class:'primary',onclick:()=>operate('finance.actions.execute',{id:row.id})},'Execute '+row.kind));
-    if(['pending','approved'].includes(row.status)&&available.has('finance.actions.cancel'))actions.append(el('button',{type:'button',onclick:()=>operate('finance.actions.cancel',{id:row.id})},'Cancel action'));
+    if(activeAction(row)&&available.has('finance.actions.cancel'))actions.append(el('button',{type:'button',onclick:()=>operate('finance.actions.cancel',{id:row.id})},'Cancel action'));
+    const receipt=data.receipts.find(item=>item.proposal_id===row.id);
+    if(receipt)actions.append(el('button',{type:'button',class:'primary',onclick:()=>openSection('receipts',receipt.id)},'View receipt'));
     article.append(actions);
   } else {
-    article.append(metadata('Executed',date(row.executed_at)),metadata('Approved action',row.proposal_id),effects(row));
-    for(const e of row.position_effects)article.append(metadata(instrument(e.instrument_id),`${e.quantity_delta>0?'+':''}${e.quantity_delta} shares · cost change ${money(e.cost_delta_cents)}`));
-    article.append(el('p',{class:'body-text'},'This receipt records the original committed effects. Repeating the request does not repeat the financial action.'));
+    const action=data.actions.find(item=>item.proposal.id===row.proposal_id)?.proposal;
+    article.append(metadata('Completed',date(row.executed_at)));
+    if(action)article.append(metadata('Approved action',summary(action)));
+    article.append(effects(row));
+    for(const e of row.position_effects)article.append(metadata(instrument(e.instrument_id),
+      `${e.quantity_delta>0?'+':'−'}${shares(e.quantity_delta)} · cost change ${money(e.cost_delta_cents)}`));
   }
   return article;
 }
@@ -185,6 +312,7 @@ const tradingDay = value => new Intl.DateTimeFormat('en-CA',{timeZone:'America/N
 const barTime = b => b.bar_start_at || b.as_of;
 const barValue = (b,key) => b[key+'_price']!==undefined?Number(b[key+'_price'])*100:b.price_cents;
 const signed = cents => (cents>=0?'+':'−')+money(Math.abs(cents));
+const percent = change => new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:2,signDisplay:'exceptZero'}).format(change);
 function watchPrice(row) {
   const q=data.market.quotes.find(q=>q.instrument_id===row.id);
   return el('span',{class:'watch-price'},q?money(q.price_cents):'Unavailable');
@@ -210,7 +338,8 @@ function marketView(row) {
   if(unavailable.has(marketRange))marketRange=marketRange==='1W'&&intraday?'1D':'1M';
   const bars=chartRows(row.id,marketRange),isDaily=!['1D','1W'].includes(marketRange);
   const candles=bars.length>0&&bars.every(b=>['open','high','low','close'].every(k=>Number.isFinite(Number(b[k+'_price']))));
-  const article=el('article',{class:'market-reader','data-selected-id':row.id},el('span',{class:'kicker'},row.id+' / '+(source.mode==='synthetic'?'SYNTHETIC':source.mode==='replay'?'REPLAY':'MARKET')),el('h2',{},row.name));
+  const sourceLabel=source.mode==='synthetic'?'Sample prices':source.mode==='replay'?'Recorded replay':sourceName(source.provider);
+  const article=el('article',{class:'market-reader','data-selected-id':row.id});
   const hero=el('div',{class:'price-hero'},q?money(q.price_cents):'—');
   const first=bars[0],last=bars.at(-1),base=first?barValue(first,'open'):null;
   const move=el('div',{class:'price-move'}),priceTime=el('p',{class:'price-time'});
@@ -219,22 +348,29 @@ function marketView(row) {
     hero.textContent=displayed===undefined?'—':money(displayed);
     const delta=last&&base?((bar?.price_cents??q?.price_cents??last.price_cents)-base):null;
     move.className='price-move '+(delta<0?'negative':'positive');
-    move.replaceChildren(delta===null?'No price history':signed(delta)+' ('+(delta>=0?'+':'')+(delta/base*100).toFixed(2)+'%)',el('span',{},'from first displayed open'));
-    priceTime.textContent=bar?date(bar.as_of)+' Pacific · '+(bar.bar_complete===false?'In progress':'Historical observation'):q?'Latest quote · '+date(q.as_of)+' Pacific':'Waiting for a collected quote';
+    move.replaceChildren(delta===null?'No price history':signed(delta)+' ('+percent(delta/base)+')',el('span',{},'since start of range'));
+    priceTime.textContent=bar?date(bar.as_of)+' Pacific · '+(bar.bar_complete===false?'In progress':'Historical observation'):q?'Price as of '+date(q.as_of)+' Pacific':'Waiting for a quote';
   }
-  showPrice(null);article.append(hero,move,priceTime);
+  showPrice(null);
+  const buttons=el('div',{class:'market-order'});
+  if(availableToolsPreview()) {
+    for(const kind of ['buy','sell'])buttons.append(el('button',{type:'button',class:kind==='buy'?'primary':'',
+      onclick:()=>openPreview(kind,row.id)},(kind==='buy'?'Buy ':'Sell ')+row.id));
+  }
+  const sourceInfo=el('div',{class:'market-feed-info'},el('span',{class:'market-feed'},sourceLabel));
+  if(q&&source.mode!=='synthetic')sourceInfo.append(el('small',{},q.delay_seconds==null?'Delay unreported':
+    q.delay_seconds>0?'Provider delay '+q.delay_seconds+' s':'Provider reports no delay'));
+  article.append(el('div',{class:'market-heading'},el('div',{},el('span',{class:'kicker'},row.id),el('h2',{},row.name)),buttons),
+    el('div',{class:'quote-summary'},el('div',{},hero,move,priceTime),sourceInfo));
   const canvas=el('canvas',{class:'market-chart',role:'img',tabindex:'0','aria-label':row.id+' '+marketRange+' price history. Point, touch, or use arrow keys to inspect prices.'});
   const inspect=el('div',{class:'chart-inspect','aria-live':'polite'});
   const ranges=el('div',{class:'chart-ranges','aria-label':'Chart time range'},...['1D','1W','1M','ALL'].map(range=>el('button',{type:'button','aria-pressed':marketRange===range,disabled:unavailable.has(range),title:unavailable.has(range)?'Not enough captured history for a distinct '+range+' view':range,onclick:()=>{marketRange=range;sessionStorage.setItem('finance-market-range',range);render();}},range)));
   const types=el('div',{class:'chart-types','aria-label':'Chart style'},...['line','candles'].map(type=>el('button',{type:'button','aria-pressed':chartType===type,disabled:type==='candles'&&!candles,onclick:()=>{chartType=type;sessionStorage.setItem('finance-chart-type',type);render();}},type==='line'?'Line':'Candles')));
-  const coverage=el('p',{class:'chart-coverage'},bars.length?bars.length+' '+(isDaily?'daily':'15-minute')+' observations · '+tradingDay(barTime(first))+' → '+tradingDay(barTime(last))+' · Available captured history':'No observations for this range');
+  const coverage=el('p',{class:'chart-coverage'},bars.length?bars.length+' '+(isDaily?'daily':'15-minute')+' observations · '+tradingDay(barTime(first))+' → '+tradingDay(barTime(last))+(isDaily?'':' · Chart times Eastern'):'No observations for this range');
   article.append(el('div',{class:'chart-wrap'},canvas),el('div',{class:'chart-controls'},ranges,types),inspect,coverage);
-  const order=el('div',{class:'market-order'}),buttons=el('div',{});
-  if(availableToolsPreview())for(const kind of ['buy','sell'])buttons.append(el('button',{type:'button',class:kind==='buy'?'primary':'',onclick:()=>openPreview(kind,row.id)},(kind==='buy'?'Buy ':'Sell ')+row.id));
-  order.append(buttons,el('small',{},'Simulated trades · Approval required'));article.append(order);
-  const details=el('details',{class:'source-details'},el('summary',{},'Market data & source'),metadata('Source',sourceName(source.provider)),metadata('Quote status',q?(q.executable?'Available for simulation':'Expired · refresh required'):'Unavailable'));
+  const details=el('details',{class:'source-details'},el('summary',{},'Market data & source'),metadata('Source',sourceName(source.provider)),metadata('Quote status',q?(q.executable?'Available':'Expired · refresh required'):'Unavailable'));
   if(q?.collected_at)details.append(metadata('Price as of',date(q.as_of)+' Pacific'),metadata('Collected',date(q.collected_at)+' Pacific'),metadata('Provider delay',q.delay_seconds===null?'Not specified by source':q.delay_seconds+' seconds'),metadata('Source price',q.raw_price+' USD'));
-  details.append(el('p',{class:'body-text'},source.mode==='synthetic'?'Authored synthetic prices.':'Collected market observations. Source precision is preserved; simulated trades round to cents. Provider prices can be delayed.'));
+  if(source.mode!=='synthetic')details.append(el('p',{class:'body-text'},'Provider prices can be delayed. Orders use prices rounded to cents.'));
   article.append(details);
   for(const error of source.errors||[])if(error.instrument_id===row.id)article.append(el('p',{class:'body-text',role:'alert'},error.interval+': '+error.message+'. Displayed prices keep their original observation times.'));
   for(const a of data.market.announcements.filter(a=>a.instrument_id===row.id))article.append(el('p',{class:'body-text'},a.text),el('small',{},date(a.published_at)));
@@ -319,7 +455,10 @@ function openPreview(kind, instrumentId) {
   form.onsubmit=async event=>{
     event.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='';
     try {const result=await write('finance.actions.preview',{kind,parameters:parameters(),reason:reason.value},observed);
-      selected=result.proposal.id;section='actions';sessionStorage.setItem('finance-section',section);dialog.close();busy=false;await refresh();}
+      dialog.close();busy=false;
+      history.pushState({recordId:result.proposal.id},'','#actions');
+      readLocation();
+      await refresh();}
     catch(e){error.textContent=e.message;error.dataset.code=e.code||'invalid_arguments';}
     finally{busy=false;submit.disabled=false;}
   };
@@ -327,8 +466,9 @@ function openPreview(kind, instrumentId) {
 }
 try {
   const access=new URLSearchParams(location.hash.slice(1)).get('access');
-  if(access){history.replaceState(null,'',location.pathname);({csrf}=await request('/session','POST',{token:access}));}
+  if(access){history.replaceState(null,'','#accounts');({csrf}=await request('/session','POST',{token:access}));}
   else ({csrf}=await request('/session'));
+  readLocation();
   await refresh();
 } catch(error) {showError(error);}
 setInterval(()=>{if(data?.market.source?.mode==='live'&&!busy&&!dialog.open)refresh().catch(showError);},30000);

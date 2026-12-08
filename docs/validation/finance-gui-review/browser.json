@@ -1,31 +1,48 @@
 {
   "schema": "pale.finance-browser.v1",
-  "checked_at": "2026-11-30T09:58:06.261Z",
+  "checked_at": "2026-12-08T22:51:56.175Z",
   "node": "v22.22.0",
   "runtime_version": "1.6.0",
-  "package_sha256": "3c11e60dc23aee9d0fbd7e953a6ce211599766ee24c5a89ffee868cc9b38ea96",
+  "desktop_viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "package_sha256": "2c877b53c289c251e369f4284cb29895ce49242d48bbffee2934e2e60cf3ced1",
   "checks": [
-    "Finance opens through the shared Host with actual MCP account balances",
+    "Finance opens through the shared Host with its account stylesheet",
+    "Banking total excludes brokerage cash and shows expected payroll separately",
+    "Desktop checking shows the balance, recent transactions and transfer on the first screen",
+    "The recent row opens the same transaction in account activity",
+    "Direct activity route and transaction selection survive reload",
+    "Activity can switch from the selected account to all accounts",
     "A new account explains when a receipt will appear",
+    "Account switch shows only the selected account activity",
     "Transfer starts from the selected savings account with a blank amount",
+    "A transfer above available cash shows a refusal and creates no proposal",
     "Browser preview commits exact parameters without moving money",
     "Business browser cannot access the Infra connection",
     "Business browser offers no self-approval button",
     "A lost committed response retries the original request with one transfer effect",
     "Browser reload reads the persisted receipt",
-    "Reloaded account shows the debited balance",
+    "Fresh Agent MCP reads the browser receipt, approval, account balances and transfer entry",
+    "Reloaded account shows the debit in its balance and recent activity",
     "Browser buy updates the shared holding to seven shares",
-    "Browser sell updates cash and shares",
+    "Holdings values use the current quote and actual acquisition cost",
+    "Browser sale updates cash and shares and keeps its receipt after reload",
     "Market displays a real locally drawn price chart",
-    "Changed quote removes execution control and explains the invalid preview",
+    "A current approved ticket is ready to execute",
+    "Changed quote requires a new preview in the ticket list and detail",
     "Browser cancellation commits without an extra fill",
     "Failed debit is visible and cash remains unchanged",
     "A temporary read failure retries once without replaying any write",
     "Independent events refresh the browser with the actual fee and cash",
+    "Recent activity shows the successful retry above the earlier failure at the same time",
+    "The retried payment opens the paid entry and keeps it selected after reload",
     "All six navigation controls fit at 320px",
     "All six navigation controls fit at 390px",
     "All six navigation controls fit at 760px",
     "Mobile account view has no horizontal page overflow",
+    "Mobile checking shows the balance, transfer and recent activity on the first screen",
     "Mobile chart fits its page",
     "Infra reset restores the original browser-visible baseline",
     "Restricted discovery hides unavailable actions and reads only permitted accounts",
@@ -88,6 +105,11 @@
       "savings": 800000,
       "investing": 310000
     },
-    "receipt_count": 1
+    "receipt_count": 1,
+    "agent_mcp_readback": {
+      "receipt_id": "receipt-2",
+      "transaction_id": "transaction-3",
+      "proposal_status": "executed"
+    }
   }
 }

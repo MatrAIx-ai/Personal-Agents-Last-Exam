@@ -9,7 +9,7 @@ The connected example uses the public Mail and Calendar interfaces.
 This is a first-version submission for review. It is not final acceptance.
 The approved proposal at `fec36374e5aec9a1cd298306777eee68ce715122` is unchanged.
 
-[November 30 GUI comparison, transfer evidence and dataset coverage](../finance-gui-review/index.md)
+[Current GUI comparison, transfer evidence and dataset coverage](../finance-gui-review/index.md)
 
 ## Run
 
@@ -91,5 +91,5 @@ and provider reuse terms, maintainer decisions on Environment trials/budget,
 commit-bound CI and final maintainer acceptance. Public remote hosting and
 production authentication are outside this local Host implementation.
 
-The shared Host change only adds a validated package-local stylesheet route.
+The current Finance GUI uses the public Web Host's package-local style route.
 Registry registration and its clock check are also included for review.

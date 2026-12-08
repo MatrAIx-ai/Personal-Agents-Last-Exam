@@ -17,12 +17,19 @@ async function run(options) {
       await page.locator('.source-details summary').click();
       const text=await page.locator('.detail').innerText();
       assert.ok(text.includes('Collected')&&text.includes('Price as of')&&text.includes('Provider delay'));
+      await page.getByRole('button',{name:'1M',exact:true}).click();
+      assert.ok((await page.locator('.chart-coverage').innerText()).includes('daily observations'));
       await page.getByRole('button',{name:'1D',exact:true}).click();
-      assert.ok((await page.locator('.detail').innerText()).includes('15-minute observations'));
+      assert.ok((await page.locator('.chart-coverage').innerText()).includes('15-minute observations'));
       const market=await page.evaluate(async()=>{const {csrf}=await(await fetch('/session')).json();return(await fetch('/api/call',{
         method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf},body:JSON.stringify({name:'finance.market.get',arguments:{}})})).json();});
       assert.equal(market.status,'ok');assert.equal(market.source.mode,mode);assert.equal(market.source.provider,'yahoo_chart');
       assert.ok(market.quotes.length>0&&market.quotes.every(q=>q.raw_price&&q.collected_at&&q.raw_sha256));
+      const instrument=await page.locator('.market-reader').getAttribute('data-selected-id');
+      const quote=market.quotes.find(row=>row.instrument_id===instrument);
+      assert.ok(quote);
+      const displayPrice=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(quote.price_cents/100);
+      assert.equal(await page.locator('.price-hero').innerText(),displayPrice);
       if(mode==='replay') {
         const index=capture.frames.findIndex(f=>f.snapshot.id===market.source.snapshot_id);assert.ok(index>=0);
         const latest=new Map();

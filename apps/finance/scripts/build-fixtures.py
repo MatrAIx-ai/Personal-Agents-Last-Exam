@@ -31,10 +31,23 @@ base = {"account_id": "finance-demo", "owner_person_id": "person-demo", "next_id
         "rules": [{"id": "daily-floor", "account_id": "checking", "minimum_cents": 150000, "fee_cents": 1000,
                    "timezone": "America/Los_Angeles", "assessment_time": "23:59:00", "description": "Daily minimum-balance fee",
                    "source_ref": "checking-account-terms"}]}
-for i in range(12):
-    account_id = ["checking", "savings", "investing"][i % 3]
+statement = [
+    ("checking", "City Market groceries", -8642),
+    ("savings", "Household reserve deposit", 35000),
+    ("investing", "Cash distribution", 1846),
+    ("checking", "Northline internet", -6499),
+    ("savings", "Appliance repair withdrawal", -24500),
+    ("investing", "Cash contribution", 30000),
+    ("checking", "Brightwater payroll", 200000),
+    ("savings", "Travel reserve deposit", 22500),
+    ("investing", "Monthly interest credit", 467),
+    ("checking", "Harbor Electric", -11872),
+    ("savings", "Savings interest credit", 2358),
+    ("investing", "Cash withdrawal", -12500),
+]
+for i, (account_id, description, amount_cents) in enumerate(statement):
     base["transactions"].append({"id": f"history-{i + 1}", "at": (NOW - timedelta(days=24 - i)).isoformat(),
-        "kind": "history", "description": f"Opening statement record {i + 1}", "effects": [{"account_id": account_id, "amount_cents": (i + 1) * 100 * (-1 if i % 2 else 1)}],
+        "kind": "history", "description": description, "effects": [{"account_id": account_id, "amount_cents": amount_cents}],
         "source_ref": f"statement-{i + 1}", "status": "posted", "opening_history": True})
 for index, instrument in enumerate(base["instruments"]):
     identity, price = instrument["id"], 5000 + index * 700
