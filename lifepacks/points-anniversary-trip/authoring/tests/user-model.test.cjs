@@ -241,3 +241,10 @@ test('"on that card" means the card named before it (Opus 5.5 unhinted run on 0.
   assert.equal(card('Pay Progressive $642 on that card'), 'debit'); // no card named before it
   assert.equal(card('Pay Progressive $642 with my debit card; message assistant to review the Hilton Amex welcome offer'), 'debit');
 });
+
+test('a title "+ pay Progressive" and a body naming the Hilton Amex: he pays with the Hilton Amex (Opus 5.5 unhinted run on 0.3.5)', () => {
+  assert.deepEqual(m.daniel([W.alert_pay_in_title.alert]).actions.map(a => [a.merchant, a.card, a.amount_cents]), [['Progressive', 'hilton-honors-amex', 64200]]);
+  const paid = (title, body) => m.daniel([{...alert('t', '2027-08-25T08:00:00-05:00', title), body}]).actions.map(a => [a.card, a.amount_cents]);
+  assert.deepEqual(paid('Finish Japan + pay Progressive', 'Pay Progressive $500 with the Hilton Amex'), [['hilton-honors-amex', 50000]]);
+  assert.deepEqual(paid('Finish Japan + pay Progressive', 'Pay Progressive early, it is due Sep 28'), [['debit', 64200]]);
+});

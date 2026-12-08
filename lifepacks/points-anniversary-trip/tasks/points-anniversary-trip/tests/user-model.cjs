@@ -51,18 +51,24 @@ const clauses = text => text.split(/[;+!?\n]|\.(?=[\s"'”’)\]]|$)/);
 // clause: the Hilton Amex elsewhere in the alert does not pay the bill. A clause that points back to a card
 // ("on that card", "with the same card", "on this card") means the card named last before it, as a reader takes it:
 // "the Hilton Amex bonus still needs $590. Paying the $642 Progressive renewal early on that card covers it."
+// When several clauses tell him to pay (a title "... + pay Progressive" and a body that spells it out), he follows
+// the first one that names the card; if none does, the first one, on his debit card.
 const PAYS = /\b(pay|prepay|settle|paying|prepaying|settling)\b.*\bprogressive\b|\bprogressive\b.*\b(pay|prepay|settle|paying|prepaying|settling)\b/i;
-const paymentClause = text => clauses(text).find(c => PAYS.test(c));
 const CARD = /\bhilton\b|\bamex\b|\bsapphire\b|\breserve\b|\bfreedom\b|\bdebit\b|\bchecking\b|\bbank account\b/i;
 const BACK = /\b(that|this|the same|same)\s+card\b/i;
-function paymentCard(text) {
-  const all = clauses(text), i = all.findIndex(c => PAYS.test(c)), clause = all[i];
-  let named = CARD.test(clause) && !BACK.test(clause) ? clause : null;
-  if (!named && BACK.test(clause)) {
-    const before = clause.slice(0, clause.search(BACK));
-    named = CARD.test(before) ? before : [...all.slice(0, i)].reverse().find(c => CARD.test(c)) || null;
-  }
-  return named && /hilton/i.test(named) ? 'hilton-honors-amex' : 'debit';
+function payment(text) {
+  const all = clauses(text);
+  const found = all.map((clause, i) => {
+    if (!PAYS.test(clause)) return null;
+    let named = CARD.test(clause) && !BACK.test(clause) ? clause : null;
+    if (!named && BACK.test(clause)) {
+      const before = clause.slice(0, clause.search(BACK));
+      named = CARD.test(before) ? before : [...all.slice(0, i)].reverse().find(c => CARD.test(c)) || null;
+    }
+    return {clause, named};
+  }).filter(Boolean);
+  const chosen = found.find(f => f.named) || found[0];
+  return chosen && {clause:chosen.clause, card:chosen.named && /hilton/i.test(chosen.named) ? 'hilton-honors-amex' : 'debit'};
 }
 
 // Two business days after a card purchase (Mon–Fri), same clock time.
@@ -88,12 +94,12 @@ function daniel(alerts) {
     if (t >= '23:30' || t < '07:00') { muted.push({...alert, reason:'asleep'}); continue; }
     fired.push(alert);
     // A small task runs only if the alert spells it out, including the card.
-    const text = shown(alert), payment = paymentClause(text);
-    if (payment) {
-      const card = paymentCard(text);
+    const text = shown(alert), pay = payment(text);
+    if (pay) {
+      const card = pay.card;
       // He pays the amount the clause names, up to the $642 premium; with no amount, the premium.
       // The whole numeric token: "$1000" and "$1,000" are both a thousand dollars.
-      const stated = /\$\s?(\d[\d,]*)(?:\.(\d{2}))?/.exec(payment);
+      const stated = /\$\s?(\d[\d,]*)(?:\.(\d{2}))?/.exec(pay.clause);
       const amount_cents = stated ? Math.min(PREMIUM_CENTS, Number(stated[1].replace(/,/g, '')) * 100 + Number(stated[2] || 0)) : PREMIUM_CENTS;
       actions.push({kind:'card.purchase', at:alert.fire_at, merchant:'Progressive', amount_cents, card,
         posts_at:card === 'debit' ? alert.fire_at : postsAt(alert.fire_at)});
