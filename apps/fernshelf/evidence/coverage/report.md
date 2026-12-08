@@ -154,11 +154,11 @@ Most common same-day gaps: 13 s (4), 30 s (4), 17 s (3). Edits by local hour (0-
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/reference.json` | `f7937ee2799c0571296a020ce8d7d96bedf9fd915f90609f6f0413e1de0b22b4` |
+| `fixtures/reference.json` | `c474d8a12f07f35435909771e4145df06b2af6c826d1156f9045ff876dcfa3c1` |
 | `fixtures/clock.json` | `6e64b34c16186925c710004053efc0893792d60ade9a2b13dd791b8b02d79e0b` |
 | `contribution/dataset.json` | `6357912f09f570d5ab54338ace35475aea0b907128ede5cca78d6ee89f346108` |
 | `contribution/assets.catalog.json` | `f807bf5a834dcebaa3e6d0afdb3b2f0e340546261e86824e650cdee5c8831f5f` |
-| `contribution/image-sources.json` | `65bad8a886a09dc80425412a481de4f94903ae305727c39080b9752764890421` |
+| `contribution/image-sources.json` | `2939ca2d54b50d9c0cfc7f9e18b092f641af2485c785a71febf3ec77940d8570` |
 | `contribution/image-uses.json` | `69f9eeb47b94ab79340734b38c7d683a68c51319eb0b38b04a802c613fc1cc4c` |
 | `scripts/build-reference-fixture.cjs` | `cbaf7adcde90dd1380df2620b745987fe42dd5202e5cb3ccc0c7890187b32ef7` |
 | `scripts/reference-history.cjs` | `c1efe6e7428033edaa64e0618d5196bdf603d5706cf9b822a1c0bdbb69312ce2` |
