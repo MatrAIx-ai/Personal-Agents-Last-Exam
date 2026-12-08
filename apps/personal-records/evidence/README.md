@@ -62,18 +62,19 @@ cd apps/personal-records && node --test tests/gui-web-host.test.cjs
 node --test runtime/web/host.test.cjs
 ```
 - **Observed result:**
-  - `tests/gui-web-host.test.cjs`: passed (`scenario` policy blocks `confirm_update` with `403` and hides `env.*`; `sandbox` profile serves `gui/host.html` + `gui/src/app.js`, covers all 13 `tools.json` operations, and completes `search` -> `upload_document` -> `get_document`).
+  - `tests/gui-web-host.test.cjs`: `2/2` passed (`scenario` policy blocks `confirm_update` with `403` and hides `env.*`; `sandbox` profile serves `gui/host.html` + `gui/src/app.js`, covers all 13 `tools.json` operations, verifies Flate-compressed digital PDF text extraction & body-only search hit, verifies unreadable PDFs report `EXTRACTION_FAILED`, and verifies 158-record pagination + full-collection `category_counts` reaching page 2 `"Payslip 2026-08 - Apex Tech"`).
   - `runtime/web/host.test.cjs`: `5/5` passed.
+  - **Chromium Walkthrough (`evidence/walkthrough/`):** `01_list_158.png` → `02_page2_158.png` → `03_filtered_tax.png` → `04_document_preview.png` (`1440×900`, zero page errors).
 
 ### 4.2 Reference Product & Layout Comparison (`evidence/layout/`)
-- **Reference product:** Paperless-ngx (`https://docs.paperless-ngx.com/`) — document list, search/filtering, detail & metadata/tag/claim inspection, and upload/review workflows.
+- **Reference product:** Paperless-ngx (`https://demo.paperless-ngx.com/`) — MHTML captures saved from a live authenticated demo session in [`evidence/reference/`](reference/).
 - **UI surfaces:** `contribution/gui.json` (`pale.gui.v1` reviewer renderer) + `gui/host.html` / `gui/src/app.js` (Web Host interactive UI) + `gui/index.html` (standalone SQLite preview).
-- **Candidate layout measurements & screenshots:** Measured all 4 workflow views (`documents_list`, `document_detail`, `proposals_review`, `upload_modal`) in Chromium (`1440×900`) using `skills/env/skills/gui-layout-compare/scripts/layout_facts.py` -> [`evidence/layout/candidate.json`](layout/candidate.json), [`evidence/layout/shots-app/`](layout/shots-app/), and [`evidence/layout/README.md`](layout/README.md).
-- **Reference comparison (`layout_compare.py`):** Marked `N/A` for automated reference scoring in offline CI because `demo.paperless-ngx.com` requires interactive login (`demo`/`demo`) and live network access to capture an authenticated MHTML session.
+- **Layout comparison (`layout_compare.py`):** **average `0.61` (`pass`, threshold `0.50`)** at `1440×900` in Chromium (`documents_list: 0.70`, `filtered_tax: 0.71`, `document_detail: 0.44`). See [`evidence/layout/report/index.html`](layout/report/index.html), [`evidence/layout/layout-compare.txt`](layout/layout-compare.txt), and [`evidence/layout/README.md`](layout/README.md).
+- **Paired side-by-side screenshots (`evidence/paired/`):** [`01_documents_list_pair.png`](paired/01_documents_list_pair.png), [`02_filtered_tax_pair.png`](paired/02_filtered_tax_pair.png), and [`03_document_detail_pair.png`](paired/03_document_detail_pair.png) (Paperless-ngx left, Personal Records right at `1440×900`).
 
 ## 5. Full Package Test Suite
 
 ```bash
 cd apps/personal-records && node --test tests/*.test.cjs
 ```
-- **Observed result:** `35/35` passed (0 failed, 0 skipped).
+- **Observed result:** `36/36` passed (0 failed, 0 skipped).

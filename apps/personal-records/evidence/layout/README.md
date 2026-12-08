@@ -1,6 +1,6 @@
-# Personal Records GUI Layout Evidence
+# Personal Records GUI Layout Comparison Evidence
 
-This directory contains the candidate Web Host layout measurements and Chromium screenshots produced with `skills/env/skills/gui-layout-compare/scripts/layout_facts.py`.
+This directory contains the browser layout measurements, reference/candidate screenshots, and side-by-side comparison report produced using `skills/env/skills/gui-layout-compare/scripts/layout_facts.py` and `layout_compare.py`.
 
 ## Environment & Versions
 - **App:** `personal-records` (`1.0.0`)
@@ -8,18 +8,21 @@ This directory contains the candidate Web Host layout measurements and Chromium 
 - **Browser:** Chromium (Python Playwright)
 - **Viewport:** `1440 × 900`
 - **Settle time:** `1000 ms`
-- **Synthetic run:** `--run layout-eval --profile sandbox`
+- **Synthetic run:** `--run layout-cmp3 --profile sandbox` (loaded with 158-record pre-session corpus)
 
-## Measured Candidate Pages (`candidate.json` & `shots-app/`)
+## Reference Sources (`apps/personal-records/evidence/reference/`)
+- `documents_list`: `Documents - Paperless-ngx.mhtml` (saved from live authenticated `https://demo.paperless-ngx.com/` session)
+- `filtered_tax`: `Tax Documents - Paperless-ngx.mhtml` (saved from live authenticated `https://demo.paperless-ngx.com/` session)
+- `document_detail`: `Open Document - Paperless-ngx.mhtml` (saved from live authenticated `https://demo.paperless-ngx.com/` session)
 
-| Pair | Trigger / State | Measured Layout |
-| :--- | :--- | :--- |
-| `documents_list` | Initial library view | `top bar 110 · side rail 215 left · columns 2 · rows 45px/2 cells · pictures 0%` |
-| `document_detail` | Click `Acme Robotics Payslip (Dec 2026)` (passage highlight + claims + graph + proposal) | `top bar 110 · side rail 215 left · columns 2 · rows 45px/2 cells · pictures 0%` |
-| `proposals_review` | Click `Proposals (1)` | `top bar 110 · side rail 215 left · columns 2 · rows 45px/2 cells · pictures 0%` |
-| `upload_modal` | Click `Upload document` (file dropzone + form modal) | `top bar 110 · side rail 215 left · columns 2 · rows 67px/1 cells · pictures 0%` |
+## Results (`layout-compare.txt` & `report/index.html`)
 
-## Reference Status (`N/A` in Offline / Gated Mode)
-- **Reference product:** [Paperless-ngx](https://docs.paperless-ngx.com/) (`https://demo.paperless-ngx.com/`).
-- **Status:** `N/A` for automated `layout_compare.py` scoring in this offline/sandboxed environment because `demo.paperless-ngx.com` is behind an interactive login gate (`demo`/`demo`) and requires live network access to capture an authenticated MHTML session.
-- Candidate measurements (`candidate.json`) and screenshots (`shots-app/`) are provided so reviewers can inspect all four core workflow views or run `layout_compare.py` against an authenticated Paperless-ngx MHTML capture.
+| Pair | Score | Candidate Layout | Reference Layout (Paperless-ngx) |
+| :--- | :---: | :--- | :--- |
+| `documents_list` | **0.70** | `side rail 240 left · cards 5×220 (310h) · content width 1109` | `side rail 240 left · cards 6×196 (393h) · content width 1129` |
+| `filtered_tax` | **0.71** | `side rail 240 left · cards 5×220 (310h) · content width 1108` | `side rail 240 left · cards 5×196 (416h) · content width 1007` |
+| `document_detail` | **0.44** | `side rail 240 left · separate detail page · content width 1017` | `side rail 240 left · columns 2 · content width 1056` |
+
+- **Average:** **`0.61`** over 3 pages (pass mark `0.50`) → **`pass`**
+- **Side-by-side report:** [report/index.html](report/index.html)
+- **Raw comparison output:** [layout-compare.txt](layout-compare.txt)

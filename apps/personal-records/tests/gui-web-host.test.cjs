@@ -4,8 +4,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { start } = require('../../../runtime/web/server.cjs');
 const { prepare } = require('../../../runtime/prepare.cjs');
+const { Client } = require('../../../runtime/client.cjs');
+
+function buildFlatePdf(bodyText) {
+  const streamContent = `BT /F1 12 Tf 72 720 Td (${bodyText}) Tj ET`;
+  const compressed = zlib.deflateSync(Buffer.from(streamContent, 'latin1'));
+  const header = '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n2 0 obj\n<< /Filter /FlateDecode /Length ' + compressed.length + ' >>\nstream\n';
+  const footer = '\nendstream\nendobj\n%%EOF\n';
+  return Buffer.concat([Buffer.from(header, 'latin1'), compressed, Buffer.from(footer, 'latin1')]);
+}
 
 test('Web Host browser workflow: session auth, scenario policy isolation, and sandbox CRUD', async () => {
   const prep = prepare(path.resolve(__dirname, '..'));
@@ -107,7 +117,119 @@ test('Web Host browser workflow: session auth, scenario policy isolation, and sa
     })).json();
     assert.equal(getRes.status, 'ok');
     assert.equal(getRes.item.title, 'Web Host Evidence Receipt');
+
+    // 3. Flate-compressed digital PDF upload -> body-only search hit
+    const flatePdf = buildFlatePdf('UniqueCompressedBodyToken-88412');
+    const pdfUpload = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h2,
+      body: JSON.stringify({
+        name: 'personal-records.upload_document',
+        arguments: {
+          title: 'Compressed Digital PDF',
+          content_bytes: flatePdf.toString('base64'),
+          mime_type: 'application/pdf',
+          category: 'tax',
+          expected_version: getRes.version,
+          request_id: 'web-flate-pdf-1'
+        }
+      })
+    })).json();
+    assert.equal(pdfUpload.status, 'committed');
+    assert.equal(pdfUpload.processing_status, 'READY');
+
+    const bodySearch = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h2,
+      body: JSON.stringify({
+        name: 'personal-records.search',
+        arguments: { query: 'UniqueCompressedBodyToken-88412' }
+      })
+    })).json();
+    assert.equal(bodySearch.total, 1);
+    assert.equal(bodySearch.items[0].id, pdfUpload.document_id);
+
+    // 4. Unreadable / empty-text PDF -> EXTRACTION_FAILED (not READY), bytes preserved
+    const emptyPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n', 'latin1');
+    const failedPdf = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h2,
+      body: JSON.stringify({
+        name: 'personal-records.upload_document',
+        arguments: {
+          title: 'Scanned Unreadable PDF',
+          content_bytes: emptyPdf.toString('base64'),
+          mime_type: 'application/pdf',
+          category: 'other',
+          expected_version: bodySearch.version,
+          request_id: 'web-empty-pdf-1'
+        }
+      })
+    })).json();
+    assert.equal(failedPdf.status, 'committed');
+    assert.equal(failedPdf.processing_status, 'EXTRACTION_FAILED');
   } finally {
+    await host?.close();
+    prep.cleanup();
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});
+
+test('Web Host pagination and full-collection filtering across 158-record initial corpus', async () => {
+  const { convertFixtureToPaleSeed } = require('../scripts/export-pale-seed.cjs');
+  const converted = convertFixtureToPaleSeed(path.resolve(__dirname, '../fixtures/corpus.json'));
+  const prep = prepare(path.resolve(__dirname, '..'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-pr-webhost-158-'));
+  let host, infra;
+  try {
+    host = await start({
+      app: 'personal-records',
+      registry: prep.registry,
+      stateDir,
+      run: 'web-158-pagination',
+      profile: 'sandbox'
+    });
+    infra = new Client('personal-records', 'infra', host.run, stateDir, 'seeder', { registry: prep.registry });
+    await infra.initialize();
+    const snap = await infra.call('env.snapshot');
+    const loaded = await infra.call('env.load_seed', {
+      expected_version: snap.version,
+      request_id: 'seed-158',
+      data: converted.data,
+      binding: converted.binding
+    });
+    assert.equal(loaded.status, 'ready');
+
+    const token = new URLSearchParams(host.accessUrl.split('#')[1]).get('access');
+    const login = await fetch(host.url + '/session', {
+      method: 'POST',
+      headers: { Origin: host.url, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const { csrf } = await login.json();
+    const h = { Origin: host.url, 'Content-Type': 'application/json', Cookie: cookie, 'X-Pale-CSRF': csrf };
+
+    // Page 1 shows 20 items, total = 158, and category_counts covers all 158 records
+    const page1 = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ name: 'personal-records.search', arguments: { limit: 20, offset: 0 } })
+    })).json();
+    assert.equal(page1.total, 158);
+    assert.equal(page1.items.length, 20);
+    assert.equal(Object.values(page1.category_counts).reduce((a, b) => a + b, 0), 158);
+
+    // Page 2 (offset: 20) reaches records beyond the first 20 (including Payslip 2026-08 - Apex Tech)
+    const page2 = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ name: 'personal-records.search', arguments: { limit: 20, offset: 20 } })
+    })).json();
+    assert.equal(page2.items.length, 20);
+    assert.ok(page2.items.some(d => d.title === 'Payslip 2026-08 - Apex Tech'));
+  } finally {
+    await infra?.close();
     await host?.close();
     prep.cleanup();
     fs.rmSync(stateDir, { recursive: true, force: true });

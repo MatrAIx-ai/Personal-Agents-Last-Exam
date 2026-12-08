@@ -47,6 +47,11 @@ function handleTool(ctx, data, name, args) {
         return true;
       });
 
+      const categoryCounts = {};
+      for (const doc of data.documents) {
+        categoryCounts[doc.category] = (categoryCounts[doc.category] || 0) + 1;
+      }
+
       const items = filtered.slice(offset, offset + limit).map(doc => ({
         id: doc.id,
         title: doc.title,
@@ -59,7 +64,7 @@ function handleTool(ctx, data, name, args) {
         updated_at: doc.updated_at
       }));
 
-      return { data, result: { items, total: filtered.length } };
+      return { data, result: { items, total: filtered.length, category_counts: categoryCounts } };
     }
 
     case 'personal-records.get_document': {

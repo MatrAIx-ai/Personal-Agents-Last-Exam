@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 
 function fail(code, message) {
   const err = new Error(message);
@@ -147,6 +148,58 @@ function extractFieldsFromText(text) {
   return fields;
 }
 
+function unescapePdfString(s) {
+  return s
+    .replace(/\\([()\\])/g, '$1')
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\r')
+    .replace(/\\t/g, '\t');
+}
+
+function extractPdfOperators(content) {
+  const chunks = [];
+  // Match TJ arrays: [(abc) -10 (def)] TJ
+  for (const m of content.matchAll(/\[([\s\S]*?)\]\s*TJ/g)) {
+    const parts = [...m[1].matchAll(/\(((?:\\.|[^\\()])*)\)/g)].map(p => unescapePdfString(p[1]));
+    if (parts.length) chunks.push(parts.join(''));
+  }
+  // Match Tj / ' / " operators: (text) Tj
+  for (const m of content.matchAll(/\(((?:\\.|[^\\()])+)\)\s*(?:Tj|'|")/g)) {
+    chunks.push(unescapePdfString(m[1]));
+  }
+  return chunks.join('\n').trim();
+}
+
+function extractPdfText(buffer) {
+  const latin1 = buffer.toString('latin1');
+  const extractedParts = [];
+
+  // 1. Decompress any FlateDecode / zlib streams and extract text operators
+  for (const match of latin1.matchAll(/stream\r?\n([\s\S]*?)\r?\n?endstream/g)) {
+    const rawStream = Buffer.from(match[1], 'latin1');
+    let decoded = null;
+    try {
+      decoded = zlib.inflateSync(rawStream).toString('latin1');
+    } catch {
+      try {
+        decoded = zlib.inflateRawSync(rawStream).toString('latin1');
+      } catch {
+        decoded = null;
+      }
+    }
+    const text = extractPdfOperators(decoded || match[1]);
+    if (text) extractedParts.push(text);
+  }
+
+  // 2. Also check uncompressed content outside stream blocks if nothing found yet
+  if (extractedParts.length === 0) {
+    const outside = extractPdfOperators(latin1);
+    if (outside) extractedParts.push(outside);
+  }
+
+  return extractedParts.join('\n').trim();
+}
+
 function decodeAndExtract(contentBase64, mimeType, rawTextOverride) {
   const buffer = Buffer.from(contentBase64, 'base64');
   const sha256 = sha256Hex(buffer);
@@ -161,10 +214,14 @@ function decodeAndExtract(contentBase64, mimeType, rawTextOverride) {
       rawText = buffer.toString('utf8');
       extractionSource = 'UTF8_TEXT';
     } else if (mimeType === 'application/pdf') {
-      const ascii = buffer.toString('latin1');
-      const matches = [...ascii.matchAll(/\(([^()]{2,200})\)\s*Tj/g)].map(m => m[1]);
-      rawText = matches.length ? matches.join('\n') : buffer.toString('utf8').replace(/[^\x20-\x7E\n\r\t]/g, ' ').trim();
-      extractionSource = 'PDF_LOCAL_TEXT';
+      rawText = extractPdfText(buffer);
+      if (rawText) {
+        extractionSource = 'PDF_LOCAL_TEXT';
+        processingStatus = 'READY';
+      } else {
+        extractionSource = 'PDF_EXTRACTION_FAILED';
+        processingStatus = 'EXTRACTION_FAILED';
+      }
     } else if (mimeType === 'application/octet-stream') {
       rawText = '';
       extractionSource = 'DEFERRED_RAW';

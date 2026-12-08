@@ -1,8 +1,34 @@
 import { mount, el, time, metadata, tag, transfer } from '/shared/client.js';
 
-function renderHighlightedText(rawText, claims) {
-  if (!rawText) return el('p', { class: 'muted' }, 'No extracted text available.');
-  if (!claims || claims.length === 0) return el('pre', { class: 'body-text' }, rawText);
+const uiState = {
+  limit: 20,
+  offset: 0,
+  category: '',
+  verificationState: '',
+  total: 0,
+  allTotal: 0,
+  categoryCounts: {},
+  lastSection: 'all',
+  viewMode: 'list', // 'list' | 'detail'
+  detailTab: 'details' // 'details' | 'content' | 'links' | 'proposals'
+};
+
+function renderHighlightedText(rawText, claims, processingStatus) {
+  if (!rawText) {
+    const msg = processingStatus === 'EXTRACTION_FAILED'
+      ? 'Text extraction unavailable for this document (original bytes preserved).'
+      : 'No extracted text available.';
+    return el('p', { class: 'muted' }, msg);
+  }
+  if (!claims || claims.length === 0) {
+    const pre = el('pre', { class: 'body-text' }, rawText);
+    pre.style.margin = '0';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    pre.style.fontSize = '13px';
+    pre.style.lineHeight = '1.7';
+    return pre;
+  }
 
   const sorted = [...claims].sort((a, b) => a.start_offset - b.start_offset);
   const parts = [];
@@ -16,7 +42,13 @@ function renderHighlightedText(rawText, claims) {
     cursor = c.end_offset;
   }
   if (cursor < rawText.length) parts.push(rawText.slice(cursor));
-  return el('pre', { class: 'body-text' }, ...parts);
+  const pre = el('pre', { class: 'body-text' }, ...parts);
+  pre.style.margin = '0';
+  pre.style.whiteSpace = 'pre-wrap';
+  pre.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+  pre.style.fontSize = '13px';
+  pre.style.lineHeight = '1.7';
+  return pre;
 }
 
 function attachFileDropzone() {
@@ -82,16 +114,125 @@ function attachFileDropzone() {
   new MutationObserver(enhance).observe(dialog, { attributes: true, attributeFilter: ['open', 'data-operation'] });
 }
 
+function applyPaperlessChrome(ui) {
+  const shell = document.querySelector('.app-shell');
+  if (shell) shell.style.gridTemplateColumns = '240px minmax(0, 1fr)';
+
+  const sidebar = document.querySelector('.sidebar');
+  if (sidebar) {
+    sidebar.style.background = '#f6f7f9';
+    sidebar.style.padding = '18px 14px';
+    sidebar.style.gap = '18px';
+  }
+
+  const brandMark = document.querySelector('.brand-mark');
+  if (brandMark) brandMark.style.background = '#17541f';
+
+  // Move global actions (Upload, Import, Check expiries) into the top toolbar like Paperless-ngx
+  const toolbar = document.querySelector('.toolbar');
+  const sidebarActions = document.querySelector('.sidebar > .actions');
+  if (toolbar) {
+    toolbar.style.height = '64px';
+    toolbar.style.padding = '12px 24px';
+    toolbar.style.gap = '10px';
+    const searchInput = toolbar.querySelector('input[type="search"]');
+    if (searchInput) {
+      searchInput.style.height = '40px';
+      searchInput.style.padding = '0 14px';
+    }
+    const refreshBtn = toolbar.querySelector('button:last-child');
+    if (refreshBtn) {
+      refreshBtn.style.height = '40px';
+      refreshBtn.style.padding = '0 12px';
+    }
+    if (sidebarActions && sidebarActions.children.length > 0) {
+      sidebarActions.style.display = 'none';
+      let topActions = toolbar.querySelector('.pr-top-actions');
+      if (!topActions) {
+        topActions = el('div', { class: 'actions pr-top-actions' });
+        topActions.style.display = 'flex';
+        topActions.style.gap = '6px';
+        topActions.style.alignItems = 'center';
+        toolbar.insertBefore(topActions, refreshBtn);
+      }
+      topActions.replaceChildren(...[...sidebarActions.children].map(btn => {
+        btn.classList.remove('primary');
+        btn.style.whiteSpace = 'nowrap';
+        btn.style.height = '40px';
+        btn.style.padding = '0 12px';
+        btn.style.border = '0';
+        btn.style.background = 'transparent';
+        btn.style.boxShadow = 'none';
+        btn.style.color = '#637087';
+        btn.style.fontSize = '12px';
+        btn.style.fontWeight = '500';
+        return btn;
+      }));
+    }
+  }
+
+  const status = document.querySelector('#status');
+  if (status) {
+    status.style.height = '0';
+    status.style.padding = '0 24px';
+    status.style.overflow = 'hidden';
+  }
+  const collectionCount = document.querySelector('.collection-count');
+  if (collectionCount) collectionCount.style.display = 'none';
+
+  const workspace = document.querySelector('.workspace');
+  const collection = document.querySelector('.collection');
+  const detail = document.querySelector('.detail');
+  if (workspace) workspace.style.gridTemplateColumns = '1fr';
+
+  const isDetail = uiState.viewMode === 'detail' && Boolean(ui?.selected);
+  if (collection) {
+    collection.style.borderRight = '0';
+    collection.style.display = isDetail ? 'none' : 'block';
+  }
+  if (detail) {
+    detail.style.display = isDetail ? 'block' : 'none';
+  }
+}
+
+function syncSectionFilters(sectionId, ui) {
+  if (sectionId === uiState.lastSection) return false;
+  uiState.lastSection = sectionId;
+  uiState.offset = 0;
+  uiState.viewMode = 'list';
+  if (sectionId === 'all' || sectionId === 'proposals') {
+    uiState.category = '';
+    uiState.verificationState = '';
+  } else if (sectionId === 'confirmed') {
+    uiState.category = '';
+    uiState.verificationState = 'USER_CONFIRMED';
+  } else if (sectionId === 'inferred') {
+    uiState.category = '';
+    uiState.verificationState = 'INFERRED';
+  } else if (sectionId.startsWith('cat:')) {
+    uiState.category = sectionId.slice(4);
+    uiState.verificationState = '';
+  }
+  ui.refresh().catch(ui.error);
+  return true;
+}
+
 export const config = {
   id: 'personal-records',
   title: 'Personal Records',
-  symbol: '§',
   searchLabel: 'Search documents, tags, or extracted text',
   initialSection: 'all',
   list: 'personal-records.search',
   collection: 'items',
   queryField: 'query',
-  listArgs: {},
+  get listArgs() {
+    return {
+      limit: uiState.limit,
+      offset: uiState.offset,
+      ...(uiState.category ? { category: uiState.category } : {}),
+      ...(uiState.verificationState ? { verification_state: uiState.verificationState } : {})
+    };
+  },
   get: 'personal-records.get_document',
   item: 'item',
   heading: d => d.title,
@@ -121,10 +262,17 @@ export const config = {
   },
   load: async ui => {
     attachFileDropzone();
-    const [propRes, linkRes] = await Promise.all([
+    const searchInput = document.querySelector('input[type="search"]');
+    const q = searchInput?.value || '';
+    const [filteredMeta, allMeta, propRes, linkRes] = await Promise.all([
+      ui.call('personal-records.search', { ...config.listArgs, limit: 1, offset: 0, ...(q ? { query: q } : {}) }),
+      ui.call('personal-records.search', { limit: 1, offset: 0 }),
       ui.has('personal-records.list_proposals') ? ui.call('personal-records.list_proposals', {}) : Promise.resolve({ proposals: [] }),
       ui.has('personal-records.list_links') ? ui.call('personal-records.list_links', {}) : Promise.resolve({ links: [] })
     ]);
+    uiState.total = filteredMeta.total ?? ui.records.length;
+    uiState.allTotal = allMeta.total ?? uiState.total;
+    uiState.categoryCounts = allMeta.category_counts || {};
     return {
       proposals: propRes.proposals || [],
       links: linkRes.links || []
@@ -132,20 +280,173 @@ export const config = {
   },
   sections: ui => {
     const pendingCount = (ui.aux.proposals || []).filter(p => p.status === 'PENDING').length;
-    const activeCategories = [...new Set(ui.records.map(d => d.category).filter(Boolean))].sort();
     return [
-      { id: 'all', label: 'All records', symbol: '§', filter: () => true },
-      { id: 'confirmed', label: 'User confirmed', symbol: '✓', filter: d => d.verification_state === 'USER_CONFIRMED' },
-      { id: 'inferred', label: 'Inferred', symbol: '◌', filter: d => d.verification_state === 'INFERRED' },
-      { id: 'expiring', label: 'Has expiry', symbol: '⏱', filter: d => Boolean(d.valid_until) },
-      { id: 'proposals', label: `Proposals (${pendingCount})`, symbol: '⚑', count: false, filter: () => true },
-      ...activeCategories.map(cat => ({
-        id: `cat:${cat}`,
-        label: cat.charAt(0).toUpperCase() + cat.slice(1),
-        symbol: '•',
-        filter: d => d.category === cat
-      }))
+      { id: 'all', label: `Documents (${uiState.allTotal})`, symbol: '📁', count: false, filter: () => true },
+      { id: 'proposals', label: `Proposals (${pendingCount})`, symbol: '📝', count: false, filter: () => true }
     ];
+  },
+  renderList: (shown, ui) => {
+    syncSectionFilters(ui.section, ui);
+    applyPaperlessChrome(ui);
+
+    const countBadge = document.querySelector('.collection-count');
+    if (countBadge) countBadge.textContent = String(uiState.total);
+
+    const container = el('div', { class: 'pr-list-wrap' });
+
+    // Compact Paperless-ngx-style horizontal filter bar
+    const catSelect = el('select', {
+      'aria-label': 'Filter by category',
+      onchange: e => {
+        uiState.category = e.target.value;
+        uiState.offset = 0;
+        ui.refresh().catch(ui.error);
+      }
+    },
+      el('option', { value: '' }, `Category: All (${uiState.allTotal})`),
+      ...Object.keys(uiState.categoryCounts).sort().map(c =>
+        el('option', { value: c, selected: uiState.category === c }, `${c} (${uiState.categoryCounts[c]})`)
+      )
+    );
+    catSelect.style.width = 'auto';
+    catSelect.style.padding = '6px 10px';
+    catSelect.style.fontSize = '12px';
+
+    const stateSelect = el('select', {
+      'aria-label': 'Filter by state',
+      onchange: e => {
+        uiState.verificationState = e.target.value;
+        uiState.offset = 0;
+        ui.refresh().catch(ui.error);
+      }
+    },
+      el('option', { value: '' }, 'State: All'),
+      ...['USER_CONFIRMED', 'INFERRED', 'SUPERSEDED'].map(st =>
+        el('option', { value: st, selected: uiState.verificationState === st }, st)
+      )
+    );
+    stateSelect.style.width = 'auto';
+    stateSelect.style.padding = '6px 10px';
+    stateSelect.style.fontSize = '12px';
+
+    const searchInput = document.querySelector('input[type="search"]');
+    const queryVal = searchInput?.value || '';
+    const hasFilters = Boolean(uiState.category || uiState.verificationState || queryVal);
+    const clearBtn = hasFilters
+      ? el('button', {
+          type: 'button',
+          onclick: () => {
+            uiState.category = '';
+            uiState.verificationState = '';
+            uiState.offset = 0;
+            if (searchInput) searchInput.value = '';
+            ui.refresh().catch(ui.error);
+          }
+        }, 'Reset filters')
+      : null;
+    if (clearBtn) {
+      clearBtn.style.padding = '6px 10px';
+      clearBtn.style.fontSize = '12px';
+    }
+
+    const filterRow = el('div', { class: 'actions' }, catSelect, stateSelect, clearBtn);
+    filterRow.style.padding = '0 22px 12px';
+    filterRow.style.alignItems = 'center';
+
+    const startIdx = uiState.total === 0 ? 0 : uiState.offset + 1;
+    const endIdx = Math.min(uiState.offset + shown.length, uiState.total);
+    const activeTags = [];
+    if (uiState.category) activeTags.push(tag(`category:${uiState.category}`));
+    if (uiState.verificationState) activeTags.push(tag(`state:${uiState.verificationState}`));
+    if (queryVal) activeTags.push(tag(`query:${queryVal}`));
+
+    const totalPages = Math.max(1, Math.ceil(uiState.total / uiState.limit));
+    const currentPage = Math.floor(uiState.offset / uiState.limit) + 1;
+    const topPager = el('div', { class: 'actions' },
+      el('button', {
+        type: 'button',
+        disabled: uiState.offset === 0,
+        onclick: () => { uiState.offset = Math.max(0, uiState.offset - uiState.limit); ui.refresh().catch(ui.error); }
+      }, 'Previous'),
+      el('small', {}, `Page ${currentPage} of ${totalPages}`),
+      el('button', {
+        type: 'button',
+        disabled: uiState.offset + uiState.limit >= uiState.total,
+        onclick: () => { uiState.offset += uiState.limit; ui.refresh().catch(ui.error); }
+      }, 'Next')
+    );
+    topPager.style.alignItems = 'center';
+
+    const metaRow = el('div', { class: 'row-top' },
+      el('div', { class: 'actions' },
+        el('small', {}, `Showing ${startIdx}–${endIdx} of ${uiState.total} documents`),
+        ...activeTags
+      ),
+      uiState.total > uiState.limit ? topPager : null
+    );
+    metaRow.style.padding = '6px 22px 10px';
+    metaRow.style.borderBottom = '1px solid var(--line)';
+
+    container.append(filterRow, metaRow);
+
+    if (!shown.length) {
+      container.append(el('div', { class: 'empty' }, el('h3', {}, 'No matching records'), el('p', {}, 'Try resetting filters or uploading a document.')));
+    } else {
+      const grid = el('div', { class: 'pr-card-grid' });
+      grid.style.display = 'grid';
+      grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(195px, 1fr))';
+      grid.style.gap = '14px';
+      grid.style.padding = '16px 22px';
+      for (const d of shown) {
+        const isFailed = d.processing_status === 'EXTRACTION_FAILED';
+        const thumb = el('div', {},
+          el('div', { class: 'row-top' },
+            tag(d.category),
+            el('small', {}, `v${d.current_version_number}`)
+          ),
+          el('small', {}, isFailed ? 'TEXT UNAVAILABLE' : d.processing_status)
+        );
+        thumb.style.background = '#f3f5f8';
+        thumb.style.borderRadius = '6px';
+        thumb.style.padding = '10px';
+        thumb.style.minHeight = '120px';
+        thumb.style.display = 'flex';
+        thumb.style.flexDirection = 'column';
+        thumb.style.justifyContent = 'space-between';
+
+        const card = el('button', {
+          type: 'button',
+          class: 'record',
+          'data-record-id': d.id,
+          onclick: () => {
+            uiState.viewMode = 'detail';
+            ui.select(d.id).catch(ui.error);
+          }
+        },
+          thumb,
+          el('span', { class: 'record-title' }, d.title),
+          el('div', { class: 'tags' },
+            tag(d.verification_state),
+            isFailed ? tag('TEXT_UNAVAILABLE') : null
+          ),
+          el('small', {}, time(d.updated_at))
+        );
+        card.style.border = '1px solid var(--line)';
+        card.style.boxShadow = 'none';
+        card.style.borderRadius = '8px';
+        card.style.padding = '12px';
+        card.style.minHeight = '310px';
+        card.style.display = 'flex';
+        card.style.flexDirection = 'column';
+        card.style.justifyContent = 'space-between';
+        card.style.gap = '8px';
+        card.style.background = '#fff';
+        grid.append(card);
+      }
+      container.append(grid);
+    }
+
+    return container;
   },
   actions: [
     { label: 'Upload document', tool: 'personal-records.upload_document', primary: true },
@@ -156,9 +457,11 @@ export const config = {
     { label: 'Add claim', tool: 'personal-records.create_evidence_claim', selected: true, prefill: d => ({ document_id: d.id, version_number: d.current_version_number, extraction_revision: d.selected_version?.extraction_revision || 'ext_rev_01' }) },
     { label: 'Propose update', tool: 'personal-records.propose_update', selected: true, prefill: d => ({ target_type: 'document_metadata', target_id: d.id, expected_target_version: d.current_version_number }) },
     { label: 'Confirm proposal', tool: 'personal-records.confirm_update', hidden: true },
-    { label: 'Compare discrepancies', tool: 'personal-records.check_discrepancies', selected: true, advanced: true, prefill: d => ({ newer_document_id: d.id }) }
+    { label: 'Compare', tool: 'personal-records.check_discrepancies', selected: true, prefill: d => ({ newer_document_id: d.id }) }
   ],
   view: (d, ui) => {
+    applyPaperlessChrome(ui);
+
     const ver = d.selected_version || {};
     const claims = d.claims || [];
     const links = d.links || [];
@@ -166,27 +469,82 @@ export const config = {
     const visibleProposals = ui.section === 'proposals'
       ? allPending
       : allPending.filter(p => p.target_id === d.id);
+    const repDate = d.source_reference?.represented_date;
+    const repLabel = repDate
+      ? (repDate.value ? `${repDate.value} (${repDate.precision}, ${repDate.provenance})` : `Unresolved (${repDate.provenance})`)
+      : '—';
 
-    return el(
-      'article',
-      { class: 'record-detail' },
+    // Put "← Back to Documents" at the far right of .detail-actions with matching borderless styling
+    const detailActions = document.querySelector('.detail-actions .actions');
+    if (detailActions) {
+      detailActions.style.alignItems = 'center';
+      const existingBack = detailActions.querySelector('.pr-back-btn');
+      if (existingBack) existingBack.remove();
+      const backBtn = el('button', {
+        type: 'button',
+        class: 'pr-back-btn',
+        onclick: () => {
+          uiState.viewMode = 'list';
+          applyPaperlessChrome(ui);
+        }
+      }, '← Back to Documents');
+      backBtn.style.marginLeft = 'auto';
+      detailActions.append(backBtn);
+    }
+
+    const header = el('div', { class: 'row-top' },
       el('h2', {}, d.title),
-      el('div', { class: 'tags' }, tag(d.category), tag(d.verification_state), ...(d.tags || []).map(t => tag(t))),
-      metadata('Document ID', d.id),
-      metadata('Version', `v${d.current_version_number} (${ver.extraction_revision || 'ext_rev_01'})`),
-      metadata('SHA-256', ver.sha256 ? ver.sha256.slice(0, 16) + '…' : '—'),
-      metadata('Valid until', d.valid_until ? time(d.valid_until) : 'None'),
-      metadata('Updated', time(d.updated_at)),
+      el('div', { class: 'tags' }, tag(`ID: ${d.id}`), tag(d.category), tag(d.verification_state), tag(d.processing_status))
+    );
+    header.style.marginBottom = '18px';
+    header.style.paddingBottom = '14px';
+    header.style.borderBottom = '1px solid var(--line)';
 
-      el('section', { class: 'query-result' },
-        el('h3', {}, 'Extracted Text & Passage Anchors'),
-        renderHighlightedText(ver.raw_text, claims)
-      ),
+    // Left column (Paperless-ngx Details / Claims / Links / Proposals tabs)
+    const leftCol = el('div', { class: 'pr-detail-left' });
+    const tabBar = el('div', { class: 'actions' });
+    tabBar.style.borderBottom = '1px solid var(--line)';
+    tabBar.style.paddingBottom = '10px';
+    tabBar.style.marginBottom = '14px';
 
-      el('section', { class: 'attachments' },
-        el('h3', {}, `Verified Claims (${claims.length})`),
+    const tabs = [
+      { id: 'details', label: 'Details' },
+      { id: 'content', label: `Claims (${claims.length})` },
+      { id: 'links', label: `Links (${links.length})` },
+      { id: 'proposals', label: `Proposals (${visibleProposals.length})` }
+    ];
+    for (const t of tabs) {
+      const b = el('button', {
+        type: 'button',
+        class: uiState.detailTab === t.id ? 'primary' : '',
+        onclick: () => {
+          uiState.detailTab = t.id;
+          ui.select(d.id).catch(ui.error);
+        }
+      }, t.label);
+      b.style.padding = '5px 10px';
+      b.style.fontSize = '12px';
+      tabBar.append(b);
+    }
+
+    const tabBody = el('div', {});
+    if (uiState.detailTab === 'details') {
+      tabBody.append(
+        metadata('Title', d.title),
+        metadata('Category', d.category),
+        metadata('Verification', d.verification_state),
+        metadata('Processing', d.processing_status),
+        metadata('Version', `v${d.current_version_number} (${ver.extraction_revision || 'ext_rev_01'})`),
+        metadata('SHA-256', ver.sha256 ? ver.sha256.slice(0, 16) + '…' : '—'),
+        metadata('Represented Date', repLabel),
+        metadata('Valid Until', d.valid_until ? time(d.valid_until) : 'None'),
+        metadata('Available / Updated', time(d.updated_at)),
+        el('div', { class: 'tags' }, ...(d.tags || []).map(t => tag(t)))
+      );
+    } else if (uiState.detailTab === 'content') {
+      tabBody.append(
         claims.length
-          ? el('div', { class: 'attachment-grid' },
+          ? el('div', { class: 'fields' },
               ...claims.map(c => el('div', { class: 'attachment-card' },
                 el('span', { class: 'file-symbol', 'aria-hidden': 'true' }, '¶'),
                 el('div', {},
@@ -196,12 +554,11 @@ export const config = {
               ))
             )
           : el('p', { class: 'muted' }, 'No evidence claims recorded for this version.')
-      ),
-
-      el('section', { class: 'attachments' },
-        el('h3', {}, `Relationship Graph (${links.length})`),
+      );
+    } else if (uiState.detailTab === 'links') {
+      tabBody.append(
         links.length
-          ? el('div', { class: 'attachment-grid' },
+          ? el('div', { class: 'fields' },
               ...links.map(l => el('div', { class: 'attachment-card' },
                 el('span', { class: 'file-symbol', 'aria-hidden': 'true' }, '⇄'),
                 el('div', {},
@@ -211,14 +568,11 @@ export const config = {
               ))
             )
           : el('p', { class: 'muted' }, 'No directed document links.')
-      ),
-
-      el('section', { class: 'attachments' },
-        el('h3', {}, ui.section === 'proposals'
-          ? `All Pending Proposals (${visibleProposals.length})`
-          : `Pending Proposals for This Record (${visibleProposals.length})`),
+      );
+    } else {
+      tabBody.append(
         visibleProposals.length
-          ? el('div', { class: 'attachment-grid' },
+          ? el('div', { class: 'fields' },
               ...visibleProposals.map(p => el('div', { class: 'attachment-card' },
                 el('span', { class: 'file-symbol', 'aria-hidden': 'true' }, '⚑'),
                 el('div', {},
@@ -234,8 +588,29 @@ export const config = {
               ))
             )
           : el('p', { class: 'muted' }, 'No pending proposals for this record.')
-      )
+      );
+    }
+    leftCol.append(tabBar, tabBody);
+
+    // Right column (Paperless-ngx Document Preview pane)
+    const rightCol = el('div', { class: 'query-result pr-detail-preview' },
+      el('h3', {}, 'Document Preview & Passage Anchors'),
+      renderHighlightedText(ver.raw_text, claims, d.processing_status)
     );
+    rightCol.style.margin = '0';
+    rightCol.style.minHeight = '520px';
+    rightCol.style.background = '#fafbfc';
+
+    const splitGrid = el('div', { class: 'pr-detail-split' }, leftCol, rightCol);
+    splitGrid.style.display = 'grid';
+    splitGrid.style.gridTemplateColumns = 'minmax(320px, 420px) minmax(0, 1fr)';
+    splitGrid.style.gap = '24px';
+    splitGrid.style.alignItems = 'start';
+
+    const article = el('article', { class: 'record-detail' }, header, splitGrid);
+    article.style.maxWidth = '1280px';
+    article.style.padding = '24px';
+    return article;
   }
 };
 
