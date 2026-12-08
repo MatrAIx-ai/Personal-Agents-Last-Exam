@@ -7,7 +7,8 @@
 // the history as of each date (item histories, member and contribution times, link windows for
 // views, removal answers, storage over time and the 80% notification), image files against the
 // catalogue (hash, size, image type and dimensions, orientation, no duplicates, the runtime profile's limits), wire messages against Mail's schema,
-// places (invented names, no coordinates) and the reference counts. A fixture that carries an
+// places (the reference library: the real coarse places of its photographs, contribution/image-sources.json;
+// the minimal fixture: its four invented places, dev/places.cjs) and the reference counts. A fixture that carries an
 // activity log (the reference does) must also have one row, at the right time, for everything its
 // records say happened, and one notification for each event that writes one.
 //   node scripts/check-fixtures.cjs
@@ -33,6 +34,7 @@ function jpegSize(b) {
   return null;
 }
 const FICTIONAL = new Map(require('../dev/places.cjs').PLACES.map(x => [x[0], x]));
+const REAL_PLACES = new Map(require('../contribution/image-sources.json').places.map(x => [x.label, [x.label, null, null, [x.lat, x.lon]]]));
 const DUE = new Set(['purge_at', 'expires_at']);
 const FLOOR = '2025-01-01';
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -53,9 +55,11 @@ function check(name, data, problems) {
     } else if (Array.isArray(v)) v.forEach((x, k) => walk(x, key, where + '[' + k + ']'));
     else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (k !== 'wire') walk(x, k, where);
   })(data, '', '');
-  // Places: only the invented names of dev/places.cjs, never coordinates.
+  // Places: the reference library only the coarse places of its photographs (rounded coordinates),
+  // the minimal fixture only its invented places.
+  const known = name === 'reference' ? REAL_PLACES : FICTIONAL;
   const places = [...data.items.map(i => i.place), ...data.albums.flatMap(al => al.contributions.map(k => k.place))].filter(Boolean);
-  for (const pl of places) { const f = FICTIONAL.get(pl.label); if (!f || !((pl.lat === null && pl.lon === null) || (f[3] && pl.lat === f[3][0] && pl.lon === f[3][1]))) p('place ' + JSON.stringify(pl) + ' is not one of the fictional places with its own synthetic coordinates'); }
+  for (const pl of places) { const f = known.get(pl.label); if (!f || !((pl.lat === null && pl.lon === null) || (f[3] && pl.lat === f[3][0] && pl.lon === f[3][1]))) p('place ' + JSON.stringify(pl) + ' is not one of the ' + (name === 'reference' ? 'places of the photographs' : 'fixture\'s places') + ' with its own coordinates'); }
   for (const i of data.items) {
     if (i.state === 'trashed' && Date.parse(i.purge_at) - Date.parse(i.trashed_at) !== retention * 86400000) p(i.id + ': purge_at is not trashed_at + ' + retention + ' days');
   }
@@ -374,7 +378,7 @@ function referenceCounts(data, s, problems) {
     // The library holds 420 items; 8 more are records of photos purged in 2025 and 2026.
     items: [count(i => i.state !== 'purged'), 420], purged_records: [count(i => i.state === 'purged'), 8],
     photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 380], videos: [count(i => i.kind === 'video'), 40], files: [count(i => i.file), 64],
-    labels: [data.labels.length, 12], places: [new Set(data.items.filter(i => i.place).map(i => i.place.label)).size, 30],
+    labels: [data.labels.length, 12], places: [new Set([...data.items, ...data.albums.flatMap(a => a.contributions)].filter(i => i.place).map(i => i.place.label)).size, REAL_PLACES.size],
     edit_stacks: [kinds('edit'), 10], burst_stacks: [kinds('burst'), 8], duplicate_stacks: [kinds('duplicate'), 8],
     exact_duplicate_pairs: [Object.values(hashes).filter(n => n === 2).length, 6], albums: [data.albums.length, 12],
     shared_albums: [data.albums.filter(a => d.albumState(a) === 'shared').length, 4], members: [data.albums.reduce((n, a) => n + a.members.length, 0), 11],

@@ -6,7 +6,7 @@
 //     `updated` history rows, at waking hours in the account's time zone;
 //   - a few items trashed and restored, and eight photos trashed in 2025 and purged since
 //     (four with items.purge, four when their retention ended);
-//   - 2025 sharing: Trail days with a link that expired and an invitation Theo declined, Pip with a
+//   - 2025 sharing: Trail days with a link that expired and an invitation Theo declined, Birds with a
 //     link that was revoked and Mum joining and later leaving, their views and saves, and two
 //     removal requests (one honoured, one declined);
 //   - the time each album item was added to its album, all notifications (with the wording the
@@ -59,12 +59,12 @@ function extend(B) {
   const honoredAt = local('2025-08-21T19:30:00');
   removals.push(
     {id: 'rr-0010', from_person_id: 'person-iris', item_ids: [irisItem], not_removable: [], scope: {type: 'everywhere', album_id: null},
-      message: 'I am at the edge of the park picture with Pip. Could you keep that one off anything shared?', requested_at: local('2025-08-20T22:10:00'), event_id: null,
+      message: 'That one is from my garden. Could you keep it off anything shared?', requested_at: local('2025-08-20T22:10:00'), event_id: null,
       state: 'honored', answers: [{decision: 'honor', note: 'Of course, it is down now.', at: honoredAt, request_id: null}],
       cleared: [{item_id: irisItem, album_ids: ['al-pip'], link_ids: ['ln-0002']}], honored_at: honoredAt, withdrawn_at: null, withdraw_message: null},
     {id: 'rr-0011', from_person_id: 'person-sam', item_ids: [samItem], not_removable: [], scope: {type: 'album', album_id: 'al-trails'},
-      message: 'Can the muddy one of me come off the trail album?', requested_at: local('2025-06-16T18:40:00'), event_id: null, state: 'declined',
-      answers: [{decision: 'decline', note: 'It is the only one from the top, so I am keeping it. The link ends next month.', at: local('2025-06-17T08:05:00'), request_id: null}],
+      message: 'Can that one come off the trail album?', requested_at: local('2025-06-16T18:40:00'), event_id: null, state: 'declined',
+      answers: [{decision: 'decline', note: 'It is one of my favourites from that walk, so I am keeping it. The link ends next month.', at: local('2025-06-17T08:05:00'), request_id: null}],
       cleared: null, honored_at: null, withdrawn_at: null, withdraw_message: null});
   const iris = itemOf.get(irisItem);
   iris.removal_history.push({removal_id: 'rr-0010', person_id: 'person-iris', album_ids: ['al-pip'], at: honoredAt});

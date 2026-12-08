@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Measures the regularities a generated library tends to show, on the delivered reference fixture,
+// Measures the regularities a procedurally built library tends to show, on the delivered reference fixture,
 // and fails when one of them is above its threshold. Every measure is computed from the records
 // alone, in the account's time zone:
 //   - same-day gaps: for camera items taken on the same local day, the gaps (in seconds) between

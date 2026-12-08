@@ -65,6 +65,13 @@ function build() {
     return parts.year + '-' + parts.month + '-' + parts.day;
   };
   const clockDate = localDate(clock), clockMs = Date.parse(clock);
+  // Provenance per record: an item that shows its photograph at the photograph's real capture time is
+  // real (its capture time, pixel size and coarse place are the photograph's own); an item or a member
+  // contribution that shows a photograph under a date of the story, or a picture derived from one, is
+  // mixed; everything else (records without a picture, and every other family: the account's history,
+  // albums, members, links, views, requests, notifications, activity) is synthetic.
+  const uses = JSON.parse(fs.readFileSync(path.join(root, 'contribution/image-uses.json'), 'utf8')), real = new Set(uses.real);
+  const classOf = (source, r) => (source === 'items' ? (real.has(r.id) ? 'real' : uses.records[r.id] ? 'mixed' : 'synthetic') : source === 'contributions' ? 'mixed' : 'synthetic');
   const inWindow = d => d >= WINDOW.start && d <= WINDOW.end;
   const all = new Map(), sources = [], exclusions = [];
   for (const f of FAMILIES) {
@@ -78,6 +85,8 @@ function build() {
       if (Date.parse(at) > clockMs) afterClock++;
       counted++; dates.add(d);
       byMonth[d.slice(0, 7)].records++; byMonth[d.slice(0, 7)].dates.add(d);
+      const cls = classOf(f.source, r), bm = byMonth[d.slice(0, 7)];
+      bm.classes = bm.classes || {real: 0, mixed: 0, synthetic: 0}; bm.classes[cls]++;
       if (!all.has(d)) all.set(d, {records: 0, sources: new Set()});
       all.get(d).records++; all.get(d).sources.add(f.source);
       if (!earliest || at < earliest.at) earliest = {at, date: d, id: f.id(r)};
@@ -85,8 +94,8 @@ function build() {
     }
     sources.push({source: f.source, date_field: f.field, represents: f.meaning, records: recs.length, counted, records_after_clock: afterClock,
       distinct_dates: dates.size, earliest: earliest && earliest.date, latest: latest && latest.date,
-      provenance: {kind: 'synthetic', generated_by: PROVENANCE[f.source]},
-      months: Object.fromEntries(Object.entries(byMonth).map(([m, v]) => [m, {records: v.records, distinct_dates: v.dates.size}]))});
+      provenance: {kind: f.source === 'items' ? 'real, mixed and synthetic' : f.source === 'contributions' ? 'mixed' : 'synthetic', generated_by: PROVENANCE[f.source]},
+      months: Object.fromEntries(Object.entries(byMonth).map(([m, v]) => [m, {records: v.records, distinct_dates: v.dates.size, ...(byMonth[m].classes ? {provenance: byMonth[m].classes} : {})}]))});
   }
   const dates = [...all.keys()].sort();
   const monthly = Object.fromEntries(months().map(m => {
@@ -110,13 +119,14 @@ function build() {
   const dueText = dueAfter.map(s => s.records + ' ' + s.label[s.records === 1 ? 0 : 1] + ' (`' + s.field + '`, when ' + s.meaning + ': ' + s.rest_of_clock_month + ' in the rest of ' + clockMonth + ', ' + s.later_months + ' in ' + laterName + ')').join(' and ');
   const takenBefore = data.items.filter(i => localDate(i.taken_at) < WINDOW.start).length;
   const files = ['fixtures/reference.json', 'fixtures/clock.json', 'contribution/dataset.json', 'contribution/assets.catalog.json',
-    'scripts/build-reference-fixture.cjs', 'scripts/reference-history.cjs', 'scripts/pattern-audit.cjs', 'dev/places.cjs', 'dev/image-prompts.cjs'];
+    'contribution/image-sources.json', 'contribution/image-uses.json', 'scripts/build-reference-fixture.cjs', 'scripts/reference-history.cjs', 'scripts/pattern-audit.cjs'];
   const lastHistory = dates.filter(d => d <= clockDate).at(-1);
   const monthsWithout = months().filter(m => monthly[m].records === 0);
   const catalog = JSON.parse(fs.readFileSync(path.join(root, 'contribution/assets.catalog.json'), 'utf8'));
   const imageBytes = catalog.assets.reduce((n, a) => n + a.integrity.bytes, 0), audit = require('./pattern-audit.cjs').audit(data);
-  const sourceInfo = dataset.sources.map(s => ({source_id: s.source_id, kind: s.kind, method: s.generation.method, tool: s.generation.tool, seed: s.generation.seed,
-    seed_note: s.generation.seed !== null ? null : s.generation.method === 'manual' ? 'written by hand' : 'deterministic; ' + (s.generation.parameters.seed_from || 'no random seed'), description: s.description}));
+  const sourceInfo = dataset.sources.map(s => (s.generation ? {source_id: s.source_id, kind: s.kind, method: s.generation.method, tool: s.generation.tool, seed: s.generation.seed,
+    seed_note: s.generation.seed !== null ? null : s.generation.method === 'manual' ? 'written by hand' : 'deterministic; ' + (s.generation.parameters.seed_from || 'no random seed'), description: s.description}
+    : {source_id: s.source_id, kind: s.kind, method: 'collected', tool: s.collection.method, seed: null, seed_note: 'collected on ' + s.collection.collected_at.slice(0, 10), description: s.description}));
   return {
     schema: 'fernshelf.coverage.v1',
     scope: 'Environment dataset coverage of the delivered reference fixture (the package seed every run starts from), not a Task history selection.',
@@ -152,19 +162,31 @@ function build() {
       {field: 'items[].trashed_at, purged_at; members[].joined_at, ended_at; removals[].answers[].at; links[].revoked_at', reason: 'state changes; each also has its own item_history or activity row, which is counted'},
       {field: 'items[].purge_at, links[].expires_at', reason: 'stored due times; past ones are counted through the purge or expiry rows, future ones are listed under after_clock.scheduled'}
     ],
-    provenance: {
-      real_records: 0,
-      statement: 'Every record is synthetic. Fernshelf is one fictional person\'s private photo library; no real account, website or photo was collected. ' +
-        'The records were written by hand or generated from fixed seeds by the scripts named below. The image files are synthetic pictures made with an image-generation model from prompts built out of each item\'s own fields (dev/image-prompts.cjs); no real photograph and no real person is depicted.',
-      real_anchor: 'none',
-      split: 'Not computed per record: the fixture stores no source tag, and many records combine hand-written content with generated dates and history ' +
-        '(for example a hand-written item whose arrival time and edits come from scripts/reference-history.cjs). The "Generated by" column of the Sources table lists the sources that wrote records of each family.',
-      sources: sourceInfo
-    },
+    provenance: (() => {
+      const items = data.items, cls = {real: 0, mixed: 0, synthetic: 0};
+      for (const i of items) cls[classOf('items', i)]++;
+      const contributions = data.albums.reduce((n, a) => n + a.contributions.length, 0);
+      const others = sources.filter(x => x.source !== 'items' && x.source !== 'contributions').reduce((n, x) => n + x.records, 0);
+      const anchor = items.filter(i => real.has(i.id) && localDate(i.taken_at) >= '2026-10-01' && localDate(i.taken_at) <= '2026-11-30');
+      const captured = {};
+      for (const i of items) if (real.has(i.id)) { const m = localDate(i.taken_at).slice(0, 7); captured[m] = (captured[m] || 0) + 1; }
+      const photographs = JSON.parse(fs.readFileSync(path.join(root, 'contribution/image-sources.json'), 'utf8')).photos.length;
+      return {
+        real_records: cls.real, mixed_records: cls.mixed + contributions, synthetic_records: cls.synthetic + others,
+        items: cls, contributions: {real: 0, mixed: contributions, synthetic: 0}, other_families_synthetic: others,
+        statement: 'The library is built around ' + photographs + ' real, openly licensed photographs (Wikimedia Commons; public domain, CC0 or CC BY; contribution/image-sources.json). ' +
+          cls.real + ' items are real: each shows its photograph at the capture time the camera recorded, with the photograph\'s pixel size and coarse place (nearest town, coordinates rounded). ' +
+          (cls.mixed + contributions) + ' records are mixed: items and member contributions that show a real photograph under a date of the story (its real capture time is kept in contribution/image-sources.json), or a picture derived from one (later frames of a burst, edited versions, exact copies, video covers, screenshots). ' +
+          (cls.synthetic + others) + ' records are synthetic: items without a picture (deleted for good) and every record of the account\'s own history (arrival times, captions, favourites, albums, members, links, views, removal requests, trash, notifications, activity), written by hand or generated from fixed seeds by the scripts named below. The account holder and everyone else are fictional.',
+        real_anchor: anchor.length + ' real items were captured in October and November 2026 (the anchor around the fixture clock), from ' + [...new Set(anchor.map(i => i.place.label))].sort().join(', ') + '.',
+        real_by_capture_month: Object.fromEntries(Object.entries(captured).sort()),
+        split: 'Per record: contribution/image-uses.json lists the real items (`real`) and the photograph every item and contribution shows; the "By month" table splits items by real, mixed and synthetic.',
+        sources: sourceInfo};
+    })(),
     images: {files: catalog.assets.length, bytes: imageBytes, items: data.items.length, items_with_file: data.items.filter(i => i.file).length,
       cap: {max_assets: 64, max_bundle_bytes: 1048576, defined_in: 'runtime/profiles/local-reference.json', enforced_by: 'runtime/core/assets.cjs'},
       note: 'The runtime reference profile accepts at most 64 assets and 1,048,576 bytes per bundle, so ' + catalog.assets.length + ' of the ' + data.items.length +
-        ' item records carry a file: the photos a person sees first (the newest months of the Photos grid, every album cover, the photos the workflows open, and every version of their stacks). Older items, videos, screenshots and downloads have none.'},
+        ' item records carry a file: the photos a person sees first (the newest months of the Photos grid, every album cover, the photos the workflows open, and every version of their stacks). Older items, videos, screenshots and downloads have none. Each file is the item\'s photograph (contribution/image-uses.json) scaled to a long edge of 360 pixels.'},
     pattern_audit: {script: 'scripts/pattern-audit.cjs', values: audit.values, limits: Object.fromEntries(Object.entries(audit.limits).map(([k, l]) => [k, {min: l.min ?? null, max: l.max ?? null, what: l.what}])),
       failures: audit.failures, most_common_gaps: audit.detail.most_common_gaps, edit_hours: audit.detail.edit_hours, resolution_counts: audit.detail.resolution_counts}
   };
@@ -182,7 +204,7 @@ function markdown(r) {
   p('- Records: ' + r.totals.records + ' in ' + r.sources.length + ' families, ' + r.totals.counted + ' counted. Global distinct dates: **' + r.totals.global_distinct_dates +
     '**, from ' + r.totals.earliest + ' to ' + r.totals.latest + '. Months with records: ' + r.totals.months_with_records + ' of 24' +
     (r.totals.months_without_records.length ? ' (none in ' + r.totals.months_without_records.join(', ') + ')' : '') + '.');
-  p('- Provenance: ' + r.provenance.statement + ' Real records: ' + r.provenance.real_records + '.');
+  p('- Provenance: real records ' + r.provenance.real_records + ', mixed ' + r.provenance.mixed_records + ', synthetic ' + r.provenance.synthetic_records + ' (see [Provenance](#provenance)). ' + r.provenance.real_anchor);
   p('- Window edges: ' + r.after_clock.before_opening + ' After the clock (' + r.after_clock.clock_local + ') there is no history; see [Gaps and scheduled dates](#gaps-and-scheduled-dates).');
   p('- Exclusions: ' + (r.exclusions.length ? r.exclusions.length + ' (listed in report.json)' : 'none; every authoritative date is present, valid and inside the window') + '.');
   p('');
@@ -203,6 +225,21 @@ function markdown(r) {
   p('');
   p('Columns: ' + r.sources.map(s => short[s.source] + ' = `' + s.source + '`').join(', ') + '.');
   p('');
+  p('### By month and provenance');
+  p('');
+  p('Items by arrival month split into real, mixed and synthetic; contributions are mixed; every other family is synthetic.');
+  p('');
+  p('| Month | Items real | Items mixed | Items synthetic | Contributions (mixed) | Other families (synthetic) | Real items captured that month |');
+  p('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const m of Object.keys(r.monthly)) {
+    const it = r.sources.find(s => s.source === 'items').months[m].provenance || {real: 0, mixed: 0, synthetic: 0}, ct = r.sources.find(s => s.source === 'contributions').months[m].records;
+    const other = r.sources.filter(s => s.source !== 'items' && s.source !== 'contributions').reduce((n, s) => n + s.months[m].records, 0);
+    p('| ' + m + ' | ' + it.real + ' | ' + it.mixed + ' | ' + it.synthetic + ' | ' + ct + ' | ' + other + ' | ' + (r.provenance.real_by_capture_month[m] || 0) + ' |');
+  }
+  const early = Object.entries(r.provenance.real_by_capture_month).filter(([m]) => m < '2025-01');
+  p('');
+  p('Real items captured before the window (arrived in the phone\'s first sync on the opening day): ' + early.map(([m, n]) => m + ': ' + n).join(', ') + '.');
+  p('');
   p('## Gaps and scheduled dates');
   p('');
   p('- Before the account opened: ' + r.after_clock.before_opening);
@@ -221,8 +258,7 @@ function markdown(r) {
   p('');
   p('## Provenance');
   p('');
-  p('All records are synthetic and there is no real anchor: real records: ' + r.provenance.real_records + ', and no real record anchors any part of the window, November 2026 included. ' +
-    r.provenance.statement.replace(/^Every record is synthetic\. /, ''));
+  p(r.provenance.statement + ' ' + r.provenance.real_anchor);
   p('');
   p('Hand-written and generated records: ' + r.provenance.split);
   p('');
@@ -239,7 +275,7 @@ function markdown(r) {
   p('');
   p('## Pattern audit');
   p('');
-  p('`node scripts/pattern-audit.cjs` measures the regularities a generated library tends to show and fails above these limits:');
+  p('`node scripts/pattern-audit.cjs` measures the regularities a procedurally built library tends to show and fails above these limits:');
   p('');
   p('| Measure | Value | Limit | What it is |');
   p('| --- | ---: | --- | --- |');

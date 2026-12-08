@@ -1,34 +1,45 @@
 #!/usr/bin/env node
 'use strict';
-// The web page's preview pictures: one JPEG per record of the reference library, in gui/public/previews/
-// (<record id>.jpg), which contribution/gui.json declares as the page's static root (`pale.web` root
-// gui/public). The Host serves them as same-origin page assets; they are never returned over MCP and are
-// not part of the asset catalog (the runtime profile allows 64 assets and 1 MiB per bundle; assets/ holds
-// the 64 that fernshelf.items.read returns). dev/preview-scenes.cjs says how each preview is obtained.
+// The pictures of the reference library, all made from the real photographs listed in
+// contribution/image-sources.json, as contribution/image-uses.json says (which photograph each record
+// shows and how its picture is derived):
+// - the 64 image files in assets/ (the files fernshelf.items.read returns; long edge 360 px, at most
+//   24 KB each and 1,048,576 bytes in all, the runtime profile's limit);
+// - one preview per record in gui/public/previews/<record id>.jpg (long edge 560 px), which
+//   contribution/gui.json declares as the page's static root (`pale.web` root gui/public). The Host
+//   serves them as same-origin page assets; they are never returned over MCP and are not in the asset
+//   catalogue. A record with an image file has that file as its preview, byte for byte; an exact copy
+//   (`copy`) has its original's preview, byte for byte.
 //
-//   node scripts/build-previews.cjs ORIGINALS_DIR   build: the 64 asset-backed previews are copies of
-//        their asset files; derived ones are made from those files or from the generated originals in
-//        ORIGINALS_DIR (sc-<record id>.jpg, kept outside the repository) by dev/encode-previews.py
-//        (python3 with Pillow); records whose original is missing are skipped and listed. Also writes the
-//        list of preview IDs into gui/src/app.js (the PREVIEWS line).
+//   node scripts/build-previews.cjs ORIGINALS_DIR [--skip-controller]   build: reads <sha1>.jpg for
+//        each photograph from ORIGINALS_DIR (the downloaded renditions, kept outside the repository;
+//        their SHA-1 must be the one image-sources.json records), encodes with dev/encode-previews.py
+//        (python3 with Pillow), writes contribution/picture-hashes.json and the list of preview IDs
+//        into gui/src/app.js (the PREVIEWS line; --skip-controller leaves that file alone). Run
+//        scripts/build-reference-fixture.cjs afterwards to catalogue the asset files.
 //   node scripts/build-previews.cjs --check        verify (Node built-ins only; run by npm test): every
 //        record has exactly one preview and nothing else is published; each is a JPEG whose pixel size
-//        has the record's orientation and aspect ratio; the 64 asset-backed previews are byte for byte
-//        their assets and exact copies are byte for byte their original's preview; sizes are within budget;
+//        has the record's orientation and aspect ratio; every picture's SHA-256 is the one
+//        contribution/picture-hashes.json records; asset-backed previews are byte for byte their assets
+//        and exact copies byte for byte their original's preview; every photograph used has a catalogue
+//        row with source page, author and a licence from the allowed list; sizes are within budget;
 //        the PREVIEWS line of gui/src/app.js lists exactly the previews.
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), {spawnSync} = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
-const PUBLIC = 'gui/public', DIR = 'gui/public/previews', CONTROLLER = 'gui/src/app.js';
-const LONG_EDGE = 560, TARGET_BYTES = 26500, MAX_FILE_BYTES = 48000, MAX_TOTAL_BYTES = 12000000;
+const PUBLIC = 'gui/public', DIR = 'gui/public/previews', CONTROLLER = 'gui/src/app.js', HASHES = 'contribution/picture-hashes.json';
+const LONG_EDGE = 560, TARGET_BYTES = 25000, MAX_FILE_BYTES = 48000, MAX_TOTAL_BYTES = 12000000;
+const ASSET_EDGE = 360, ASSET_TARGET = 15500, ASSET_MAX = 24 * 1024, ASSET_TOTAL = 1048576;
+const ALLOWED = ['CC0', 'Public domain', 'CC BY 1.0', 'CC BY 2.0', 'CC BY 2.5', 'CC BY 3.0', 'CC BY 4.0'];
 const MARKER = /^const PREVIEWS=new Set\(\[[^\n]*\]\); \/\/ filled in by scripts\/build-previews\.cjs$/m;
-const {scenesOf, records} = require('../dev/preview-scenes.cjs');
+const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 
 function load() {
-  const data = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/reference.json'), 'utf8'));
-  const catalog = JSON.parse(fs.readFileSync(path.join(root, 'contribution/assets.catalog.json'), 'utf8'));
-  const assetPath = new Map(catalog.assets.map(a => [a.asset_id, a.storage.path]));
-  const {plan, scenes} = scenesOf(data), recs = records(data);
-  return {data, plan, scenes, recs, assetOf: id => assetPath.get(recs.get(id).file)};
+  const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
+  const data = read('fixtures/reference.json'), uses = read('contribution/image-uses.json'), sources = read('contribution/image-sources.json');
+  const recs = new Map();
+  for (const i of data.items) if (i.state !== 'purged') recs.set(i.id, i);
+  for (const a of data.albums) for (const c of a.contributions) recs.set(c.id, c);
+  return {data, uses: uses.records, recs, photo: new Map(sources.photos.map(p => [p.id, p])), sources};
 }
 // Pixel size of a baseline or progressive JPEG (the SOFn marker).
 function jpegSize(b) {
@@ -43,72 +54,98 @@ function jpegSize(b) {
 }
 const markerLine = ids => 'const PREVIEWS=new Set(' + JSON.stringify(ids) + '); // filled in by scripts/build-previews.cjs';
 
-function build(originals) {
-  const {plan, recs, assetOf} = load(), out = path.join(root, DIR);
+function build(originals, {controller = true} = {}) {
+  const {uses, recs, photo} = load(), out = path.join(root, DIR);
   fs.mkdirSync(out, {recursive: true});
-  const jobs = [], copies = [], missing = [], written = new Set();
-  const target = id => path.join(out, id + '.jpg');
-  for (const [id, p] of Object.entries(plan)) {
-    const r = recs.get(id);
-    if (p.how === 'asset') { fs.copyFileSync(path.join(root, assetOf(id)), target(id)); written.add(id); continue; }
-    const src = p.from_item ? path.join(root, assetOf(p.from_item)) : path.join(originals, p.scene + '.jpg');
-    if (!fs.existsSync(src)) { missing.push(id); continue; }
-    if (p.op === 'copy') { copies.push([p.from_item || Object.keys(plan).find(k => plan[k].scene === p.scene && plan[k].how === 'scene'), id]); continue; }
-    jobs.push({src, out: target(id), width: r.width, height: r.height, op: p.op, long: LONG_EDGE, target: TARGET_BYTES});
-    written.add(id);
+  fs.mkdirSync(path.join(root, 'assets'), {recursive: true});
+  const target = id => path.join(out, id + '.jpg'), jobs = [], srcOf = new Map();
+  for (const [id, u] of Object.entries(uses)) {
+    const r = recs.get(id), ph = photo.get(u.photo);
+    if (!r || !ph) throw Error(id + ': no record or no photograph ' + u.photo);
+    const src = path.join(originals, ph.source.sha1 + '.jpg');
+    if (!srcOf.has(src)) {
+      if (!fs.existsSync(src)) throw Error(id + ': ' + src + ' is missing');
+      if (crypto.createHash('sha1').update(fs.readFileSync(src)).digest('hex') !== ph.source.rendition_sha1) throw Error(src + ' is not the recorded rendition');
+      srcOf.set(src, true);
+    }
+    if (u.op === 'copy') continue;
+    if (u.asset) jobs.push({src, out: path.join(root, u.asset), width: r.width, height: r.height, op: u.op, long: ASSET_EDGE, target: ASSET_TARGET});
+    else jobs.push({src, out: target(id), width: r.width, height: r.height, op: u.op, long: LONG_EDGE, target: TARGET_BYTES});
   }
-  if (jobs.length) {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fernshelf-previews-')), 'jobs.json');
-    fs.writeFileSync(file, JSON.stringify(jobs));
-    const r = spawnSync('python3', [path.join(root, 'dev/encode-previews.py'), file], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit']});
-    fs.rmSync(path.dirname(file), {recursive: true, force: true});
-    if (r.status !== 0) throw Error('dev/encode-previews.py failed');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fernshelf-previews-')), 'jobs.json');
+  fs.writeFileSync(file, JSON.stringify(jobs));
+  const r = spawnSync('python3', [path.join(root, 'dev/encode-previews.py'), file], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit']});
+  fs.rmSync(path.dirname(file), {recursive: true, force: true});
+  if (r.status !== 0) throw Error('dev/encode-previews.py failed');
+  // A record with an image file shows that file; an exact copy shows its original's picture.
+  for (const [id, u] of Object.entries(uses)) if (u.asset) fs.copyFileSync(path.join(root, u.asset), target(id));
+  for (const [id, u] of Object.entries(uses)) if (u.op === 'copy') fs.copyFileSync(target(u.same_as), target(id));
+  const ids = Object.keys(uses).sort(), assets = new Set(Object.values(uses).filter(u => u.asset).map(u => path.basename(u.asset)));
+  // The directories hold exactly the pictures built now.
+  for (const f of fs.readdirSync(out)) if (!uses[f.replace(/\.jpg$/, '')]) fs.rmSync(path.join(out, f));
+  for (const f of fs.readdirSync(path.join(root, 'assets'))) if (!assets.has(f)) fs.rmSync(path.join(root, 'assets', f));
+  const hashes = {assets: {}, previews: {}};
+  for (const a of [...assets].sort()) hashes.assets[a] = sha256(fs.readFileSync(path.join(root, 'assets', a)));
+  for (const id of ids) hashes.previews[id] = sha256(fs.readFileSync(target(id)));
+  fs.writeFileSync(path.join(root, HASHES), JSON.stringify({description: 'SHA-256 of every picture scripts/build-previews.cjs made from the photographs of contribution/image-sources.json (asset files by name, previews by record ID).', ...hashes}, null, 1) + '\n');
+  if (controller) {
+    const text = fs.readFileSync(path.join(root, CONTROLLER), 'utf8');
+    if (!MARKER.test(text)) throw Error(CONTROLLER + ' must contain the PREVIEWS line exactly once');
+    fs.writeFileSync(path.join(root, CONTROLLER), text.replace(MARKER, markerLine(ids)));
   }
-  // An exact copy shows its original's preview, byte for byte.
-  for (const [from, id] of copies) if (written.has(from)) { fs.copyFileSync(target(from), target(id)); written.add(id); } else missing.push(id);
-  // The directory holds exactly the previews built now.
-  for (const f of fs.readdirSync(out)) if (!written.has(f.replace(/\.jpg$/, ''))) fs.rmSync(path.join(out, f));
-  const ids = [...written].sort();
-  const controller = fs.readFileSync(path.join(root, CONTROLLER), 'utf8');
-  if (!MARKER.test(controller)) throw Error(CONTROLLER + ' must contain the PREVIEWS line exactly once');
-  fs.writeFileSync(path.join(root, CONTROLLER), controller.replace(MARKER, markerLine(ids)));
   const bytes = ids.reduce((n, id) => n + fs.statSync(target(id)).size, 0);
-  console.log(ids.length + ' previews written (' + bytes + ' bytes); ' + missing.length + ' records without an original yet' + (missing.length ? ': ' + missing.join(' ') : '') + '.');
-  return {ids, missing};
+  console.log(ids.length + ' previews (' + bytes + ' bytes) and ' + assets.size + ' asset files written from ' + srcOf.size + ' photographs.');
 }
 
 function check() {
-  const {plan, recs, assetOf} = load(), problems = [], dir = path.join(root, DIR);
+  const {uses, recs, photo, sources} = load(), problems = [], dir = path.join(root, DIR);
+  const hashes = fs.existsSync(path.join(root, HASHES)) ? JSON.parse(fs.readFileSync(path.join(root, HASHES), 'utf8')) : {assets: {}, previews: {}};
   const pub = fs.readdirSync(path.join(root, PUBLIC));
   if (pub.length !== 1 || pub[0] !== 'previews') problems.push(PUBLIC + ' must hold only previews/ (found ' + pub.join(', ') + ')');
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
-  const want = Object.keys(plan).sort();
-  for (const f of files) if (!/^[a-z0-9-]+\.jpg$/.test(f) || !plan[f.slice(0, -4)]) problems.push('unexpected file ' + DIR + '/' + f);
-  let total = 0;
-  const counts = {asset: 0, scene: 0, derived: 0, video: 0, contribution: 0};
+  const want = [...recs.keys()].sort();
+  for (const id of want) if (!uses[id]) problems.push(id + ': no photograph in contribution/image-uses.json');
+  for (const id of Object.keys(uses)) if (!recs.has(id)) problems.push(id + ': in contribution/image-uses.json but not a record with a picture');
+  for (const f of files) if (!/^[a-z0-9-]+\.jpg$/.test(f) || !recs.has(f.slice(0, -4))) problems.push('unexpected file ' + DIR + '/' + f);
+  // Every photograph used: a catalogue row with its source, author and an allowed licence.
+  if (JSON.stringify(sources.allowed_licences) !== JSON.stringify(ALLOWED)) problems.push('image-sources.json: allowed licences differ from ' + ALLOWED.join(', '));
+  for (const u of Object.values(uses)) {
+    const ph = photo.get(u.photo), s = ph && ph.source;
+    if (!ph) { problems.push('photograph ' + u.photo + ' is not catalogued'); continue; }
+    if (!ALLOWED.includes(s.licence) || !s.page_url || !s.file_url || !/^[0-9a-f]{40}$/.test(s.sha1 || '') || !/^[0-9a-f]{40}$/.test(s.rendition_sha1 || '')) problems.push(ph.id + ': incomplete source or licence ' + s.licence);
+    if (/^CC BY/.test(s.licence) && (!s.author || !s.licence_url)) problems.push(ph.id + ': CC BY without author or licence URL');
+  }
+  let total = 0, assetTotal = 0;
+  const counts = {asset: 0, photo: 0, derived: 0, copy: 0, video: 0, contribution: 0};
   for (const id of want) {
-    const file = path.join(dir, id + '.jpg');
+    const file = path.join(dir, id + '.jpg'), r = recs.get(id), u = uses[id];
+    if (!u) continue;
     if (!fs.existsSync(file)) { problems.push('no preview for ' + id); continue; }
-    const bytes = fs.readFileSync(file), size = jpegSize(bytes), r = recs.get(id), p = plan[id];
+    const bytes = fs.readFileSync(file), size = jpegSize(bytes);
     total += bytes.length;
-    counts[p.how]++; if (r.kind === 'video') counts.video++; if (p.contribution) counts.contribution++;
+    counts[u.asset ? 'asset' : u.op === 'copy' ? 'copy' : u.op === 'none' ? 'photo' : 'derived']++; if (r.kind === 'video') counts.video++; if (/^ct-/.test(id)) counts.contribution++;
     if (!size) { problems.push(id + ': not a JPEG'); continue; }
+    if (hashes.previews[id] !== sha256(bytes)) problems.push(id + ': preview differs from ' + HASHES);
     if (bytes.length > MAX_FILE_BYTES) problems.push(id + ': ' + bytes.length + ' bytes, more than ' + MAX_FILE_BYTES);
     if (Math.max(size.width, size.height) > LONG_EDGE) problems.push(id + ': long edge ' + Math.max(size.width, size.height) + ' px');
     if ((size.width > size.height) !== (r.width > r.height)) problems.push(id + ': ' + size.width + ' x ' + size.height + ' is not in the orientation of ' + r.width + ' x ' + r.height);
     if (Math.abs(size.width / size.height - r.width / r.height) > 0.02 * (r.width / r.height)) problems.push(id + ': aspect ' + size.width + ' x ' + size.height + ' differs from ' + r.width + ' x ' + r.height);
-    if (p.how === 'asset' && !bytes.equals(fs.readFileSync(path.join(root, assetOf(id))))) problems.push(id + ': differs from its asset file ' + assetOf(id));
-    if (p.op === 'copy') {
-      const from = p.from_item || want.find(k => plan[k].scene === p.scene && plan[k].how === 'scene');
-      const other = p.from_item && plan[from].how === 'asset' ? path.join(root, assetOf(from)) : path.join(dir, from + '.jpg');
-      if (fs.existsSync(other) && !bytes.equals(fs.readFileSync(other))) problems.push(id + ': an exact copy of ' + from + ' but its preview differs');
+    if (u.asset) {
+      const a = path.join(root, u.asset), ab = fs.existsSync(a) ? fs.readFileSync(a) : null;
+      if (!ab || !bytes.equals(ab)) problems.push(id + ': differs from its asset file ' + u.asset);
+      if (ab) { assetTotal += ab.length; if (ab.length > ASSET_MAX) problems.push(u.asset + ': more than ' + ASSET_MAX + ' bytes'); if (hashes.assets[path.basename(u.asset)] !== sha256(ab)) problems.push(u.asset + ' differs from ' + HASHES); }
+    }
+    if (u.op === 'copy') {
+      const other = path.join(dir, u.same_as + '.jpg');
+      if (uses[u.same_as]?.photo !== u.photo || !fs.existsSync(other) || !bytes.equals(fs.readFileSync(other))) problems.push(id + ': an exact copy of ' + u.same_as + ' but its preview differs');
     }
   }
   if (total > MAX_TOTAL_BYTES) problems.push('previews total ' + total + ' bytes, more than ' + MAX_TOTAL_BYTES);
+  if (assetTotal > ASSET_TOTAL) problems.push('asset files total ' + assetTotal + ' bytes, more than ' + ASSET_TOTAL);
   const controller = fs.readFileSync(path.join(root, CONTROLLER), 'utf8'), m = controller.match(new RegExp(MARKER.source, 'mg')) || [];
   const listed = files.filter(f => /\.jpg$/.test(f)).map(f => f.slice(0, -4)).sort();
   if (m.length !== 1 || m[0] !== markerLine(listed)) problems.push(CONTROLLER + ': the PREVIEWS line does not list exactly the files in ' + DIR + ' (run node scripts/build-previews.cjs ORIGINALS_DIR)');
-  return {problems, records: want.length, files: files.length, total, counts};
+  return {problems, records: want.length, files: files.length, total, asset_bytes: assetTotal, photographs: new Set(Object.values(uses).map(u => u.photo)).size, counts};
 }
 module.exports = {check, jpegSize, LONG_EDGE, MAX_TOTAL_BYTES};
 if (require.main === module) {
@@ -116,7 +153,7 @@ if (require.main === module) {
   if (arg === '--check') {
     const r = check();
     if (r.problems.length) { console.error(r.problems.slice(0, 40).join('\n') + (r.problems.length > 40 ? '\n… ' + (r.problems.length - 40) + ' more' : '')); process.exitCode = 1; }
-    else console.log('Previews match the reference library: ' + r.records + ' records, ' + r.files + ' files, ' + r.total + ' bytes (' + JSON.stringify(r.counts) + ').');
-  } else if (arg && fs.existsSync(arg)) build(path.resolve(arg));
-  else { console.error('Usage: node scripts/build-previews.cjs ORIGINALS_DIR | --check'); process.exitCode = 2; }
+    else console.log('Pictures match the reference library: ' + r.records + ' records, ' + r.files + ' previews (' + r.total + ' bytes), asset files ' + r.asset_bytes + ' bytes, from ' + r.photographs + ' photographs (' + JSON.stringify(r.counts) + ').');
+  } else if (arg && fs.existsSync(arg)) build(path.resolve(arg), {controller: !process.argv.includes('--skip-controller')});
+  else { console.error('Usage: node scripts/build-previews.cjs ORIGINALS_DIR [--skip-controller] | --check'); process.exitCode = 2; }
 }

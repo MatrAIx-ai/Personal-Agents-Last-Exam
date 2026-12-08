@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Encodes preview pictures for scripts/build-previews.cjs (authoring time only; needs Pillow).
 
-Reads a JSON list of jobs {src, out, width, height, op, long, target}: crops the source to the record's
-aspect ratio (centred), applies the derivation (none, shiftN = a neighbouring frame of a burst, warmer,
-mono = black and white, crop = the edited crop), scales the long edge to `long` pixels (never up), and
-writes a baseline JPEG at the highest quality that stays within `target` bytes (not below quality 36).
+Reads a JSON list of jobs {src, out, width, height, op, long, target}: crops the source photograph to
+the record's aspect ratio (centred; `frame` for a video's cover still and `screen` for a screenshot are
+this crop alone), applies the derivation (none, shiftN = a neighbouring crop for a later frame of a
+burst or a near-duplicate, warmer, mono = black and white, crop = the edited crop), scales the long
+edge to `long` pixels (never up), and writes a baseline JPEG without metadata at the highest quality
+that stays within `target` bytes (not below quality 16).
    python3 dev/encode-previews.py JOBS.json
 """
 import io, json, sys
@@ -32,7 +34,7 @@ def window(im, f, fx, fy):
 
 
 def derive(im, op):
-    if op in ('none', 'copy'):
+    if op in ('none', 'copy', 'frame', 'screen'):
         return im
     if op.startswith('shift'):
         k = (int(op[5:]) - 1) % 5
@@ -52,7 +54,7 @@ def derive(im, op):
 
 def encode(im, target):
     best = None
-    for q in range(86, 35, -2):
+    for q in range(86, 15, -2):
         b = io.BytesIO()
         im.save(b, 'JPEG', quality=q, optimize=True, subsampling=2)
         best = b.getvalue()
@@ -64,7 +66,7 @@ def encode(im, target):
 def main():
     jobs = json.load(open(sys.argv[1]))
     for j in jobs:
-        im = Image.open(j['src']).convert('RGB')
+        im = ImageOps.exif_transpose(Image.open(j['src'])).convert('RGB')
         im = derive(fit(im, j['width'], j['height']), j['op'])
         long = min(j['long'], max(im.size))
         w, h = im.size
