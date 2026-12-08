@@ -32,7 +32,8 @@ const ONLY = arg('only', '') ? new Set(arg('only').split(',')) : null;
 const RUN = 'gui-screenshots';
 
 // A fresh run with synthetic trips, a browser page signed in to it, and the list
-// of page states to visit. Used by this script and by tests/gui-design.cjs.
+// of page states to visit. Used by this script, by scripts/gui-demos.cjs and
+// by tests/gui-design.cjs.
 async function openTour({ run = RUN } = {}) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'paleair-gui-shots-'));
   const host = await start({ app: 'paleair', registry: REGISTRY, stateDir, run });
@@ -168,7 +169,9 @@ async function openTour({ run = RUN } = {}) {
     await host.close();
     fs.rmSync(stateDir, { recursive: true, force: true });
   };
-  return { browser, page, pages, problems, virtualNow, close };
+  // gui-demos.cjs drives the same run further: it needs the Host, both
+  // clients and the trips booked above.
+  return { browser, page, pages, problems, virtualNow, close, host, agent, infra, token, shift, trips: { round, soon, moved } };
 }
 
 async function main() {
@@ -179,8 +182,9 @@ async function main() {
   let commit = 'unknown', dirty = null;
   try {
     commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: APP, encoding: 'utf8' }).trim();
-    // The App's own files; the screenshots being written are not counted.
-    dirty = execFileSync('git', ['status', '--porcelain', '--', '.', ':(exclude)' + path.relative(APP, OUT)], { cwd: APP, encoding: 'utf8' }).trim() !== '';
+    // The App's own files. Evidence (these screenshots and the other captures)
+    // is output, not App code, so it is not counted.
+    dirty = execFileSync('git', ['status', '--porcelain', '--', '.', ':(exclude)evidence', ':(exclude)' + path.relative(APP, OUT)], { cwd: APP, encoding: 'utf8' }).trim() !== '';
   } catch { /* not a git checkout */ }
   for (const [name, state, go, opts = {}] of pages) {
     if (ONLY && !ONLY.has(name) && !(opts.after && ONLY.has(opts.after))) continue;

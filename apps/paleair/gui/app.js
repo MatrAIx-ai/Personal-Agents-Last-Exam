@@ -5,7 +5,7 @@
 
 import {
   parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear, shiftIso, zonedIso, fmtBirth, nameChange, realDate,
-  tripDates, bagFee, tripLookup, travelersParam, safeDecode,
+  tripDates, bagFee, tripLookup, travelersParam, safeDecode, plainMessage,
 } from '/format.mjs';
 
 // ---------- DOM helpers ----------
@@ -66,7 +66,8 @@ async function openSession() {
     ({ csrf } = await hostRequest('/session', 'POST', { token }));
   } else ({ csrf } = await hostRequest('/session'));
 }
-class ToolError extends Error { constructor(r) { super(r.message || r.error?.message || r.code || r.status || 'The request failed.'); this.code = r.code || r.status; this.result = r; } }
+// The message is PaleAir's, with its IDs and ISO times put in words for a person.
+class ToolError extends Error { constructor(r) { super(plainMessage(r.message || r.error?.message || r.code || r.status || 'The request failed.')); this.code = r.code || r.status; this.result = r; } }
 let lastVersion = null;
 async function call(name, args = {}) {
   const r = await hostRequest('/api/call', 'POST', { name: 'paleair.' + name, arguments: args });
@@ -2032,18 +2033,19 @@ function offerOutcome(o, code, trip) {
   const r = o.resolution;
   if (o.status === 'expired') return 'Expired ' + inCity(o.expires_at, code) + ' without an answer.';
   if (!r) return 'Not answered.';
-  const when = ' (' + inCity(r.at, code) + ')';
-  if (r.action === 'kept_new_time') return 'Accepted: kept the new time' + when + '.';
-  if (r.action === 'rebooked') return 'Accepted: moved to ' + r.listing_id.replace(/-\d{4}-\d{2}-\d{2}$/, '') + ' on ' + fmtDateShort(r.listing_id.slice(-10)) + when + '.';
-  if (r.action === 'refund') return 'Declined for a refund: the trip was canceled' + when + '.';
+  // "on Mon, Feb 15 at 7:00 AM (Pine Ridge time)", before what the answer did.
+  const on = ' on ' + inCity(r.at, code);
+  if (r.action === 'kept_new_time') return 'Accepted' + on + ': kept the new time.';
+  if (r.action === 'rebooked') return 'Accepted' + on + ': moved to ' + r.listing_id.replace(/-\d{4}-\d{2}-\d{2}$/, '') + ' on ' + fmtDateShort(r.listing_id.slice(-10)) + '.';
+  if (r.action === 'refund') return 'Declined for a refund' + on + ': the trip was canceled.';
   // PaleAir closes an open offer when the trip is canceled or its flight is replaced.
   const by = trip?.history.find((h) => h.request_id && h.request_id === r.request_id)?.action;
-  if (by === 'canceled') return 'Closed when the trip was canceled' + when + '.';
-  if (by === 'changed') return 'Closed when the flight was changed' + when + '.';
-  if (by === 'offer_accepted' || by === 'offer_refunded') return 'Closed by the answer to another offer' + when + '.';
+  if (by === 'canceled') return 'Closed when the trip was canceled' + on + '.';
+  if (by === 'changed') return 'Closed when the flight was changed' + on + '.';
+  if (by === 'offer_accepted' || by === 'offer_refunded') return 'Closed by the answer to another offer' + on + '.';
   // Declined without a refund: what that leaves depends on why PaleAir offered.
-  return (o.reason === 'flight_canceled' ? 'Declined: no new flight was chosen and the flight stays canceled'
-    : o.reason === 'schedule_changed' ? 'Declined: the trip keeps the new time' : 'Declined: the flight was kept as booked') + when + '.';
+  return 'Declined' + on + ': ' + (o.reason === 'flight_canceled' ? 'no new flight was chosen and the flight stays canceled'
+    : o.reason === 'schedule_changed' ? 'the trip keeps the new time' : 'the flight was kept as booked') + '.';
 }
 
 route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
@@ -2365,8 +2367,14 @@ route(/^\/trips\/([^/]+)\/checkin$/, async (id) => {
       try { r = await write('checkin.complete', { trip_id: trip.trip_id, slice_index: s.slice_index, traveler_ids: chosen.map((x) => x.traveler_id) }); } catch (e) {
         if (e instanceof ToolError) {
           if (e.code !== 'outside_checkin_window') throw e;
-          const w = windowOf(s);
-          throw new Error('Check-in for ' + s.segments[0].flight_number + ' is not open right now. It is open from ' + fmtWhen(w.opens) + ' until ' + fmtWhen(w.closes) + '.');
+          // A delay can move the window after the page drew it, so the message
+          // gives the window of the flight as PaleAir has it now.
+          let sNow = null;
+          try { sNow = (await call('trips.get', { trip_id: trip.trip_id })).trip.slices.find((x) => x.slice_index === s.slice_index); } catch { /* said without times below */ }
+          const closed = 'Check-in for ' + s.segments[0].flight_number + ' is not open right now.';
+          if (!sNow) throw new Error(closed);
+          const w = windowOf(sNow);
+          throw new Error(closed + ' It is open from ' + fmtWhen(w.opens) + ' until ' + fmtWhen(w.closes) + '.');
         }
         // The answer was lost on the way. If PaleAir shows the travelers checked
         // in, the check-in happened; otherwise the message asks to try again.

@@ -27,6 +27,24 @@ export const realDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && addDays(
 export const fmtWhen = (iso) => fmtDateShort(dayOf(iso)) + ' at ' + fmtTime(iso);
 export const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 export const fmtDateYear = (iso) => fmtDateShort(dayOf(iso)) + ', ' + parts(iso).y;
+// PaleAir's error messages are written for the Agent: they name records by ID
+// and give dates and times in ISO form. Pages show them to a person with those
+// in words: a flight listing as its number and day, a date or time as on the
+// rest of the page, and the ID of an offer, travel credit, price preview,
+// flight segment, service, traveler, receipt or trip as "this offer" and so on.
+const RECORD = { offer: 'offer', 'travel credit': 'travel credit', preview: 'price preview', segment: 'flight', service: 'service', traveler: 'traveler', receipt: 'receipt', trip: 'trip' };
+const RECORD_ID = '[A-Za-z0-9](?:[A-Za-z0-9_:/-]|\\.(?=[A-Za-z0-9]))*';
+const RECORD_RE = new RegExp('\\b(Offer|offer|Travel credit|travel credit|Preview|preview|Segment|segment|Service|service|Traveler|traveler|Receipt|receipt|Trip) (?=\\S*[0-9_/-])' + RECORD_ID, 'g');
+export function plainMessage(text) {
+  return String(text)
+    .replace(/ \(tc-\d+(?:, tc-\d+)*\)/g, '')
+    .replace(new RegExp('\\bSegment ' + RECORD_ID + ' is not an active flight of this trip', 'g'), 'This flight is no longer on this trip')
+    .replace(/\bThe ticket of trv-\d+/g, 'This traveler\'s ticket')
+    .replace(RECORD_RE, (_, w) => (w[0] === w[0].toUpperCase() ? 'This ' : 'this ') + RECORD[w.toLowerCase()])
+    .replace(/\b([A-Z0-9]{2}\d{1,4})-(\d{4}-\d{2}-\d{2})\b/g, (_, n, d) => n + ' on ' + fmtDateShort(d))
+    .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?/g, (iso) => fmtWhen(iso))
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => fmtDateShort(d));
+}
 // A birth date or other calendar date without a weekday: "Mar 3, 1990".
 export const fmtBirth = (date) => { const p = parts(date); return MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y; };
 // How many characters a name correction changes, counted as PaleAir counts

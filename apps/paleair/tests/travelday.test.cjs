@@ -67,3 +67,23 @@ test('W6: check-in on a canceled flight is rejected', () => {
   app.advance('2027-02-22T09:00:00-07:00');
   app.rejects('flight_canceled', () => app.call('paleair.checkin.complete', { trip_id: TRIPS.cvl, slice_index: 0 }));
 });
+
+test('W6: checking in travelers who are already checked in changes nothing and adds no history', () => {
+  const app = fixture({ at: '2027-02-21T17:00:00-07:00' });
+  const first = app.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0 });
+  const before = app.raw.trips.find((t) => t.trip_id === TRIPS.pnr);
+  const stored = JSON.stringify(before.tickets);
+  const entries = before.history.filter((h) => h.action === 'checked_in').length;
+  assert.equal(entries, 1);
+  app.advance('2027-02-21T17:05:00-07:00');
+  const again = app.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0 });
+  assert.deepEqual(again.checked_in, first.checked_in);
+  const after = app.raw.trips.find((t) => t.trip_id === TRIPS.pnr);
+  assert.equal(JSON.stringify(after.tickets), stored);
+  assert.equal(after.history.filter((h) => h.action === 'checked_in').length, 1);
+  // One traveler still waiting: that check-in is recorded once more.
+  const other = fixture({ at: '2027-02-21T17:00:00-07:00' });
+  other.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0, traveler_ids: ['trv-1'] });
+  other.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0 });
+  assert.equal(other.raw.trips.find((t) => t.trip_id === TRIPS.pnr).history.filter((h) => h.action === 'checked_in').length, 2);
+});

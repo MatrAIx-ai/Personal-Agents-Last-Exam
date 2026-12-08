@@ -140,3 +140,26 @@ test('route segments that are not valid escapes are kept as typed', () => {
   assert.equal(f.safeDecode('%3Cb%3E'), '<b>');
   assert.equal(f.safeDecode('%E0%A4%A'), '%E0%A4%A');
 });
+
+test('PaleAir error messages are shown to a person without IDs or ISO times', () => {
+  const cases = [
+    ['Offer of-demo-2/K8H6QM was already accepted.', 'This offer was already accepted.'],
+    ['Flight PA221-2027-02-27 is not eligible for this offer: it has no seats left in this fare.', 'Flight PA221 on Sat, Feb 27 is not eligible for this offer: it has no seats left in this fare.'],
+    ['Flight PA221-2027-02-27 is not eligible for this offer: it is not on 2027-02-26 or the next day.', 'Flight PA221 on Sat, Feb 27 is not eligible for this offer: it is not on Fri, Feb 26 or the next day.'],
+    ['Flight PA221 has departed; offer hof-004/3JC52C can no longer be accepted.', 'Flight PA221 has departed; this offer can no longer be accepted.'],
+    ['Travel credit tc-3 is expired.', 'This travel credit is expired.'],
+    ['Traveler trv-2 still holds usable travel credit (tc-1, tc-2) that only a booking for this traveler can use.', 'This traveler still holds usable travel credit that only a booking for this traveler can use.'],
+    ['The ticket of trv-4 is canceled.', 'This traveler\'s ticket is canceled.'],
+    ['Segment seg-12 is not an active flight of this trip.', 'This flight is no longer on this trip.'],
+    ['Every flight of service svc-3 has departed; it can no longer be canceled.', 'Every flight of this service has departed; it can no longer be canceled.'],
+    ['Preview pv-7 was already confirmed.', 'This price preview was already confirmed.'],
+    ['Trip trip-K8H6QM was not found.', 'This trip was not found.'],
+    ['Traveler trv-1 is not on trip K8H6QM.', 'This traveler is not on trip K8H6QM.'],
+    ['Check-in for PA214 is open from 2027-02-21T07:40:00-07:00 until 2027-02-22T06:55:00-07:00.', 'Check-in for PA214 is open from Sun, Feb 21 at 7:40 AM until Mon, Feb 22 at 6:55 AM.'],
+    ['Flights PA1-2027-02-22 and UA44-2027-02-22 are not sold together as a connection.', 'Flights PA1 on Mon, Feb 22 and UA44 on Mon, Feb 22 are not sold together as a connection.'],
+    ['Only 2 Flex seats are left on PA218-2027-02-23.', 'Only 2 Flex seats are left on PA218 on Tue, Feb 23.'],
+  ];
+  for (const [raw, shown] of cases) assert.equal(f.plainMessage(raw), shown);
+  // Ordinary words after a record name are left alone.
+  for (const kept of ['The preview no longer matches the trip.', 'Service fees apply.', 'Choose a traveler first.']) assert.equal(f.plainMessage(kept), kept);
+});

@@ -1219,7 +1219,7 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   check('next steps offer seats on the new flight', await page.getByRole('link', { name: 'Choose seats' }).isVisible());
   await visit(page, A, '/trips/' + x.trip_id + '/offer');
   await see(page, 'No offer is waiting for an answer');
-  check('the answered offer is listed with its outcome', await page.getByText(/Accepted: moved to PA217 on Sat, Feb 27/).isVisible());
+  check('the answered offer is listed with its outcome', await page.getByText(/Accepted on .*: moved to PA217 on Sat, Feb 27\./).isVisible());
 
   // Trip Y: the chosen flight fills up between the click and PaleAir.
   await visit(page, A, '/trips/' + y.trip_id + '/offer');
@@ -1251,7 +1251,7 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   check('PaleAir refused the second answer', page.calls.some((c) => c.name === 'paleair.offers.accept' && c.status === 'invalid_state'));
   t = await A.trip(z.trip_id);
   check('the agent\'s answer stands', t.slices[0].segments[0].listing_id === 'PA219-' + date && t.offers[0].resolution.listing_id === 'PA219-' + date);
-  check('the page shows the offer as answered', await page.getByText('No offer is waiting for an answer').isVisible() && await page.getByText(/Accepted: moved to PA219/).isVisible());
+  check('the page shows the offer as answered', await page.getByText('No offer is waiting for an answer').isVisible() && await page.getByText(/Accepted on .*: moved to PA219 on /).isVisible());
   noProblems(page);
   await ctx.close();
 });
@@ -1360,6 +1360,13 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:28 AM until Tue, Feb 16 at 10:43 AM.');
   check('PaleAir refused the early check-in', page.calls.some((c) => c.name === 'paleair.checkin.complete' && c.status === 'outside_checkin_window'));
   check('nobody was checked in early', !cin(await A.trip(l.trip_id), 'trv-3').checked_in);
+  // A delay moves the window while the page is open: the refusal gives the window
+  // of the flight as it is now, not as the page drew it.
+  const lSeg = l.slices[0].segments[0];
+  await A.event('paleair.flight.delayed', { flight_id: 'op-' + lSeg.listing_id, new_departure: shiftIso(lSeg.departs_at, 30), new_arrival: shiftIso(lSeg.arrives_at, 30) });
+  await page.getByRole('button', { name: 'Check in 1 traveler' }).click();
+  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:58 AM until Tue, Feb 16 at 11:13 AM.');
+  check('the delayed flight is still not checked in', !cin(await A.trip(l.trip_id), 'trv-3').checked_in);
 
   // An agent checks the traveler in while the page is open.
   const m = await A.agentBook({ date, travelers: ['trv-4'] });

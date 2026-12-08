@@ -19,12 +19,14 @@ function checkin(data, ctx, args) {
   }
   const tickets = (args.traveler_ids || trip.tickets.filter((t) => t.status !== 'canceled').map((t) => t.traveler_id)).map((id) => trips.liveTicket(trip, id));
   const out = [];
+  let changed = false;
   for (const t of tickets) {
     const seats = {};
     for (const s of segs) {
-      if (!t.checkins[s.segment.segment_id]) t.checkins[s.segment.segment_id] = ctx.virtual_now;
+      if (!t.checkins[s.segment.segment_id]) { t.checkins[s.segment.segment_id] = ctx.virtual_now; changed = true; }
       // Travelers without a seat get one now, as at a real check-in.
       if (!t.seats[s.segment.segment_id]) {
+        changed = true;
         const map = trips.layout(data, s.flight);
         const taken = new Set(Object.values(trip.tickets.map((x) => x.seats[s.segment.segment_id]).filter(Boolean)));
         t.seats[s.segment.segment_id] = trips.freeSeat(data, map, s.flight, trips.assignedSeats(data, s.flight.op_flight_id, now), taken, null);
@@ -33,7 +35,9 @@ function checkin(data, ctx, args) {
     }
     out.push({ traveler_id: t.traveler_id, segment_ids: segs.map((s) => s.segment.segment_id), seats });
   }
-  trips.history(trip, ctx, 'checked_in', args);
+  // Travelers who were already checked in (by another client, say) stay as
+  // they are, and the trip history gets no second entry for them.
+  if (changed) trips.history(trip, ctx, 'checked_in', args);
   return { trip_id: trip.trip_id, slice_index: args.slice_index, checked_in: out };
 }
 
