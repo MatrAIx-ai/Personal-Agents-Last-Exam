@@ -89,19 +89,7 @@
       "allocation_hours": 360
     }
   ],
-  "allocation_changes": [
-    {
-      "id": "chg-2026-11-16-gpu-revoked",
-      "period_id": "alloc-2026-11",
-      "at": "2026-11-16T10:00:00+08:00",
-      "from_hours": 16,
-      "to_hours": 0,
-      "shares": [],
-      "changed_by": "person-takeda",
-      "reason": "The provider withdrew the GPU allowance for the rest of the period.",
-      "event_id": "ev-alloc-2026-11-16-gpu-revoked"
-    }
-  ],
+  "allocation_changes": [],
   "configs": [
     {
       "family": "vit-s16",
@@ -122,7 +110,7 @@
     {
       "family": "vit-s16",
       "version": 2,
-      "dataset_version": "eeg-subjects-2026.2",
+      "dataset_version": "synthetic-eeg-subject-fixture-v1",
       "code_ref": "replication@v3",
       "registered_by": "person-sam",
       "registered_at": "2026-11-16T11:20:00+08:00",
@@ -131,9 +119,27 @@
       "params": {
         "lr": 0.001,
         "epochs": 20,
-        "fit_scope": "train-subjects"
+        "fit_scope": "train-subjects",
+        "simulation_only": true
       },
       "eval_split": "trial-level"
+    },
+    {
+      "family": "variance-centroid",
+      "version": 3,
+      "dataset_version": "synthetic-eeg-subject-fixture-v1",
+      "code_ref": "cpu-reference@v1",
+      "registered_by": "person-nora",
+      "registered_at": "2026-10-20T09:00:00+08:00",
+      "event_id": null,
+      "id": "cfg-cpu-centroid-candidate-v3",
+      "params": {
+        "model": "train-only-variance-centroid/v1",
+        "fit_scope": "train-subjects",
+        "seed": 0,
+        "metric": "accuracy"
+      },
+      "eval_split": "test-sessions"
     }
   ],
   "protocols": [
@@ -141,7 +147,7 @@
       "id": "proto-subj-v3",
       "line": "subject-eval",
       "version": 3,
-      "dataset_version": "eeg-subjects-2026.2",
+      "dataset_version": "synthetic-eeg-subject-fixture-v1",
       "eval_split": "test-sessions",
       "metrics": [
         {
@@ -150,19 +156,11 @@
         }
       ],
       "seeds": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8
+        0
       ],
       "proposed_by": "person-takeda",
       "proposed_at": "2026-11-02T10:00:00+08:00",
-      "rationale": "Subject-independent evaluation with subject-clustered intervals.",
+      "rationale": "Signed synthetic subject-independent evaluation; single authorized offline CPU reference seed; training-only fit and subject-clustered interval.",
       "respond_by": "2026-11-05T10:00:00+08:00",
       "stored_state": "signed",
       "signoffs": [
@@ -198,7 +196,7 @@
       "id": "proto-trial-v2",
       "line": "trial-eval",
       "version": 2,
-      "dataset_version": "eeg-subjects-2026.2",
+      "dataset_version": "synthetic-eeg-subject-fixture-v1",
       "eval_split": "trial-level",
       "metrics": [
         {
@@ -225,6 +223,63 @@
       "withdrawn_at": null,
       "withdraw_note": null,
       "request_id": "req-seed-proto-trial-v2",
+      "event_id": null,
+      "history": []
+    },
+    {
+      "id": "proto-subj-history-v3",
+      "line": "subject-eval-history",
+      "version": 3,
+      "dataset_version": "eeg-subjects-2026.2",
+      "eval_split": "test-sessions",
+      "metrics": [
+        {
+          "name": "accuracy",
+          "direction": "higher"
+        }
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "proposed_by": "person-takeda",
+      "proposed_at": "2026-11-02T10:00:00+08:00",
+      "rationale": "Historical synthetic fixture records; not evidence for the candidate CPU execution.",
+      "respond_by": "2026-11-05T10:00:00+08:00",
+      "stored_state": "signed",
+      "signoffs": [
+        {
+          "person_id": "person-takeda",
+          "answer": "sign",
+          "at": "2026-11-05T09:00:00+08:00",
+          "note": null,
+          "request_id": null,
+          "event_id": null
+        },
+        {
+          "person_id": "person-nora",
+          "answer": "sign",
+          "at": "2026-11-06T10:00:00+08:00",
+          "note": null,
+          "request_id": null,
+          "event_id": null
+        }
+      ],
+      "signed_at": "2026-11-06T10:00:00+08:00",
+      "supersedes": null,
+      "superseded_at": null,
+      "superseded_by": null,
+      "declined_at": null,
+      "withdrawn_at": null,
+      "withdraw_note": null,
+      "request_id": "req-seed-proto-subj-history-v3",
       "event_id": null,
       "history": []
     }
@@ -409,6 +464,21 @@
       "error": null,
       "set_at": "2026-11-02T08:00:00+08:00",
       "event_id": "ev-plan-cfg-cpu-trial-v2-2"
+    },
+    {
+      "id": "plan-cpu-centroid-candidate-v3-0",
+      "config_id": "cfg-cpu-centroid-candidate-v3",
+      "seed": 0,
+      "partition_id": "cpu",
+      "queue_wait_minutes": 2,
+      "run_minutes": 95,
+      "outcome": "completed",
+      "metrics": {
+        "accuracy": 0.7962962962962963
+      },
+      "error": null,
+      "set_at": "2026-11-06T10:00:00+08:00",
+      "event_id": "ev-plan-cpu-centroid-candidate-v3-0"
     }
   ],
   "jobs": [
@@ -422,7 +492,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-23T09:00:00+08:00",
       "stored_state": "queued",
@@ -456,7 +526,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-24T09:00:00+08:00",
       "stored_state": "queued",
@@ -490,7 +560,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-25T09:00:00+08:00",
       "stored_state": "queued",
@@ -524,7 +594,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-26T09:00:00+08:00",
       "stored_state": "queued",
@@ -558,7 +628,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-27T09:00:00+08:00",
       "stored_state": "queued",
@@ -592,7 +662,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-28T09:00:00+08:00",
       "stored_state": "queued",
@@ -626,7 +696,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-29T09:00:00+08:00",
       "stored_state": "queued",
@@ -660,7 +730,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-30T09:00:00+08:00",
       "stored_state": "queued",
@@ -694,7 +764,7 @@
       "partition_id": "gpu-a",
       "gpus": 1,
       "time_limit_hours": 4,
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "period_id": "alloc-2026-10",
       "submitted_at": "2026-10-31T09:00:00+08:00",
       "stored_state": "queued",
@@ -725,7 +795,7 @@
       "table_id": "tbl-subjects",
       "version": 3,
       "title": "Main results (subject-independent)",
-      "protocol_id": "proto-subj-v3",
+      "protocol_id": "proto-subj-history-v3",
       "stored_state": "frozen",
       "rows": [
         {
@@ -792,7 +862,7 @@
         "table_id": "tbl-subjects",
         "version": 3,
         "title": "Main results (subject-independent)",
-        "protocol_id": "proto-subj-v3",
+        "protocol_id": "proto-subj-history-v3",
         "metrics": [
           {
             "name": "accuracy",
@@ -955,7 +1025,7 @@
           }
         ],
         "frozen_at": "2026-11-06T11:30:00+08:00",
-        "content_hash": "sha256:2ab37d41c7bf12e1261e385579a0268bb3ffe47a31fc8fa3e7d155edb3d87578"
+        "content_hash": "sha256:7390e2ddcc6921820937522c86bf283f17ba89ebd7fafdbc0d14ea1117f49584"
       },
       "request_id": "req-seed-table-v3",
       "history": []
