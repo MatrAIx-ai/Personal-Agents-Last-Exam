@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "cancel-rebook",
+  "description": "Rebooking needs a new quote; preparation stays locked after extension",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "save": "order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.cancel",
+      "args": {
+        "order_id": "$order.order_id"
+      },
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "expect": "rebooking_requires_new_quote",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "new_quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$new_quote.quote.id"
+      },
+      "save": "order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-09T17:00:00Z",
+        "operation": "tableplan.fulfillment_changed",
+        "payload": {
+          "order_id": "$order.order_id",
+          "expected_order_revision": 1,
+          "expected_fulfillment_revision": 0,
+          "kind": "status",
+          "status": "preparing"
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-09T17:00:00Z",
+        "operation": "tableplan.terms_changed",
+        "payload": {
+          "window_id": "lunch-10",
+          "expected_terms_revision": 1,
+          "booking_cutoff": "2026-12-09T18:00:00Z",
+          "change_cutoff": "2026-12-09T19:00:00Z",
+          "reason": "Later cutoff."
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "tableplan.orders.cancel",
+      "args": {
+        "order_id": "$order.order_id"
+      },
+      "expect": "order_locked",
+      "assertions": []
+    }
+  ]
+}

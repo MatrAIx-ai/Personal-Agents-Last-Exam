@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "app_id": "tableplan",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@Billy1900 / TablePlan PR"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "tableplan.catalog_changed",
+    "tableplan.terms_changed",
+    "tableplan.fulfillment_changed",
+    "tableplan.invoice_issued"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "customer portal",
+    "real_delivery": false
+  },
+  "limitations": [],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "amendment",
+  "description": "Amend the same order and preserve its original revision",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "save": "order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 12,
+          "package_id": "package-2",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        },
+        "occasion_id": "$draft.occasion_id"
+      },
+      "save": "amendment",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$amendment.candidate_id",
+        "candidate_revision": "$amendment.candidate_revision",
+        "order_id": "$order.order_id"
+      },
+      "save": "amend_quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.amend",
+      "args": {
+        "order_id": "$order.order_id",
+        "quote_id": "$amend_quote.quote.id"
+      },
+      "save": "amended",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.get",
+      "args": {
+        "order_id": "$order.order_id"
+      },
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "order.revisions.length",
+          "equals": 2
+        },
+        {
+          "path": "order.revisions.0.configuration.headcount",
+          "equals": 10
+        },
+        {
+          "path": "order.revisions.1.configuration.headcount",
+          "equals": 12
+        },
+        {
+          "path": "order.id",
+          "equals": "$order.order_id"
+        }
+      ]
+    }
+  ]
+}

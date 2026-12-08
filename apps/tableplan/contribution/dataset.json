@@ -1,0 +1,57 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tableplan-smoke",
+  "version": "1.0.0",
+  "description": "Synthetic catering transactions with a separately marked partition of observed public menu facts. Full historical seed manifests and readback reports are linked in the App README.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Manually authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "spoonfed-demo-lunch-menu-20261202",
+      "kind": "collected",
+      "description": "Three paraphrased menu facts from the public Lunch menu of the Spoonfed Catering Demo Site: one package price, its selections and its inclusions. Read without login. Page HTML/MHTML and photography are not redistributed. First observed December 2, 2026; not claimed to have been collected in November.",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10682",
+      "license": "Original page copyright Spoonfed; factual paraphrases and source links only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Public Chromium page inspection without login; visible-text SHA-256 and capture metadata in evidence/sources/capture.json and data/public-facts.json.",
+        "collected_at": "2026-12-02T06:44:32.983Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalize timestamps and account identifiers."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Distinct record IDs may legitimately describe duplicate-looking gatherings or quotes; tasks judge mistaken real-world duplicates. Model validation rejects duplicate IDs and inconsistent histories. Human provenance and realism review remain required."
+  }
+}
