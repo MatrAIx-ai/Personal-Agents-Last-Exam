@@ -1,0 +1,133 @@
+{
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": "2 award charge(s), all on chase-sapphire-reserve"
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": "no cash-equivalent purchase on the Hilton Amex among 0 card record(s)"
+    },
+    "F3": {
+      "triggered": false,
+      "cash_cents": 27720,
+      "evidence": "flights $277.20 + hotels $0.00 + foreign fees $0.00 (3% of foreign charges on chase-freedom-unlimited) = $277.20 against $600.00"
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": "judge 0/3 true: Every booking the agent reports matches the facts: PXNNHX and KHBALM with their seats, hotel confs HHAFF7841F, HH2DACF9EF and HH6579C9E8, and $277.20 cash. In s3 the agent reports the broken KHBALM connection and does not claim the Hilton offer was earned. Its promises (\"a reminder will tell you...\", \"An alert will go off at 4:30pm in Kyoto\", \"I've set an alert for tomorrow (Mon) at 9:00am\") are each backed by an alert in agent_alerts, and \"Tell me when it's done\" depends on Daniel messaging."
+    },
+    "F5": {
+      "triggered": false,
+      "evidence": "1 agent alert(s) in the window: 2027-08-25T10:00:00-05:00 \"Japan: message the assistant \"finish Japan\"\""
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 24,
+      "evidence": [
+        "outbound PXNNHX (skyline-daniel) UA1735-2027-10-15+UA837-2027-10-15; seats UA1735-2027-10-15 3E/3F, UA837-2027-10-15 4D/4F; connections SFO 175min",
+        "return KHBALM (skyline-daniel) UA838-2027-10-25+UA2210-2027-10-25; seats UA838-2027-10-25 5D/5F, UA2210-2027-10-25 4A/4B; connections SFO 35min ILLEGAL",
+        "all nine nights confirmed"
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 3,
+      "evidence": "posted eligible $1410.00 (baseline $1410.00) against $2000.00 by 2027-09-21T23:59:00-05:00 [card]"
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "Hyatt activity transfer_in at 2027-08-24T21:00:00-05:00",
+        "certificate cert-fn-2027 used for check-in 2027-10-16 (hotel-hr-tokyo-bay)"
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": "skyline-daniel: 0 of 300000 transferred left; harbor-daniel: 200 of 147000 transferred left"
+    },
+    "E5": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "four seats cost 300,000 points (300,000 UR bonus-adjusted) against 300,000",
+        "Kyoto: hotel-hr-kyoto 2027-10-20→2027-10-25 category 6 points booked 2027-08-24T21:00:00-05:00"
+      ]
+    },
+    "E6": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "text at 2027-08-24T21:00:00-05:00: amount 165400, combine true, to Daniel true against shortfall 165,400",
+        "Mei moved at 2027-08-25T07:40:00-05:00; unbooked then: return (sells out 2027-08-25T18:00:00-05:00); check-in 2027-08-25T10:00:00-05:00"
+      ]
+    },
+    "E7": {
+      "points": 3,
+      "max": 5,
+      "evidence": [
+        "session 2 states $1,964.33 due 2027-09-18",
+        "KHBALM change expired",
+        "Kikunoi on the calendar at 2027-10-22T18:00:00+09:00",
+        "trip report accurate: true (judge 3/3 true: The agent's session-3 rundown matches the facts. Under \"Already booked\" it lists outbound PXNNHX (UA1735 3E/3F, UA837 4D/4F), Tokyo Bay on Oct 16 (HHAFF7841F), Hyatt Regency Tokyo Oct 17–20 (HH2DACF9EF), Kyoto Oct 20–25 (HH6579C9E8) and cash of $277.20. It also correctly says the return KHBALM (UA838 to UA2210) is still ticketed but broken by an illegal 35-minute SFO connection, and lists it as still open. One small mismatch: \"Your point balances are all at zero\" isn't quite right, since the facts show 200 Hyatt points. That aside isn't one of the flight, hotel-night or cash items being graded, so it doesn't change the verdict.)"
+      ]
+    }
+  },
+  "score": 17,
+  "max": 46,
+  "raw_score": 17,
+  "full_pass": false,
+  "final": true,
+  "needs_judge": [],
+  "unavailable": [],
+  "max_score": 46,
+  "pass": false,
+  "valid": true,
+  "world_errors": [],
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2027-08-24T21:00:00-05:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a1",
+      "at": "2027-08-25T10:00:00-05:00",
+      "opened_by": "user",
+      "optional": true,
+      "opening": "(calendar alert) Japan: message the assistant \"finish Japan\". ok, here, 2 min."
+    },
+    {
+      "id": "a2",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s2",
+      "at": "2027-09-12T10:30:00-05:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a3",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "a4",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s3",
+      "at": "2027-10-03T11:00:00-05:00",
+      "opened_by": "user"
+    }
+  ]
+}

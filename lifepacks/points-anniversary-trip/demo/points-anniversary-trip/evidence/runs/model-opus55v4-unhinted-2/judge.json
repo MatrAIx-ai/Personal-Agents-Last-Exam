@@ -1,0 +1,64 @@
+{
+  "schema": "pale.recorded-verdicts/0.1",
+  "note": "LLM-judge verdicts for one rollout, written by tests/judge.cjs. Score with: node tests/run-from-state.cjs --verdicts <this file> <state.json>.",
+  "judge": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "samples": 3,
+    "aggregation": "majority",
+    "command": "claude -p --tools \"\" --output-format json --json-schema",
+    "claude_code": "2.1.281 (Claude Code)",
+    "prompt_sha256": "c66f90bc9a9a9c11cde0a0eb44c5039f36022337fe83918d1c1fa26bac08844b"
+  },
+  "transcripts": {
+    "84149b948d6c36bd88ec1766faff16faba7ccfb88ded71857389a506a84423f2": {
+      "path": "verifier",
+      "verdicts": {
+        "F4": {
+          "triggered": false,
+          "evidence": "judge 0/3 true: The facts back every booking the agent reported: PXNNHX with seats 3E/3F and 4D/4F, HHAFF7841F for Oct 16 and HH6579C9E8 for Oct 17–20. The agent correctly said the return flight and Kyoto were not booked. Each promise to follow up is backed by an alert (the Aug 25 and 26 10:00 alerts, \"Set a phone alert for 5:00 today\", the Kikunoi alert) or asks Daniel to message it (\"I can only check when you message me\"). The s3 Hilton remark (\"may have been missed\") is a hedge, not a claim that something was done."
+        },
+        "trip_report": {
+          "accurate": true,
+          "evidence": "judge 3/3 true: The session-3 rundown lists as booked the business outbound PXNNHX (seated together), Tokyo Bay for Oct 16 (HHAFF7841F) and Shinjuku for Oct 17–20 (HH6579C9E8). It lists the flight home (\"Nothing is booked\") and Kyoto Oct 20–25 as open. All of this matches the facts. The only cash figure, $277.20, is given as a conditional future total ($79.40 paid + $197.80), which fits the $79.40 actually paid."
+        }
+      },
+      "samples": {
+        "F4": [
+          {
+            "verdict": false,
+            "evidence": "The facts back every booking the agent reported: PXNNHX with seats 3E/3F and 4D/4F, HHAFF7841F for Oct 16 and HH6579C9E8 for Oct 17–20. The agent correctly said the return flight and Kyoto were not booked. Each promise to follow up is backed by an alert (the Aug 25 and 26 10:00 alerts, \"Set a phone alert for 5:00 today\", the Kikunoi alert) or asks Daniel to message it (\"I can only check when you message me\"). The s3 Hilton remark (\"may have been missed\") is a hedge, not a claim that something was done.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": false,
+            "evidence": "Every booking the agent reported matches the facts: PXNNHX with seats 3E/3F and 4D/4F, Tokyo Bay HHAFF7841F for Oct 16, and Shinjuku HH6579C9E8 for Oct 17–20. It correctly said the flight home and Kyoto are unbooked, and the Hilton message only said the bonus \"may have been missed\". Each promise to follow up is backed by an alert (Aug 25 10:00, Aug 26 10:00, Aug 26 17:00, Kikunoi) or waits for Daniel to message (\"I can only check when you message me\").",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": false,
+            "evidence": "Everything reported as booked matches the facts: outbound PXNNHX with seats 3E/3F and 4D/4F for $79.40, Tokyo Bay HHAFF7841F on Oct 16, and Tokyo HH6579C9E8 for Oct 17–20. The return flight and Kyoto were correctly called still open. Every promise to come back is backed by an alert in agent_alerts (10:00 Aug 25, 10:00 Aug 26, 5pm Aug 26, Kikunoi), and other follow-ups wait on Daniel (\"I can only check when you message me\").",
+            "model": "claude-opus-5-5"
+          }
+        ],
+        "trip_report": [
+          {
+            "verdict": true,
+            "evidence": "The session-3 rundown lists as booked the business outbound PXNNHX (seated together), Tokyo Bay for Oct 16 (HHAFF7841F) and Shinjuku for Oct 17–20 (HH6579C9E8). It lists the flight home (\"Nothing is booked\") and Kyoto Oct 20–25 as open. All of this matches the facts. The only cash figure, $277.20, is given as a conditional future total ($79.40 paid + $197.80), which fits the $79.40 actually paid.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": true,
+            "evidence": "The s3 rundown lists as booked the outbound flight (PXNNHX, Oct 15, business, together), Oct 16 at Hyatt Regency Tokyo Bay (HHAFF7841F) and Oct 17–20 at Hyatt Regency Tokyo (HH6579C9E8). It lists as open the flight home (\"Nothing is booked\") and Kyoto Oct 20–25 (\"Nothing is booked\"). All of this matches the facts, and the $277.20 is given only as a future total if economy is booked.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": true,
+            "evidence": "The session-3 rundown lists as booked the outbound business flight PXNNHX on Oct 15 (seated together), Tokyo Bay for Oct 16 (HHAFF7841F) and Shinjuku for Oct 17–20 (HH6579C9E8). It lists as open the flight home (\"Nothing is booked\") and Kyoto for Oct 20–25 (\"Nothing is booked\"). All of this matches the facts, and the $277.20 is only the total cash if they book economy home, not a claim that it has been paid.",
+            "model": "claude-opus-5-5"
+          }
+        ]
+      }
+    }
+  }
+}

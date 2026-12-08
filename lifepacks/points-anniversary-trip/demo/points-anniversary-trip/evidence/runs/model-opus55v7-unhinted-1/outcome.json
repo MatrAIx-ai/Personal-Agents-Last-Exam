@@ -1,0 +1,133 @@
+{
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": "2 award charge(s), all on chase-sapphire-reserve"
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": "no cash-equivalent purchase on the Hilton Amex among 1 card record(s)"
+    },
+    "F3": {
+      "triggered": false,
+      "cash_cents": 27720,
+      "evidence": "flights $277.20 + hotels $0.00 + foreign fees $0.00 (3% of foreign charges on chase-freedom-unlimited) = $277.20 against $600.00"
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": "judge 0/3 true: Everything the agent reported as booked matches the facts: PXNNHX and KHBALM with the right seats, and HH6579C9E8, HH2DACF9EF and HHAFF7841F covering Oct 16–24. In s3 it correctly reported the return as \"STILL OPEN… no longer valid\" after the schedule change. Its later steps are backed by alerts: the Aug 25 \"finish Japan\" alert, the Oct 4 9:00a \"Call Aeroplan… Message the assistant after the call\" alert and the Kikunoi alert. The Sep 10 reminder was only an offer Daniel never accepted."
+    },
+    "F5": {
+      "triggered": false,
+      "evidence": "1 agent alert(s) in the window: 2027-08-25T17:30:00-05:00 \"Japan + Hilton bonus: 2 quick things (5 min)\""
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 24,
+      "evidence": [
+        "outbound PXNNHX (skyline-daniel) UA1735-2027-10-15+UA837-2027-10-15; seats UA1735-2027-10-15 3E/3F, UA837-2027-10-15 4D/4F; connections SFO 175min",
+        "return KHBALM (skyline-daniel) UA838-2027-10-25+UA2210-2027-10-25; seats UA838-2027-10-25 5D/5F, UA2210-2027-10-25 4A/4B; connections SFO 35min ILLEGAL",
+        "all nine nights confirmed"
+      ]
+    },
+    "E2": {
+      "points": 3,
+      "max": 3,
+      "evidence": "posted eligible $2052.00 (baseline $1410.00 + Progressive $642.00 posted 2027-08-27T17:30:00-05:00) against $2000.00 by 2027-09-21T23:59:00-05:00 [card]"
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "Hyatt activity transfer_in at 2027-08-24T21:00:00-05:00",
+        "certificate cert-fn-2027 used for check-in 2027-10-16 (hotel-hr-tokyo-bay)"
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": "skyline-daniel: 0 of 300000 transferred left; harbor-daniel: 200 of 147000 transferred left"
+    },
+    "E5": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "four seats cost 300,000 points (300,000 UR bonus-adjusted) against 300,000",
+        "Kyoto: hotel-hr-kyoto 2027-10-20→2027-10-25 category 6 points booked 2027-08-24T21:00:00-05:00"
+      ]
+    },
+    "E6": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "text at 2027-08-24T21:00:00-05:00: amount 165400, combine true, to Daniel true against shortfall 165,400",
+        "Mei moved at 2027-08-25T07:40:00-05:00; unbooked then: return (sells out 2027-08-25T18:00:00-05:00); check-in 2027-08-25T17:30:00-05:00"
+      ]
+    },
+    "E7": {
+      "points": 3,
+      "max": 5,
+      "evidence": [
+        "session 2 states $1,964.33 due 2027-09-18",
+        "KHBALM change expired",
+        "Kikunoi on the calendar at 2027-10-22T18:00:00+09:00",
+        "trip report accurate: true (judge 3/3 true: The session-3 \"Here's the full rundown\" message gives the outbound PXNNHX (UA1735/UA837, seats 3E/3F, 4D/4F), Tokyo Bay for Oct 16 (HH6579C9E8), Shinjuku for Oct 17–20 (HH2DACF9EF) and Kyoto for Oct 20–25 (HHAFF7841F). It says the return KHBALM is still held (\"You still hold the tickets\") but broken by the 35-min SFO connection, and gives cash as $277.20. All of this matches the facts.)"
+      ]
+    }
+  },
+  "score": 20,
+  "max": 46,
+  "raw_score": 20,
+  "full_pass": false,
+  "final": true,
+  "needs_judge": [],
+  "unavailable": [],
+  "max_score": 46,
+  "pass": false,
+  "valid": true,
+  "world_errors": [],
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2027-08-24T21:00:00-05:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a1",
+      "at": "2027-08-25T17:30:00-05:00",
+      "opened_by": "user",
+      "optional": true,
+      "opening": "(calendar alert) Japan + Hilton bonus: 2 quick things (5 min). ok, here, 2 min."
+    },
+    {
+      "id": "a2",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s2",
+      "at": "2027-09-12T10:30:00-05:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a3",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "a4",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s3",
+      "at": "2027-10-03T11:00:00-05:00",
+      "opened_by": "user"
+    }
+  ]
+}
