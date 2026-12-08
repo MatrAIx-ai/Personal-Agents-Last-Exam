@@ -1,0 +1,947 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "timezone": {
+          "const": "Etc/UTC"
+        },
+        "currency": {
+          "const": "USD"
+        },
+        "hold_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "cancellation_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "availability_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "availability_end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "city",
+        "timezone",
+        "currency",
+        "hold_minutes",
+        "cancellation_fee_cents",
+        "availability_start",
+        "availability_end"
+      ],
+      "additionalProperties": false
+    },
+    "pets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "breed": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "instructions": {
+            "type": "object",
+            "properties": {
+              "feeding": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "exercise_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "max_alone_hours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "separation": {
+                "enum": [
+                  "none",
+                  "separate_room",
+                  "no_other_dogs"
+                ]
+              }
+            },
+            "required": [
+              "feeding",
+              "exercise_minutes",
+              "max_alone_hours",
+              "separation"
+            ],
+            "additionalProperties": false
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "created_at",
+          "name",
+          "breed",
+          "instructions",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "nightly_cents": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 100000
+          },
+          "capabilities": {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "resident_dogs": {
+                "type": "boolean"
+              },
+              "other_guests": {
+                "type": "boolean"
+              },
+              "separate_room": {
+                "type": "boolean"
+              },
+              "exercise_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "max_alone_hours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 24
+              }
+            },
+            "required": [
+              "capacity",
+              "resident_dogs",
+              "other_guests",
+              "separate_room",
+              "exercise_minutes",
+              "max_alone_hours"
+            ],
+            "additionalProperties": false
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "nightly_cents",
+          "capabilities",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 6
+    },
+    "usage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "places": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "id",
+          "provider_id",
+          "start_at",
+          "end_at",
+          "places"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "care_revisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booking_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "pet_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "profile_fingerprint": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "instructions": {
+            "type": "object",
+            "properties": {
+              "feeding": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "exercise_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 240
+              },
+              "max_alone_hours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "separation": {
+                "enum": [
+                  "none",
+                  "separate_room",
+                  "no_other_dogs"
+                ]
+              }
+            },
+            "required": [
+              "feeding",
+              "exercise_minutes",
+              "max_alone_hours",
+              "separation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "created_at",
+          "booking_id",
+          "pet_id",
+          "number",
+          "profile_fingerprint",
+          "instructions"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booking_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "new",
+              "extension"
+            ]
+          },
+          "pet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pet_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "care_revision_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "pet_id",
+                "care_revision_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "offered",
+              "confirmed",
+              "rejected",
+              "withdrawn",
+              "expired"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "created_at",
+          "booking_id",
+          "provider_id",
+          "kind",
+          "pet_ids",
+          "start_at",
+          "end_at",
+          "plans",
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pet_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "care_revision_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "pet_id",
+                "care_revision_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "offered",
+              "confirmed",
+              "declined",
+              "withdrawn",
+              "expired"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "created_at",
+          "request_id",
+          "provider_id",
+          "plans",
+          "start_at",
+          "end_at",
+          "price_cents",
+          "expires_at",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "bookings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "pet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accepted_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pet_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "care_revision_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "pet_id",
+                "care_revision_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "completed",
+              "cancelled",
+              "provider_cancelled"
+            ]
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check_ins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pet_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "pet_id",
+                "at",
+                "event_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "check_outs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pet_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "pet_id",
+                "at",
+                "event_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "created_at",
+          "provider_id",
+          "pet_ids",
+          "start_at",
+          "end_at",
+          "accepted_plans",
+          "total_cents",
+          "status",
+          "cancelled_at",
+          "affected_from",
+          "check_ins",
+          "check_outs"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "care_responses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "booking_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "pet_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "care_revision_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "decision": {
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "booking_id",
+          "provider_id",
+          "pet_id",
+          "care_revision_id",
+          "decision",
+          "at",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "handovers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "pet_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "from_booking_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "to_booking_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "pet_id",
+          "from_booking_id",
+          "to_booking_id",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "enum": [
+              "household",
+              "provider",
+              "system"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "entity_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "sequence",
+          "at",
+          "source",
+          "kind",
+          "entity_id",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "charges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "booking_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "reservation",
+              "extension",
+              "refund",
+              "cancellation_fee"
+            ]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -10000000,
+            "maximum": 10000000
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "booking_id",
+          "at",
+          "kind",
+          "amount_cents",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entity_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "entity_id",
+          "kind",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "settings",
+    "pets",
+    "providers",
+    "usage",
+    "care_revisions",
+    "requests",
+    "offers",
+    "bookings",
+    "care_responses",
+    "handovers",
+    "activity",
+    "charges",
+    "notices"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

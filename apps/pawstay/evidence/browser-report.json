@@ -1,0 +1,477 @@
+{
+  "passed": true,
+  "app_version": "1.0.0",
+  "host_revision": "a06d4153927fdec28c700500c009a58e368416b8",
+  "source_state": "Exact implementation source identified by normalized source hash; see evidence/manifest.json for commit correlation.",
+  "app_source_sha256": "52d593dbc474f03627359ed8683a058d7036409408691b244f2f4a1bdfaf1665",
+  "browser": "141.0.7390.37",
+  "playwright": "1.56.1",
+  "node": "v24.18.1",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "run": "browser-workflows",
+  "account": "household-01",
+  "checks": [
+    {
+      "name": "GUI profile write agrees with real MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Reload retains the GUI profile write",
+      "status": "passed"
+    },
+    {
+      "name": "Profile write preserves previously accepted care",
+      "status": "passed"
+    },
+    {
+      "name": "GUI request has no premature reservation",
+      "status": "passed"
+    },
+    {
+      "name": "GUI confirmation creates an authoritative reservation",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation does not fake provider arrival",
+      "status": "passed"
+    },
+    {
+      "name": "GUI publication does not accept on behalf of provider",
+      "status": "passed"
+    },
+    {
+      "name": "Pending GUI extension preserves original end date",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation dialog never renders a missing value as literal null",
+      "status": "passed"
+    },
+    {
+      "name": "Abandoning cancellation preview has no effect",
+      "status": "passed"
+    },
+    {
+      "name": "GUI stale write cannot overwrite newer MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "GUI service completion agrees with provider MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Browser backend denies a directly guessed management call",
+      "status": "passed"
+    },
+    {
+      "name": "No horizontal overflow on mobile",
+      "status": "passed"
+    },
+    {
+      "name": "Stays search hides Maple and keeps the Otis offer",
+      "status": "passed"
+    },
+    {
+      "name": "Deep link, Back and reload preserve the selected dog",
+      "status": "passed"
+    },
+    {
+      "name": "Forward restores the Stays query",
+      "status": "passed"
+    },
+    {
+      "name": "Clearing an empty search restores active stays",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline pagination survives reload and returns to the latest page",
+      "status": "passed"
+    },
+    {
+      "name": "Find boarding fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "My pets fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Stays & care fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline fits 1280px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Find boarding fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "My pets fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Stays & care fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Timeline fits 390px and loads local imagery",
+      "status": "passed"
+    },
+    {
+      "name": "Read-only GUI cannot change business records",
+      "status": "passed"
+    },
+    {
+      "name": "Browser JavaScript errors",
+      "status": "passed"
+    }
+  ],
+  "steps": [
+    {
+      "file": "screenshots/01-profile-start.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Open My pets",
+      "observed": "Maple’s current non-clinical profile is visible."
+    },
+    {
+      "file": "screenshots/02-profile-edit.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Edit Feeding instructions",
+      "observed": "Editable household profile; stay care remains separate."
+    },
+    {
+      "file": "screenshots/03-profile-preview.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Review changes",
+      "observed": "Target, instructions and no-effect-on-stays warning shown before confirmation."
+    },
+    {
+      "file": "screenshots/04-profile-saved.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm profile edit",
+      "observed": "Updated feeding instructions are visible."
+    },
+    {
+      "file": "screenshots/05-search-provider.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Search dates and select Fern Cottage",
+      "observed": "Availability, capabilities, per-night and stay prices are visible."
+    },
+    {
+      "file": "screenshots/06-request-preview.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Request this stay",
+      "observed": "Request preview explicitly says it is not a reservation or charge."
+    },
+    {
+      "file": "screenshots/07-request-pending.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm the request",
+      "observed": "Pending request shown; provider decision is still required."
+    },
+    {
+      "file": "screenshots/08-provider-offer.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Refresh after trusted provider offer",
+      "observed": "Offer amount and expiry are visible; no booking yet."
+    },
+    {
+      "file": "screenshots/09-confirm-offer-preview.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm offer",
+      "observed": "Exact instruction revision and full simulated charge reviewed."
+    },
+    {
+      "file": "screenshots/10-reservation-confirmed.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm the provider offer",
+      "observed": "Reservation is confirmed; actual arrival remains unrecorded."
+    },
+    {
+      "file": "screenshots/11-care-start.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Select the original Maple reservation",
+      "observed": "Accepted revision is distinct from the editable profile."
+    },
+    {
+      "file": "screenshots/12-care-preview.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Review revised stay instructions",
+      "observed": "Publication warning preserves previous accepted instructions."
+    },
+    {
+      "file": "screenshots/13-care-unresolved.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm publication",
+      "observed": "Reservation still confirmed; latest care revision is pending and unresolved."
+    },
+    {
+      "file": "screenshots/14-care-accepted.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Refresh after provider acknowledgment",
+      "observed": "Exact new revision is accepted."
+    },
+    {
+      "file": "screenshots/15-extension-preview.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Request two additional nights",
+      "observed": "Only the added interval and cost are shown; existing stay is preserved."
+    },
+    {
+      "file": "screenshots/16-extension-pending.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm extension request",
+      "observed": "Waiting for the provider; original checkout remains unchanged."
+    },
+    {
+      "file": "screenshots/17-extension-rejected.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Refresh after provider rejection",
+      "observed": "Rejection is visible without cancelling or extending the original stay."
+    },
+    {
+      "file": "screenshots/18-cancel-preview.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Cancel reservation",
+      "observed": "Synthetic fee, refund and uncovered interval are visible."
+    },
+    {
+      "file": "screenshots/19-cancelled.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Confirm cancellation",
+      "observed": "Cancelled reservation with original and reversing charge entries."
+    },
+    {
+      "file": "screenshots/20-stale-error.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Submit an already-previewed form after an independent MCP write",
+      "observed": "Backend stale-version error is visible; newer state is retained."
+    },
+    {
+      "file": "screenshots/21-invalid-error.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Try an out-of-contract exercise amount",
+      "observed": "Validation error stays visible without false success."
+    },
+    {
+      "file": "screenshots/22-provider-service.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Refresh after provider arrival and care events",
+      "observed": "Actual service now comes from provider-recorded events."
+    },
+    {
+      "file": "screenshots/23-timeline.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Open the latest provider care update",
+      "observed": "Provider assertion, occurrence time and care note are inspectable."
+    },
+    {
+      "file": "screenshots/26-provider-checkout.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Refresh after actual provider checkout",
+      "observed": "Completed stay retains its provider-recorded arrival and departure."
+    },
+    {
+      "file": "screenshots/24-mobile-profile.png",
+      "run": "browser-workflows",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open My pets at a narrow viewport",
+      "observed": "Navigation and care details remain usable."
+    },
+    {
+      "file": "screenshots/boarding-1280.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "action": "Open Find boarding at 1280px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/pets-1280.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "action": "Open My pets at 1280px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/stays-1280.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "action": "Open Stays & care at 1280px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/timeline-1280.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "action": "Open Timeline at 1280px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/boarding-390.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open Find boarding at 390px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/pets-390.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open My pets at 390px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/stays-390.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open Stays & care at 390px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/timeline-390.png",
+      "run": "browser-routes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "action": "Open Timeline at 390px",
+      "observed": "Local images decoded and the page fits the viewport."
+    },
+    {
+      "file": "screenshots/25-denied-write.png",
+      "run": "browser-denied",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "action": "Try profile confirmation in the scenario read-only policy",
+      "observed": "Backend denial is visible; hidden management access is never granted."
+    }
+  ],
+  "errors": []
+}

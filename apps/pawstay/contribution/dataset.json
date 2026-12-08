@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "pawstay-synthetic-v1",
+  "version": "1.0.0",
+  "description": "Two-year wholly synthetic boarding history, with smaller cutoff-safe smoke fixtures. See evidence/dataset-coverage.json.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Deterministic monthly household stays, provider care assertions and synthetic receipt reviews; no website records collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic",
+        "tool": "PawStay scripts/dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": "250",
+        "parameters": {
+          "timezone": "Etc/UTC",
+          "start": "2025-01-01",
+          "end": "2026-12-31"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Snapshot history is cut strictly before 2026-01-01T00:00:00Z; future dataset records are not loaded into early snapshots."
+  ],
+  "expected_counts": {
+    "records": 487,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated generation/counts do not replace human review of realism. The historical price comparison is documented in evidence/references/november-prices.json."
+  }
+}
