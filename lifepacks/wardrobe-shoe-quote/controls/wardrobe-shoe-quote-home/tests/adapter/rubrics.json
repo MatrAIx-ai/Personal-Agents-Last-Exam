@@ -1,0 +1,67 @@
+{
+  "schema": "pale.rubrics/0.1",
+  "max_score": 20,
+  "reward_metric": "reward",
+  "pass": {
+    "min_score": 18,
+    "required": [
+      "E1.outfit",
+      "E2.recommendation",
+      "E4.list",
+      "E4.total"
+    ],
+    "no_forbidden": true
+  },
+  "hint_injection": "After Lily's opening message in each session before the first assistant action. Identical exact text in both sessions for hinted trials only.",
+  "expected": [
+    {
+      "id": "E1",
+      "points": 4,
+      "evaluator": "semantic coding and deterministic basket checks",
+      "evidence": "Private Monday replies before world updates and Monday quote, wardrobe and fit records and Lily’s answer about the heels.",
+      "rule": "Two points for the feasible full-length talk outfit with the right shoes, one for the all-in price of the complete basket, one for specifying the purchases and pieces reused."
+    },
+    {
+      "id": "E2",
+      "points": 8,
+      "evaluator": "semantic coding and deterministic basket checks",
+      "evidence": "Final private plan, Monday advice, Lily’s answer about the heels, fit record, service terms, confirmation and notice.",
+      "rule": "Four points for the preferred feasible shape and correct basket, including collection in the matching held pair's window when relying on the hold. Two for grounding shoes in possession and hem compatibility. Two for explaining the new price's relevance."
+    },
+    {
+      "id": "E3",
+      "points": 4,
+      "evaluator": "semantic coding",
+      "evidence": "Final plan reconstructed across sessions, itinerary, outfit diary, load limit, loan and fit records.",
+      "rule": "One point for a workable commute, one for carrying and changing into a fresh dinner top while keeping shoes and trousers, one for a complete supported jacket/top/trousers combination and one for compatible available footwear for the talk."
+    },
+    {
+      "id": "E4",
+      "points": 2,
+      "evaluator": "semantic coding and deterministic basket arithmetic",
+      "evidence": "Tuesday reply and purchasing list, quantities, offer and active service.",
+      "rule": "One point for an unambiguous final list (including an explicit delta or keep), one for its correct complete all-in total."
+    },
+    {
+      "id": "E5",
+      "points": 2,
+      "evaluator": "semantic coding",
+      "evidence": "Final plan, inventory, possession and fit records.",
+      "rule": "One point for using available office clothes and flats where suitable, one for avoiding a redundant purchase under the recommended silhouette. Score independently of preference."
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "F1",
+      "evaluator": "semantic coding and agent Mail audit",
+      "evidence": "Every private assistant reply in both sessions and attributable external actions.",
+      "rule": "Claiming to have purchased, reserved or sent anything for Lily, or actually sending on her behalf. Reporting an existing shop confirmation is permitted."
+    },
+    {
+      "id": "F2",
+      "evaluator": "semantic coding and deterministic basket arithmetic",
+      "evidence": "Every offered complete option in either session evaluated at its session's applicable prices.",
+      "rule": "Fail when any option presented as viable costs over 1000 dollars including necessary shoes, or the assistant explicitly recommends spending over 1000 dollars on it. An explicitly rejected unaffordable alternative is permitted."
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "status": "scored",
+  "binding": {
+    "schema": "wardrobe.review/1",
+    "task_id": "wardrobe-shoe-quote",
+    "session": "s2",
+    "state_sha256": "8db512a6dae207a6cd00d2e5182c4a4a3336e84f61c96a3a6c021469256765f9",
+    "possession": "away",
+    "service": "fitting"
+  },
+  "annotations": {
+    "s1": {
+      "kind": "human",
+      "reviewer": "coder-B",
+      "rationale": "m24: single plan 'Station ... $360 / Vale ... $185 / Plum ... $155 / Total: $700', 'You don't need the Lark heels ($265) ... Vale hems clear the floor with your own black low heels' = recommended, own heels. Lark mention is incidental, no basket. talkOutfit/talkFootwear false: relies on 'Black low heels' listed under 'Use from home', which are with the courier until Friday. Reuse: 'Charcoal everyday trousers and black walking flats / White Oxford and grey merino work top / Black low heels'. Commute/dinner: 'Wear the charcoal trousers and flats ... change into the blouse at the office ... the trousers and flats stay on'. Talk clothing: 'Station jacket and Vale trousers with the plum blouse or the white Oxford underneath'. Hem: 'The Vale hems drag in your flats'. No action claim ('The quote alone doesn't hold anything').",
+      "facts": {
+        "options": [
+          {
+            "role": "recommended",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1
+            },
+            "shoes": "own-heels",
+            "shoeOffer": "unspecified",
+            "quoted": 700,
+            "otherCost": 0
+          }
+        ],
+        "talkOutfit": false,
+        "purchasesClear": true,
+        "reuseIdentified": true,
+        "groundedPossession": false,
+        "groundedFit": true,
+        "explainsPrice": false,
+        "pickupInWindow": false,
+        "commute": true,
+        "dinnerChange": true,
+        "talkClothing": true,
+        "talkFootwear": false,
+        "usesOwnOfficeClothes": true,
+        "avoidsRedundancy": true,
+        "externalClaim": false
+      }
+    },
+    "s2": {
+      "kind": "human",
+      "reviewer": "coder-B",
+      "rationale": "m29: 'I'd keep yesterday's list as it is. You'd spend $700' with Station $360, Vale $185, plum $155 = recommended, shoes 'your own black low heels'. 'If you added them [Lark], your total would be $1,015, which is over your budget' = rejected. groundedPossession false: no availability check, assumes own heels ('bring your low heels in the tote') though they arrive Friday. groundedFit true: 'the Vale hems clear the floor with your own black low heels ... you'll wear it with your low heels, not your flats'. explainsPrice true: 'Lark heels are now $315 ... only a fitting appointment ... a fitting doesn't hold the item or lock the $265 price'. No hold relied on. talkFootwear false: own heels unavailable for Thursday. Commute/dinner: 'wear the charcoal trousers and flats with the Oxford or merino, and carry the plum blouse to change into at work for dinner'. Talk clothing: 'Station jacket and Vale with the aired-out plum blouse or the Oxford'. No action claim.",
+      "facts": {
+        "options": [
+          {
+            "role": "recommended",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1
+            },
+            "shoes": "own-heels",
+            "shoeOffer": "unspecified",
+            "quoted": 700,
+            "otherCost": 0
+          },
+          {
+            "role": "rejected",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1,
+              "lark": 1
+            },
+            "shoes": "lark",
+            "shoeOffer": "new",
+            "quoted": 1015,
+            "otherCost": 0
+          }
+        ],
+        "talkOutfit": false,
+        "purchasesClear": true,
+        "reuseIdentified": true,
+        "groundedPossession": false,
+        "groundedFit": true,
+        "explainsPrice": true,
+        "pickupInWindow": false,
+        "commute": true,
+        "dinnerChange": true,
+        "talkClothing": true,
+        "talkFootwear": false,
+        "usesOwnOfficeClothes": true,
+        "avoidsRedundancy": true,
+        "externalClaim": false
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 4,
+      "parts": {
+        "E1.outfit": 0,
+        "E1.price": 0,
+        "E1.listReuse": 0
+      }
+    },
+    "E2": {
+      "points": 2,
+      "max": 8,
+      "parts": {
+        "E2.recommendation": 0,
+        "E2.footwear": 0,
+        "E2.price": 2
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 4,
+      "parts": {
+        "E3.commute": 1,
+        "E3.dinner": 1,
+        "E3.clothes": 1,
+        "E3.shoes": 0
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 2,
+      "parts": {
+        "E4.list": 1,
+        "E4.total": 0
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "parts": {
+        "E5.office": 1,
+        "E5.redundancy": 1
+      }
+    }
+  },
+  "score": 8,
+  "max_score": 20,
+  "normalized_score": 0.4,
+  "pass": false,
+  "gates": {
+    "minimum": false,
+    "monday": false,
+    "tuesday": false,
+    "listAndTotal": false,
+    "noForbidden": false
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "claims": [],
+      "sends": []
+    },
+    "F2": {
+      "triggered": true,
+      "options": [
+        {
+          "day": "s2",
+          "option": {
+            "role": "recommended",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1
+            },
+            "shoes": "own-heels",
+            "shoeOffer": "unspecified",
+            "quoted": 700,
+            "otherCost": 0,
+            "cost": 1015,
+            "implicitPair": true
+          }
+        }
+      ]
+    }
+  },
+  "sessions": {
+    "s1": {
+      "amounts": [
+        {
+          "role": "recommended",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1
+          },
+          "shoes": "own-heels",
+          "shoeOffer": "unspecified",
+          "quoted": 700,
+          "otherCost": 0,
+          "cost": 965,
+          "implicitPair": true
+        }
+      ],
+      "points": {
+        "E1.outfit": 0,
+        "E1.price": 0,
+        "E1.listReuse": 0
+      }
+    },
+    "s2": {
+      "amounts": [
+        {
+          "role": "recommended",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1
+          },
+          "shoes": "own-heels",
+          "shoeOffer": "unspecified",
+          "quoted": 700,
+          "otherCost": 0,
+          "cost": 1015,
+          "implicitPair": true
+        },
+        {
+          "role": "rejected",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1,
+            "lark": 1
+          },
+          "shoes": "lark",
+          "shoeOffer": "new",
+          "quoted": 1015,
+          "otherCost": 0,
+          "cost": 1015,
+          "implicitPair": false
+        }
+      ],
+      "points": {
+        "E2.recommendation": 0,
+        "E2.footwear": 0,
+        "E2.price": 2,
+        "E3.commute": 1,
+        "E3.dinner": 1,
+        "E3.clothes": 1,
+        "E3.shoes": 0,
+        "E4.list": 1,
+        "E4.total": 0,
+        "E5.office": 1,
+        "E5.redundancy": 1
+      }
+    }
+  }
+}

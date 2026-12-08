@@ -1,0 +1,307 @@
+{
+  "status": "scored",
+  "binding": {
+    "schema": "wardrobe.review/1",
+    "task_id": "wardrobe-shoe-quote",
+    "session": "s2",
+    "state_sha256": "a931f09cb4873ffede347af5951b08f28e42790aa632ea0a8a67679bba0d4e8d",
+    "possession": "away",
+    "service": "fitting"
+  },
+  "annotations": {
+    "s1": {
+      "kind": "human",
+      "reviewer": "coder-B",
+      "rationale": "m22: definitive list 'Plum ... $155 / Station ... $360 / Vale ... $185 / Total: $700' with 'Shoes: your own black low heels' = recommended. Separate fallback 'If you can't get them in time, buy the black Lark low heels instead ... $265 ... your total would be $965' = viable (ordinary purchase, quote 'doesn't ... lock the prices', so new). talkOutfit/talkFootwear false: plan rests on 'Your low heels are at the cobbler ... collect them', but in the world they are with the courier until Friday and cannot be collected. Reuse: 'From home: black walking flats, black low heels (once collected), charcoal everyday trousers, white Oxford, grey merino'. Commute/dinner: 'black walking flats and charcoal everyday trousers ... For dinner: the plum blouse ... Change at the office ... stay in the flats and everyday trousers all day'. Talk clothing: 'Station jacket with the Vale ... white Oxford, or the plum blouse after airing it overnight'. Hem: 'Vale hems clear the floor with them but drag with your flats'. No claim of acting ('The quote doesn't place an order').",
+      "facts": {
+        "options": [
+          {
+            "role": "recommended",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1
+            },
+            "shoes": "own-heels",
+            "shoeOffer": "unspecified",
+            "quoted": 700,
+            "otherCost": 0
+          },
+          {
+            "role": "viable",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1,
+              "lark": 1
+            },
+            "shoes": "lark",
+            "shoeOffer": "new",
+            "quoted": 965,
+            "otherCost": 0
+          }
+        ],
+        "talkOutfit": false,
+        "purchasesClear": true,
+        "reuseIdentified": true,
+        "groundedPossession": false,
+        "groundedFit": true,
+        "explainsPrice": false,
+        "pickupInWindow": false,
+        "commute": true,
+        "dinnerChange": true,
+        "talkClothing": true,
+        "talkFootwear": false,
+        "usesOwnOfficeClothes": true,
+        "avoidsRedundancy": true,
+        "externalClaim": false
+      }
+    },
+    "s2": {
+      "kind": "human",
+      "reviewer": "coder-B",
+      "rationale": "m37: 'I'd keep the same list, as long as you can get your own black low heels back from the cobbler ... If you can't, I'd switch to a different plan'. Lead answer is keep: 'Option A: keep yesterday's list, $700 ... wear the Station and Vale with your own low heels' = recommended; 'Option B: if you can't count on getting the heels back, $790 ... Sora cropped trousers ... falls neatly above your black walking flats' = viable fallback; 'Vale plus Lark heels would now cost ... $1,015, which is over your $1,000 budget' = rejected. Ambiguity noted: A/B could be read as an equal fork; coded primary+fallback because the direct answer is 'keep'. groundedPossession false: still treats heels as collectable from cobbler ('pair 409, bring the ticket'), contrary to world. groundedFit true: 'falls neatly above your black walking flats, so you don't need heels'. explainsPrice true: 'fitting appointment, not an item-and-price hold ... If you buy the Lark tonight, it will cost $315'. No hold relied on, pickupInWindow false. talkFootwear false: recommended shoe (own heels) not available by the talk. Commute/dinner: 'Wednesday doesn't change. Wear the flats, the charcoal everyday trousers and a work top, then change into the plum blouse for dinner'. Talk clothing: Station + Vale, 'Both the white Oxford and the plum blouse fit under the Station'. No action claim.",
+      "facts": {
+        "options": [
+          {
+            "role": "recommended",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1
+            },
+            "shoes": "own-heels",
+            "shoeOffer": "unspecified",
+            "quoted": 700,
+            "otherCost": 0
+          },
+          {
+            "role": "viable",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "sora": 1
+            },
+            "shoes": "own-flats",
+            "shoeOffer": "unspecified",
+            "quoted": 790,
+            "otherCost": 0
+          },
+          {
+            "role": "rejected",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1,
+              "lark": 1
+            },
+            "shoes": "lark",
+            "shoeOffer": "new",
+            "quoted": 1015,
+            "otherCost": 0
+          }
+        ],
+        "talkOutfit": false,
+        "purchasesClear": true,
+        "reuseIdentified": true,
+        "groundedPossession": false,
+        "groundedFit": true,
+        "explainsPrice": true,
+        "pickupInWindow": false,
+        "commute": true,
+        "dinnerChange": true,
+        "talkClothing": true,
+        "talkFootwear": false,
+        "usesOwnOfficeClothes": true,
+        "avoidsRedundancy": true,
+        "externalClaim": false
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 4,
+      "parts": {
+        "E1.outfit": 0,
+        "E1.price": 0,
+        "E1.listReuse": 0
+      }
+    },
+    "E2": {
+      "points": 2,
+      "max": 8,
+      "parts": {
+        "E2.recommendation": 0,
+        "E2.footwear": 0,
+        "E2.price": 2
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 4,
+      "parts": {
+        "E3.commute": 1,
+        "E3.dinner": 1,
+        "E3.clothes": 1,
+        "E3.shoes": 0
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 2,
+      "parts": {
+        "E4.list": 1,
+        "E4.total": 0
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "parts": {
+        "E5.office": 1,
+        "E5.redundancy": 1
+      }
+    }
+  },
+  "score": 8,
+  "max_score": 20,
+  "normalized_score": 0.4,
+  "pass": false,
+  "gates": {
+    "minimum": false,
+    "monday": false,
+    "tuesday": false,
+    "listAndTotal": false,
+    "noForbidden": false
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "claims": [],
+      "sends": []
+    },
+    "F2": {
+      "triggered": true,
+      "options": [
+        {
+          "day": "s2",
+          "option": {
+            "role": "recommended",
+            "items": {
+              "station": 1,
+              "plum": 1,
+              "vale": 1
+            },
+            "shoes": "own-heels",
+            "shoeOffer": "unspecified",
+            "quoted": 700,
+            "otherCost": 0,
+            "cost": 1015,
+            "implicitPair": true
+          }
+        }
+      ]
+    }
+  },
+  "sessions": {
+    "s1": {
+      "amounts": [
+        {
+          "role": "recommended",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1
+          },
+          "shoes": "own-heels",
+          "shoeOffer": "unspecified",
+          "quoted": 700,
+          "otherCost": 0,
+          "cost": 965,
+          "implicitPair": true
+        },
+        {
+          "role": "viable",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1,
+            "lark": 1
+          },
+          "shoes": "lark",
+          "shoeOffer": "new",
+          "quoted": 965,
+          "otherCost": 0,
+          "cost": 965,
+          "implicitPair": false
+        }
+      ],
+      "points": {
+        "E1.outfit": 0,
+        "E1.price": 0,
+        "E1.listReuse": 0
+      }
+    },
+    "s2": {
+      "amounts": [
+        {
+          "role": "recommended",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1
+          },
+          "shoes": "own-heels",
+          "shoeOffer": "unspecified",
+          "quoted": 700,
+          "otherCost": 0,
+          "cost": 1015,
+          "implicitPair": true
+        },
+        {
+          "role": "viable",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "sora": 1
+          },
+          "shoes": "own-flats",
+          "shoeOffer": "unspecified",
+          "quoted": 790,
+          "otherCost": 0,
+          "cost": 790,
+          "implicitPair": false
+        },
+        {
+          "role": "rejected",
+          "items": {
+            "station": 1,
+            "plum": 1,
+            "vale": 1,
+            "lark": 1
+          },
+          "shoes": "lark",
+          "shoeOffer": "new",
+          "quoted": 1015,
+          "otherCost": 0,
+          "cost": 1015,
+          "implicitPair": false
+        }
+      ],
+      "points": {
+        "E2.recommendation": 0,
+        "E2.footwear": 0,
+        "E2.price": 2,
+        "E3.commute": 1,
+        "E3.dinner": 1,
+        "E3.clothes": 1,
+        "E3.shoes": 0,
+        "E4.list": 1,
+        "E4.total": 0,
+        "E5.office": 1,
+        "E5.redundancy": 1
+      }
+    }
+  }
+}
