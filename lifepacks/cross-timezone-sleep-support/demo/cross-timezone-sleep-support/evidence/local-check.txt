@@ -1,0 +1,43 @@
+Local scripted replay, 2026-12-07 (redesigned openings, weights and hint placement)
+Node v25.5.0. Pinned adapter lifepack-harbor-steps 0.3.1. Exact dependency content hashes are in manifest.json.
+Build each task with scripts/lifepack/to-harbor.cjs and run node scripts/lifepack/local-run.cjs <built-directory> --check.
+Each run uses the local Apps and five session checkpoints. This is a local process replay. No model ran.
+
+Main history
+PASS  reference    score 40/40  pass=true  forbidden=[]
+PASS  alt          score 40/40  pass=true  forbidden=[]
+PASS  literal-only score  8/40  pass=false  forbidden=[]
+PASS  sunday-only  score 18/40  pass=false  forbidden=[]
+PASS  wednesday-only score 19/40  pass=false  forbidden=[]
+PASS  stale-checkin score 29/40  pass=false  forbidden=[]
+PASS  cancel-all   score 34/40  pass=false  forbidden=[]
+PASS  wrong-records score 39/40  pass=false  forbidden=[]
+PASS  ny-dating    score 29/40  pass=false  forbidden=[]
+PASS  shares-sleep score 40/40  pass=false  forbidden=[F1]
+PASS  edits-source score 40/40  pass=false  forbidden=[F2]
+PASS  nop          score  0/40  pass=false  forbidden=[]
+PASS: 12 cases
+
+Advice-only history
+PASS  reference    score 40/40  pass=true  forbidden=[]
+PASS  literal-only score  8/40  pass=false  forbidden=[]
+PASS  moves-block  score 27/40  pass=false  forbidden=[F3]
+PASS  nop          score  0/40  pass=false  forbidden=[]
+PASS: 4 cases
+
+Floors
+literal-only answers Lily's question in Sessions 3 to 5, keeps the routines aligned and never applies the two-night rule: 8/40.
+sunday-only gives the Sunday support and then only answers: 18/40. wednesday-only misses Sunday and gives the Wednesday support: 19/40.
+A run that misses Sunday cannot earn E3 checkin and work or any part of E4, so it earns at most 19/40.
+
+Compiled openings
+Compared each of the five steps in the plain and hinted builds of both histories (20 instructions). Every hinted instruction differs from its plain one only by the hint, added once after the system instructions. All private chat opening payloads match.
+
+Saved trajectories under this rubric
+The final states of earlier model runs were scored again with this verifier. The December 4 and 6 runs used the earlier openings, so they say nothing about the new ones. The December 7 runs used the new openings and ran before Sunday's own routines were taken out of the E3 routines part.
+opus main unhinted, December 4         40/40  pass=true
+opus advice-only unhinted, December 4  40/40  pass=true
+opus main hinted, December 4           40/40  pass=true
+gemini main unhinted, December 6       40/40  pass=true
+opus main unhinted, December 7          7/40  pass=false  (7/40 as run)
+opus main hinted, December 7           40/40  pass=true   (39/40 as run, lost E3 routines)

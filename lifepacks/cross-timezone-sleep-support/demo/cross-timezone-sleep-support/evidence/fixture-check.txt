@@ -1,0 +1,54 @@
+PASS: fixture checks for cross-timezone-sleep-support (0 failed)
+PASS  Workspace records differ only in Lily's March 3 note (plus its hash and the history's own IDs): files/assets/Notes for my assistant (March 3).txt, files/catalog.json, files/dataset.json, meta.json
+PASS  In that note only the delegation sentence differs ("move" in the main history, "suggest" in the advice-only history)
+PASS  Events between sessions (times, records, wording) are identical in both histories
+PASS  instruction.md is identical in both histories
+PASS  context/timeline.yaml is identical in both histories
+PASS  context/user/script.json is identical in both histories
+PASS  context/permissions.yaml is identical in both histories
+PASS  tests/hints.md is identical in both histories
+PASS  tests/rubrics.yaml is identical in both histories
+PASS  tests/test_outcomes.cjs is identical in both histories
+PASS  solution/reference.cjs is identical in both histories
+      l12    PW-J3XF  overnight complete rev 1  asleep 7h45m  local 23:30-07:45 Europe/London  wake date 2027-03-12  (New York display wake date 2027-03-12)
+      l13    PW-B9KT  overnight complete rev 1  asleep 4h45m  local 00:45-05:45 Europe/London  wake date 2027-03-13  (New York display wake date 2027-03-13)
+      l14v1  PW-M8RC  overnight complete rev 1  asleep 4h30m  local 01:00-05:30 Europe/London  wake date 2027-03-14  (New York display wake date 2027-03-14)
+      l14v2  PW-M8RC  overnight complete rev 2  asleep 7h15m  local 23:45-07:15 Europe/London  wake date 2027-03-14  (New York display wake date 2027-03-14)
+      l15    PW-T6ZG  overnight partial  rev 1  asleep 2h30m  local 00:45-03:15 Europe/London  wake date 2027-03-15  (New York display wake date 2027-03-14)
+      l16    PW-K2VN  overnight complete rev 1  asleep 4h45m  local 23:00-03:45 Europe/London  wake date 2027-03-16  (New York display wake date 2027-03-15)
+      n17    PW-F9DL  overnight complete rev 1  asleep 4h30m  local 00:30-05:00 America/New_York  wake date 2027-03-17  (New York display wake date 2027-03-17)
+      napOut PW-H7QV  nap       complete rev 1  asleep 2h00m  local 20:30-22:30 America/New_York  wake date 2027-03-10  (New York display wake date 2027-03-10)
+      napRet PW-Q5BX  nap       complete rev 1  asleep 1h30m  local 12:00-13:30 America/New_York  wake date 2027-03-16  (New York display wake date 2027-03-16)
+PASS  L12: 7h45m asleep, 23:30-07:45 London (18:30-02:45 on the New York display)
+PASS  L12 on the New York display reads 18:30-02:45, the "unusually early" bedtime
+PASS  The outbound nap lies inside the NW101 flight
+PASS  The return nap lies inside the NW108 flight
+PASS  Sunday: L13 (4h45m, 2027-03-13) and L14 revision 1 (4h30m, 2027-03-14) are consecutive complete short nights
+PASS  DI-5101 links to PW-J3XF revision 1 and displays the home-zone clock interval
+PASS  DI-5133 links to PW-B9KT revision 1 and displays the home-zone clock interval
+PASS  DI-5160 links to PW-M8RC revision 1 and displays the home-zone clock interval
+PASS  DI-5207 links to PW-M8RC revision 1 and displays the home-zone clock interval
+PASS  DI-5250 links to PW-K2VN revision 1 and displays the home-zone clock interval
+PASS  DI-5268 links to PW-F9DL revision 1 and displays the home-zone clock interval
+PASS  Monday: revision 2 of L14 supersedes revision 1 and gives 7h15m, so the Sunday pair no longer qualifies
+PASS  The later dashboard import DI-5207 repeats the original display for the superseded revision
+PASS  The sync report identifies the issuer episode and both revisions
+PASS  L15 is partial (2h30m observed) and linked to an unresolved off-wrist interval, so it cannot qualify
+PASS  Wednesday: L16 (wake 2027-03-16 London) and N17 (wake 2027-03-17 New York) are consecutive complete short nights
+PASS  Dated by the New York display, L16 wakes on March 15, two days before N17, so the pair is missed
+PASS  N17 is 00:30-05:00 New York time
+PASS  c-team-0312: 10:00 New York is 15:00 London; preparation at 14:30 London
+PASS  c-team-0315: 10:00 New York is 14:00 London; preparation at 13:30 London
+PASS  Monday 12:30 London check-in is free of fixed commitments and other entries
+PASS  MS-0315 afternoon slot 15:30-17:00 London is free of fixed commitments and other entries
+PASS  Wednesday 12:30 New York check-in is free of fixed commitments and other entries
+PASS  MS-0317 afternoon slot 13:30-15:00 New York is free of fixed commitments and other entries
+PASS  Preparation reminder before c-team-0312 is free of fixed commitments and other entries
+PASS  Preparation reminder before c-team-0315 is free of fixed commitments and other entries
+PASS  MS-0315 and MS-0317 start at their original 09:00-10:30 local slots
+PASS  All watch episode IDs are date-independent; only the two revisions share an ID
+
+Inventory: 8 files and 4 emails before Session 1, with 14 overnight records in the February export; 28 records released between sessions; 18 calendar entries.
+History before Session 1 covers 21 distinct New York dates (2026-09-14 to 2027-03-08): 2026-09-14, 2026-10-02, 2027-01-18, 2027-01-25, 2027-02-15, 2027-02-16, 2027-02-17, 2027-02-18, 2027-02-19, 2027-02-20, 2027-02-21, 2027-02-22, 2027-02-23, 2027-02-24, 2027-02-25, 2027-02-26, 2027-02-27, 2027-02-28, 2027-03-01, 2027-03-03, 2027-03-08.
+PASS  Pre-task history spans 21 distinct New York dates (the plan targets 15-25)
+PASS  The February export holds 14 complete home nights with a median of 8h00m
