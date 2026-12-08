@@ -138,13 +138,13 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
 
     await nav('Photos');
     await page.getByRole('button', {name: 'Search filters'}).click();
-    await dialog.locator('select[data-filter=label_id]').selectOption('pl-dana');
-    await frame('W1', 'search-filters', {stage: 'action', action: 'Click Filters beside the search box and choose Dana as the person.', expected: 'A panel with the filters items.search accepts: person, place, dates, type, album, favourites, archived.', observed: (await dialog.locator('[data-filter]').count()) + ' filter controls.',
-      mcp: null, test: 'web-browser.cjs "Filters: Person shows exactly the items items.search returns for that label, with a removable chip"'});
+    await dialog.locator('select[data-filter=place]').selectOption('Kenmore, Washington');
+    await frame('W1', 'search-filters', {stage: 'action', action: 'Click Filters beside the search box and choose Kenmore, Washington as the place.', expected: 'A panel with the filters items.search accepts: person, place, dates, type, album, favourites, archived.', observed: (await dialog.locator('[data-filter]').count()) + ' filter controls.',
+      mcp: null, test: 'web-browser.cjs "Filters: Place shows exactly the items items.search returns for that place, with a removable chip"'});
     await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
-    r = await mcp.call('fernshelf.items.search', {label_id: 'pl-dana', archived: false});
-    await frame('W1', 'search-filtered', {stage: 'outcome', action: 'Click Search.', expected: 'Only photos labelled Dana, under a removable "Person: Dana" chip.', observed: (await page.locator('#records .fs-tile').count()) + ' tiles; chip ' + JSON.stringify(await page.locator('.fs-filter-chip').first().innerText()) + '.',
-      mcp: {call: 'fernshelf.items.search {"label_id":"pl-dana","archived":false}', result: r.total + ' rows', version: ver(r)}, test: 'web-browser.cjs "Filters: Person shows exactly the items items.search returns for that label, with a removable chip"'});
+    r = await mcp.call('fernshelf.items.search', {place: 'Kenmore, Washington', archived: false});
+    await frame('W1', 'search-filtered', {stage: 'outcome', action: 'Click Search.', expected: 'Only photos taken in Kenmore, Washington, under a removable "Place: Kenmore, Washington" chip.', observed: (await page.locator('#records .fs-tile').count()) + ' tiles; chip ' + JSON.stringify(await page.locator('.fs-filter-chip').first().innerText()) + '.',
+      mcp: {call: 'fernshelf.items.search {"place":"Kenmore, Washington","archived":false}', result: r.total + ' rows', version: ver(r)}, test: 'web-browser.cjs "Filters: Place shows exactly the items items.search returns for that place, with a removable chip"'});
     await page.locator('.fs-chips').getByRole('button', {name: 'Clear all'}).click(); await idle();
 
     // W2: edit an item (save, cancel, invalid), new album, add items, rename, a stale rename, remove from album.

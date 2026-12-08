@@ -346,6 +346,14 @@ const {settle} = require('../scripts/page-settle.cjs');
       (await page.locator('.fs-filter-chip').innerText()).includes('Person: Dana'), {shownIds, danaRows});
     await shot('desktop-search-filter'); await readable(page, 'Filtered search');
     await page.locator('.fs-chips').getByRole('button', {name: 'Clear all'}).click(); await idle();
+    // A place chosen in the same panel is the App's place filter.
+    await page.getByRole('button', {name: 'Search filters'}).click();
+    await dialog.locator('select[data-filter=place]').selectOption('Kenmore, Washington'); await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
+    const placeRows = (await mcp.call('fernshelf.items.search', {place: 'Kenmore, Washington', limit: 200})).rows.filter(r => r.state === 'active' && !r.archived).map(r => r.id);
+    const placeShown = await page.locator('#records .fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId));
+    check('Filters: Place shows exactly the items items.search returns for that place, with a removable chip', JSON.stringify(placeShown) === JSON.stringify(placeRows) &&
+      (await page.locator('.fs-filter-chip').innerText()).includes('Place: Kenmore, Washington'), {placeShown, placeRows});
+    await page.locator('.fs-chips').getByRole('button', {name: 'Clear all'}).click(); await idle();
 
     // Trash: ordered by when items were moved there, each tile with its days left.
     await nav('Trash');

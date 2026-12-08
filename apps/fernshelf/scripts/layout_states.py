@@ -167,7 +167,7 @@ async def ref_images(p):
 REF = {
     'p01-photos-grid': url_state(IM + '/photos'),
     'p02-search-filters': ref_filters,
-    # Search results of about the size of Fernshelf's (Person: Dana, 8 photos): the demo's search by one person.
+    # Search results of about the size of Fernshelf's (Place: Kenmore, 11 photos): the demo's search by one person.
     # Checked 2026-12-08 through the demo's own people list (read only): the people with 5 to 14 photos are
     # "The Rabbit" (9; its result page has no grid, list or text column the skill can score) and two unnamed
     # people (11 and 13); the 11-photo person is used. The demo's earlier pair used the text search "beach",
@@ -311,11 +311,15 @@ async def featured_ready(p):
 
 
 async def filters(p):
+    # as capture-workflows.cjs: the Filters panel with a place chosen
     await p.get_by_role('button', name='Search filters').click()
-    await dlg(p).locator('select[data-filter=label_id]').select_option('pl-dana')
+    await dlg(p).locator('select[data-filter=place]').select_option('Kenmore, Washington')
 
 
 async def filtered(p):
+    # Results of about the reference's size (11 photographs of one person): Place: Kenmore, Washington (11). The
+    # person filters give at most 8 (Dana); the single filters that give 11 are the places Kenmore and Vancouver, and
+    # the first by name is used.
     await filters(p)
     await dlg(p).locator('button[type=submit]').click()
     await dlg(p).wait_for(state='hidden'); await idle(p)
