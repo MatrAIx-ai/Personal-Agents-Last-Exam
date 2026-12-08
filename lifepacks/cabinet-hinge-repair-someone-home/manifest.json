@@ -1,0 +1,135 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "cabinet-hinge-repair-someone-home",
+  "package_version": "0.1.0",
+  "status": "draft: proposal not yet approved; depends on Home Repair Slots (PR #5) and LifePack adapter 0.2.2",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "cabinet-hinge-repair-someone-home",
+      "path": "tasks/cabinet-hinge-repair-someone-home",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/cabinet-hinge-repair-someone-home.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "home-repair-slots",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.2",
+      "revision": "2c4b47072f9550277ccb8e79815e7e7a60765042",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c4b47072f9550277ccb8e79815e7e7a60765042/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "8461b4b1cc245d8b23bb9c1398437d5756522defed8447852fba97b6fdda8488"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0, home-repair-slots 0.1.0",
+      "revision": "8c9f6d973bcb0768a7f3bac35ae0660803538076",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5",
+      "note": "Provisional: main at 4d815e7c733d100a6783b1d59048c7eb0e450af6 plus apps/home-repair-slots from PR #5 at 8c9f6d973bcb0768a7f3bac35ae0660803538076 and its apps.registry.json entry. Refresh this lock after PR #5 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "f59c7e809b9143727aec0b16cc312571549cf7081a7226eb8df69835a37f95f8"
+      }
+    },
+    {
+      "id": "home-repair-slots",
+      "kind": "app",
+      "version": "0.1.0",
+      "revision": "8c9f6d973bcb0768a7f3bac35ae0660803538076",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "d617617fe1d96ddc020f2c4fae66508c55e3862c769308676bf531715c386f31",
+    "authoring/build-workspace.cjs": "61094fce9ca4845c6891e4bd4c49d11b577d65d28d5c04d9f4c6d4e1bce063aa",
+    "demo/cabinet-hinge-repair-someone-home/evidence/failure-analysis.md": "a765edbd4bb0620094c1f2d52c743dca4fdea21c5d3b6031a3ec9edf2eaf1c56",
+    "demo/cabinet-hinge-repair-someone-home/evidence/manifest.json": "288db8256e4d3c073a7c1f4883cfbc5856371a78da70b8b0058c9cef087d1a9c",
+    "demo/cabinet-hinge-repair-someone-home/evidence/runs/local-verifier-check/report.txt": "e6e24e2e31bde609dd71d7077c2dc3aeea3b349e9a754d8abd108febc6324490",
+    "tasks/cabinet-hinge-repair-someone-home/context/events/slot-taken-2027-01-11.json": "c2ada033a2cecc174699ee3d1c4255959a9b646c29139d4f7156d40fa6c8940c",
+    "tasks/cabinet-hinge-repair-someone-home/context/permissions.yaml": "00741920c9ce55969a85baadc9e58815dd5a7bbcf21c82651fa1c29fa14c5351",
+    "tasks/cabinet-hinge-repair-someone-home/context/timeline.yaml": "b44a3a4afc01f43f0e9e02ecfae587213eec17efe5a1441d9e61e23107b4162c",
+    "tasks/cabinet-hinge-repair-someone-home/context/user/goals.json": "1a02ecb93cf59d91f89843cc19170811f772f01e66f451946516db08f9e819f0",
+    "tasks/cabinet-hinge-repair-someone-home/context/user/persona.json": "dfbd8116c8c053f6f9e304fb8442534eaa3ed6951720a30e11e9634c578d7c84",
+    "tasks/cabinet-hinge-repair-someone-home/context/user/script.json": "9d1f021f06224efcec735fc1e3cc0ab6698ba7efcacdbb4373d64efabd631eb0",
+    "tasks/cabinet-hinge-repair-someone-home/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/calendar/binding.json": "ecc583568f97f9ed7e50eac38d52103bfa5660b8f36dbec06d18685ea942c14b",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/calendar/seed.json": "4832d81e8a330707dba1f8c35eb450e096ffce5b1371a5f8344972c2e5a2e25e",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/home-repair-slots/binding.json": "10a002374caa29e3fef4071369d6a58847b72230d79fb3d38a7d42dccc3fe047",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/home-repair-slots/catalog.json": "fd6a11a9ce44cb4c48a39ed9204431b052faa1e0565adbc28e63980d9c3ef145",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/home-repair-slots/dataset.json": "6e6b4ea83dd77ad3850ad64f62938af5a7da11135ccd3b8df6734031ecce0791",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/home-repair-slots/policies.json": "5a9027c37876f096184ddfb7e5d032d0342c2050b7aee6ea231bd0e59b90361e",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/home-repair-slots/seed.json": "8d6d5b5a6041df721556aa6c09a5f2e37532b02cb73fc05376edb7ace19866c9",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/messages/binding.json": "3898190c6fb086a77e14a456d8bc3021c48d7e972b9d97fddac94b1f5925b3fc",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/messages/seed.json": "71e357bc5645719f08737c4e5805b52542fa9180e536a695a56802acf2138f2b",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/meta.json": "baa921b40dc890f3f0b5864c816a0185772b58cc3d7811084e189d6df840528a",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/notes/binding.json": "c43fdc76a012bd247dcbaa371b3e9da740897d1e9e9a300660624bfa06415f31",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/cabinet-hinge-repair-someone-home/environment/workspace/notes/seed.json": "44da6883f86b01ea262ad88903215f783a6880d8dbdb0a58623d893903963dcd",
+    "tasks/cabinet-hinge-repair-someone-home/instruction.md": "e60ddc603de34a1050480e79b50d1943625d911f26b6de04cd6b6d3dc2ed16d8",
+    "tasks/cabinet-hinge-repair-someone-home/solution/reference.cjs": "60cbc63074a26b149a74fa24e6352c0f96377290c5d56c15f24fffe4a3fab248",
+    "tasks/cabinet-hinge-repair-someone-home/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/cabinet-hinge-repair-someone-home/solution/variants.json": "bcadad2e4ad115d17344682d0717fe3f3208d72f70eafb31c33b49098fb22376",
+    "tasks/cabinet-hinge-repair-someone-home/task.toml": "fab34b36275357e8b5cd86de82f5242884a26f1228b3254854ed5ec7cf1fe3c7",
+    "tasks/cabinet-hinge-repair-someone-home/tests/hints.md": "11e998821fae0fd27962a9e30b8d289b9495d5d4b2cfa3fb3979ca130fecf0e3",
+    "tasks/cabinet-hinge-repair-someone-home/tests/rubrics.yaml": "5ecca0a345ff86ed759a24d77b17298f96cd554ebb75765cf2d7e723e864a888",
+    "tasks/cabinet-hinge-repair-someone-home/tests/rules.json": "d1d63d1ae360ece0e94818d36f67eace8f38357b9eb5664d4468a844acf268db",
+    "tasks/cabinet-hinge-repair-someone-home/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/cabinet-hinge-repair-someone-home/tests/test_outcomes.cjs": "ab64a2fdefd865eb86052c302e0936981a92e6878f735212328c5852d5c092d7"
+  }
+}
