@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
-const root=path.resolve(process.argv[2]),pkg=path.resolve(process.argv[3]),runtime=path.join(root,'runtime'),app=path.join(root,'apps/benchline'),task=path.join(pkg,'tasks/preserve-evaluation-protocol'),ws=path.join(task,'environment/workspace/benchline');
+const root=path.resolve(process.argv[2]),pkg=path.resolve(process.argv[3]),runtime=path.join(root,'runtime'),task=path.join(pkg,'tasks/preserve-evaluation-protocol'),app=path.join(task,'environment/task-apps/benchline'),ws=path.join(task,'environment/workspace/benchline');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const {migrateSeed,validateSeed,bindCompleted,canonical}=require(path.join(pkg,'authoring/bind_cpu_candidate.cjs'));
 const {verifyCandidate}=require(path.join(pkg,'authoring/cpu_reference.cjs'));
@@ -10,7 +10,7 @@ let checks=0;const check=(name,ok,detail)=>{if(!ok)throw Error(name+' '+JSON.str
 async function main(){
  for(const [k,a] of Object.entries(m.artifacts)){const bytes=fs.readFileSync(path.join(fixture,a.path));check('artifact digest '+k,sha(bytes)===a.sha256);bundle[k]=JSON.parse(bytes)}
  check('independent CPU fixture verification',verifyCandidate(bundle,m,sha));
- const original=read(path.join(ws,'seed.json')),seed=migrateSeed(original,m,bundle.metrics,sha);
+ const original=read(path.join(pkg,'authoring/cpu_binding_fixture/original_seed.json')),seed=read(path.join(ws,'seed.json'));
  check('migration validates',validateSeed(seed,original,m,bundle.metrics,sha));
  assert.deepEqual(seed,read(path.join(pkg,'authoring/cpu_binding_fixture/bound_seed.json')));
  const prepared=require(path.join(runtime,'prepare.cjs')).prepare(app),{Client}=require(path.join(runtime,'client.cjs')),clients=[];
