@@ -1,0 +1,113 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "curbline-scenario-packs",
+  "version": "2.0.0",
+  "description": "Delivered evaluation data for Curbline: three synthetic account seeds (household, care, school) covering 2025-01-01 to 2026-12-05, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.",
+  "record_source_ids": [
+    "curbline-pack-household",
+    "curbline-pack-care",
+    "curbline-pack-school"
+  ],
+  "sources": [
+    {
+      "source_id": "curbline-pack-household",
+      "kind": "synthetic",
+      "description": "Maya Chen's household account from January 2025: work trips from NGI with tracked return flights and expense memos, holidays and evenings out with Jon Okafor, wet-weather and late commutes, Jon's late rides home, two visits from her sister Ava, a refunded fare review and a lost umbrella; and two upcoming rides (Jon to BFA; Maya from flight NB442). All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded plan replayed in time order through Curbline's own tools and event handlers",
+        "tool": "apps/curbline/scripts/packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261214,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/household/seed.json",
+          "account_id": "curbline-maya",
+          "provenance": "synthetic",
+          "expected_records": 277,
+          "virtual_now": "2026-12-03T19:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York",
+          "notification_days": 30,
+          "other_clocks": "node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>"
+        }
+      }
+    },
+    {
+      "source_id": "curbline-pack-care",
+      "kind": "synthetic",
+      "description": "Lena Park's account booking wheelchair-accessible rides for her mother Ruth from January 2025: two physiotherapy programmes, retina injections every eight to ten weeks (some return pickups moved, some shared with her brother Dan), cardiology check-ups, a monthly book club, Sunday lunches at Dan's, a refunded waiting fee and lost glasses; and an upcoming discharge ride shared with Dan. All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded plan replayed in time order through Curbline's own tools and event handlers",
+        "tool": "apps/curbline/scripts/packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261215,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/care/seed.json",
+          "account_id": "curbline-lena",
+          "provenance": "synthetic",
+          "expected_records": 311,
+          "virtual_now": "2026-12-03T19:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York",
+          "notification_days": 30,
+          "other_clocks": "node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>"
+        }
+      }
+    },
+    {
+      "source_id": "curbline-pack-school",
+      "kind": "synthetic",
+      "description": "Priya Nair's family account from January 2025: round-trip school runs at the fixed bell times on every school day of the weeks when Omar travels (booked on the Sunday evening, some afternoon rides shared with Omar), snow-day and sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review; and an upcoming school ride with a driver replacement. All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded plan replayed in time order through Curbline's own tools and event handlers",
+        "tool": "apps/curbline/scripts/packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261216,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/school/seed.json",
+          "account_id": "curbline-priya",
+          "provenance": "synthetic",
+          "expected_records": 304,
+          "virtual_now": "2026-12-03T19:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York",
+          "notification_days": 30,
+          "other_clocks": "node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with UTC offsets in the place's IANA time zone; money is integer cents in USD.",
+    "Records are the App's business records as loaded (places, bookings, ledger entries, shares, support cases, notifications).",
+    "Notification records older than 30 days before virtual_now are left out of each seed to keep it under 300 KB; delivery outcomes are recorded as Messaging commits a few seconds after each notification."
+  ],
+  "expected_counts": {
+    "records": 892,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Oshikaka",
+    "notes": "Human review on 2026-12-02 of realism, wording and provenance of the records: approved. A second reviewer also checked the data and agreed. On 2026-12-04 the drawn GUI pictures were replaced by credited Wikimedia Commons photographs (gui/public/img/CREDITS.md); Oshikaka reviewed the photographs and their credits on 2026-12-05: approved."
+  }
+}
