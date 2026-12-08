@@ -459,6 +459,11 @@ async def main():
                 if LF.CHALLENGE.search(seen):
                     raise RuntimeError('the page is a bot check or queue, not the page itself')
                 f = await p.evaluate(LF.FACTS)
+                if ref:
+                    # The demo's photographs show real people: after the facts are taken, every picture on the
+                    # reference page is blurred for the saved screenshot (a filter, so the layout does not move).
+                    await p.add_style_tag(content='img,video,canvas,picture,[style*="background-image"]{filter:blur(9px)!important}')
+                    await p.wait_for_timeout(300)
                 await LF.shoot(p, os.path.join(a.shots, LF.shot_name(name)), f)
                 f['shot'] = os.path.join(rel, LF.shot_name(name))
                 got[name] = f

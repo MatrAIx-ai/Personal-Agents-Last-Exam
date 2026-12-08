@@ -46,16 +46,16 @@
     {
       "workflow": "W1",
       "n": 2,
-      "file": "w1-02-search-hall.jpg",
+      "file": "w1-02-search-rink.jpg",
       "viewport": "desktop",
       "region": "full page",
-      "pictures": "4 of 4 picture boxes decoded",
+      "pictures": "1 of 1 picture boxes decoded",
       "stage": "action",
-      "action": "Type \"hall\" in Search captions.",
-      "expected": "Only photos whose caption contains \"hall\" (items.search text).",
-      "observed": "1 tile(s): \"Everyone on the hall steps\" (a stack of 3, shown by its cover).",
+      "action": "Type \"rink\" in Search captions.",
+      "expected": "Only photos whose caption contains \"rink\" (items.search text).",
+      "observed": "1 tile(s): \"From our seats, the whole rink\" (a stack of 3, shown by its cover).",
       "mcp": {
-        "call": "fernshelf.items.search {\"text\":\"hall\"}",
+        "call": "fernshelf.items.search {\"text\":\"rink\"}",
         "result": "1 rows",
         "version": "1.0"
       },
@@ -69,7 +69,7 @@
       "region": "whole window (viewer open)",
       "pictures": "9 of 9 picture boxes decoded",
       "stage": "outcome",
-      "action": "Click the photo \"Everyone on the hall steps\".",
+      "action": "Click the photo \"From our seats, the whole rink\".",
       "expected": "The full-screen viewer opens on the photo with its info panel: details and \"who can see this\": Reunion 2026, its joined members, the link and Kofi's view and save.",
       "observed": "Panel lists \"Visible now to Kofi Darrow, Omar Sandquist, Ruth Fenwick, Theo Fenwick and anyone with a link. / Reunion 2026 / joined: Kofi Darrow, Omar Sandquist, Ruth Fenwick, Theo Fenwick · 1 active link\".",
       "mcp": {
@@ -84,7 +84,7 @@
       "n": 4,
       "file": "w1-04-storage.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "full page, top 2400 px",
       "pictures": "19 of 19 picture boxes decoded",
       "stage": "outcome",
       "action": "Open Storage.",
@@ -117,14 +117,14 @@
       "file": "w1-06-search-filtered.jpg",
       "viewport": "desktop",
       "region": "full page",
-      "pictures": "39 of 39 picture boxes decoded",
+      "pictures": "8 of 8 picture boxes decoded",
       "stage": "outcome",
       "action": "Click Search.",
       "expected": "Only photos labelled Dana, under a removable \"Person: Dana\" chip.",
-      "observed": "36 tiles; chip \"Person: Dana\\n×\".",
+      "observed": "8 tiles; chip \"Person: Dana\\n×\".",
       "mcp": {
         "call": "fernshelf.items.search {\"label_id\":\"pl-dana\",\"archived\":false}",
-        "result": "36 rows",
+        "result": "8 rows",
         "version": "1.0"
       },
       "test": "web-browser.cjs \"Filters: Person shows exactly the items items.search returns for that label, with a removable chip\""
@@ -142,7 +142,7 @@
       "observed": "Form open with the new caption typed.",
       "mcp": {
         "call": "fernshelf.items.get {\"id\":\"it-2611-0943\"}",
-        "result": "caption \"Mum and me\" (unchanged until saved)",
+        "result": "caption \"Mum and me outside the library\" (unchanged until saved)",
         "version": "1.0"
       },
       "test": "web-browser.cjs \"Edit details: the dialog shows exactly patch.caption, patch.favorite, patch.archived, patch.taken_at\""
@@ -157,10 +157,10 @@
       "stage": "outcome",
       "action": "Click Save.",
       "expected": "The dialog closes and the panel shows the new caption.",
-      "observed": "Panel title \"Mum and me on the hall steps\".",
+      "observed": "Panel title \"Mum and me on the library steps\".",
       "mcp": {
         "call": "fernshelf.items.get {\"id\":\"it-2611-0943\"}",
-        "result": "caption \"Mum and me on the hall steps\"",
+        "result": "caption \"Mum and me on the library steps\"",
         "version": "1.1"
       },
       "test": "web-browser.cjs \"Hostile caption is stored as text and shown as text, never executed\" (same form)"
@@ -175,7 +175,7 @@
       "stage": "outcome",
       "action": "Open Edit details again, type another caption, click Cancel.",
       "expected": "Nothing is written; the caption and version stay.",
-      "observed": "Panel still shows \"Mum and me on the hall steps\".",
+      "observed": "Panel still shows \"Mum and me on the library steps\".",
       "mcp": {
         "call": "fernshelf.items.get {\"id\":\"it-2611-0943\"}",
         "result": "caption unchanged",
@@ -214,7 +214,7 @@
       "observed": "\"Add 1 item to an album / + / New album…\".",
       "mcp": {
         "call": "fernshelf.items.get",
-        "result": "in 2 album(s)",
+        "result": "in 0 album(s)",
         "version": "1.1"
       },
       "test": "web-browser.cjs \"Add to album drawn before the album changed elsewhere: confirming shows the conflict and nothing is written\""
@@ -569,9 +569,9 @@
       "region": "whole window (dialog open)",
       "pictures": "1 of 1 picture boxes decoded",
       "stage": "intermediate",
-      "action": "Click the photo \"Theo mid-story\" that a member added.",
+      "action": "Click the photo \"Heading home along the water\" that a member added.",
       "expected": "Its details, who added it, and Save to my library; members' photos have no image file here, so the placeholder is shown.",
-      "observed": "Dialog for \"Theo mid-story\", \"Shared by Omar Sandquist\".",
+      "observed": "Dialog for \"Heading home along the water\", \"Shared by Theo Fenwick\".",
       "mcp": {
         "call": "fernshelf.items.search {\"source\":\"saved_from_share\"}",
         "result": "0 saved copies",
@@ -589,7 +589,7 @@
       "stage": "outcome",
       "action": "Click Save to my library, then open the copy in Photos.",
       "expected": "A copy in my library with the member's caption, source \"saved from a shared album\"; like the shared photo, it has no image file.",
-      "observed": "Panel for the copy: \"Theo mid-story\".",
+      "observed": "Panel for the copy: \"Heading home along the water\".",
       "mcp": {
         "call": "fernshelf.items.search {\"source\":\"saved_from_share\"}",
         "result": "1 saved copies (+1)",
@@ -646,7 +646,7 @@
       "observed": "Albums view; the deleted album is not listed.",
       "mcp": {
         "call": "fernshelf.albums.get; fernshelf.exposure.get",
-        "result": "deleted_at 2026-11-20T09:20:00-08:00; it-2611-0955 visible_to []",
+        "result": "deleted_at 2026-11-20T09:20:00-08:00; it-2611-0394 visible_to []",
         "version": "1.13"
       },
       "test": "w2-organising.test.cjs T07; edge-cases.test.cjs \"albums.delete revokes only the links active at that time\""
@@ -715,7 +715,7 @@
       "stage": "intermediate",
       "action": "Click Honour.",
       "expected": "A summary of what was taken down and the views and saves that cannot be called back.",
-      "observed": "\"Request honoured / TAKEN DOWN / The old team photo, redone — removed from 1 album and 1 link\".",
+      "observed": "\"Request honoured / TAKEN DOWN / Both teams lined up, like the old days — removed from 1 album and 1 link\".",
       "mcp": {
         "call": "fernshelf.removals.list {\"state\":\"honored\"}",
         "result": "state honored, cleared 1 album(s), note \"Taken out of the reunion album.\"",
@@ -873,11 +873,11 @@
       "file": "w5-03-before-trash.jpg",
       "viewport": "desktop",
       "region": "whole window (viewer open)",
-      "pictures": "1 of 1 picture boxes decoded",
+      "pictures": "2 of 2 picture boxes decoded",
       "stage": "start",
       "action": "Open a photo.",
       "expected": "The panel offers Move to trash.",
-      "observed": "Panel for \"Coffee before work\".",
+      "observed": "Panel for \"Half-time show\".",
       "mcp": {
         "call": "fernshelf.items.get",
         "result": "state active",
@@ -890,7 +890,7 @@
       "n": 4,
       "file": "w5-04-trash.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "full page, top 2400 px",
       "pictures": "20 of 20 picture boxes decoded",
       "stage": "outcome",
       "action": "Click Move to trash (in the photo's ⋮ menu), then open Trash.",
@@ -909,7 +909,7 @@
       "file": "w5-05-in-trash.jpg",
       "viewport": "desktop",
       "region": "whole window (viewer open)",
-      "pictures": "1 of 1 picture boxes decoded",
+      "pictures": "2 of 2 picture boxes decoded",
       "stage": "outcome",
       "action": "Open the photo in Trash.",
       "expected": "The viewer's info panel says when it was moved to the trash and when it is deleted for good, with Restore and Delete forever.",
@@ -926,15 +926,15 @@
       "n": 6,
       "file": "w5-06-restored.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "full page, top 2400 px",
       "pictures": "19 of 19 picture boxes decoded",
       "stage": "outcome",
       "action": "Click Restore.",
-      "expected": "The photo leaves the trash and is back in the 0 album(s) it was in.",
+      "expected": "The photo leaves the trash and is back in the 1 album(s) it was in.",
       "observed": "Trash no longer lists it.",
       "mcp": {
         "call": "fernshelf.items.get",
-        "result": "state active, in 0 album(s)",
+        "result": "state active, in 1 album(s)",
         "version": "1.20"
       },
       "test": "web-browser.cjs \"Restore: item back in its albums\""
@@ -949,7 +949,7 @@
       "stage": "intermediate",
       "action": "In Trash, click Select, pick two items, click Delete forever.",
       "expected": "A confirmation that this cannot be undone.",
-      "observed": "\"Delete forever? / 2 items will be deleted for good and their space freed (11.7 MB). This cannot be undone.\".",
+      "observed": "\"Delete forever? / 2 items will be deleted for good and their space freed (11.8 MB). This cannot be undone.\".",
       "mcp": {
         "call": "fernshelf.items.get (both)",
         "result": "both trashed",
@@ -967,7 +967,7 @@
       "stage": "outcome",
       "action": "Click Delete forever.",
       "expected": "The freed space is shown.",
-      "observed": "\"11.7 MB freed\".",
+      "observed": "\"11.8 MB freed\".",
       "mcp": {
         "call": "fernshelf.items.get (both)",
         "result": "both purged",
@@ -1016,7 +1016,7 @@
       "n": 11,
       "file": "w5-11-storage-after.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "full page, top 2400 px",
       "pictures": "19 of 19 picture boxes decoded",
       "stage": "outcome",
       "action": "Open Storage.",
@@ -1024,7 +1024,7 @@
       "observed": "\"13.94 GB of 15.00 GB used\".",
       "mcp": {
         "call": "fernshelf.storage.summary",
-        "result": "used_bytes 13941982795 (-8017205 since the start)",
+        "result": "used_bytes 13942649625 (-7350375 since the start)",
         "version": "1.22"
       },
       "test": "w5-storage.test.cjs T13 (only a purge frees bytes)"
@@ -1055,12 +1055,12 @@
       "region": "whole window (viewer open)",
       "pictures": "3 of 3 picture boxes decoded",
       "stage": "outcome",
-      "action": "Open \"Mum and me on the hall steps\" after the reload.",
+      "action": "Open \"Mum and me on the library steps\" after the reload.",
       "expected": "The caption saved in W2.",
-      "observed": "Panel title \"Mum and me on the hall steps\".",
+      "observed": "Panel title \"Mum and me on the library steps\".",
       "mcp": {
         "call": "fernshelf.items.get",
-        "result": "caption \"Mum and me on the hall steps\"",
+        "result": "caption \"Mum and me on the library steps\"",
         "version": "1.22"
       },
       "test": "web-browser.cjs \"Reload: committed caption and favourite are read back\""
@@ -1089,7 +1089,7 @@
       "stage": "intermediate",
       "action": "Tap the menu button.",
       "expected": "The navigation opens as a drawer with every entry whole, the storage meter at its foot.",
-      "observed": "48 entries in the drawer.",
+      "observed": "43 entries in the drawer.",
       "mcp": null,
       "test": "web-browser.cjs \"390 px: the menu drawer shows every navigation entry whole\""
     },
@@ -1113,13 +1113,13 @@
       "file": "phone-04-photo-info.jpg",
       "viewport": "phone",
       "region": "whole window (viewer open)",
-      "pictures": "0 of 0 picture boxes decoded",
+      "pictures": "1 of 1 picture boxes decoded",
       "stage": "outcome",
       "action": "Tap Info.",
-      "expected": "The photo panel opens as a full-screen sheet.",
+      "expected": "The photo panel opens as a sheet over the photo.",
       "observed": "Panel title visible: true.",
       "mcp": null,
-      "test": "web-browser.cjs \"390 px: Info opens the photo panel as a full-screen sheet\""
+      "test": "web-browser.cjs \"390 px: Info opens the photo panel as a sheet over the photo\""
     },
     {
       "workflow": "Phone",

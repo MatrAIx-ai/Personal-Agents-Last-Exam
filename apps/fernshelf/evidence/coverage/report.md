@@ -156,7 +156,7 @@ Most common same-day gaps: 13 s (4), 30 s (4), 17 s (3). Edits by local hour (0-
 | --- | --- |
 | `fixtures/reference.json` | `2fb5d05b20e09092254a1f192dc4c69b9c9c312adcd983d34ce55d756a795368` |
 | `fixtures/clock.json` | `6e64b34c16186925c710004053efc0893792d60ade9a2b13dd791b8b02d79e0b` |
-| `contribution/dataset.json` | `2f4be0c02d656573a0a921ef7638b8514f924077503100060d25904e02bd2269` |
+| `contribution/dataset.json` | `0dd78114857fcf9e8d85cd99e1ab3ea11d80fca6f3b1a13f7947c6631953632d` |
 | `contribution/assets.catalog.json` | `ab0d44894b41ebe5f638f5fdc962d711fec1e63f94f0578625c5bfe421c7c5fd` |
 | `contribution/image-sources.json` | `b5aa065635522408cea298c724280c3ada4bac8482c2c3646f53e24a78b6644f` |
 | `contribution/image-uses.json` | `e6c729b58e7347fb40869c2238dee5de11fd64671f7535de321eb9912fd025c6` |
