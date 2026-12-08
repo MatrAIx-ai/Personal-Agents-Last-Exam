@@ -211,7 +211,7 @@ async def edit_title(p):
 
 async def archive_confirm(p):
     # the same confirmation over a recipe that exists in the reference household; it is closed, not confirmed
-    await p.click('.pw-actions button:has-text("Archive")')
+    await p.click('.pw-iconbar button[aria-label="Archive"]')
     await p.locator('dialog[data-operation="platewright.recipes.update"]').wait_for(timeout=20000)
 
 

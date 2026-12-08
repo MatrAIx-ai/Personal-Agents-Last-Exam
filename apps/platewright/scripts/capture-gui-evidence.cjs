@@ -481,6 +481,7 @@ async function main() {
     await nav('Recipes');
     await frame('recipes', {action: 'Recipes at 390 px.', expected: 'Mealie\'s phone grid: one column of horizontal cards, the picture at the left; every page loaded.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
     await page.click('[data-record-id="rec-green-curry"]'); await idle();
+    await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT);
     await frame('recipe', {action: 'Open the curry at 390 px.', expected: 'The recipe as one column: the picture edge to edge, the title, the facts and Last Made, the round icon buttons on one row, the chips, ingredients, then the instruction cards; no sideways scroll.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
     await nav('Pantry');
     await frame('pantry', {action: 'Pantry at 390 px.', expected: 'The drawing and title, counts per group, the search field, the table as stacked rows, tinted, “Used up” and the pencil on each row in stock.', observed: await text('.pw-summary')});
