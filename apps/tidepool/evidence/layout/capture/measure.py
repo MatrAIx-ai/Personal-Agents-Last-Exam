@@ -27,6 +27,7 @@ After measuring and before the picture, the script blurs, in the picture only (s
 After the blur, personalised areas are covered with an opaque flat box (COVER below): Spotify's Your Library sidebar, the
 account buttons, the Home shelves made for the account, follow and save state, the plan, account and billing groups of
 Spotify's account overview, and Pocket Casts' followed shows, queue, new episodes and player bar.
+Apple Podcasts, signed in (the Library page): each followed show's tile and the account's name and picture are covered.
 App pictures are Commons photographs and are not blurred.
 
 app: Tidepool's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation
@@ -61,7 +62,7 @@ PAGES = [
 # Its plan cards sit about 13,200 px down a 15,300 px marketing page, outside the first 2,400 px the skill measures, and
 # the top of the page is a hero. So it has no entry here, in reference.json or in candidate.json.
 # The saved file of a pair, when it is not <pair>.mhtml (the contributor's replacement captures of 2026-12-06).
-FILES = {"playlist": "playlist-new", "podcasts": "podcasts-new"}
+FILES = {"playlist": "playlist-new", "podcasts": "podcasts-apple-library", "plan": "plan-family"}
 # The account holder's name, as it appears in the saved pages (given on the command line of the capture, not stored here).
 NAME = re.compile(os.environ.get("PRIVATE_NAME_RE", r"(?!)"), re.I)
 
@@ -149,6 +150,13 @@ COVER = r"""() => {
   for (const n of document.querySelectorAll('[class*="_profileWrapper"]')) cover(n, 'account button', true);
   for (const n of document.querySelectorAll('[class*="_tileWrapper"], [class*="_episodeInfo"], [class*="_episodeThumbnail"], [class*="_podcastHeader"], [class*="_podcastDetails"], [class*="grid-item-image"]')) cover(n, 'followed shows, queue and new episodes', false, true);
   for (const n of document.querySelectorAll('[class*="_layoutFooter"]')) cover(n, 'player bar (what is playing)');
+  // Apple Podcasts, signed in: the account's name and picture, and the shows of its Library (each tile, with its title and update time).
+  // Only when the account menu is there, so the public show and episode pages, saved signed out, are left as they are.
+  const signedIn = document.querySelector('.account-menu [data-testid="account-menu-trigger"], .account-menu .user__name');
+  if (signedIn) {
+    for (const n of document.querySelectorAll('.account-menu')) cover(n, 'account button', true);
+    for (const n of document.querySelectorAll('li.grid-item')) cover(n, 'followed show');
+  }
   return out;
 }"""
 

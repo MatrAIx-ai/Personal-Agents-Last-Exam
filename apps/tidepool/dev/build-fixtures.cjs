@@ -31,7 +31,7 @@ const CLOCK = '2026-11-24T19:00:00-08:00';
 
 // ---------------------------------------------------------------- catalog: music
 const artists = [
-  ['saltline', 'Saltline Arcade', 'Four-piece guitar band from a fictional port town; loud choruses and louder lyrics.'],
+  ['saltline', 'Saltline Arcade', 'Four-piece guitar band from a harbour town; loud choruses and louder lyrics.'],
   ['marrow', 'Marrow & Finch', 'Folk duo writing about rivers, kitchens and long drives.'],
   ['halcyon', 'Halcyon Tramline', 'Instrumental electronic project built from field recordings of city transit.'],
   ['juno', 'Juno Halvorsen-Pike', 'Singer-songwriter with piano ballads and one very fast song per album.'],

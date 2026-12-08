@@ -134,6 +134,8 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .hero[data-hue="2"]{background:linear-gradient(180deg,#5f4a2a 0%,#0d2228 100%)}
 .hero[data-hue="3"]{background:linear-gradient(180deg,#34386d 0%,#0d2228 100%)}
 .hero[data-hue="5"]{background:linear-gradient(180deg,#523158 0%,#0d2228 100%)}
+.hero.wash{position:relative;overflow:hidden;isolation:isolate}
+.hero .wash-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(40px) saturate(1.25);opacity:.5;z-index:-1;transform:scale(1.4);pointer-events:none}
 .hero .kind{font-size:13px;font-weight:600;color:var(--soft-ink)}
 .hero h2{font-size:56px;font-weight:850;letter-spacing:-.045em;line-height:1.02;margin:6px 0 12px}
 .hero h2.long{font-size:40px}
@@ -158,6 +160,12 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .tracks tbody tr:hover td{background:#ffffff0a}
 .tracks td:first-child{border-radius:5px 0 0 5px}.tracks td:last-child{border-radius:0 5px 5px 0}
 .tracks .n{width:44px;text-align:right;color:var(--muted)}
+.tracks.results td{padding:8px 10px}
+.tracks.results .cover{width:64px;height:64px;flex:none}
+.tracks.results .t-row{gap:14px}
+.tracks.results .kind-badge{width:160px;text-align:right}
+.dur-inline{display:inline-block;min-width:40px;margin-left:8px;text-align:right;color:var(--soft-ink)}
+.type-badge{display:inline-block;border-radius:4px;padding:2px 8px;background:var(--pane-3);color:var(--soft-ink);font-size:12px;font-weight:600}
 .tracks .dur{width:72px;text-align:right}
 .tracks .act{width:52px;text-align:right}
 .tracks .date{width:130px}
@@ -233,8 +241,12 @@ tr.flash td{background:#5ed3c31f}
 .queue-head .dot{color:var(--dim)}
 .text-btn{background:none;border:0;padding:0;color:var(--soft-ink);font:inherit;font-weight:650;cursor:pointer}
 .text-btn:hover{color:var(--ink);text-decoration:underline}
-.qrow{grid-template-columns:48px minmax(0,1fr) auto 70px auto;border-top:0;border-bottom:1px solid var(--line)}
+.qrow{grid-template-columns:48px minmax(0,1fr) auto auto;border-top:0;border-bottom:1px solid var(--line)}
 .qrow small{color:var(--muted)}
+/* As in Pocket Casts the title has a line to itself and the show and the queue facts share the line below it, so a row stays low. */
+.qrow strong{display:block}
+.qrow small{display:inline-block;margin-right:10px}
+.qrow .ep-state{display:inline-flex;margin-top:0;vertical-align:baseline}
 .qrow .q-when{color:var(--muted);font-size:13.5px;white-space:nowrap;text-align:right}
 .qrow.drag-over{outline:2px dashed var(--sea);outline-offset:-2px}
 .q-btn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;background:none;border:1px solid transparent;color:var(--soft-ink);font-size:16px}
@@ -247,6 +259,13 @@ tr.flash td{background:#5ed3c31f}
 .top-result small{color:var(--muted)}
 .ep.with-art{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
 .ep.with-art .cover{width:96px;height:96px}
+.ep.art-row{grid-template-columns:minmax(0,1fr) 96px;align-items:start}
+.ep.art-row .cover{width:96px;height:96px;grid-column:2;grid-row:1}
+.ep.art-row .side{grid-column:2;grid-row:2;align-items:flex-end}
+.ep.art-row>div:first-child{grid-row:1/span 2}
+.ep.art-row .side{margin-top:-4px}
+.col-episode{max-width:653px}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .shows-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .plan-panel{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:12px;margin:8px 0 20px}
 .your-plan{position:relative;padding:44px 18px 16px;border-radius:8px;background:var(--pane-2)}
@@ -333,6 +352,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .notice[data-kind=episode_published] .ico{color:var(--coral)}
 .filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:6px 0 12px}
 .filters .field{min-width:170px}
+.chapters-box>summary{cursor:pointer;font-size:20px;font-weight:800;letter-spacing:-.02em;padding:6px 0;list-style-position:inside}
+.chapters-box[open]>summary{margin-bottom:6px}
 .chapters{list-style:none;margin:0;padding:0}
 .chapters li{display:flex;gap:14px;padding:6px 0;border-top:1px solid var(--line)}
 .chapters li:first-child{border-top:0}
@@ -851,8 +872,9 @@ function trackMenu(t, {playlist: pl} = {}) {
 }
 // One table for playlists, albums, saved tracks and search: #, title with the explicit badge and artist, album,
 // who added it, date added and duration, then the row menu.
-function trackTable(tracks, {playlist, albums, added = false, by = false, album = true, numbered = true} = {}) {
-  const head = el('tr', {}, el('th', {class: 'n'}, '#'), el('th', {}, 'Title'), album ? el('th', {class: 'alb'}, 'Album') : null,
+// results: the rows of a search, as on Spotify's: a 64 px picture, the title over the artist and album, a type badge, the length and the menu, with no header and no number.
+function trackTable(tracks, {playlist, albums, added = false, by = false, album = true, numbered = true, results = false} = {}) {
+  const head = results ? null : el('tr', {}, el('th', {class: 'n'}, '#'), el('th', {}, 'Title'), album ? el('th', {class: 'alb'}, 'Album') : null,
     by ? el('th', {class: 'by'}, 'Added by') : null, added ? el('th', {class: 'date'}, 'Date added') : null,
     el('th', {class: 'dur', 'aria-label': 'Duration'}, '◷'), el('th', {class: 'act', 'aria-label': 'More'}));
   const rows = tracks.map((t, i) => {
@@ -860,22 +882,24 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
     const isClean = prev && prev.clean_version_id === t.track_id;
     return el('tr', {class: [t.skipped_for_you ? 'skipped' : '', t.filtered ? 'filtered' : '', removed ? 'unavailable' : ''].join(' ').trim(),
       'data-track-id': t.track_id, 'data-position': t.position || i + 1, 'data-added-by': t.added_by || null},
-    el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
+    results ? null : el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
     el('td', {}, el('div', {class: 't-row'}, album && a.album_id ? cover(a.album_id, a.album_title || '', 'album') : null, el('div', {class: 't-title'},
       el('strong', {}, link(['track', t.track_id], {}, t.title)),
       el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_name) : t.artist_name,
+        results && a.album_title ? [' · ', link(['album', a.album_id], {}, a.album_title)] : null,
         t.skipped_for_you ? [' ', el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you')] : null,
         t.filtered ? [' ', el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you')] : null,
         isClean ? [' ', el('span', {class: 'tag clean', 'data-clean-of': prev.track_id}, 'Clean version')] : null,
         removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null)))),
-    album ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
+    album && !results ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
+    results ? el('td', {class: 'kind-badge'}, el('span', {class: 'type-badge'}, 'Song'), ' ', el('span', {class: 'dur-inline'}, mmss(t.duration_s ?? a.duration_s))) : null,
     by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
     added ? el('td', {class: 'date'}, timeEl(t.added_at || t.saved_at, {time: false})) : null,
-    el('td', {class: 'dur'}, mmss(t.duration_s ?? a.duration_s)),
+    results ? null : el('td', {class: 'dur'}, mmss(t.duration_s ?? a.duration_s)),
     el('td', {class: 'act'}, el('button', {type: 'button', class: 'menu-btn', 'data-track-menu': t.track_id, 'aria-label': 'More options for ' + t.title,
       onclick: () => trackMenu({...a, ...t, album_id: a.album_id, artist_id: a.artist_id}, {playlist})}, '⋯')));
   });
-  return el('table', {class: 'tracks'}, el('thead', {}, head), el('tbody', {}, ...rows));
+  return el('table', {class: 'tracks' + (results ? ' results' : '')}, head ? el('thead', {}, head) : null, el('tbody', {}, ...rows));
 }
 
 // ---------- Home ----------
@@ -931,7 +955,7 @@ async function showSearch(r) {
     !res.results.length ? empty('No results found for “' + q + '”', 'Check the spelling, or search for something else.', 'search') : null,
     // The top result is an artist, show or album whose name starts with the search, or else the first match.
     kind[0] === 'all' && res.results.length ? topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]) : null,
-    songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false})) : null,
+    songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false, results: true})) : null,
     albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id},
       cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
     artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(a => link(['artist', a.artist_id], {class: 'tile'},
@@ -1150,9 +1174,9 @@ async function removeDownload(d, devices) {
     write(T.removeDownload, {id: me.member_id, download_id: d.download_id}, {done: res => 'Removed “' + d.title + '” from ' + dev + ': ' + size(res.bytes_freed) + ' freed, ' + size(res.free_bytes_after) + ' free now.'});
   else say('Nothing was removed.');
 }
-function episodeRow(e, ctx) {
+function episodeRow(e, ctx, art) {
   const mine = ctx.dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed'), pos = queueIds(ctx.q).indexOf(e.episode_id);
-  return el('div', {class: 'ep' + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
+  return el('div', {class: 'ep' + (art ? ' art-row' : '') + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
     el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (e.number ? ' · Episode ' + e.number : '')),
       // A queued episode carries Pocket Casts' queued marker before its title.
       el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes'}, e.notes) : null,
@@ -1160,6 +1184,7 @@ function episodeRow(e, ctx) {
         e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed by the publisher') : null,
         pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null,
         ...mine.map(d => downloadBadge(d, ctx.devs.devices)))),
+    art ? cover(e.show_id || art, e.show_title || '', 'show', 'mid') : null,
     el('div', {class: 'side'}, writable() ? el('button', {type: 'button', class: 'menu-btn', 'data-episode-menu': e.episode_id, 'aria-label': 'More options for ' + e.title,
       onclick: () => openMenu(e.title, e.show_title + ' · ' + when(e.published_at, {time: false}), episodeActions(e, ctx))}, '⋯') : null));
 }
@@ -1173,7 +1198,7 @@ async function showShow(r) {
   // each, so "See all" does not read every episode of a long-running show).
   const notes = new Map((await Promise.all(eps.episodes.slice(0, 20).map(e => call(T.item, {item_id: e.episode_id}).then(x => x.item, () => null)))).filter(Boolean).map(x => [x.episode_id, x.notes]));
   for (const e of eps.episodes) e.notes = e.notes || notes.get(e.episode_id) || '';
-  const editable = can(T.followSettings);
+  const editable = can(T.followSettings), more = side.follows.filter(x => x.show_id !== id).slice(0, 4);
   const dl = select('auto_download_count', [[0, 'Off'], ...[1, 2, 3, 5, 10].map(n => [n, 'Newest ' + plural(n, 'episode')])], f?.auto_download_count ?? 0);
   const days = [...new Set([...DELETE_DAYS, f?.auto_delete_days ?? null])].sort((a, b) => (a ?? 0) - (b ?? 0));
   const del = select('auto_delete_days', days.map(n => [n ?? '', n == null ? 'Never' : plural(n, 'day') + ' after playing']), f?.auto_delete_days ?? '');
@@ -1190,7 +1215,10 @@ async function showShow(r) {
     can(T.followSettings) ? el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'save-follow-settings'}, 'Save settings')) : null),
   el('p', {class: 'muted'}, 'New episodes: a notice in Tidepool for every show you follow. Automatic downloads go to your devices with automatic downloads on' +
     (offline(devs.devices).filter(d => d.auto_download).length ? ' (' + offline(devs.devices).filter(d => d.auto_download).map(d => d.name).join(', ') + ').' : '; none of your devices has it on.')), box) : null;
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-show-id': id}, cover(id, s.title, 'show', 'big'),
+  // Apple Podcasts washes a show's header with its artwork; the same picture, enlarged and blurred, sits behind the header here.
+  const wash = photo('show', id);
+  if (wash) { wash.className = 'wash-img'; wash.alt = ''; wash.setAttribute('aria-hidden', 'true'); }
+  paint(el('div', {class: 'hero' + (wash ? ' wash' : ''), 'data-hue': String(hue(id) % 6), 'data-show-id': id}, wash, cover(id, s.title, 'show', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Podcast'), el('h2', {class: s.title.length > 18 ? 'long' : ''}, s.title),
       el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null,
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
@@ -1204,10 +1232,13 @@ async function showShow(r) {
       : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
     s.latest_episode_id ? link(['episode', s.latest_episode_id], {class: 'pill', 'data-action': 'latest-episode'}, 'Latest episode') : null,
     f ? el('span', {class: 'muted', 'data-followed-at': f.followed_at}, 'Following since ' + when(f.followed_at, {time: false}) + ' · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')) : null),
-  readOnlyNote(), settings,
+  readOnlyNote(),
   el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted'}, all || eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Newest ' + eps.episodes.length + ' of ' + eps.total)),
-    eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
-    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null));
+    eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx, id))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
+    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null),
+  settings,
+  more.length ? el('section', {class: 'section', 'data-section': 'more-shows'}, sectionHead('More shows you follow'), el('div', {class: 'shelf'}, ...more.map(m => link(['show', m.show_id], {class: 'tile', 'data-show-id': m.show_id},
+    cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, m.unplayed_count ? m.unplayed_count + ' unplayed' : 'All played'))))) : null);
 }
 async function showEpisode(r) {
   const [id] = r.args;
@@ -1226,7 +1257,8 @@ async function showEpisode(r) {
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
         e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
-  e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'Removed by the publisher'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
+  el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'Removed by the publisher'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
+  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc'}, e.notes)) : null,
   readOnlyNote(),
   el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
     el('h3', {}, state === 'played' ? '✓ Played' + (e.played_at ? ' · ' + when(e.played_at) : '') : state === 'in_progress' ? 'In progress' : 'Not started'),
@@ -1241,8 +1273,7 @@ async function showEpisode(r) {
   el('div', {class: 'action-row'},
     pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null, ...mine.map(d => downloadBadge(d, devs.devices)),
     ...episodeActions({...e, progress: e.progress}, ctx).filter(x => x !== '-' && !x.path).map(x => button(x.text, {class: 'pill', 'data-action': x.action}, x.run))),
-  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc'}, e.notes)) : null,
-  e.chapters?.length ? el('section', {class: 'section'}, sectionHead('Chapters'), el('ol', {class: 'chapters'}, ...e.chapters.map(c => el('li', {}, el('time', {}, mmss(c.start_s)), c.title)))) : null);
+  e.chapters?.length ? el('details', {class: 'section chapters-box', 'data-section': 'chapters'}, el('summary', {}, 'Chapters', el('span', {class: 'muted'}, ' · ' + e.chapters.length)), el('ol', {class: 'chapters'}, ...e.chapters.map(c => el('li', {}, el('time', {}, mmss(c.start_s)), c.title)))) : null));
 }
 const replacedText = x => x.state === 'in_progress' ? 'in progress at ' + mmss(x.position_s) : label(x.state).toLowerCase();
 
@@ -1276,8 +1307,7 @@ async function showUpnext() {
           el('span', {class: 'muted', 'data-done-after': run}, (e.state === 'unplayed' ? '' : '· ') + 'done after ' + mmss(run) + ' at 1×'),
           e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
           ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
-      el('span', {class: 'q-when'}, it.published_at ? when(it.published_at, {time: false, year: false}) : ''),
-      el('span', {class: 'q-when'}, e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s)),
+      el('span', {class: 'q-when'}, (it.published_at ? when(it.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
       el('div', {class: 'acts'},
         el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
         writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
@@ -1583,7 +1613,7 @@ async function showCredits() {
   const KIND = {a: 'Album', r: 'Artist', s: 'Show'}, names = new Map([...Object.entries(pics.albums), ...Object.entries(pics.artists), ...Object.entries(pics.shows)].map(([id, e]) => [e[0], id]));
   const rows = Object.entries(credits).sort(([x], [y]) => x < y ? -1 : 1);
   paint(el('h2', {class: 'page-title'}, 'Picture credits'),
-    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. Tidepool’s music and podcasts are invented, so a picture only stands in for the kind of subject a title suggests: it does not show the album, artist or show itself. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. A picture only stands in for the kind of subject a title suggests: it does not show the album, artist or show itself. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
     el('div', {class: 'card credit-list'}, ...rows.map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': key},
       el('img', {class: 'credit-thumb', src: '/img/' + key, width: '64', height: '64', alt: (c.subject || 'Photograph') + ' (photograph)'}),
       el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
