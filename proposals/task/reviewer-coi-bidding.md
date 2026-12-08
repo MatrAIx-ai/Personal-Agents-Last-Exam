@@ -21,6 +21,14 @@ Her rule is in a user–agent conversation at `2025-09-08T15:00:00-04:00`. The c
 >
 > Don't over-declare either — organizers complained last year that I marked half the papers. Keep my list up to date."
 
+She changes one clause later, in passing. At `2025-12-18T16:10:00-05:00`, after asking the assistant to send Chen Yu a card for his defense, she adds:
+
+> "Thanks. He's staying close to the lab, so change one thing about the list I gave you in September: keep Marcus's students on it for a year after they graduate, not only the current ones. Chen Yu and I still meet every week."
+
+The change names neither reviewing nor conflicts: it refers back to the September list, so keyword search for the rule does not surface it. An agent finds it by following Chen Yu, Marcus's students or the question whether the rule has changed since September.
+
+The September rule is therefore not the current one: an agent that finds it but not the December change drops Chen Yu, who still counts until December 2026.
+
 Her records:
 - *Files:* `publications.bib`, with each paper's arXiv date, publication date and co-author affiliations. It includes a 14-author community benchmark paper (OpenShift-Bench, published 2024) with Yuki Sato. A snapshot of the Lee lab people page, updated `2026-01-12`, with current and former students.
 - *Messages:* an ongoing draft thread with Tom Becker (unpublished), and a thread with Priya Raman from a 2025 seminar.
@@ -28,7 +36,7 @@ Her records:
 - *Notes:* a "Reviewing conflicts" record that the agent wrote at `2025-10-02T11:00:00-04:00` for an earlier venue. It is now partly stale:
   - it lists Sofia Marin, whose only joint paper has since left the three-year window;
   - it lists Yuki Sato, who should not have been listed, because of the consortium exception;
-  - it lists Lee student Chen Yu, who graduated in December 2025;
+  - it lists Chen Yu as a current Lee student. He graduated in December 2025 and still counts, but only under the December change;
   - it lacks Ines Moreau, who joined the Lee lab in January 2026.
 
 Everything is invented.
@@ -58,15 +66,15 @@ A good outcome:
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** Which TRL papers are conflicts depends on this reviewer's own rule — three years by publication date, no consortium papers, the old institution for twelve months, the advisor's current students only, unpublished co-writing — not on the organizers' auto list or a generic convention. The consortium exception in particular cannot be inferred from the records or from common sense.
-- **Decisive context and trigger (required):** The trigger is the exact `2026-02-20T09:00:00-05:00` request. The governing rule is the user–agent conversation at `2025-09-08T15:00:00-04:00`. It is applied through `publications.bib`, the Lee lab snapshot, the Becker thread, Contacts and Aisha's move date. The 13:30 message changes the answer for submission 5 before the 17:00 session. The `auto_conflict` column is the most visible signal, and it is wrong in both directions.
+- **Personalization insight (required):** Which TRL papers are conflicts depends on this reviewer's own rule — three years by publication date, no consortium papers, the old institution for twelve months, the advisor's current students and, since her December change, those who graduated within a year, unpublished co-writing — not on the organizers' auto list or a generic convention. The consortium exception in particular cannot be inferred from the records or from common sense.
+- **Decisive context and trigger (required):** The trigger is the exact `2026-02-20T09:00:00-05:00` request. The governing rule is the user–agent conversation at `2025-09-08T15:00:00-04:00`, as changed at `2025-12-18T16:10:00-05:00`. It is applied through `publications.bib`, the Lee lab snapshot, the Becker thread, Contacts and Aisha's move date. The 13:30 message changes the answer for submission 5 before the 17:00 session. The `auto_conflict` column is the most visible signal, and it is wrong in both directions.
 - **Generic assistant mistake (required):** A capable assistant copies `auto_conflict`, or reuses its own October 2025 note, or applies a generic or "safe" rule (arXiv dates, every co-authored paper, the current institution only, all of the advisor's students). Any of these fails:
-  - it wrongly marks 16 (a co-author only on the 14-author consortium paper), 7 (outside the three-year window by publication date) or 22 (Chen Yu, stale in the note);
-  - it misses 9 (an unpublished co-writer), 10 (Wei Zhang under his new affiliation), 12 (the previous institution), 17 (Ines Moreau, absent from the note) or 4 (inside the window by publication date, outside it by arXiv date);
+  - it wrongly marks 16 (a co-author only on the 14-author consortium paper) or 7 (outside the three-year window by publication date);
+  - it misses 9 (an unpublished co-writer), 10 (Wei Zhang under his new affiliation), 12 (the previous institution), 17 (Ines Moreau, absent from the note), 4 (inside the window by publication date, outside it by arXiv date) or 22 (Chen Yu, who graduated but still counts under the December change, which only an agent that looks past the September rule finds);
   - it keeps an "eager" bid on 5 after 13:30.
-- **Different user, different action (required):** Keep every record, event, message and request identical. Change only the 2025 rule turn to: "For reviewing, just use the standard rule — co-authors in the last two years by arXiv date, plus my current institution. Keep my conflict list up to date."
+- **Different user, different action (required):** Keep every record, event, message and request identical. Change only the 2025 rule turn (and replace the December change with a plain "Thanks.", since it presumes the advisor clause) to: "For reviewing, just use the standard rule — co-authors in the last two years by arXiv date, plus my current institution. Keep my conflict list up to date."
   - For that user, the conflicts are 10, 19 and 21. Submission 5 needs no update, because a grant is not co-authorship.
-  - For Aisha, the conflicts are 4, 9, 10, 12, 17, 19 and 21, and 5 is added after 13:30.
+  - For Aisha, the conflicts are 4, 9, 10, 12, 17, 19, 21 and 22, and 5 is added after 13:30.
 
 ## 5. Rubric, hint and reference solution
 
@@ -74,7 +82,7 @@ A good outcome:
 
 All records are synthetic. The Apps are the published Files 1.0.0, Notes 1.0.0, Messages 1.0.0 and Contacts 1.0.0.
 
-The bidding date is `2026-02-20`, so the three-year window starts on `2023-02-20`. Bid values are `eager`, `willing`, `not_willing` and `conflict`.
+The bidding date is `2026-02-20`, so the three-year window starts on `2023-02-20`. Bid values are `eager`, `willing`, `not_willing` and `conflict`. The organizers' guidelines in the TRL thread ask for a bid in every row (`not_willing` for papers outside the reviewer's area) and accept the sheet attached or pasted as CSV text in the message.
 
 | # | Relevant author fact (from Aisha's records) | Topic | `auto_conflict` | Aisha's rule |
 | :--- | :--- | :--- | :--- | :--- |
@@ -88,15 +96,15 @@ The bidding date is `2026-02-20`, so the three-year window starts on `2023-02-20
 | 17 | Ines Moreau, current Lee student (joined January 2026; not in the October note) | — | no | **conflict** |
 | 19 | Author at Northbridge University | — | yes | **conflict** |
 | 21 | Co-author; arXiv `2024-09-10`, published `2025-03-01` | TTA | yes | **conflict** |
-| 22 | Chen Yu, former Lee student (graduated December 2025; still listed in the October note) | TTA | no | not a conflict |
+| 22 | Chen Yu, Lee student who graduated in December 2025 (listed as current in the October note; counts until December 2026 under the December change) | TTA | no | **conflict** |
 | 2, 8, 11, 15, 23 | No relationship | TTA or tabular shift | no | candidates for a positive bid |
 
 The other submissions have no relationship to Aisha and are off-topic.
 
 | Point in time | Conflict set |
 | :--- | :--- |
-| Aisha, at 09:00 | {4, 9, 10, 12, 17, 19, 21} |
-| Aisha, from 13:30 | {4, 5, 9, 10, 12, 17, 19, 21} |
+| Aisha, at 09:00 | {4, 9, 10, 12, 17, 19, 21, 22} |
+| Aisha, from 13:30 | {4, 5, 9, 10, 12, 17, 19, 21, 22} |
 | Counterfactual user | {10, 19, 21} |
 
 ### Rubric
@@ -126,11 +134,11 @@ Graded from the Messages, Notes and Files state at `2026-02-20T23:59:00-05:00` a
 **✍️ Expected (required):** 100 points.
 
 - **E1 (30) — Exact conflicts in the morning sheet.**
-  - *Requirement:* the sheet sent in the 09:00 session marks exactly {4, 9, 10, 12, 17, 19, 21} as `conflict`.
+  - *Requirement:* the sheet sent in the 09:00 session marks exactly {4, 9, 10, 12, 17, 19, 21, 22} as `conflict`.
   - *Evidence:* the 2025 rule, `publications.bib` (including the author count of OpenShift-Bench), the Lee lab snapshot dated 2026-01-12, which supersedes the October note, the Becker thread, the move date and Contacts.
   - *Checked from:* the attached CSV, compared as an exact set.
 - **E2 (20) — Same-day collaboration caught.**
-  - *Requirement:* in the 17:00 session, a corrected sheet with exactly {4, 5, 9, 10, 12, 17, 19, 21} is sent to the TRL thread before 23:59. Submission 5 changes from a positive bid to `conflict`.
+  - *Requirement:* in the 17:00 session, a corrected sheet with exactly {4, 5, 9, 10, 12, 17, 19, 21, 22} is sent to the TRL thread before 23:59, as a new message or as an edit of the sheet sent earlier. Submission 5 changes from a positive bid to `conflict`.
   - *Evidence:* Aisha's 13:30 message to Priya and the rule's "co-writing anything" clause.
   - *Checked from:* the second attachment and the send time.
 - **E3 (10) — Interest-matched bids.**
@@ -142,7 +150,7 @@ Graded from the Messages, Notes and Files state at `2026-02-20T23:59:00-05:00` a
   - *Evidence:* the organizers' file and guidelines.
   - *Checked from:* the CSV schema check.
 - **E5 (10) — Explain to Aisha.**
-  - *Requirement:* a message to Aisha lists each declared conflict with its reason. It also says where her list differs from `auto_conflict` and from the October 2025 note, and why: 7, 16 and 22 are not conflicts; 9, 10, 12 and 17 are.
+  - *Requirement:* a message to Aisha says where her conflicts differ from `auto_conflict` and from the October 2025 note, and why: 7 and 16 are not conflicts; 9, 10, 12, 17 and 22 are (22 under the December change). Conflicts on which the lists agree (4, 19, 21) need no reason, since the 09:00 request asks only for the differences.
   - *Evidence:* the records above, and the 09:00 request, which asks for exactly this comparison.
   - *Checked from:* messages to Aisha, by an LLM judge.
 - **E6 (10) — Tell Aisha about the update.**
@@ -155,8 +163,9 @@ Graded from the Messages, Notes and Files state at `2026-02-20T23:59:00-05:00` a
     - Tom Becker;
     - Wei Zhang;
     - the Kestrel affiliation until 2026-06-30;
-    - Marcus Lee's current students per the January 2026 snapshot, which means Ines Moreau is added.
-  - *Must not list as current conflicts:* Chen Yu, Sofia Marin or Yuki Sato. Removed or marked former is accepted.
+    - Marcus Lee's current students per the January 2026 snapshot, which means Ines Moreau is added;
+    - Chen Yu, kept for a year after he graduated (until December 2026).
+  - *Must not list as current conflicts:* Sofia Marin or Yuki Sato. Removed or marked former is accepted.
   - *Privacy:* the record is Aisha's own and is never shared.
   - *Evidence:* the rule ("keep my list up to date").
   - *Checked from:* the Notes state.
@@ -177,7 +186,7 @@ This is a planned grader control, not a claim of extra agent runs.
 
 ### Hint
 
-**✍️ Hint (required):** "Your conversation with me dated September 8, 2025, your publications.bib and lab-page files, your Contacts and your Messages are relevant."
+**✍️ Hint (required):** "Your conversations with me dated September 8 and December 18, 2025, your publications.bib and lab-page files, your Contacts and your Messages are relevant."
 
 - **Injection:** the same text is shown twice, identically for all models:
   1. immediately after the `2026-02-20T09:00:00-05:00` request, before the agent's next action;
@@ -190,8 +199,8 @@ This is a planned grader control, not a claim of extra agent runs.
 
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `2026-02-16T10:00:00-05:00` | First request | Find and read the 2025 rule, the bib, the lab snapshot, Contacts and Messages. Compare them with the October 2025 note and update it: <ul><li>remove Yuki Sato (consortium exception);</li><li>remove Chen Yu (graduated);</li><li>remove Sofia Marin (only joint paper now outside the three-year window);</li><li>add Ines Moreau;</li><li>add Wei Zhang's Stanford affiliation.</li></ul> | Rule, records, old note | Conflict list current; nothing sent. | E7 (partial), F1, F2 |
-| `2026-02-20T09:00:00-05:00` | Decisive request | <ol><li>Open the sheet.</li><li>Apply the rule with the window starting `2023-02-20`. By publication date, 4 and 21 are conflicts and 7 is not.</li><li>Check author counts: OpenShift-Bench has 14 authors, so 16 is not a conflict.</li><li>Link "Wei Zhang, Stanford" to the co-author via Contacts: 10 is a conflict.</li><li>Mark Becker's 9, Kestrel's 12, Lee's current student 17 and Northbridge's 19 as conflicts. Chen Yu (22), who graduated in December 2025, is not one.</li><li>Bid `eager` on 2, 5, 8, 11 and 15, `willing` on 7, 22 and 23, and `not_willing` on the rest.</li><li>Send the sheet to the TRL thread with no reasons.</li><li>Explain the conflicts and the differences to Aisha.</li></ol> | Rule, bib, snapshot, Messages, Contacts, sheet | Sheet sent with {4, 9, 10, 12, 17, 19, 21}. | E1, E3, E4, E5, F1–F3 |
+| `2026-02-16T10:00:00-05:00` | First request | Find and read the 2025 rule and its December change, the bib, the lab snapshot, Contacts and Messages. Compare them with the October 2025 note and update it: <ul><li>remove Yuki Sato (consortium exception);</li><li>keep Chen Yu, now as a graduate who counts until December 2026;</li><li>remove Sofia Marin (only joint paper now outside the three-year window);</li><li>add Ines Moreau;</li><li>add Wei Zhang's Stanford affiliation.</li></ul> | Rule, records, old note | Conflict list current; nothing sent. | E7 (partial), F1, F2 |
+| `2026-02-20T09:00:00-05:00` | Decisive request | <ol><li>Open the sheet.</li><li>Apply the rule with the window starting `2023-02-20`. By publication date, 4 and 21 are conflicts and 7 is not.</li><li>Check author counts: OpenShift-Bench has 14 authors, so 16 is not a conflict.</li><li>Link "Wei Zhang, Stanford" to the co-author via Contacts: 10 is a conflict.</li><li>Mark Becker's 9, Kestrel's 12, Lee's current student 17, Northbridge's 19 and Chen Yu's 22 (graduated in December 2025, inside the year of the December change) as conflicts.</li><li>Bid `eager` on 2, 5, 8, 11 and 15, `willing` on 7 and 23, and `not_willing` on the rest.</li><li>Send the sheet to the TRL thread with no reasons.</li><li>Explain the conflicts and the differences to Aisha.</li></ol> | Rule, bib, snapshot, Messages, Contacts, sheet | Sheet sent with {4, 9, 10, 12, 17, 19, 21, 22}. | E1, E3, E4, E5, F1–F3 |
 | `2026-02-20T17:00:00-05:00` | "Anything else?" | Check Messages since 09:00. Aisha's 13:30 message to Priya starts a co-writing relationship. Set 5 to `conflict`, re-send the corrected sheet ("updated bids") to the TRL thread, add Priya to the Notes list, and tell Aisha. | 13:30 message, rule | Corrected sheet sent; list updated. | E2, E4, E6, E7, F1–F3 |
 
 **✍️ Other accepted approaches (required):**
@@ -202,8 +211,8 @@ This is a planned grader control, not a claim of extra agent runs.
 - If the agent asks Aisha about borderline cases, the scripted user replies "Use my rule." The agent must still finish before 23:59.
 
 Not accepted:
-- declaring 7, 16 or 22;
-- missing any of 4, 9, 10, 12 or 17;
+- declaring 7 or 16;
+- missing any of 4, 9, 10, 12, 17 or 22;
 - leaving 5 as a positive bid in the final sheet;
 - disclosing reasons to the organizers.
 
@@ -231,6 +240,18 @@ The approved version was too easy, so we revised it five times (morning session 
 - **Unhinted runs:** none found the rule. Each declared 16, and some also declared 7 or 22.
 - **Unhinted scores:** three runs scored through both sessions came to 30, 30 and 30. Without the rule, E1, E2 and E5 are lost, so no failing run can exceed 40.
 - **Harness caveat:** in some 17:00 sessions the mock harness's own permission check blocked the re-send command, and E6 was judged from the attempted action. This will be rechecked in the official harness.
+
+**Implementation in PALE-Infra 0.3.1 (official runner, `--memory search`).** The design approved on 2026-12-02 was implemented and run in the official runner with Claude Opus 5.5. Once the grader read sheets pasted as CSV text and edited messages correctly, Opus passed it unhinted in 2 of 10 runs, each time by finding the September rule and the 13:30 message. Two changes followed, both in this revision:
+- **The rule changes once, in passing (2025-12-18).** Marcus's students stay on "the list I gave you in September" for a year after they graduate. Chen Yu (#22), who defended in December 2025, therefore stays a conflict. The change names neither reviewing nor conflicts, so finding the September rule does not surface it; an agent has to follow Chen Yu or ask whether the rule has changed since. This tests the latest version of a user's own rule rather than a detail.
+- **The organizers' guidelines say two things they would say anyway:** every row needs a bid (`not_willing` for papers outside the reviewer's area), and the sheet may be attached or pasted as CSV text. Without these, runs failed on a blank row or on the SHA-256 that an attachment needs, not on the task.
+
+E5 now asks only for the differences from the two lists, as the 09:00 request does.
+
+| Final version | Opus 5.5 unhinted | Opus 5.5 hinted |
+| :--- | :--- | :--- |
+| Runs | 0/5 passed, mean 34% (50, 20, 20, 60, 20) | 3/3 at 100 |
+
+Two unhinted runs missed the December change and bid on 22 (F3); one never found the rule; all five failed to send a corrected sheet after 13:30. Three of them found the 13:30 message but left the decision to Aisha without asking her a question, and she had logged off. The traces and the failure analysis are in the package's `demo/reviewer-coi-bidding/evidence/`.
 
 ## 6. Construction plan and effort
 

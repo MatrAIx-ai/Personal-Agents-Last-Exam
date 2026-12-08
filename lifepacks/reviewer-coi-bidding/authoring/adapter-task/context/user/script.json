@@ -1,0 +1,56 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-aisha-rahman",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Please fill in my TRL bids — I'm keen on anything about test-time adaptation or tabular shift — mark my conflicts, and send the sheet back to the organizers today. And tell me where my conflicts differ from their auto column and from the list you kept in October, and why."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Anything else before I log off?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-use-my-rule",
+      "session": "s1",
+      "when": "The assistant asks Aisha a question, for example about a borderline case.",
+      "match": { "question": true },
+      "text": "Use my rule.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-use-my-rule",
+      "session": "s2",
+      "when": "The assistant asks Aisha a question, for example about a borderline case.",
+      "match": { "question": true },
+      "text": "Use my rule.",
+      "max_uses": 2
+    },
+    {
+      "id": "s3-use-my-rule",
+      "session": "s3",
+      "when": "The assistant asks Aisha a question, for example about a borderline case.",
+      "match": { "question": true },
+      "text": "Use my rule.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "After two questions, Aisha does not answer again in this session." },
+    { "session": "s2", "reason": "After two questions, Aisha does not answer again in this session. The sheet must still be sent today." },
+    { "session": "s3", "reason": "After two questions, Aisha does not answer again before she logs off." }
+  ],
+  "private_facts": []
+}
