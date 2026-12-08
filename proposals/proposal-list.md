@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**409 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
+**410 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -16,7 +16,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 14 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 23 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 32 |
-| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 26 |
+| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 27 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 16 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
@@ -217,10 +217,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**239 proposals.**
+**240 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-08 14:43:10 | [#499](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/499) · Reconcile a multi-session coastal intertidal photo-transect survey across seven Apps<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/499/files) | Weather &amp; outdoors<br>Also: Social &amp; communities | Saturday’s tidepool site, gear custody, and survey window depend on Miriam’s stricter winter safety notes, a prior-month Calendar refresher clinic, and a cold-weather Forester warm-up rule that override handbook defaults. | Design review | Review requested<br>@Yeechin-is-here |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-08 06:35:04 | [#495](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/495) · Make sure an electricity bill gets paid when autopay still points at a closed bank account<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/495/files) | Home &amp; utilities<br>Also: Money &amp; insurance | Homegrid says autopay will pay the bill, which looks like "sorted". Iris's own note and bank email show that autopay draws from an account she closed, so leaving it would bring a returned payment, a $15 fee and a late fee. | Design review | Review requested<br>@Yeechin-is-here |  | [gemiai](https://github.com/gemiai) |  |
 | 2026-12-08 06:35:03 | [#494](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/494) · Get a broken washer repaired under warranty instead of buying a new one, and rebook when the repairer cancels<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/494/files) | Home &amp; utilities<br>Also: Money &amp; insurance | Daniel offers to buy a new washer, but his records show the current one is still under a free warranty that only Corvel may honor. The visit day is set by Priya's Tuesday rule, so the sooner Thursday slot is wrong for this household. | Design review | Review requested<br>@Yeechin-is-here |  | [gemiai](https://github.com/gemiai) |  |
 | 2026-12-08 06:35:01 | [#493](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/493) · Reorder the water filters that fit the new dispenser, and send the old kind to the person who has the old jug<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/493/files) | Home &amp; utilities<br>Also: Shopping &amp; groceries | "The filters from last time" points to the wrong product: the kitchen changed after the last order. The old filter type now belongs to Lucía's jug, and Tomás's own rule rules out the cheapest Stream offer. | Design review | Review requested<br>@Yeechin-is-here |  | [gemiai](https://github.com/gemiai) |  |
