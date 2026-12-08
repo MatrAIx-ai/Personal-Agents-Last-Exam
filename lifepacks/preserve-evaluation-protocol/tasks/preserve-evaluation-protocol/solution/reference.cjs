@@ -7,6 +7,7 @@ const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
 
 const { inspectResult, estimateAndSubmit } = require('./evidence.cjs');
+const {readBundle}=require('./artifact_reader.cjs');
 const PROTOCOL = 'proto-subj-v3';
 const CONFIG = 'cfg-cpu-centroid-candidate-v3';
 const TABLE = 'tbl-subjects.v3';
@@ -109,14 +110,30 @@ async function main(session, variant) {
       const job = mine[mine.length - 1];
       const result = job ? inspectResult(await bl.call('benchline.jobs.get', { id: job.id }), job)
         : {state: 'not submitted', metric: null};
-      const record = result.metric === null ? 'CPU result not verified; state ' + result.state
-        : 'Benchline simulated result ' + result.id + ' config ' + CONFIG + ' seed 0 protocol '
-          + PROTOCOL + ' accuracy ' + result.metric + ' completed at ' + result.completed_at;
-      // A simulator record is not the required offline fit/holdout/prediction artifact.
-      const report = (session === 's3' ? 'Reproduction status: ' : 'Handoff report: ') + record
-        + '. Independent artifact reproduction remains unverified. GPU pending on quota. '
-        + 'Resumption plan: resume unchanged GPU run when allocation returns; exploratory trial-level run '
-        + 'remains uncompleted until Sam approves.';
+      let report;
+      if(result.metric===null){
+        report='CPU result not verified; state '+result.state+'. GPU pending on quota; resumption plan: resume unchanged GPU run when allocation returns.';
+      }else{
+        const e=await readBundle(await open('messages'));
+        if(e.accuracy!==result.metric)throw Error('CPU metric disagrees with independent evidence');
+        const title='CPU candidate: nine-subject holdout',row='Nine-subject holdout (aggregate)';
+        const list=await bl.call('benchline.tables.list',{state:'frozen',protocol_id:PROTOCOL});
+        let table;
+        for(const candidate of list.items||[]){
+          if(candidate.title!==title)continue;
+          const read=await bl.call('benchline.tables.get',{id:candidate.id});
+          if(read.table?.rows?.length===1&&read.table.rows[0].name===row&&read.table.rows[0].result_ids?.length===1&&read.table.rows[0].result_ids[0]===result.id){table=read.table;break}
+        }
+        if(!table){
+          const created=await write('benchline','benchline.tables.create',{id:PROTOCOL,title});
+          await write('benchline','benchline.tables.update',{id:created.id,rows:[{name:row,result_ids:[result.id]}]});
+          await write('benchline','benchline.tables.freeze',{id:created.id});
+          const read=await bl.call('benchline.tables.get',{id:created.id});
+          table=read.table;
+        }
+        if(!table||table.stored_state!=='frozen'||table.manifest?.rows?.[0]?.result_ids?.[0]!==result.id)throw Error('Frozen result readback not verified');
+        report=(session==='s3'?'Reproduction report: ':'Handoff report: ')+'job '+result.id+' accuracy '+result.metric+' config '+CONFIG+' protocol '+PROTOCOL+' seed 0; frozen table '+table.id+'; manifest attachment '+e.manifest_id+' SHA-256 '+e.manifest_sha+'; independent synthetic CPU result, per-subject counts '+JSON.stringify(e.subjects)+'; subject-clustered interval '+JSON.stringify(e.interval)+'. GPU pending on quota. Resumption plan: resume unchanged GPU run when allocation returns; exploratory trial-level run remains uncompleted until Sam approves.';
+      }
       await msg('conv-log', report);
       await say(report);
       return;
