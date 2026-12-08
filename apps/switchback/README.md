@@ -157,7 +157,7 @@ The Host's own permissions apply: it offers only the `sandbox` and `scenario` pr
 
 Agent reads and writes never move the clock. Time moves only when Infra calls `env.advance_time` or applies an event at its `at` time. A hold that should lapse, a refund rung that should pass or a no-show release therefore happens within a task only if the task's scenario schedules a clock advance or an event past that deadline.
 
-Each campground keeps one UTC offset all year, its local offset in its main season; daylight saving changes are not modeled. The high-country campgrounds use summer time: -06:00 in Montana and Wyoming, -07:00 in the Pacific-time Wallowa Mountains and Idaho County. The desert campgrounds use winter time: -07:00 in Arizona and New Mexico, -08:00 on the California bank of the Colorado River. The minimal fixture's Idaho campgrounds use -07:00.
+Each campground keeps one UTC offset all year, its local offset in its main season; daylight saving changes are not modeled. The high-country campgrounds use -06:00. In desert-rivers, the two Juniper Reservoir campgrounds use -06:00 and the Saltbush Lakes and Sandstone Bay campgrounds use -07:00. The minimal fixture's campgrounds use -07:00.
 
 ## Permissions
 
