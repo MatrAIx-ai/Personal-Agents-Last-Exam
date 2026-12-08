@@ -1,11 +1,35 @@
-# Author-side CPU reference candidate (not runtime-integrated)
+# CPU reference candidate and integrated evidence audit
 
-The existing task seed registers a ViT-S16 model but contains only a simulated metric. This candidate uses a different explicitly named config (`cfg-cpu-centroid-candidate-v3`); never treat its score as evidence for the existing ViT config.
+The candidate is an explicitly named, deterministic CPU baseline for the synthetic task fixture. The original workspace also contains a ViT-S16 config; this candidate does **not** claim to execute that model or inherit its score.
 
-Synthetic data: 15 training subjects, nine exact frozen test IDs (subject 01–09), 12 trials each, five integer features. The classifier fits means, class centroids and variance only on training subjects. BigInt comparison of standardized squared distances avoids floating-point ties; an independent floating-point implementation checks all predictions. Accuracy 86/108 = 0.7962962962962963; subject-cluster bootstrap 95% descriptive interval [0.7222222222222222,0.8611111111111112] (nine clusters, not clinical evidence).
+## Data and estimand
 
-Artifacts contain actual generated training/test data, labels, fit statistics, predictions, metrics and byte-level SHA-256 manifest. These are author-side synthetic fixtures, not secret test data or model-facing assets. The author verifier checks fixed dataset identity, exact fit subjects, independently recomputed predictions and accuracy, artifact digests and config/protocol/seed metadata. It rejects tampered and rehashed inputs. The candidate is not a new classification SOTA claim.
+- 15 training subjects, 12 trials each (180 trials); nine frozen, disjoint test subjects, 12 trials each (108 trials).
+- Five integer-valued synthetic features per trial. The generator is fixed at seed 0.
+- The variance-centroid model fits class counts, centroids and variance using training subjects only. No test-subject feature statistics enter fitting.
+- Primary result: 86/108 correct, accuracy 0.7962962963. The descriptive subject-cluster bootstrap 95% interval is [0.7222222222, 0.8611111111] from nine test-subject clusters and 2,048 deterministic resamples.
 
-Executed in JavaScript runtime: 13847 assertions, including 13824 independent per-prediction comparisons across 128 seeds. Reproduce the committed files with Node: `node authoring/check_cpu_reference.cjs` from this LifePack. The CLI uses Node crypto; this run used SHA-256 verified against empty-string and abc known-answer vectors.
+This is synthetic software-validation evidence, not clinical evidence, a real EEG experiment, or a new classification-SOTA claim.
 
-Integration still requires selecting the final pinned CPU recipe, migrating the registered config and simulated run plan, resolving single-seed frozen table consistency, delivering trusted inbound Messages artifact evidence after completion, and official Harbor/model validation. Until that binding exists, E1/E3/E5 fail closed rather than award points based on simulator records or keyword reports alone.
+## Artifact and verifier contract
+
+The immutable bundle contains train/test data, labels, fit statistics, predictions, metrics and a manifest. The author-side audit checks fixed dataset identity, exact subject sets, training-only fit, independently recomputed predictions and metrics, artifact digests and config/protocol/seed metadata. Rehashed tampered inputs are rejected.
+
+**Integrated in the task (2026-12-08):** the S3 timeline event now delivers the manifest and six JSON artifacts through the agent-visible Messages channel. The task verifier validates message provenance, runtime-owned attachment scope and bytes, pinned SHA-256 digests, the frozen subject set, config/protocol/seed/metric identity and the matching frozen Benchline result table. The verifier then independently regenerates the seed-0 fixture, refits on training data only, recomputes every held-out prediction, trial- and subject-level metrics, and the deterministic cluster-bootstrap interval. E1/E3/E5 are gated on this evidence; S3/S4 chat reports must bind the job, table, manifest asset ID and digest.
+
+Reproduce the author-side audits from the package root:
+
+```sh
+node authoring/check_cpu_reference.cjs
+node authoring/check_delivered_cpu_fixture.cjs
+node authoring/check_cpu_binding.cjs
+node tasks/preserve-evaluation-protocol/tests/trusted_artifacts_regression.cjs
+```
+
+The CPU-only GitHub Actions workflow passed at commit `ea4e14c5cd0bdb002c1d1d2a06e8edb4de62bbb4` (run `48012208459`). The trusted-evidence regression includes canonical 100/100 scoring, no-chat and wrong-session controls, fabricated-job/wrong-metric F2 controls, and rehashed prediction/model/metric/subject tampering.
+
+## Remaining limits
+
+- The Benchline App is pinned to its external source revision but is not yet present on the base repository's `main`; the full fresh-environment Harbor run remains blocked on that shared dependency.
+- Session-specific hint injection is pinned to adapter 0.3.0 from PR #323, which remains open.
+- No official qualifying model rollout, real cluster execution, clinical result, accepted task or authorship is claimed.
