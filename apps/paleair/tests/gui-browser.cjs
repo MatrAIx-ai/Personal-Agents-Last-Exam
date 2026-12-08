@@ -122,7 +122,16 @@ async function newPage(context, allowed = []) {
   // No page ever opens a dialog; one would mean injected script ran.
   page.on('dialog', (d) => { page.problems.push('dialog: ' + d.message()); d.dismiss().catch(() => {}); });
   page.on('console', (m) => { if (m.type() === 'error') flag('console: ' + m.text()); });
-  page.on('requestfailed', (r) => flag('request failed: ' + r.url() + ' ' + (r.failure()?.errorText || '')));
+  page.on('requestfailed', (r) => {
+    const err = r.failure()?.errorText || '';
+    let body = null;
+    try { body = r.postDataJSON(); } catch { /* not a call */ }
+    // Leaving or reloading a page cancels the reads it had in flight (the
+    // pages re-read PaleAir every few seconds); nothing is lost. A cancelled
+    // write, which carries a request_id, is still a problem.
+    if (err === 'net::ERR_ABORTED' && body?.name && !body.arguments?.request_id) return;
+    flag('request failed: ' + r.url() + (body?.name ? ' (' + body.name + ')' : '') + ' ' + err);
+  });
   page.on('response', async (r) => {
     if (r.status() >= 400) flag('HTTP ' + r.status() + ' ' + r.url());
     if (r.url().endsWith('/api/call') && r.request().method() === 'POST') {
