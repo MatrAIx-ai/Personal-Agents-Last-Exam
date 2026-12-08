@@ -1,17 +1,17 @@
 # Environment Track proposal
 
-**PR title:** `[Environment Proposal] [Shopping & groceries + Home & utilities] Larkfield Home Supply (home-improvement store)`
+**PR title:** `[Environment Proposal] [Shopping & groceries + Home & utilities] Life Depot (home-improvement store)`
 
 ## 1. App and domains
 
 - **Authors / GitHub handles (required):** Ann (@gemiai)
-- **Reference app or website / URL (required):** The Home Depot, https://www.homedepot.com/ (workflow and layout reference only). The App is an original, fictional store named **Larkfield Home Supply**. It uses no Home Depot name, logo, colors, product photos, copy or catalog data.
+- **Reference app or website / URL (required):** The Home Depot, https://www.homedepot.com/ (workflow and layout reference only). The App is an original, fictional store named **Life Depot**. It uses no Home Depot logo, colors, product photos, copy or catalog data; "depot" appears only as a common word for a store.
 - **Primary domain (required):** Shopping & groceries
 - **Secondary domains (optional):** Home & utilities
 
 ## 2. What you plan to build
 
-**✍️ Your answer (required):** Larkfield Home Supply is a large home-improvement retailer with several physical stores and an online catalog. It has six workflows:
+**✍️ Your answer (required):** Life Depot is a large home-improvement retailer with several physical stores and an online catalog. It has six workflows:
 
 1. **Search and compare products.** Browse by department and search with filters for price, brand, rating, dimensions and specs. Product pages show structured specs, compatibility fields such as hinge overlay, bore size, bulb base, filter size and thread size, "fits with" relations, and synthetic reviews and Q&A.
 2. **Check store availability.** Each store has its own stock count, aisle and bay location, opening hours and pickup cut-off time. The user has a home store. Each item is in stock, limited, out of stock, online only or backordered.
