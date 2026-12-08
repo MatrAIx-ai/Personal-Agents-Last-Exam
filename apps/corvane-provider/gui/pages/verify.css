@@ -1,0 +1,94 @@
+/* Styles for the patient search and patient pages. */
+
+/* ------------------------------------------------------------------ patient search */
+
+.search-form { max-width: 52rem; }
+.search-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; align-items: start; }
+.search-results > :not(:first-child) { margin-top: 0.9rem; }
+.search-results:empty { display: none; }
+
+/* ------------------------------------------------------------------ patient frame */
+
+.patient > :not(:first-child) { margin-top: 1rem; }
+.patient-header {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.25rem;
+}
+.patient-id { flex: 1 1 28rem; min-width: 0; }
+.patient-name { font-size: 1.3rem; font-weight: 650; margin-bottom: 0.6rem; }
+.patient-facts { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+.patient-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+.patient-header-slot:empty, .patient-status:empty, .patient-answer:empty { display: none; }
+.patient-status > :not(:first-child) { margin-top: 0.5rem; }
+
+.patient-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; }
+/* The sub-navigation takes the width it needs and wraps on a narrow screen; the page's
+   controls move below it when both do not fit on one line. */
+.patient-nav { flex: 1 1 auto; min-width: 0; }
+
+/* The date control and its Update button on one line. */
+.date-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 0.75rem; }
+.date-form .field { flex: 0 1 auto; }
+.date-form .field input[type="date"] { width: 11rem; }
+.date-form .field select { width: auto; max-width: 100%; }
+.date-form .all-dates { align-self: center; }
+
+/* "This page answers for": the date, and the network, in one line of facts. */
+.answer-for { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; padding: 0.6rem 0.9rem; background: var(--brand-soft); border-radius: var(--radius); }
+.answer-for .fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.answer-for .fact dd { margin: 0; }
+.defaulted { color: var(--muted); font-weight: 400; font-size: 0.875rem; }
+
+.patient-content > :not(:first-child) { margin-top: 1.25rem; }
+
+/* ------------------------------------------------------------------ eligibility and benefits */
+
+.view-list { margin: 0; padding-left: 1.25rem; }
+.view-list li + li { margin-top: 0.3rem; }
+.plan-version { grid-template-columns: minmax(0, max-content); }
+.tabpanel > :not(:first-child) { margin-top: 1rem; }
+
+/* ------------------------------------------------------------------ limitations */
+
+.panels { margin-top: 0.75rem; }
+.panel-body > :not(:first-child) { margin-top: 0.6rem; }
+
+/* ------------------------------------------------------------------ procedure lookup */
+
+.lookup-network .field { max-width: 20rem; }
+.lookup-form .table-wrap { width: fit-content; max-width: 100%; }
+.lookup-lines { width: auto; }
+.lookup-lines td, .lookup-lines th { padding: 0.35rem 0.6rem; vertical-align: middle; }
+.lookup-lines tbody th { width: 3rem; }
+.lookup-lines select { min-width: 14rem; }
+.lookup-lines input { width: 5.5rem; }
+.lookup-answers .lookup-answer { color: var(--ink-2); font-style: italic; }
+.payable-yes { color: var(--success); }
+.payable-no { color: var(--danger); }
+.payable-next { display: block; color: var(--muted); font-size: 0.875rem; }
+
+/* ------------------------------------------------------------------ narrow screens */
+
+@media (max-width: 760px) {
+  .patient-header { padding: 0.9rem 1rem; }
+  .patient-name { font-size: 1.15rem; }
+  .patient-bar { align-items: stretch; }
+  .date-form .field input[type="date"] { width: 100%; }
+  .lookup-lines select { min-width: 0; width: 100%; }
+
+  /* Each lookup answer becomes a block of labelled cells, so no column is out of sight. The
+     table's parts carry explicit roles (lookup.js), so it stays a table for screen readers. */
+  .lookup-answers, .lookup-answers caption, .lookup-answers tbody, .lookup-answers tr,
+  .lookup-answers tbody th, .lookup-answers td { display: block; }
+  .lookup-answers thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .lookup-answers tbody tr { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line-soft); }
+  .lookup-answers tbody tr:last-child { border-bottom: none; }
+  .lookup-answers tbody th, .lookup-answers td, .lookup-answers .num { padding: 0.1rem 0; border: none; text-align: left; }
+  .lookup-answers td:empty { display: none; }
+  .lookup-answers [data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--ink-2); }
+  .lookup-answers .payable-next { display: inline; }
+}

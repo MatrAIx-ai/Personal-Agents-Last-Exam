@@ -1,0 +1,72 @@
+{
+  "description": "Hand-written synthetic templates for threads with Provider Services, and the notices Corvane posts. A general thread is asked on a random business day, between the two dates of `between` when given, or at the instant `on`; a `reply` of null means the thread still awaits a reply at the clock. Placeholders in braces are filled from the records a thread is about; dates print as 'March 4, 2026'. No text names a network or says which network a provider is in.",
+  "threads": {
+    "denied": {
+      "subject": "Claim {claim_id}, line {line_no} denied",
+      "practice": "Line {line_no} of claim {claim_id} ({procedure}, {dos}) came back denied: \"{reason}\". Can you confirm why?",
+      "replies": {
+        "limit": "The plan's limit for {procedure_lower} is {limit}, and it had already been used when the service was done on {dos}. The Procedure lookup page shows the next date the plan would pay.",
+        "waiting": "{procedure} has a {months}-month waiting period under the {plan}, counted from the member's first day of coverage, {covered_since}. The service on {dos} was inside the waiting period.",
+        "coverage": "{member}'s coverage was not in effect on {dos}.",
+        "not_covered": "{procedure} is not a covered service under the {plan}.",
+        "age": "The {plan} covers {procedure_lower} only {age_text}, and the member was outside that age on {dos}."
+      }
+    },
+    "claim_status": {
+      "subject": "Status of claim {claim_id}",
+      "practice": "We submitted claim {claim_id} for {member} on {submitted}. Can you tell us when it will be processed?",
+      "reply": "Claim {claim_id} is in review. The result will appear on the claim's page once it is processed."
+    },
+    "estimate": {
+      "subject": "Estimate {estimate_id}",
+      "practice": "Estimate {estimate_id} for {member} was answered. The treatment may move to a later date. Does the answer still apply?",
+      "reply": "The answer to estimate {estimate_id} is valid until {valid_until}. If the treatment moves past that date, please ask for a new estimate."
+    },
+    "member_id": {
+      "subject": "Member ID for {first} {last}",
+      "practice": "Our records list {first} under the subscriber's ID, {subscriber_id}. Does {first} have a separate member ID?",
+      "reply": "Yes. {member} is covered as a dependent of {subscriber} and has member ID {member_id}. Please use that ID on claims and estimates."
+    },
+    "waiting": {
+      "subject": "Waiting period for crowns",
+      "practice": "{first} {last} may need a crown. When does the plan start paying for crowns?",
+      "reply": "Crowns have a {months}-month waiting period under the {plan}. Counted from {member}'s first day of coverage, {covered_since}, crowns are covered from {waiting_end}."
+    },
+    "frequency": {
+      "subject": "Next cleaning for {first} {last}",
+      "practice": "When can {first} have the next cleaning?",
+      "reply": "The Procedure lookup page answers this for any date: it shows the last date a cleaning was paid and, when one is not payable yet, the next date it would be."
+    },
+    "general": [
+      {"subject": "Mailing address for paper claims", "practice": "Where should we mail a paper claim when the portal is down?", "reply": "Paper claims go to Corvane Claims, PO Box 4410, Tempe, AZ 85280. Claims submitted in the portal are faster."},
+      {"subject": "Adding a staff member to the portal", "practice": "A new front-desk employee starts next week. Can the new employee get a separate portal login?", "reply": "Each practice account has one portal user. Please call Provider Services to change who holds the account."},
+      {"subject": "Tooth numbers for baby teeth", "practice": "How should we number baby teeth on claims?", "reply": "Use universal numbering: A to T for baby teeth and 1 to 32 for permanent teeth."},
+      {"subject": "Fee schedule questions", "practice": "Where can we see the allowed amount for a procedure before we submit?", "reply": "Each processed claim shows the allowed amount of every line. For planned work, a pre-treatment estimate gives the allowed amount and what the plan would pay."},
+      {"subject": "Estimates for braces", "practice": "Do you answer estimates for orthodontic treatment the same way as other estimates?", "reply": "Yes. The answer applies the plan's orthodontic percentage and the orthodontic lifetime maximum left on the planned date."},
+      {"subject": "Thanksgiving hours", "between": ["2025-11-10", "2025-11-21"], "practice": "Is Provider Services open on the day after Thanksgiving?", "reply": "Provider Services is closed on the day after Thanksgiving. The portal stays available."},
+      {"subject": "New Year's Day hours", "on": "2026-12-31T09:05:00-07:00", "practice": "Is Provider Services open on New Year's Day? We have a claim question for early January.", "reply": null}
+    ]
+  },
+  "notices": [
+    {"posted_at": "2025-01-06T08:00:00-07:00", "title": "Welcome to the provider portal", "text": "Corvane's provider portal is open for eligibility, benefits, estimates and claims. Provider Services answers calls Monday to Friday, 7 a.m. to 6 p.m."},
+    {"posted_at": "2025-02-03T08:00:00-07:00", "title": "Tooth numbers on claims and estimates", "text": "Lines for tooth-specific procedures need a tooth number: 1 to 32 for permanent teeth and A to T for baby teeth. A line without one is returned."},
+    {"posted_at": "2025-03-17T08:00:00-07:00", "title": "Portal maintenance on March 22", "text": "The portal will be unavailable from 10 p.m. on Saturday, March 22, 2025 to 2 a.m. on Sunday, March 23."},
+    {"posted_at": "2025-05-12T08:00:00-07:00", "title": "Memorial Day hours", "text": "Provider Services is closed on Monday, May 26, 2025. The portal stays available."},
+    {"posted_at": "2025-06-23T08:00:00-07:00", "title": "Independence Day hours", "text": "Provider Services is closed on Friday, July 4, 2025. The portal stays available."},
+    {"posted_at": "2025-08-04T08:00:00-07:00", "title": "Estimates are valid for 180 days", "text": "An answered pre-treatment estimate is valid for 180 days after the decision. Ask for a new estimate when the treatment moves past that date."},
+    {"posted_at": "2025-08-25T08:00:00-07:00", "title": "Labor Day hours", "text": "Provider Services is closed on Monday, September 1, 2025. The portal stays available."},
+    {"posted_at": "2025-10-06T08:00:00-07:00", "title": "Portal maintenance on October 11", "text": "The portal will be unavailable from 10 p.m. on Saturday, October 11, 2025 to 1 a.m. on Sunday, October 12."},
+    {"posted_at": "2025-11-03T08:00:00-07:00", "title": "Thanksgiving hours", "text": "Provider Services is closed on Thursday, November 27 and Friday, November 28, 2025. The portal stays available."},
+    {"posted_at": "2025-11-17T08:00:00-07:00", "title": "Plan changes for 2026", "text": "Several employer plans renew on January 1, 2026. Benefits in the portal follow the plan version in force on the date you enter, so check dates in 2026 on their own."},
+    {"posted_at": "2025-12-08T08:00:00-07:00", "title": "Holiday hours in December", "text": "Provider Services is closed on December 24 and 25, 2025 and on January 1, 2026."},
+    {"posted_at": "2025-12-15T08:00:00-07:00", "title": "Allowed amounts for 2026", "text": "Allowed amounts change on January 1, 2026 for most procedures. Claims are priced with the amounts in force on the date of service."},
+    {"posted_at": "2026-01-12T08:00:00-07:00", "title": "A new benefit year started on January 1", "text": "Calendar-year plans started a new benefit year on January 1, 2026. Deductibles and annual maximums start again; orthodontic lifetime maximums do not."},
+    {"posted_at": "2026-03-02T08:00:00-07:00", "title": "Portal maintenance on March 7", "text": "The portal will be unavailable from 10 p.m. on Saturday, March 7, 2026 to 2 a.m. on Sunday, March 8."},
+    {"posted_at": "2026-05-11T08:00:00-07:00", "title": "Memorial Day hours", "text": "Provider Services is closed on Monday, May 25, 2026. The portal stays available."},
+    {"posted_at": "2026-06-22T08:00:00-07:00", "title": "Independence Day hours", "text": "Provider Services is closed on Friday, July 3, 2026. The portal stays available."},
+    {"posted_at": "2026-08-24T08:00:00-07:00", "title": "Labor Day hours", "text": "Provider Services is closed on Monday, September 7, 2026. The portal stays available."},
+    {"posted_at": "2026-09-14T08:00:00-07:00", "title": "Checking coverage before a visit", "text": "Coverage can end during a benefit year. Check Eligibility for the date of the visit, not only for today."},
+    {"posted_at": "2026-11-02T08:00:00-07:00", "title": "Thanksgiving hours", "text": "Provider Services is closed on Thursday, November 26 and Friday, November 27, 2026. The portal stays available."},
+    {"posted_at": "2026-12-07T08:00:00-07:00", "title": "Holiday hours in December", "text": "Provider Services is closed on December 24 and 25, 2026 and on January 1, 2027."}
+  ]
+}

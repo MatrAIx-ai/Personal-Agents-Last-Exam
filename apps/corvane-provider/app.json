@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "corvane-provider",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:corvane-provider"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "claim.processed",
+    "estimate.decided",
+    "service.posted",
+    "coverage.changed",
+    "thread.replied",
+    "notice.posted"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "business web pages",
+    "real_delivery": false
+  },
+  "limitations": [
+    "A synthetic insurer, Corvane, with synthetic plans, members, claims and estimates; no real member data, plan figures, brand or procedure code set.",
+    "One practice account per run; sign-in, sessions and second-factor steps are outside this version.",
+    "Dental plans only; claim corrections, appeals, payments, remittance advice and attachments are outside this version."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

@@ -1,0 +1,175 @@
+{
+  "description": "Provider Services messages under the read-only profile: the threads, most recent message first; th-8 about claim cl-203 with Corvane's reply; th-9 about member m-0412 with no reply; a thread ID that names nothing.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.list",
+      "arguments": {},
+      "result": {
+        "threads": [
+          {
+            "thread_id": "th-9",
+            "subject": "Orthodontic maximum used at another office",
+            "status": "open",
+            "about": {
+              "kind": "member",
+              "id": "m-0412",
+              "member": {
+                "member_id": "m-0412",
+                "last_name": "Peña",
+                "first_name": "Sofía",
+                "date_of_birth": "2014-05-09"
+              }
+            },
+            "last_message_at": "2026-11-17T09:05:00-07:00",
+            "last_from": "practice",
+            "message_count": 1
+          },
+          {
+            "thread_id": "th-8",
+            "subject": "Crown payment on claim cl-203",
+            "status": "open",
+            "about": {
+              "kind": "claim",
+              "id": "cl-203",
+              "member": {
+                "member_id": "m-0520",
+                "last_name": "Whitfield",
+                "first_name": "Grace",
+                "date_of_birth": "1969-02-14"
+              }
+            },
+            "last_message_at": "2026-09-18T15:47:00-07:00",
+            "last_from": "corvane",
+            "message_count": 2
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.get",
+      "arguments": {
+        "thread_id": "th-8"
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-8",
+          "subject": "Crown payment on claim cl-203",
+          "status": "open",
+          "about": {
+            "kind": "claim",
+            "id": "cl-203",
+            "member": {
+              "member_id": "m-0520",
+              "last_name": "Whitfield",
+              "first_name": "Grace",
+              "date_of_birth": "1969-02-14"
+            }
+          },
+          "messages": [
+            {
+              "at": "2026-09-18T10:12:00-07:00",
+              "from": "practice",
+              "text": "The crown on tooth 30 paid $140.00. Can you confirm how this was calculated?"
+            },
+            {
+              "at": "2026-09-18T15:47:00-07:00",
+              "from": "corvane",
+              "text": "The crown was paid up to the annual maximum left in the benefit year that started July 1, 2026. That maximum is now reached; the rest of the allowed amount is the patient's share."
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.get",
+      "arguments": {
+        "thread_id": "th-9"
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-9",
+          "subject": "Orthodontic maximum used at another office",
+          "status": "open",
+          "about": {
+            "kind": "member",
+            "id": "m-0412",
+            "member": {
+              "member_id": "m-0412",
+              "last_name": "Peña",
+              "first_name": "Sofía",
+              "date_of_birth": "2014-05-09"
+            }
+          },
+          "messages": [
+            {
+              "at": "2026-11-17T09:05:00-07:00",
+              "from": "practice",
+              "text": "Sofía is continuing orthodontic treatment with us. How much of her orthodontic lifetime maximum is left?"
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.get",
+      "arguments": {
+        "thread_id": "th-99"
+      },
+      "result": {
+        "status": "not_found",
+        "message": "No thread has the ID th-99.",
+        "applied": false
+      }
+    }
+  ]
+}

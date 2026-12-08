@@ -1,0 +1,137 @@
+{
+  "description": "Totals of Daniel Peña (m-0410) for benefit year 2026: what he has used, and what is left in each of the three networks; the deductible left differs by network.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.totals.get",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date",
+          "benefit_year"
+        ],
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "figures": {
+          "annual_max_used_cents": 36700,
+          "deductible_paid_member_cents": 5000,
+          "deductible_paid_family_cents": 5000,
+          "ortho_lifetime_paid_cents": 0,
+          "views": [
+            {
+              "network": {
+                "id": "corvane-select",
+                "name": "Corvane Select"
+              },
+              "annual_max_cents": 150000,
+              "annual_max_remaining_cents": 113300,
+              "deductible_individual_cents": 5000,
+              "deductible_family_cents": 15000,
+              "deductible_remaining_cents": 0,
+              "ortho_lifetime_max_cents": 150000,
+              "ortho_remaining_cents": 150000
+            },
+            {
+              "network": {
+                "id": "corvane-broad",
+                "name": "Corvane Broad"
+              },
+              "annual_max_cents": 125000,
+              "annual_max_remaining_cents": 88300,
+              "deductible_individual_cents": 7500,
+              "deductible_family_cents": 22500,
+              "deductible_remaining_cents": 2500,
+              "ortho_lifetime_max_cents": 100000,
+              "ortho_remaining_cents": 100000
+            },
+            {
+              "network": {
+                "id": "out-of-network",
+                "name": "Out of network"
+              },
+              "annual_max_cents": 100000,
+              "annual_max_remaining_cents": 63300,
+              "deductible_individual_cents": 10000,
+              "deductible_family_cents": 30000,
+              "deductible_remaining_cents": 5000,
+              "ortho_lifetime_max_cents": 100000,
+              "ortho_remaining_cents": 100000
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}
