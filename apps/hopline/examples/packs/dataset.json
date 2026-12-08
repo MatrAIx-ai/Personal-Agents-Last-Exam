@@ -1,0 +1,106 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "hopline-scenario-packs",
+  "version": "1.1.0",
+  "description": "Delivered evaluation data for Hopline: three synthetic rider accounts (wheelchair-commute, stroller-weekend, airport-lost-card) on the fictional Ashford network, with history from January 2025 to each pack's virtual_now in late 2026, each loadable with env.load_seed and replayable with its events.json. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.",
+  "record_source_ids": [
+    "hopline-pack-wheelchair-commute",
+    "hopline-pack-stroller-weekend",
+    "hopline-pack-airport-lost-card"
+  ],
+  "sources": [
+    {
+      "source_id": "hopline-pack-wheelchair-commute",
+      "kind": "synthetic",
+      "description": "Ines Ortega, a wheelchair user with a disability reduced-fare card and autoreload, commuting from Elm & 3rd to Mill Street through Central (elevator EL-12): Tuesdays in 2025, Monday to Thursday in 2026, with a saved step-free commute and its subscription. Scenario events in events.json: an EL-12 outage before dawn, a Bus 12 delay, a later estimate and the restoration. All people, places, cards and fares are fictional; no real transit or rider data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation; rider history produced by running Hopline's own handlers in time order",
+        "tool": "apps/hopline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.2.0",
+        "seed": 20261207,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/wheelchair-commute/seed.json",
+          "account_id": "hopline-ines",
+          "provenance": "synthetic",
+          "expected_records": 842,
+          "virtual_now": "2026-11-30T05:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York"
+        }
+      }
+    },
+    {
+      "source_id": "hopline-pack-stroller-weekend",
+      "kind": "synthetic",
+      "description": "Tomas Reyes, a parent with a stroller: Saturday rides from January 2025, then Mondays, Wednesdays, Fridays and Saturdays from June 2026, with a saved Saturday outing to the aquarium. Scenario events in events.json: a weekend stop_moved detour that is updated and cancelled, an escalator outage and a tap at the moved stop. All people, places, cards and fares are fictional; no real transit or rider data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation; rider history produced by running Hopline's own handlers in time order",
+        "tool": "apps/hopline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.2.0",
+        "seed": 20261207,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/stroller-weekend/seed.json",
+          "account_id": "hopline-tomas",
+          "provenance": "synthetic",
+          "expected_records": 592,
+          "virtual_now": "2026-12-11T18:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York"
+        }
+      }
+    },
+    {
+      "source_id": "hopline-pack-airport-lost-card",
+      "kind": "synthetic",
+      "description": "Kenji Sato, a visitor with a stored-value card: two visits in 2025 and four in late 2026, then the card reported lost with a load pending and a replacement issued. Scenario events in events.json: a settlement written against the old card (redirected), a declined tap with the old card and taps with the replacement. All people, places, cards and fares are fictional; no real transit or rider data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation; rider history produced by running Hopline's own handlers in time order",
+        "tool": "apps/hopline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.2.0",
+        "seed": 20261207,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/airport-lost-card/seed.json",
+          "account_id": "hopline-kenji",
+          "provenance": "synthetic",
+          "expected_records": 144,
+          "virtual_now": "2026-12-09T21:30:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with UTC offsets in America/New_York; money is integer US cents.",
+    "Records are the App's business records as loaded (network reference records and the rider's cards, ledger entries, taps, applications, saved items and subscriptions)."
+  ],
+  "expected_counts": {
+    "records": 1578,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human review of realism, wording and provenance."
+  }
+}
