@@ -82,7 +82,11 @@ async function snapshot(outFile) {
   const task = taskConfig();
   return withChatLock(async () => {
     const { session, chat } = readJson(CONVERSATION_FILE);
-    const out = { task_id: task.task_id, session, chat, apps: {} };
+    const traceFile = path.join(STATE_DIR, 'task', 'access-trace.jsonl');
+    const access_trace = fs.existsSync(traceFile)
+      ? fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
+      : [];
+    const out = { task_id: task.task_id, session, chat, access_trace, apps: {} };
     await withConns('infra', 'pale-task-snapshot', async (open) => {
       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
     });

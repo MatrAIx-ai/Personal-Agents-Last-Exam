@@ -26,7 +26,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.3.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -107,11 +107,16 @@ function plan(task) {
   need(meta.simulated_time === timeline.start, `environment/workspace/meta.json: simulated_time (${meta.simulated_time}) must equal the timeline start (${timeline.start})`);
   const apps = (meta.apps || []).map((a) => a.app_id);
   need(apps.length > 0, 'environment/workspace/meta.json: apps is empty');
+  let webApps = 0;
   for (const app of meta.apps || []) {
     need(isId(app.app_id), `invalid App ID: ${app.app_id}`);
+    const agentInterface = app.agent_interface || 'mcp';
+    need(['mcp', 'web'].includes(agentInterface), `environment/workspace/meta.json: ${app.app_id}.agent_interface must be "mcp" or "web"`);
+    if (agentInterface === 'web') webApps += 1;
     const dir = confined(path.join(task.dir, 'environment/workspace'), app.dir || app.app_id);
     need(fs.existsSync(path.join(dir, 'seed.json')), `environment/workspace/${app.dir || app.app_id}/seed.json is missing`);
   }
+  need(webApps <= 1, 'environment/workspace/meta.json: this adapter supports at most one Web App');
   for (const entry of permissions.apps || []) {
     need(apps.includes(entry.app), `context/permissions.yaml: App "${entry.app}" is not in meta.json`);
     need(fs.existsSync(confined(task.dir, entry.policies || '')), `context/permissions.yaml: policies file not found for ${entry.app}`);
@@ -204,6 +209,9 @@ function build(task, sessions, opts, integrity) {
     fs.rmSync(out, { recursive: true, force: true });
   }
   const apps = task.meta.apps.map((a) => a.app_id);
+  const interfaces = Object.fromEntries(task.meta.apps.map((a) => [a.app_id, a.agent_interface || 'mcp']));
+  const mcpApps = apps.filter((app) => interfaces[app] === 'mcp');
+  const webApps = apps.filter((app) => interfaces[app] === 'web');
   const taskSrc = (rel) => path.join(task.dir, rel);
 
   // ---- environment/: the author's files, the runtime at this checkout, and the task's load payloads.
@@ -212,6 +220,32 @@ function build(task, sessions, opts, integrity) {
   for (const dir of ['runtime', 'apps', 'examples/apps']) copyDir(path.join(REPO, dir), path.join(out, 'environment/pale', dir), junk);
   for (const f of ['apps.registry.json', 'examples/registry.json', 'package.json', 'LICENSE']) {
     if (fs.existsSync(path.join(REPO, f))) write(path.join(out, 'environment/pale', f), fs.readFileSync(path.join(REPO, f)));
+  }
+  const registryFile = path.join(out, 'environment/pale/apps.registry.json');
+  const registry = JSON.parse(fs.readFileSync(registryFile, 'utf8'));
+  for (const declared of task.meta.apps) {
+    const registered = registry.apps.find((entry) => entry.app_id === declared.app_id);
+    if (registered) {
+      if (registered.version !== declared.version) throw new Error(`Registry has ${declared.app_id}@${registered.version}, not requested ${declared.version}`);
+      continue;
+    }
+    const candidates = [`apps/${declared.app_id}`, `examples/apps/${declared.app_id}`];
+    const relative = candidates.find((candidate) => fs.existsSync(path.join(REPO, candidate, 'app.json')));
+    if (!relative) throw new Error(`App ${declared.app_id}@${declared.version} is not present in apps/ or examples/apps/`);
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO, relative, 'app.json'), 'utf8'));
+    if (manifest.app_id !== declared.app_id || manifest.version !== declared.version) {
+      throw new Error(`App package ${relative} declares ${manifest.app_id}@${manifest.version}, not ${declared.app_id}@${declared.version}`);
+    }
+    registry.apps.push({ app_id: declared.app_id, version: declared.version, path: relative });
+  }
+  write(registryFile, JSON.stringify(registry, null, 2) + '\n');
+  for (const app of webApps) {
+    const entry = registry.apps.find((candidate) => candidate.app_id === app);
+    const guiFile = path.join(out, 'environment/pale', entry.path, 'contribution/gui.json');
+    const gui = fs.existsSync(guiFile) ? JSON.parse(fs.readFileSync(guiFile, 'utf8')) : null;
+    if (!gui?.extensions?.some((extension) => extension.namespace === 'pale.web' && extension.version === '1')) {
+      throw new Error(`Web-facing App ${app} has no pale.web version 1 GUI extension`);
+    }
   }
   const assets = require(path.join(REPO, 'runtime/core/assets.cjs'));
   const { inside } = require(path.join(REPO, 'runtime/core/registry.cjs'));
@@ -229,7 +263,9 @@ function build(task, sessions, opts, integrity) {
     const from = path.join(IMAGE_FILES, f);
     write(path.join(out, 'environment/pale-task', f), fs.readFileSync(from), fs.statSync(from).mode & 0o777);
   }
-  write(path.join(out, 'environment/pale-task/private/apps.txt'), apps.join('\n') + '\n');
+  // Keep separate source-specific allowlists. A Web-only App must never become reachable through pale-mcp.
+  write(path.join(out, 'environment/pale-task/private/mcp-apps.txt'), mcpApps.join('\n') + (mcpApps.length ? '\n' : ''));
+  write(path.join(out, 'environment/pale-task/private/web-apps.txt'), webApps.join('\n') + (webApps.length ? '\n' : ''));
 
   // ---- tests/: everything the verifier runs. The hint never goes into the container.
   copyDir(taskSrc('tests'), path.join(out, 'tests'), (p) => ['hints.md', 'rubrics.yaml'].includes(path.basename(p)));
@@ -261,6 +297,7 @@ function build(task, sessions, opts, integrity) {
       '  echo "$out" | tee /logs/agent/setup-error.txt >&2',
       '  exit 1',
       'fi',
+      ...(webApps.length ? [`pale-web ${webApps[0]} > portal-link.txt`] : []),
       'rm -f .pale-step.json setup.sh',
       '',
     ].join('\n'), 0o755);
@@ -269,11 +306,12 @@ function build(task, sessions, opts, integrity) {
       const laterIds = sessions.slice(sessions.indexOf(s) + 1).flatMap((x) => x.events.flatMap((e) => [e.id, e.event.event_id])).filter(Boolean);
       const encoded = Buffer.from([...new Set(laterIds)].join('\n')).toString('base64');
       write(path.join(step, 'solution/probe.sh'), fs.readFileSync(path.join(__dirname, 'probe.sh')), 0o755);
+      write(path.join(step, 'solution/probe-workspace.sh'), fs.readFileSync(path.join(__dirname, 'probe-workspace.sh')), 0o755);
       write(path.join(step, 'solution/solve.sh'), [
         '#!/bin/bash',
         `# Runs the isolation probe for session ${s.id} in place of the reference solution. Generated by scripts/lifepack/to-harbor.cjs.`,
         'DIR="$(cd "$(dirname "$0")" && pwd)"',
-        `bash "$DIR/probe.sh" ${s.id} "${encoded}" ${apps.join(',')}`,
+        `bash "$DIR/probe.sh" ${s.id} "${encoded}" "${mcpApps.join(',')}" "${webApps.join(',')}"`,
         '',
       ].join('\n'), 0o755);
       continue;
@@ -290,7 +328,7 @@ function build(task, sessions, opts, integrity) {
   }
 
   write(path.join(out, 'environment/pale-task/private/task.json'), JSON.stringify({
-    task_id: task.id, start: task.timeline.start, timezone: task.timeline.timezone, apps,
+    task_id: task.id, start: task.timeline.start, timezone: task.timeline.timezone, apps, interfaces,
     sessions: sessions.map((s) => ({ id: s.id, at: s.at })),
   }, null, 2) + '\n');
 
@@ -309,8 +347,10 @@ function build(task, sessions, opts, integrity) {
   if (verifierTable < 0) lines.push('', '[verifier]', 'environment_mode = "separate"');
   else lines.splice(verifierTable + 1, 0, 'environment_mode = "separate"');
   const server = (name) => ['[[environment.mcp_servers]]', `name = ${tomlString(name)}`, 'transport = "stdio"', 'command = "pale-mcp"', `args = [${tomlString(name)}]`, ''];
+  const browserServer = () => ['[[environment.mcp_servers]]', 'name = "browser"', 'transport = "stdio"', 'command = "pale-browser"', ''];
   const generated = ['', `# ---- Generated by scripts/lifepack/to-harbor.cjs (${ADAPTER.name} ${ADAPTER.version}). Edit the LifePack task, not this file. ----`, ''];
-  for (const name of [...apps, 'chat']) generated.push(...server(name));
+  for (const name of [...mcpApps, 'chat']) generated.push(...server(name));
+  if (webApps.length) generated.push(...browserServer());
   generated.push('[[verifier.collect]]', `command = ${tomlString(`node /opt/pale-task/pale-task.cjs snapshot ${SNAPSHOT_PATH}`)}`, 'user = "root"', 'timeout_sec = 120.0', '');
   for (const s of sessions) generated.push('[[steps]]', `name = ${tomlString(s.id)}`, '');
   write(path.join(out, 'task.toml'), lines.concat(generated).join('\n'));
@@ -326,7 +366,7 @@ function build(task, sessions, opts, integrity) {
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    agent_user: AGENT_USER, verifier: 'separate container', apps, interfaces, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }

@@ -48,6 +48,94 @@ test('build pins source inputs and keeps hint and verifier out of agent workdir'
   const config = fs.readFileSync(path.join(out, 'task.toml'), 'utf8');
   assert.match(config, /environment_mode = "separate"/);
   assert.match(config, /user = "agent"/);
+  assert.deepEqual(fs.readFileSync(path.join(out, 'environment/pale-task/private/mcp-apps.txt'), 'utf8').trim().split('\n').sort(),
+    ['calendar', 'contacts', 'files', 'mail', 'messages', 'notes', 'tasks']);
+  assert.equal(fs.readFileSync(path.join(out, 'environment/pale-task/private/web-apps.txt'), 'utf8'), '');
+  assert.doesNotMatch(config, /name = "browser"/);
+});
+
+test('a Web-facing App is loaded without exposing its direct MCP connection', (t) => {
+  const { root, task, out } = fixture(t);
+  const metaFile = path.join(task, 'environment/workspace/meta.json');
+  const meta = read(metaFile);
+  const files = meta.apps.find((app) => app.app_id === 'files');
+  files.agent_interface = 'web';
+  write(metaFile, meta);
+  refresh(root);
+
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const config = fs.readFileSync(path.join(out, 'task.toml'), 'utf8');
+  assert.doesNotMatch(config, /args = \["files"\]/);
+  assert.match(config, /name = "browser"[\s\S]*command = "pale-browser"/);
+  assert.deepEqual(fs.readFileSync(path.join(out, 'environment/pale-task/private/mcp-apps.txt'), 'utf8').trim().split('\n').sort(),
+    ['calendar', 'contacts', 'mail', 'messages', 'notes', 'tasks']);
+  assert.equal(fs.readFileSync(path.join(out, 'environment/pale-task/private/web-apps.txt'), 'utf8'), 'files\n');
+  assert.match(fs.readFileSync(path.join(out, 'steps/s1/workdir/setup.sh'), 'utf8'), /pale-web files > portal-link\.txt/);
+  const taskConfig = read(path.join(out, 'environment/pale-task/private/task.json'));
+  assert.equal(taskConfig.apps.length, 7);
+  assert.deepEqual(taskConfig.interfaces.files, 'web');
+  const door = path.join(out, 'environment/pale-task/door');
+  const doorEnv = { ...process.env, PALE_ROOT: path.join(out, 'environment/pale'), PALE_TASK_DIR: path.join(out, 'environment/pale-task'), PALE_STATE_DIR: path.join(out, 'state') };
+  const directWebApp = spawnSync(door, ['mcp', 'files'], { env: doorEnv, encoding: 'utf8' });
+  assert.equal(directWebApp.status, 2);
+  assert.match(directWebApp.stderr, /not an MCP-facing App/);
+  const wrongWebApp = spawnSync(door, ['web', 'messages'], { env: doorEnv, encoding: 'utf8' });
+  assert.equal(wrongWebApp.status, 2);
+  assert.match(wrongWebApp.stderr, /not the Web-facing App/);
+  const probeOut = `${out}-probe`;
+  const probeBuild = build(task, probeOut, ['--probe']);
+  assert.equal(probeBuild.status, 0, probeBuild.stderr);
+  const probe = fs.readFileSync(path.join(probeOut, 'steps/s1/solution/solve.sh'), 'utf8');
+  assert.match(probe, /probe\.sh" s1 "[^"]*" "mail,calendar,notes,messages,tasks,contacts" "files"/);
+  const probeWorkspace = path.join(probeOut, 'steps/s1/solution/probe-workspace.sh');
+  assert.equal(fs.statSync(probeWorkspace).mode & 0o777, 0o755);
+  const webWorkspace = fs.mkdtempSync(path.join(os.tmpdir(), 'lifepack-built-probe-'));
+  t.after(() => fs.rmSync(webWorkspace, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(webWorkspace, 'portal-link.txt'), `http://127.0.0.1:4321/#access=${'a'.repeat(64)}\n`);
+  const probeWorkspaceResult = spawnSync('bash', [probeWorkspace, 'files'], { cwd: webWorkspace, encoding: 'utf8' });
+  assert.equal(probeWorkspaceResult.status, 0, probeWorkspaceResult.stderr);
+  assert.match(probeWorkspaceResult.stdout, /only the Web task's portal-link\.txt/);
+});
+
+test('App interface declarations reject unknown values and more than one Web App', (t) => {
+  for (const kind of ['unknown', 'multiple']) {
+    const { root, task, out } = fixture(t);
+    const metaFile = path.join(task, 'environment/workspace/meta.json');
+    const meta = read(metaFile);
+    meta.apps.find((app) => app.app_id === 'files').agent_interface = kind === 'unknown' ? 'screen' : 'web';
+    if (kind === 'multiple') meta.apps.find((app) => app.app_id === 'messages').agent_interface = 'web';
+    write(metaFile, meta);
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, kind === 'unknown' ? /agent_interface.*mcp.*web/ : /one Web App/);
+    assert.equal(fs.existsSync(out), false);
+  }
+});
+
+test('the task registry includes an App package that is not in the repository root registry', (t) => {
+  const { root, task, out } = fixture(t);
+  const appId = 'lyra';
+  const workspace = path.join(task, 'environment/workspace', appId);
+  fs.mkdirSync(workspace);
+  for (const [from, to] of [['fixtures/minimal.json', 'seed.json'], ['fixtures/binding.json', 'binding.json'], ['fixtures/policies.json', 'policies.json']]) {
+    fs.copyFileSync(path.join(repo, 'examples/apps', appId, from), path.join(workspace, to));
+  }
+  const metaFile = path.join(task, 'environment/workspace/meta.json');
+  const meta = read(metaFile);
+  meta.apps.push({ app_id: appId, version: '1.0.0', account_id: 'lyra-demo', dir: appId });
+  write(metaFile, meta);
+  refresh(root);
+
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const registry = read(path.join(out, 'environment/pale/apps.registry.json'));
+  assert.deepEqual(registry.apps.find((app) => app.app_id === appId), {
+    app_id: appId,
+    version: '1.0.0',
+    path: `examples/apps/${appId}`,
+  });
 });
 
 test('hinted and probe builds keep their declared mode', (t) => {

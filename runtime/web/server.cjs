@@ -19,7 +19,8 @@ async function start({app,registry=path.join(root,'apps.registry.json'),run='web
   try{
     await infra.initialize();
   }finally{await infra.close();}
-  const client=new Client(app,'agent',run,stateDir,'pale-business-web',{registry});
+  // `accessSource` is a trusted process-launch option, unlike MCP clientInfo.name.
+  const client=new Client(app,'agent',run,stateDir,'pale-business-web',{registry,accessSource:'web'});
   await client.initialize();
   const token=crypto.randomBytes(32).toString('hex'),cookie=crypto.randomBytes(32).toString('hex'),csrf=crypto.randomBytes(32).toString('hex');
   const cookieName='pale_'+crypto.randomBytes(8).toString('hex');

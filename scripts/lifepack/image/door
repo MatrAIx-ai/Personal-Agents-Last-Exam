@@ -4,6 +4,7 @@
 #
 #   door mcp NAME    the agent connection of one App of this task, or of the user chat (NAME = chat),
 #                    as an MCP server over stdio
+#   door web NAME    start/reuse the task's Web App and print its capability-bearing access URL
 #   door session     open the next session; the step data comes on standard input and is checked
 #                    against this build before anything is applied
 #
@@ -17,18 +18,67 @@ case "${1:-}" in
   mcp)
     name="${2:-}"
     if [ "$name" = chat ]; then exec node "$PALE_TASK_DIR/chat-server.cjs"; fi
-    if ! grep -qxF -- "$name" "$PALE_TASK_DIR/private/apps.txt"; then
-      echo "door: \"$name\" is not an App of this task" >&2
+    if ! grep -qxF -- "$name" "$PALE_TASK_DIR/private/mcp-apps.txt"; then
+      echo "door: \"$name\" is not an MCP-facing App of this task" >&2
       exit 2
     fi
     exec node "$PALE_ROOT/runtime/mcp-server.cjs" --app "$name" --role agent --run task \
-      --state-dir "$PALE_STATE_DIR" --registry "$PALE_ROOT/apps.registry.json"
+      --state-dir "$PALE_STATE_DIR" --registry "$PALE_ROOT/apps.registry.json" --access-source mcp
+    ;;
+  web)
+    name="${2:-}"
+    if ! grep -qxF -- "$name" "$PALE_TASK_DIR/private/web-apps.txt"; then
+      echo "door: \"$name\" is not the Web-facing App of this task" >&2
+      exit 2
+    fi
+    web_dir="$PALE_STATE_DIR/task-web"
+    url_file="$web_dir/access-url"
+    pid_file="$web_dir/pid"
+    launch_lock="$web_dir/launch.lock"
+    mkdir -p "$web_dir"
+    chmod 700 "$web_dir"
+    if [ -s "$url_file" ] && [ -s "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then
+      cat "$url_file"
+      exit 0
+    fi
+    i=0
+    while ! mkdir "$launch_lock" 2>/dev/null; do
+      if [ -s "$url_file" ] && [ -s "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then
+        cat "$url_file"
+        exit 0
+      fi
+      if [ "$i" -ge 100 ]; then echo "door: Web launcher is locked; reset the rollout if its owner stopped" >&2; exit 1; fi
+      sleep 0.05
+      i=$((i + 1))
+    done
+    trap 'rmdir "$launch_lock" 2>/dev/null || true' EXIT HUP INT TERM
+    # Another caller may have completed immediately before this caller acquired the launch lock.
+    if [ -s "$url_file" ] && [ -s "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then
+      cat "$url_file"
+      exit 0
+    fi
+    rm -f "$url_file" "$pid_file"
+    nohup node "$PALE_TASK_DIR/web-launcher.cjs" "$name" "$url_file" >"$web_dir/host.log" 2>&1 &
+    pid=$!
+    printf '%s\n' "$pid" > "$pid_file"
+    i=0
+    while [ "$i" -lt 100 ]; do
+      if [ -s "$url_file" ]; then cat "$url_file"; exit 0; fi
+      if ! kill -0 "$pid" 2>/dev/null; then
+        cat "$web_dir/host.log" >&2 || true
+        exit 1
+      fi
+      sleep 0.05
+      i=$((i + 1))
+    done
+    echo "door: Web App did not start" >&2
+    exit 1
     ;;
   session)
     exec node "$PALE_TASK_DIR/pale-task.cjs" session -
     ;;
   *)
-    echo "Usage: door mcp NAME | door session" >&2
+    echo "Usage: door mcp NAME | door web NAME | door session" >&2
     exit 2
     ;;
 esac

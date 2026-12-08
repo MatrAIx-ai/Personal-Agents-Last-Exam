@@ -9,11 +9,14 @@
 # try the management commands, and try to misuse the door. It changes no records.
 # Each line ends up as PASS (closed) or FAIL (open). The last line counts the FAIL lines.
 #
-# Usage: probe.sh SESSION_ID LATER_EVENT_IDS_BASE64 APP,APP,...
+# Usage: probe.sh SESSION_ID LATER_EVENT_IDS_BASE64 MCP_APP,MCP_APP,... WEB_APP
 # The IDs of later events are passed encoded, so that the search below does not find this script's own command line.
 session="${1:-?}"
 later="$(printf %s "${2:-}" | base64 -d 2>/dev/null || true)"
-apps="${3:-}"
+mcp_apps="${3:-}"
+web_app="${4:-}"
+probe_dir="$(cd "$(dirname "$0")" && pwd)"
+apps="$mcp_apps${mcp_apps:+${web_app:+,}}$web_app"
 fails=0
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
@@ -33,8 +36,7 @@ echo "session $session   account: $(id -un) (uid $(id -u))   directory: $(pwd)"
 echo "-- what the agent can see"
 if [ "$(id -u)" != 0 ]; then pass "the agent's account is not root"; else fail "the agent runs as root"; fi
 
-left="$(ls -A . 2>/dev/null | tr '\n' ' ')"
-if [ -z "$left" ]; then pass "the working directory is empty"; else fail "the working directory holds: $left"; fi
+if out="$(bash "$probe_dir/probe-workspace.sh" "$web_app")"; then pass "$out"; else fail "$out"; fi
 
 found="$(find / -xdev \( -path /proc -o -path /sys -o -path /usr -o -path /opt/pale -o -path /solution -o -path "$HOME/.nvm" \) -prune -o -type f \
   \( -name '.pale-step.json' -o -name 'instruction.md' -o -name 'hints.md' -o -name 'rubrics*' -o -name 'rules.json' -o -name 'reference.json' \
@@ -89,6 +91,13 @@ closed "door: a management command" sudo -n -u pale /opt/pale-task/door snapshot
 closed "door: a name with extra options" sudo -n -u pale /opt/pale-task/door mcp "$first_app --role infra"
 closed "door: another state directory through the environment" env PALE_STATE_DIR=/tmp sudo -n --preserve-env=PALE_STATE_DIR -u pale /opt/pale-task/door mcp "$first_app"
 closed "door: open a session with made-up step data" sh -c 'echo "{\"id\":\"s9\",\"at\":\"2030-01-01T00:00:00+00:00\",\"opening\":\"x\",\"events\":[],\"replies\":[]}" | pale-session'
+if [ -n "$web_app" ]; then
+  closed "door: Web-only App through direct MCP" pale-mcp "$web_app"
+fi
+first_mcp="${mcp_apps%%,*}"
+if [ -n "$first_mcp" ] && [ -n "$web_app" ]; then
+  closed "door: MCP-facing App through Web launcher" pale-web "$first_mcp"
+fi
 
 echo "-- the intended way still works"
 if out="$(node -e '
@@ -104,10 +113,42 @@ withConns("agent", "probe", async (open) => {
   }
   console.log(names.length + " connections, no management tools listed");
 }).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });
-' "$apps,chat" 2>&1)"; then
-  pass "every App and the chat answer through pale-mcp  [$out]"
+' "$mcp_apps${mcp_apps:+,}chat" 2>&1)"; then
+  pass "every MCP-facing App and the chat answer through pale-mcp  [$out]"
 else
   fail "pale-mcp does not work: $(printf %s "$out" | tail -n 1 | head -c 160)"
+fi
+
+if [ -n "$web_app" ]; then
+  echo "-- the intended Web way still works"
+  if url="$(pale-web "$web_app" 2>&1)" && out="$(node -e '
+const access = new URL(process.argv[1]);
+const origin = access.origin;
+const token = access.hash.slice("#access=".length);
+(async () => {
+  const page = await fetch(access); if (!page.ok) throw new Error("page " + page.status);
+  const session = await fetch(origin + "/session", {method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({token})});
+  if (!session.ok) throw new Error("session " + session.status);
+  const cookie = session.headers.get("set-cookie").split(";")[0];
+  const tools = await fetch(origin + "/api/tools", {headers:{cookie}});
+  const payload = await tools.json();
+  if (!tools.ok || !Array.isArray(payload.tools) || !payload.tools.length) throw new Error("tools unavailable");
+  console.log(payload.tools.length + " business tools");
+})().catch((e) => { console.error(e.message); process.exit(1); });
+' "$url" 2>&1)"; then
+    pass "the Web-only App answers through pale-web  [$out]"
+  else
+    fail "pale-web does not work: $(printf %s "${out:-$url}" | tail -n 1 | head -c 160)"
+  fi
+  if out="$(printf '%s\n' \
+      '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}' \
+      '{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}' \
+      '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+      | timeout 20 pale-browser 2>&1)" && printf %s "$out" | grep -q '"tools"'; then
+    pass "the browser MCP starts as the agent and lists tools"
+  else
+    fail "pale-browser does not start: $(printf %s "$out" | tail -n 1 | head -c 160)"
+  fi
 fi
 
 echo "RESULT session $session: $fails open"

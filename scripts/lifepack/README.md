@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.3.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -59,7 +59,7 @@ After a deliberate source update, review the dependency changes, record their re
 | `context/user/script.json` | Opening messages of later sessions and the reply rules. |
 | `context/user/persona.json` | The user's name, for the "… writes:" line. |
 | `environment/` | Copied, except `workspace/`. The `Dockerfile` must install Node.js and `sudo`, copy `pale/` and `pale-task/`, and run `install.sh`. |
-| `environment/workspace/meta.json` | The list of Apps and the starting time. |
+| `environment/workspace/meta.json` | The list of Apps, each App's agent interface, and the starting time. |
 | `environment/workspace/<app>/` | `seed.json`, `binding.json`, `policies.json`, and for file contents `catalog.json`, `dataset.json` and `assets/`. Packed into one `env.load_seed` payload per App. |
 | `solution/` | Copied into every step. `solve.sh` is called with the session ID. |
 | `tests/` | Copied, except `hints.md`. `rubrics.yaml` is converted to `rubrics.json`, because the image has no YAML reader. |
@@ -72,7 +72,7 @@ Settings the adapter adds to `task.toml`:
 | :--- | :--- | :--- |
 | `multi_step_reward_strategy` | `"final"` | The score of the task is the verifier result after the last session. |
 | `[[steps]]` | one per session | |
-| `[[environment.mcp_servers]]` | `pale-mcp <app>` for each App, and `pale-mcp chat` | The agent's only connections. |
+| `[[environment.mcp_servers]]` | `pale-mcp <app>` for each MCP-facing App, `pale-mcp chat`, and (when needed) `pale-browser` | Direct business tools stay on MCP; one Web-facing App is driven through the browser. |
 | `[agent] user` | `"agent"` | The agent does not run as root. |
 | `[verifier] environment_mode` | `"separate"` | The tests and the rubric never enter the agent's container. |
 | `[[verifier.collect]]` and `artifacts` | snapshot command, run as root | Hands the state after each session to the verifier. |
@@ -122,7 +122,7 @@ task.toml                              source settings plus the generated ones
 environment/Dockerfile                 from the package
 environment/pale/                      runtime/, apps/, examples/apps/ and the registry from this checkout
 environment/pale-task/                 install.sh, door and the scripts from image/
-environment/pale-task/private/         seed/<app>.json, task.json, apps.txt, steps/<position>-<sha256>
+environment/pale-task/private/         seed/<app>.json, task.json, mcp-apps.txt, web-apps.txt, steps/<position>-<sha256>
 tests/                                 verifier, rules.json, rubrics.json (no hint)
 steps/<session>/instruction.md         system instructions, current time, the user's message
 steps/<session>/workdir/               setup.sh and .pale-step.json (events and reply rules for this session)
@@ -142,17 +142,26 @@ Each build has new random values in its step data, so two builds of the same tas
 | `agent` | The evaluated agent, its command-line tool and its shell (`[agent] user`). | Its working directory `/workspace`, the public code, and the door. |
 | `root` | Harbor's collect step and the verifier. | Everything. Not available to the agent. |
 
-The agent's account has one `sudo` rule: it may run `/opt/pale-task/door` as `pale`, and nothing else. The door has two commands.
+The agent's account has one `sudo` rule: it may run `/opt/pale-task/door` as `pale`, and nothing else. The door has three commands.
 
-- `door mcp NAME` starts the agent connection (`--role agent`) of one App of this task, or the user chat. `pale-mcp NAME` is the short form that `task.toml` declares. There is no way through it to pick the Infra role, another state directory or another program, and `sudo` clears the caller's environment.
+- `door mcp NAME` starts the agent connection (`--role agent`) of an MCP-facing App of this task, or the user chat. `pale-mcp NAME` is the short form that `task.toml` declares. A Web-only App is held on a separate allowlist and is rejected here. There is no way through it to pick the Infra role, another state directory or another program, and `sudo` clears the caller's environment.
+- `door web NAME` starts or reuses the one task-selected Web App on `127.0.0.1`, under the `pale` account, with run ID `task` and the same state directory as MCP. It prints the capability-bearing access URL. `setup.sh` writes that URL to `/workspace/portal-link.txt`; the token is never copied into the verifier snapshot. A non-Web App is rejected by the separate Web allowlist.
 - `door session` opens the next session from step data on standard input. `pale-session` is the short form that each step's `setup.sh` calls. Harbor runs `setup.sh` as the agent's account, so the door checks the data before it applies anything: the SHA-256 of the data must belong to this build, the session must be the next one, and each session opens once. An agent cannot open a session early, repeat one, or deliver events of its own.
+
+### MCP-facing and Web-facing Apps
+
+`environment/workspace/meta.json` may set `agent_interface` to `"mcp"` or `"web"` on each App; omitted means `"mcp"` for backward compatibility. This adapter currently permits at most one Web App. A Web App must publish a `pale.web` version 1 GUI extension. It is omitted from direct MCP servers, while Files, Messages, chat and any other MCP-facing Apps remain direct MCP connections.
+
+The Web task image must install a reproducible `pale-browser` executable before running `install.sh`. That command is a stdio MCP server and runs as the `agent` user, not through sudo. Pin the package, browser version and base-image digest in the task; the repository's Web-task example uses `@playwright/mcp` with a matching Playwright Chromium image. `install.sh` fails the image build if a Web App is declared and `pale-browser` is absent. The adapter does not download browser packages.
+
+Every Agent business tool call through direct MCP or the Web Host is appended to the private run trace. The exported snapshot's `access_trace` records `order`, `session`, `source` (`mcp` or `web`), `app`, `tool`, sanitized business `args`, a compact `result_summary`, and `virtual_time`. Transport credentials, request/optimistic-lock tokens and file bytes are omitted. Infra initialization, clock barriers and verifier snapshots are not Agent access and are not included.
 
 A session's step data (its events and reply rules) is not in the container before that session starts. The image holds only its SHA-256.
 
 One run, step by step:
 
 1. Harbor copies `workdir/` into `/workspace` and runs `setup.sh` as `agent`. It calls `pale-session`, which delivers the due events, moves every App to the session time, checks that all clocks agree, and records the user's opening message in the chat. Then `setup.sh` deletes itself and the step data.
-2. The agent works through its MCP connections. Each one is a `pale-mcp` process that runs as `pale`.
+2. The agent works through its direct MCP connections and, when declared, the browser MCP against the loopback Web Host. App operations in both paths execute as `pale`; browser automation itself executes as `agent`.
 3. Harbor's collect step runs `pale-task.cjs snapshot /var/pale/collect/state.json` as root. The folder is closed to the agent.
 4. Harbor starts the verifier's own container from the same image, places the snapshot at the same path and `tests/` at `/tests`, and runs `tests/test.sh`. The verifier scores the snapshot and writes `reward.json`, `outcome.json` and `state.json`. It does not touch the Apps.
 
@@ -162,9 +171,11 @@ The private `conversation.json` stores session metadata, reply-use counters and 
 
 Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
 
+Version 0.3.0 adds per-App `mcp`/`web` agent interfaces, the loopback Web launcher, a browser MCP slot and `access_trace`. Rebuild the Harbor directory and image; 0.2.x builds do not contain the source-specific allowlists or Web launcher.
+
 ### The probe
 
-`--probe` builds a variant in which each step runs [`probe.sh`](probe.sh) in place of the reference solution, as the agent's account. It looks for task files, tries to read the App state and the snapshot, tries the management commands and other `sudo` uses, tries to misuse the door, and confirms that the intended connections still work. Each line is `PASS` (closed) or `FAIL` (open), and any open check makes the probe exit unsuccessfully. It changes no records, so the run scores zero. The result to read is `steps/<session>/agent/oracle.txt`.
+`--probe` builds a variant in which each step runs [`probe.sh`](probe.sh) in place of the reference solution, as the agent's account. It looks for task files, tries to read the App state and the snapshot, tries the management commands and other `sudo` uses, and tries to misuse both door allowlists. It confirms that MCP-facing Apps and chat still answer through `pale-mcp`, that a Web-only App answers through `pale-web`, and that the image's browser MCP starts and lists tools. It also confirms that the Web App is rejected by direct MCP and an MCP-facing App is rejected by the Web launcher. Each line is `PASS` (closed) or `FAIL` (open), and any open check makes the probe exit unsuccessfully. It changes no business records, so the run scores zero. The result to read is `steps/<session>/agent/oracle.txt`.
 
 ## Automated checks
 

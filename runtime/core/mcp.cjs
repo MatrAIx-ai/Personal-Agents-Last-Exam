@@ -4,11 +4,13 @@ function main({fixedApp}={}){
 const fs=require('node:fs'),path=require('node:path'),readline=require('node:readline'),crypto=require('node:crypto');
 const {createRuntime}=require('./runtime.cjs');
 const appLog=require('./app-log.cjs');
+const accessLog=require('./access-log.cjs');
 const root=path.resolve(__dirname,'../..');
-const opts={};for(let i=2;i<process.argv.length;i+=2){const k=process.argv[i],v=process.argv[i+1];if(!['--app','--role','--run','--state-dir','--registry','--assembly','--initial-profile'].includes(k)||!v){process.stderr.write('Usage: node mcp-server.cjs --app APP_ID --role agent|infra --run RUN [--state-dir DIR] [--initial-profile scenario|sandbox (Infra only)]\n');process.exit(1);}opts[k.slice(2)]=v;}
+const opts={};for(let i=2;i<process.argv.length;i+=2){const k=process.argv[i],v=process.argv[i+1];if(!['--app','--role','--run','--state-dir','--registry','--assembly','--initial-profile','--access-source'].includes(k)||!v){process.stderr.write('Usage: node mcp-server.cjs --app APP_ID --role agent|infra --run RUN [--state-dir DIR] [--initial-profile scenario|sandbox (Infra only)] [--access-source mcp|web (Agent only)]\n');process.exit(1);}opts[k.slice(2)]=v;}
 if(fixedApp&&opts.app&&opts.app!==fixedApp)throw new Error('App entrypoint is fixed');
 const app=fixedApp||opts.app,role=opts.role,run=opts.run||'demo';
 if(opts['initial-profile'] && (role!=='infra'||!['scenario','sandbox'].includes(opts['initial-profile'])))throw new Error('Initial profile requires Infra and a scenario or sandbox profile');
+if(opts['access-source'] && (role!=='agent'||!['mcp','web'].includes(opts['access-source'])))throw new Error('Access source requires Agent and mcp or web');
 const registryFile=opts.registry||path.join(root,'examples/registry.json');
 const model=createRuntime({registryFile,assemblyFile:opts.assembly});
 const pkg=model.get(app);
@@ -70,7 +72,9 @@ function handler(m){
     diagnostic=appLog.createCall({state:s,role,tool:p.name,args:p.arguments||{},connection_id:connectionId,rpc_id:m.id});
     const out=model.execute(s,role,p.name,p.arguments||{},{log:diagnostic.log});
     const reset=out.state.epoch!==s.epoch;
-    decorate(out.state,reset?0:from,p.name,p.arguments||{},out.result);diagnostic.decided(out);return out;
+    decorate(out.state,reset?0:from,p.name,p.arguments||{},out.result);diagnostic.decided(out);
+    if(opts['access-source'])accessLog.append({dir,stateDir:path.resolve(opts['state-dir']||path.join(root,'.state')),run,app,source:opts['access-source'],tool:p.name,args:p.arguments||{},result:out.result,virtualTime:out.state.virtual_now});
+    return out;
    });}catch(e){if(diagnostic)appLog.append(dir,app,diagnostic.finish(false));throw e;}
    if(diagnostic)appLog.append(dir,app,diagnostic.finish(true));
    reply(m.id,{content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result,isError:!['ok','committed','ready'].includes(result.status)});
@@ -79,7 +83,8 @@ function handler(m){
   }else if(m.method==='resources/read'&&!!pkg.resources&&role==='agent'){
    const prefix='pale://'+run+'/'+app+'/assets/',uri=m.params?.uri;
    if(typeof uri!=='string'||!uri.startsWith(prefix)){rpcError(m.id,-32002,'Resource not available');return;}
-   const id=uri.slice(prefix.length),r=transaction(s=>{const result=model.resourceBytes(s,id);s.audit.push({seq:s.audit.length+1,actor:role,tool:'resources/read',decision:result.status==='ok'?'allow':'deny',asset_id:id,state_changed:false,wall_time:new Date().toISOString(),connection_id:connectionId,client_name:clientName});return {state:s,result};});
+   const id=uri.slice(prefix.length),r=transaction(s=>{const result=model.resourceBytes(s,id);s.audit.push({seq:s.audit.length+1,actor:role,tool:'resources/read',decision:result.status==='ok'?'allow':'deny',asset_id:id,state_changed:false,wall_time:new Date().toISOString(),connection_id:connectionId,client_name:clientName});return {state:s,result:{...result,virtual_time:s.virtual_now}};});
+   if(opts['access-source'])accessLog.append({dir,stateDir:path.resolve(opts['state-dir']||path.join(root,'.state')),run,app,source:opts['access-source'],tool:'resources/read',args:{uri},result:r,virtualTime:r.virtual_time});
    if(r.status!=='ok'){rpcError(m.id,-32002,r.message);return;}
    const a=r.resource,b=Buffer.from(r.blob,'base64');
    reply(m.id,{contents:[{uri,mimeType:a.mime_type,...(a.mime_type==='application/json'?{text:b.toString('utf8')}:{blob:b.toString('base64')})}]});
