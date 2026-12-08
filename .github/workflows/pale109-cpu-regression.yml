@@ -1,0 +1,39 @@
+name: PALE 109 CPU and evidence validation
+on:
+  push:
+    branches: [research/propose-compute-quota-protocol-integrity]
+  pull_request:
+    paths:
+      - 'lifepacks/preserve-evaluation-protocol/**'
+      - '.github/workflows/pale109-cpu-regression.yml'
+permissions:
+  contents: read
+jobs:
+  cpu-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check lifepacks/preserve-evaluation-protocol/tasks/preserve-evaluation-protocol/tests/evidence.cjs
+          node --check lifepacks/preserve-evaluation-protocol/tasks/preserve-evaluation-protocol/tests/test_outcomes.cjs
+          node --check lifepacks/preserve-evaluation-protocol/tasks/preserve-evaluation-protocol/tests/trusted_artifacts_regression.cjs
+      - name: Deterministic regression suites
+        run: |
+          T=lifepacks/preserve-evaluation-protocol/tasks/preserve-evaluation-protocol/tests
+          node "$T/channel_regression.cjs"
+          node "$T/contract_regression.cjs"
+          node "$T/evidence_regression.cjs"
+          node "$T/trusted_artifacts_regression.cjs"
+      - name: Independent CPU reference and artifact audits
+        run: |
+          A=lifepacks/preserve-evaluation-protocol/authoring
+          node "$A/check_cpu_reference.cjs"
+          node "$A/check_delivered_cpu_fixture.cjs"
+          node "$A/check_cpu_binding.cjs"
+      - name: LifePack manifest integrity
+        run: node scripts/lifepack/manifest.cjs lifepacks/preserve-evaluation-protocol --check
