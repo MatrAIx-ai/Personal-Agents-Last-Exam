@@ -37,6 +37,31 @@ test('dates across month, year and leap-day boundaries', () => {
   assert.throws(() => f.parts(undefined), RangeError);
 });
 
+test('check-in window times move a local time and keep its offset, across days and years', () => {
+  assert.equal(f.shiftIso('2027-02-16T07:10:00-07:00', -24 * 60), '2027-02-15T07:10:00-07:00');
+  assert.equal(f.shiftIso('2027-02-16T07:10:00-07:00', -45), '2027-02-16T06:25:00-07:00');
+  assert.equal(f.shiftIso('2027-02-16T00:20:00+05:45', -45), '2027-02-15T23:35:00+05:45');
+  assert.equal(f.shiftIso('2027-01-01T00:30-08:00', -24 * 60), '2026-12-31T00:30:00-08:00');
+  assert.equal(f.shiftIso('2028-03-01T06:00:00+00:00', -24 * 60), '2028-02-29T06:00:00+00:00');
+  assert.equal(f.fmtWhen(f.shiftIso('2027-02-16T07:10:00-07:00', -45)), 'Tue, Feb 16 at 6:25 AM');
+  assert.throws(() => f.shiftIso('2027-02-16', 5), RangeError);
+  assert.throws(() => f.shiftIso('2027-02-16T07:10:00Z', 5), RangeError);
+});
+
+test('check-in window times in an airport time zone stay right across a daylight-saving change', () => {
+  // Departure Sun, Nov 1, 2026, 7:10 AM PST; 24 hours earlier it was still PDT.
+  const dep = Date.parse('2026-11-01T07:10:00-08:00');
+  assert.equal(f.zonedIso(dep, 'America/Los_Angeles'), '2026-11-01T07:10:00-08:00');
+  assert.equal(f.zonedIso(dep - 24 * 3600000, 'America/Los_Angeles'), '2026-10-31T08:10:00-07:00');
+  assert.notEqual(f.zonedIso(dep - 24 * 3600000, 'America/Los_Angeles'), f.shiftIso('2026-11-01T07:10:00-08:00', -24 * 60));
+  // Spring forward, half-hour and quarter-hour zones, and midnight.
+  assert.equal(f.zonedIso(Date.parse('2027-03-14T07:10:00-06:00') - 24 * 3600000, 'America/Denver'), '2027-03-13T06:10:00-07:00');
+  assert.equal(f.zonedIso(Date.parse('2027-02-16T00:00:00Z'), 'Asia/Kolkata'), '2027-02-16T05:30:00+05:30');
+  assert.equal(f.zonedIso(Date.parse('2027-02-16T00:00:00Z'), 'Asia/Kathmandu'), '2027-02-16T05:45:00+05:45');
+  assert.equal(f.zonedIso(Date.parse('2027-02-16T08:00:00Z'), 'America/Los_Angeles'), '2027-02-16T00:00:00-08:00');
+  assert.equal(f.zonedIso(Date.parse('2027-02-16T12:00:00Z'), 'UTC'), '2027-02-16T12:00:00+00:00');
+});
+
 test('durations', () => {
   assert.equal(f.fmtDuration(0), '0h 00m');
   assert.equal(f.fmtDuration(59), '0h 59m');

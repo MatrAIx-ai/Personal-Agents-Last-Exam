@@ -25,6 +25,24 @@ export const addDays = (date, n) => { const p = parts(date); return new Date(Dat
 export const fmtWhen = (iso) => fmtDateShort(dayOf(iso)) + ' at ' + fmtTime(iso);
 export const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 export const fmtDateYear = (iso) => fmtDateShort(dayOf(iso)) + ', ' + parts(iso).y;
+// A moment as local time in an IANA time zone, with that moment's own offset,
+// so a check-in window that crosses a daylight-saving change still reads right.
+export function zonedIso(ms, timeZone) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const off = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000) / 60000);
+  const a = Math.abs(off);
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':' + p.second + (off < 0 ? '-' : '+') + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0');
+}
+// A local time moved by some minutes, keeping its UTC offset (used when the
+// place's time zone is not known).
+export function shiftIso(iso, minutes) {
+  const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::\d{2})?([+-])(\d{2}):(\d{2})$/.exec(String(iso));
+  if (!m) throw new RangeError('Not a local time with an offset: ' + iso);
+  const offset = (m[2] === '-' ? -1 : 1) * (+m[3] * 60 + +m[4]);
+  const local = new Date(Date.parse(m[1] + ':00Z') + minutes * 60000).toISOString().slice(0, 19);
+  return local + m[2] + m[3] + ':' + m[4];
+}
 
 // "Mon, Feb 22 – Fri, Feb 26, 2027" from a trip's first departure of each
 // slice; both years are named when the trip crosses New Year.

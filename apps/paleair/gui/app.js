@@ -4,7 +4,7 @@
 // expected_version like any other MCP client.
 
 import {
-  parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear,
+  parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear, shiftIso, zonedIso,
   tripDates, bagFee, tripLookup, travelersParam, safeDecode,
 } from '/format.mjs';
 
@@ -120,6 +120,15 @@ function live(refresh, everyMs = 8000) {
   stopLive = () => { clearInterval(timer); window.removeEventListener('focus', tick); };
 }
 
+// Reads overlap: a periodic refresh may still be waiting for PaleAir when the
+// user acts and a newer read starts. Each read asks whether it is still the
+// latest before it changes the page, so an older answer never draws over a
+// newer one (for example the previous flight's seat map under a new tab).
+function latestOnly() {
+  let n = 0;
+  return () => { const mine = ++n; return () => mine === n; };
+}
+
 const app = () => document.querySelector('#app');
 let statusLine;
 function setStatus(text, error = false) { if (statusLine) { statusLine.textContent = text; statusLine.classList.toggle('page-error', error); } }
@@ -140,9 +149,19 @@ function header(current) {
 function footer() {
   return el('footer', { class: 'site-footer' }, el('div', {}, 'PaleAir is a simulated airline for agent evaluation. Flights, fares and people are invented.'));
 }
+// The header stays in place from page to page (only the current-page mark
+// moves), so a click on the menu while a page is drawing is never lost.
 function frame(current, ...main) {
   statusLine = el('p', { class: 'status-line sr-only', role: 'status', 'aria-live': 'polite' });
-  app().replaceChildren(header(current), el('main', {}, ...main), statusLine, footer());
+  const fresh = header(current);
+  const old = app().firstElementChild;
+  const chip = (h) => h.querySelector('.account-chip')?.textContent;
+  if (old && old.matches('header.site-header') && chip(old) === chip(fresh)) {
+    const marks = [...fresh.querySelectorAll('.main-nav a')].map((a) => a.getAttribute('aria-current'));
+    old.querySelectorAll('.main-nav a').forEach((a, i) => { if (marks[i]) a.setAttribute('aria-current', marks[i]); else a.removeAttribute('aria-current'); });
+    while (old.nextSibling) old.nextSibling.remove();
+    app().append(el('main', {}, ...main), statusLine, footer());
+  } else app().replaceChildren(fresh, el('main', {}, ...main), statusLine, footer());
 }
 
 async function renderOnce() {
@@ -907,14 +926,18 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
           notices.length ? panel('Notices', ...notices.map((n) => el('details', { class: 'notice' }, el('summary', {}, n.title + ' · ' + fmtWhen(n.created_at)), el('p', {}, n.text)))) : null),
         manageBox(t)));
   }
+  const begin = latestOnly();
   async function read(force = false) {
+    const current = begin();
     let t;
     try { t = (await call('trips.get', { trip_id: tripLookup(asked) })).trip; } catch (e) {
       if (!['not_found', 'invalid_arguments'].includes(e.code)) throw e;
+      if (!current()) return;
       fill(box, el('h1', {}, 'Trip not found'), el('p', { class: 'page-error', role: 'alert' }, 'No trip on this account matches ' + asked + '.'), el('p', {}, el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')));
       trip = null;
       return;
     }
+    if (!current()) return;
     // A visit by confirmation number shows the trip's own address.
     if (t.trip_id !== asked && location.pathname === '/trips/' + id) history.replaceState(null, '', tripHref(t));
     const json = JSON.stringify(t);
@@ -1002,13 +1025,18 @@ route(/^\/trips\/([^/]+)\/seats$/, async (id) => {
     if (lost.length) note = { error: 'Seat ' + lost.join(', ') + (lost.length === 1 ? ' was' : ' were') + ' just taken. Choose another seat.' };
   }
 
+  const begin = latestOnly();
   async function read(force = false) {
+    const current = begin();
     const t = await readManagedTrip(box, asked, id, 'seats');
+    if (!current()) return;
     if (!t) { trip = null; return; }
     trip = t;
     const segs = segments();
     if (!segs.some((s) => s.segment_id === segmentId)) segmentId = (segs.find(segOpen) || segs[0])?.segment_id || null;
-    map = t.status === 'ticketed' && segmentId ? await call('seats.map', { trip_id: t.trip_id, segment_id: segmentId }) : null;
+    const m = t.status === 'ticketed' && segmentId ? await call('seats.map', { trip_id: t.trip_id, segment_id: segmentId }) : null;
+    if (!current()) return;
+    map = m;
     const json = JSON.stringify([t, map]);
     if (!force && json === last) return;
     last = json;
@@ -1147,7 +1175,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
   // Search the chosen slice's route on the new date. A round trip is searched as
   // a round trip with the other flight's date, so fares sold only on round trips
   // are priced the same way PaleAir prices the change.
-  async function runSearch() {
+  async function runSearch(current = () => true) {
     const s = sliceOf(sliceIndex);
     const n = liveTravelers(trip).length;
     searchError = '';
@@ -1162,20 +1190,26 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     }
     try {
       const r = await call('flights.search', args);
+      if (!current()) return;
       results = (sliceIndex === 0 ? r.outbound : r.return)?.options || [];
       searched = { sliceIndex, date };
     } catch (e) {
       if (!(e instanceof ToolError)) throw e;
+      if (!current()) return;
       results = null; searchError = e.message;
     }
   }
+  const begin = latestOnly();
   async function read(force = false) {
+    const current = begin();
     const t = await readManagedTrip(box, asked, id, 'change');
+    if (!current()) return;
     if (!t) { trip = null; return; }
     trip = t;
     if (!sliceOpen(sliceOf(sliceIndex)) && sliceOpen(sliceOf(1 - sliceIndex))) sliceIndex = 1 - sliceIndex;
     if (!date && sliceOf(sliceIndex)?.segments.length) { date = sliceDate(sliceOf(sliceIndex)); dateInput.value = date; }
-    if (searched && !acting && !done) await runSearch();
+    if (searched && !acting && !done) await runSearch(current);
+    if (!current()) return;
     // A price or seat change on the previewed flight makes the preview useless.
     if (preview && results) {
       const o = results.find((x) => x.option_id === previewOf.option_id);
@@ -1198,7 +1232,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     if (!dateInput.value) { searchError = 'Choose a date.'; draw(); return; }
     if (!dateInput.checkValidity()) { searchError = 'Choose a date from ' + fmtDateShort(w.first_date) + ' to ' + fmtDateShort(w.last_date) + '.'; draw(); return; }
     date = dateInput.value;
-    act(async () => { drop(); opened.clear(); await runSearch(); });
+    act(async () => { drop(); opened.clear(); await runSearch(begin()); });
   };
   const previewChange = (o) => act(async () => {
     drop();
@@ -1215,7 +1249,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     } catch (e) {
       if (!['preview_stale', 'preview_consumed', 'not_found'].includes(e.code)) throw e;
       drop('Prices, seats or the schedule changed since you previewed this change. Nothing was charged. Preview it again.');
-      await runSearch();
+      await runSearch(begin());
     }
   });
 
@@ -1334,8 +1368,11 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
   frame('trips', box);
   let trip = null, last = '', acting = false, preview = null, note = null, done = null;
 
+  const begin = latestOnly();
   async function read(force = false) {
+    const current = begin();
     const t = await readManagedTrip(box, asked, id, 'cancel');
+    if (!current()) return;
     if (!t) { trip = null; return; }
     // Anything that changes the trip (an agent, an event, the bank) can change
     // what a cancellation returns, so a preview is dropped with it.
@@ -1436,6 +1473,397 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
   live(() => (acting || done ? null : read()));
 });
 
+// ---------- PaleAir's offers after a disruption ----------
+// An offer covers one flight of the trip. Depending on why PaleAir made it, the
+// traveler keeps the new time, moves to another flight at no charge, cancels the
+// trip for a refund, or keeps the flight as booked. PaleAir checks eligibility,
+// seats and the deadline when the answer arrives.
+const OFFER_REASON = { schedule_changed: 'Schedule change', flight_canceled: 'Canceled flight', offered: 'Offer to move' };
+const opFlight = (o) => { const m = /^op-(.+)-(\d{4}-\d{2}-\d{2})$/.exec(o.flight_id); return m ? { number: m[1], date: m[2] } : { number: o.flight_id, date: null }; };
+function offerOutcome(o) {
+  const r = o.resolution;
+  if (o.status === 'expired') return 'Expired ' + fmtWhen(o.expires_at) + ' without an answer.';
+  if (!r) return 'Not answered.';
+  const when = ' (' + fmtWhen(r.at) + ')';
+  if (r.action === 'kept_new_time') return 'Accepted: kept the new time' + when + '.';
+  if (r.action === 'rebooked') return 'Accepted: moved to ' + r.listing_id.replace(/-\d{4}-\d{2}-\d{2}$/, '') + ' on ' + fmtDateShort(r.listing_id.slice(-10)) + when + '.';
+  if (r.action === 'refund') return 'Declined for a refund: the trip was canceled' + when + '.';
+  return 'Declined: the flight was kept as booked' + when + '.';
+}
+
+route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
+  await loadReference();
+  const asked = safeDecode(id);
+  const policies = await call('policies.get');
+  const box = el('div', { class: 'page' });
+  frame('trips', box);
+  let trip = null, last = '', acting = false, choice = null, note = null, done = null;
+  let flights = new Map();
+
+  const brand = () => policies.fare_brands.find((b) => b.brand_id === trip.fare_brand);
+  const brandName = () => 'PaleAir ' + (brand()?.name || trip.fare_brand);
+  const segOf = (sid) => trip.slices.flatMap((s) => s.segments).find((g) => g.segment_id === sid);
+  const openOffers = () => (trip.status === 'ticketed' ? trip.offers.filter((o) => o.status === 'open') : []);
+  const nameOf = (o) => segOf(o.affected_segment_ids[0])?.flight_number || opFlight(o).number;
+  const usable = (item) => item.flight.status !== 'canceled' && item.fare && item.fare.offered && item.fare.available;
+  const whyNot = (item) => item.flight.status === 'canceled' ? 'Canceled'
+    : !item.fare || !item.fare.offered ? brandName() + ' is not sold on this flight' : !item.fare.available ? 'Not enough seats in ' + brandName() : '';
+
+  // Flights an offer can move the trip to: PaleAir's suggestions first, then
+  // other nonstop flights on the same route that day and the next.
+  async function loadFlights(o) {
+    const seg = segOf(o.affected_segment_ids[0]);
+    if (!seg || o.affected_segment_ids.length !== 1) return [];
+    const n = liveTravelers(trip).length;
+    const found = new Map();
+    const add = (flight, fares, suggested) => {
+      if (flight.listing_id === seg.listing_id || found.has(flight.listing_id)) return;
+      if (flight.origin.code !== seg.origin.code || flight.destination.code !== seg.destination.code) return;
+      found.set(flight.listing_id, { flight, fare: fares.find((f) => f.fare_brand === trip.fare_brand), suggested });
+    };
+    for (const listing of o.alternatives) {
+      try {
+        const r = await call('fares.get', { listing_id: listing, trip_type: trip.trip_type, travelers: n });
+        add(r.flight, r.fares, true);
+      } catch (e) { if (!(e instanceof ToolError)) throw e; }
+    }
+    const day = opFlight(o).date || dayOf(seg.departs_at);
+    for (const d of [day, addDays(day, 1)]) {
+      const r = await call('flights.search', { origin: seg.origin.code, destination: seg.destination.code, depart_date: d, travelers: n, max_connections: 0 });
+      for (const x of r.outbound.options) if (x.flights.length === 1) add(x.flights[0], x.fares, false);
+    }
+    return [...found.values()].sort((a, b) => (b.suggested - a.suggested) || a.flight.departs_at.localeCompare(b.flight.departs_at));
+  }
+  const begin = latestOnly();
+  async function read(force = false) {
+    const current = begin();
+    const t = await readManagedTrip(box, asked, id, 'offer');
+    if (!current()) return;
+    if (!t) { trip = null; return; }
+    trip = t;
+    const next = new Map();
+    for (const o of openOffers()) next.set(o.offer_id, await loadFlights(o));
+    if (!current()) return;
+    flights = next;
+    // An answer chosen earlier is dropped when the offer closed or the flight
+    // filled up, unless it was already sent and its answer was lost: sending it
+    // again replays PaleAir's first answer.
+    if (choice && !choice.sent) {
+      const o = trip.offers.find((x) => x.offer_id === choice.offer_id);
+      if (!o || o.status !== 'open' || trip.status !== 'ticketed') {
+        choice = null;
+        note = { error: o?.status === 'expired' ? 'This offer expired ' + fmtWhen(o.expires_at) + '. Nothing was changed.' : 'This offer was answered or the trip changed while you were deciding. Nothing was changed here.' };
+      } else if (choice.kind === 'move') {
+        const item = (flights.get(o.offer_id) || []).find((x) => x.flight.listing_id === choice.listing_id);
+        if (!item || !usable(item)) {
+          note = { error: choice.flight.flight_number + ' can no longer be booked with this offer (' + (item ? whyNot(item).toLowerCase() : 'it is no longer on sale') + '). Choose another option.' };
+          choice = null;
+        }
+      }
+    }
+    const json = JSON.stringify([t, [...flights], choice, note]);
+    if (!force && json === last) return;
+    last = json;
+    draw();
+    setStatus('Updated');
+  }
+  async function act(fn) {
+    if (acting) return;
+    acting = true; draw();
+    try { await fn(); } catch (e) { note = { error: e.message }; } finally { acting = false; }
+    await read(true).catch((e) => setStatus(e.message, true));
+  }
+  const pick = (c) => { choice = c; note = null; draw(); };
+  const confirm = () => act(async () => {
+    const c = choice, o = trip.offers.find((x) => x.offer_id === c.offer_id);
+    const before = trip;
+    try {
+      const r = c.kind === 'decline' || c.kind === 'refund'
+        ? await write('offers.decline', { offer_id: c.offer_id, refund: c.kind === 'refund' })
+        : await write('offers.accept', c.kind === 'move' ? { offer_id: c.offer_id, listing_id: c.listing_id } : { offer_id: c.offer_id });
+      done = { ...r, choice: c, before };
+      choice = null; note = null;
+    } catch (e) {
+      if (!(e instanceof ToolError)) { choice.sent = true; throw e; }
+      choice = null;
+      note = { error: e.code === 'offer_expired' ? 'This offer expired ' + fmtWhen(o.expires_at) + '. Nothing was changed.'
+        : e.code === 'not_eligible' ? e.message + ' Nothing was changed. Choose another option.'
+        : e.message + ' Nothing was changed.' };
+    }
+  });
+
+  function flightRow(o, item) {
+    const f = item.flight, ok = usable(item);
+    const picked = choice?.offer_id === o.offer_id && choice.listing_id === f.listing_id;
+    const when = fmtDateShort(dayOf(f.departs_at)) + ' departing ' + fmtTime(f.departs_at);
+    return el('div', { class: 'change-option', role: 'listitem' },
+      el('div', { class: 'offer-flight' },
+        el('div', { class: 'segment-head' }, el('strong', {}, f.flight_number), el('span', {}, fmtDateShort(dayOf(f.departs_at))), item.suggested ? el('span', { class: 'badge ok' }, 'Suggested by PaleAir') : null),
+        el('div', {}, fmtTime(f.departs_at) + ' → ' + fmtTime(f.arrives_at) + ' · ' + fmtDuration(f.duration_minutes) + ' · Nonstop'),
+        f.codeshare ? el('small', {}, 'Operated by ' + f.operating_carrier.name) : null),
+      el('button', { type: 'button', class: 'fare-cell', disabled: !ok || acting, 'aria-pressed': picked ? 'true' : 'false',
+        'aria-label': ok ? 'Move to ' + f.flight_number + ' on ' + when + ', no charge' : f.flight_number + ' on ' + when + ': ' + whyNot(item),
+        onclick: ok ? () => pick({ offer_id: o.offer_id, kind: 'move', listing_id: f.listing_id, flight: f }) : null },
+      ok ? [el('span', { class: 'price' }, 'No charge'), el('span', {}, 'Move to this flight'), item.fare.seats_left <= 5 ? el('span', { class: 'left' }, item.fare.seats_left + (item.fare.seats_left === 1 ? ' seat' : ' seats') + ' left') : null]
+        : [el('span', {}, whyNot(item))]));
+  }
+  function choiceButton(o, kind, title, text, label, outcome) {
+    const picked = choice?.offer_id === o.offer_id && choice.kind === kind;
+    return el('div', { class: 'change-option', role: 'listitem' },
+      el('div', { class: 'offer-flight' }, el('strong', {}, title), el('div', { class: 'panel-note' }, text)),
+      el('button', { type: 'button', class: 'fare-cell', disabled: acting, 'aria-pressed': picked ? 'true' : 'false', 'aria-label': label, onclick: () => pick({ offer_id: o.offer_id, kind }) },
+        el('span', { class: 'price' }, outcome), el('span', {}, 'Choose this')));
+  }
+  function offerPanel(o) {
+    const seg = segOf(o.affected_segment_ids[0]);
+    const name = nameOf(o);
+    const route = seg ? ' ' + seg.origin.code + ' → ' + seg.destination.code : '';
+    const head = o.reason === 'schedule_changed' ? 'PaleAir changed the time of ' + name
+      : o.reason === 'flight_canceled' ? 'PaleAir canceled ' + name : 'PaleAir offers to move you off ' + name;
+    const what = !seg ? ''
+      : o.reason === 'schedule_changed' ? name + route + ' now departs ' + fmtWhen(seg.departs_at) + (seg.booked_departs_at && seg.booked_departs_at !== seg.departs_at ? ' instead of ' + (dayOf(seg.booked_departs_at) === dayOf(seg.departs_at) ? fmtTime(seg.booked_departs_at) : fmtWhen(seg.booked_departs_at)) : '') + '.'
+      : o.reason === 'flight_canceled' ? name + route + ' on ' + fmtWhen(seg.departs_at) + ' is canceled.'
+      : 'PaleAir would like to move you from ' + name + route + ', ' + fmtWhen(seg.departs_at) + ', to another flight at no charge.';
+    const list = flights.get(o.offer_id) || [];
+    return el('section', { class: 'panel', 'aria-label': head },
+      el('h2', {}, head),
+      what ? el('p', {}, what) : null,
+      el('p', { class: 'panel-note' }, 'Respond by ' + fmtWhen(o.expires_at) + '. Every option here is free of charge.'),
+      el('div', { class: 'change-list', role: 'list', 'aria-label': 'Your options for ' + name },
+        o.reason === 'schedule_changed' ? choiceButton(o, 'keep', 'Keep the new time', seg ? 'Stay on ' + name + ', departing ' + fmtWhen(seg.departs_at) + '.' : 'Stay on ' + name + '.', 'Keep the new time', 'No charge') : null,
+        o.reason === 'offered' ? choiceButton(o, 'decline', 'Keep my flight', 'Decline the offer and keep ' + name + ' as booked.', 'Keep my flight', 'No change') : null,
+        o.refund_allowed ? choiceButton(o, 'refund', 'Cancel the trip for a refund', 'The unused flights are refunded to ' + trip.payment.display + '; any travel credit you used comes back as travel credit. The trip is canceled for every traveler.', 'Cancel the trip for a refund', 'Refund') : null),
+      el('h3', {}, 'Move to another flight'),
+      o.affected_segment_ids.length !== 1 ? el('p', { class: 'panel-note' }, 'This offer covers more than one flight; call PaleAir to choose new flights.')
+        : list.length ? el('div', { class: 'change-list', role: 'list', 'aria-label': 'Flights you can move to' }, ...list.map((item) => flightRow(o, item)))
+        : el('div', { class: 'empty' }, 'No other nonstop flight on this route is on sale on ' + fmtDateShort(opFlight(o).date || dayOf(seg.departs_at)) + ' or the next day.'));
+  }
+  function choiceBox() {
+    if (!choice) {
+      return [el('h2', {}, 'Your answer'), el('p', {}, 'Choose an option to see it here before anything changes.'),
+        note ? el('p', { class: 'form-error', role: 'alert' }, note.error) : null];
+    }
+    const o = trip.offers.find((x) => x.offer_id === choice.offer_id);
+    const seg = segOf(o.affected_segment_ids[0]);
+    const name = nameOf(o);
+    const people = liveTravelers(trip);
+    const who = el('p', { class: 'panel-note' }, 'For ' + people.map((x) => x.name).join(', ') + '.');
+    const keep = el('button', { type: 'button', class: 'btn secondary wide', disabled: acting, onclick: () => { choice = null; draw(); } }, 'Choose something else');
+    if (choice.kind === 'move') {
+      const f = choice.flight;
+      return [el('h2', {}, 'Move to ' + f.flight_number),
+        el('table', { class: 'price-table' }, el('tbody', {},
+          seg ? row('Leaving ' + name, fmtDateShort(dayOf(seg.departs_at)) + ', ' + fmtTime(seg.departs_at)) : null,
+          row('New ' + f.flight_number, fmtDateShort(dayOf(f.departs_at)) + ', ' + fmtTime(f.departs_at) + ' → ' + fmtTime(f.arrives_at)),
+          row('Charge', money(0), 'total'))),
+        who,
+        el('p', { class: 'panel-note' }, 'Seats chosen on ' + name + ' do not carry over; choose seats again after the move.'),
+        el('button', { type: 'button', class: 'btn wide', disabled: acting, onclick: confirm }, 'Move to ' + f.flight_number), keep,
+        note ? el('p', { class: 'form-error', role: 'alert' }, note.error) : null];
+    }
+    if (choice.kind === 'keep') {
+      return [el('h2', {}, 'Keep the new time'),
+        el('table', { class: 'price-table' }, el('tbody', {}, seg ? row(name, fmtDateShort(dayOf(seg.departs_at)) + ', ' + fmtTime(seg.departs_at) + ' → ' + fmtTime(seg.arrives_at)) : null, row('Charge', money(0), 'total'))),
+        who, el('button', { type: 'button', class: 'btn wide', disabled: acting, onclick: confirm }, 'Accept the new time'), keep,
+        note ? el('p', { class: 'form-error', role: 'alert' }, note.error) : null];
+    }
+    if (choice.kind === 'refund') {
+      return [el('h2', {}, 'Cancel the trip for a refund'),
+        el('p', {}, 'Trip ' + trip.record_locator + ' is canceled for every traveler. The unused flights are refunded to ' + trip.payment.display + '; any travel credit you used comes back as travel credit. No cancellation fee applies.'),
+        who, el('button', { type: 'button', class: 'btn danger wide', disabled: acting, onclick: confirm }, 'Cancel trip and refund'), keep,
+        note ? el('p', { class: 'form-error', role: 'alert' }, note.error) : null];
+    }
+    return [el('h2', {}, 'Keep my flight'), el('p', {}, 'You decline PaleAir\'s offer and keep ' + name + (seg ? ', ' + fmtWhen(seg.departs_at) : '') + ', as booked.'),
+      who, el('button', { type: 'button', class: 'btn wide', disabled: acting, onclick: confirm }, 'Decline the offer'), keep,
+      note ? el('p', { class: 'form-error', role: 'alert' }, note.error) : null];
+  }
+  function earlier(list) {
+    return list.length ? panel('Earlier offers', el('ul', { class: 'plain' }, ...list.map((o) => el('li', {},
+      el('strong', {}, nameOf(o) + (opFlight(o).date ? ', ' + fmtDateShort(opFlight(o).date) : '')), ' · ' + (OFFER_REASON[o.reason] || o.reason) + ' · ' + offerOutcome(o))))) : null;
+  }
+  function draw() {
+    const t = trip;
+    if (!t) return;
+    const head = manageHead(t, 'PaleAir\'s offer');
+    if (done) {
+      const c = done.choice;
+      const name = c.flight ? c.flight.flight_number : '';
+      const credits = t.credits_issued.filter((x) => !done.before.credits_issued.includes(x));
+      const text = c.kind === 'move' ? ['Your trip now uses ' + name + ', ' + fmtWhen(c.flight.departs_at) + '. Nothing was charged.', 'Seats on the new flight are not chosen yet.']
+        : c.kind === 'keep' ? ['You kept the new time. Nothing was charged.']
+        : c.kind === 'refund' ? [done.refund ? money(done.refund.amount_cents) + ' will be refunded to ' + t.payment.display + '.' : 'Nothing was left to refund to your card.',
+          credits.length ? 'Travel credit you used was returned as new travel credit (' + credits.join(', ') + ').' : null]
+        : ['You declined the offer. Your flight is unchanged.'];
+      fill(box, ...head,
+        el('div', { class: 'banner ok', role: 'status' }, el('h2', {}, c.kind === 'move' ? 'You are on ' + name : c.kind === 'keep' ? 'You kept the new time' : c.kind === 'refund' ? 'Your trip is canceled' : 'You kept your flight'),
+          el('p', {}, text.filter(Boolean).join(' '))),
+        el('div', { class: 'review-layout' },
+          el('div', { class: 'review-main' }, ...t.slices.map((s) => panel((t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map(segmentLine)))),
+          el('aside', { class: 'price-box', 'aria-label': 'Next steps' }, el('h2', {}, 'Next steps'),
+            c.kind === 'move' && seatsAllowed(t, policies.fare_brands) ? el('a', { class: 'btn wide', href: tripHref(t, 'seats'), 'data-link': true }, 'Choose seats') : null,
+            openOffers().length ? el('a', { class: 'btn wide', href: tripHref(t, 'offer'), 'data-link': true }, 'Answer the other offer') : null,
+            credits.length ? el('a', { class: 'btn secondary wide', href: '/account#credits', 'data-link': true }, 'See your travel credits') : null,
+            el('a', { class: 'btn secondary wide', href: tripHref(t), 'data-link': true }, 'View trip details'))));
+      return;
+    }
+    if (!t.offers.length) {
+      fill(box, ...head, blocked(t, 'There is no offer for this trip', 'PaleAir makes an offer here when it changes or cancels one of your flights, or asks to move you to another flight.'));
+      return;
+    }
+    const open = openOffers();
+    const closed = t.offers.filter((o) => !open.includes(o));
+    if (!open.length && !choice?.sent) {
+      fill(box, ...head,
+        blocked(t, 'No offer is waiting for an answer', t.status !== 'ticketed' && t.offers.some((o) => o.status === 'open') ? 'This trip is ' + t.status_label.split(' ')[0].toLowerCase() + ', so its offers can no longer be answered.' : 'Every offer on this trip was answered or has expired.'),
+        earlier(closed),
+        note ? el('p', { class: 'form-error', role: 'alert' }, note.error) : null);
+      return;
+    }
+    fill(box, ...head,
+      el('div', { class: 'review-layout' },
+        el('div', { class: 'review-main' }, ...open.map(offerPanel), earlier(closed)),
+        el('aside', { class: 'price-box', 'aria-label': 'Your answer' }, ...choiceBox())));
+  }
+  await read(true);
+  live(() => (acting || done ? null : read()));
+});
+
+// ---------- Check-in and boarding passes ----------
+// PaleAir opens check-in a set number of hours before each departure and closes
+// it shortly before; the page shows that window and PaleAir enforces it.
+route(/^\/trips\/([^/]+)\/checkin$/, async (id) => {
+  await loadReference();
+  const asked = safeDecode(id);
+  const policies = await call('policies.get');
+  const box = el('div', { class: 'page' });
+  frame('trips', box);
+  const opensBefore = policies.checkin.opens_hours_before, closesBefore = policies.checkin.closes_minutes_before;
+  let trip = null, last = '', acting = false;
+  const skipped = new Map(), notes = new Map();
+
+  const couponOf = (x, g) => x.coupons.find((c) => c.segment_id === g.segment_id);
+  const checkedIn = (x, s) => s.segments.every((g) => couponOf(x, g)?.checked_in);
+  // Window times are shown at the departure airport, in its time zone.
+  const before = (g, minutes) => { const tz = ref.byCode.get(g.origin.code)?.timezone; return tz ? zonedIso(Date.parse(g.departs_at) - minutes * 60000, tz) : shiftIso(g.departs_at, -minutes); };
+  const windowOf = (s) => ({ opens: before(s.segments[0], opensBefore * 60), closes: before(s.segments[0], closesBefore) });
+  const note = (key) => { const n = notes.get(key); return n ? el('p', { class: n.error ? 'form-error' : 'ok-note', role: n.error ? 'alert' : 'status' }, n.error || n.text) : null; };
+
+  const begin = latestOnly();
+  async function read(force = false) {
+    const current = begin();
+    const t = await readManagedTrip(box, asked, id, 'checkin');
+    if (!current()) return;
+    if (!t) { trip = null; return; }
+    trip = t;
+    const json = JSON.stringify(t);
+    if (!force && json === last) return;
+    last = json;
+    draw();
+    setStatus('Updated');
+  }
+  async function act(key, fn) {
+    if (acting) return;
+    acting = true; notes.delete(key); draw();
+    try { notes.set(key, await fn()); } catch (e) { notes.set(key, { error: e.message }); } finally { acting = false; }
+    await read(true).catch((e) => setStatus(e.message, true));
+  }
+  const checkIn = (s) => {
+    const waiting = liveTravelers(trip).filter((x) => !checkedIn(x, s));
+    const chosen = waiting.filter((x) => !skipped.get(s.slice_index)?.has(x.traveler_id));
+    if (!chosen.length) { notes.set('slice:' + s.slice_index, { error: 'Choose at least one traveler to check in.' }); draw(); return; }
+    act('slice:' + s.slice_index, async () => {
+      const had = new Map(chosen.map((x) => [x.traveler_id, s.segments.map((g) => couponOf(x, g)?.seat || null)]));
+      let r;
+      try { r = await write('checkin.complete', { trip_id: trip.trip_id, slice_index: s.slice_index, traveler_ids: chosen.map((x) => x.traveler_id) }); } catch (e) {
+        if (e instanceof ToolError) {
+          if (e.code !== 'outside_checkin_window') throw e;
+          const w = windowOf(s);
+          throw new Error('Check-in for ' + s.segments[0].flight_number + ' is not open right now. It is open from ' + fmtWhen(w.opens) + ' until ' + fmtWhen(w.closes) + '.');
+        }
+        // The answer was lost on the way. If PaleAir shows the travelers checked
+        // in, the check-in happened; otherwise the message asks to try again.
+        const now = (await call('trips.get', { trip_id: trip.trip_id })).trip;
+        const sNow = now.slices.find((x) => x.slice_index === s.slice_index);
+        const after = chosen.map((c) => now.travelers.find((x) => x.traveler_id === c.traveler_id));
+        if (!sNow || !after.every((x) => x && checkedIn(x, sNow))) throw e;
+        r = { checked_in: after.map((x) => ({ traveler_id: x.traveler_id, seats: Object.fromEntries(sNow.segments.map((g) => [g.segment_id, couponOf(x, g)?.seat || null])) })) };
+      }
+      skipped.delete(s.slice_index);
+      const lines = r.checked_in.map((c) => {
+        const x = trip.travelers.find((p) => p.traveler_id === c.traveler_id);
+        const seats = s.segments.map((g) => c.seats[g.segment_id]).filter(Boolean);
+        const given = s.segments.some((g, i) => !had.get(c.traveler_id)?.[i] && c.seats[g.segment_id]);
+        return (x?.name || c.traveler_id) + (seats.length ? ' (seat ' + seats.join(', ') + (given ? ', assigned at check-in' : '') + ')' : '');
+      });
+      return { text: 'Checked in: ' + lines.join(', ') + '. Your boarding passes are ready.' };
+    });
+  };
+  const pass = (x, g) => act('pass:' + x.traveler_id + ':' + g.segment_id, async () => {
+    const out = await call('boardingpass.get', { trip_id: trip.trip_id, traveler_id: x.traveler_id, segment_id: g.segment_id });
+    saveFile(out.file);
+    return { text: 'Boarding pass for ' + out.boarding_pass.name + ' on ' + out.boarding_pass.flight_number + ' saved.' };
+  });
+
+  function slicePanel(t, s) {
+    const first = s.segments[0];
+    const canceled = s.segments.find((g) => g.flight_status === 'canceled');
+    const departed = ['departed', 'arrived'].includes(first.flight_status);
+    const people = liveTravelers(t);
+    const waiting = people.filter((x) => !checkedIn(x, s));
+    const can = !canceled && !departed && waiting.length > 0;
+    const w = windowOf(s);
+    const offer = t.offers.find((o) => o.status === 'open');
+    const skip = skipped.get(s.slice_index) || new Set();
+    const title = (t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination);
+    const passes = people.filter((x) => s.segments.some((g) => couponOf(x, g)?.checked_in));
+    return panel(title, ...s.segments.map(segmentLine),
+      canceled ? el('div', { class: 'banner warn', role: 'status' }, el('p', {}, 'Flight ' + canceled.flight_number + ' is canceled, so this part of the trip cannot be checked in. ',
+        offer ? el('a', { href: tripHref(t, 'offer'), 'data-link': true }, 'Review PaleAir\'s offer') : el('a', { href: tripHref(t), 'data-link': true }, 'See your trip details'))) : null,
+      !canceled && departed ? el('p', { class: 'panel-note' }, 'Check-in is closed: flight ' + first.flight_number + ' has departed.') : null,
+      !canceled && !departed ? el('p', { class: 'panel-note' }, 'Check-in is open from ' + fmtWhen(w.opens) + ' until ' + fmtWhen(w.closes) + ' (' + first.origin.city + ' time).') : null,
+      el('table', { class: 'mini' },
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Traveler'), ...s.segments.map((g) => el('th', { scope: 'col' }, 'Seat on ' + g.flight_number)), el('th', { scope: 'col' }, 'Check-in'))),
+        el('tbody', {}, ...people.map((x) => el('tr', {}, el('td', {}, x.name), ...s.segments.map((g) => el('td', {}, couponOf(x, g)?.seat || 'Not chosen')),
+          el('td', {}, checkedIn(x, s) ? 'Checked in' : can ? el('label', {}, el('input', { type: 'checkbox', checked: !skip.has(x.traveler_id), disabled: acting,
+            onchange: (e) => { if (!skipped.has(s.slice_index)) skipped.set(s.slice_index, new Set()); if (e.target.checked) skipped.get(s.slice_index).delete(x.traveler_id); else skipped.get(s.slice_index).add(x.traveler_id); notes.delete('slice:' + s.slice_index); draw(); } }), ' Check in ' + x.name) : 'Not checked in'))))),
+      can ? (() => {
+        const k = waiting.filter((x) => !skip.has(x.traveler_id)).length;
+        return el('p', {}, el('button', { type: 'button', class: 'btn', disabled: acting, onclick: () => checkIn(s) }, k ? 'Check in ' + k + (k === 1 ? ' traveler' : ' travelers') : 'Check in'));
+      })() : null,
+      !canceled && !departed && !waiting.length ? el('p', { class: 'ok-note' }, 'Everyone on this trip is checked in for ' + s.segments.map((g) => g.flight_number).join(' and ') + '.') : null,
+      note('slice:' + s.slice_index),
+      passes.length ? el('div', { class: 'inline-edit' }, el('strong', {}, 'Boarding passes'),
+        el('ul', { class: 'plain' }, ...passes.flatMap((x) => s.segments.filter((g) => couponOf(x, g)?.checked_in).map((g) => el('li', {},
+          el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => pass(x, g) }, 'Boarding pass: ' + x.name + ', ' + g.flight_number + ' (PDF)'),
+          note('pass:' + x.traveler_id + ':' + g.segment_id)))))) : null);
+  }
+  function draw() {
+    const t = trip;
+    if (!t) return;
+    const head = manageHead(t, 'Check in');
+    if (t.status !== 'ticketed') {
+      fill(box, ...head, t.status === 'on_hold' ? blocked(t, 'Check-in opens after ticketing', 'Your bank is still verifying this booking. You can check in once it approves and your tickets are issued.')
+        : t.status === 'released' ? blocked(t, 'There is nothing to check in', 'The bank did not approve this booking, so it was released. Nothing was charged.')
+        : t.status === 'canceled' ? blocked(t, 'This trip is canceled', 'There is nothing to check in.')
+        : blocked(t, 'Check-in is closed', 'Every flight on this trip has departed.'));
+      return;
+    }
+    const needSeats = seatsAllowed(t, policies.fare_brands) && liveTravelers(t).some((x) => t.slices.some((s) => s.segments.some((g) => segOpen(g) && !couponOf(x, g)?.seat)));
+    fill(box, ...head,
+      el('div', { class: 'review-layout' },
+        el('div', { class: 'review-main' }, ...t.slices.map((s) => slicePanel(t, s))),
+        el('aside', { class: 'price-box', 'aria-label': 'About check-in' }, el('h2', {}, 'About check-in'),
+          el('ul', { class: 'rules' },
+            el('li', {}, 'Check-in opens ' + opensBefore + ' hours and closes ' + closesBefore + ' minutes before each departure, at the departure airport\'s local time.'),
+            el('li', {}, 'Each part of a trip is checked in separately; a connection is checked in with its first flight.'),
+            el('li', {}, 'Travelers without a seat are given one at check-in.')),
+          needSeats ? el('a', { class: 'btn secondary wide', href: tripHref(t, 'seats'), 'data-link': true }, 'Choose seats first') : null,
+          el('a', { class: 'btn secondary wide', href: tripHref(t), 'data-link': true }, 'Back to trip details'))));
+  }
+  await read(true);
+  live(() => (acting ? null : read()));
+});
+
 // ---------- Pages still to come in M5 (listed so navigation never dead-ends) ----------
 function comingPage(current, title, text) {
   return async () => {
@@ -1443,7 +1871,6 @@ function comingPage(current, title, text) {
     frame(current, el('div', { class: 'page' }, el('h1', {}, title), el('p', {}, text), el('p', {}, el('a', { href: '/', 'data-link': true }, 'Back to flight search'))));
   };
 }
-route(/^\/trips\/[^/]+\/(?:offer|checkin)$/, comingPage('trips', 'Manage trip', 'This page is being built: airline offers and check-in will be handled here.'));
 route(/^\/status$/, comingPage('status', 'Flight status', 'This page is being built: it will show a flight\'s current times, status and gate.'));
 route(/^\/account$/, comingPage('account', 'Account', 'This page is being built: it will show saved travelers, payment labels, travel credits and notice settings.'));
 
