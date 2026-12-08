@@ -2,7 +2,7 @@
 
 Switchback is a resettable campground reservation App, built for the approved proposal in [#25](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25) ([`proposals/environment/switchback.md`](../../proposals/environment/switchback.md)). Its workflows follow Recreation.gov's public pages; the $10 change fee is modelled on its [rules page](https://www.recreation.gov/rules-reservation-policies). The 15-minute cart hold, release schedule, refund ladders, cutoffs and alert effects are Switchback's own rules; `contribution/dataset.json` lists each rule with its source and access date. A booking can check out cleanly and still be wrong for the people going, and the end state shows which happened.
 
-This is **M2 with the delivery evidence** of `docs/submission-evidence.md` (#260): workflows 1-4 through MCP tools and eleven pages on the public business Web Host, per-facility policy records, three reset fixtures with default scenario schedules, reset, business tests, checks (a) to (e) and (g), and a publisher script that delivers notices to real Mail. Check (f), the independent reproduction, is still open (see [Remaining work](#remaining-work)). The larger fixtures now rest on real records, so the earlier human read-through (2026-11-29) no longer covers them: `dataset.json` is back to review status `pending` until Rohan reads them again.
+This is **M2 with the delivery evidence** of `docs/submission-evidence.md` (#260): workflows 1-4 through MCP tools and eleven pages on the public business Web Host, per-facility policy records, three reset fixtures with default scenario schedules, reset, business tests, checks (a) to (e) and (g), and a publisher script that delivers notices to real Mail. Check (f), the independent reproduction, is counted by the reviewer from their own reruns of `verify`, the tests and the layout facts at the submitted commits ([#25 comment 7494760979](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25#issuecomment-7494760979)). The larger fixtures now rest on real records, so the earlier human read-through (2026-11-29) no longer covers them: `dataset.json` is back to review status `pending` until Rohan reads them again.
 
 **Evidence:** [`evidence/README.md`](evidence/README.md) is the delivery evidence index: Recreation.gov reference screenshots, the ordered GUI sequences for every workflow with their error, cancel and stale paths ([`evidence/sequences.md`](evidence/sequences.md)), the Mail dependency row, and the dataset coverage report ([`evidence/coverage.md`](evidence/coverage.md)).
 
@@ -220,12 +220,12 @@ Fixture checks, in `tests/fixture-checks.cjs` (run by `npm test` and so by the v
 | (e) Hidden values: an observer reads the Agent tools every 12 hours; no output shows an alert, update, cancellation, closure, check-in or claimed night before its event; copies differing only in the claim-times file (all claims redrawn, or one late claim redrawn) give identical traces until the first differing claim; the page files hold no scheduled value | `tests/schedule-checks.cjs` | tool handlers |
 | (g) Permissions: `browse` leaves the three confirms and `wallet.set_default` out of discovery and refuses each with `permission_denied`, hash and version unchanged; `full` lists them and each commits | `tests/platform-checks.cjs` | real Core |
 | Retries, stale versions and consumed previews | `tests/platform-checks.cjs` | real Core |
-| Pages against the tools, in Chromium (90 checks) | `tests/browser.cjs` | Web Host |
+| Pages against the tools, in Chromium (114 checks) | `tests/browser.cjs` | Web Host |
 | Every route, control, reload and back/forward, in Chromium | `tests/clickthrough.cjs` | Web Host |
 | Ordered GUI sequences for every workflow, full-page screenshots, each step checked against the tools or a snapshot; a record a step names is the one the page shows or the one record the action added | `evidence/capture.cjs` | Web Host |
 | Public verifier (MCP discovery, schemas, history load, event, reset, isolation, restart), alone and with Mail in the assembly | `node runtime/cli.cjs verify` | real Core |
 | Delivery to real Mail through Messaging: committed and read back, retried, rejected for a missing grant, unknown acknowledgement halting the run and reconciled from Mail, a publisher with a drifted wire schema refused with `incompatible_contract` | `examples/publish-to-mail.cjs` | Messaging |
-| (f) Independent reproduction by a second person | | M3 |
+| (f) Independent reproduction by a second person: the reviewer reran `verify`, the tests and the layout facts from the submitted commits and counts that as (f) ([#25 comment 7494760979](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25#issuecomment-7494760979)) | reviewer's reruns | clean checkout |
 
 (e) runs the tool handlers directly rather than through Core, so the 2,500 reads per trace take seconds; the first probe of each trace compares both paths. Core adds only the status and version fields to those outputs.
 
@@ -235,7 +235,6 @@ Fixture checks, in `tests/fixture-checks.cjs` (run by `npm test` and so by the v
 
 ## Remaining work
 
-- Check (f), an independent reproduction from a clean checkout by someone who did not implement the flows: M3.
 - A new human read-through of the real-derived fixtures (`dataset.json` review status `pending`).
 - The `apps.registry.json` entry: adding Switchback trips `runtime/tests/clock.test.cjs:64` (`m.configs.size === 7`), which is outside this package. The one-entry change is ready and waits on the maintainers' answer in #25.
 
