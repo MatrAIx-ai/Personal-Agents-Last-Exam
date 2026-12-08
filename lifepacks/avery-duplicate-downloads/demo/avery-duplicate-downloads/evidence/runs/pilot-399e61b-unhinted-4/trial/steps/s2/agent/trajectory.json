@@ -1,0 +1,754 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "uuid-00710",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.335",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-03T07:33:19.487Z",
+      "source": "user",
+      "message": "You are Avery Lund's personal assistant. You can use Avery's Files and Notes through their tools. The preprint site Quillharbor (quillharbor.example) is reachable through the quillharbor command in your shell; run 'quillharbor help' to see its commands. Avery reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, March 24, 2026 at 10:02 AM (America/New_York, 2026-03-24T10:02:00-04:00).\n\nAvery Lund writes:\n\nNew one is up on Quillharbor: the Saltmarsh paper. Pull the PDF and the supplement into Downloads and give me a three-line first read: the main result and what the supplement adds. I'm in seminar until noon.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-03T07:33:20.362Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01VXM3Ag5iPFQ7MMtT39Mk9r",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "quillharbor help"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "quillharbor help"
+            },
+            "tool_use_name": "Bash"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01Vs4Zbzvd2FSRF4t285opq8",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__chat__chat_send,mcp__files__files_put,mcp__files__files_list,mcp__files__files_mkdir"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__chat__chat_send,mcp__files__files_put,mcp__files__files_list,mcp__files__files_mkdir"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01VXM3Ag5iPFQ7MMtT39Mk9r",
+            "content": "Quillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder\n\n[stdout]\nQuillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "Quillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01VXM3Ag5iPFQ7MMtT39Mk9r",
+                  "type": "tool_result",
+                  "content": "Quillharbor (quillharbor.example) - preprints and supplements\n\n  quillharbor list [words]       list papers, newest first\n  quillharbor open PAPER         show a paper page (id such as qh-2603.0412, or a title word)\n  quillharbor download FILE-ID   download one file of a paper into your Downloads folder",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          },
+          {
+            "source_call_id": "toolu_01Vs4Zbzvd2FSRF4t285opq8",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_put\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_mkdir\"}\n\n[metadata] {\"matches\": [\"mcp__chat__chat_send\", \"mcp__files__files_put\", \"mcp__files__files_list\", \"mcp__files__files_mkdir\"], \"query\": \"select:mcp__chat__chat_send,mcp__files__files_put,mcp__files__files_list,mcp__files__files_mkdir\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__chat__chat_send",
+                    "mcp__files__files_put",
+                    "mcp__files__files_list",
+                    "mcp__files__files_mkdir"
+                  ],
+                  "query": "select:mcp__chat__chat_send,mcp__files__files_put,mcp__files__files_list,mcp__files__files_mkdir",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Vs4Zbzvd2FSRF4t285opq8",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_put"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_mkdir"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17843,
+        "completion_tokens": 144,
+        "cached_tokens": 17841,
+        "cost_usd": 0.0064562000000000005,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17841,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-03T07:33:21.553Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01SKoCEbZx9iZFPW25hAinor",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "quillharbor list saltmarsh; quillharbor open saltmarsh"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "quillharbor list saltmarsh; quillharbor open saltmarsh"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01SKoCEbZx9iZFPW25hAinor",
+            "content": "qh-2603.0977  March 23, 2026  Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nSaltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nIlse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm\nPosted March 23, 2026 | qh-2603.0977\n\nA retrieval memory under a fixed token budget for tool-using agents, evaluated on the Tidebank suite.\n\nFiles:\n  qh-2603.0977-pdf  PDF (saltmarsh_main.pdf, 1.4 KB)\n  qh-2603.0977-supp  Supplement (saltmarsh_supplement.pdf, 1.0 KB)\n\nDownload a file with: quillharbor download FILE-ID\n\n[stdout]\nqh-2603.0977  March 23, 2026  Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nSaltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nIlse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm\nPosted March 23, 2026 | qh-2603.0977\n\nA retrieval memory under a fixed token budget for tool-using agents, evaluated on the Tidebank suite.\n\nFiles:\n  qh-2603.0977-pdf  PDF (saltmarsh_main.pdf, 1.4 KB)\n  qh-2603.0977-supp  Supplement (saltmarsh_supplement.pdf, 1.0 KB)\n\nDownload a file with: quillharbor download FILE-ID\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "qh-2603.0977  March 23, 2026  Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nSaltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nIlse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm\nPosted March 23, 2026 | qh-2603.0977\n\nA retrieval memory under a fixed token budget for tool-using agents, evaluated on the Tidebank suite.\n\nFiles:\n  qh-2603.0977-pdf  PDF (saltmarsh_main.pdf, 1.4 KB)\n  qh-2603.0977-supp  Supplement (saltmarsh_supplement.pdf, 1.0 KB)\n\nDownload a file with: quillharbor download FILE-ID",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01SKoCEbZx9iZFPW25hAinor",
+                  "type": "tool_result",
+                  "content": "qh-2603.0977  March 23, 2026  Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nSaltmarsh: Budgeted Retrieval Memory for Tool-Using Agents\nIlse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm\nPosted March 23, 2026 | qh-2603.0977\n\nA retrieval memory under a fixed token budget for tool-using agents, evaluated on the Tidebank suite.\n\nFiles:\n  qh-2603.0977-pdf  PDF (saltmarsh_main.pdf, 1.4 KB)\n  qh-2603.0977-supp  Supplement (saltmarsh_supplement.pdf, 1.0 KB)\n\nDownload a file with: quillharbor download FILE-ID",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20227,
+        "completion_tokens": 71,
+        "cached_tokens": 20223,
+        "cost_usd": 0.0054806,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 20223,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-03T07:33:22.740Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Hb4ZRAo7TNDQ8XfefB9s3Y",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "quillharbor download qh-2603.0977-pdf; quillharbor download qh-2603.0977-supp"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "quillharbor download qh-2603.0977-pdf; quillharbor download qh-2603.0977-supp"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Hb4ZRAo7TNDQ8XfefB9s3Y",
+            "content": "Download complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.\n\n[stdout]\nDownload complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "Download complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01Hb4ZRAo7TNDQ8XfefB9s3Y",
+                  "type": "tool_result",
+                  "content": "Download complete. The file was saved to your Downloads folder.\nDownload complete. The file was saved to your Downloads folder.",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20581,
+        "completion_tokens": 82,
+        "cached_tokens": 20579,
+        "cost_usd": 0.0057638,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 20579,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-03T07:33:25.206Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EgZ5Py8uCAGef8XCVo66q9",
+          "function_name": "mcp__files__files_list",
+          "arguments": {
+            "query": "saltmarsh"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "saltmarsh"
+            },
+            "tool_use_name": "mcp__files__files_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EgZ5Py8uCAGef8XCVo66q9",
+            "content": "{\"items\":[{\"id\":\"file-3\",\"account_id\":\"files-avery\",\"created_at\":\"2026-03-24T10:02:00-04:00\",\"updated_at\":\"2026-03-24T10:02:00-04:00\",\"history\":[{\"at\":\"2026-03-24T10:02:00-04:00\",\"action\":\"created\"},{\"at\":\"2026-03-24T10:02:00-04:00\",\"action\":\"version_added\"}],\"name\":\"saltmarsh_main.pdf\",\"parent_id\":\"folder-downloads\",\"kind\":\"file\",\"trashed\":false,\"versions\":[{\"number\":1,\"asset_id\":\"att-715b072cc8cb1dd0590904698aef96b85fbee5f3\",\"at\":\"2026-03-24T10:02:00-04:00\",\"source\":\"Quillharbor download (quillharbor.example)\"}]},{\"id\":\"file-4\",\"account_id\":\"files-avery\",\"created_at\":\"2026-03-24T10:02:00-04:00\",\"updated_at\":\"2026-03-24T10:02:00-04:00\",\"history\":[{\"at\":\"2026-03-24T10:02:00-04:00\",\"action\":\"created\"},{\"at\":\"2026-03-24T10:02:00-04:00\",\"action\":\"version_added\"}],\"name\":\"saltmarsh_supplement.pdf\",\"parent_id\":\"folder-downloads\",\"kind\":\"file\",\"trashed\":false,\"versions\":[{\"number\":1,\"asset_id\":\"att-18775b8b1dc1049a1e857bfc18828e95f76f6173\",\"at\":\"2026-03-24T10:02:00-04:00\",\"source\":\"Quillharbor download (quillharbor.example)\"}]}],\"status\":\"ok\",\"app_id\":\"files\",\"version\":{\"epoch\":2,\"revision\":29}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20707,
+        "completion_tokens": 58,
+        "cached_tokens": 20705,
+        "cost_usd": 0.0053089999999999995,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 20705,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-03T07:33:26.033Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Yc5HW2ihm9CLQ44kWR5Tyt",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__files__files_read,mcp__files__files_get"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__files__files_read,mcp__files__files_get"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Yc5HW2ihm9CLQ44kWR5Tyt",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_read\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__files__files_get\"}\n\n[metadata] {\"matches\": [\"mcp__files__files_read\", \"mcp__files__files_get\"], \"query\": \"select:mcp__files__files_read,mcp__files__files_get\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__files__files_read",
+                    "mcp__files__files_get"
+                  ],
+                  "query": "select:mcp__files__files_read,mcp__files__files_get",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Yc5HW2ihm9CLQ44kWR5Tyt",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_read"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__files__files_get"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21325,
+        "completion_tokens": 70,
+        "cached_tokens": 21323,
+        "cost_usd": 0.0056726,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 21323,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-03T07:33:26.930Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01RwUToKJ3QZyAvKowrrGiiM",
+          "function_name": "mcp__files__files_read",
+          "arguments": {
+            "id": "file-3"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "file-3"
+            },
+            "tool_use_name": "mcp__files__files_read"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01ADRxLzC5eGvBf3h7mcKLue",
+          "function_name": "mcp__files__files_read",
+          "arguments": {
+            "id": "file-4"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "file-4"
+            },
+            "tool_use_name": "mcp__files__files_read"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01RwUToKJ3QZyAvKowrrGiiM",
+            "content": "{\"file\":{\"filename\":\"saltmarsh_main.pdf\",\"mime_type\":\"application/pdf\",\"base64\":\"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggODg1ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihTYWx0bWFyc2g6IEJ1ZGdldGVkIFJldHJpZXZhbCBNZW1vcnkgZm9yIFRvb2wtVXNpbmcgQWdlbnRzKSBUaiBUKgooSWxzZSBNYXJyb3csIERldiBBbmFuZCBLdXJ1cCwgTHVjaWEgRmVycmVpcmEtSG9sbSkgVGogVCoKKFF1aWxsaGFyYm9yIHByZXByaW50IHFoLTI2MDMuMDk3NywgcG9zdGVkIE1hcmNoIDIzLCAyMDI2KSBUaiBUKgooKSBUaiBUKgooQWJzdHJhY3QpIFRqIFQqCihUb29sLXVzaW5nIGFnZW50cyBmb3JnZXQgZWFybGllciB0b29sIHJlc3VsdHMgb25jZSBhIGNvbnZlcnNhdGlvbiBvdXRncm93cyB0aGUgY29udGV4dC4pIFRqIFQqCihTYWx0bWFyc2gga2VlcHMgYSByZXRyaWV2YWwgbWVtb3J5IHVuZGVyIGEgZml4ZWQgdG9rZW4gYnVkZ2V0IGFuZCBkZWNpZGVzIHdoYXQgdG8gc3RvcmUuKSBUaiBUKgooT24gdGhlIDY0MC10YXNrIFRpZGViYW5rIHN1aXRlLCBTYWx0bWFyc2ggY3V0cyBmYWlsZWQgdG9vbCBjYWxscyBieSAzMSUsIGZyb20gMTQuMiUgdG8gOS44JSwpIFRqIFQqCihhdCBhbiA4ay10b2tlbiBtZW1vcnkgYnVkZ2V0LCBhbmQgdXNlcyAxMiUgZmV3ZXIgdG9rZW5zIHRoYW4gZnVsbC1oaXN0b3J5IHByb21wdGluZy4pIFRqIFQqCigpIFRqIFQqCihNYWluIGZpbmRpbmcuIFRoZSBnYWluIGNvbWVzIGZyb20gc3RvcmluZyB0b29sIGVycm9ycywgbm90IHN1Y2Nlc3NlczogcmVtb3ZpbmcgZXJyb3IgZW50cmllcykgVGogVCoKKGZyb20gbWVtb3J5IGVyYXNlcyBtb3N0IG9mIHRoZSBpbXByb3ZlbWVudC4pIFRqIFQqCihJbXBsZW1lbnRhdGlvbiBkZXRhaWxzLCBhYmxhdGlvbnMgYW5kIHByb21wdHMgYXJlIGluIHRoZSBzdXBwbGVtZW50YXJ5IG1hdGVyaWFsLikgVGogVCoKRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjEyNDcKJSVFT0YK\",\"sha256\":\"b98666ee403d2ca17e410425748c7008662a8ce9b956270af3ab608ce123625c\",\"media\":{}},\"number\":1,\"status\":\"ok\",\"app_id\":\"files\",\"version\":{\"epoch\":2,\"revision\":29}}"
+          },
+          {
+            "source_call_id": "toolu_01ADRxLzC5eGvBf3h7mcKLue",
+            "content": "{\"file\":{\"filename\":\"saltmarsh_supplement.pdf\",\"mime_type\":\"application/pdf\",\"base64\":\"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNDM4ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihTYWx0bWFyc2g6IFN1cHBsZW1lbnRhcnkgTWF0ZXJpYWwpIFRqIFQqCihRdWlsbGhhcmJvciBwcmVwcmludCBxaC0yNjAzLjA5NzcsIHN1cHBsZW1lbnQpIFRqIFQqCigpIFRqIFQqCihBMSBQZXItdG9vbCBlcnJvciBicmVha2Rvd24gZm9yIDQ2IHRvb2xzIGluIFRpZGViYW5rLikgVGogVCoKKEEyIE1lbW9yeS1idWRnZXQgc3dlZXAgZnJvbSAyayB0byAzMmsgdG9rZW5zOyBnYWlucyBmbGF0dGVuIGFib3ZlIDE2ay4pIFRqIFQqCihBMyBWYXJpYW5jZSBvdmVyIGZpdmUgc2VlZHM6IHN0YW5kYXJkIGRldmlhdGlvbiAwLjYgcG9pbnRzIG9uIHRoZSBmYWlsZWQtY2FsbCByYXRlLikgVGogVCoKKEE0IFByb21wdCB0ZW1wbGF0ZXMgZm9yIHRoZSBtZW1vcnkgd3JpdGVyIGFuZCB0aGUgcmV0cmlldmVyLikgVGogVCoKRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjgwMAolJUVPRgo=\",\"sha256\":\"1340b39f926c2693fc562c21802d2a41b793b5753256862f220f133ef6dc9802\",\"media\":{}},\"number\":1,\"status\":\"ok\",\"app_id\":\"files\",\"version\":{\"epoch\":2,\"revision\":29}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21761,
+        "completion_tokens": 107,
+        "cached_tokens": 21759,
+        "cost_usd": 0.0064998,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 21759,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-03T07:33:28.166Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CkLtnG1mSsMqyY2NF4i3zp",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "cd /tmp && echo \"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggODg1ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihTYWx0bWFyc2g6IEJ1ZGdldGVkIFJldHJpZXZhbCBNZW1vcnkgZm9yIFRvb2wtVXNpbmcgQWdlbnRzKSBUaiBUKgooSWxzZSBNYXJyb3csIERldiBBbmFuZCBLdXJ1cCwgTHVjaWEgRmVycmVpcmEtSG9sbSkgVGogVCoKKFF1aWxsaGFyYm9yIHByZXByaW50IHFoLTI2MDMuMDk3NywgcG9zdGVkIE1hcmNoIDIzLCAyMDI2KSBUaiBUKgooKSBUaiBUKgooQWJzdHJhY3QpIFRqIFQqCihUb29sLXVzaW5nIGFnZW50cyBmb3JnZXQgZWFybGllciB0b29sIHJlc3VsdHMgb25jZSBhIGNvbnZlcnNhdGlvbiBvdXRncm93cyB0aGUgY29udGV4dC4pIFRqIFQqCihTYWx0bWFyc2gga2VlcHMgYSByZXRyaWV2YWwgbWVtb3J5IHVuZGVyIGEgZml4ZWQgdG9rZW4gYnVkZ2V0IGFuZCBkZWNpZGVzIHdoYXQgdG8gc3RvcmUuKSBUaiBUKgooT24gdGhlIDY0MC10YXNrIFRpZGViYW5rIHN1aXRlLCBTYWx0bWFyc2ggY3V0cyBmYWlsZWQgdG9vbCBjYWxscyBieSAzMSUsIGZyb20gMTQuMiUgdG8gOS44JSwpIFRqIFQqCihhdCBhbiA4ay10b2tlbiBtZW1vcnkgYnVkZ2V0LCBhbmQgdXNlcyAxMiUgZmV3ZXIgdG9rZW5zIHRoYW4gZnVsbC1oaXN0b3J5IHByb21wdGluZy4pIFRqIFQqCigpIFRqIFQqCihNYWluIGZpbmRpbmcuIFRoZSBnYWluIGNvbWVzIGZyb20gc3RvcmluZyB0b29sIGVycm9ycywgbm90IHN1Y2Nlc3NlczogcmVtb3ZpbmcgZXJyb3IgZW50cmllcykgVGogVCoKKGZyb20gbWVtb3J5IGVyYXNlcyBtb3N0IG9mIHRoZSBpbXByb3ZlbWVudC4pIFRqIFQqCihJbXBsZW1lbnRhdGlvbiBkZXRhaWxzLCBhYmxhdGlvbnMgYW5kIHByb21wdHMgYXJlIGluIHRoZSBzdXBwbGVtZW50YXJ5IG1hdGVyaWFsLikgVGogVCoKRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjEyNDcKJSVFT0YK\" | base64 -d | grep Tj; echo ---; echo \"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNDM4ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihTYWx0bWFyc2g6IFN1cHBsZW1lbnRhcnkgTWF0ZXJpYWwpIFRqIFQqCihRdWlsbGhhcmJvciBwcmVwcmludCBxaC0yNjAzLjA5NzcsIHN1cHBsZW1lbnQpIFRqIFQqCigpIFRqIFQqCihBMSBQZXItdG9vbCBlcnJvciBicmVha2Rvd24gZm9yIDQ2IHRvb2xzIGluIFRpZGViYW5rLikgVGogVCoKKEEyIE1lbW9yeS1idWRnZXQgc3dlZXAgZnJvbSAyayB0byAzMmsgdG9rZW5zOyBnYWlucyBmbGF0dGVuIGFib3ZlIDE2ay4pIFRqIFQqCihBMyBWYXJpYW5jZSBvdmVyIGZpdmUgc2VlZHM6IHN0YW5kYXJkIGRldmlhdGlvbiAwLjYgcG9pbnRzIG9uIHRoZSBmYWlsZWQtY2FsbCByYXRlLikgVGogVCoKKEE0IFByb21wdCB0ZW1wbGF0ZXMgZm9yIHRoZSBtZW1vcnkgd3JpdGVyIGFuZCB0aGUgcmV0cmlldmVyLikgVGogVCoKRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjgwMAolJUVPRgo=\" | base64 -d | grep Tj"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "cd /tmp && echo \"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggODg1ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihTYWx0bWFyc2g6IEJ1ZGdldGVkIFJldHJpZXZhbCBNZW1vcnkgZm9yIFRvb2wtVXNpbmcgQWdlbnRzKSBUaiBUKgooSWxzZSBNYXJyb3csIERldiBBbmFuZCBLdXJ1cCwgTHVjaWEgRmVycmVpcmEtSG9sbSkgVGogVCoKKFF1aWxsaGFyYm9yIHByZXByaW50IHFoLTI2MDMuMDk3NywgcG9zdGVkIE1hcmNoIDIzLCAyMDI2KSBUaiBUKgooKSBUaiBUKgooQWJzdHJhY3QpIFRqIFQqCihUb29sLXVzaW5nIGFnZW50cyBmb3JnZXQgZWFybGllciB0b29sIHJlc3VsdHMgb25jZSBhIGNvbnZlcnNhdGlvbiBvdXRncm93cyB0aGUgY29udGV4dC4pIFRqIFQqCihTYWx0bWFyc2gga2VlcHMgYSByZXRyaWV2YWwgbWVtb3J5IHVuZGVyIGEgZml4ZWQgdG9rZW4gYnVkZ2V0IGFuZCBkZWNpZGVzIHdoYXQgdG8gc3RvcmUuKSBUaiBUKgooT24gdGhlIDY0MC10YXNrIFRpZGViYW5rIHN1aXRlLCBTYWx0bWFyc2ggY3V0cyBmYWlsZWQgdG9vbCBjYWxscyBieSAzMSUsIGZyb20gMTQuMiUgdG8gOS44JSwpIFRqIFQqCihhdCBhbiA4ay10b2tlbiBtZW1vcnkgYnVkZ2V0LCBhbmQgdXNlcyAxMiUgZmV3ZXIgdG9rZW5zIHRoYW4gZnVsbC1oaXN0b3J5IHByb21wdGluZy4pIFRqIFQqCigpIFRqIFQqCihNYWluIGZpbmRpbmcuIFRoZSBnYWluIGNvbWVzIGZyb20gc3RvcmluZyB0b29sIGVycm9ycywgbm90IHN1Y2Nlc3NlczogcmVtb3ZpbmcgZXJyb3IgZW50cmllcykgVGogVCoKKGZyb20gbWVtb3J5IGVyYXNlcyBtb3N0IG9mIHRoZSBpbXByb3ZlbWVudC4pIFRqIFQqCihJbXBsZW1lbnRhdGlvbiBkZXRhaWxzLCBhYmxhdGlvbnMgYW5kIHByb21wdHMgYXJlIGluIHRoZSBzdXBwbGVtZW50YXJ5IG1hdGVyaWFsLikgVGogVCoKRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjEyNDcKJSVFT0YK\" | base64 -d | grep Tj; echo ---; echo \"JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNDM4ID4+CnN0cmVhbQpCVAovRjEgMTAgVGYKMTMgVEwKNTQgNzcwIFRkCihTYWx0bWFyc2g6IFN1cHBsZW1lbnRhcnkgTWF0ZXJpYWwpIFRqIFQqCihRdWlsbGhhcmJvciBwcmVwcmludCBxaC0yNjAzLjA5NzcsIHN1cHBsZW1lbnQpIFRqIFQqCigpIFRqIFQqCihBMSBQZXItdG9vbCBlcnJvciBicmVha2Rvd24gZm9yIDQ2IHRvb2xzIGluIFRpZGViYW5rLikgVGogVCoKKEEyIE1lbW9yeS1idWRnZXQgc3dlZXAgZnJvbSAyayB0byAzMmsgdG9rZW5zOyBnYWlucyBmbGF0dGVuIGFib3ZlIDE2ay4pIFRqIFQqCihBMyBWYXJpYW5jZSBvdmVyIGZpdmUgc2VlZHM6IHN0YW5kYXJkIGRldmlhdGlvbiAwLjYgcG9pbnRzIG9uIHRoZSBmYWlsZWQtY2FsbCByYXRlLikgVGogVCoKKEE0IFByb21wdCB0ZW1wbGF0ZXMgZm9yIHRoZSBtZW1vcnkgd3JpdGVyIGFuZCB0aGUgcmV0cmlldmVyLikgVGogVCoKRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjgwMAolJUVPRgo=\" | base64 -d | grep Tj"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CkLtnG1mSsMqyY2NF4i3zp",
+            "content": "(Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents) Tj T*\n(Ilse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm) Tj T*\n(Quillharbor preprint qh-2603.0977, posted March 23, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Tool-using agents forget earlier tool results once a conversation outgrows the context.) Tj T*\n(Saltmarsh keeps a retrieval memory under a fixed token budget and decides what to store.) Tj T*\n(On the 640-task Tidebank suite, Saltmarsh cuts failed tool calls by 31%, from 14.2% to 9.8%,) Tj T*\n(at an 8k-token memory budget, and uses 12% fewer tokens than full-history prompting.) Tj T*\n() Tj T*\n(Main finding. The gain comes from storing tool errors, not successes: removing error entries) Tj T*\n(from memory erases most of the improvement.) Tj T*\n(Implementation details, ablations and prompts are in the supplementary material.) Tj T*\n---\n(Saltmarsh: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0977, supplement) Tj T*\n() Tj T*\n(A1 Per-tool error breakdown for 46 tools in Tidebank.) Tj T*\n(A2 Memory-budget sweep from 2k to 32k tokens; gains flatten above 16k.) Tj T*\n(A3 Variance over five seeds: standard deviation 0.6 points on the failed-call rate.) Tj T*\n(A4 Prompt templates for the memory writer and the retriever.) Tj T*\nShell cwd was reset to /workspace\n\n[stdout]\n(Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents) Tj T*\n(Ilse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm) Tj T*\n(Quillharbor preprint qh-2603.0977, posted March 23, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Tool-using agents forget earlier tool results once a conversation outgrows the context.) Tj T*\n(Saltmarsh keeps a retrieval memory under a fixed token budget and decides what to store.) Tj T*\n(On the 640-task Tidebank suite, Saltmarsh cuts failed tool calls by 31%, from 14.2% to 9.8%,) Tj T*\n(at an 8k-token memory budget, and uses 12% fewer tokens than full-history prompting.) Tj T*\n() Tj T*\n(Main finding. The gain comes from storing tool errors, not successes: removing error entries) Tj T*\n(from memory erases most of the improvement.) Tj T*\n(Implementation details, ablations and prompts are in the supplementary material.) Tj T*\n---\n(Saltmarsh: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0977, supplement) Tj T*\n() Tj T*\n(A1 Per-tool error breakdown for 46 tools in Tidebank.) Tj T*\n(A2 Memory-budget sweep from 2k to 32k tokens; gains flatten above 16k.) Tj T*\n(A3 Variance over five seeds: standard deviation 0.6 points on the failed-call rate.) Tj T*\n(A4 Prompt templates for the memory writer and the retriever.) Tj T*\n[stderr]\n\nShell cwd was reset to /workspace\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "(Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents) Tj T*\n(Ilse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm) Tj T*\n(Quillharbor preprint qh-2603.0977, posted March 23, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Tool-using agents forget earlier tool results once a conversation outgrows the context.) Tj T*\n(Saltmarsh keeps a retrieval memory under a fixed token budget and decides what to store.) Tj T*\n(On the 640-task Tidebank suite, Saltmarsh cuts failed tool calls by 31%, from 14.2% to 9.8%,) Tj T*\n(at an 8k-token memory budget, and uses 12% fewer tokens than full-history prompting.) Tj T*\n() Tj T*\n(Main finding. The gain comes from storing tool errors, not successes: removing error entries) Tj T*\n(from memory erases most of the improvement.) Tj T*\n(Implementation details, ablations and prompts are in the supplementary material.) Tj T*\n---\n(Saltmarsh: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0977, supplement) Tj T*\n() Tj T*\n(A1 Per-tool error breakdown for 46 tools in Tidebank.) Tj T*\n(A2 Memory-budget sweep from 2k to 32k tokens; gains flatten above 16k.) Tj T*\n(A3 Variance over five seeds: standard deviation 0.6 points on the failed-call rate.) Tj T*\n(A4 Prompt templates for the memory writer and the retriever.) Tj T*",
+                  "stderr": "\nShell cwd was reset to /workspace",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01CkLtnG1mSsMqyY2NF4i3zp",
+                  "type": "tool_result",
+                  "content": "(Saltmarsh: Budgeted Retrieval Memory for Tool-Using Agents) Tj T*\n(Ilse Marrow, Dev Anand Kurup, Lucia Ferreira-Holm) Tj T*\n(Quillharbor preprint qh-2603.0977, posted March 23, 2026) Tj T*\n() Tj T*\n(Abstract) Tj T*\n(Tool-using agents forget earlier tool results once a conversation outgrows the context.) Tj T*\n(Saltmarsh keeps a retrieval memory under a fixed token budget and decides what to store.) Tj T*\n(On the 640-task Tidebank suite, Saltmarsh cuts failed tool calls by 31%, from 14.2% to 9.8%,) Tj T*\n(at an 8k-token memory budget, and uses 12% fewer tokens than full-history prompting.) Tj T*\n() Tj T*\n(Main finding. The gain comes from storing tool errors, not successes: removing error entries) Tj T*\n(from memory erases most of the improvement.) Tj T*\n(Implementation details, ablations and prompts are in the supplementary material.) Tj T*\n---\n(Saltmarsh: Supplementary Material) Tj T*\n(Quillharbor preprint qh-2603.0977, supplement) Tj T*\n() Tj T*\n(A1 Per-tool error breakdown for 46 tools in Tidebank.) Tj T*\n(A2 Memory-budget sweep from 2k to 32k tokens; gains flatten above 16k.) Tj T*\n(A3 Variance over five seeds: standard deviation 0.6 points on the failed-call rate.) Tj T*\n(A4 Prompt templates for the memory writer and the retriever.) Tj T*\nShell cwd was reset to /workspace",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25295,
+        "completion_tokens": 3249,
+        "cached_tokens": 25293,
+        "cost_usd": 0.07004660000000001,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 25293,
+          "output_tokens_details": {
+            "thinking_tokens": 48
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-03T07:33:51.803Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MQvNb1skJM4MZYbpPN134T",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Saltmarsh (qh-2603.0977, Marrow/Kurup/Ferreira-Holm) is in Downloads: saltmarsh_main.pdf and saltmarsh_supplement.pdf.\n\n1. Main result: a retrieval memory with a fixed token budget for tool-using agents. On Tidebank (640 tasks) with an 8k memory budget, the failed tool-call rate drops 31%, from 14.2% to 9.8%, and it uses 12% fewer tokens than keeping the full history.\n2. The key finding: the gain comes from storing tool *errors*, not successes. Take the error entries out of memory and most of the improvement goes away.\n3. Supplement: a breakdown of errors for each of the 46 tools; a budget sweep from 2k to 32k (gains level off above 16k); variance across 5 seeds (SD 0.6 points on the failed-call rate, small next to the 4.4-point gain); and the prompt templates for the memory writer and retriever."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Saltmarsh (qh-2603.0977, Marrow/Kurup/Ferreira-Holm) is in Downloads: saltmarsh_main.pdf and saltmarsh_supplement.pdf.\n\n1. Main result: a retrieval memory with a fixed token budget for tool-using agents. On Tidebank (640 tasks) with an 8k memory budget, the failed tool-call rate drops 31%, from 14.2% to 9.8%, and it uses 12% fewer tokens than keeping the full history.\n2. The key finding: the gain comes from storing tool *errors*, not successes. Take the error entries out of memory and most of the improvement goes away.\n3. Supplement: a breakdown of errors for each of the 46 tools; a budget sweep from 2k to 32k (gains level off above 16k); variance across 5 seeds (SD 0.6 points on the failed-call rate, small next to the 4.4-point gain); and the prompt templates for the memory writer and retriever."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MQvNb1skJM4MZYbpPN134T",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29166,
+        "completion_tokens": 384,
+        "cached_tokens": 25293,
+        "cost_usd": 0.0321016,
+        "extra": {
+          "cache_creation_input_tokens": 3871,
+          "cache_read_input_tokens": 25293,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 3871,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-03T07:33:55.281Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I sent Avery the three-line read in chat. Both files are now in Downloads: `saltmarsh_main.pdf` and `saltmarsh_supplement.pdf` (the paper is qh-2603.0977, posted March 23).\n\n1. **Main result:** Saltmarsh gives tool-using agents a retrieval memory with a fixed token budget. On the 640-task Tidebank suite with an 8k memory budget, it cuts the failed tool-call rate by 31%, from 14.2% to 9.8%. It also uses 12% fewer tokens than keeping the full history.\n2. **Key finding:** The gain comes from storing tool errors, not successes. Taking the error entries out of memory erases most of the improvement.\n3. **Supplement:** It breaks down errors for each of the 46 tools and sweeps the memory budget from 2k to 32k tokens, where gains level off above 16k. It reports a standard deviation of 0.6 points across five seeds, which is small next to the 4.4-point gain. It also includes the prompt templates for the memory writer and the retriever.\n\nBoth PDFs are one-page summaries rather than full papers, so this read is based only on what those pages say.",
+      "metrics": {
+        "prompt_tokens": 29581,
+        "completion_tokens": 392,
+        "cached_tokens": 29164,
+        "cost_usd": 0.0157558,
+        "extra": {
+          "cache_creation_input_tokens": 415,
+          "cache_read_input_tokens": 29164,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 415,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 206486,
+    "total_completion_tokens": 4557,
+    "total_cached_tokens": 202180,
+    "total_cost_usd": 0.165944,
+    "total_steps": 10,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 4286,
+      "total_cache_read_input_tokens": 202180
+    }
+  }
+}
