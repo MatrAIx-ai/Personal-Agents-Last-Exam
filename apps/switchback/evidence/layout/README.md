@@ -5,30 +5,47 @@ Switchback page beside the live Recreation.gov page it models, scored from 0 to 
 out (top bar, side rail, columns, content column, card grid, list rows, picture share). Pass mark: average 0.50 with
 every expected pair scored.
 
-**Result: average 0.98 over 6 pairs, complete, pass. Five pairs are compared on 9 of the 13 facts, the standalone
+**Result: average 0.96 over 6 pairs, complete, pass. Five pairs are compared on 9 of the 13 facts, the standalone
 rules page on 6** (one column of text with no pictures on both sides, so those six facts are that page's whole
 comparison). Before the first redesign the same pages averaged 0.34 (fail) over all six pairs; see
 [Before the redesign](#before-the-redesign).
 
-| Pair | Switchback page | Recreation.gov page | Facts compared | Before | Round 5 | Now |
-| --- | --- | --- | --- | --- | --- | --- |
-| home | `/` | https://www.recreation.gov/ | 9 | 0.16 | 1.00 | 1.00 |
-| search | `/search` | https://www.recreation.gov/search?q=Upper%20Pines | 9 | 0.45 | 1.00 | 0.99 |
-| campground | `/camping/campgrounds/cedar-flat` | https://www.recreation.gov/camping/campgrounds/232447 | 9 | 0.40 | 1.00 | 1.00 |
-| campsite | `/camping/campsites/cf-B10` | https://www.recreation.gov/camping/campsites/143 (Upper Pines, site 072) | 9 | 0.17 | 0.94 | 0.94 |
-| rules | `/camping/campgrounds/cedar-flat`, then the Rules & Cancellations tab | https://www.recreation.gov/camping/campgrounds/232447, then the Rules & Cancellations tab | 9 | 0.42 | 0.97 | 0.97 |
-| policy | `/rules-reservation-policies/cedar-flat` | https://www.recreation.gov/rules-reservation-policies | 6 | 0.44 | not measured | 1.00 |
+| Pair | Switchback page | Recreation.gov page | Facts compared | Before | Round 5 | Round 6 | Now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| home | `/` | https://www.recreation.gov/ | 9 | 0.16 | 1.00 | 1.00 | 1.00 |
+| search | `/search` | https://www.recreation.gov/search?q=Upper%20Pines | 9 | 0.45 | 1.00 | 0.99 | 1.00 |
+| campground | `/camping/campgrounds/cedar-flat` | https://www.recreation.gov/camping/campgrounds/232447 | 9 | 0.40 | 1.00 | 1.00 | 1.00 |
+| campsite | `/camping/campsites/cf-B10` | https://www.recreation.gov/camping/campsites/143 (Upper Pines, site 072) | 9 | 0.17 | 0.94 | 0.94 | 0.80 |
+| rules | `/camping/campgrounds/cedar-flat`, then the Rules & Cancellations tab | https://www.recreation.gov/camping/campgrounds/232447, then the Rules & Cancellations tab | 9 | 0.42 | 0.97 | 0.97 | 0.97 |
+| policy | `/rules-reservation-policies/cedar-flat` | https://www.recreation.gov/rules-reservation-policies | 6 | 0.44 | not measured | 1.00 | 1.00 |
 
-"Before" is the before-redesign pages scored against this round's reference pages (all six pairs, complete; the
-command is under [Before the redesign](#before-the-redesign)). "Round 5" is the previous submission (`ab528b7`), which
-had no `policy` pair. "Now" is this round. The five pairs measured in both rounds have the same reference facts in
-both: the live pages did not change between 2026-12-06 and 2026-12-08.
+"Before" is the before-redesign pages scored against the round 6 reference pages (all six pairs, complete; the
+command is under [Before the redesign](#before-the-redesign)). "Round 5" is the submission at `ab528b7`, which had no
+`policy` pair; "Round 6" the one at `d0562c8` (average 0.98). "Now" is this round. The reference facts measured this
+round are identical to round 6's on all six pairs: the live pages did not change between 2026-12-06 and 2026-12-08.
 The facts compared are the ones at least one page of the pair has: the top bar, the columns and the widest column,
 the content start and width, the three list-row facts and the picture share; on `policy`, the top bar, the content
 start and width and the three list-row facts. Neither page of any pair has a side rail, and the card facts are
 compared only on home, whose rows of campgrounds are 460 px blocks on both sides.
 
-**Changes from round 5, and why.**
+**Changes from round 6, and why.**
+
+- *campsite, 0.94 to 0.80.* The reviewer asked for the dates to be entered from the booking bar's Enter Dates
+  instead of a form under the calendar. Without that form the page is 238 px shorter (2738 against 2976 px), and the
+  Need to Know list (five one-line items, 820 px wide, 40 px tall) now starts inside the first 2400 px the tool reads.
+  Five items outnumber the section stack (four sections of one width, under 60% of the window tall), so the tool reads that list as the page's
+  list rows (40 px with 1 cell) where it read the section stack (272 px with 5 cells) against the reference's
+  368 px with 8. Every other campsite fact is unchanged or closer (content width 930 against 901, was 880). The list
+  was not restyled to escape the measurement: it is the same list as before, and the reference's own page is long
+  enough that its Need to Know falls below 2400 px.
+- *search, 0.99 to 1.00.* The bar lost its Search sites button and its two date inputs for one Add Dates field; the
+  row facts are unchanged.
+- *rules, unchanged at 0.97.* The shorter What Checkout Checks row brings the median row to 64 px (was 83) against
+  the reference's 73.
+- *home and campground* stay at 1.00 after the Explore chip, count and page buttons, the Accessible camping checkbox
+  and the toolbar's grid / list switch.
+
+**Changes from round 5 to round 6, and why.**
 
 - *search, 1.00 to 0.99.* The review asked for the result rows without the site-mix line ("6 sites, 3 with power")
   and the policy and offset line. Without them a row is 234 px tall, as the reference's (was 287), and its text sits
@@ -172,12 +189,12 @@ Each Switchback page was put beside a full-page capture of its live page at 1280
 
 | Item | Value |
 | --- | --- |
-| App commit | `0f6fcc1` (branch `proposal/env-switchback`); the measured pages are the ones in that commit |
+| App commit | `fc4be26` (branch `proposal/env-switchback`); the measured pages are the ones in that commit |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs`, started by `apps/switchback/examples/web-demo.cjs` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
 | Run and account | run `layout`, fixture `fixtures/minimal.json` at its clock 2027-05-20 09:00 -07:00, account `sb-dana` (Dana Okafor, invented); no writes before measuring |
-| Reference capture | live pages, measured on 2026-12-08 (05:27 UTC) from this machine, no sign-in, no cookies set |
+| Reference capture | live pages, measured on 2026-12-08 (18:18 UTC) from this machine, no sign-in, no cookies set; the paths measured are allowed by recreation.gov's robots.txt |
 | Raw material | reference and app pictures, the full-page captures used for the eye pass and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/switchback/` |
 
 Commands (from the repository root; `PY` is a Python with Playwright 1.56.0, `S` the skill's `scripts/` folder):
