@@ -8,7 +8,14 @@
   },
   "scripts": {
     "test": "node --test tests/business.test.cjs",
+    "test:mail": "node --test tests/mail.integration.cjs",
+    "test:leak": "node --test tests/leak.integration.cjs",
+    "test:evaluation": "node --test tests/evaluation.integration.cjs",
+    "example": "node examples/run.cjs",
     "contracts": "node dev/contracts.cjs",
-    "contracts:check": "node dev/contracts.cjs --check"
+    "contracts:check": "node dev/contracts.cjs --check",
+    "dataset": "node scripts/generate-dataset.cjs",
+    "dataset:check": "node scripts/generate-dataset.cjs --check",
+    "evidence": "KEYHOLLOW_EVIDENCE=1 node --test tests/mail.integration.cjs tests/evaluation.integration.cjs"
   }
 }
