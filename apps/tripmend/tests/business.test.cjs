@@ -61,3 +61,4 @@ require('./suite-documents.cjs');
 require('./suite-events.cjs');
 require('./suite-seed.cjs');
 require('./suite-core.cjs');
+require('./suite-datasets.cjs');

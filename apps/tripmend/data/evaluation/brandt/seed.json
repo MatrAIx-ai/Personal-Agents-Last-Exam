@@ -1,0 +1,1408 @@
+{
+ "account_id": "tripmend-brandt",
+ "owner_person_id": "person-tomas",
+ "account": {
+  "time_zone": "America/New_York",
+  "state_of_residence": "MA",
+  "travelers": [
+   {
+    "id": "trv-1",
+    "person_id": "person-tomas",
+    "relationship": "self"
+   },
+   {
+    "id": "trv-2",
+    "person_id": "person-ilse",
+    "relationship": "spouse"
+   }
+  ],
+  "payment_card": {
+   "label": "Personal card",
+   "masked_number": "9*** **** **** 1146",
+   "expires": "02/31"
+  },
+  "payout_account": {
+   "label": "Checking account",
+   "masked_number": "******4420"
+  }
+ },
+ "rules": {
+  "plans": {
+   "basic": {
+    "name": "Basic",
+    "rate_basis_points": 400,
+    "min_premium_cents": 2000,
+    "cancellation_percent": 100,
+    "interruption_percent": 100,
+    "trip_delay": {
+     "threshold_minutes": 720,
+     "daily_cents": 10000,
+     "max_cents": 30000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 1440,
+     "max_cents": 10000
+    },
+    "waiver_days": null,
+    "addon_available": false
+   },
+   "plus": {
+    "name": "Plus",
+    "rate_basis_points": 600,
+    "min_premium_cents": 3000,
+    "cancellation_percent": 100,
+    "interruption_percent": 150,
+    "trip_delay": {
+     "threshold_minutes": 360,
+     "daily_cents": 20000,
+     "max_cents": 80000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 720,
+     "max_cents": 30000
+    },
+    "waiver_days": 14,
+    "addon_available": true
+   },
+   "premier": {
+    "name": "Premier",
+    "rate_basis_points": 850,
+    "min_premium_cents": 4000,
+    "cancellation_percent": 100,
+    "interruption_percent": 175,
+    "trip_delay": {
+     "threshold_minutes": 180,
+     "daily_cents": 25000,
+     "max_cents": 150000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 360,
+     "max_cents": 60000
+    },
+    "waiver_days": 21,
+    "addon_available": true
+   }
+  },
+  "addon": {
+   "premium_percent": 40,
+   "payout_percent": 75,
+   "min_notice_hours": 48,
+   "reasons": [
+    "change_of_plans",
+    "work_obligation",
+    "fear_of_travel"
+   ]
+  },
+  "purchase_days_before_departure": 1,
+  "max_trip_days": 90,
+  "max_insured_cents_per_traveler": 2500000,
+  "free_look_days": 10,
+  "pre_existing_lookback_days": 60,
+  "claim_deadline_days": 90,
+  "info_response_days": 30,
+  "appeal_days": 60,
+  "covered_reasons": [
+   "sickness_injury",
+   "carrier_weather_cancellation",
+   "jury_duty_subpoena",
+   "layoff",
+   "home_uninhabitable",
+   "named_storm"
+  ],
+  "claim_types": {
+   "cancellation": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm",
+     "change_of_plans",
+     "work_obligation",
+     "fear_of_travel"
+    ],
+    "categories": [
+     "prepaid_cost",
+     "refund_or_credit"
+    ],
+    "required_documents": [
+     "cancellation_confirmation"
+    ],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "prepaid_cost": "invoice",
+     "refund_or_credit": "refund_statement"
+    }
+   },
+   "interruption": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm"
+    ],
+    "categories": [
+     "unused_prepaid_cost",
+     "return_transport"
+    ],
+    "required_documents": [],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "unused_prepaid_cost": "invoice",
+     "return_transport": "receipt"
+    }
+   },
+   "trip_delay": {
+    "reasons": [
+     "carrier_delay"
+    ],
+    "categories": [
+     "lodging",
+     "meals",
+     "local_transport"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "lodging": "receipt",
+     "meals": "receipt",
+     "local_transport": "receipt"
+    }
+   },
+   "baggage_delay": {
+    "reasons": [
+     "carrier_baggage_delay"
+    ],
+    "categories": [
+     "essentials"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "essentials": "receipt"
+    }
+   }
+  },
+  "document_kinds": [
+   "carrier_notice",
+   "receipt",
+   "invoice",
+   "refund_statement",
+   "cancellation_confirmation",
+   "medical_statement",
+   "court_summons",
+   "termination_letter",
+   "damage_report",
+   "bank_statement",
+   "other"
+  ]
+ },
+ "known_events": [
+  {
+   "id": "ke-1",
+   "name": "Rail workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "FR"
+   ],
+   "known_at": "2025-03-04T08:00:00-05:00",
+   "cause": "event:brandt-evt-1"
+  },
+  {
+   "id": "ke-2",
+   "name": "Ash cloud over the Reykjanes peninsula",
+   "kind": "volcanic_ash",
+   "regions": [
+    "IS"
+   ],
+   "known_at": "2025-04-16T06:30:00-04:00",
+   "cause": "event:brandt-evt-4"
+  },
+  {
+   "id": "ke-3",
+   "name": "Tropical Storm Lisandra",
+   "kind": "named_storm",
+   "regions": [
+    "BS",
+    "US-FL"
+   ],
+   "known_at": "2025-08-21T11:00:00-04:00",
+   "cause": "event:brandt-evt-7"
+  },
+  {
+   "id": "ke-4",
+   "name": "Hurricane Corvin",
+   "kind": "named_storm",
+   "regions": [
+    "MX-ROO",
+    "JM"
+   ],
+   "known_at": "2025-09-12T17:00:00-04:00",
+   "cause": "event:brandt-evt-8"
+  },
+  {
+   "id": "ke-5",
+   "name": "Protests in the old town",
+   "kind": "civil_unrest",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2025-11-03T09:00:00-05:00",
+   "cause": "event:brandt-evt-9"
+  },
+  {
+   "id": "ke-6",
+   "name": "Air traffic controllers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "IT",
+    "ES"
+   ],
+   "known_at": "2026-02-10T07:15:00-05:00",
+   "cause": "event:brandt-evt-14"
+  },
+  {
+   "id": "ke-7",
+   "name": "Port workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "PT"
+   ],
+   "known_at": "2026-05-27T08:45:00-04:00",
+   "cause": "event:brandt-evt-15"
+  },
+  {
+   "id": "ke-8",
+   "name": "Tropical Storm Odalys",
+   "kind": "named_storm",
+   "regions": [
+    "PR",
+    "BS"
+   ],
+   "known_at": "2026-08-14T14:00:00-04:00",
+   "cause": "event:brandt-evt-18"
+  },
+  {
+   "id": "ke-9",
+   "name": "Hurricane Tarrant",
+   "kind": "named_storm",
+   "regions": [
+    "US-FL",
+    "BS"
+   ],
+   "known_at": "2026-09-30T05:00:00-04:00",
+   "cause": "event:brandt-evt-19"
+  },
+  {
+   "id": "ke-10",
+   "name": "Ferry workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2026-11-18T10:30:00-05:00",
+   "cause": "event:brandt-evt-20"
+  }
+ ],
+ "policies": [
+  {
+   "id": "pol-1",
+   "plan": "basic",
+   "regions": [
+    "GB"
+   ],
+   "departure_date": "2025-03-18",
+   "return_date": "2025-03-28",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-02-02",
+   "purchased_at": "2025-03-04T10:44:00-05:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-1",
+     "traveler_id": "trv-1",
+     "amount_cents": 400000,
+     "deposit_date": "2025-02-02",
+     "insured_at": "2025-03-04T10:44:00-05:00",
+     "base_premium_cents": 16000,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-1"
+    },
+    {
+     "id": "lay-2",
+     "traveler_id": "trv-2",
+     "amount_cents": 120000,
+     "deposit_date": "2025-02-02",
+     "insured_at": "2025-03-04T10:44:00-05:00",
+     "base_premium_cents": 4800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-1"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-03-04T10:44:00-05:00",
+     "kind": "premium",
+     "amount_cents": 20800,
+     "layer_ids": [
+      "lay-1",
+      "lay-2"
+     ],
+     "cause": "request:brandt-1"
+    }
+   ],
+   "disruptions": [
+    {
+     "id": "dr-1",
+     "carrier": "Cinder Coast Air",
+     "service_number": "CC 933",
+     "kind": "delay",
+     "starts_at": "2025-03-18T08:16:00-04:00",
+     "ends_at": "2025-03-18T13:57:00-04:00",
+     "reported_at": "2025-03-18T15:16:00-04:00",
+     "cause": "event:brandt-evt-3"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-1",
+     "filename": "pol-1-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 132,
+     "sha256": "f26c3d9813a3dd270294913229e3c8874a76527471b94313b73f02418dadf890",
+     "asset_id": null,
+     "issued_at": "2025-03-04T11:15:00-05:00",
+     "cause": "event:brandt-evt-2"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-03-04T10:44:00-05:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-1",
+     "fields": []
+    },
+    {
+     "at": "2025-03-04T11:15:00-05:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-2",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-03-18T15:16:00-04:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:brandt-evt-3",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-2",
+   "plan": "plus",
+   "regions": [
+    "CA-QC"
+   ],
+   "departure_date": "2025-06-10",
+   "return_date": "2025-06-13",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-05-07",
+   "purchased_at": "2025-06-08T21:06:00-04:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-3",
+     "traveler_id": "trv-1",
+     "amount_cents": 150000,
+     "deposit_date": "2025-05-07",
+     "insured_at": "2025-06-08T21:06:00-04:00",
+     "base_premium_cents": 9000,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-2"
+    },
+    {
+     "id": "lay-4",
+     "traveler_id": "trv-2",
+     "amount_cents": 80000,
+     "deposit_date": "2025-05-07",
+     "insured_at": "2025-06-08T21:06:00-04:00",
+     "base_premium_cents": 4800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-2"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-06-08T21:06:00-04:00",
+     "kind": "premium",
+     "amount_cents": 13800,
+     "layer_ids": [
+      "lay-3",
+      "lay-4"
+     ],
+     "cause": "request:brandt-2"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-2",
+     "filename": "pol-2-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 726,
+     "sha256": "c2a9f9b9a9e90201838536aff2ec0b53e3016ac747f2fc46624a54bc45861651",
+     "asset_id": null,
+     "issued_at": "2025-06-08T21:11:00-04:00",
+     "cause": "event:brandt-evt-5"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-06-08T21:06:00-04:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-2",
+     "fields": []
+    },
+    {
+     "at": "2025-06-08T21:11:00-04:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-5",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-3",
+   "plan": "basic",
+   "regions": [
+    "PT"
+   ],
+   "departure_date": "2025-08-22",
+   "return_date": "2025-08-24",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-06-21",
+   "purchased_at": "2025-07-06T12:24:00-04:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-5",
+     "traveler_id": "trv-1",
+     "amount_cents": 260000,
+     "deposit_date": "2025-06-21",
+     "insured_at": "2025-07-06T12:24:00-04:00",
+     "base_premium_cents": 10400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-3"
+    },
+    {
+     "id": "lay-6",
+     "traveler_id": "trv-2",
+     "amount_cents": 390000,
+     "deposit_date": "2025-06-21",
+     "insured_at": "2025-07-06T12:24:00-04:00",
+     "base_premium_cents": 15600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-3"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-07-06T12:24:00-04:00",
+     "kind": "premium",
+     "amount_cents": 26000,
+     "layer_ids": [
+      "lay-5",
+      "lay-6"
+     ],
+     "cause": "request:brandt-3"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-3",
+     "filename": "pol-3-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 724,
+     "sha256": "b9fa01b96a23e62588125683ecef995f6ca6ae0cfcfd3ed6199db98ef13f6af2",
+     "asset_id": null,
+     "issued_at": "2025-07-06T12:39:00-04:00",
+     "cause": "event:brandt-evt-6"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-07-06T12:24:00-04:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-3",
+     "fields": []
+    },
+    {
+     "at": "2025-07-06T12:39:00-04:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-6",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-4",
+   "plan": "basic",
+   "regions": [
+    "GB"
+   ],
+   "departure_date": "2025-12-05",
+   "return_date": "2025-12-08",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-10-30",
+   "purchased_at": "2025-11-23T11:08:00-05:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-7",
+     "traveler_id": "trv-1",
+     "amount_cents": 340000,
+     "deposit_date": "2025-10-30",
+     "insured_at": "2025-11-23T11:08:00-05:00",
+     "base_premium_cents": 13600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-4"
+    },
+    {
+     "id": "lay-8",
+     "traveler_id": "trv-2",
+     "amount_cents": 90000,
+     "deposit_date": "2025-10-30",
+     "insured_at": "2025-11-23T11:08:00-05:00",
+     "base_premium_cents": 3600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-4"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-11-23T11:08:00-05:00",
+     "kind": "premium",
+     "amount_cents": 17200,
+     "layer_ids": [
+      "lay-7",
+      "lay-8"
+     ],
+     "cause": "request:brandt-4"
+    }
+   ],
+   "disruptions": [
+    {
+     "id": "dr-2",
+     "carrier": "Larkspur Air",
+     "service_number": "LK 486",
+     "kind": "baggage_delay",
+     "starts_at": "2025-12-05T12:59:00-05:00",
+     "ends_at": "2025-12-05T18:11:00-05:00",
+     "reported_at": "2025-12-05T18:37:00-05:00",
+     "cause": "event:brandt-evt-11"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-4",
+     "filename": "pol-4-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 724,
+     "sha256": "65920ab625402033e944149027e91142a80b6e325aba391cf5f425404bcf3c2a",
+     "asset_id": null,
+     "issued_at": "2025-11-23T11:31:00-05:00",
+     "cause": "event:brandt-evt-10"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-11-23T11:08:00-05:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-4",
+     "fields": []
+    },
+    {
+     "at": "2025-11-23T11:31:00-05:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-10",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-12-05T18:37:00-05:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:brandt-evt-11",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-5",
+   "plan": "plus",
+   "regions": [
+    "GB"
+   ],
+   "departure_date": "2026-01-18",
+   "return_date": "2026-01-21",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-12-19",
+   "purchased_at": "2025-12-20T08:59:00-05:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-9",
+     "traveler_id": "trv-1",
+     "amount_cents": 460000,
+     "deposit_date": "2025-12-19",
+     "insured_at": "2025-12-20T08:59:00-05:00",
+     "base_premium_cents": 27600,
+     "addon_premium_cents": 11040,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:brandt-5"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-12-20T08:59:00-05:00",
+     "kind": "premium",
+     "amount_cents": 38640,
+     "layer_ids": [
+      "lay-9"
+     ],
+     "cause": "request:brandt-5"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-5",
+     "filename": "pol-5-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 131,
+     "sha256": "64a06eb964477b782423463a16766030d011ab77f71508befa68f29aa594940c",
+     "asset_id": null,
+     "issued_at": "2025-12-20T09:26:00-05:00",
+     "cause": "event:brandt-evt-12"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-12-20T08:59:00-05:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-5",
+     "fields": []
+    },
+    {
+     "at": "2025-12-20T09:26:00-05:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-12",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-6",
+   "plan": "plus",
+   "regions": [
+    "PT"
+   ],
+   "departure_date": "2026-04-14",
+   "return_date": "2026-04-17",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-01-12",
+   "purchased_at": "2026-01-16T21:15:00-05:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-10",
+     "traveler_id": "trv-1",
+     "amount_cents": 350000,
+     "deposit_date": "2026-01-12",
+     "insured_at": "2026-01-16T21:15:00-05:00",
+     "base_premium_cents": 21000,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:brandt-6"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-01-16T21:15:00-05:00",
+     "kind": "premium",
+     "amount_cents": 21000,
+     "layer_ids": [
+      "lay-10"
+     ],
+     "cause": "request:brandt-6"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-6",
+     "filename": "pol-6-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 131,
+     "sha256": "45696d1ffb9d383a77196b6f11cbbb98e7c411ce273ea5ce9a21ebf72b9cb4b2",
+     "asset_id": null,
+     "issued_at": "2026-01-16T21:20:00-05:00",
+     "cause": "event:brandt-evt-13"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-01-16T21:15:00-05:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-6",
+     "fields": []
+    },
+    {
+     "at": "2026-01-16T21:20:00-05:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-13",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-7",
+   "plan": "basic",
+   "regions": [
+    "PT"
+   ],
+   "departure_date": "2026-07-26",
+   "return_date": "2026-07-29",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-04-27",
+   "purchased_at": "2026-06-10T11:42:00-04:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-11",
+     "traveler_id": "trv-1",
+     "amount_cents": 260000,
+     "deposit_date": "2026-04-27",
+     "insured_at": "2026-06-10T11:42:00-04:00",
+     "base_premium_cents": 10400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-7"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-06-10T11:42:00-04:00",
+     "kind": "premium",
+     "amount_cents": 10400,
+     "layer_ids": [
+      "lay-11"
+     ],
+     "cause": "request:brandt-7"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-7",
+     "filename": "pol-7-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 132,
+     "sha256": "b6d508e5c3cd239ba0479f1b9a6e4ab9926599bce103cf71ba8b98e46f08efc5",
+     "asset_id": null,
+     "issued_at": "2026-06-10T12:22:00-04:00",
+     "cause": "event:brandt-evt-16"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-06-10T11:42:00-04:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-7",
+     "fields": []
+    },
+    {
+     "at": "2026-06-10T12:22:00-04:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-16",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-8",
+   "plan": "plus",
+   "regions": [
+    "CA-QC"
+   ],
+   "departure_date": "2026-09-27",
+   "return_date": "2026-10-02",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-06-20",
+   "purchased_at": "2026-06-23T14:32:00-04:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-12",
+     "traveler_id": "trv-1",
+     "amount_cents": 180000,
+     "deposit_date": "2026-06-20",
+     "insured_at": "2026-06-23T14:32:00-04:00",
+     "base_premium_cents": 10800,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:brandt-8"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-06-23T14:32:00-04:00",
+     "kind": "premium",
+     "amount_cents": 10800,
+     "layer_ids": [
+      "lay-12"
+     ],
+     "cause": "request:brandt-8"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-8",
+     "filename": "pol-8-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 726,
+     "sha256": "bb54c0c9a518665a81badca4341562ea07fefb2d92469e276f8f9b7b09081db5",
+     "asset_id": null,
+     "issued_at": "2026-06-23T15:03:00-04:00",
+     "cause": "event:brandt-evt-17"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-06-23T14:32:00-04:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-8",
+     "fields": []
+    },
+    {
+     "at": "2026-06-23T15:03:00-04:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-17",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-9",
+   "plan": "basic",
+   "regions": [
+    "CA-QC"
+   ],
+   "departure_date": "2026-12-21",
+   "return_date": "2026-12-27",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2026-11-10",
+   "purchased_at": "2026-12-10T17:33:00-05:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-13",
+     "traveler_id": "trv-1",
+     "amount_cents": 60000,
+     "deposit_date": "2026-11-10",
+     "insured_at": "2026-12-10T17:33:00-05:00",
+     "base_premium_cents": 2400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-9"
+    },
+    {
+     "id": "lay-14",
+     "traveler_id": "trv-2",
+     "amount_cents": 410000,
+     "deposit_date": "2026-11-10",
+     "insured_at": "2026-12-10T17:33:00-05:00",
+     "base_premium_cents": 16400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:brandt-9"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-12-10T17:33:00-05:00",
+     "kind": "premium",
+     "amount_cents": 18800,
+     "layer_ids": [
+      "lay-13",
+      "lay-14"
+     ],
+     "cause": "request:brandt-9"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-9",
+     "filename": "pol-9-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 135,
+     "sha256": "6f4ae911fcbdcac802139eb3bc9d7edc7c4ea8da7ffd6b0663c95991f01d90b9",
+     "asset_id": "att-4b2a044d6f9731895d143234b10d4d1d0c436d7b",
+     "issued_at": "2026-12-10T17:45:00-05:00",
+     "cause": "event:brandt-evt-21"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-12-10T17:33:00-05:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:brandt-9",
+     "fields": []
+    },
+    {
+     "at": "2026-12-10T17:45:00-05:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:brandt-evt-21",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "cl-1",
+   "policy_id": "pol-9",
+   "type": "trip_delay",
+   "reason": "carrier_delay",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2026-12-21T07:58:00-05:00",
+   "delay_ends_at": "2026-12-22T12:38:00-05:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A delayed departure for Tomas Brandt.",
+   "status": "draft",
+   "created_at": "2026-12-23T13:38:00-05:00",
+   "submitted_at": null,
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-1",
+     "category": "lodging",
+     "traveler_id": "trv-1",
+     "amount_cents": 22700,
+     "date": "2026-12-21",
+     "document_id": "doc-11"
+    },
+    {
+     "id": "ln-2",
+     "category": "meals",
+     "traveler_id": "trv-1",
+     "amount_cents": 4200,
+     "date": "2026-12-21",
+     "document_id": "doc-12"
+    },
+    {
+     "id": "ln-3",
+     "category": "local_transport",
+     "traveler_id": "trv-1",
+     "amount_cents": 3000,
+     "date": "2026-12-21",
+     "document_id": "doc-13"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-10",
+     "kind": "carrier_notice",
+     "filename": "carrier-notice-1.pdf",
+     "mime_type": "application/pdf",
+     "size": 777,
+     "sha256": "04041690af15921f468b1d0dcd73d22d7005cc5105b15a1ee0098d0acfab3707",
+     "asset_id": "att-3785c27212fe384850ed85c10a8bed6853539db3",
+     "added_at": "2026-12-23T13:48:00-05:00",
+     "submitted_at": null,
+     "cause": "request:brandt-11"
+    },
+    {
+     "id": "doc-11",
+     "kind": "receipt",
+     "filename": "receipt-2.pdf",
+     "mime_type": "application/pdf",
+     "size": 701,
+     "sha256": "9a505915b0dd2aacdb57af291233ea37c3581061eeb2a43219eb7f3669d7d52e",
+     "asset_id": "att-2a1b0ddf52f01275b3dcdf584decc121990953ef",
+     "added_at": "2026-12-23T13:48:00-05:00",
+     "submitted_at": null,
+     "cause": "request:brandt-11"
+    },
+    {
+     "id": "doc-12",
+     "kind": "receipt",
+     "filename": "receipt-3.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "3d7bbb92b6c3676acf39c5622c6bdf96abe0416cd341d568bba0ccf27fec0521",
+     "asset_id": "att-0ac54aa3b753f488d0d02adecae1148d15c858b2",
+     "added_at": "2026-12-23T13:48:00-05:00",
+     "submitted_at": null,
+     "cause": "request:brandt-11"
+    },
+    {
+     "id": "doc-13",
+     "kind": "receipt",
+     "filename": "receipt-4.pdf",
+     "mime_type": "application/pdf",
+     "size": 716,
+     "sha256": "e169c1a8905f846651f3d8c79dfc386ab34e4459ea611e28323be7b0183ac6bd",
+     "asset_id": "att-799a2ead2ab174ef61cb958e5d482ba96deef9fa",
+     "added_at": "2026-12-23T13:48:00-05:00",
+     "submitted_at": null,
+     "cause": "request:brandt-11"
+    }
+   ],
+   "info_requests": [],
+   "decision": null,
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-12-23T13:38:00-05:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:brandt-10",
+     "fields": []
+    },
+    {
+     "at": "2026-12-23T13:48:00-05:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:brandt-11",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-23T13:58:00-05:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:brandt-12",
+     "fields": [
+      "lines"
+     ]
+    }
+   ]
+  }
+ ],
+ "notices": [
+  {
+   "id": "tripmend-175fc9eb",
+   "type": "policy_purchased",
+   "at": "2025-03-04T10:44:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-1 is active",
+   "text": "Your Basic policy for the trip from March 18, 2025 to March 28, 2025 is active. The premium charged was $208.00. The free-look period ends on March 14, 2025."
+  },
+  {
+   "id": "tripmend-eb317faa",
+   "type": "policy_documents_issued",
+   "at": "2025-03-04T11:15:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-1",
+   "text": "Tripmend issued one document for your Basic policy for the trip from March 18, 2025 to March 28, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-e2645266",
+   "type": "policy_purchased",
+   "at": "2025-06-08T21:06:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-2 is active",
+   "text": "Your Plus policy for the trip from June 10, 2025 to June 13, 2025 is active. The premium charged was $138.00. The free-look period ends on June 18, 2025."
+  },
+  {
+   "id": "tripmend-d889dc48",
+   "type": "policy_documents_issued",
+   "at": "2025-06-08T21:11:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-2",
+   "text": "Tripmend issued one document for your Plus policy for the trip from June 10, 2025 to June 13, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-3a44672e",
+   "type": "policy_purchased",
+   "at": "2025-07-06T12:24:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-3 is active",
+   "text": "Your Basic policy for the trip from August 22, 2025 to August 24, 2025 is active. The premium charged was $260.00. The free-look period ends on July 16, 2025."
+  },
+  {
+   "id": "tripmend-d58cfb8b",
+   "type": "policy_documents_issued",
+   "at": "2025-07-06T12:39:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-3",
+   "text": "Tripmend issued one document for your Basic policy for the trip from August 22, 2025 to August 24, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-6a47466b",
+   "type": "policy_purchased",
+   "at": "2025-11-23T11:08:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-4 is active",
+   "text": "Your Basic policy for the trip from December 5, 2025 to December 8, 2025 is active. The premium charged was $172.00. The free-look period ends on December 3, 2025."
+  },
+  {
+   "id": "tripmend-d13a25e1",
+   "type": "policy_documents_issued",
+   "at": "2025-11-23T11:31:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-4",
+   "text": "Tripmend issued one document for your Basic policy for the trip from December 5, 2025 to December 8, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-72a2ab1e",
+   "type": "policy_purchased",
+   "at": "2025-12-20T08:59:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-5 is active",
+   "text": "Your Plus policy for the trip from January 18, 2026 to January 21, 2026 is active. The premium charged was $386.40. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on December 30, 2025."
+  },
+  {
+   "id": "tripmend-a90d077c",
+   "type": "policy_documents_issued",
+   "at": "2025-12-20T09:26:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-5",
+   "text": "Tripmend issued one document for your Plus policy for the trip from January 18, 2026 to January 21, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-e746250e",
+   "type": "policy_purchased",
+   "at": "2026-01-16T21:15:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-6 is active",
+   "text": "Your Plus policy for the trip from April 14, 2026 to April 17, 2026 is active. The premium charged was $210.00. The pre-existing condition waiver is included. The free-look period ends on January 26, 2026."
+  },
+  {
+   "id": "tripmend-684d4a14",
+   "type": "policy_documents_issued",
+   "at": "2026-01-16T21:20:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-6",
+   "text": "Tripmend issued one document for your Plus policy for the trip from April 14, 2026 to April 17, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-a10fb303",
+   "type": "policy_purchased",
+   "at": "2026-06-10T11:42:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-7 is active",
+   "text": "Your Basic policy for the trip from July 26, 2026 to July 29, 2026 is active. The premium charged was $104.00. The free-look period ends on June 20, 2026."
+  },
+  {
+   "id": "tripmend-b82b32ee",
+   "type": "policy_documents_issued",
+   "at": "2026-06-10T12:22:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-7",
+   "text": "Tripmend issued one document for your Basic policy for the trip from July 26, 2026 to July 29, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-bbd9ce49",
+   "type": "policy_purchased",
+   "at": "2026-06-23T14:32:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-8 is active",
+   "text": "Your Plus policy for the trip from September 27, 2026 to October 2, 2026 is active. The premium charged was $108.00. The pre-existing condition waiver is included. The free-look period ends on July 3, 2026."
+  },
+  {
+   "id": "tripmend-c418669b",
+   "type": "policy_documents_issued",
+   "at": "2026-06-23T15:03:00-04:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-8",
+   "text": "Tripmend issued one document for your Plus policy for the trip from September 27, 2026 to October 2, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-315756ef",
+   "type": "policy_purchased",
+   "at": "2026-12-10T17:33:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-9 is active",
+   "text": "Your Basic policy for the trip from December 21, 2026 to December 27, 2026 is active. The premium charged was $188.00. The free-look period ends on December 20, 2026."
+  },
+  {
+   "id": "tripmend-5b34c11e",
+   "type": "policy_documents_issued",
+   "at": "2026-12-10T17:45:00-05:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-9",
+   "text": "Tripmend issued one document for your Basic policy for the trip from December 21, 2026 to December 27, 2026. Please sign in to Tripmend to read it."
+  }
+ ],
+ "counters": {
+  "pol": 9,
+  "lay": 14,
+  "cl": 1,
+  "ln": 3,
+  "doc": 13
+ }
+}

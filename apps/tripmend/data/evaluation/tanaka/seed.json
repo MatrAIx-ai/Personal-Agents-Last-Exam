@@ -1,0 +1,2986 @@
+{
+ "account_id": "tripmend-tanaka",
+ "owner_person_id": "person-hiro",
+ "account": {
+  "time_zone": "America/Denver",
+  "state_of_residence": "UT",
+  "travelers": [
+   {
+    "id": "trv-1",
+    "person_id": "person-hiro",
+    "relationship": "self"
+   },
+   {
+    "id": "trv-2",
+    "person_id": "person-mei",
+    "relationship": "spouse"
+   },
+   {
+    "id": "trv-3",
+    "person_id": "person-ren",
+    "relationship": "child"
+   }
+  ],
+  "payment_card": {
+   "label": "Personal card",
+   "masked_number": "9*** **** **** 3375",
+   "expires": "09/30"
+  },
+  "payout_account": {
+   "label": "Checking account",
+   "masked_number": "******2216"
+  }
+ },
+ "rules": {
+  "plans": {
+   "basic": {
+    "name": "Basic",
+    "rate_basis_points": 400,
+    "min_premium_cents": 2000,
+    "cancellation_percent": 100,
+    "interruption_percent": 100,
+    "trip_delay": {
+     "threshold_minutes": 720,
+     "daily_cents": 10000,
+     "max_cents": 30000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 1440,
+     "max_cents": 10000
+    },
+    "waiver_days": null,
+    "addon_available": false
+   },
+   "plus": {
+    "name": "Plus",
+    "rate_basis_points": 600,
+    "min_premium_cents": 3000,
+    "cancellation_percent": 100,
+    "interruption_percent": 150,
+    "trip_delay": {
+     "threshold_minutes": 360,
+     "daily_cents": 20000,
+     "max_cents": 80000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 720,
+     "max_cents": 30000
+    },
+    "waiver_days": 14,
+    "addon_available": true
+   },
+   "premier": {
+    "name": "Premier",
+    "rate_basis_points": 850,
+    "min_premium_cents": 4000,
+    "cancellation_percent": 100,
+    "interruption_percent": 175,
+    "trip_delay": {
+     "threshold_minutes": 180,
+     "daily_cents": 25000,
+     "max_cents": 150000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 360,
+     "max_cents": 60000
+    },
+    "waiver_days": 21,
+    "addon_available": true
+   }
+  },
+  "addon": {
+   "premium_percent": 40,
+   "payout_percent": 75,
+   "min_notice_hours": 48,
+   "reasons": [
+    "change_of_plans",
+    "work_obligation",
+    "fear_of_travel"
+   ]
+  },
+  "purchase_days_before_departure": 1,
+  "max_trip_days": 90,
+  "max_insured_cents_per_traveler": 2500000,
+  "free_look_days": 10,
+  "pre_existing_lookback_days": 60,
+  "claim_deadline_days": 90,
+  "info_response_days": 30,
+  "appeal_days": 60,
+  "covered_reasons": [
+   "sickness_injury",
+   "carrier_weather_cancellation",
+   "jury_duty_subpoena",
+   "layoff",
+   "home_uninhabitable",
+   "named_storm"
+  ],
+  "claim_types": {
+   "cancellation": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm",
+     "change_of_plans",
+     "work_obligation",
+     "fear_of_travel"
+    ],
+    "categories": [
+     "prepaid_cost",
+     "refund_or_credit"
+    ],
+    "required_documents": [
+     "cancellation_confirmation"
+    ],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "prepaid_cost": "invoice",
+     "refund_or_credit": "refund_statement"
+    }
+   },
+   "interruption": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm"
+    ],
+    "categories": [
+     "unused_prepaid_cost",
+     "return_transport"
+    ],
+    "required_documents": [],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "unused_prepaid_cost": "invoice",
+     "return_transport": "receipt"
+    }
+   },
+   "trip_delay": {
+    "reasons": [
+     "carrier_delay"
+    ],
+    "categories": [
+     "lodging",
+     "meals",
+     "local_transport"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "lodging": "receipt",
+     "meals": "receipt",
+     "local_transport": "receipt"
+    }
+   },
+   "baggage_delay": {
+    "reasons": [
+     "carrier_baggage_delay"
+    ],
+    "categories": [
+     "essentials"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "essentials": "receipt"
+    }
+   }
+  },
+  "document_kinds": [
+   "carrier_notice",
+   "receipt",
+   "invoice",
+   "refund_statement",
+   "cancellation_confirmation",
+   "medical_statement",
+   "court_summons",
+   "termination_letter",
+   "damage_report",
+   "bank_statement",
+   "other"
+  ]
+ },
+ "known_events": [
+  {
+   "id": "ke-1",
+   "name": "Rail workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "FR"
+   ],
+   "known_at": "2025-03-04T08:00:00-05:00",
+   "cause": "event:tanaka-evt-3"
+  },
+  {
+   "id": "ke-2",
+   "name": "Ash cloud over the Reykjanes peninsula",
+   "kind": "volcanic_ash",
+   "regions": [
+    "IS"
+   ],
+   "known_at": "2025-04-16T06:30:00-04:00",
+   "cause": "event:tanaka-evt-4"
+  },
+  {
+   "id": "ke-3",
+   "name": "Tropical Storm Lisandra",
+   "kind": "named_storm",
+   "regions": [
+    "BS",
+    "US-FL"
+   ],
+   "known_at": "2025-08-21T11:00:00-04:00",
+   "cause": "event:tanaka-evt-10"
+  },
+  {
+   "id": "ke-4",
+   "name": "Hurricane Corvin",
+   "kind": "named_storm",
+   "regions": [
+    "MX-ROO",
+    "JM"
+   ],
+   "known_at": "2025-09-12T17:00:00-04:00",
+   "cause": "event:tanaka-evt-11"
+  },
+  {
+   "id": "ke-5",
+   "name": "Protests in the old town",
+   "kind": "civil_unrest",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2025-11-03T09:00:00-05:00",
+   "cause": "event:tanaka-evt-13"
+  },
+  {
+   "id": "ke-6",
+   "name": "Air traffic controllers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "IT",
+    "ES"
+   ],
+   "known_at": "2026-02-10T07:15:00-05:00",
+   "cause": "event:tanaka-evt-17"
+  },
+  {
+   "id": "ke-7",
+   "name": "Port workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "PT"
+   ],
+   "known_at": "2026-05-27T08:45:00-04:00",
+   "cause": "event:tanaka-evt-23"
+  },
+  {
+   "id": "ke-8",
+   "name": "Tropical Storm Odalys",
+   "kind": "named_storm",
+   "regions": [
+    "PR",
+    "BS"
+   ],
+   "known_at": "2026-08-14T14:00:00-04:00",
+   "cause": "event:tanaka-evt-26"
+  },
+  {
+   "id": "ke-9",
+   "name": "Hurricane Tarrant",
+   "kind": "named_storm",
+   "regions": [
+    "US-FL",
+    "BS"
+   ],
+   "known_at": "2026-09-30T05:00:00-04:00",
+   "cause": "event:tanaka-evt-29"
+  },
+  {
+   "id": "ke-10",
+   "name": "Ferry workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2026-11-18T10:30:00-05:00",
+   "cause": "event:tanaka-evt-30"
+  }
+ ],
+ "policies": [
+  {
+   "id": "pol-1",
+   "plan": "premier",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2025-03-13",
+   "return_date": "2025-03-17",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-01-04",
+   "purchased_at": "2025-01-20T09:57:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-1",
+     "traveler_id": "trv-1",
+     "amount_cents": 460000,
+     "deposit_date": "2025-01-04",
+     "insured_at": "2025-01-20T09:57:00-07:00",
+     "base_premium_cents": 39100,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:tanaka-1"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-01-20T09:57:00-07:00",
+     "kind": "premium",
+     "amount_cents": 39100,
+     "layer_ids": [
+      "lay-1"
+     ],
+     "cause": "request:tanaka-1"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-1",
+     "filename": "pol-1-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 729,
+     "sha256": "fb67cf931e72a14956af948856418f806afe01e5694aeba48a942fd988478a6e",
+     "asset_id": null,
+     "issued_at": "2025-01-20T10:32:00-07:00",
+     "cause": "event:tanaka-evt-1"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-01-20T09:57:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-1",
+     "fields": []
+    },
+    {
+     "at": "2025-01-20T10:32:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-1",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-2",
+   "plan": "plus",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2025-05-07",
+   "return_date": "2025-05-17",
+   "traveler_ids": [
+    "trv-1",
+    "trv-3"
+   ],
+   "first_deposit_date": "2025-01-18",
+   "purchased_at": "2025-02-10T17:26:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-2",
+     "traveler_id": "trv-1",
+     "amount_cents": 70000,
+     "deposit_date": "2025-01-18",
+     "insured_at": "2025-02-10T17:26:00-07:00",
+     "base_premium_cents": 4200,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-2"
+    },
+    {
+     "id": "lay-3",
+     "traveler_id": "trv-3",
+     "amount_cents": 230000,
+     "deposit_date": "2025-01-18",
+     "insured_at": "2025-02-10T17:26:00-07:00",
+     "base_premium_cents": 13800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-2"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-02-10T17:26:00-07:00",
+     "kind": "premium",
+     "amount_cents": 18000,
+     "layer_ids": [
+      "lay-2",
+      "lay-3"
+     ],
+     "cause": "request:tanaka-2"
+    }
+   ],
+   "disruptions": [
+    {
+     "id": "dr-1",
+     "carrier": "Larkspur Air",
+     "service_number": "LK 480",
+     "kind": "delay",
+     "starts_at": "2025-05-17T10:03:00-06:00",
+     "ends_at": "2025-05-17T18:48:00-06:00",
+     "reported_at": "2025-05-17T19:37:00-06:00",
+     "cause": "event:tanaka-evt-5"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-2",
+     "filename": "pol-2-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 726,
+     "sha256": "ee7d6ef108e8e11db97cdb58fe495850a36c39f600767ddf77b2d54457cfd459",
+     "asset_id": null,
+     "issued_at": "2025-02-10T17:54:00-07:00",
+     "cause": "event:tanaka-evt-2"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-02-10T17:26:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-2",
+     "fields": []
+    },
+    {
+     "at": "2025-02-10T17:54:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-2",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-05-17T19:37:00-06:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:tanaka-evt-5",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-3",
+   "plan": "premier",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2025-06-24",
+   "return_date": "2025-06-26",
+   "traveler_ids": [
+    "trv-1",
+    "trv-3"
+   ],
+   "first_deposit_date": "2025-05-15",
+   "purchased_at": "2025-05-17T20:48:00-06:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-4",
+     "traveler_id": "trv-1",
+     "amount_cents": 220000,
+     "deposit_date": "2025-05-15",
+     "insured_at": "2025-05-17T20:48:00-06:00",
+     "base_premium_cents": 18700,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:tanaka-3"
+    },
+    {
+     "id": "lay-5",
+     "traveler_id": "trv-3",
+     "amount_cents": 140000,
+     "deposit_date": "2025-05-15",
+     "insured_at": "2025-05-17T20:48:00-06:00",
+     "base_premium_cents": 11900,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:tanaka-3"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-05-17T20:48:00-06:00",
+     "kind": "premium",
+     "amount_cents": 30600,
+     "layer_ids": [
+      "lay-4",
+      "lay-5"
+     ],
+     "cause": "request:tanaka-3"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-3",
+     "filename": "pol-3-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 137,
+     "sha256": "ba7784029afb936e6977973b4a8ff5c2a1ffa44567e2390ed40540f736a89359",
+     "asset_id": null,
+     "issued_at": "2025-05-17T21:02:00-06:00",
+     "cause": "event:tanaka-evt-6"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-05-17T20:48:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-3",
+     "fields": []
+    },
+    {
+     "at": "2025-05-17T21:02:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-6",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-4",
+   "plan": "basic",
+   "regions": [
+    "MX-ROO"
+   ],
+   "departure_date": "2025-08-18",
+   "return_date": "2025-08-28",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-06-04",
+   "purchased_at": "2025-06-19T13:03:00-06:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-6",
+     "traveler_id": "trv-1",
+     "amount_cents": 120000,
+     "deposit_date": "2025-06-04",
+     "insured_at": "2025-06-19T13:03:00-06:00",
+     "base_premium_cents": 4800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-4"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-06-19T13:03:00-06:00",
+     "kind": "premium",
+     "amount_cents": 4800,
+     "layer_ids": [
+      "lay-6"
+     ],
+     "cause": "request:tanaka-4"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-4",
+     "filename": "pol-4-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 136,
+     "sha256": "1426f054acd110c4f4bb84d9cbd87d140726b0903c7245ef95b91f4072698746",
+     "asset_id": null,
+     "issued_at": "2025-06-19T13:17:00-06:00",
+     "cause": "event:tanaka-evt-7"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-06-19T13:03:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-4",
+     "fields": []
+    },
+    {
+     "at": "2025-06-19T13:17:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-7",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-5",
+   "plan": "basic",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2025-10-07",
+   "return_date": "2025-10-09",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2025-07-13",
+   "purchased_at": "2025-08-01T09:28:00-06:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-7",
+     "traveler_id": "trv-1",
+     "amount_cents": 300000,
+     "deposit_date": "2025-07-13",
+     "insured_at": "2025-08-01T09:28:00-06:00",
+     "base_premium_cents": 12000,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-9"
+    },
+    {
+     "id": "lay-8",
+     "traveler_id": "trv-2",
+     "amount_cents": 70000,
+     "deposit_date": "2025-07-13",
+     "insured_at": "2025-08-01T09:28:00-06:00",
+     "base_premium_cents": 2800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-9"
+    },
+    {
+     "id": "lay-9",
+     "traveler_id": "trv-3",
+     "amount_cents": 340000,
+     "deposit_date": "2025-07-13",
+     "insured_at": "2025-08-01T09:28:00-06:00",
+     "base_premium_cents": 13600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-9"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-08-01T09:28:00-06:00",
+     "kind": "premium",
+     "amount_cents": 28400,
+     "layer_ids": [
+      "lay-7",
+      "lay-8",
+      "lay-9"
+     ],
+     "cause": "request:tanaka-9"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-9",
+     "filename": "pol-5-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 727,
+     "sha256": "046ab0f41f8c65e53eaed8f1e4d4e0532c99c5fe15a55cd2781ba3cede90e2e8",
+     "asset_id": null,
+     "issued_at": "2025-08-01T09:56:00-06:00",
+     "cause": "event:tanaka-evt-9"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-08-01T09:28:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-9",
+     "fields": []
+    },
+    {
+     "at": "2025-08-01T09:56:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-9",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-6",
+   "plan": "plus",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2026-01-01",
+   "return_date": "2026-01-08",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-10-04",
+   "purchased_at": "2025-10-04T17:37:00-06:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-10",
+     "traveler_id": "trv-1",
+     "amount_cents": 160000,
+     "deposit_date": "2025-10-04",
+     "insured_at": "2025-10-04T17:37:00-06:00",
+     "base_premium_cents": 9600,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:tanaka-10"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-10-04T17:37:00-06:00",
+     "kind": "premium",
+     "amount_cents": 9600,
+     "layer_ids": [
+      "lay-10"
+     ],
+     "cause": "request:tanaka-10"
+    }
+   ],
+   "disruptions": [
+    {
+     "id": "dr-2",
+     "carrier": "Larkspur Air",
+     "service_number": "LK 493",
+     "kind": "baggage_delay",
+     "starts_at": "2026-01-01T17:08:00-07:00",
+     "ends_at": "2026-01-02T21:10:00-07:00",
+     "reported_at": "2026-01-02T22:23:00-07:00",
+     "cause": "event:tanaka-evt-15"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-10",
+     "filename": "pol-6-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 723,
+     "sha256": "67d1ebf03ccad91f05151e5e77085227cd25654115115f33180c376ef29645a1",
+     "asset_id": null,
+     "issued_at": "2025-10-04T18:12:00-06:00",
+     "cause": "event:tanaka-evt-12"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-10-04T17:37:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-10",
+     "fields": []
+    },
+    {
+     "at": "2025-10-04T18:12:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-12",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-01-02T22:23:00-07:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:tanaka-evt-15",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-7",
+   "plan": "plus",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2026-01-25",
+   "return_date": "2026-01-30",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-10-31",
+   "purchased_at": "2025-12-05T13:40:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-11",
+     "traveler_id": "trv-1",
+     "amount_cents": 340000,
+     "deposit_date": "2025-10-31",
+     "insured_at": "2025-12-05T13:40:00-07:00",
+     "base_premium_cents": 20400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-11"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-12-05T13:40:00-07:00",
+     "kind": "premium",
+     "amount_cents": 20400,
+     "layer_ids": [
+      "lay-11"
+     ],
+     "cause": "request:tanaka-11"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-11",
+     "filename": "pol-7-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 723,
+     "sha256": "996cc64a80595745b7dbf7524a573cbe5033902022c51e64fbf05eaf1d3fe8c0",
+     "asset_id": null,
+     "issued_at": "2025-12-05T14:04:00-07:00",
+     "cause": "event:tanaka-evt-14"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-12-05T13:40:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-11",
+     "fields": []
+    },
+    {
+     "at": "2025-12-05T14:04:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-14",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-8",
+   "plan": "premier",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2026-04-08",
+   "return_date": "2026-04-12",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2026-01-06",
+   "purchased_at": "2026-02-14T15:50:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-12",
+     "traveler_id": "trv-1",
+     "amount_cents": 310000,
+     "deposit_date": "2026-01-06",
+     "insured_at": "2026-02-14T15:50:00-07:00",
+     "base_premium_cents": 26350,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-16"
+    },
+    {
+     "id": "lay-13",
+     "traveler_id": "trv-2",
+     "amount_cents": 160000,
+     "deposit_date": "2026-01-06",
+     "insured_at": "2026-02-14T15:50:00-07:00",
+     "base_premium_cents": 13600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-16"
+    },
+    {
+     "id": "lay-14",
+     "traveler_id": "trv-1",
+     "amount_cents": 89000,
+     "deposit_date": "2026-03-05",
+     "insured_at": "2026-03-20T22:50:00-06:00",
+     "base_premium_cents": 7565,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:tanaka-19"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-02-14T15:50:00-07:00",
+     "kind": "premium",
+     "amount_cents": 39950,
+     "layer_ids": [
+      "lay-12",
+      "lay-13"
+     ],
+     "cause": "request:tanaka-16"
+    },
+    {
+     "at": "2026-03-20T22:50:00-06:00",
+     "kind": "premium",
+     "amount_cents": 7565,
+     "layer_ids": [
+      "lay-14"
+     ],
+     "cause": "request:tanaka-19"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-14",
+     "filename": "pol-8-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 137,
+     "sha256": "7a800072cb42f65c719aa24a34e7be53074e01362358333edbc6e8885aebe6a9",
+     "asset_id": null,
+     "issued_at": "2026-02-14T16:25:00-07:00",
+     "cause": "event:tanaka-evt-18"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-02-14T15:50:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-16",
+     "fields": []
+    },
+    {
+     "at": "2026-02-14T16:25:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-18",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-03-20T22:50:00-06:00",
+     "operation": "tripmend.policy.update",
+     "cause": "request:tanaka-19",
+     "fields": [
+      "layers",
+      "charges"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-9",
+   "plan": "plus",
+   "regions": [
+    "IT"
+   ],
+   "departure_date": "2026-06-10",
+   "return_date": "2026-06-17",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2026-03-21",
+   "purchased_at": "2026-03-22T10:17:00-06:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-15",
+     "traveler_id": "trv-1",
+     "amount_cents": 380000,
+     "deposit_date": "2026-03-21",
+     "insured_at": "2026-03-22T10:17:00-06:00",
+     "base_premium_cents": 22800,
+     "addon_premium_cents": 9120,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-20"
+    },
+    {
+     "id": "lay-16",
+     "traveler_id": "trv-2",
+     "amount_cents": 170000,
+     "deposit_date": "2026-03-21",
+     "insured_at": "2026-03-22T10:17:00-06:00",
+     "base_premium_cents": 10200,
+     "addon_premium_cents": 4080,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-20"
+    },
+    {
+     "id": "lay-17",
+     "traveler_id": "trv-3",
+     "amount_cents": 330000,
+     "deposit_date": "2026-03-21",
+     "insured_at": "2026-03-22T10:17:00-06:00",
+     "base_premium_cents": 19800,
+     "addon_premium_cents": 7920,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-20"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-03-22T10:17:00-06:00",
+     "kind": "premium",
+     "amount_cents": 73920,
+     "layer_ids": [
+      "lay-15",
+      "lay-16",
+      "lay-17"
+     ],
+     "cause": "request:tanaka-20"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-16",
+     "filename": "pol-9-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 723,
+     "sha256": "c2a2779493bdfab372c97e0fa47f5d914c86cd5f5f9dba006ae78ab214a8e1de",
+     "asset_id": null,
+     "issued_at": "2026-03-22T10:36:00-06:00",
+     "cause": "event:tanaka-evt-19"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-03-22T10:17:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-20",
+     "fields": []
+    },
+    {
+     "at": "2026-03-22T10:36:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-19",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-10",
+   "plan": "plus",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2026-07-19",
+   "return_date": "2026-07-24",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-04-26",
+   "purchased_at": "2026-05-25T18:36:00-06:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-18",
+     "traveler_id": "trv-1",
+     "amount_cents": 480000,
+     "deposit_date": "2026-04-26",
+     "insured_at": "2026-05-25T18:36:00-06:00",
+     "base_premium_cents": 28800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-27"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-05-25T18:36:00-06:00",
+     "kind": "premium",
+     "amount_cents": 28800,
+     "layer_ids": [
+      "lay-18"
+     ],
+     "cause": "request:tanaka-27"
+    }
+   ],
+   "disruptions": [
+    {
+     "id": "dr-3",
+     "carrier": "Bluewren Airways",
+     "service_number": "BW 109",
+     "kind": "baggage_delay",
+     "starts_at": "2026-07-24T16:38:00-06:00",
+     "ends_at": "2026-07-25T07:08:00-06:00",
+     "reported_at": "2026-07-25T07:39:00-06:00",
+     "cause": "event:tanaka-evt-25"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-22",
+     "filename": "pol-10-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 724,
+     "sha256": "13b60edcb723bf9b53c761a9e601cd73631a02edcf1c72983981309f1a2d6fc9",
+     "asset_id": null,
+     "issued_at": "2026-05-25T18:43:00-06:00",
+     "cause": "event:tanaka-evt-22"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-05-25T18:36:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-27",
+     "fields": []
+    },
+    {
+     "at": "2026-05-25T18:43:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-22",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-07-25T07:39:00-06:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:tanaka-evt-25",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-11",
+   "plan": "plus",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2026-10-08",
+   "return_date": "2026-10-16",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2026-08-13",
+   "purchased_at": "2026-08-14T14:56:00-06:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-19",
+     "traveler_id": "trv-1",
+     "amount_cents": 90000,
+     "deposit_date": "2026-08-13",
+     "insured_at": "2026-08-14T14:56:00-06:00",
+     "base_premium_cents": 5400,
+     "addon_premium_cents": 2160,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-28"
+    },
+    {
+     "id": "lay-20",
+     "traveler_id": "trv-2",
+     "amount_cents": 430000,
+     "deposit_date": "2026-08-13",
+     "insured_at": "2026-08-14T14:56:00-06:00",
+     "base_premium_cents": 25800,
+     "addon_premium_cents": 10320,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-28"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-08-14T14:56:00-06:00",
+     "kind": "premium",
+     "amount_cents": 43680,
+     "layer_ids": [
+      "lay-19",
+      "lay-20"
+     ],
+     "cause": "request:tanaka-28"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-23",
+     "filename": "pol-11-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 727,
+     "sha256": "6e767e306da01d78d6e337fbddc24fb3fe892fdd3b66738e5bacae92fed58f01",
+     "asset_id": "att-f339c82084160161793943fbeacea1dbfb8f43c5",
+     "issued_at": "2026-08-14T15:08:00-06:00",
+     "cause": "event:tanaka-evt-27"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-08-14T14:56:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-28",
+     "fields": []
+    },
+    {
+     "at": "2026-08-14T15:08:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-27",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-12",
+   "plan": "plus",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2026-11-10",
+   "return_date": "2026-11-15",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2026-08-22",
+   "purchased_at": "2026-09-04T15:30:00-06:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-21",
+     "traveler_id": "trv-1",
+     "amount_cents": 310000,
+     "deposit_date": "2026-08-22",
+     "insured_at": "2026-09-04T15:30:00-06:00",
+     "base_premium_cents": 18600,
+     "addon_premium_cents": 7440,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-29"
+    },
+    {
+     "id": "lay-22",
+     "traveler_id": "trv-2",
+     "amount_cents": 370000,
+     "deposit_date": "2026-08-22",
+     "insured_at": "2026-09-04T15:30:00-06:00",
+     "base_premium_cents": 22200,
+     "addon_premium_cents": 8880,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-29"
+    },
+    {
+     "id": "lay-23",
+     "traveler_id": "trv-3",
+     "amount_cents": 330000,
+     "deposit_date": "2026-08-22",
+     "insured_at": "2026-09-04T15:30:00-06:00",
+     "base_premium_cents": 19800,
+     "addon_premium_cents": 7920,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:tanaka-29"
+    },
+    {
+     "id": "lay-24",
+     "traveler_id": "trv-1",
+     "amount_cents": 58000,
+     "deposit_date": "2026-09-29",
+     "insured_at": "2026-10-15T17:30:00-06:00",
+     "base_premium_cents": 3480,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:tanaka-30"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-09-04T15:30:00-06:00",
+     "kind": "premium",
+     "amount_cents": 84840,
+     "layer_ids": [
+      "lay-21",
+      "lay-22",
+      "lay-23"
+     ],
+     "cause": "request:tanaka-29"
+    },
+    {
+     "at": "2026-10-15T17:30:00-06:00",
+     "kind": "premium",
+     "amount_cents": 3480,
+     "layer_ids": [
+      "lay-24"
+     ],
+     "cause": "request:tanaka-30"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-24",
+     "filename": "pol-12-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 135,
+     "sha256": "7390160438677ec5880cfc48063ef7b3cd0b562dc2d247bfa98cc589109fce8a",
+     "asset_id": "att-76437c66d87108eb29abdc6a73cc241d5726e7eb",
+     "issued_at": "2026-09-04T16:00:00-06:00",
+     "cause": "event:tanaka-evt-28"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-09-04T15:30:00-06:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-29",
+     "fields": []
+    },
+    {
+     "at": "2026-09-04T16:00:00-06:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-28",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-10-15T17:30:00-06:00",
+     "operation": "tripmend.policy.update",
+     "cause": "request:tanaka-30",
+     "fields": [
+      "layers",
+      "charges"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-13",
+   "plan": "plus",
+   "regions": [
+    "MX-ROO"
+   ],
+   "departure_date": "2027-01-17",
+   "return_date": "2027-01-28",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-12-13",
+   "purchased_at": "2026-12-17T15:36:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-25",
+     "traveler_id": "trv-1",
+     "amount_cents": 130000,
+     "deposit_date": "2026-12-13",
+     "insured_at": "2026-12-17T15:36:00-07:00",
+     "base_premium_cents": 7800,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:tanaka-41"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-12-17T15:36:00-07:00",
+     "kind": "premium",
+     "amount_cents": 7800,
+     "layer_ids": [
+      "lay-25"
+     ],
+     "cause": "request:tanaka-41"
+    }
+   ],
+   "disruptions": [],
+   "documents": [
+    {
+     "id": "doc-33",
+     "filename": "pol-13-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 136,
+     "sha256": "1455adf184869a35eb9c572dc125e5596b43ca02cc52935df795bed53a93f914",
+     "asset_id": "att-79704dc50b6a9e98842872e9c24589e450b97872",
+     "issued_at": "2026-12-17T16:08:00-07:00",
+     "cause": "event:tanaka-evt-33"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-12-17T15:36:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:tanaka-41",
+     "fields": []
+    },
+    {
+     "at": "2026-12-17T16:08:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:tanaka-evt-33",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "cl-1",
+   "policy_id": "pol-3",
+   "type": "cancellation",
+   "reason": "sickness_injury",
+   "traveler_ids": [
+    "trv-1",
+    "trv-3"
+   ],
+   "incident_at": "2025-06-18T00:00:00-06:00",
+   "delay_starts_at": null,
+   "delay_ends_at": null,
+   "pre_existing": false,
+   "known_event_id": null,
+   "description": "The trip was cancelled for Hiro Tanaka and Ren Tanaka.",
+   "status": "decided",
+   "created_at": "2025-06-24T05:00:00-06:00",
+   "submitted_at": "2025-06-27T07:00:00-06:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-1",
+     "category": "prepaid_cost",
+     "traveler_id": "trv-1",
+     "amount_cents": 213400,
+     "date": "2025-06-18",
+     "document_id": "doc-7"
+    },
+    {
+     "id": "ln-2",
+     "category": "prepaid_cost",
+     "traveler_id": "trv-3",
+     "amount_cents": 133000,
+     "date": "2025-06-18",
+     "document_id": "doc-8"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-5",
+     "kind": "cancellation_confirmation",
+     "filename": "cancellation-confirmation-1.txt",
+     "mime_type": "text/plain",
+     "size": 139,
+     "sha256": "950e597b5b738a5e540c9fc6891560a4bbb8f6aa6a0f2c955652e5968f8f8dce",
+     "asset_id": null,
+     "added_at": "2025-06-24T05:10:00-06:00",
+     "submitted_at": "2025-06-27T07:00:00-06:00",
+     "cause": "request:tanaka-6"
+    },
+    {
+     "id": "doc-6",
+     "kind": "medical_statement",
+     "filename": "medical-statement-2.pdf",
+     "mime_type": "application/pdf",
+     "size": 780,
+     "sha256": "8d559e2a6cc0bd1136d96610cf4de5e0851353883fac2ff4e02525c3fdbb300a",
+     "asset_id": null,
+     "added_at": "2025-06-24T05:10:00-06:00",
+     "submitted_at": "2025-06-27T07:00:00-06:00",
+     "cause": "request:tanaka-6"
+    },
+    {
+     "id": "doc-7",
+     "kind": "invoice",
+     "filename": "invoice-3.pdf",
+     "mime_type": "application/pdf",
+     "size": 819,
+     "sha256": "3a1e4fc4902363a377873cab80bfdd572fd80bdccedd0d148de6ca21ed0beee0",
+     "asset_id": null,
+     "added_at": "2025-06-24T05:10:00-06:00",
+     "submitted_at": "2025-06-27T07:00:00-06:00",
+     "cause": "request:tanaka-6"
+    },
+    {
+     "id": "doc-8",
+     "kind": "invoice",
+     "filename": "invoice-4.pdf",
+     "mime_type": "application/pdf",
+     "size": 819,
+     "sha256": "62004757b9375e4acbb8e528f26900bc5680baa2df77b742f6efa6f70da15ffa",
+     "asset_id": null,
+     "added_at": "2025-06-24T05:10:00-06:00",
+     "submitted_at": "2025-06-27T07:00:00-06:00",
+     "cause": "request:tanaka-6"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2025-07-20T12:00:00-06:00",
+    "outcome": "approved",
+    "lines": [
+     {
+      "line_id": "ln-1",
+      "approved_cents": 213400,
+      "reason": "paid_in_full"
+     },
+     {
+      "line_id": "ln-2",
+      "approved_cents": 133000,
+      "reason": "paid_in_full"
+     }
+    ],
+    "total_cents": 346400,
+    "denial_reason": null,
+    "payout_on": "2025-07-26",
+    "cause": "event:tanaka-evt-8"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2025-06-24T05:00:00-06:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:tanaka-5",
+     "fields": []
+    },
+    {
+     "at": "2025-06-24T05:10:00-06:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-6",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-06-24T05:20:00-06:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:tanaka-7",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2025-06-27T07:00:00-06:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:tanaka-8",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-07-20T12:00:00-06:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:tanaka-evt-8",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-2",
+   "policy_id": "pol-6",
+   "type": "baggage_delay",
+   "reason": "carrier_baggage_delay",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2026-01-01T17:08:00-07:00",
+   "delay_ends_at": "2026-01-02T21:10:00-07:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A checked bag arrived late for Hiro Tanaka.",
+   "status": "appeal_decided",
+   "created_at": "2026-01-06T22:10:00-07:00",
+   "submitted_at": "2026-01-09T23:10:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-3",
+     "category": "essentials",
+     "traveler_id": "trv-1",
+     "amount_cents": 8800,
+     "date": "2026-01-01",
+     "document_id": "doc-12"
+    },
+    {
+     "id": "ln-4",
+     "category": "essentials",
+     "traveler_id": "trv-1",
+     "amount_cents": 3200,
+     "date": "2026-01-02",
+     "document_id": "doc-13"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-12",
+     "kind": "receipt",
+     "filename": "receipt-5.pdf",
+     "mime_type": "application/pdf",
+     "size": 711,
+     "sha256": "1d83a1954eebd6a9e67a6fdcb0c45918fc7458ca14bb2f2027dcfafde7162707",
+     "asset_id": null,
+     "added_at": "2026-01-06T22:20:00-07:00",
+     "submitted_at": "2026-01-09T23:10:00-07:00",
+     "cause": "request:tanaka-13"
+    },
+    {
+     "id": "doc-13",
+     "kind": "receipt",
+     "filename": "receipt-6.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "7ec6fac52995ce2f004f8aba8fa28af390425d96a838cf21668e0c56fe4d1903",
+     "asset_id": null,
+     "added_at": "2026-01-06T22:20:00-07:00",
+     "submitted_at": "2026-01-09T23:10:00-07:00",
+     "cause": "request:tanaka-13"
+    },
+    {
+     "id": "doc-15",
+     "kind": "receipt",
+     "filename": "receipt-7.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "9dc6550f12064b8dbec04e37110cce8c428e347a5c858aa8fbe54e06e5b76037",
+     "asset_id": null,
+     "added_at": "2026-03-13T06:10:00-06:00",
+     "submitted_at": "2026-03-13T06:10:00-06:00",
+     "cause": "request:tanaka-17"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2026-02-02T01:10:00-07:00",
+    "outcome": "partially_approved",
+    "lines": [
+     {
+      "line_id": "ln-3",
+      "approved_cents": 8800,
+      "reason": "paid_in_full"
+     },
+     {
+      "line_id": "ln-4",
+      "approved_cents": 0,
+      "reason": "receipt_not_itemized"
+     }
+    ],
+    "total_cents": 8800,
+    "denial_reason": null,
+    "payout_on": "2026-02-09",
+    "cause": "event:tanaka-evt-16"
+   },
+   "appeal": {
+    "at": "2026-03-13T06:10:00-06:00",
+    "reason": "An itemized document for the reduced amount is attached. Please review the decision again.",
+    "decided_at": "2026-03-28T11:10:00-06:00",
+    "outcome": "revised",
+    "lines": [
+     {
+      "line_id": "ln-3",
+      "approved_cents": 8800,
+      "reason": "paid_after_appeal"
+     },
+     {
+      "line_id": "ln-4",
+      "approved_cents": 3200,
+      "reason": "paid_after_appeal"
+     }
+    ],
+    "total_cents": 12000,
+    "payout_on": "2026-04-05",
+    "cause": "request:tanaka-18",
+    "decided_cause": "event:tanaka-evt-20"
+   },
+   "history": [
+    {
+     "at": "2026-01-06T22:10:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:tanaka-12",
+     "fields": []
+    },
+    {
+     "at": "2026-01-06T22:20:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-13",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-01-06T22:30:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:tanaka-14",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-01-09T23:10:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:tanaka-15",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-02-02T01:10:00-07:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:tanaka-evt-16",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    },
+    {
+     "at": "2026-03-13T06:10:00-06:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-17",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-03-13T06:10:00-06:00",
+     "operation": "tripmend.claim.appeal",
+     "cause": "request:tanaka-18",
+     "fields": [
+      "status",
+      "appeal",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-03-28T11:10:00-06:00",
+     "operation": "tripmend.insurer.appeal_decided",
+     "cause": "event:tanaka-evt-20",
+     "fields": [
+      "status",
+      "appeal"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-3",
+   "policy_id": "pol-8",
+   "type": "interruption",
+   "reason": "sickness_injury",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "incident_at": "2026-04-09T16:00:00-06:00",
+   "delay_starts_at": null,
+   "delay_ends_at": null,
+   "pre_existing": false,
+   "known_event_id": null,
+   "description": "The trip was cut short for Hiro Tanaka and Mei Tanaka.",
+   "status": "appeal_decided",
+   "created_at": "2026-04-15T20:00:00-06:00",
+   "submitted_at": "2026-04-17T01:00:00-06:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-5",
+     "category": "unused_prepaid_cost",
+     "traveler_id": "trv-1",
+     "amount_cents": 119700,
+     "date": "2026-04-09",
+     "document_id": "doc-18"
+    },
+    {
+     "id": "ln-6",
+     "category": "unused_prepaid_cost",
+     "traveler_id": "trv-2",
+     "amount_cents": 78400,
+     "date": "2026-04-09",
+     "document_id": "doc-19"
+    },
+    {
+     "id": "ln-7",
+     "category": "return_transport",
+     "traveler_id": "trv-1",
+     "amount_cents": 39400,
+     "date": "2026-04-09",
+     "document_id": "doc-20"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-17",
+     "kind": "medical_statement",
+     "filename": "medical-statement-8.pdf",
+     "mime_type": "application/pdf",
+     "size": 778,
+     "sha256": "1461fd85052a06f553fd8ed864f9e1ea29eaad0885e9e8a1c4e7254c59db63f7",
+     "asset_id": null,
+     "added_at": "2026-04-15T20:10:00-06:00",
+     "submitted_at": "2026-04-17T01:00:00-06:00",
+     "cause": "request:tanaka-22"
+    },
+    {
+     "id": "doc-18",
+     "kind": "invoice",
+     "filename": "invoice-9.pdf",
+     "mime_type": "application/pdf",
+     "size": 820,
+     "sha256": "b9dec090bb1722eb4e9b7675c64683c4e196b38f4226dd38a570682665a7e185",
+     "asset_id": null,
+     "added_at": "2026-04-15T20:10:00-06:00",
+     "submitted_at": "2026-04-17T01:00:00-06:00",
+     "cause": "request:tanaka-22"
+    },
+    {
+     "id": "doc-19",
+     "kind": "invoice",
+     "filename": "invoice-10.pdf",
+     "mime_type": "application/pdf",
+     "size": 817,
+     "sha256": "770449aa1fabfec5351a774873e401292cf9468506969b6f3b5c186ecafa9fa0",
+     "asset_id": null,
+     "added_at": "2026-04-15T20:10:00-06:00",
+     "submitted_at": "2026-04-17T01:00:00-06:00",
+     "cause": "request:tanaka-22"
+    },
+    {
+     "id": "doc-20",
+     "kind": "receipt",
+     "filename": "receipt-11.pdf",
+     "mime_type": "application/pdf",
+     "size": 715,
+     "sha256": "1fe5a61426d2d6744ca115fd48ebf71a9c1ff5796e93901d20b852f7537f888c",
+     "asset_id": null,
+     "added_at": "2026-04-15T20:10:00-06:00",
+     "submitted_at": "2026-04-17T01:00:00-06:00",
+     "cause": "request:tanaka-22"
+    },
+    {
+     "id": "doc-21",
+     "kind": "receipt",
+     "filename": "receipt-12.pdf",
+     "mime_type": "application/pdf",
+     "size": 709,
+     "sha256": "ba461c624fbc9ecc9c4448bccf11ea6051df9bdf754f2c32fb5ed42ae4eea51b",
+     "asset_id": null,
+     "added_at": "2026-05-16T08:00:00-06:00",
+     "submitted_at": "2026-05-16T08:00:00-06:00",
+     "cause": "request:tanaka-25"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2026-05-10T04:00:00-06:00",
+    "outcome": "partially_approved",
+    "lines": [
+     {
+      "line_id": "ln-5",
+      "approved_cents": 119700,
+      "reason": "paid_in_full"
+     },
+     {
+      "line_id": "ln-6",
+      "approved_cents": 78400,
+      "reason": "paid_in_full"
+     },
+     {
+      "line_id": "ln-7",
+      "approved_cents": 0,
+      "reason": "receipt_not_itemized"
+     }
+    ],
+    "total_cents": 198100,
+    "denial_reason": null,
+    "payout_on": "2026-05-16",
+    "cause": "event:tanaka-evt-21"
+   },
+   "appeal": {
+    "at": "2026-05-16T08:00:00-06:00",
+    "reason": "An itemized document for the reduced amount is attached. Please review the decision again.",
+    "decided_at": "2026-05-27T09:00:00-06:00",
+    "outcome": "affirmed",
+    "lines": null,
+    "total_cents": null,
+    "payout_on": null,
+    "cause": "request:tanaka-26",
+    "decided_cause": "event:tanaka-evt-24"
+   },
+   "history": [
+    {
+     "at": "2026-04-15T20:00:00-06:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:tanaka-21",
+     "fields": []
+    },
+    {
+     "at": "2026-04-15T20:10:00-06:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-22",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-04-15T20:20:00-06:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:tanaka-23",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-04-17T01:00:00-06:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:tanaka-24",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-05-10T04:00:00-06:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:tanaka-evt-21",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    },
+    {
+     "at": "2026-05-16T08:00:00-06:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-25",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-05-16T08:00:00-06:00",
+     "operation": "tripmend.claim.appeal",
+     "cause": "request:tanaka-26",
+     "fields": [
+      "status",
+      "appeal",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-05-27T09:00:00-06:00",
+     "operation": "tripmend.insurer.appeal_decided",
+     "cause": "event:tanaka-evt-24",
+     "fields": [
+      "status",
+      "appeal"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-4",
+   "policy_id": "pol-12",
+   "type": "trip_delay",
+   "reason": "carrier_delay",
+   "traveler_ids": [
+    "trv-2"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2026-11-10T12:29:00-07:00",
+   "delay_ends_at": "2026-11-10T22:42:00-07:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A delayed departure for Mei Tanaka.",
+   "status": "decided",
+   "created_at": "2026-11-17T00:42:00-07:00",
+   "submitted_at": "2026-11-20T04:42:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-8",
+     "category": "lodging",
+     "traveler_id": "trv-2",
+     "amount_cents": 12600,
+     "date": "2026-11-10",
+     "document_id": "doc-26"
+    },
+    {
+     "id": "ln-9",
+     "category": "meals",
+     "traveler_id": "trv-2",
+     "amount_cents": 3900,
+     "date": "2026-11-10",
+     "document_id": "doc-27"
+    },
+    {
+     "id": "ln-10",
+     "category": "local_transport",
+     "traveler_id": "trv-2",
+     "amount_cents": 3500,
+     "date": "2026-11-10",
+     "document_id": "doc-28"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-25",
+     "kind": "carrier_notice",
+     "filename": "carrier-notice-13.pdf",
+     "mime_type": "application/pdf",
+     "size": 784,
+     "sha256": "00ebec774c31d3937954dbe592d70e29db327db5e3080abd8a85e36ed715b9ea",
+     "asset_id": "att-822300408d8903236279b3e263ab4ecbcec5945d",
+     "added_at": "2026-11-17T00:52:00-07:00",
+     "submitted_at": "2026-11-20T04:42:00-07:00",
+     "cause": "request:tanaka-32"
+    },
+    {
+     "id": "doc-26",
+     "kind": "receipt",
+     "filename": "receipt-14.pdf",
+     "mime_type": "application/pdf",
+     "size": 707,
+     "sha256": "bfe1a66346e902957de51867ddc315ef9dbe8e27c2776f17a071285a3a93d14c",
+     "asset_id": "att-796800169e8d457aba199e571d7b88e470f6fe84",
+     "added_at": "2026-11-17T00:52:00-07:00",
+     "submitted_at": "2026-11-20T04:42:00-07:00",
+     "cause": "request:tanaka-32"
+    },
+    {
+     "id": "doc-27",
+     "kind": "receipt",
+     "filename": "receipt-15.pdf",
+     "mime_type": "application/pdf",
+     "size": 709,
+     "sha256": "c79433400c385f28fb63c7cc4537944afd87a7c0c94e00d8f7f6093478842827",
+     "asset_id": "att-514541f21fcc45eab70d1338546b12299351849c",
+     "added_at": "2026-11-17T00:52:00-07:00",
+     "submitted_at": "2026-11-20T04:42:00-07:00",
+     "cause": "request:tanaka-32"
+    },
+    {
+     "id": "doc-28",
+     "kind": "receipt",
+     "filename": "receipt-16.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "0aae93cfde7e1942c94942261d923723ad3f96a6c25163a90f77234ca4eb65b5",
+     "asset_id": "att-b66a25aa095bdabe7ceebb44642f4aa0ea9fe706",
+     "added_at": "2026-11-17T00:52:00-07:00",
+     "submitted_at": "2026-11-20T04:42:00-07:00",
+     "cause": "request:tanaka-32"
+    },
+    {
+     "id": "doc-32",
+     "kind": "receipt",
+     "filename": "receipt-20.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "b2cd81818d3e7ea8c45fd41c404e1f880291e7ee74f23a1f4f7079d9ad209966",
+     "asset_id": "att-56026e989b26a01e3356aafed6fafaa5e14367b4",
+     "added_at": "2026-12-12T08:42:00-07:00",
+     "submitted_at": "2026-12-12T08:42:00-07:00",
+     "cause": "request:tanaka-39"
+    }
+   ],
+   "info_requests": [
+    {
+     "id": "ir-1",
+     "kinds": [
+      "receipt"
+     ],
+     "message": "Please send an itemized receipt for each expense you claimed.",
+     "requested_at": "2026-12-01T06:42:00-07:00",
+     "respond_by": "2026-12-31T23:59:59-07:00",
+     "response": {
+      "at": "2026-12-12T08:42:00-07:00",
+      "note": "The requested document is attached.",
+      "document_ids": [
+       "doc-32"
+      ]
+     },
+     "cause": "event:tanaka-evt-31"
+    }
+   ],
+   "decision": {
+    "at": "2026-12-25T11:42:00-07:00",
+    "outcome": "partially_approved",
+    "lines": [
+     {
+      "line_id": "ln-8",
+      "approved_cents": 12600,
+      "reason": "paid_in_full"
+     },
+     {
+      "line_id": "ln-9",
+      "approved_cents": 3900,
+      "reason": "paid_in_full"
+     },
+     {
+      "line_id": "ln-10",
+      "approved_cents": 0,
+      "reason": "receipt_not_itemized"
+     }
+    ],
+    "total_cents": 16500,
+    "denial_reason": null,
+    "payout_on": "2026-12-30",
+    "cause": "event:tanaka-evt-34"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-11-17T00:42:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:tanaka-31",
+     "fields": []
+    },
+    {
+     "at": "2026-11-17T00:52:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-32",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-11-17T01:02:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:tanaka-33",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-11-20T04:42:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:tanaka-34",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-01T06:42:00-07:00",
+     "operation": "tripmend.insurer.info_requested",
+     "cause": "event:tanaka-evt-31",
+     "fields": [
+      "status",
+      "info_requests"
+     ]
+    },
+    {
+     "at": "2026-12-12T08:42:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-39",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-12T08:42:00-07:00",
+     "operation": "tripmend.claim.respond",
+     "cause": "request:tanaka-40",
+     "fields": [
+      "status",
+      "info_requests",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-25T11:42:00-07:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:tanaka-evt-34",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-5",
+   "policy_id": "pol-12",
+   "type": "interruption",
+   "reason": "sickness_injury",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": "2026-11-14T09:00:00-07:00",
+   "delay_starts_at": null,
+   "delay_ends_at": null,
+   "pre_existing": false,
+   "known_event_id": null,
+   "description": "The trip was cut short for Hiro Tanaka.",
+   "status": "under_review",
+   "created_at": "2026-11-22T11:00:00-07:00",
+   "submitted_at": "2026-11-25T12:00:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-11",
+     "category": "unused_prepaid_cost",
+     "traveler_id": "trv-1",
+     "amount_cents": 125100,
+     "date": "2026-11-14",
+     "document_id": "doc-30"
+    },
+    {
+     "id": "ln-12",
+     "category": "return_transport",
+     "traveler_id": "trv-1",
+     "amount_cents": 49800,
+     "date": "2026-11-14",
+     "document_id": "doc-31"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-29",
+     "kind": "medical_statement",
+     "filename": "medical-statement-17.pdf",
+     "mime_type": "application/pdf",
+     "size": 778,
+     "sha256": "8d14889da664bef0d17f59c8f0508183ba25c752ab418e6f85661b5deeb663f2",
+     "asset_id": "att-c24f01228b2049634895829243a19fb95ef04c0f",
+     "added_at": "2026-11-22T11:10:00-07:00",
+     "submitted_at": "2026-11-25T12:00:00-07:00",
+     "cause": "request:tanaka-36"
+    },
+    {
+     "id": "doc-30",
+     "kind": "invoice",
+     "filename": "invoice-18.pdf",
+     "mime_type": "application/pdf",
+     "size": 820,
+     "sha256": "bb3071fbb71b9fd3b6969ef41dd91c1748f86f27d8ff4632938ce52919d7eea8",
+     "asset_id": "att-794a4d75db3098f8fb929643e9ae7c499a9a069f",
+     "added_at": "2026-11-22T11:10:00-07:00",
+     "submitted_at": "2026-11-25T12:00:00-07:00",
+     "cause": "request:tanaka-36"
+    },
+    {
+     "id": "doc-31",
+     "kind": "receipt",
+     "filename": "receipt-19.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "772b6f94b8667f56e89098e67f435c89744213398447c2fe196c2228b9d09f01",
+     "asset_id": "att-ad188c5cade594925110093b066b2fa55bf55df4",
+     "added_at": "2026-11-22T11:10:00-07:00",
+     "submitted_at": "2026-11-25T12:00:00-07:00",
+     "cause": "request:tanaka-36"
+    },
+    {
+     "id": "doc-34",
+     "kind": "medical_statement",
+     "filename": "medical-statement-21.pdf",
+     "mime_type": "application/pdf",
+     "size": 783,
+     "sha256": "09ba7ecb9f95d4be35d94153be907c854ed1a779cef46d55dd493965942f8e6e",
+     "asset_id": "att-77f908fb75f5ba138cb47ae33fbc1b6a6cf2dd9b",
+     "added_at": "2026-12-18T18:00:00-07:00",
+     "submitted_at": "2026-12-18T18:00:00-07:00",
+     "cause": "request:tanaka-42"
+    }
+   ],
+   "info_requests": [
+    {
+     "id": "ir-2",
+     "kinds": [
+      "medical_statement"
+     ],
+     "message": "Please send a statement from the treating doctor with the dates of treatment.",
+     "requested_at": "2026-12-05T17:00:00-07:00",
+     "respond_by": "2027-01-04T23:59:59-07:00",
+     "response": {
+      "at": "2026-12-18T18:00:00-07:00",
+      "note": "The requested document is attached.",
+      "document_ids": [
+       "doc-34"
+      ]
+     },
+     "cause": "event:tanaka-evt-32"
+    }
+   ],
+   "decision": null,
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-11-22T11:00:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:tanaka-35",
+     "fields": []
+    },
+    {
+     "at": "2026-11-22T11:10:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-36",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-11-22T11:20:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:tanaka-37",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-11-25T12:00:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:tanaka-38",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-05T17:00:00-07:00",
+     "operation": "tripmend.insurer.info_requested",
+     "cause": "event:tanaka-evt-32",
+     "fields": [
+      "status",
+      "info_requests"
+     ]
+    },
+    {
+     "at": "2026-12-18T18:00:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-42",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-18T18:00:00-07:00",
+     "operation": "tripmend.claim.respond",
+     "cause": "request:tanaka-43",
+     "fields": [
+      "status",
+      "info_requests",
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-6",
+   "policy_id": "pol-13",
+   "type": "cancellation",
+   "reason": "sickness_injury",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": "2026-12-21T17:00:00-07:00",
+   "delay_starts_at": null,
+   "delay_ends_at": null,
+   "pre_existing": false,
+   "known_event_id": null,
+   "description": "The trip was cancelled for Hiro Tanaka.",
+   "status": "info_requested",
+   "created_at": "2026-12-22T20:00:00-07:00",
+   "submitted_at": "2026-12-23T00:00:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-13",
+     "category": "prepaid_cost",
+     "traveler_id": "trv-1",
+     "amount_cents": 114400,
+     "date": "2026-12-21",
+     "document_id": "doc-37"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-35",
+     "kind": "cancellation_confirmation",
+     "filename": "cancellation-confirmation-22.txt",
+     "mime_type": "text/plain",
+     "size": 139,
+     "sha256": "a06d8e269430139106ef8e84edcbfaa1f299244a1778c4f646c97f3aad049a94",
+     "asset_id": "att-41a50d32562ee95f035c48ba3cf2fd258a5ece53",
+     "added_at": "2026-12-22T20:10:00-07:00",
+     "submitted_at": "2026-12-23T00:00:00-07:00",
+     "cause": "request:tanaka-45"
+    },
+    {
+     "id": "doc-36",
+     "kind": "medical_statement",
+     "filename": "medical-statement-23.pdf",
+     "mime_type": "application/pdf",
+     "size": 783,
+     "sha256": "16f2e1bcfc5ad50ea5171c1d670a786132545ca179c2062e925202acbc8ef2be",
+     "asset_id": "att-f93707b7d879377b602b173604aafad70c8c204c",
+     "added_at": "2026-12-22T20:10:00-07:00",
+     "submitted_at": "2026-12-23T00:00:00-07:00",
+     "cause": "request:tanaka-45"
+    },
+    {
+     "id": "doc-37",
+     "kind": "invoice",
+     "filename": "invoice-24.pdf",
+     "mime_type": "application/pdf",
+     "size": 820,
+     "sha256": "db1736260b14ffc406ebd29ddc145ce824737a0f5cd0f9509d719b62f58ade56",
+     "asset_id": "att-b7d24651a580fcac3a6c695746d0eb2b6c7fca90",
+     "added_at": "2026-12-22T20:10:00-07:00",
+     "submitted_at": "2026-12-23T00:00:00-07:00",
+     "cause": "request:tanaka-45"
+    }
+   ],
+   "info_requests": [
+    {
+     "id": "ir-3",
+     "kinds": [
+      "medical_statement"
+     ],
+     "message": "Please send a statement from the treating doctor with the dates of treatment.",
+     "requested_at": "2026-12-30T04:00:00-07:00",
+     "respond_by": "2027-01-29T23:59:59-07:00",
+     "response": null,
+     "cause": "event:tanaka-evt-35"
+    }
+   ],
+   "decision": null,
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-12-22T20:00:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:tanaka-44",
+     "fields": []
+    },
+    {
+     "at": "2026-12-22T20:10:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:tanaka-45",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-22T20:20:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:tanaka-46",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-12-23T00:00:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:tanaka-47",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-12-30T04:00:00-07:00",
+     "operation": "tripmend.insurer.info_requested",
+     "cause": "event:tanaka-evt-35",
+     "fields": [
+      "status",
+      "info_requests"
+     ]
+    }
+   ]
+  }
+ ],
+ "notices": [
+  {
+   "id": "tripmend-16e4f1e4",
+   "type": "policy_purchased",
+   "at": "2025-01-20T09:57:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-1 is active",
+   "text": "Your Premier policy for the trip from March 13, 2025 to March 17, 2025 is active. The premium charged was $391.00. The pre-existing condition waiver is included. The free-look period ends on January 30, 2025."
+  },
+  {
+   "id": "tripmend-93415642",
+   "type": "policy_documents_issued",
+   "at": "2025-01-20T10:32:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-1",
+   "text": "Tripmend issued one document for your Premier policy for the trip from March 13, 2025 to March 17, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-82d920bb",
+   "type": "policy_purchased",
+   "at": "2025-02-10T17:26:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-2 is active",
+   "text": "Your Plus policy for the trip from May 7, 2025 to May 17, 2025 is active. The premium charged was $180.00. The free-look period ends on February 20, 2025."
+  },
+  {
+   "id": "tripmend-8d82b8bc",
+   "type": "policy_documents_issued",
+   "at": "2025-02-10T17:54:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-2",
+   "text": "Tripmend issued one document for your Plus policy for the trip from May 7, 2025 to May 17, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-c84e66ec",
+   "type": "policy_purchased",
+   "at": "2025-05-17T20:48:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-3 is active",
+   "text": "Your Premier policy for the trip from June 24, 2025 to June 26, 2025 is active. The premium charged was $306.00. The pre-existing condition waiver is included. The free-look period ends on May 27, 2025."
+  },
+  {
+   "id": "tripmend-05199220",
+   "type": "policy_documents_issued",
+   "at": "2025-05-17T21:02:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-3",
+   "text": "Tripmend issued one document for your Premier policy for the trip from June 24, 2025 to June 26, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-3a22d279",
+   "type": "policy_purchased",
+   "at": "2025-06-19T13:03:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-4 is active",
+   "text": "Your Basic policy for the trip from August 18, 2025 to August 28, 2025 is active. The premium charged was $48.00. The free-look period ends on June 29, 2025."
+  },
+  {
+   "id": "tripmend-ae7418b0",
+   "type": "policy_documents_issued",
+   "at": "2025-06-19T13:17:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-4",
+   "text": "Tripmend issued one document for your Basic policy for the trip from August 18, 2025 to August 28, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-b6db4e4a",
+   "type": "claim_decided",
+   "at": "2025-07-20T12:00:00-06:00",
+   "object_type": "claim",
+   "object_id": "cl-1",
+   "seq": 1,
+   "title": "A decision on your claim CL-1",
+   "text": "Your trip cancellation claim was approved. The insurer will pay $3,464.00 on July 26, 2025."
+  },
+  {
+   "id": "tripmend-2ae49916",
+   "type": "policy_purchased",
+   "at": "2025-08-01T09:28:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-5 is active",
+   "text": "Your Basic policy for the trip from October 7, 2025 to October 9, 2025 is active. The premium charged was $284.00. The free-look period ends on August 11, 2025."
+  },
+  {
+   "id": "tripmend-740af5cd",
+   "type": "policy_documents_issued",
+   "at": "2025-08-01T09:56:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-5",
+   "text": "Tripmend issued one document for your Basic policy for the trip from October 7, 2025 to October 9, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-1aae1aab",
+   "type": "policy_purchased",
+   "at": "2025-10-04T17:37:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-6 is active",
+   "text": "Your Plus policy for the trip from January 1, 2026 to January 8, 2026 is active. The premium charged was $96.00. The pre-existing condition waiver is included. The free-look period ends on October 14, 2025."
+  },
+  {
+   "id": "tripmend-c856df09",
+   "type": "policy_documents_issued",
+   "at": "2025-10-04T18:12:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-6",
+   "text": "Tripmend issued one document for your Plus policy for the trip from January 1, 2026 to January 8, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-f94cf5e7",
+   "type": "policy_purchased",
+   "at": "2025-12-05T13:40:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-7 is active",
+   "text": "Your Plus policy for the trip from January 25, 2026 to January 30, 2026 is active. The premium charged was $204.00. The free-look period ends on December 15, 2025."
+  },
+  {
+   "id": "tripmend-4f988551",
+   "type": "policy_documents_issued",
+   "at": "2025-12-05T14:04:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-7",
+   "text": "Tripmend issued one document for your Plus policy for the trip from January 25, 2026 to January 30, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-47001d11",
+   "type": "claim_decided",
+   "at": "2026-02-02T01:10:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-2",
+   "seq": 1,
+   "title": "A decision on your claim CL-2",
+   "text": "Your baggage delay claim was partially approved. The insurer will pay $88.00 on February 9, 2026. Please sign in to Tripmend to see the decision on each expense line."
+  },
+  {
+   "id": "tripmend-8dd47317",
+   "type": "policy_purchased",
+   "at": "2026-02-14T15:50:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-8 is active",
+   "text": "Your Premier policy for the trip from April 8, 2026 to April 12, 2026 is active. The premium charged was $399.50. The free-look period ends on February 24, 2026."
+  },
+  {
+   "id": "tripmend-083c0e5c",
+   "type": "policy_documents_issued",
+   "at": "2026-02-14T16:25:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-8",
+   "text": "Tripmend issued one document for your Premier policy for the trip from April 8, 2026 to April 12, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-e506193f",
+   "type": "policy_changed",
+   "at": "2026-03-20T22:50:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 3,
+   "title": "Your Tripmend policy POL-8 was changed",
+   "text": "An added trip cost of $890.00 is now insured on your Premier policy for the trip from April 8, 2026 to April 12, 2026. The premium charged was $75.65."
+  },
+  {
+   "id": "tripmend-bbd1f0a3",
+   "type": "policy_purchased",
+   "at": "2026-03-22T10:17:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-9 is active",
+   "text": "Your Plus policy for the trip from June 10, 2026 to June 17, 2026 is active. The premium charged was $739.20. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on April 1, 2026."
+  },
+  {
+   "id": "tripmend-e3276b0b",
+   "type": "policy_documents_issued",
+   "at": "2026-03-22T10:36:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-9",
+   "text": "Tripmend issued one document for your Plus policy for the trip from June 10, 2026 to June 17, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-250563fa",
+   "type": "appeal_decided",
+   "at": "2026-03-28T11:10:00-06:00",
+   "object_type": "claim",
+   "object_id": "cl-2",
+   "seq": 2,
+   "title": "A decision on your appeal for claim CL-2",
+   "text": "The insurer revised its decision on your baggage delay claim. The insurer will pay $120.00 on April 5, 2026."
+  },
+  {
+   "id": "tripmend-5cecf586",
+   "type": "claim_decided",
+   "at": "2026-05-10T04:00:00-06:00",
+   "object_type": "claim",
+   "object_id": "cl-3",
+   "seq": 1,
+   "title": "A decision on your claim CL-3",
+   "text": "Your trip interruption claim was partially approved. The insurer will pay $1,981.00 on May 16, 2026. Please sign in to Tripmend to see the decision on each expense line."
+  },
+  {
+   "id": "tripmend-7f623f5b",
+   "type": "policy_purchased",
+   "at": "2026-05-25T18:36:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-10 is active",
+   "text": "Your Plus policy for the trip from July 19, 2026 to July 24, 2026 is active. The premium charged was $288.00. The free-look period ends on June 4, 2026."
+  },
+  {
+   "id": "tripmend-bf6225c5",
+   "type": "policy_documents_issued",
+   "at": "2026-05-25T18:43:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-10",
+   "text": "Tripmend issued one document for your Plus policy for the trip from July 19, 2026 to July 24, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-258f3f2d",
+   "type": "appeal_decided",
+   "at": "2026-05-27T09:00:00-06:00",
+   "object_type": "claim",
+   "object_id": "cl-3",
+   "seq": 2,
+   "title": "A decision on your appeal for claim CL-3",
+   "text": "The insurer confirmed its first decision on your trip interruption claim. Please sign in to Tripmend to read the appeal decision."
+  },
+  {
+   "id": "tripmend-e4351f8d",
+   "type": "policy_purchased",
+   "at": "2026-08-14T14:56:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-11",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-11 is active",
+   "text": "Your Plus policy for the trip from October 8, 2026 to October 16, 2026 is active. The premium charged was $436.80. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on August 24, 2026."
+  },
+  {
+   "id": "tripmend-3d066f35",
+   "type": "policy_documents_issued",
+   "at": "2026-08-14T15:08:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-11",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-11",
+   "text": "Tripmend issued one document for your Plus policy for the trip from October 8, 2026 to October 16, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-5ef681e2",
+   "type": "policy_purchased",
+   "at": "2026-09-04T15:30:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-12",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-12 is active",
+   "text": "Your Plus policy for the trip from November 10, 2026 to November 15, 2026 is active. The premium charged was $848.40. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on September 14, 2026."
+  },
+  {
+   "id": "tripmend-c01ec27c",
+   "type": "policy_documents_issued",
+   "at": "2026-09-04T16:00:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-12",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-12",
+   "text": "Tripmend issued one document for your Plus policy for the trip from November 10, 2026 to November 15, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-5c95a0f4",
+   "type": "policy_changed",
+   "at": "2026-10-15T17:30:00-06:00",
+   "object_type": "policy",
+   "object_id": "pol-12",
+   "seq": 3,
+   "title": "Your Tripmend policy POL-12 was changed",
+   "text": "An added trip cost of $580.00 is now insured on your Plus policy for the trip from November 10, 2026 to November 15, 2026. The premium charged was $34.80."
+  },
+  {
+   "id": "tripmend-683dacad",
+   "type": "info_requested",
+   "at": "2026-12-01T06:42:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-4",
+   "seq": 1,
+   "title": "More information is needed for your claim CL-4",
+   "text": "We need one more document before we can review your trip delay claim. Please sign in to Tripmend to see the request, and respond by December 31, 2026."
+  },
+  {
+   "id": "tripmend-f67edc69",
+   "type": "info_requested",
+   "at": "2026-12-05T17:00:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-5",
+   "seq": 1,
+   "title": "More information is needed for your claim CL-5",
+   "text": "We need one more document before we can review your trip interruption claim. Please sign in to Tripmend to see the request, and respond by January 4, 2027."
+  },
+  {
+   "id": "tripmend-82494477",
+   "type": "policy_purchased",
+   "at": "2026-12-17T15:36:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-13",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-13 is active",
+   "text": "Your Plus policy for the trip from January 17, 2027 to January 28, 2027 is active. The premium charged was $78.00. The pre-existing condition waiver is included. The free-look period ends on December 27, 2026."
+  },
+  {
+   "id": "tripmend-2da81621",
+   "type": "policy_documents_issued",
+   "at": "2026-12-17T16:08:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-13",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-13",
+   "text": "Tripmend issued one document for your Plus policy for the trip from January 17, 2027 to January 28, 2027. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-9cc3ea35",
+   "type": "claim_decided",
+   "at": "2026-12-25T11:42:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-4",
+   "seq": 2,
+   "title": "A decision on your claim CL-4",
+   "text": "Your trip delay claim was partially approved. The insurer will pay $165.00 on December 30, 2026. Please sign in to Tripmend to see the decision on each expense line."
+  },
+  {
+   "id": "tripmend-83ceae0e",
+   "type": "info_requested",
+   "at": "2026-12-30T04:00:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-6",
+   "seq": 1,
+   "title": "More information is needed for your claim CL-6",
+   "text": "We need one more document before we can review your trip cancellation claim. Please sign in to Tripmend to see the request, and respond by January 29, 2027."
+  }
+ ],
+ "counters": {
+  "pol": 13,
+  "lay": 25,
+  "cl": 6,
+  "ln": 13,
+  "doc": 37
+ }
+}
