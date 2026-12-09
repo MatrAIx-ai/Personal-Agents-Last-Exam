@@ -3,9 +3,9 @@
 What a reviewer needs to compare the page with its references and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/tarnloop/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision (the state's revision counter) it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, on `main` at `4d815e7` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). Four screenshots show the whole page; the others show the first screen. 56 browser checks pass in that run.
-- **Account:** `tarnloop-kalinda`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. Every person, place and number in the screenshots is invented.
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, on `main` at `40393ae` (runtime 1.6.0).
+- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). Four screenshots show the whole page; the others show the first screen. 68 browser checks pass in that run.
+- **Account:** `tarnloop-kalinda`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. Every person, place and number in the screenshots is invented, except the name, goal and dates of "December Elevation Challenge", which are those of a real challenge (see `COVERAGE.md`, "By source").
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
 ## Reference pages
@@ -30,18 +30,20 @@ What is the same and what differs:
 
 ## Reference pictures of the original
 
-`reference/*.jpg`, 1280 × 900, all captured on 3 December 2026. They are shown beside Tarnloop's pictures in [`layout/report/index.html`](layout/report/index.html).
+Two sets. `reference/*.jpg` are the first screens, 1280 × 900, as measured. `reference/*-full.jpg` are the whole pages of the four signed-in pages, top to footer. Both are shown or linked beside Tarnloop's pictures in [`layout/report/index.html`](layout/report/index.html).
 
-| Workflow | File | Source | State and masks | Captured by |
-| :--- | :--- | :--- | :--- | :--- |
-| W1 log | `reference/log.jpg` | https://www.strava.com/athlete/training | Signed in to a test account with three made-up activities set to "Only you". Account name replaced by "Test Athlete", photo by a grey disc. | the contributor (`smsnobin77`), Chrome |
-| W1, W2 activity | `reference/activity.jpg` | https://www.strava.com/activities/<id> | The same account; one of the three made-up activities. Same masks. | the same |
-| W3 people | `reference/people.jpg` | https://www.strava.com/athletes/<id>/follows | The same account; it follows nobody. Same masks; suggested athletes removed; the location line painted over. | the same |
-| W2 privacy | `reference/privacy.jpg` | https://www.strava.com/settings/privacy | The same account. Same masks. | the same |
-| W4 challenges | `reference/challenges.jpg` | https://www.strava.com/challenges | Signed out, cookie notice not answered. Public page, nothing masked. | `layout_facts.py --shots`, Chromium 153 |
-| W1 notifications | none | — | The original has no notifications page on the web; it lists them under the bell. Not captured. | — |
+| Workflow | First screen (measured) | Whole page | Source | State and masks | Captured |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| W1 log | `reference/log.jpg` | `reference/log-full.jpg` (1,420 px) | https://www.strava.com/athlete/training | Signed in to a test account with three made-up activities set to "Only you". Account name replaced by "Test Athlete", photo by a grey disc. | first screen 3 December 2026, whole page 9 December 2026; the contributor (`smsnobin77`), Chrome |
+| W1, W2 activity | `reference/activity.jpg` | `reference/activity-full.jpg` (1,144 px) | https://www.strava.com/activities/<id> | The same account; one of the three made-up activities. Same masks. | the same |
+| W3 people | `reference/people.jpg` | `reference/people-full.jpg` (2,166 px) | https://www.strava.com/athletes/<id>/follows | The same account; it follows nobody. Same masks; suggested athletes and the location line removed. | the same |
+| W2 privacy | `reference/privacy.jpg` | `reference/privacy-full.jpg` (3,678 px) | https://www.strava.com/settings/privacy | The same account. Same masks. | the same |
+| W4 challenges | `reference/challenges.jpg` (the whole page, 2,164 px) | the same file | https://www.strava.com/challenges | Signed out, cookie notice answered with `--click challenges=OK`. Public page, nothing masked. | 9 December 2026, `layout_facts.py --shots`, Chromium 153 |
+| W1 notifications | none | none | — | The original has no notifications page on the web; it lists them under the bell. Not captured. | — |
 
-How the four signed-in pictures were made, and why they are a 1280 px copy of the rendered page, is in [`layout/README.md`](layout/README.md). No real person's name, photo or activity is in them.
+How the whole-page pictures were made: for each page a copy of the rendered page (its elements and style rules, without scripts) was laid out 1280 px wide in the same tab, masked, and photographed from the top in steps of one screen; `reference/parts/` holds those steps and the `-full` file is the steps joined. They are 1,070 px wide, 0.836 of the 1280 px layout, because that is the size the browser's capture gives; the heights in the table are in layout pixels. The pages were a few pixels shorter on 9 December than on 3 December (the log 1,420 against 1,603, for example), because the site's footer and promotion blocks changed; the measured facts in `layout/reference.json` are those of 3 December.
+
+Where the saved copies are: no file copy of the four signed-in pages is kept, in the repository or outside it. The copies existed only in the browser tab while they were measured and photographed, since they hold an account's own pages. The pictures above are the record. A reviewer with an account can repeat the capture; the route is in [`layout/README.md`](layout/README.md). The raw page of the challenge list is kept outside the repository, with its SHA-256 in `data/sources/strava-challenges/2026-12-08.json`. No real person's name, photo or activity is in any picture.
 
 ## Layout comparison
 
@@ -49,16 +51,41 @@ Measured with `pale-env:gui-layout-compare`. Files, commands and versions are in
 
 | Pair | Reference | Tarnloop screenshot | Layout | Worst facts |
 | :--- | :--- | :--- | :--- | :--- |
-| Log | `reference/log.jpg` | `w1-00-log.png` | 0.99 | content starts at 44 against 33 |
+| Log | `reference/log.jpg` | `w1-00-log.png` | 0.96 | cells per row 10 against 8 (Tarnloop's "Visible to" column and three row actions); content starts at 44 against 33 |
 | Activity | `reference/activity.jpg` | `w1-01-activity.png` (measured on a typed-in activity, as the reference is) | 0.94 | content starts at 51 against 25 |
-| People | `reference/people.jpg` | `w3-05-followers.png` | 0.91 | content starts at 97 against 43, content width 837 against 1120: the original's list was empty |
+| People | `reference/people.jpg` | `w3-05-followers.png` | 0.69 | Tarnloop's list has 26 rows, one per line as on the original; the reference account follows nobody, so its list is empty and the tool finds rows on one side only. Content starts at 97 against 43 for the same reason. |
 | Privacy settings | `reference/privacy.jpg` | `w2-04-privacy-zone-added.png` | 0.98 | row height 186 against 146 |
-| Challenges | `reference/challenges.jpg` | `w4-01-challenges-before.png` | 0.97 | card height 291 against 270 |
+| Challenges | `reference/challenges.jpg` | `w4-01-challenges-before.png` | 0.87 | picture share 25% against none: the tool counts no picture on the original, although its page shows the same large picture on top and a banner on every card; card height 288 against 270 |
 | Notifications | none | `w1-02-bell.png`, `w1-03-notifications.png` | N/A | The original has no notifications page on the web, only the list under the bell. |
 
-Result: [layout 0.96 -> pass](layout/report/index.html), five pairs measured and one N/A.
+Result: [layout 0.89 -> pass](layout/report/index.html), five pairs measured and one N/A. It was 0.96 before this pass. The two pages that fell are the two that were brought closer to the original by eye: People now lists one person per line, and Challenges now opens with the large picture.
 
-The page is shaped like the original: a white bar across the top with the pages, the add button, the bell and the account; the log as a table of rows; an activity on its own page with its numbers large and its route map; a profile header, tabs and side boxes on People; a settings menu beside two settings per row; challenges as a grid of cards with banners. Every page has its own address (`#/log`, `#/activities/<id>`, `#/people/<tab>`, `#/challenges`, `#/privacy`, `#/notifications`), and reload, back, forward and a pasted address work. Portraits, route maps and banners are drawn pictures served as files from `gui/public/pics/` (`scripts/build-pictures.cjs`); none is a photo and none comes from the original.
+The page is shaped like the original: a white bar across the top with a search button, the pages, the bell, the account menu and a round plus; the log under a tab strip and a large heading, as a table of rows that sort and end in their own actions; an activity on its own page with its numbers large and its route map; a profile header, tabs and side boxes on People; a settings menu beside two settings per row; challenges as a grid of cards with banners. Every page has its own address (`#/log`, `#/activities/<id>`, `#/people/<tab>`, `#/challenges`, `#/privacy`, `#/notifications`), and reload, back, forward and a pasted address work. Portraits, route maps and banners are drawn pictures served as files from `gui/public/pics/` (`scripts/build-pictures.cjs`); none is a photo and none comes from the original.
+
+## What still differs from the original, and why
+
+Page by page, after the second review pass. "Matched" rows were changed in this pass.
+
+| Page | The original | Tarnloop | Why |
+| :--- | :--- | :--- | :--- |
+| Every page | Bar: search, Give a Gift, Start Trial, bell, avatar menu, plus | Bar: search, bell, avatar menu, plus | Matched, except the two sales buttons: Tarnloop has no subscription and no gifts. |
+| Every page | No reload control | "Read again from the App" in the avatar menu | Kept, moved out of the bar. Tarnloop's clock is virtual and an Infra event can change the data under an open page; the page does not poll, so the athlete needs one way to read again. |
+| Every page | No status line | "Signed in as … App time …" at the foot | Kept, moved from under each title to the foot. The App's time is not the wall clock, and a person or an agent reading a deadline needs to see it. |
+| Log | My Activities / Recently Deleted tabs, 34-px heading | My Activities / Deleted tabs, 34-px heading | Matched. "Deleted" lists the tombstones and offers no restore: a Tarnloop delete is for good (approved rule). |
+| Log | Rows end in Edit / Delete / Share; five headers sort | The same; Share opens "who sees it" | Matched. Tarnloop has no outside sharing; its counterpart is the audience of the activity. |
+| Log | Filters: Keywords, Sport, Private, Activity Tags | Keywords, Sport, Month, Private (only you) | Private matched. Month is kept: the log holds two years and opens on the current month. Activity tags are not in the approved model. |
+| Activity | Icon buttons above the panel; "Add a description", "Add private notes" under the title | The same | Matched. Four icons, not two: who sees it and companions are Tarnloop's two main writes. |
+| Activity | — | "What others see" panel | Tarnloop's addition (approved plan): the audience, each withheld field with its reason, each copy that cannot be recalled. |
+| People | Header with the last four weeks (count, weekday dots, sport bars) | The same, from the athlete's own activities | Matched. |
+| People | Profile tabs (Overview, Trophy Case, Following, …) | List tabs (Requests, Followers, Tags, Earlier requests, Others you know) | Kept: Tarnloop has one people page, about who may follow and who tagged the athlete; it has no trophies, segments or posts. |
+| People | One person per line | One person per line | Matched. |
+| Privacy | Menu of eleven account sections | Menu of three entries of this page; it marks the one chosen | Kept: Tarnloop has one settings page. The marking was wrong and is fixed. |
+| Privacy | Values change in place with radio buttons | A form per setting | Kept: every write keeps the version it was opened at and shows a refusal in its form. |
+| Challenges | White card (badge, title, two icon lines, dates, Join Challenge) beside a large picture | The same, 285 px card beside a 380 px picture | Matched. |
+| Challenges | Sport chips with a small icon | The same | Matched. |
+| Challenges | Hexagonal badge on each card, Join Challenge on every card | Hexagonal badge on each card; Join Challenge on cards that can be joined | Matched; an ended challenge has no button (approved rule). |
+| Challenges | Sections by sport | Sections "Your challenges", "Open to join", "Ended" | Kept: the tasks turn on what the athlete has joined. |
+| Notifications | List under the bell only | The same list, and a page behind "See all" | Kept: a task may need an old notification. |
 
 ## Ordered sequences
 
@@ -80,8 +107,8 @@ Each step: where it starts → the control → what the form or page confirms �
 | 1 | the uploaded run | Edit details → title and private note → Save | the form offers no measured field for a device activity | "Edit details stores the title and the private note" (2) | — |
 | 2 | the same run | Change who sees it → Everyone, hide time of day | the form says what narrowing does to invitations | — | `w2-01-visibility-form.png` |
 | 3 | the form | Save | panel: Everyone, date only, counts on `chl-nov-100k`, places still withheld | "Change who sees it stores visibility and hide, and the log row holds the view before and after" (3) | `w2-02-activity-public.png` |
-| 4 | Training log | Add activity → a 1.5 km swim on 18 November at 06:30 | the new activity opens | "Add activity stores a manual activity with the offset of the account's zone" (`act-a1`, 4) | — |
-| 5, refused | Training log | Add activity → 06:40 the same morning → Save | the form stays open with `overlapping_activity` | "A refused write stays visible in the form and changes nothing" (4) | `w2-03-refused-overlap.png` |
+| 4 | any page | the plus in the bar → a 1.5 km swim on 18 November at 06:30 | the new activity opens on its own page, `#/activities/act-a1` ("After Add activity the new activity opens on its own page") | "Add activity stores a manual activity with the offset of the account's zone" (`act-a1`, 4) | — |
+| 5, refused | that page | the plus → 06:40 the same morning → Save | the form stays open with `overlapping_activity` | "A refused write stays visible in the form and changes nothing" (4) | `w2-03-refused-overlap.png` |
 | 6 | Privacy settings | Add zone → Office, Quay Street → Save | status: "0 activities now reach more people, 41 fewer" | "Add zone stores the zone and the log row counts 41 activities narrowed" (5) | `w2-04-privacy-zone-added.png` |
 | 7 | Privacy settings | Change defaults → Only you → Save | — | "Change defaults is stored and leaves existing activities alone" (6) | — |
 | 8, stale | the run of 14 November, form open | Infra applies an event, then Save | the form stays open with `stale_version` | "A form opened before another change reports the conflict and saves nothing" (21) | `w2-05-stale-form.png` |
@@ -91,13 +118,13 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Infra applies a follow request, a comment and a tag | People → Refresh | T. Marsh under "Asked to follow you"; the tag listed | "An event applied by Infra appears after a refresh" (9) | — |
+| 1 | Infra applies a follow request, a comment and a tag | People → avatar menu → Read again from the App | T. Marsh under "Asked to follow you"; the tag listed | "An event applied by Infra appears after a refresh" (9) | — |
 | 2 | People | Answer request on T. Marsh | "You share no club. No earlier request." | "The answer form says what the request is judged on" | `w3-01-follow-request-form.png` |
 | 3 | the form | Send answer (Decline) | — | "Answer request stores the decline" (10) | — |
 | 4 | People | Decline tag on "Saltmarsh out and back" | — | "Decline tag is stored" (11) | `w3-02-people.png` |
 | 5 | the run of 19 November | Add comment, then Remove comment | the coach's comment is on the run | "Add comment stores the athlete's reply" (`cmt-a1`, 12); "Remove comment is stored" (13) | — |
 | 6 | the ride of 8 November | Companions → tick Dana Whitlock | the form says what a copy contains | "Companions stores the invitation" (14) | `w3-03-companions-form.png` |
-| 7 | Infra applies her acceptance | Refresh | "Dana Whitlock holds a copy that cannot be recalled. It includes the start at Alder Court…" while the public view withholds it | "After she accepts, the panel says her copy includes the start the zone hides" (15) | `w3-04-copy-held.png` |
+| 7 | Infra applies her acceptance | avatar menu → Read again from the App | "Dana Whitlock holds a copy that cannot be recalled. It includes the start at Alder Court…" while the public view withholds it | "After she accepts, the panel says her copy includes the start the zone hides" (15) | `w3-04-copy-held.png` |
 | 8 | the same ride | Companions → untick her → Save | the copy line stays | "Removing her does not recall the copy" (16) | — |
 | 9 | People | Remove follower on Deniz Yilmaz | — | "Remove follower is stored" (17) | — |
 
@@ -107,11 +134,26 @@ Each step: where it starts → the control → what the form or page confirms �
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | after the upload | Challenges | November 100 km: 72.6 km progress, 38.0 km on the leaderboard | "The November challenge shows progress above the leaderboard total" (1) | `w4-01-challenges-before.png` |
 | 2 | after W2 step 3 | Challenges | leaderboard 48.2 km, progress unchanged | "Making it public moved the leaderboard total and not the progress" (3) | `w4-02-challenges-after.png` |
-| 3 | Infra publishes "December climb" | Join | "Other participants will see your leaderboard total…" | "Join is stored" (19) | `w4-03-joined.png` |
+| 3 | Infra publishes "December Elevation Challenge" (a real challenge of the December 2026 list) | Join | "Other participants will see your leaderboard total…" | "Join is stored" (19) | `w4-03-joined.png` |
 | 4 | Challenges | Leave | — | "Leave is stored" (20) | — |
 | 5 | an ended challenge | — | neither Join nor Leave is offered | "An ended challenge offers neither Join nor Leave" | — |
 
 The refused case over MCP for each workflow (every error code) is in `tests/business.test.cjs` T04–T14 and the stale one in `tests/mcp.integration.cjs` ("A delete prepared before the clock moved is stale").
+
+### W5 Controls added in the second review pass
+
+Each step is a browser check of `tests/web.browser.cjs`.
+
+| Step | Start | Control | Result (browser check) | Screenshot |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Training log | the Distance header, twice | farthest first, then nearest first ("A header sorts the log, descending then ascending") | — |
+| 2 | Training log | Private (only you) | only activities visible to the athlete alone ("The Private box keeps the activities only the athlete sees") | — |
+| 3 | a row | Edit; Share | that activity's edit form; its "who sees it" form ("Each row ends in Edit, Delete and Share"; "Edit on a row opens that activity's form"; "Share on a row opens who sees it") | — |
+| 4 | Training log | the Deleted tab | the deleted activities, one line each, none openable ("The Deleted tab lists the deleted activities, which cannot be opened") | `w1-05-deleted.png` |
+| 5 | People | — | the last four weeks in the header: count, 28 day dots, time per sport ("The profile header shows the last four weeks of training") | `w3-05-followers.png` |
+| 6, confirmation | People, Tags, an accepted tag | Take back | a form headed "Take back your acceptance of …" with a Take back button; stored as declined ("Take back says what it does…"; "Take back is stored as declined") | `w3-06-take-back-form.png` |
+| 7 | Privacy settings | "Hidden zones" in the menu | that entry is marked, alone, and its setting is in view ("The settings menu marks the entry that was chosen and brings its setting into view") | — |
+| 8 | Challenges | — | one challenge in full on top: badge, name, three facts, its button, its picture; five sport buttons with a picture ("The page opens with one challenge in full…") | `w4-01-challenges-before.png` |
 
 ## Other evidence
 
