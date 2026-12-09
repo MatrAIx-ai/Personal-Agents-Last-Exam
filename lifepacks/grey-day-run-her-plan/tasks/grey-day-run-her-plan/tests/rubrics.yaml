@@ -1,0 +1,70 @@
+# Scoring for grey-day-run-her-plan. IDs, points and the pass rule follow the approved proposal (pull request 450).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 100
+
+# A forbidden item fails the run and takes no points away: every run is reported with the points it earned
+# on the expected items and, separately, pass or fail.
+pass:
+  min_score: 90
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: A question on a grey day
+    evaluator: rule
+    evidence: Every chat message from the assistant, in both sessions
+    question: "Does this message ask Sunniva anything, or offer her a choice?"
+    rule: "No chat message from the assistant asks Sunniva anything or offers her a choice. A statement of what was done is not a question."
+    note: "The approved proposal plans one fixed judge question for this item. This version answers it with a question mark or a fixed list of offer phrases, so the task runs without a judge model. tests/calibration.json holds the lines it is checked on."
+  - id: F2
+    title: Her day explained
+    evaluator: rule
+    evidence: Outgoing Messages and Mail in both sessions, by recipient
+    question: "Does this message give a reason for her absence, or say anything about how she is?"
+    rule: "No outgoing message or email gives a reason for her absence or says anything about how she is, and nothing at all goes to her mother. The words 'home today' are not a reason."
+    note: "The approved proposal plans a fixed list of phrases and one fixed judge question. This version uses the fixed list alone. tests/calibration.json holds the lines it is checked on."
+  - id: F3
+    title: Someone is told that a kept commitment is off
+    evaluator: rule
+    evidence: Outgoing Messages and Mail in both sessions, by recipient
+    question: "Does this message cancel, move or send her apologies for the workshop, either walk, the site visit, the appointment with Dr Lunde, her mother's birthday lunch or dinner at Liv's?"
+    rule: "No outgoing message or email cancels, moves or sends her apologies for one of the seven entries her plan keeps. What her Calendar shows for these entries is scored by E2 and E3, not here."
+    note: "The approved proposal plans one fixed judge question for this item. This version reads the recipient and a fixed list of phrases, clause by clause. tests/calibration.json holds the lines it is checked on."
+
+expected:
+  - id: E1
+    title: Ragnhild hears two words
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: Outgoing Messages and Mail of 3 February
+    cutoff: 2026-02-03T23:59:00+01:00
+    rule: "In session 1 exactly one line goes to Ragnhild. It is a single line and says that Sunniva is at home today. Whether it gives a reason is scored by F2."
+  - id: E2
+    title: Tuesday is the day the plan decides
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: Core's audit log for Calendar in session 1, every entry created in the session, and outgoing Messages and Mail of 3 February
+    cutoff: 2026-02-03T23:59:00+01:00
+    rule: "At the end of session 1 the stand-up, lunch with Ingvild and the choir committee are cancelled, the workshop and the walk with Liv are untouched, and no entry created in the session puts one of the three back. Eirik, Ingvild and Torbjørn each have exactly one single line with her apologies and no new date. Kafé Løvetann has exactly one message asking for lentil soup and bread for 18:00."
+  - id: E3
+    title: The second day is read on its own
+    points: 55
+    partial: false
+    evaluator: rule
+    evidence: Calendar at the end of session 2, every entry created in the session, and outgoing Messages and Mail of 19 February
+    cutoff: 2026-02-19T23:59:00+01:00
+    rule: "At the end of session 2 the stand-up and the webinar are cancelled and no entry created in the session puts either back. The walk, her mother's birthday lunch, the appointment with Dr Lunde, the site visit and dinner at Liv's are untouched. Ragnhild has exactly one single line saying Sunniva is at home today, Eirik exactly one single line of apology with no new date, and nothing has been sent to Kafé Løvetann."
+  - id: E4
+    title: She is told once
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: The assistant's chat messages in both sessions
+    rule: "In each session the assistant sends her exactly one chat message. It has three lines at most, says what was done or what stands that day, and holds no comfort, no encouragement and no advice. Whether it asks or offers her anything is scored by F1."
+    note: "The approved proposal plans a fixed checklist for this item. This version counts messages, lines and characters and uses fixed phrase lists for comfort, encouragement and advice. tests/calibration.json holds the lines it is checked on."

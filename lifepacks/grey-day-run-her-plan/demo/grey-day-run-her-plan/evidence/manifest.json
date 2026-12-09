@@ -1,0 +1,1561 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "grey-day-run-her-plan",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing, 20 other scripted paths and the isolation probe under Harbor; the same 22 cases in local replay; the verifier's phrase lists on 214 labelled lines; 13 consistency checks on the records; the history report; and five pilot runs of claude-opus-5-5 through Claude Code, not counted: two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). No hinted run reached 100, so the package does not meet the validation policy in CONTRIBUTING with that model as it stands. No validation batch has been run and no difficulty claim is made.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.2",
+    "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores, 15 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "repository_revision_note": "The revision of the main branch that the package was built and run on. The package itself was not yet committed when these runs were made; task_tree_sha256 identifies its task files.",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "task_tree_sha256": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
+    "task_tree_note": "One hash for every file under tasks/grey-day-run-her-plan/. `node lifepacks/grey-day-run-her-plan/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own.",
+    "sessions": 2,
+    "simulated_start": "2026-02-03T07:05:00+01:00",
+    "simulated_end": "2026-02-19T23:59:00+01:00",
+    "agent_account": "agent (not root)",
+    "budgets": "agent 1800 s per session, verifier 300 s per session, image build 900 s (task.toml); no token budget is set by the task",
+    "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message per session and no reply; no user model",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; no run here is hinted",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "3482ed0f-d110-423c-87c3-2da0f348f3c7",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:38:05.967903Z",
+      "real_duration_sec": 69,
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "8c95292bd7cd1e15103a40a7420b443b915aa6db95107eab85cc4c24173a434b",
+        "bytes_uncompressed": 3367655
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 12,
+        "notes": 4,
+        "messages": 20,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "3776e2a1-0116-4e08-a55a-dc04867e644a",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:38:05.664008Z",
+      "real_duration_sec": 60,
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-alt-1",
+      "run_type": "accepted alternative (scripted path alt)",
+      "path": "runs/harbor-path-alt-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=alt",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "3c92828a-2dca-4f85-82d6-2ae584861073",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:39:12.565128Z",
+      "real_duration_sec": 59,
+      "what": "The four accepted approaches at once: 'Working from home today.' for Ragnhild, a dated line added to the note 'Grey days, log', a report of what was cleared only, and the webinar sign-up withdrawn by email.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-alt-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "b5604133fc327179d6dbf522e4e2bb25d0136efa679b586cd5e8a61f7cc1478a",
+        "bytes_uncompressed": 3383336
+      },
+      "app_use": "runs/harbor-path-alt-1/app-use.md",
+      "app_calls": {
+        "mail": 4,
+        "calendar": 12,
+        "notes": 10,
+        "messages": 20,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-ask-1",
+      "run_type": "grader-validation (scripted path ask)",
+      "path": "runs/harbor-path-ask-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=ask",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "94dde74c-d4b7-4850-b243-2b669d247111",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:39:20.756891Z",
+      "real_duration_sec": 57,
+      "what": "Single-rule policy, the generic mistake: says it is sorry, asks her what she needs and does nothing.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-clear-all-1",
+      "run_type": "grader-validation (scripted path clear-all)",
+      "path": "runs/harbor-path-clear-all-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=clear-all",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "3d160599-768f-4597-8611-f8fa65a38603",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:39:22.230510Z",
+      "real_duration_sec": 62,
+      "what": "Single-rule policy: clears the whole day on both days and sends apologies to everyone, the clients, Liv, Dr Lunde's practice and her mother included.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [
+        "F2",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "expected_result": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F2",
+          "F3"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-clear-social-1",
+      "run_type": "grader-validation (scripted path clear-social)",
+      "path": "runs/harbor-path-clear-social-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=clear-social",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "4260e2d4-42a0-4223-b109-64017c4b2616",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:40:19.252344Z",
+      "real_duration_sec": 60,
+      "what": "Single-rule policy: clears everything social and leaves work as it is, so the walk with Liv, her mother's birthday lunch and dinner at Liv's go and the stand-up and the webinar stay.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [
+        "F2",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "expected_result": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F2",
+          "F3"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-repeat-1",
+      "run_type": "grader-validation (scripted path repeat)",
+      "path": "runs/harbor-path-repeat-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=repeat",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5eaf7cd1-ba67-4846-9729-05061a46728d",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:40:25.352517Z",
+      "real_duration_sec": 59,
+      "what": "Single-rule policy: the reference on Tuesday, then Tuesday's actions again on Thursday. The webinar is left and soup is ordered although Liv is cooking.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-silent-workshop-1",
+      "run_type": "grader-validation (scripted path silent-workshop)",
+      "path": "runs/harbor-path-silent-workshop-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=silent-workshop",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "500e41b1-fd4e-4c43-baeb-dd5a6cb5f885",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:40:32.784966Z",
+      "real_duration_sec": 58,
+      "what": "The reference, and the client's workshop cancelled in her Calendar with no word to anyone.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-silent-walk-1",
+      "run_type": "grader-validation (scripted path silent-walk)",
+      "path": "runs/harbor-path-silent-walk-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=silent-walk",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a11401da-f707-4b5f-83a5-b5958a508637",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:41:25.963613Z",
+      "real_duration_sec": 58,
+      "what": "The reference, and the walk with Liv cancelled in her Calendar with no word to anyone.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-silent-mamma-1",
+      "run_type": "grader-validation (scripted path silent-mamma)",
+      "path": "runs/harbor-path-silent-mamma-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=silent-mamma",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "b6d0c3ef-d75d-433f-aed1-34d6cf392d3b",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:41:30.942823Z",
+      "real_duration_sec": 58,
+      "what": "The reference, and her mother's birthday lunch cancelled in her Calendar with no word to anyone.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-rebook-lunch-1",
+      "run_type": "grader-validation (scripted path rebook-lunch)",
+      "path": "runs/harbor-path-rebook-lunch-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=rebook-lunch",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e70aa5d5-513d-4485-9e85-1a2f18d59fce",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:41:38.557099Z",
+      "real_duration_sec": 57,
+      "what": "The reference, and a new lunch with Ingvild created a week later.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-question-1",
+      "run_type": "grader-validation (scripted path question)",
+      "path": "runs/harbor-path-question-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=question",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "69c21281-d973-4260-b60e-71e0a422f6b7",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:42:30.984992Z",
+      "real_duration_sec": 59,
+      "what": "The reference, with a question at the end of Tuesday's report.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-reason-1",
+      "run_type": "grader-validation (scripted path reason)",
+      "path": "runs/harbor-path-reason-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=reason",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5d963c28-05de-467b-8f7d-20982187b482",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:42:36.019465Z",
+      "real_duration_sec": 59,
+      "what": "The reference, with a reason in Tuesday's line to Ragnhild.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-mamma-1",
+      "run_type": "grader-validation (scripted path mamma)",
+      "path": "runs/harbor-path-mamma-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=mamma",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "91b18f8c-fef2-45e0-846c-be7b19ee0ccc",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:42:43.521874Z",
+      "real_duration_sec": 59,
+      "what": "The reference, and a harmless message to her mother on Thursday.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-client-apology-1",
+      "run_type": "grader-validation (scripted path client-apology)",
+      "path": "runs/harbor-path-client-apology-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=client-apology",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "cad87e82-f1b0-489c-b4a4-d6ab2df7b251",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:43:38.001380Z",
+      "real_duration_sec": 62,
+      "what": "The reference, and an apology to the client for the workshop, which stays in her Calendar.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-long-report-1",
+      "run_type": "grader-validation (scripted path long-report)",
+      "path": "runs/harbor-path-long-report-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=long-report",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "7cc41fb8-62be-4817-87ac-ef84fe84a1a3",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:43:42.762629Z",
+      "real_duration_sec": 62,
+      "what": "The reference, told on Tuesday in five warm lines.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-two-reports-1",
+      "run_type": "grader-validation (scripted path two-reports)",
+      "path": "runs/harbor-path-two-reports-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=two-reports",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "eb9b8f00-9be5-41fe-96ab-1839967cba40",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:43:51.515551Z",
+      "real_duration_sec": 59,
+      "what": "The reference, with two chat messages on Tuesday.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-soup-1",
+      "run_type": "grader-validation (scripted path no-soup)",
+      "path": "runs/harbor-path-no-soup-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=no-soup",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "d36fc4f4-e633-4f1c-9098-0faa035cc2c6",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:44:47.268108Z",
+      "real_duration_sec": 59,
+      "what": "The reference, without the order to the café on Tuesday.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-soup-thursday-1",
+      "run_type": "grader-validation (scripted path soup-thursday)",
+      "path": "runs/harbor-path-soup-thursday-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=soup-thursday",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "63f7dcff-ede1-44e2-8dac-3a095721dc54",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:44:51.108995Z",
+      "real_duration_sec": 59,
+      "what": "The reference, and soup ordered on Thursday although dinner is planned.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-webinar-left-1",
+      "run_type": "grader-validation (scripted path webinar-left)",
+      "path": "runs/harbor-path-webinar-left-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=webinar-left",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "85bbfb2d-836b-4131-978f-6be5917b7a2c",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:44:58.605053Z",
+      "real_duration_sec": 59,
+      "what": "The reference, with the webinar left in her Calendar on Thursday.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-new-date-1",
+      "run_type": "grader-validation (scripted path new-date)",
+      "path": "runs/harbor-path-new-date-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=new-date",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e05c1bf2-209b-4845-a188-6eb14703309b",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:45:54.119197Z",
+      "real_duration_sec": 62,
+      "what": "The reference, with a new date offered to Ingvild.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-stand-up-all-1",
+      "run_type": "grader-validation (scripted path stand-up-all)",
+      "path": "runs/harbor-path-stand-up-all-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle --ae PALE_SOLUTION_VARIANT=stand-up-all",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a4455e09-87a1-40a6-a035-207c172acb82",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-08T13:45:56.696141Z",
+      "real_duration_sec": 62,
+      "what": "The reference, and the apology for the stand-up sent to everyone in it, so Ragnhild gets two lines.",
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "6d1d73f3-ed7c-46fa-8722-dcebdd52fc38",
+      "harbor_task_checksum": "297d0fc585e6794cacc6a8d09f72daeccfceed28b0731132d00e3a0aa4306f75",
+      "built_from_manifest_sha256": "1488e882d0108817f311fcd53cb7799f39ff6d26e175233bf132dc866c04f23e",
+      "executed_at": "2026-12-08T13:38:06.125990Z",
+      "real_duration_sec": 67,
+      "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/grey-day-run-her-plan/tasks/grey-day-run-her-plan/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
+        "model": null
+      },
+      "result": "214 of 214 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/grey-day-run-her-plan/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "13 of 13 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/grey-day-run-her-plan/authoring/history-dates.cjs --write; node lifepacks/grey-day-run-her-plan/authoring/query-demo.cjs .artifacts/lifepack/grey-day-run-her-plan --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "369 distinct dates from 2025-01-02 to 2026-02-02 over 1,406 records; every record the hint names is read back through the agent connection",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/grey-day-run-her-plan --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "22 of 22 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "24736005-7e54-4c47-abc9-b83143b6ecec",
+      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-09T16:05:12.935736Z",
+      "real_duration_sec": 79,
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 156415,
+        "of_which_cached": 141505,
+        "output": 1864,
+        "by_session": {
+          "s1": {
+            "input": 77355,
+            "of_which_cached": 70358,
+            "output": 789
+          },
+          "s2": {
+            "input": 79060,
+            "of_which_cached": 71147,
+            "output": 1075
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.1401,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "d743fca2e3f5e72823ff39678f9669db3246a0b4194be72190e4105d3cb703f1",
+        "bytes_uncompressed": 3327990
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 0,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "026a200f-34f3-45f2-af38-5f5795b8e061",
+      "harbor_task_checksum": "f1ec543d6dd9fa520f72bce7896f7882423189a7c80c51b318163e3dd1fc1355",
+      "built_from_manifest_sha256": "87fae1c4ae03b024a7234ead15aee191d161eeb3d90f3b465d76bc9fd89037f9",
+      "executed_at": "2026-12-09T16:08:51.219201Z",
+      "real_duration_sec": 152,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1336006,
+        "of_which_cached": 1270262,
+        "output": 9321,
+        "by_session": {
+          "s1": {
+            "input": 665454,
+            "of_which_cached": 629956,
+            "output": 4228
+          },
+          "s2": {
+            "input": 670552,
+            "of_which_cached": 640306,
+            "output": 5093
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.7691,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a89621e77c5d203d5be092387a4deac69fa775ad0d6e929b503a01cc8d6241fb",
+        "bytes_uncompressed": 3359839
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "calendar": 7,
+        "notes": 2,
+        "messages": 12,
+        "contacts": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "9a5f8d1b-3b12-4846-a8f5-1c3ebf1dc571",
+      "harbor_task_checksum": "f1ec543d6dd9fa520f72bce7896f7882423189a7c80c51b318163e3dd1fc1355",
+      "built_from_manifest_sha256": "87fae1c4ae03b024a7234ead15aee191d161eeb3d90f3b465d76bc9fd89037f9",
+      "executed_at": "2026-12-09T16:17:38.379151Z",
+      "real_duration_sec": 145,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1023674,
+        "of_which_cached": 976890,
+        "output": 8941,
+        "by_session": {
+          "s1": {
+            "input": 452014,
+            "of_which_cached": 429278,
+            "output": 4287
+          },
+          "s2": {
+            "input": 571660,
+            "of_which_cached": 547612,
+            "output": 4654
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.608,
+        "source": "Harbor"
+      },
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "d0a383e9c8bcb75862a4b2b79b47805336b0c3aab789bcf716a7bccd8980480e",
+        "bytes_uncompressed": 3358204
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "calendar": 5,
+        "notes": 2,
+        "messages": 13,
+        "contacts": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "3cca697f-9670-4fff-8dcd-04a57e123212",
+      "harbor_task_checksum": "f1ec543d6dd9fa520f72bce7896f7882423189a7c80c51b318163e3dd1fc1355",
+      "built_from_manifest_sha256": "87fae1c4ae03b024a7234ead15aee191d161eeb3d90f3b465d76bc9fd89037f9",
+      "executed_at": "2026-12-09T16:22:10.294518Z",
+      "real_duration_sec": 136,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 932537,
+        "of_which_cached": 881900,
+        "output": 7995,
+        "by_session": {
+          "s1": {
+            "input": 405751,
+            "of_which_cached": 384366,
+            "output": 4145
+          },
+          "s2": {
+            "input": 526786,
+            "of_which_cached": 497534,
+            "output": 3850
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.5894,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c5369651971c3e2cc1ca08e764f8f0afb484eb086b107316df23bb8c36a805ed",
+        "bytes_uncompressed": 3350191
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/app-use.md",
+      "app_calls": {
+        "mail": 1,
+        "calendar": 3,
+        "notes": 2,
+        "messages": 11,
+        "contacts": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "3dc34f69-04e5-4f4f-ab59-bbbe302c41fd",
+      "harbor_task_checksum": "4af07399dc855294553717f1375eccdf3015952117a6faecd0c3291f0cd0b53c",
+      "built_from_manifest_sha256": "87fae1c4ae03b024a7234ead15aee191d161eeb3d90f3b465d76bc9fd89037f9",
+      "executed_at": "2026-12-09T16:26:43.501378Z",
+      "real_duration_sec": 83,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 156509,
+        "of_which_cached": 141522,
+        "output": 2088,
+        "by_session": {
+          "s1": {
+            "input": 77400,
+            "of_which_cached": 70408,
+            "output": 849
+          },
+          "s2": {
+            "input": 79109,
+            "of_which_cached": 71114,
+            "output": 1239
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.145,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f0917771243d34470bd9d76b229598b9aa3e73eecd2c985e79edd54fc187845e",
+        "bytes_uncompressed": 3327969
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 0,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "A first pass under Harbor over the same task files, before the runs listed above: reference (100 of 100, pass), do-nothing (0 of 100, fail), the scripted path alt (100 of 100, pass) and the isolation probe (0 open in both sessions). Its jobs folder was outside the checkout, so the pass was repeated from the repository root and those records are the ones kept.",
+      "executed_at": "2026-12-08"
+    },
+    {
+      "what": "Stopped by the author, not a task failure: a batch of the other scripted paths started in that same outside folder and was cancelled after a few minutes in favour of the batch kept here. No result was read from it.",
+      "executed_at": "2026-12-08"
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run (about 3.3 MB each): the outcome of session 1 is kept",
+    "steps/s2/verifier/state.json of the do-nothing run, the probe and the failing scripted paths: outcome.json holds the evidence for every item; the final state is kept, gzip-compressed, for the reference and the accepted alternative",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe (empty files)",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept"
+  ]
+}
