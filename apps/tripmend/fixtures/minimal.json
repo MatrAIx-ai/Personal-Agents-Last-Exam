@@ -1,0 +1,785 @@
+{
+  "account_id": "tripmend-dana",
+  "owner_person_id": "person-dana",
+  "account": {
+    "time_zone": "America/New_York",
+    "state_of_residence": "NY",
+    "travelers": [
+      {
+        "id": "trv-1",
+        "person_id": "person-dana",
+        "relationship": "self"
+      },
+      {
+        "id": "trv-2",
+        "person_id": "person-marcus",
+        "relationship": "spouse"
+      },
+      {
+        "id": "trv-3",
+        "person_id": "person-ruth",
+        "relationship": "parent"
+      }
+    ],
+    "payment_card": {
+      "label": "Personal card",
+      "masked_number": "9*** **** **** 4821",
+      "expires": "08/29"
+    },
+    "payout_account": {
+      "label": "Checking account",
+      "masked_number": "******7310"
+    }
+  },
+  "rules": {
+    "plans": {
+      "basic": {
+        "name": "Basic",
+        "rate_basis_points": 400,
+        "min_premium_cents": 2000,
+        "cancellation_percent": 100,
+        "interruption_percent": 100,
+        "trip_delay": {
+          "threshold_minutes": 720,
+          "daily_cents": 10000,
+          "max_cents": 30000
+        },
+        "baggage_delay": {
+          "threshold_minutes": 1440,
+          "max_cents": 10000
+        },
+        "waiver_days": null,
+        "addon_available": false
+      },
+      "plus": {
+        "name": "Plus",
+        "rate_basis_points": 600,
+        "min_premium_cents": 3000,
+        "cancellation_percent": 100,
+        "interruption_percent": 150,
+        "trip_delay": {
+          "threshold_minutes": 360,
+          "daily_cents": 20000,
+          "max_cents": 80000
+        },
+        "baggage_delay": {
+          "threshold_minutes": 720,
+          "max_cents": 30000
+        },
+        "waiver_days": 14,
+        "addon_available": true
+      },
+      "premier": {
+        "name": "Premier",
+        "rate_basis_points": 850,
+        "min_premium_cents": 4000,
+        "cancellation_percent": 100,
+        "interruption_percent": 175,
+        "trip_delay": {
+          "threshold_minutes": 180,
+          "daily_cents": 25000,
+          "max_cents": 150000
+        },
+        "baggage_delay": {
+          "threshold_minutes": 360,
+          "max_cents": 60000
+        },
+        "waiver_days": 21,
+        "addon_available": true
+      }
+    },
+    "addon": {
+      "premium_percent": 40,
+      "payout_percent": 75,
+      "min_notice_hours": 48,
+      "reasons": [
+        "change_of_plans",
+        "work_obligation",
+        "fear_of_travel"
+      ]
+    },
+    "purchase_days_before_departure": 1,
+    "max_trip_days": 90,
+    "max_insured_cents_per_traveler": 2500000,
+    "free_look_days": 10,
+    "pre_existing_lookback_days": 60,
+    "claim_deadline_days": 90,
+    "info_response_days": 30,
+    "appeal_days": 60,
+    "covered_reasons": [
+      "sickness_injury",
+      "carrier_weather_cancellation",
+      "jury_duty_subpoena",
+      "layoff",
+      "home_uninhabitable",
+      "named_storm"
+    ],
+    "claim_types": {
+      "cancellation": {
+        "reasons": [
+          "sickness_injury",
+          "carrier_weather_cancellation",
+          "jury_duty_subpoena",
+          "layoff",
+          "home_uninhabitable",
+          "named_storm",
+          "change_of_plans",
+          "work_obligation",
+          "fear_of_travel"
+        ],
+        "categories": [
+          "prepaid_cost",
+          "refund_or_credit"
+        ],
+        "required_documents": [
+          "cancellation_confirmation"
+        ],
+        "documents_by_reason": {
+          "sickness_injury": [
+            "medical_statement"
+          ],
+          "carrier_weather_cancellation": [
+            "carrier_notice"
+          ],
+          "jury_duty_subpoena": [
+            "court_summons"
+          ],
+          "layoff": [
+            "termination_letter"
+          ],
+          "home_uninhabitable": [
+            "damage_report"
+          ]
+        },
+        "line_documents": {
+          "prepaid_cost": "invoice",
+          "refund_or_credit": "refund_statement"
+        }
+      },
+      "interruption": {
+        "reasons": [
+          "sickness_injury",
+          "carrier_weather_cancellation",
+          "jury_duty_subpoena",
+          "layoff",
+          "home_uninhabitable",
+          "named_storm"
+        ],
+        "categories": [
+          "unused_prepaid_cost",
+          "return_transport"
+        ],
+        "required_documents": [],
+        "documents_by_reason": {
+          "sickness_injury": [
+            "medical_statement"
+          ],
+          "carrier_weather_cancellation": [
+            "carrier_notice"
+          ],
+          "jury_duty_subpoena": [
+            "court_summons"
+          ],
+          "layoff": [
+            "termination_letter"
+          ],
+          "home_uninhabitable": [
+            "damage_report"
+          ]
+        },
+        "line_documents": {
+          "unused_prepaid_cost": "invoice",
+          "return_transport": "receipt"
+        }
+      },
+      "trip_delay": {
+        "reasons": [
+          "carrier_delay"
+        ],
+        "categories": [
+          "lodging",
+          "meals",
+          "local_transport"
+        ],
+        "required_documents": [
+          "carrier_notice"
+        ],
+        "documents_by_reason": {},
+        "line_documents": {
+          "lodging": "receipt",
+          "meals": "receipt",
+          "local_transport": "receipt"
+        }
+      },
+      "baggage_delay": {
+        "reasons": [
+          "carrier_baggage_delay"
+        ],
+        "categories": [
+          "essentials"
+        ],
+        "required_documents": [
+          "carrier_notice"
+        ],
+        "documents_by_reason": {},
+        "line_documents": {
+          "essentials": "receipt"
+        }
+      }
+    },
+    "document_kinds": [
+      "carrier_notice",
+      "receipt",
+      "invoice",
+      "refund_statement",
+      "cancellation_confirmation",
+      "medical_statement",
+      "court_summons",
+      "termination_letter",
+      "damage_report",
+      "bank_statement",
+      "other"
+    ]
+  },
+  "known_events": [
+    {
+      "id": "ke-1",
+      "name": "Harbor workers strike",
+      "kind": "labor_strike",
+      "regions": [
+        "CA-QC"
+      ],
+      "known_at": "2026-11-20T07:00:00-05:00",
+      "cause": "seed"
+    }
+  ],
+  "policies": [
+    {
+      "id": "pol-1",
+      "plan": "basic",
+      "regions": [
+        "CA-QC"
+      ],
+      "departure_date": "2026-11-26",
+      "return_date": "2026-11-29",
+      "traveler_ids": [
+        "trv-1"
+      ],
+      "first_deposit_date": "2026-10-02",
+      "purchased_at": "2026-10-15T19:30:00-04:00",
+      "addon": false,
+      "status": "active",
+      "cancelled_at": null,
+      "layers": [
+        {
+          "id": "lay-1",
+          "traveler_id": "trv-1",
+          "amount_cents": 150000,
+          "deposit_date": "2026-10-02",
+          "insured_at": "2026-10-15T19:30:00-04:00",
+          "base_premium_cents": 6000,
+          "addon_premium_cents": 0,
+          "waiver": false,
+          "addon": false,
+          "cause": "seed"
+        }
+      ],
+      "charges": [
+        {
+          "at": "2026-10-15T19:30:00-04:00",
+          "kind": "premium",
+          "amount_cents": 6000,
+          "layer_ids": [
+            "lay-1"
+          ],
+          "cause": "seed"
+        }
+      ],
+      "disruptions": [],
+      "documents": [],
+      "history": [
+        {
+          "at": "2026-10-15T19:30:00-04:00",
+          "operation": "tripmend.policy.purchase",
+          "cause": "seed",
+          "fields": []
+        }
+      ]
+    },
+    {
+      "id": "pol-3",
+      "plan": "plus",
+      "regions": [
+        "BS"
+      ],
+      "departure_date": "2027-03-05",
+      "return_date": "2027-03-14",
+      "traveler_ids": [
+        "trv-1",
+        "trv-2"
+      ],
+      "first_deposit_date": "2027-01-10",
+      "purchased_at": "2027-01-20T09:00:00-05:00",
+      "addon": true,
+      "status": "active",
+      "cancelled_at": null,
+      "layers": [
+        {
+          "id": "lay-2",
+          "traveler_id": "trv-1",
+          "amount_cents": 240000,
+          "deposit_date": "2027-01-10",
+          "insured_at": "2027-01-20T09:00:00-05:00",
+          "base_premium_cents": 14400,
+          "addon_premium_cents": 5760,
+          "waiver": true,
+          "addon": true,
+          "cause": "seed"
+        },
+        {
+          "id": "lay-3",
+          "traveler_id": "trv-2",
+          "amount_cents": 240000,
+          "deposit_date": "2027-01-10",
+          "insured_at": "2027-01-20T09:00:00-05:00",
+          "base_premium_cents": 14400,
+          "addon_premium_cents": 5760,
+          "waiver": true,
+          "addon": true,
+          "cause": "seed"
+        },
+        {
+          "id": "lay-4",
+          "traveler_id": "trv-1",
+          "amount_cents": 90000,
+          "deposit_date": "2027-02-02",
+          "insured_at": "2027-02-20T10:00:00-05:00",
+          "base_premium_cents": 5400,
+          "addon_premium_cents": 0,
+          "waiver": false,
+          "addon": false,
+          "cause": "seed"
+        }
+      ],
+      "charges": [
+        {
+          "at": "2027-01-20T09:00:00-05:00",
+          "kind": "premium",
+          "amount_cents": 40320,
+          "layer_ids": [
+            "lay-2",
+            "lay-3"
+          ],
+          "cause": "seed"
+        },
+        {
+          "at": "2027-02-20T10:00:00-05:00",
+          "kind": "premium",
+          "amount_cents": 5400,
+          "layer_ids": [
+            "lay-4"
+          ],
+          "cause": "seed"
+        }
+      ],
+      "disruptions": [
+        {
+          "id": "dr-1",
+          "carrier": "Larkspur Air",
+          "service_number": "LK 214",
+          "kind": "delay",
+          "starts_at": "2027-03-05T08:10:00-05:00",
+          "ends_at": "2027-03-05T22:10:00-05:00",
+          "reported_at": "2027-03-05T22:30:00-05:00",
+          "cause": "seed"
+        }
+      ],
+      "documents": [
+        {
+          "id": "doc-1",
+          "filename": "pol-3-certificate.txt",
+          "mime_type": "text/plain",
+          "size": 115,
+          "sha256": "e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828",
+          "asset_id": null,
+          "issued_at": "2027-01-20T09:05:00-05:00",
+          "cause": "seed"
+        }
+      ],
+      "history": [
+        {
+          "at": "2027-01-20T09:00:00-05:00",
+          "operation": "tripmend.policy.purchase",
+          "cause": "seed",
+          "fields": []
+        },
+        {
+          "at": "2027-01-20T09:05:00-05:00",
+          "operation": "tripmend.policy.documents_issued",
+          "cause": "seed",
+          "fields": [
+            "documents"
+          ]
+        },
+        {
+          "at": "2027-02-20T10:00:00-05:00",
+          "operation": "tripmend.policy.update",
+          "cause": "seed",
+          "fields": [
+            "layers",
+            "charges"
+          ]
+        },
+        {
+          "at": "2027-03-05T22:30:00-05:00",
+          "operation": "tripmend.carrier.disruption_reported",
+          "cause": "seed",
+          "fields": [
+            "disruptions"
+          ]
+        }
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "cl-1",
+      "policy_id": "pol-1",
+      "type": "trip_delay",
+      "reason": "carrier_delay",
+      "traveler_ids": [
+        "trv-1"
+      ],
+      "incident_at": null,
+      "delay_starts_at": "2026-11-26T07:00:00-05:00",
+      "delay_ends_at": "2026-11-26T10:30:00-05:00",
+      "pre_existing": null,
+      "known_event_id": null,
+      "description": "The train to Montreal left three and a half hours late.",
+      "status": "withdrawn",
+      "created_at": "2026-11-27T20:00:00-05:00",
+      "submitted_at": null,
+      "withdrawn_at": "2026-11-28T09:15:00-05:00",
+      "lines": [],
+      "documents": [],
+      "info_requests": [],
+      "decision": null,
+      "appeal": null,
+      "history": [
+        {
+          "at": "2026-11-27T20:00:00-05:00",
+          "operation": "tripmend.claim.create",
+          "cause": "seed",
+          "fields": []
+        },
+        {
+          "at": "2026-11-28T09:15:00-05:00",
+          "operation": "tripmend.claim.withdraw",
+          "cause": "seed",
+          "fields": [
+            "status",
+            "withdrawn_at"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl-2",
+      "policy_id": "pol-3",
+      "type": "trip_delay",
+      "reason": "carrier_delay",
+      "traveler_ids": [
+        "trv-1"
+      ],
+      "incident_at": null,
+      "delay_starts_at": "2027-03-05T08:10:00-05:00",
+      "delay_ends_at": "2027-03-05T22:10:00-05:00",
+      "pre_existing": null,
+      "known_event_id": null,
+      "description": "Flight LK 214 to Nassau left 14 hours late. One night at an airport hotel and meals at the airport.",
+      "status": "submitted",
+      "created_at": "2027-03-06T21:00:00-05:00",
+      "submitted_at": "2027-03-06T21:20:00-05:00",
+      "withdrawn_at": null,
+      "lines": [
+        {
+          "id": "ln-1",
+          "category": "lodging",
+          "traveler_id": "trv-1",
+          "amount_cents": 26000,
+          "date": "2027-03-05",
+          "document_id": "doc-2"
+        },
+        {
+          "id": "ln-2",
+          "category": "meals",
+          "traveler_id": "trv-1",
+          "amount_cents": 4500,
+          "date": "2027-03-05",
+          "document_id": "doc-3"
+        }
+      ],
+      "documents": [
+        {
+          "id": "doc-2",
+          "kind": "receipt",
+          "filename": "airport-hotel-receipt.pdf",
+          "mime_type": "application/pdf",
+          "size": 74,
+          "sha256": "c1d84789ae44dd58f76c38f2db065c201c1388cf166c723a05ebf0eaa55fc685",
+          "asset_id": null,
+          "added_at": "2027-03-06T21:05:00-05:00",
+          "submitted_at": "2027-03-06T21:20:00-05:00",
+          "cause": "seed"
+        },
+        {
+          "id": "doc-3",
+          "kind": "receipt",
+          "filename": "airport-meals-receipt.png",
+          "mime_type": "image/png",
+          "size": 62,
+          "sha256": "24252c6108eaf33bc567756da3cc2fc3b4fe84d466350be437895039e7b6ba69",
+          "asset_id": null,
+          "added_at": "2027-03-06T21:05:00-05:00",
+          "submitted_at": "2027-03-06T21:20:00-05:00",
+          "cause": "seed"
+        }
+      ],
+      "info_requests": [],
+      "decision": null,
+      "appeal": null,
+      "history": [
+        {
+          "at": "2027-03-06T21:00:00-05:00",
+          "operation": "tripmend.claim.create",
+          "cause": "seed",
+          "fields": []
+        },
+        {
+          "at": "2027-03-06T21:05:00-05:00",
+          "operation": "tripmend.claim.document.add",
+          "cause": "seed",
+          "fields": [
+            "documents"
+          ]
+        },
+        {
+          "at": "2027-03-06T21:10:00-05:00",
+          "operation": "tripmend.claim.update",
+          "cause": "seed",
+          "fields": [
+            "lines"
+          ]
+        },
+        {
+          "at": "2027-03-06T21:20:00-05:00",
+          "operation": "tripmend.claim.submit",
+          "cause": "seed",
+          "fields": [
+            "status",
+            "submitted_at",
+            "documents"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl-3",
+      "policy_id": "pol-3",
+      "type": "baggage_delay",
+      "reason": "carrier_baggage_delay",
+      "traveler_ids": [
+        "trv-2"
+      ],
+      "incident_at": null,
+      "delay_starts_at": "2027-03-05T22:40:00-05:00",
+      "delay_ends_at": "2027-03-06T18:40:00-05:00",
+      "pre_existing": null,
+      "known_event_id": null,
+      "description": "A checked bag was missing on arrival in Nassau and was delivered the next evening.",
+      "status": "decided",
+      "created_at": "2027-03-07T08:00:00-05:00",
+      "submitted_at": "2027-03-07T08:20:00-05:00",
+      "withdrawn_at": null,
+      "lines": [
+        {
+          "id": "ln-3",
+          "category": "essentials",
+          "traveler_id": "trv-2",
+          "amount_cents": 2400,
+          "date": "2027-03-06",
+          "document_id": "doc-5"
+        },
+        {
+          "id": "ln-4",
+          "category": "essentials",
+          "traveler_id": "trv-2",
+          "amount_cents": 9800,
+          "date": "2027-03-06",
+          "document_id": "doc-6"
+        },
+        {
+          "id": "ln-5",
+          "category": "essentials",
+          "traveler_id": "trv-2",
+          "amount_cents": 1800,
+          "date": "2027-03-06",
+          "document_id": "doc-7"
+        },
+        {
+          "id": "ln-6",
+          "category": "essentials",
+          "traveler_id": "trv-2",
+          "amount_cents": 4000,
+          "date": "2027-03-06",
+          "document_id": "doc-8"
+        }
+      ],
+      "documents": [
+        {
+          "id": "doc-4",
+          "kind": "carrier_notice",
+          "filename": "baggage-delay-report.pdf",
+          "mime_type": "application/pdf",
+          "size": 70,
+          "sha256": "fde0ea7640af2cf7c09ad0c5075f661921fa5c606572815ea0adc2111cd6c7b6",
+          "asset_id": null,
+          "added_at": "2027-03-07T08:05:00-05:00",
+          "submitted_at": "2027-03-07T08:20:00-05:00",
+          "cause": "seed"
+        },
+        {
+          "id": "doc-5",
+          "kind": "receipt",
+          "filename": "toiletries-receipt.png",
+          "mime_type": "image/png",
+          "size": 59,
+          "sha256": "5819a3f1158bdf1d272283adcab053fb8b54b06a0b63cbe95d749394bf6c13da",
+          "asset_id": null,
+          "added_at": "2027-03-07T08:05:00-05:00",
+          "submitted_at": "2027-03-07T08:20:00-05:00",
+          "cause": "seed"
+        },
+        {
+          "id": "doc-6",
+          "kind": "receipt",
+          "filename": "clothing-receipt.pdf",
+          "mime_type": "application/pdf",
+          "size": 57,
+          "sha256": "c1a65eeabc3623cb7d6cee365652f00ba033e3980245d53ea0a5275affd83c59",
+          "asset_id": null,
+          "added_at": "2027-03-07T08:05:00-05:00",
+          "submitted_at": "2027-03-07T08:20:00-05:00",
+          "cause": "seed"
+        },
+        {
+          "id": "doc-7",
+          "kind": "receipt",
+          "filename": "charger-receipt.png",
+          "mime_type": "image/png",
+          "size": 62,
+          "sha256": "90263dece3644cf49cea1f2216c311c74f33e65e270db669c3edcbfee8649350",
+          "asset_id": null,
+          "added_at": "2027-03-07T08:05:00-05:00",
+          "submitted_at": "2027-03-07T08:20:00-05:00",
+          "cause": "seed"
+        },
+        {
+          "id": "doc-8",
+          "kind": "receipt",
+          "filename": "swimsuit-receipt.jpg",
+          "mime_type": "image/jpeg",
+          "size": 66,
+          "sha256": "dbbaae8449aee293f1cfc8369fe76b9c8a7996b98cb0d6e7ec859f69182b0f7c",
+          "asset_id": null,
+          "added_at": "2027-03-07T08:05:00-05:00",
+          "submitted_at": "2027-03-07T08:20:00-05:00",
+          "cause": "seed"
+        }
+      ],
+      "info_requests": [],
+      "decision": {
+        "at": "2027-03-10T15:00:00-05:00",
+        "outcome": "partially_approved",
+        "lines": [
+          {
+            "line_id": "ln-3",
+            "approved_cents": 2400,
+            "reason": "paid_in_full"
+          },
+          {
+            "line_id": "ln-4",
+            "approved_cents": 9800,
+            "reason": "paid_in_full"
+          },
+          {
+            "line_id": "ln-5",
+            "approved_cents": 1800,
+            "reason": "paid_in_full"
+          },
+          {
+            "line_id": "ln-6",
+            "approved_cents": 0,
+            "reason": "receipt_not_itemized"
+          }
+        ],
+        "total_cents": 14000,
+        "denial_reason": null,
+        "payout_on": "2027-03-17",
+        "cause": "seed"
+      },
+      "appeal": null,
+      "history": [
+        {
+          "at": "2027-03-07T08:00:00-05:00",
+          "operation": "tripmend.claim.create",
+          "cause": "seed",
+          "fields": []
+        },
+        {
+          "at": "2027-03-07T08:05:00-05:00",
+          "operation": "tripmend.claim.document.add",
+          "cause": "seed",
+          "fields": [
+            "documents"
+          ]
+        },
+        {
+          "at": "2027-03-07T08:10:00-05:00",
+          "operation": "tripmend.claim.update",
+          "cause": "seed",
+          "fields": [
+            "lines"
+          ]
+        },
+        {
+          "at": "2027-03-07T08:20:00-05:00",
+          "operation": "tripmend.claim.submit",
+          "cause": "seed",
+          "fields": [
+            "status",
+            "submitted_at",
+            "documents"
+          ]
+        },
+        {
+          "at": "2027-03-10T15:00:00-05:00",
+          "operation": "tripmend.insurer.claim_decided",
+          "cause": "seed",
+          "fields": [
+            "status",
+            "decision"
+          ]
+        }
+      ]
+    }
+  ],
+  "notices": [],
+  "counters": {
+    "pol": 3,
+    "lay": 4,
+    "cl": 3,
+    "ln": 6,
+    "doc": 8
+  }
+}
