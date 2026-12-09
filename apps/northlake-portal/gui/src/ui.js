@@ -37,6 +37,8 @@ export const nowOf = ctx => ctx.account ? ctx.account.summary.as_of || ctx.accou
 
 // ---- building blocks ----
 export const icon = (el, name, size = 24, alt = '') => el('img', {src:'/icon-' + name + '.png', alt, width:String(size), height:String(size), class:'ico'});
+// A coloured square with a white glyph (tile-<name>.png): the option tiles, the billing tabs, the Explore More cards and the Health Summary card heads.
+export const tileIcon = (el, name, size = 36) => el('img', {src:'/tile-' + name + '.png', alt:'', width:String(size), height:String(size), class:'tile-ico'});
 export const avatar = (el, providerId, size = 48, name = '') => el('img', {src:'/avatar-' + (providerId || 'staff') + '.png', alt:name ? 'Photo of ' + name : '', width:String(size), height:String(size), class:'avatar-img'});
 export const initialAvatar = (el, name, cls = 'avatar-initial') => el('span', {class:cls, 'aria-hidden':'true'}, fmt.initial(name));
 export const dateBlock = (el, parts) => el('div', {class:'date-block'}, el('span', {class:'db-month'}, parts.month), el('span', {class:'db-day'}, parts.day), el('span', {class:'db-year'}, parts.year));
@@ -45,7 +47,7 @@ export const emptyState = (el, picture, text, cls = '') => el('div', {class:'emp
 export const pageHead = (el, title, right = null, sub = null) => el('div', {class:'page-head'}, el('div', {}, el('h1', {}, title), sub ? el('p', {class:'page-sub'}, sub) : null), right ? el('div', {class:'page-head-right'}, right) : null);
 export const backLink = (el, href, text) => el('a', {class:'back-link', href}, '← ' + text);
 export const btn = (el, text, href, cls = 'btn btn-primary', attrs = {}) => el('a', {class:cls, href, ...attrs}, text);
-export const tile = (el, href, title, text, ico) => el('a', {class:'option-tile', href}, ico ? icon(el, ico, 32) : null, el('span', {class:'tile-text'}, el('strong', {}, title), text ? el('small', {}, text) : null), el('span', {class:'arrow', 'aria-hidden':'true'}, '→'));
+export const tile = (el, href, title, text, ico) => el('a', {class:'option-tile', href}, ico ? tileIcon(el, ico, 36) : null, el('span', {class:'tile-text'}, el('strong', {}, title), text ? el('small', {}, text) : null), el('span', {class:'arrow', 'aria-hidden':'true'}, '→'));
 export const kv = (el, label, value) => el('div', {class:'kv'}, el('span', {class:'kv-label'}, label), el('span', {class:'kv-value'}, value));
 export const qs = (query, patch) => {const q = new URLSearchParams(query); for (const [k, v] of Object.entries(patch)) {if (v === '' || v == null) q.delete(k); else q.set(k, v);} const s = q.toString(); return s ? '?' + s : '';};
 export const segmented = (el, base, query, key, options) => el('div', {class:'segmented', role:'group'}, ...options.map(([v, label]) => el('a', {href:base + qs(query, {[key]:v}), class:'seg' + ((query[key] || options[0][0]) === v ? ' on' : ''), 'aria-current':(query[key] || options[0][0]) === v ? 'true' : false}, label)));

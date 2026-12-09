@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Writes the package's own vector drawings (scripts/gui-images/sources/*.svg, CC0, drawn for Northlake) that make-images.cjs
-// renders to the PNG files the pages show: the wordmark, the navigation and action icons, the home and billing
-// illustrations, the empty-state pictures, one portrait per provider (shape and colours derived from the provider ID,
+// renders to the PNG files the pages show: the wordmark, the navigation and action icons, the coloured tiles, the empty-state pictures, one portrait per provider (shape and colours derived from the provider ID,
 // so no two providers share a picture) and the insurance card art. No generative model and no third-party source.
 //   node apps/northlake-portal/scripts/gui-images/draw-sources.cjs
 const fs = require('node:fs'), path = require('node:path');
@@ -85,10 +84,20 @@ const ICON = {
 };
 for (const [name, draw] of Object.entries(ICON)) write('icon-' + name, svg(48, 48, draw(BLUE)));
 
-// ---- illustrations: promos, empty states, insurance card ----
-write('promo-find-care', svg(96, 96, circle(48, 48, 44, '#eaf2fb') + stroke('M40 62 A16 16 0 1 0 40 30 A16 16 0 1 0 40 62 M52 58 L68 74', BLUE, 5) + circle(40, 46, 6, BLUE)));
-write('promo-statements', svg(96, 96, circle(48, 48, 44, '#eef8f0') + rect(30, 22, 36, 48, '#fff', 3, `stroke="${BLUE}" stroke-width="3"`) + stroke('M38 36 H58 M38 46 H58 M38 56 H50', BLUE, 3) + circle(64, 64, 11, GREEN) + stroke('M59 64 L63 68 L70 60', '#fff', 3)));
-write('promo-record', svg(96, 96, circle(48, 48, 44, '#fdf3e2') + fill('M48 76 C30 64 24 54 28 44 C31 37 40 37 48 45 C56 37 65 37 68 44 C72 54 66 64 48 76 Z', RED) + stroke('M34 56 H42 L46 48 L50 62 L54 54 H62', '#fff', 3)));
+// ---- coloured tiles: a rounded square in one of eight colours with the icon's glyph in white (144 px, shown at 28 to 100 px) ----
+// Used where the product draws coloured icon tiles: Explore More on Home, the New-message options, the common searches,
+// the scheduling options, the five billing tabs and the Health Summary card heads.
+const PURPLE = '#7b4fc4', ORANGE = '#e8820c', TEAL = '#1a8f9c', PINK = '#d6457f', GOLD = '#d99a00';
+const heart = c => stroke('M24 40 C10 30 6 22 10 15 C13 10 20 10 24 16 C28 10 35 10 38 15 C42 22 38 30 24 40 Z', c);
+const GLYPH = {heart, 'spec-cardiology':c => heart(c) + stroke('M13 25 H19 L22 19 L26 31 L29 24 H35', c, 2.5), bulb:c => stroke('M24 6 A12 12 0 0 0 16 27 C18 29 19 31 19 34 H29 C29 31 30 29 32 27 A12 12 0 0 0 24 6 Z M19 38 H29 M21 42 H27', c),
+  question:c => stroke('M24 42 A18 18 0 1 0 24 6 A18 18 0 1 0 24 42', c) + `<text x="24" y="32" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="${c}">?</text>`,
+  issues:c => stroke('M14 10 H34 V42 H14 Z M20 8 H28 V13 H20 Z', c) + fill('M24 20 L27 23 C30 20 33 24 24 32 C15 24 18 20 21 23 Z', c), flask:c => stroke('M19 8 H29 M21 8 V20 L11 36 A4 4 0 0 0 15 41 H33 A4 4 0 0 0 37 36 L27 20 V8 M15 31 H33', c)};
+const TILE = {search:GOLD, statement:TEAL, heart:RED, clinic:RED, nurse:PINK, question:PURPLE, meds:RED, schedule:BLUE, careteam:PINK, pt:GREEN,
+  'spec-physical-therapy':GREEN, 'spec-internal-medicine':BLUE, 'spec-dermatology':PURPLE, 'spec-orthopedics':ORANGE, 'spec-cardiology':RED,
+  home:ORANGE, details:PURPLE, card:GREEN, idcard:BLUE, goal:GREEN, flask:PURPLE, issues:ORANGE, allergy:PINK, immunization:TEAL, bulb:GOLD, share:ORANGE, link:BLUE};
+for (const [name, colour] of Object.entries(TILE)) write('tile-' + name, svg(144, 144, rect(0, 0, 144, 144, colour, 28) + `<g transform="translate(22 22) scale(2.0833)">${(GLYPH[name] || ICON[name])('#fff')}</g>`));
+
+// ---- illustrations: empty states, insurance card ----
 const empty = (name, inner) => write('empty-' + name, svg(120, 120, circle(60, 60, 58, '#eceff3') + inner));
 empty('letters', fill('M30 50 L60 28 L90 50 V88 H30 Z', '#c3c9d2') + fill('M38 40 H82 V62 L60 76 L38 62 Z', '#f7f8fa') + stroke('M46 48 H74 M46 56 H74', '#c3c9d2', 3));
 empty('goal', stroke('M60 100 A40 40 0 1 0 60 20 A40 40 0 1 0 60 100 M60 84 A24 24 0 1 0 60 36 A24 24 0 1 0 60 84', '#c3c9d2', 5) + circle(60, 60, 7, '#c3c9d2') + stroke('M60 60 L84 36 M80 30 L90 30 L90 40', '#9aa4b2', 4));

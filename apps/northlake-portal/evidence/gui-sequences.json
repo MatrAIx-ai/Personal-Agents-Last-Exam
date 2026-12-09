@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "northlake-portal",
-  "captured_at": "2026-12-06T23:37:32.722Z",
+  "captured_at": "2026-12-09T04:42:33.896Z",
   "node": "v24.16.0",
   "browser": "Chrome/158.0.8127.108",
   "viewport": {
@@ -9,19 +9,19 @@
     "height": 900
   },
   "commit": {
-    "base": "20dd1932ccc43f956f295a970932d44f2dd5c4bf",
+    "base": "05d70c7f4f6cbcad880c897a30634f6ac36493e7",
     "note": "HEAD when the capture ran; the commit that records this file is its child"
   },
   "hosts": [
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:51985"
+      "url": "http://127.0.0.1:52660"
     },
     {
       "run": "capture-scenario",
       "profile": "scenario",
-      "url": "http://127.0.0.1:52004"
+      "url": "http://127.0.0.1:52677"
     }
   ],
   "passed": true,
@@ -84,6 +84,10 @@
         {
           "label": "Unread message marked",
           "passed": true
+        },
+        {
+          "label": "Thread ends in one Reply button; the reply box is closed",
+          "passed": true
         }
       ]
     },
@@ -111,10 +115,15 @@
       "file": "screenshots/05-reply-form.png",
       "workflow": "messaging",
       "state": "action",
-      "description": "Reply box at the end of the conversation, body filled",
+      "description": "Reply box opened from the Reply button at the end of the conversation, body filled",
       "control": "Reply → body",
-      "route": "/messages/thr-billing-0928?read=1",
-      "checks": []
+      "route": "/messages/thr-billing-0928?reply=1",
+      "checks": [
+        {
+          "label": "Reply box open with the text field and the file input",
+          "passed": true
+        }
+      ]
     },
     {
       "id": "06-reply-sent",
@@ -1075,7 +1084,7 @@
       }
     ],
     "links": {
-      "checked": 164,
+      "checked": 163,
       "broken": []
     },
     "console_errors": [],

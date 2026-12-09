@@ -1,5 +1,5 @@
 // Test results, medications, the health summary and letters: the read-only clinical record summary.
-import {T, fmt, tzOf, icon, avatar, notice, emptyState, pageHead, backLink, btn, kv, qs} from '/src/ui.js';
+import {T, fmt, tzOf, icon, tileIcon, avatar, notice, emptyState, pageHead, backLink, btn, kv, qs} from '/src/ui.js';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 async function load(ctx) {
   const [records, appts] = await Promise.all([ctx.call(T + 'records.get', {}).then(r => r.records), ctx.call(T + 'appointments.list', {}).then(r => r.appointments)]);
@@ -9,12 +9,14 @@ const source = (fmt, r, appts, tz) => {const x = r.appointment_id ? appts.get(r.
 
 async function results(ctx) {
   const {el, query} = ctx, tz = tzOf(ctx), {records, appts} = await load(ctx);
-  let list = records.results.slice().sort((x, y) => y.released_at.localeCompare(x.released_at));
+  // One field for the order, the month heading and the printed date: the day the test was taken, in the patient's time zone.
+  const taken = r => {const p = new Intl.DateTimeFormat('en-CA', {timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(r.collected_at)), g = t => p.find(x => x.type === t).value; return g('year') + '-' + g('month') + '-' + g('day');};
+  let list = records.results.slice().sort((x, y) => y.collected_at.localeCompare(x.collected_at));
   if (query.unread) list = list.filter(r => !r.read);
   if (query.q) list = list.filter(r => (r.name + ' ' + r.ordered_by).toLowerCase().includes(query.q.toLowerCase()));
-  if (query.from) list = list.filter(r => r.collected_at.slice(0, 10) >= query.from); if (query.to) list = list.filter(r => r.collected_at.slice(0, 10) <= query.to);
+  if (query.from) list = list.filter(r => taken(r) >= query.from); if (query.to) list = list.filter(r => taken(r) <= query.to);
   const groups = new Map();
-  for (const r of list) {const y = r.released_at.slice(0, 4), m = MONTHS[Number(r.released_at.slice(5, 7)) - 1]; if (!groups.has(y)) groups.set(y, new Map()); if (!groups.get(y).has(m)) groups.get(y).set(m, []); groups.get(y).get(m).push(r);}
+  for (const r of list) {const d = taken(r), y = d.slice(0, 4), m = MONTHS[Number(d.slice(5, 7)) - 1]; if (!groups.has(y)) groups.set(y, new Map()); if (!groups.get(y).has(m)) groups.get(y).set(m, []); groups.get(y).get(m).push(r);}
   const row = r => el('a', {class:'result-row' + (r.read ? '' : ' unread'), href:'/results/' + encodeURIComponent(r.id), 'data-id':r.id}, icon(el, 'flask', 28),
     el('div', {class:'name'}, r.name, el('small', {}, fmt.date(r.collected_at, tz) + (r.read ? '' : ' · new'))), el('div', {class:'by'}, avatar(el, r.provider_id, 44, r.ordered_by), el('div', {}, r.ordered_by, el('small', {}, source(fmt, r, appts, tz)))));
   return el('div', {class:'page'}, pageHead(el, 'Test Results', btn(el, '⚙ Settings', '/profile', 'btn btn-outline')),
@@ -58,9 +60,9 @@ async function medications(ctx) {
 async function healthSummary(ctx) {
   const {el} = ctx, a = ctx.account, tz = tzOf(ctx), {records, appts} = await load(ctx);
   const visits = [...appts.values()].filter(x => x.status === 'completed').sort((x, y) => y.start.localeCompare(x.start)), last = visits[0];
-  const latest = records.results.slice().sort((x, y) => y.released_at.localeCompare(x.released_at)).slice(0, 3), active = records.medications.filter(m => m.status === 'active'), issues = records.health_issues.filter(i => i.status === 'active');
+  const latest = records.results.slice().sort((x, y) => y.collected_at.localeCompare(x.collected_at)).slice(0, 3), active = records.medications.filter(m => m.status === 'active'), issues = records.health_issues.filter(i => i.status === 'active');
   const unread = records.results.filter(r => !r.read)[0], upcoming = [...appts.values()].filter(x => x.status === 'booked').sort((x, y) => x.start.localeCompare(y.start))[0];
-  const card = (ico, title, body, foot) => el('div', {class:'dash-card'}, el('h2', {}, icon(el, ico, 26), title), el('div', {class:'dc-body'}, body), foot ? el('div', {class:'dc-foot'}, foot) : null);
+  const card = (ico, title, body, foot) => el('div', {class:'dash-card'}, el('h2', {}, tileIcon(el, ico, 28), title), el('div', {class:'dc-body'}, body), foot ? el('div', {class:'dc-foot'}, foot) : null);
   // A row with a destination is a link with an arrow; a record that has no page of its own is a plain row (no arrow, nothing to click).
   const rows = items => el('div', {}, ...items.map(([t, s, href]) => href ? el('a', {class:'dash-row', href}, el('div', {}, el('strong', {}, t), el('small', {}, s)), el('span', {class:'arrow'}, '→'))
     : el('div', {class:'dash-row static'}, el('div', {}, el('strong', {}, t), el('small', {}, s)))));
@@ -68,7 +70,7 @@ async function healthSummary(ctx) {
   return el('div', {class:'page'}, el('div', {class:'summary-head'}, el('h1', {}, 'Health Summary'), el('div', {class:'meta'}, el('span', {}, 'Age: ' + fmt.age(a.patient.date_of_birth, last ? last.start : '2026-11-18')), el('span', {}, 'Last visit: ', last ? el('a', {href:'/visits/' + encodeURIComponent(last.id)}, fmt.date(last.start, tz) + ' - Office Visit') : '—'))),
     el('div', {class:'dash-layout'}, el('div', {class:'dash'},
       card('goal', 'Health Goal', empty('goal', 'You have no health goals shared with your care team.', 'Sharing a health goal with your care team can help them discuss your plan of care with you at future visits.'), el('a', {href:'/messages/new?category=clinic&subject=' + encodeURIComponent('My health goal')}, '+ Add goal')),
-      card('flask', 'Test Results', latest.length ? rows(latest.map(r => [r.name.toUpperCase(), fmt.date(r.released_at, tz), '/results/' + encodeURIComponent(r.id)])) : empty('issues', 'No results on file.'), el('a', {href:'/results'}, icon(el, 'flask', 20), 'Go to Test Results')),
+      card('flask', 'Test Results', latest.length ? rows(latest.map(r => [r.name.toUpperCase(), fmt.date(r.collected_at, tz), '/results/' + encodeURIComponent(r.id)])) : empty('issues', 'No results on file.'), el('a', {href:'/results'}, icon(el, 'flask', 20), 'Go to Test Results')),
       card('meds', 'Medications', active.length ? rows(active.map(m => [m.name, m.instructions, '/medications'])) : empty('meds', 'No medications on file.'), el('a', {href:'/medications'}, icon(el, 'meds', 20), 'Go to Medications')),
       card('issues', 'Current Health Issues', issues.length ? rows(issues.map(i => [i.name, 'Noted ' + fmt.day(i.noted_on), null])) : empty('issues', 'No health issues on file.'), el('a', {href:'/messages/new?category=clinic&subject=' + encodeURIComponent('Question about my health issues')}, icon(el, 'issues', 20), 'Ask about your health issues')),
       card('allergy', 'Allergies', records.allergies.length ? rows(records.allergies.map(x => [x.name, x.reaction + ' · ' + x.severity + ' · noted ' + fmt.day(x.noted_on), null])) : empty('allergies', 'No known allergies.'), el('a', {href:'/messages/new?category=clinic&subject=' + encodeURIComponent('Update my allergies')}, icon(el, 'allergy', 20), 'Report an allergy')),

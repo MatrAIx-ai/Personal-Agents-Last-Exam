@@ -1,6 +1,6 @@
 // Billing summary, the billing account with its five tabs, charge pages, payments, statements, insurance and the
 // personal information page.
-import {T, fmt, tzOf, icon, avatar, initialAvatar, notice, pageHead, backLink, btn, kv, qs, segmented, filterPanel, STATUS, REASON} from '/src/ui.js';
+import {T, fmt, tzOf, icon, tileIcon, avatar, initialAvatar, notice, pageHead, backLink, btn, kv, qs, segmented, filterPanel, STATUS, REASON} from '/src/ui.js';
 import {download} from '/shared/client.js';
 const toBytes = f => Uint8Array.from(atob(f.base64), c => c.charCodeAt(0));
 const dollars = v => Math.round(Number(String(v).replace(/[^0-9.]/g, '')) * 100);
@@ -60,7 +60,7 @@ async function billingAccount(ctx) {
   const [b, names, requests] = await Promise.all([ctx.call(T + 'billing.list', {}), providerNames(ctx), ctx.call(T + 'billing.requests.list', {}).then(r => r.requests)]);
   const s = b.summary, alert = el('p', {role:'alert', class:'form-error'});
   const tabs = el('nav', {class:'tabs', 'aria-label':'Billing account'}, ...[['overview', 'Overview', 'home'], ['details', 'Details', 'details'], ['payments', 'Payments', 'card'], ['documents', 'Documents', 'statement'], ['info', 'Account info', 'idcard']]
-    .map(([id, label, ico]) => el('a', {class:'tab', href:'/billing/account' + (id === 'overview' ? '' : '?tab=' + id), 'aria-current':tab === id ? 'page' : false}, icon(el, ico, 40), label)));
+    .map(([id, label, ico]) => el('a', {class:'tab', href:'/billing/account' + (id === 'overview' ? '' : '?tab=' + id), 'aria-current':tab === id ? 'page' : false}, tileIcon(el, ico, 40), label)));
   let body;
   if (tab === 'overview') {
     const recent = b.payments.slice().sort((x, y) => y.at.localeCompare(x.at)).slice(0, 3);

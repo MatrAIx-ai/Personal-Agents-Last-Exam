@@ -1,7 +1,7 @@
 // Northlake pages: home, the message center, the interstitial page and the error pages. Each page function receives
 // the client context (call, has, write, el, transfer, navigate, query, fmt, account) and returns the DOM of the page
 // body; shell() in ui.js wraps it. The other page groups live in pages-care.js, pages-billing.js and pages-records.js.
-import {T, fmt, tzOf, icon, avatar, initialAvatar, notice, emptyState, pageHead, backLink, btn, tile, SHORTCUTS} from '/src/ui.js';
+import {T, fmt, tzOf, icon, tileIcon, avatar, initialAvatar, notice, emptyState, pageHead, backLink, btn, tile, SHORTCUTS} from '/src/ui.js';
 import {CARE} from '/src/pages-care.js';
 import {BILLING} from '/src/pages-billing.js';
 import {RECORDS} from '/src/pages-records.js';
@@ -46,12 +46,12 @@ async function home(ctx) {
       el('div', {class:'updates'}, ...updates),
       el('h2', {class:'explore-title'}, icon(el, 'bulb', 30), 'Explore More'),
       el('div', {class:'explore'},
-        el('div', {class:'explore-card'}, el('img', {src:'/promo-find-care.png', alt:'', width:'100', height:'100'}), el('div', {}, el('h3', {}, 'Find Care'), el('p', {}, 'Search providers by specialty, see who is in your network and book the next open time.'), el('a', {href:'/providers'}, 'Find a provider →'))),
-        el('div', {class:'explore-card'}, el('img', {src:'/promo-statements.png', alt:'', width:'100', height:'100'}), el('div', {}, el('h3', {}, 'Statements'), el('p', {}, 'Read every statement and download an itemized copy for your records or a reimbursement claim.'), el('a', {href:'/billing/account?tab=documents'}, 'See statements →'))),
-        el('div', {class:'explore-card'}, el('img', {src:'/promo-record.png', alt:'', width:'100', height:'100'}), el('div', {}, el('h3', {}, 'Your Health Record'), el('p', {}, 'Results, medications, health issues and letters from your care team in one place.'), el('a', {href:'/health-summary'}, 'Open your health summary →')))),
+        el('div', {class:'explore-card'}, tileIcon(el, 'search', 100), el('div', {}, el('h3', {}, 'Find Care'), el('p', {}, 'Search providers by specialty, see who is in your network and book the next open time.'), el('a', {href:'/providers'}, 'Find a provider →'))),
+        el('div', {class:'explore-card'}, tileIcon(el, 'statement', 100), el('div', {}, el('h3', {}, 'Statements'), el('p', {}, 'Read every statement and download an itemized copy for your records or a reimbursement claim.'), el('a', {href:'/billing/account?tab=documents'}, 'See statements →'))),
+        el('div', {class:'explore-card'}, tileIcon(el, 'heart', 100), el('div', {}, el('h3', {}, 'Your Health Record'), el('p', {}, 'Results, medications, health issues and letters from your care team in one place.'), el('a', {href:'/health-summary'}, 'Open your health summary →')))),
       el('div', {class:'card'}, el('h2', {class:'section-title', style:false}, 'Care Team and Recent Providers'),
-        ...team.map(x => el('div', {class:'care-row'}, avatar(el, x.provider_id, 40, x.provider_name), el('div', {class:'who'}, x.provider_name, el('small', {}, x.specialty + ' · ' + x.clinic_name)),
-          el('a', {class:'msg-btn', href:'/messages/new?category=clinic&subject=' + encodeURIComponent('Question for ' + x.provider_name), 'aria-label':'Message the clinic about ' + x.provider_name}, icon(el, 'inbox', 24)))),
+        // Plain rows that open the provider page, as the cards on the Care Team page do; neither place carries a message control.
+        ...team.map(x => el('a', {class:'care-row', href:'/providers/' + encodeURIComponent(x.provider_id)}, avatar(el, x.provider_id, 40, x.provider_name), el('div', {class:'who'}, x.provider_name, el('small', {}, x.specialty + ' · ' + x.clinic_name)))),
         el('p', {class:'center-link'}, el('a', {href:'/care-team'}, 'See provider details and manage →')))));
 }
 
@@ -112,7 +112,10 @@ async function conversation(ctx, id) {
       try {const picked = [...files.files].slice(0, 2); const args = {id, body:body.value.trim()}; if (picked.length) args.files = await Promise.all(picked.map(f => ctx.transfer(f)));
         await ctx.write(T + 'messages.reply', args); await ctx.navigate('/messages/' + encodeURIComponent(id) + '?replied=1');} catch (e) {alert.textContent = e.message; send.disabled = false;}
     };
-    reply = el('div', {class:'reply-box'}, el('div', {class:'form-field'}, el('label', {}, 'Reply to ' + t.recipient.display_name), body), el('div', {class:'form-field'}, el('label', {}, 'Attach a document (PDF, PNG, JPEG or text; up to 2, 512 KiB each)'), files), el('div', {class:'form-actions'}, send), alert);
+    // The thread ends in one centred Reply button; the box opens on demand (?reply=1), so a reload or a direct visit shows the same state.
+    const here = '/messages/' + encodeURIComponent(id);
+    if (!query.reply) reply = el('p', {class:'reply-cta'}, el('a', {class:'btn btn-outline', href:here + '?reply=1', 'data-action':'open-reply'}, 'Reply'));
+    else {setTimeout(() => body.focus(), 0); reply = el('div', {class:'reply-box'}, el('div', {class:'form-field'}, el('label', {}, 'Reply to ' + t.recipient.display_name), body), el('div', {class:'form-field'}, el('label', {}, 'Attach a document (PDF, PNG, JPEG or text; up to 2, 512 KiB each)'), files), el('div', {class:'form-actions'}, send, el('a', {class:'btn btn-outline', href:here}, 'Cancel')), alert);}
   }
   return el('div', {},
     el('div', {class:'conv-head'}, el('div', {}, backLink(el, '/messages' + (t.status === 'closed' ? '?folder=archive' : ''), 'Conversation List'), el('h1', {}, t.subject)), tools),
