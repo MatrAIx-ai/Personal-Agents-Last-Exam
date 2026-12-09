@@ -4,13 +4,13 @@ Tripmend is a resettable, synthetic travel insurance portal seen from the accoun
 
 Approved scope: [environment proposal](../../proposals/environment/tripmend-travel-protection.md). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0. Version 1 is MCP only, with no GUI.
 
-All records are synthetic. Every person, carrier, amount and document is invented, and the stored payment card number is masked and starts with 9. Allianz Travel Insurance and World Nomads were read only as interaction references; no wording, plan terms, prices, logos or data were copied from them.
+All records are synthetic. Every person, carrier, business, amount and document is invented, every address uses `.example`, and the stored payment card numbers are masked and start with 9. Allianz Travel Insurance and World Nomads were read only as interaction references; no wording, plan terms, prices, logos or data were copied from them.
 
 ## Status
 
-This is the first build stage. It contains the package skeleton and local registry, the seed, state and event schemas, the rule functions with their table tests, the 22 Agent tools, the six Infra event handlers, the smoke fixture, and the business tests.
+The MCP scope of the plan is built: the 22 Agent tools, the six Infra events, the rule functions with their table tests, the eight notice types delivered to the real Mail App through Infra's router, documents with bytes and the document workflow from Mail, Files and Messages, the evaluation dataset of twelve accounts with its coverage report, and the [evidence index](evidence/README.md).
 
-The second stage will add the recording of the eight notice types, the Mail integration and its `messaging.publishes` declaration, the document flows from Mail, Files and Messages with fixture documents that have bytes, the evaluation dataset generator, the coverage report and the evidence index. The places where that work connects are described under [Connections for the next stage](#connections-for-the-next-stage).
+One question stays with the reviewer. Reading stored document bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`. This package does not add it, because an Infra maintainer decides on it. Until then the real Core answers `tripmend.claim.document.get` and `tripmend.policy.document.get` with `not_available` for a stored file, and the tests assert that answer.
 
 ## Run it
 
@@ -20,12 +20,17 @@ Node.js 18 or later is required, and nothing needs to be installed. From this di
 npm test                  # node --test tests/business.test.cjs
 npm run example           # applies examples/scenario.json to the smoke fixture
 npm run contracts:check   # tools.json and the App schemas match dev/contracts.cjs
+npm run dataset:check     # data/evaluation/, assets/ and the catalogs match scripts/generate-dataset.cjs
 ```
 
 Against the public runtime, from this directory inside the public checkout:
 
 ```sh
 npm run test:runtime      # the real Core in process: versions, replay, files, events, rollback and reset
+npm run test:mail         # notices delivered to the real Mail 1.3.0 through Infra's router
+npm run test:documents    # files read from the real Mail, Files and Messages and attached to a claim
+npm run test:evaluation   # every evaluation seed loaded with env.load_seed and read back
+npm run evidence          # reruns the last three and rewrites their reports under evidence/
 ```
 
 From the repository root:
@@ -120,45 +125,115 @@ Events use the runtime shape `{event_id, at, operation, payload}`. Core rejects 
 | `tripmend.policy.documents_issued` | PDF or text files are stored on the policy through `ctx.assets.add`. | `invalid_transition`, `invalid_value`, Core's `invalid_attachment`, `not_found` |
 | `tripmend.insurer.event_declared` | A known event is recorded. | `already_exists`, `invalid_value` |
 
-`examples/scenario.json` is the plan's request for information on claim `cl-2`.
+Every event except a disruption report records a notice; see [Notices](#notices). `examples/scenario.json` is the plan's request for information on claim `cl-2`.
+
+## Notices
+
+Tripmend records a notice for the policyholder in the same commit as the change it reports. The notice is a stored record in `data.notices` with a type, time, source object, sequence number, title and text. Its ID is `tripmend-` and the first eight hexadecimal characters of a SHA-256 over the source object, the type, the sequence number and the text.
+
+| Notice type | Recorded by | Source object |
+| :--- | :--- | :--- |
+| `policy_purchased` | `tripmend.policy.purchase` | the policy |
+| `policy_changed` | `tripmend.policy.update`, for new dates and for an added cost | the policy |
+| `policy_cancelled_free_look` | `tripmend.policy.cancel` | the policy |
+| `policy_documents_issued` | `tripmend.policy.documents_issued` | the policy |
+| `known_event_declared` | `tripmend.insurer.event_declared`, once for each active policy whose trip has not ended and that goes to one of the event's regions | the policy |
+| `info_requested` | `tripmend.insurer.info_requested` | the claim |
+| `claim_decided` | `tripmend.insurer.claim_decided` | the claim |
+| `appeal_decided` | `tripmend.insurer.appeal_decided` | the claim |
+
+The texts give amounts, dates and plan names, but never name a document, so the Agent must read the record in Tripmend. The request for information gives the plan's example text word for word. `examples/notices.json` holds one notice of each type, rebuilt and compared by `tests/suite-notices.cjs`.
+
+`tripmend.outbound` returns the notices as CloudEvents in Mail's wire shape (`channel.email`, `org.pale.mail.notification.v1`), addressed to the policyholder's person reference. The contribution declares the matching `messaging.publishes` entry with `schemas/router-message.schema.json`, a byte-identical copy of Mail's wire schema. `infra/sender.cjs` is the host-side step: it reads new notices on an Agent connection and publishes each one with `router.publish` on Infra's publisher connection, using the notice ID as the request ID, so a retry returns the first receipt. It never writes to Tripmend. `infra/router.config.json` grants the account `tripmend-dana` the Mail account `mail-dana`; `infra/router.no-grant.config.json` grants nothing. Tripmend runs without Mail: notices are then recorded and nothing is published.
+
+## Documents
+
+Claim documents have a kind from the rules; policy documents are issued by the insurer as PDF or text. Both are stored through Core's `ctx.assets.add` with their claim or policy as parent, and `assetReferences` reports them to Core. Files are PDF, UTF-8 text, PNG or JPEG, 1 to 8 per call, in the shared file shape of Mail's and Files' tools. An image carries its width and height in `media`, as those tools return it; Core refuses an image without them. A document kept only as metadata, with its name, type, size and hash, answers `document_unavailable`.
+
+`tests/documents.integration.cjs` follows the plan's document workflow with the real Apps. A carrier's delay letter arrives in Mail, Dana stores a hotel receipt in Files, and her co-traveler sends a taxi receipt in Messages. The Agent reads each file with `mail.attachment.get`, `files.read` and `messages.attachment.read`, and passes the same file object to `tripmend.claim.document.add`. Tripmend stores the same bytes and hash, the source Apps do not change, a wrong hash changes nothing, and the claim is then submitted with these documents. Reading the stored bytes back answers `not_available` until the registration is added.
 
 ## Data
+
+### Smoke fixture
 
 `fixtures/minimal.json` is a small hand-written smoke fixture in the `America/New_York` zone, at 09:00 on 12 March 2027. It has one account with three travelers, two policies and three claims:
 
 - `pol-1`, a Basic policy for a trip to Quebec in November 2026, with `cl-1`, a trip delay claim that was withdrawn as a draft.
-- `pol-3`, the plan's Plus policy with the add-on, bought on 20 January 2027 for a trip to the Bahamas from 5 to 14 March 2027. It has a $900.00 standard layer added on 20 February, the verified disruption `dr-1` and its certificate as a document without bytes.
+- `pol-3`, the plan's Plus policy with the add-on, bought on 20 January 2027 for a trip to the Bahamas from 5 to 14 March 2027. It has a $900.00 standard layer added on 20 February, the verified disruption `dr-1` and its certificate, which is the plan's 115-byte example file.
 - `cl-2`, the plan's submitted trip delay claim with lines `ln-1` and `ln-2`, and `cl-3`, a baggage delay claim decided in part, with its appeal period open.
 
-The IDs follow the plan's examples, so `pol-2` is unused. The counters stand at `cl-3` and `ln-6`, so the next claim the tools create is `cl-4` with line `ln-7`, as in the plan's appeal example. The fixture's documents are metadata with a hash and no bytes, so reading them returns `document_unavailable`. `fixtures/binding.json` binds the account and its three people, and `fixtures/clock.json` sets the fixture's time.
+The IDs follow the plan's examples, so `pol-2` is unused. The counters stand at `cl-3` and `ln-6`, so the next claim the tools create is `cl-4` with line `ln-7`, as in the plan's appeal example. The fixture also holds the six notices that its own history records. Its eight documents have small generated files under `assets/fixture/`, declared in `contribution/assets.catalog.json`, so Core loads them with the fixture. `fixtures/binding.json` binds the account and its three people, and `fixtures/clock.json` sets the fixture's time.
+
+### Evaluation dataset
+
+`scripts/generate-dataset.cjs` writes the evaluation dataset of the plan with the fixed seed `tripmend-evaluation-v1`. It replays the two-year story of twelve policyholder accounts through Tripmend's own tool and event handlers, so every premium, coverage flag, notice and decision is the one a live run computes. Three accounts are in each of `America/New_York`, `America/Chicago`, `America/Denver` and `America/Los_Angeles`, and each is a separate seed under `data/evaluation/<account>/` with its binding, clock (18:00 local time on 31 December 2026) and asset catalog.
+
+Across 2025 and 2026 the dataset has 120 policies, 6 of them cancelled in their free-look period, 50 claims that end in every stored status, every decision and appeal outcome and `closed_incomplete`, 10 known events declared in every seed and 30 verified disruptions. Its records fall on 452 distinct local dates counted in `America/New_York`, with every month covered. Documents dated from 1 July 2026 keep generated files under `assets/evaluation/<account>/`, at most 40 files and 600 KiB per seed; older documents keep only their name, type, size and hash. In all, 115 of 283 documents keep files, 156,309 bytes.
+
+[`data/evaluation/coverage.md`](data/evaluation/coverage.md) and `coverage.json` report occurrences per month for purchase, departure, incident, submission and decision, distinct dates per account and overall, the statuses at each clock, months without records and the hash of every output file. Every record is synthetic, because real claim files are private. `contribution/dataset.evaluation.json` describes the dataset; when a seed is loaded, it is that seed's bundle dataset. `contribution/dataset.json` still counts the smoke fixture, because Core checks that file's counts against the fixture it loads with the package.
 
 ## Tests
 
-`npm test` runs the business tests from this package alone, with no runtime import. `tests/harness.cjs` stands in for Core: it checks input and output schemas, runs `validateSeed` after every commit, refuses reads that change data, checks `expected_version`, replays a repeated `request_id` or `event_id`, rolls back data, files and clock on failure, applies Core's file checks and budget, and resets to the loaded baseline.
+`npm test` runs the business tests from this package alone, with no runtime import. `tests/harness.cjs` stands in for Core: it checks input and output schemas, runs `validateSeed` after every commit, refuses reads that change data, checks `expected_version`, replays a repeated `request_id` or `event_id`, rolls back data, files and clock on failure, applies Core's file checks, image size check and budget, loads the package catalog's files, and resets to the loaded baseline.
 
 | Suite | What it covers |
 | :--- | :--- |
 | `tests/suite-rules.cjs` | Table tests of the rule functions at every boundary in the plan, and every worked example: windows, premiums, coverage, delays, cancellation, known events, deadlines and derived values, including windows across daylight-saving changes. |
-| `tests/suite-policies.cjs` | Account, rules, quotes, policies, known events and the outbound queue, with the plan's purchase, change and free-look traces. |
+| `tests/suite-policies.cjs` | Account, rules, quotes, policies and known events, with the plan's purchase, change and free-look traces. |
+| `tests/suite-notices.cjs` | The eight notice types, the outbound queue, the plan's notice text and `examples/notices.json`. |
 | `tests/suite-claims.cjs` | Claim tools, with the plan's delay-claim and appeal traces. |
 | `tests/suite-documents.cjs` | Stored bytes, atomic rejection, the file budget, and the rules for removing and reading documents. |
 | `tests/suite-events.cjs` | The six events with the plan's example lines and every rejection. |
 | `tests/suite-seed.cjs` | What `validateSeed` refuses. |
 | `tests/suite-core.cjs` | Stale versions, request replay, rollback, reset, read-only reads, the time source and the absence of Infra operations. |
+| `tests/suite-datasets.cjs` | The generator reproduces every file; the dataset's counts, statuses, dates and file budget; every seed obeys the rules. |
 
-`tests/runtime.integration.cjs` repeats the Core checks against the real public Core in process. It needs the public checkout.
+Four tests need the public checkout and run the real runtime:
 
-## Connections for the next stage
+| Test | What it covers |
+| :--- | :--- |
+| `tests/runtime.integration.cjs` | The Core checks against the real Core in process. |
+| `tests/mail.integration.cjs` | Notices in the real Mail inbox, joined to the committed receipt; a duplicate publish delivered once; a refused grant and an unknown recipient leaving both Apps unchanged. |
+| `tests/documents.integration.cjs` | Files from the real Mail, Files and Messages attached to a claim with the same bytes. |
+| `tests/evaluation.integration.cjs` | Every evaluation seed loaded with `env.load_seed` and its files, and read back through the Agent tools. |
 
-- Notices. `data.notices` is the outbound queue, and `tripmend.outbound` already reads it. `src/notices.cjs` holds the eight notice types, `noticeId` and the CloudEvent builder; `validateSeed` checks each stored notice's ID. No tool or event records a notice yet, and `contribution/contribution.json` declares no `messaging.publishes` entry. `schemas/router-message.schema.json` is the byte-identical copy of Mail's wire schema that the outbound tool's output uses.
-- Documents. Tools and events store files through `ctx.assets.add` with the parent types `claim` and `policy`, and `assetReferences` reports them to Core. Reading stored bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`; until an Infra maintainer adds it, the real Core answers document reads with `not_available`. The business tests read bytes through the harness.
-- Data. `contribution/dataset.json` describes only the smoke fixture, and `contribution/assets.catalog.json` is empty.
+## Readings of the proposal
+
+Where the plan left a rule open, the App applies the readings below. The reviewer accepted the first sixteen after the first build stage.
+
+1. A cancellation pays the smaller of the traveler's covering layers and the declared prepaid cost, minus refunds and credits, and never less than zero. The other reading subtracts credits from the prepaid cost first; both give the plan's $1,800.00.
+2. The minimum premium applies to each cost layer, so a $100.00 cost added on Plus pays $30.00.
+3. The add-on premium is 40% of each layer's base premium, rounded up. A layer added later inside its window also pays the add-on premium. The add-on payout of 75% is rounded down.
+4. A trip's length counts both its departure and its return date, so 5 to 14 March is 10 days.
+5. The trip delay and baggage delay limits apply to each traveler on the claim.
+6. A layer insured after the incident does not cover it. The plan does not say this; it is an addition.
+7. Only a sickness or injury claim answers `pre_existing`.
+8. A layer insured at exactly the time a known event became known is still covered.
+9. A verified disruption matches by kind: a delay matches a trip delay claim, a baggage delay matches a baggage delay claim, and a cancellation matches an interruption claim. "The same period" means overlapping periods.
+10. A disruption must start during the trip, but it may end after the return date.
+11. The add-on's 48 hours are measured to departure from the claim's `incident_at`.
+12. A request's `respond_by` comes from the event. The 30-day limit is stated in the rules but not enforced on the event.
+13. For `claim_exists`, a claim counts as submitted once it was submitted, even if it was withdrawn later.
+14. A decided claim for the same policy, type and incident date blocks a new one; a withdrawn or `closed_incomplete` claim does not.
+15. A decision names every line of the claim exactly once, and `payout_on` is given exactly when something is paid.
+16. A revised appeal decision replaces the first decision's line amounts and payout.
+
+The second stage added these readings:
+
+- A known event is told only to active policies whose trip has not ended and that go to one of its regions, with the policy as the notice's source object. A trip that is over can no longer be affected.
+- Notice texts give amounts and dates but no document names, as the plan's example does for the request for information.
+- Evaluation documents keep their files when they are dated from 1 July 2026, within 40 files and 600 KiB per seed. Their catalogs are in `data/evaluation/<account>/`, not in `contribution/assets.catalog.json`, because Core loads the package catalog with the smoke fixture, checks that every file belongs to a fixture record, and allows 64 files per instance.
+- The fixture's card slip for the swimsuit is a PNG rather than a JPEG, because Core requires image dimensions that a small generated JPEG would not have.
+
+The App adds these failure codes where the plan names none: `invalid_transition` for submitting a claim that is not a draft, answering without an open request, or appealing a claim that is not decided; `policy_cancelled` for changing, cancelling or submitting against a cancelled policy; `traveler_unknown` for a traveler who is not on the policy; and `already_exists` for a reused request or disruption ID. An event with an unknown operation is refused by Core with `invalid_arguments`, because Core checks the event schema first.
+
+The plan does not name reason codes, expense categories or document kinds, so the rules define them. The listed reasons are `sickness_injury`, `carrier_weather_cancellation`, `jury_duty_subpoena`, `layoff`, `home_uninhabitable` and `named_storm`; they cover cancellation and interruption. The add-on reasons, for cancellation only, are `change_of_plans`, `work_obligation` and `fear_of_travel`. A trip delay claim has the reason `carrier_delay`, and a baggage delay claim `carrier_baggage_delay`. A cancellation has the expense categories `prepaid_cost` and `refund_or_credit`; an interruption `unused_prepaid_cost` and `return_transport`; a trip delay `lodging`, `meals` and `local_transport`; and a baggage delay `essentials`. The document kinds are `carrier_notice`, `receipt`, `invoice`, `refund_statement`, `cancellation_confirmation`, `medical_statement`, `court_summons`, `termination_letter`, `damage_report`, `bank_statement` and `other`. `tripmend.rules.get` returns all three lists with the documents each claim type and reason requires.
 
 ## Limitations
 
 - MCP only: there is no GUI and no reviewer console.
-- No notice is recorded, and nothing is published to Mail, until the next stage.
-- Document reads through the real runtime wait for the platform registration described above.
+- A runner must call `infra/sender.cjs` to publish notices; Tripmend itself never publishes.
+- Document reads through the real runtime wait for the platform registration described under Status.
 - Tripmend does not read text from PDFs or images; the rules use the document kind and the expense lines.
 - Medical expense, evacuation, baggage loss and rental car benefits, annual and group plans, pricing by age, foreign currencies, and more than one account per instance are outside version 1.
 
@@ -167,5 +242,8 @@ The IDs follow the plan's examples, so `pol-2` is unused. The counters stand at 
 - `app.json`, `package.json`, `service.cjs`, `plugin.cjs` and `registry.local.json`: the manifest, scripts, launcher, hooks and local registry.
 - `tools.json` and `schemas/seed.schema.json`, `schemas/events.schema.json`, `schemas/state.schema.json`: written by `dev/contracts.cjs`. The other files in `schemas/` are generated copies of the shared contracts and of Mail's wire schema.
 - `src/rules.cjs`, `src/time.cjs`, `src/derive.cjs`: the rules, local dates and derived values. `src/operations.cjs` and `src/events.cjs`: the tools and events. `src/model.cjs`: seed checks and Core hooks. `src/views.cjs`, `src/rule-text.cjs`, `src/notices.cjs`, `src/common.cjs`: read models, rules in words, the notice read model and shared state changes.
-- `contribution/`: the contribution declaration, the dataset description and the asset catalog.
-- `fixtures/`, `examples/` and `tests/`: as described above.
+- `contribution/`: the contribution declaration, the descriptions of the smoke fixture and the evaluation dataset, and the package asset catalog.
+- `infra/`: the host-side sender and the router configurations.
+- `scripts/`: the document builders, the fixture's documents, the dataset plan and the generator.
+- `data/evaluation/` and `assets/`: the generated dataset, its coverage report and the document files.
+- `fixtures/`, `examples/`, `tests/` and `evidence/`: as described above and in the [evidence index](evidence/README.md).
