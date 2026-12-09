@@ -8,7 +8,7 @@ const VIEWS = [['log', 'Training log'], ['people', 'People'], ['challenges', 'Ch
 // Reload, back, forward and a pasted link return the same page; filters are kept for the session.
 const keep = (key, fallback = null) => { try { return sessionStorage.getItem(key) ?? fallback; } catch { return fallback; } };
 const remember = (key, value) => { try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* the page works without it */ } };
-const state = {csrf: '', tools: new Set(), view: 'log', id: null, challengeSport: keep('tl-challenge-sport', ''), sport: keep('tl-sport', ''), month: keep('tl-month'), words: keep('tl-words', ''), shown: 25, account: null, places: new Map(), athletes: new Map()};
+const state = {csrf: '', tools: new Set(), view: 'log', id: null, challengeSport: keep('tl-challenge-sport', ''), sport: keep('tl-sport', ''), month: keep('tl-month'), words: keep('tl-words', ''), onlyMe: keep('tl-only-me', '') === '1', sort: keep('tl-sort', 'date:desc'), shown: 25, account: null, places: new Map(), athletes: new Map()};
 const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else location.hash = '#/' + path; };
 // Layout is in gui/style.css, on top of the Host's shared stylesheet; a few one-off touches are set through the CSSOM (the Host's policy forbids inline style text).
 const css = (node, styles) => { Object.assign(node.style, styles); return node; };
@@ -37,6 +37,15 @@ const pic = (wanted, alt, cls, fallback) => { const src = !pictures || pictures.
 const avatar = (id, cls = 'tl-avatar') => pic('/pics/avatar-' + id + '.svg', '', cls, '/pics/avatar-other.svg');
 const routePic = a => pic(a.route_name ? '/pics/route-' + slug(a.route_name) + '.svg' : '/pics/sport-' + a.sport + '.svg', a.route_name ? 'Map of ' + a.route_name : SPORT[a.sport] + ', no route recorded', 'tl-map', '/pics/sport-' + a.sport + '.svg');
 const banner = c => pic('/pics/challenge-' + c.challenge_id + '.svg', '', 'tl-banner', '/pics/challenge-other.svg');
+// Line icons, drawn by the page: the tools of the bar, the buttons of an activity and the facts of a challenge.
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ICONS = {search: ['M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z', 'M15.5 15.5L21 21'], plus: ['M12 5v14', 'M5 12h14'], bell: ['M6 17V11a6 6 0 0 1 12 0v6l2 2H4z', 'M10 21h4'], pencil: ['M4 20l4-1L19 8l-3-3L5 16z', 'M14 7l3 3'], eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+  people: ['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M2 20a7 7 0 0 1 14 0', 'M17 11a3 3 0 1 0-1-5.8', 'M18 14a6 6 0 0 1 4 6'], trash: ['M5 7h14', 'M9 7V4h6v3', 'M7 7l1 13h8l1-13'], target: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+  trophy: ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 20h8'], calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4'], reload: ['M20 12a8 8 0 1 1-2.5-5.8', 'M20 4v5h-5'], down: ['M6 9l6 6 6-6'],
+  run: ['M13 5a1.5 1.5 0 1 0 0-.01', 'M6 20l4-5 3 2 1 4', 'M8 11l4-3 3 3 3 1'], ride: ['M6 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M18 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M6 15.5l4-7h5l3 7', 'M10 8.5L9 6H7'],
+  swim: ['M3 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0', 'M3 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0', 'M7 12l5-4 4 3'], hike: ['M3 20l6-12 4 7 3-4 5 9z'], strength: ['M4 9v6', 'M7 7v10', 'M17 7v10', 'M20 9v6', 'M7 12h10']};
+const icon = (name, size = 20) => { const node = document.createElementNS(SVGNS, 'svg'); for (const [k, v] of Object.entries({viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', class: 'tl-icon'})) node.setAttribute(k, v);
+  for (const d of ICONS[name]) { const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', d); node.append(path); } return node; };
 const pace = a => !a.distance_m || !a.moving_s ? null : a.sport === 'ride' ? [(a.distance_m / 1000 / (a.moving_s / 3600)).toFixed(1), 'km/h', 'Speed'] : (() => { const s = a.moving_s / (a.distance_m / 1000); return [Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'), '/km', 'Pace']; })();
 const clock = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
 const km = m => m === null ? null : (m / 1000).toFixed(1) + ' km';
@@ -88,7 +97,7 @@ async function openForm({heading, note, fields = [], submit = 'Save', build}) {
       const {name, args} = build(values), key = JSON.stringify([name, args]);
       if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID()};
       const result = await call(name, {...args, expected_version: version, request_id: sent.request_id});
-      dialog.close(); if (name === 'activities.create') { state.activity = result.id; remember('tl-activity', result.id); state.month = args.activity.started_at.slice(0, 7); remember('tl-month', state.month); state.sport = ''; remember('tl-sport', ''); }
+      dialog.close(); if (name === 'activities.create' && location.hash !== '#/activities/' + result.id) { history.pushState(null, '', '#/activities/' + result.id); scrollTo(0, 0); }   // a new activity opens on its own page
       await refresh(); say('Saved.' + (typeof result.narrowed === 'number' ? ' ' + result.widened + ' activities now reach more people, ' + result.narrowed + ' fewer.' : ''));
     } catch (e) { error.textContent = e.message + (e.code ? ' [' + e.code + ']' : ''); }
     finally { save.disabled = false; }
@@ -96,6 +105,8 @@ async function openForm({heading, note, fields = [], submit = 'Save', build}) {
   dialog.replaceChildren(form); dialog.showModal();
 }
 const act = (label, tool, options, primary = false) => has(tool) ? el('button', {type: 'button', class: primary ? 'primary' : '', 'data-action': tool, onclick: async () => { try { await openForm(await options()); } catch (e) { say(e.message, true); } }}, label) : null;
+// The same button with a picture in place of its words; the words stay for a screen reader and as a tooltip.
+const iconAct = (glyph, label, tool, options) => { const b = act(label, tool, options); if (b) { b.replaceChildren(icon(glyph), el('span', {class: 'tl-sr'}, label)); b.classList.add('tl-iconbtn'); b.title = label; } return b; };
 const blank = v => v.trim() === '' ? null : v.trim();
 const whole = v => v.trim() === '' ? null : Math.round(Number(v));
 const line = (label, value) => el('div', {class: 'metadata-line'}, el('span', {}, label), el('strong', {}, value));
@@ -132,24 +143,52 @@ function othersSee(v) {
 }
 
 async function showLog() {
-  const args = {...(state.sport ? {sport: state.sport} : {}), ...(state.month ? {from: stamp(state.month + '-01T00:00'), to: stamp(nextMonth(state.month) + '-01T00:00')} : {})};
-  const words = state.words.trim().toLowerCase(), all = (await every('activities.list', 'activities', args)).reverse();
-  const activities = all.filter(a => !words || (a.title + ' ' + (a.route_name || '')).toLowerCase().includes(words));
+  const deleted = state.id === 'deleted';
+  const args = {...(state.sport ? {sport: state.sport} : {}), ...(state.month && !deleted ? {from: stamp(state.month + '-01T00:00'), to: stamp(nextMonth(state.month) + '-01T00:00')} : {}), ...(state.onlyMe && !deleted ? {visibility: 'only_me'} : {}), ...(deleted ? {include_deleted: true} : {})};
+  const words = state.words.trim().toLowerCase(), all = (await every('activities.list', 'activities', args)).filter(a => (a.state === 'deleted') === deleted);
+  // The headers of the table sort it, as on the original: once for descending, again for ascending.
+  const [sortKey, sortWay] = state.sort.split(':'), value = {date: a => Date.parse(a.started_at), title: a => a.title.toLowerCase(), time: a => a.moving_s, distance: a => a.distance_m ?? -1, climb: a => a.elevation_gain_m ?? -1}[sortKey] || (a => Date.parse(a.started_at));
+  const activities = all.filter(a => !words || (a.title + ' ' + (a.route_name || '')).toLowerCase().includes(words)).sort((x, y) => { const a = value(x), b = value(y); return (a < b ? -1 : a > b ? 1 : 0) * (sortWay === 'asc' ? 1 : -1); });
   const months = []; for (let y = 2026, m = 12; y > 2025 || m >= 1; m === 1 ? (y--, m = 12) : m--) { months.push(y + '-' + String(m).padStart(2, '0')); if (y === 2025 && m === 1) break; }
   const filter = (name, value, options, set) => el('label', {class: 'field'}, el('span', {}, name), el('select', {name, onchange: e => { set(e.target.value); refresh(); }}, options.map(([v, label]) => el('option', {value: v, selected: v === value}, label))));
-  const box = el('input', {name: 'keywords', type: 'search', value: state.words, placeholder: 'Morning Run'});
+  const box = el('input', {name: 'keywords', type: 'search', value: state.words, placeholder: 'Title or route, for example Harbor loop'});
+  const mine = el('input', {type: 'checkbox', name: 'only-me', checked: state.onlyMe, onchange: e => { state.onlyMe = e.target.checked; remember('tl-only-me', state.onlyMe ? '1' : ''); refresh(); }});
+  const head = (label, key) => key ? el('button', {type: 'button', role: 'columnheader', class: 'tl-sort', 'data-sort': key, 'aria-sort': sortKey === key ? (sortWay === 'asc' ? 'ascending' : 'descending') : 'none',
+    onclick: () => { state.sort = key + ':' + (sortKey === key && sortWay === 'desc' ? 'asc' : 'desc'); remember('tl-sort', state.sort); refresh(); }}, label, icon('down', 14)) : el('span', {role: 'columnheader'}, label);
+  // Each row ends in its own actions. They read the activity again when pressed, so a form never shows a stale title.
+  const full = async id => (await call('activities.get', {id})).activity;
+  const rowActions = a => el('span', {class: 'tl-rowacts'},
+    a.state === 'live' ? act('Edit', 'activities.update', async () => editForm(await full(a.activity_id))) : null,
+    act('Delete', 'activities.delete', async () => deleteForm(await full(a.activity_id))),
+    a.state === 'live' ? act('Share', 'activities.update', async () => shareForm(await full(a.activity_id))) : null);
   collection.replaceChildren();
-  // One row per activity, as a training site lists them: sport, date, title, time, distance, climb, who sees it.
-  put(detail, el('form', {class: 'tl-filters', role: 'search', onsubmit: e => { e.preventDefault(); state.words = box.value; remember('tl-words', box.value); refresh(); }},
-      el('label', {class: 'field tl-keywords'}, el('span', {}, 'Keywords'), box), el('button', {type: 'submit'}, 'Search'),
-      filter('Sport', state.sport, [['', 'All sports'], ...Object.entries(SPORT)], v => { state.sport = v; remember('tl-sport', v); }), filter('Month', state.month, [['', 'All months'], ...months.map(m => [m, m])], v => { state.month = v; remember('tl-month', v); })),
-    el('p', {class: 'tl-count', 'data-count': String(activities.length)}, activities.length + (activities.length === 1 ? ' activity' : ' activities')),
-    activities.length ? el('div', {class: 'tl-table', role: 'table'}, el('div', {class: 'tl-thead', role: 'row'}, ['Sport', 'Date', 'Title', 'Time', 'Distance', 'Climb', 'Visible to', ''].map(h => el('span', {role: 'columnheader'}, h))),
-      activities.map(a => el('a', {class: 'tl-trow', role: 'row', href: '#/activities/' + a.activity_id, 'data-record-id': a.activity_id, onclick: e => { e.preventDefault(); go('activities/' + a.activity_id); }},
-        el('span', {}, SPORT[a.sport]), el('span', {}, day(a.started_at)), el('span', {class: 'tl-ttitle'}, el('strong', {}, a.title), a.state === 'superseded' ? chip('replaced by an upload') : null, a.source === 'manual' ? chip('typed in') : null),
-        el('span', {}, clock(a.moving_s)), el('span', {}, km(a.distance_m) ?? '—'), el('span', {}, a.elevation_gain_m === null ? '—' : a.elevation_gain_m + ' m'), el('span', {}, WHO[a.visibility]), el('span', {class: 'tl-open'}, 'Open'))))
+  put(detail, el('div', {class: 'tl-tabs tl-logtabs', role: 'tablist'}, [['log', 'My Activities', !deleted], ['log/deleted', 'Deleted', deleted]].map(([path, label, on]) => el('a', {role: 'tab', href: '#/' + path, 'data-logtab': path, 'aria-selected': String(on), onclick: e => { e.preventDefault(); go(path); }}, label))),
+    el('h2', {class: 'tl-pagetitle'}, deleted ? 'Deleted' : 'My Activities'),
+    deleted ? el('p', {class: 'tl-note'}, 'A deleted activity is gone for good: it cannot be opened or restored, and only this line of it is kept.') : null,
+    el('form', {class: 'tl-filters', role: 'search', onsubmit: e => { e.preventDefault(); state.words = box.value; remember('tl-words', box.value); refresh(); }},
+      el('label', {class: 'field tl-keywords'}, el('span', {}, 'Keywords (title or route)'), box), el('button', {type: 'submit'}, 'Search'),
+      filter('Sport', state.sport, [['', 'All Sport Types'], ...Object.entries(SPORT)], v => { state.sport = v; remember('tl-sport', v); }), deleted ? null : filter('Month', state.month, [['', 'All months'], ...months.map(m => [m, m])], v => { state.month = v; remember('tl-month', v); }),
+      deleted ? null : el('label', {class: 'tl-check'}, mine, ' Private (only you)')),
+    el('p', {class: 'tl-count', 'data-count': String(activities.length)}, activities.length + (activities.length === 1 ? ' Activity' : ' Activities')),
+    activities.length ? el('div', {class: 'tl-table', role: 'table'}, el('div', {class: 'tl-thead', role: 'row'}, head('Sport'), head('Date', 'date'), head('Title', 'title'), head('Time', 'time'), head('Distance', 'distance'), head('Elevation', 'climb'), head('Visible to'), head('')),
+      activities.map(a => el('div', {class: 'tl-trow', role: 'row', 'data-record-id': a.activity_id}, el('span', {}, SPORT[a.sport]), el('span', {}, day(a.started_at)),
+        el('span', {class: 'tl-ttitle'}, deleted ? el('strong', {}, a.title) : el('a', {href: '#/activities/' + a.activity_id, 'data-open': a.activity_id, onclick: e => { e.preventDefault(); go('activities/' + a.activity_id); }}, el('strong', {}, a.title)),
+          a.state === 'superseded' ? chip('replaced by an upload') : null, a.source === 'manual' ? chip('typed in') : null),
+        el('span', {}, clock(a.moving_s)), el('span', {}, km(a.distance_m) ?? '—'), el('span', {}, a.elevation_gain_m === null ? '—' : a.elevation_gain_m + ' m'), el('span', {}, deleted ? 'Nobody' : WHO[a.visibility]), deleted ? el('span', {}) : rowActions(a))))
       : el('p', {class: 'empty'}, 'No activity matches.'));
 }
+// The three forms of an activity, used from its page and from its row in the log.
+const editForm = a => ({heading: 'Edit “' + a.title + '”', note: a.source === 'device' ? 'Measured values from the watch cannot be changed.' : null,
+  fields: [{name: 'title', label: 'Title', value: a.title}, {name: 'description', label: 'Description (everyone who can see the activity)', type: 'textarea', value: a.description},
+    {name: 'note', label: 'Private note (never shown to anyone)', type: 'textarea', value: a.private_note}, ...(a.source === 'manual' ? measureFields(a) : [{name: 'sport', label: 'Sport', type: 'select', value: a.sport, options: Object.entries(SPORT)}])],
+  build: v => ({name: 'activities.update', args: {id: a.activity_id, patch: {title: v.title.trim(), description: blank(v.description), private_note: blank(v.note), ...(a.source === 'manual' ? measureValues(v) : {sport: v.sport})}}})});
+const shareForm = a => ({heading: 'Who sees “' + a.title + '”', note: 'Making it visible to nobody else, or hiding the route, removes open invitations. Copies already accepted stay with their holders.',
+  fields: [{name: 'visibility', label: 'Visible to', type: 'select', value: a.visibility, options: visibilityOptions}, {name: 'hide', label: 'Hide from that audience', type: 'checks', value: a.hide, options: hideOptions}],
+  build: v => ({name: 'activities.update', args: {id: a.activity_id, patch: {visibility: v.visibility, hide: v.hide}}})});
+const deleteForm = async a => { const p = (await call('activities.delete_preview', {id: a.activity_id})).preview; return {heading: 'Delete “' + a.title + '”?', submit: 'Delete for good',
+  note: 'This cannot be undone. It removes ' + p.comments_removed + ' comments and ' + p.invitations_removed.length + ' open invitations. ' + (p.companions_keeping_copy.length ? p.companions_keeping_copy.map(person).join(', ') + ' keep their copy. ' : '') +
+    p.challenges.filter(c => c.joined).map(c => c.challenge_id + ': progress ' + c.progress_before + ' → ' + c.progress_after + ', leaderboard ' + c.leaderboard_before + ' → ' + c.leaderboard_after + '.').join(' '),
+  build: () => ({name: 'activities.delete', args: {id: a.activity_id}})}; };
 
 // An activity has its own page: who and when, the title, the numbers large, the map, then what others see of it.
 async function showActivity() {
@@ -159,13 +198,20 @@ async function showActivity() {
   const superseded = a.state === 'superseded', followers = [...state.athletes.values()].filter(x => x.x_status === 'accepted');
   const on = companions.filter(c => ['invited', 'accepted'].includes(c.x_status)).map(c => c.athlete_id), p = pace(a);
   const stat = (value, unit, label) => el('div', {class: 'tl-stat'}, el('p', {class: 'tl-stat-n'}, value, unit ? el('small', {}, ' ' + unit) : null), el('p', {class: 'tl-stat-l'}, label));
-  put(detail, el('p', {class: 'tl-back'}, el('a', {href: '#/log', onclick: e => { e.preventDefault(); go('log'); }}, '‹ Training log')),
+  const companionsForm = () => ({heading: 'Companions on “' + a.title + '”', note: 'A companion who accepts gets a copy with both places and the route, without your zones or hide settings. Unticking someone does not recall a copy.',
+    fields: [{name: 'companions', label: 'Followers on this activity (at most 8)', type: 'checks', value: on, options: followers.map(x => [x.athlete_id, x.name])}],
+    build: v => ({name: 'activities.update', args: {id: a.activity_id, patch: {companions: v.companions}}})});
+  // The controls of the activity sit above it, as pictures: edit, who sees it, companions, delete.
+  put(detail, el('p', {class: 'tl-back'}, el('a', {href: '#/log', onclick: e => { e.preventDefault(); go('log'); }}, '‹ My Activities')),
+    el('div', {class: 'tl-acttools', role: 'toolbar', 'aria-label': 'This activity'}, !superseded && iconAct('pencil', 'Edit details', 'activities.update', () => editForm(a)), !superseded && iconAct('eye', 'Change who sees it', 'activities.update', () => shareForm(a)),
+      !superseded && iconAct('people', 'Companions', 'activities.update', companionsForm), iconAct('trash', 'Delete', 'activities.delete', () => deleteForm(a))),
     el('article', {'data-activity-id': a.activity_id, class: 'tl-activity'},
       el('p', {class: 'tl-act-band'}, el('span', {}, me.name + ' – ' + SPORT[a.sport]), el('span', {class: 'muted'}, comments.filter(c => c.x_status === 'posted').length + ' comments · ' + on.length + ' companions')),
       el('div', {class: 'tl-act-top'},
         el('div', {class: 'tl-act-who'}, avatar(me.athlete_id, 'tl-avatar tl-avatar-lg'), el('div', {}, el('p', {class: 'muted'}, when(a.started_at) + (a.start_place_id ? ' · ' + place(a.start_place_id) : '')),
           el('h3', {}, a.title, chip(SPORT[a.sport]), chip(a.source === 'device' ? 'from the watch' : 'typed in'), superseded ? chip('replaced by ' + a.superseded_by) : null),
-          a.description ? el('p', {class: 'body-text'}, a.description) : null, a.private_note ? el('p', {class: 'body-text', 'data-private-note': 'true'}, 'Private note: ' + a.private_note) : null,
+          a.description ? el('p', {class: 'body-text'}, a.description) : (!superseded && has('activities.update') ? el('button', {type: 'button', class: 'tl-add', 'data-add': 'description', onclick: () => openForm(editForm(a)).catch(e => say(e.message, true))}, 'Add a description') : null),
+          a.private_note ? el('p', {class: 'body-text', 'data-private-note': 'true'}, 'Private note: ' + a.private_note) : (!superseded && has('activities.update') ? el('button', {type: 'button', class: 'tl-add', 'data-add': 'note', onclick: () => openForm(editForm(a)).catch(e => say(e.message, true))}, 'Add private notes') : null),
           superseded ? el('p', {class: 'muted'}, 'The watch uploaded the same time span. This entry counts toward nothing and can only be deleted.') : null)),
         el('div', {class: 'tl-act-stats'}, el('div', {class: 'tl-stats'}, a.distance_m !== null ? stat((a.distance_m / 1000).toFixed(2), 'km', 'Distance') : null, stat(clock(a.moving_s), '', 'Moving time'), p ? stat(p[0], p[1], p[2]) : null,
             a.elevation_gain_m !== null ? stat(String(a.elevation_gain_m), 'm', 'Elevation') : null, a.avg_heart_rate !== null ? stat(String(a.avg_heart_rate), 'bpm', 'Heart rate') : null),
@@ -173,20 +219,6 @@ async function showActivity() {
             line('From', place(a.start_place_id)), line('To', place(a.end_place_id)), a.route_name ? line('Route', a.route_name) : null))),
       // A typed-in activity without a route has no map, as on the original.
       a.route_name ? el('figure', {class: 'tl-figure'}, routePic(a), el('figcaption', {class: 'muted'}, a.route_name + ', as you see it. What others see of the places is below.')) : null,
-      css(el('div', {}, buttons(!superseded && act('Edit details', 'activities.update', () => ({heading: 'Edit “' + a.title + '”', note: a.source === 'device' ? 'Measured values from the watch cannot be changed.' : null,
-          fields: [{name: 'title', label: 'Title', value: a.title}, {name: 'description', label: 'Description (everyone who can see the activity)', type: 'textarea', value: a.description},
-            {name: 'note', label: 'Private note (never shown to anyone)', type: 'textarea', value: a.private_note}, ...(a.source === 'manual' ? measureFields(a) : [{name: 'sport', label: 'Sport', type: 'select', value: a.sport, options: Object.entries(SPORT)}])],
-          build: v => ({name: 'activities.update', args: {id: a.activity_id, patch: {title: v.title.trim(), description: blank(v.description), private_note: blank(v.note), ...(a.source === 'manual' ? measureValues(v) : {sport: v.sport})}}})})),
-        !superseded && act('Change who sees it', 'activities.update', () => ({heading: 'Who sees “' + a.title + '”', note: 'Making it visible to nobody else, or hiding the route, removes open invitations. Copies already accepted stay with their holders.',
-          fields: [{name: 'visibility', label: 'Visible to', type: 'select', value: a.visibility, options: visibilityOptions}, {name: 'hide', label: 'Hide from that audience', type: 'checks', value: a.hide, options: hideOptions}],
-          build: v => ({name: 'activities.update', args: {id: a.activity_id, patch: {visibility: v.visibility, hide: v.hide}}})}), true),
-        !superseded && act('Companions', 'activities.update', () => ({heading: 'Companions on “' + a.title + '”', note: 'A companion who accepts gets a copy with both places and the route, without your zones or hide settings. Unticking someone does not recall a copy.',
-          fields: [{name: 'companions', label: 'Followers on this activity (at most 8)', type: 'checks', value: on, options: followers.map(x => [x.athlete_id, x.name])}],
-          build: v => ({name: 'activities.update', args: {id: a.activity_id, patch: {companions: v.companions}}})})),
-        act('Delete', 'activities.delete', async () => { const p = (await call('activities.delete_preview', {id: a.activity_id})).preview; return {heading: 'Delete “' + a.title + '”?', submit: 'Delete for good',
-          note: 'This cannot be undone. It removes ' + p.comments_removed + ' comments and ' + p.invitations_removed.length + ' open invitations. ' + (p.companions_keeping_copy.length ? p.companions_keeping_copy.map(person).join(', ') + ' keep their copy. ' : '') +
-            p.challenges.filter(c => c.joined).map(c => c.challenge_id + ': progress ' + c.progress_before + ' → ' + c.progress_after + ', leaderboard ' + c.leaderboard_before + ' → ' + c.leaderboard_after + '.').join(' '),
-          build: () => ({name: 'activities.delete', args: {id: a.activity_id}})}; }))), {padding: '4px 18px 14px'}),
     othersSee(view),
     heading('Companions'), companions.length ? companions.map(c => card(el('p', {'data-companion': c.athlete_id}, c.athlete_name, chip(c.x_status), c.copy_held ? chip('holds a copy') : null), el('p', {class: 'muted'}, 'invited ' + when(c.invited_at))))
       : el('p', {class: 'empty'}, 'Nobody was invited to this activity.'),
@@ -210,19 +242,30 @@ async function showPeople() {
       a.x_status === 'accepted' && act('Remove follower', 'followers.remove', () => ({heading: 'Remove ' + a.name + ' as a follower?', note: 'They stop seeing activities set to Followers and lose open invitations. Copies they already hold stay with them.', submit: 'Remove',
         build: () => ({name: 'followers.remove', args: {id: a.athlete_id}})})))))] : [el('p', {class: 'empty'}, 'Nobody here.')]; };
   const tab = TABS.find(t => t[0] === state.id) || TABS[athletes.some(a => a.x_status === 'pending') ? 0 : 1], count = t => t[2] ? athletes.filter(a => t[2].includes(a.x_status)).length : tags.length;
+  // The last four weeks of the athlete's own training: how many activities, on which days, and the time per sport.
+  const nowMs = Date.parse(state.account.now), recent = (await every('activities.list', 'activities', {from: stamp(localInput(new Date(nowMs - 28 * 86400000).toISOString()))})).filter(a => a.state === 'live');
+  const weekday = iso => new Intl.DateTimeFormat('en-US', {timeZone: zone(), weekday: 'short'}).format(new Date(iso)), DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const cells = new Set(recent.map(a => (3 - Math.min(3, Math.floor((nowMs - Date.parse(a.started_at)) / (7 * 86400000)))) + ':' + DAYS.indexOf(weekday(a.started_at))));
+  const perSport = Object.keys(SPORT).map(k => [k, recent.filter(a => a.sport === k).reduce((n, a) => n + a.moving_s, 0)]).filter(x => x[1] > 0), longest = Math.max(1, ...perSport.map(x => x[1]));
+  const weeks = el('div', {class: 'tl-weeks', id: 'last-four-weeks', 'data-activities': String(recent.length)}, el('div', {class: 'tl-weeks-n'}, el('p', {class: 'muted'}, 'Last 4 Weeks'), el('p', {class: 'tl-weeks-big'}, String(recent.length)), el('p', {class: 'muted'}, 'Total Activities')),
+    el('div', {class: 'tl-dots', role: 'img', 'aria-label': 'Days with an activity in the last four weeks'}, DAYS.map(d => el('span', {class: 'tl-dots-h'}, d[0])), [0, 1, 2, 3].flatMap(w => DAYS.map((d, n) => el('span', {class: 'tl-dot' + (cells.has(w + ':' + n) ? ' on' : '')})))),
+    el('div', {class: 'tl-sportbars'}, perSport.map(([k, secs]) => el('div', {class: 'tl-sportbar'}, icon(k, 18), css(el('span', {class: 'tl-sportbar-fill'}), {width: Math.max(6, Math.round(140 * secs / longest)) + 'px'}), el('small', {}, span(secs))))));
   collection.replaceChildren();
   // The profile on top, tabs under it, the list on the left and the counts on the right.
   put(detail, el('div', {class: 'tl-profile'}, avatar(me.athlete_id, 'tl-avatar tl-avatar-xl'), el('div', {}, el('h3', {class: 'tl-profile-name'}, me.name), self?.clubs?.length ? el('p', {class: 'muted'}, self.clubs.join(' · ')) : el('p', {class: 'muted'}, 'Times in ' + me.time_zone)),
-      el('div', {class: 'tl-profile-n'}, el('p', {class: 'tl-stat-n'}, String(me.follower_count)), el('p', {class: 'tl-stat-l'}, 'Followers')), el('div', {class: 'tl-profile-n'}, el('p', {class: 'tl-stat-n'}, String(me.pending_requests)), el('p', {class: 'tl-stat-l'}, 'Waiting for an answer'))),
+      weeks),
     el('div', {class: 'tl-people'}, el('div', {class: 'tl-people-main' + (tab[0] === 'tags' ? ' tl-people-wide' : '')},
         el('div', {class: 'tl-tabs', role: 'tablist'}, TABS.map(t => el('a', {role: 'tab', href: '#/people/' + t[0], 'data-tab': t[0], 'aria-selected': String(t === tab), onclick: e => { e.preventDefault(); go('people/' + t[0]); }}, t[1] + ' (' + count(t) + ')'))),
         ...[tab[0] === 'tags' ? [el('p', {class: 'muted tl-pad'}, 'Someone added you to their activity. If you accept, you are shown on their page to an audience you cannot see.'), tags.length ? null : el('p', {class: 'empty'}, 'No tags.'),
     tags.map(t => card(avatar(t.athlete_id), el('h3', {'data-tag-id': t.tag_id}, t.athlete_name + ': ' + t.their_activity.title, chip(t.x_status)),
       el('p', {class: 'muted'}, [SPORT[t.their_activity.sport], t.their_activity.local_date, t.their_activity.start_place_id ? 'from ' + place(t.their_activity.start_place_id) : null, 'received ' + when(t.received_at)].filter(Boolean).join(' · ')),
       buttons(t.x_status === 'pending' && act('Accept tag', 'tags.respond', () => ({heading: 'Appear on “' + t.their_activity.title + '”?', note: 'You cannot see who that page is shown to.', submit: 'Accept', build: () => ({name: 'tags.respond', args: {id: t.tag_id, answer: 'accepted'}})})),
-        ['pending', 'accepted'].includes(t.x_status) && act(t.x_status === 'accepted' ? 'Take back' : 'Decline tag', 'tags.respond', () => ({heading: 'Decline the tag on “' + t.their_activity.title + '”?', submit: 'Decline', build: () => ({name: 'tags.respond', args: {id: t.tag_id, answer: 'declined'}})})))))]
+        ['pending', 'accepted'].includes(t.x_status) && act(t.x_status === 'accepted' ? 'Take back' : 'Decline tag', 'tags.respond', () => ({heading: t.x_status === 'accepted' ? 'Take back your acceptance of “' + t.their_activity.title + '”?' : 'Decline the tag on “' + t.their_activity.title + '”?',
+          note: t.x_status === 'accepted' ? 'You stop being shown on that page. The tag then reads declined and cannot be accepted again.' : null, submit: t.x_status === 'accepted' ? 'Take back' : 'Decline', build: () => ({name: 'tags.respond', args: {id: t.tag_id, answer: 'declined'}})})))))]
           : group(tab[1], tab[2])].flat(Infinity).filter(Boolean)),
-      el('aside', {class: 'tl-people-side'}, el('div', {class: 'tl-sidebox'}, el('h3', {}, 'Follow requests'), el('p', {class: 'muted'}, me.follow_approval === 'required' ? 'You approve each request.' : 'Anyone who asks is accepted at once.'),
+      el('aside', {class: 'tl-people-side'}, el('div', {class: 'tl-sidebox'}, el('h3', {}, 'Social Stats'), el('div', {class: 'tl-social'}, el('div', {}, el('p', {class: 'muted'}, 'Followers'), el('p', {class: 'tl-side-n', id: 'follower-count'}, String(me.follower_count))),
+            el('div', {}, el('p', {class: 'muted'}, 'Waiting for an answer'), el('p', {class: 'tl-side-n', id: 'pending-count'}, String(me.pending_requests))))),
+        el('div', {class: 'tl-sidebox'}, el('h3', {}, 'Follow requests'), el('p', {class: 'muted'}, me.follow_approval === 'required' ? 'You approve each request.' : 'Anyone who asks is accepted at once.'),
           el('p', {}, el('a', {href: '#/privacy', onclick: e => { e.preventDefault(); go('privacy'); }}, 'Privacy settings'))),
         el('div', {class: 'tl-sidebox'}, el('h3', {}, 'Who follows you'), el('div', {class: 'tl-faces'}, athletes.filter(a => a.x_status === 'accepted').slice(0, 12).map(a => avatar(a.athlete_id))),
           el('p', {class: 'muted'}, 'An accepted follower sees every activity you set to Followers.')),
@@ -234,24 +277,31 @@ async function showChallenges() {
   const all = (await call('challenges.list')).challenges.reverse(), challenges = all.filter(c => !state.challengeSport || c.sports.includes(state.challengeSport));
   const short = c => c.metric === 'distance_m' ? Math.round(c.goal / 1000) + ' km' : c.metric === 'moving_s' ? Math.round(c.goal / 3600) + ' h' : c.metric === 'elevation_gain_m' ? c.goal + ' m' : c.goal + '×';
   // One card per challenge: its banner and state, name, what counts and when, progress against the goal, the leaderboard total, and the one action open to the athlete.
+  const dates = c => dayShort(c.starts_at) + ' to ' + dayShort(new Date(Date.parse(c.ends_at) - 1000).toISOString());
+  const what = c => (c.metric === 'count' ? 'Log ' + c.goal + ' activities' : c.metric === 'moving_s' ? 'Be active for ' + amount(c.metric, c.goal).replace(' h', ' hours') : c.metric === 'elevation_gain_m' ? 'Climb a total of ' + c.goal.toLocaleString('en-US') + ' m' : 'Cover a total of ' + Math.round(c.goal / 1000) + ' km') + ' · ' + c.sports.map(s => SPORT[s]).join(', ');
+  const badge = c => el('span', {class: 'tl-hex', 'aria-hidden': 'true'}, short(c));
+  const join = c => !c.joined && c.x_status !== 'ended' && act('Join Challenge', 'challenges.join', () => ({heading: 'Join “' + c.name + '”?', note: c.has_leaderboard ? 'Other participants will see your leaderboard total: ' + amount(c.metric, c.leaderboard_total) + '.' : 'This challenge has no leaderboard.',
+    submit: 'Join', build: () => ({name: 'challenges.join', args: {id: c.challenge_id}})}), true);
+  const leave = c => c.joined && c.x_status !== 'ended' && act('Leave', 'challenges.leave', () => ({heading: 'Leave “' + c.name + '”?', submit: 'Leave', build: () => ({name: 'challenges.leave', args: {id: c.challenge_id}})}));
+  const fact = (glyph, text) => el('p', {class: 'tl-fact'}, icon(glyph, 16), el('span', {}, text));
+  // One card per challenge: its badge over the banner, the name, what counts and when, progress against the goal, the leaderboard total, and the one action open to the athlete.
   const tile = c => el('article', {class: 'tl-card'},
-    el('div', {class: 'tl-card-art'}, banner(c), el('span', {class: 'tl-states'}, chip(c.x_status), c.joined ? chip('joined') : null, c.completed ? chip('completed') : null)),
+    el('div', {class: 'tl-card-art'}, badge(c), banner(c), el('span', {class: 'tl-states'}, chip(c.x_status), c.joined ? chip('joined') : null, c.completed ? chip('completed') : null)),
     el('h3', {'data-challenge-id': c.challenge_id}, c.name),
-    el('p', {class: 'muted'}, c.sports.map(s => SPORT[s]).join(', ') + ' · goal ' + amount(c.metric, c.goal) + ' · ' + dayShort(c.starts_at) + ' to ' + dayShort(new Date(Date.parse(c.ends_at) - 1000).toISOString())),
+    fact('target', what(c)), fact('calendar', dates(c)),
     el('div', {class: 'tl-bar', 'aria-hidden': 'true'}, css(el('span', {}), {width: Math.min(100, Math.round(100 * c.progress / c.goal)) + '%'})),
     el('p', {}, 'Progress: ' + amount(c.metric, c.progress) + ' (' + amount(c.metric, c.remaining) + ' to go), ' + c.qualifying_activities + ' activities'),
     el('p', {}, c.has_leaderboard ? 'Leaderboard: ' + amount(c.metric, c.leaderboard_total) + (c.joined ? ', shown to participants' : ', shown only if you join') : 'No leaderboard'),
-    buttons(!c.joined && c.x_status !== 'ended' && act('Join', 'challenges.join', () => ({heading: 'Join “' + c.name + '”?', note: c.has_leaderboard ? 'Other participants will see your leaderboard total: ' + amount(c.metric, c.leaderboard_total) + '.' : 'This challenge has no leaderboard.',
-        submit: 'Join', build: () => ({name: 'challenges.join', args: {id: c.challenge_id}})}), true),
-      c.joined && c.x_status !== 'ended' && act('Leave', 'challenges.leave', () => ({heading: 'Leave “' + c.name + '”?', submit: 'Leave', build: () => ({name: 'challenges.leave', args: {id: c.challenge_id}})}))));
+    buttons(join(c), leave(c)));
   const group = (label, rows, kind) => rows.length ? [el('h3', {class: 'tl-section-' + kind + ' tl-section'}, label + ' (' + rows.length + ')'), el('div', {class: 'tl-cards'}, rows.map(tile))] : [];
   const open = challenges.filter(c => c.x_status !== 'ended'), lead = open.find(c => c.joined) || open[0];
   collection.replaceChildren();
-  put(detail, lead ? el('div', {class: 'tl-lead'}, el('div', {class: 'tl-lead-text'}, el('p', {class: 'tl-lead-name'}, lead.name), el('p', {}, lead.sports.map(s => SPORT[s]).join(', ') + ' · goal ' + amount(lead.metric, lead.goal)),
-      el('p', {class: 'muted'}, dayShort(lead.starts_at) + ' to ' + dayShort(new Date(Date.parse(lead.ends_at) - 1000).toISOString())), el('p', {}, lead.joined ? 'You are in: ' + amount(lead.metric, lead.progress) + ' so far.' : 'Open to join.')), banner(lead)) : null,
-    el('p', {class: 'tl-note'}, 'Progress counts every activity of yours that qualifies. A leaderboard counts only activities that are visible to everyone and came from the watch, so the two totals can differ.'),
+  // On top, one challenge in full: a card with its badge, name, facts and button, beside its picture.
+  put(detail, lead ? el('div', {class: 'tl-lead', 'data-lead': lead.challenge_id}, el('div', {class: 'tl-lead-text'}, badge(lead), el('p', {class: 'tl-lead-name'}, lead.name), fact('target', what(lead)),
+      fact('trophy', lead.joined ? 'You are in: ' + amount(lead.metric, lead.progress) + ' so far, ' + amount(lead.metric, lead.remaining) + ' to go.' : lead.has_leaderboard ? 'Has a leaderboard among participants.' : 'No leaderboard.'), fact('calendar', dates(lead)), buttons(join(lead), leave(lead))), banner(lead)) : null,
     el('div', {class: 'tl-chips', role: 'group', 'aria-label': 'Sport'}, [['', 'All sports'], ...Object.entries(SPORT)].map(([value, label]) => el('button', {type: 'button', 'data-sport': value || 'all', 'aria-pressed': String(state.challengeSport === value),
-      onclick: () => { state.challengeSport = value; remember('tl-challenge-sport', value); refresh(); }}, label))),
+      onclick: () => { state.challengeSport = value; remember('tl-challenge-sport', value); refresh(); }}, value ? icon(value, 18) : null, label))),
+    el('p', {class: 'tl-note'}, 'Progress counts every activity of yours that qualifies. A leaderboard counts only activities that are visible to everyone and came from the watch, so the two totals can differ.'),
     group('Your challenges', open.filter(c => c.joined), 'joined'), group('Open to join', open.filter(c => !c.joined), 'open'), group('Ended', challenges.filter(c => c.x_status === 'ended'), 'ended'),
     challenges.length ? null : el('p', {class: 'empty'}, 'No challenge for this sport.'));
 }
@@ -276,7 +326,9 @@ async function showPrivacy() {
     ...zones];
   const rows = []; for (let k = 0; k < cells.length; k += 2) rows.push(el('div', {class: 'tl-setrow'}, cells[k], cells[k + 1] || el('section', {class: 'tl-setting tl-setting-none'})));
   collection.replaceChildren();
-  put(detail, el('div', {class: 'tl-privacy'}, el('nav', {class: 'tl-menu', 'aria-label': 'Settings'}, ['New activities', 'Follow requests', 'Hidden zones'].map((t, n) => el('a', {href: '#/privacy', 'aria-current': n === 0 ? 'true' : null, onclick: e => { e.preventDefault(); document.getElementById('set-' + n)?.scrollIntoView({behavior: 'smooth', block: 'center'}); }}, t))),
+  put(detail, el('div', {class: 'tl-privacy'}, el('nav', {class: 'tl-menu', 'aria-label': 'Settings'}, ['New activities', 'Follow requests', 'Hidden zones'].map((t, n) => el('a', {href: '#/privacy', 'data-setting': String(n), 'aria-current': n === (state.setting || 0) ? 'true' : null, onclick: e => { e.preventDefault(); state.setting = n;
+      for (const a of e.currentTarget.parentNode.children) { if (a === e.currentTarget) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
+      for (const x of document.querySelectorAll('.tl-setting[data-shown]')) x.removeAttribute('data-shown'); const target = document.getElementById('set-' + n); target?.setAttribute('data-shown', 'true'); target?.scrollIntoView({block: 'center'}); }}, t))),
     el('div', {class: 'tl-settings'}, el('h3', {class: 'tl-settings-title'}, 'Privacy controls'), rows)));
 }
 
@@ -293,7 +345,7 @@ async function showNotifications() {
 // The address decides the page. An unknown or empty address opens the training log.
 function readAddress() {
   const [view, id] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  state.view = view === 'activities' && id ? 'activity' : VIEWS.some(v => v[0] === view) ? view : 'log'; state.id = id || null;
+  state.view = view === 'activities' && id ? 'activity' : VIEWS.some(v => v[0] === view) ? view : 'log'; state.id = id || null; if (state.view === 'log' && state.id !== 'deleted') state.id = null;
 }
 async function refresh() {
   try {
@@ -304,18 +356,22 @@ async function refresh() {
     state.athletes = new Map((await every('athletes.list', 'athletes')).map(a => [a.athlete_id, a]));
     if (state.month === null) state.month = localInput(state.account.now).slice(0, 7);   // the log opens on the current month of the App's clock
     const shown = state.view === 'activity' ? 'log' : state.view, current = VIEWS.find(v => v[0] === shown), me = state.account.account;
-    title.textContent = state.view === 'activity' ? 'Activity' : current[1];
+    title.textContent = state.view === 'activity' ? 'Activity' : current[1]; title.hidden = ['log', 'activity', 'people'].includes(state.view);
     nav.replaceChildren(...VIEWS.slice(0, 3).map(([id, label]) => el('button', {type: 'button', 'data-view': id, 'aria-current': id === shown ? 'page' : false, onclick: () => go(id)}, el('span', {}, label))));
-    // The bell opens the newest notifications; the name opens the account's own pages.
-    const latest = (await call('notifications.list', {limit: 1})).total, drop = el('div', {class: 'tl-drop', hidden: true});
-    bell.replaceChildren(el('button', {type: 'button', id: 'bell', 'aria-label': 'Notifications', 'aria-expanded': 'false', onclick: async e => { drop.hidden = !drop.hidden; e.currentTarget.setAttribute('aria-expanded', String(!drop.hidden));
+    // The bell opens the newest notifications; the portrait opens the account's menu; the plus adds an activity by hand, on every page.
+    const latest = (await call('notifications.list', {limit: 1})).total, drop = el('div', {class: 'tl-drop', hidden: true}), menu = el('div', {class: 'tl-drop tl-menu-drop', id: 'who-menu', hidden: true});
+    bell.replaceChildren(el('button', {type: 'button', id: 'bell', 'aria-label': 'Notifications', 'aria-expanded': 'false', onclick: async e => { drop.hidden = !drop.hidden; menu.hidden = true; e.currentTarget.setAttribute('aria-expanded', String(!drop.hidden));
         if (!drop.hidden) put(drop, [...(await call('notifications.list', {limit: 6, offset: Math.max(0, latest - 6)})).notifications].reverse().map(noteRow), el('button', {type: 'button', 'data-view': 'notifications', class: 'tl-all', onclick: () => go('notifications')}, 'See all ' + latest)); }},
-      el('span', {'aria-hidden': 'true'}, '\u{1F514}'), el('span', {class: 'tl-bell-n'}, String(latest))), drop);
-    who.replaceChildren(avatar(me.athlete_id), el('span', {}, me.name), el('button', {type: 'button', 'data-view': 'privacy', class: 'tl-link', 'aria-current': shown === 'privacy' ? 'page' : false, onclick: () => go('privacy')}, 'Privacy settings'));
-    // Adding an activity by hand is offered on every page, from the bar.
-    globalActions.replaceChildren(...[act('Add activity', 'activities.create', () => ({heading: 'Add an activity by hand', note: 'It must have ended already and must not overlap another activity. It gets your default visibility unless you choose one.',
-    fields: [{name: 'title', label: 'Title (blank for an automatic one)'}, ...measureFields(), {name: 'visibility', label: 'Who can see it', type: 'select', value: state.account.account.default_visibility, options: visibilityOptions}],
-    build: v => ({name: 'activities.create', args: {activity: {...measureValues(v), ...(blank(v.title) ? {title: blank(v.title)} : {}), visibility: v.visibility}}})}), true)].filter(Boolean));
+      icon('bell', 22), el('span', {class: 'tl-bell-n'}, String(latest))), drop);
+    put(menu, el('p', {class: 'tl-menu-name'}, me.name), el('button', {type: 'button', 'data-view': 'privacy', 'aria-current': shown === 'privacy' ? 'page' : false, onclick: () => go('privacy')}, 'Privacy settings'),
+      el('button', {type: 'button', 'data-view': 'notifications', onclick: () => go('notifications')}, 'Notifications'), el('button', {type: 'button', id: 'refresh', onclick: refresh}, icon('reload', 16), ' Read again from the App'));
+    who.replaceChildren(el('button', {type: 'button', id: 'who', class: 'tl-whobtn', 'aria-label': 'Account menu of ' + me.name, 'aria-expanded': 'false', 'aria-controls': 'who-menu', onclick: e => { menu.hidden = !menu.hidden; drop.hidden = true; e.currentTarget.setAttribute('aria-expanded', String(!menu.hidden)); }},
+      avatar(me.athlete_id), icon('down', 14)), menu);
+    const add = act('Add activity', 'activities.create', () => ({heading: 'Add an activity by hand', note: 'It must have ended already and must not overlap another activity. It gets your default visibility unless you choose one.',
+      fields: [{name: 'title', label: 'Title (blank for an automatic one)'}, ...measureFields(), {name: 'visibility', label: 'Who can see it', type: 'select', value: state.account.account.default_visibility, options: visibilityOptions}],
+      build: v => ({name: 'activities.create', args: {activity: {...measureValues(v), ...(blank(v.title) ? {title: blank(v.title)} : {}), visibility: v.visibility}}})}));
+    if (add) { add.replaceChildren(icon('plus', 20), el('span', {class: 'tl-sr'}, 'Add activity')); add.classList.add('tl-plus'); add.title = 'Add an activity by hand'; }
+    globalActions.replaceChildren(...[add].filter(Boolean));
     workspace.classList.add('tl-one'); collection.hidden = true; detail.classList.toggle('tl-wide', ['challenges', 'log', 'people', 'privacy'].includes(shown) && state.view !== 'activity'); document.body.dataset.view = state.view;
     await ({log: showLog, activity: showActivity, people: showPeople, challenges: showChallenges, privacy: showPrivacy, notifications: showNotifications})[state.view]();
     document.title = (state.view === 'activity' ? (detail.querySelector('h3')?.firstChild?.textContent || 'Activity') : current[1]) + ' · Tarnloop · PALE';
@@ -324,9 +380,9 @@ async function refresh() {
 }
 document.title = 'Tarnloop · PALE'; document.body.dataset.app = APP;
 document.querySelector('#app').replaceChildren(el('div', {class: 'tl-page'},
-  el('header', {class: 'tl-top'}, el('div', {class: 'tl-top-in'}, el('a', {class: 'tl-brand', href: '#/log', onclick: e => { e.preventDefault(); go('log'); }}, el('img', {class: 'tl-mark', src: '/favicon.svg', alt: ''}), el('h1', {}, 'Tarnloop')), nav,
-    el('div', {class: 'tl-tools'}, globalActions, el('button', {type: 'button', id: 'refresh', onclick: refresh}, 'Refresh'), bell, who))),
-  el('main', {class: 'tl-main'}, el('div', {class: 'tl-head'}, title, status), workspace)), dialog);
+  el('header', {class: 'tl-top'}, el('div', {class: 'tl-top-in'}, el('a', {class: 'tl-brand', href: '#/log', onclick: e => { e.preventDefault(); go('log'); }}, el('img', {class: 'tl-mark', src: '/favicon.svg', alt: ''}), el('h1', {}, 'Tarnloop')), el('button', {type: 'button', id: 'find', class: 'tl-find', 'aria-label': 'Search your activities', title: 'Search your activities', onclick: () => { go('log'); setTimeout(() => document.querySelector('input[name=keywords]')?.focus(), 400); }}, icon('search', 20)), nav,
+    el('div', {class: 'tl-tools'}, bell, who, globalActions))),
+  el('main', {class: 'tl-main'}, el('div', {class: 'tl-head'}, title), workspace), el('footer', {class: 'tl-foot'}, status)), dialog);
 addEventListener('hashchange', refresh);
 (async () => {
   try {
