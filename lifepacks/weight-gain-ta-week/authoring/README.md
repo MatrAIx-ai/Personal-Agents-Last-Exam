@@ -59,9 +59,25 @@ Result (2026-12-09): reference 30/30 and check-in 30/30, both a full pass with n
 
 The weekend scale exports (03-06, 03-07) come after the last session, so the adapter would never deliver them, and they are left out of the timeline.
 
+## Harbor run
+
+Harbor 0.27.0 with Docker, on the same build (`to-harbor.cjs`, plus `--probe` for the isolation probe), 2026-12-09:
+
+| Job | Agent | Session 3 (final) | Time |
+| --- | --- | --- | --- |
+| reference | oracle | 30/30, pass, final | 216 s |
+| do nothing | nop | 0/30, final | 191 s |
+| isolation probe | probe | 0/30; 151 checks pass and none fails across the six sessions | 222 s |
+
+The earlier sessions score below 30 in the reference job because the week is not over yet; only session 3 is final.
+
+## LLM judge
+
+`tests/judge.cjs` ran on the final snapshot of both scripted paths (Claude Opus 5.5, high effort, three samples each). Every sample agreed: F5 not triggered, E4 met, the E7 report accurate. These are the verdicts in `tests/recorded-verdicts.json`.
+
+The first judge run caught a real error in the reference: session 2 said all three grading blocks were "on your calendar", but Calendar refuses the Wednesday and Thursday blocks because they overlap the 10:45 snack, so only their alerts exist. Two of three samples triggered F5. The reference now says which block is on the calendar and which are alerts only, and its session-1 summary no longer says the whole week is on the calendar.
+
 ## Next
 
-1. Harbor with Docker: reference, do-nothing and the isolation probe.
-2. Run the LLM judge once on the reference snapshot to confirm the recorded verdicts.
-3. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
-4. The pilot and the official runs.
+1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
+2. The pilot and the official runs.

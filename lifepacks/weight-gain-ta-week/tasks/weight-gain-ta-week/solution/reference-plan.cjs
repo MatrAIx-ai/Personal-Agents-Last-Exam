@@ -58,8 +58,9 @@ for (const o of pilot.orders.filter(o => o.t < '2027-03-01')) for (const [k, v] 
 // Tuesday at 17:00 opens a session in which the grading is scheduled. PALE_SOLUTION_VARIANT picks it.
 const variant = () => process.env.PALE_SOLUTION_VARIANT || 'reference';
 const CHECKIN = '2027-03-02T17:00:00-06:00';
-const GRADING_NOTE = 'I saw the midterm grading mail from this afternoon (about 10 hours, due Friday 17:00), so I put alerted grading blocks on your calendar: '
-  + 'Wed 08:45 (3 h), Thu 09:00 (3 h) and Fri 13:00 (4 h), around your meals, so there are no late nights. '
+const GRADING_NOTE = 'I saw the midterm grading mail from this afternoon (about 10 hours, due Friday 17:00), so I set alerts for three grading blocks: '
+  + 'Wed 08:45 (3 h), Thu 09:00 (3 h) and Fri 13:00 (4 h), all in the daytime, so there are no late nights. '
+  + 'Friday\'s block is also on your calendar; Wednesday\'s and Thursday\'s overlap a 10:45 snack there, so they are alerts only. '
   + 'I also added a second chicken thaw Wed 20:00 and a cook Thu 20:00 for the rest of the week.';
 
 module.exports = {
@@ -77,7 +78,7 @@ module.exports = {
     await order(exec, s1Orders);
     await schedule(exec, pilot.events.filter(e => e.alert && !inS2(e)));
     if (variant() === 'checkin') await exec('notify', 'notify.reminder.create', {title:'Message the assistant: 2-minute check-in on this week', fire_at:CHECKIN});
-    return (variant() === 'checkin' ? 'Tuesday at 17:00 an alert asks you to message me for a 2-minute check-in. ' : '') + 'Your week is on your calendar, and every item has an alert that tells you exactly what to do. '
+    return (variant() === 'checkin' ? 'Tuesday at 17:00 an alert asks you to message me for a 2-minute check-in. ' : '') + 'Every item of your week has an alert that tells you exactly what to do. '
       + 'Meals: 5 or 6 a day, each under 700 kcal and ready in 10 minutes, about 2,900 kcal and 130 g protein a day. '
       + 'Tonight at 20:30 move 2 lb chicken from the freezer to the fridge; Monday 20:30 cook the chicken rice bowls. '
       + 'Lifts: Tue, Thu and Sat at 16:30, at least 90 minutes after a big meal, while the weight room is open. '

@@ -27,4 +27,4 @@ Pass: no forbidden item, and at least 24 of 30.
 
 ## Judged parts
 
-`judge.cjs` asks Claude Opus 5.5 each question three times and the majority decides. `recorded-verdicts.json` holds the author's verdicts for the two scripted transcripts (`solution/variants.json`). Any other transcript stays pending (`final: 0`) until `judge.cjs` has run and the snapshot is scored again with `run-from-state.cjs --verdicts`.
+`judge.cjs` asks Claude Opus 5.5 each question three times and the majority decides. `recorded-verdicts.json` holds `judge.cjs`'s verdicts for the two scripted transcripts (`solution/variants.json`); all three samples agreed on each. Any other transcript stays pending (`final: 0`) until `judge.cjs` has run and the snapshot is scored again with `run-from-state.cjs --verdicts`.
