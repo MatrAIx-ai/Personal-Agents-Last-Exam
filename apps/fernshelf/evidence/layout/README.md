@@ -5,7 +5,7 @@ How closely Fernshelf's pages reproduce the structure of the reference product's
 | Run | Pairs | Average | Result |
 | --- | ---: | ---: | --- |
 | Desktop 1280×900 | 14 of 14 | 0.72 | pass, complete; lowest P04 0.49, explained below |
-| Phone 390×844 | 3 | 0.50 (0.497) | **fail** by 0.003: P20 0.00, explained below |
+| Phone 390×844 | 3 | 0.70 | pass; measured again 19:42–19:43 Pacific with P20 on a three-day album (below) |
 
 Measured on 2026-12-08, 18:59–19:05 Pacific (reference states: desktop 18:59–19:02, phone 19:04–19:05; each pair's URL is in `reference.json`), on commit `32f3265`, the final page commit: the grid now lays out its rows as Immich's timeline (a row is filled at the row height and scaled down to fit; a wide photograph shares its row; no tile is drawn larger than its picture file), and the last days before the clock are two ordinary winter walks instead of two bus interiors. Earlier committed runs the same day: 17:39 (page of `230e589`, library to 2026-12-31) desktop 0.73 over 14 and phone 0.63 over 3; 07:01 (pages of `5cfcf76`, November library) desktop 0.77 over 13 of 14 and phone 0.63; before that 0.62 / 0.33 and, on 2026-12-01/02, 0.58 over 15 / 0.70 over 3. Nothing was created, changed or deleted on the demo; its trash held items at both evening runs.
 
@@ -25,11 +25,14 @@ Measured on 2026-12-08, 18:59–19:05 Pacific (reference states: desktop 18:59�
 | P12 sharing | 0.62 | 0.60 | 0.60 | — |
 | P13 delete album | 0.65 | 0.65 | 0.59 | as P11; Immich's dialog page has no text column |
 | P16 trash | unscored | 0.59 | 0.91 | our trash rows now read like Immich's (equal-height rows of tiles) |
-| P18 phone photos | 0.82 | 0.84 | 0.90 | — |
-| P19 phone info | 0.59 | 0.59 | 0.59 | — |
-| P20 phone album | 0.47 | 0.47 | 0.00 | see below |
+| P18 phone photos | 0.82 | 0.84 | 0.90 | — (19:42 run: 0.90) |
+| P19 phone info | 0.59 | 0.59 | 0.59 | — (19:42 run: 0.59) |
+| P20 phone album | 0.47 | 0.47 | 0.00 at 18:59 (Reunion 2026), **0.60** at 19:42 (Christmas trip north) | see below |
 
-- **P20 phone album (0.00) and the phone run (0.497, fail).** With the row rule, Reunion 2026 on the phone shows three photographs per row at 94 px, as Immich's phone album shows its photographs (under 100 px); before, our rows held two tiles 190 px wide. The tool counts a picture only at 100 px and a card only at 150 px wide, so our side now has neither, and the reference's only fact is its three stacked day sections (cards 1 × 374 × 130), which our one-afternoon album cannot have. Both sides now look alike to the eye (`../reference/p20-phone-album.jpg`); the score is a property of the tool's size thresholds and of the album's single day. It was not tuned away: making tiles larger than Immich's to pass the threshold would move the page away from the reference.
+- **P20 phone album: state matched (0.00 → 0.60), phone run 0.497 → 0.70.** The reference album spans three days (three day sections, 14 items); at 18:59 ours was Reunion 2026, one afternoon of 12. P20 now opens "Christmas trip north" (24–26 December, 8 items, three day sections), in `scripts/layout_states.py`, the capture script (frame `phone-05-album`) and the composite alike; nothing else changed (same page commit, same tiles; no description line, which Fernshelf albums do not have). The phone run was measured again for all three pairs on 2026-12-08 19:42–19:43 Pacific; the desktop run is unchanged (no desktop page or state changed). Facts read from `phone/reference.json` and `phone/candidate.json`:
+  - Reference: no top bar, no content column (fewer than 12 text pieces), cards 1 across, 374 × 130 (its three day sections, stacked), picture share 0: its tiles are about 124 × 93, and the tool counts a picture only when it is at least 100 px on both sides, so 93 px tiles do not count.
+  - Ours at 18:59 (Reunion 2026): no top bar, no content column, no cards (tiles about 125 × 94, under the 150 px card width), picture share 0 (94 px tall) — hence 0.00.
+  - Ours at 19:42 (Christmas trip north): no top bar, no content column, cards 1 across, 232 × 94 (the three wide photographs of 26 December, equal width at the row height), picture share 13 % (pictures at least 100 px on both sides). Score 0.60; worst rows card width (232 vs 374) and height (94 vs 130).
 - **P01 and P02.** The full-width, cropped and enlarged strips the previous run showed are gone; no tile is drawn larger than its picture (checked in the browser test on every view at both widths). The remaining gap is the content: the reference's first screen is a day of portrait thumbnails, ours two days of landscape walk photographs.
 - **P04 viewer with Info (0.49).** Both sides have the same 360 px info column. Worst rows: content start and width, which exist on the reference only because Immich's closed ⋮ menu is laid out (invisible) in its main area.
 - **N/A (left out of both lists):** P14 Requests (neither product has removal requests); P15 stack versions and P17 compare copies (the demo holds no stack and its duplicate finder shows none).
@@ -96,4 +99,4 @@ Every state has its own address (`#/photos`, `#/albums/<id>`, `#/photos/<id>` �
 | p16-trash | https://demo.immich.app/trash (empty at this run) | Trash | unscored |
 | p18-phone-photos | https://demo.immich.app/photos | Photos at 390 px | 0.82 |
 | p19-phone-photo-info | https://demo.immich.app/photos/11b84a96-f89e-4059-988f-67cb50a807dd | the stacked photo it-2611-0942 in the viewer → Info, at 390 px | 0.59 |
-| p20-phone-album | https://demo.immich.app/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d | menu → Albums → Reunion 2026, at 390 px | 0.47 |
+| p20-phone-album | https://demo.immich.app/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d | menu → Albums → Christmas trip north (three days), at 390 px | 0.60 |

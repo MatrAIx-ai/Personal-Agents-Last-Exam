@@ -393,6 +393,13 @@ async def create_link_form(p):
     await dlg(p).wait_for()
 
 
+async def christmas(p):
+    # P20: an album of three days, like the reference's (three day sections): "Christmas trip north",
+    # 24 to 26 December, 8 items.
+    await nav(p, 'Albums')
+    await p.locator('[data-album-id="al-vancouver-xmas"]').click(); await idle(p)
+
+
 async def reunion(p):
     await nav(p, 'Albums')
     await p.locator('[data-album-id="al-reunion-2026"]').click(); await idle(p)
@@ -450,7 +457,7 @@ CAND = {
 CAND_PHONE = {
     'p18-phone-photos': cand(),
     'p19-phone-photo-info': cand(phone_info),
-    'p20-phone-album': cand(reunion),
+    'p20-phone-album': cand(christmas),
 }
 
 

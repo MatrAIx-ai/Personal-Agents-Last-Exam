@@ -490,8 +490,8 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await viewerOpen(p).getByRole('button', {name: 'Info'}).click(); await p.waitForTimeout(500);
     await frame('Phone', 'photo-info', {stage: 'outcome', action: 'Tap Info.', expected: 'The photo panel opens as a sheet over the photo.',
       observed: 'Panel title visible: ' + (await p.locator('.detail .fs-photo h2').isVisible()) + '.', mcp: null, test: 'web-browser.cjs "390 px: Info opens the photo panel as a sheet over the photo"'}, p);
-    await nav('Albums', p); await p.locator('[data-album-id="al-reunion-2026"]').click(); await idle(p);
-    await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Reunion 2026.', expected: 'The album page takes the whole screen: no top bar, its own back button, the title, date range and count, and the grid by day; it fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
+    await nav('Albums', p); await p.locator('[data-album-id="al-vancouver-xmas"]').click(); await idle(p);
+    await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Christmas trip north (three days).', expected: 'The album page takes the whole screen: no top bar, its own back button, the title, date range and count, and the grid by day; it fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
       mcp: null, test: 'web-browser.cjs "390 px: album page has no horizontal page overflow"'}, p);
     await nav('Requests', p); await p.locator('[data-request-id]').first().waitFor();
     await frame('Phone', 'requests', {stage: 'outcome', action: 'Open Requests.', expected: 'Request cards with their answer buttons fit the width.', observed: (await p.locator('[data-request-id]').count()) + ' request cards.',
