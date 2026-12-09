@@ -1,0 +1,1148 @@
+{
+  "schema": "larkfield.state-evidence.v1",
+  "captured_on": "2026-12-09",
+  "command": "node apps/larkfield-health/evidence/tools/states.cjs",
+  "app": "larkfield-health",
+  "app_version": "1.0.0",
+  "app_load_digest": "d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a",
+  "host": {
+    "runtime_version": "1.6.0",
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+    "files": {
+      "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
+      "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+      "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+      "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
+      "apps.registry.json": "ee01e14d13c2a089d9da7152cec5fb19736e72278ca74aa94e2f458e1810db13"
+    }
+  },
+  "core_api_version": "1.2.0",
+  "node": "v25.8.1",
+  "playwright": "1.56.1",
+  "browser": "chromium 141.0.7390.37",
+  "browser_timezone": "Asia/Tokyo",
+  "browser_locale": "en-US",
+  "run": "larkfield-health-web",
+  "seed_id": "larkfield-household-1",
+  "viewports": [
+    "1280x900",
+    "390x844"
+  ],
+  "checks_passed": 77,
+  "console_errors": {
+    "seen": 0,
+    "unexpected": [],
+    "page_errors": []
+  },
+  "states": 38,
+  "screenshots": 76,
+  "records": [
+    {
+      "id": "home",
+      "group": "Home, member cards and Menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/home",
+      "shows": "Home: the name, plan and member menu on the band, then a dark Member cards tile (Jordan Hale, Riley Hale), a pale Claims tile (41 claims that you can see), “Questions from the plan” (1 claim waiting for answers) and “Plan details”",
+      "check": "Home names Jordan Hale; the Member cards tile names the members members.list returns; the Claims tile counts the claims claims.list returns, and “Questions from the plan” the ones waiting for answers",
+      "checked_element": "[data-home]",
+      "version": "2.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home.png",
+        "1280": "1280/home.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "home-costs",
+      "group": "Home, member cards and Menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/home, scrolled to “Requests & costs”",
+      "shows": "Home, “Requests & costs”: Appeals and Prior authorizations tiles with the open counts, then the deductible and out-of-pocket maximum remaining in 2026, each with a bar and the amount used of the limit under it, for Jordan and Riley; no family box, because Casey’s records aren’t visible",
+      "check": "Home’s amounts for 2026 are the remaining amounts (limit − used) and the amounts used of each limit that plan.get gives for each visible member, and no family box appears while plan.get returns no family totals",
+      "checked_element": "section.card:has(> h3:text-is(\"Requests & costs\"))",
+      "version": "2.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-costs.png",
+        "1280": "1280/home-costs.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "home-family",
+      "group": "Home, member cards and Menu",
+      "setup": "casey",
+      "starting_state": "the fixture; Infra grant.changed gives Jordan act access to Casey Hale’s records",
+      "opened": "#/home, scrolled to the family box",
+      "shows": "Home with access to Casey’s records: the family box with the family deductible and out-of-pocket maximum remaining in 2026 and the amounts used under the bars, below each member’s amounts",
+      "check": "With Casey’s act grant, Home shows the family deductible remaining for 2026, the family limit minus what plan.get returns as used",
+      "checked_element": "[data-home] [data-family=true]",
+      "version": "3.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-family.png",
+        "1280": "1280/home-family.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "home-search",
+      "group": "Home, member cards and Menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/home, then “Fernhollow” in the search box",
+      "shows": "Home with a search: “Claims · 2”, each claim with its provider, person, dates and status, then the matching prior authorizations and appeals",
+      "check": "The search lists exactly the claims of the provider that claims.list returns",
+      "checked_element": "[data-home] [data-results=claims]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-search.png",
+        "1280": "1280/home-search.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "cards",
+      "group": "Home, member cards and Menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/member-cards",
+      "shows": "Member cards: one large dark card each for Jordan Hale and Riley Hale, with the relationship, plan and enrolled years",
+      "check": "Member cards shows one card for each member members.list returns",
+      "checked_element": "[data-cards]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/cards.png",
+        "1280": "1280/cards.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "menu",
+      "group": "Home, member cards and Menu",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/menu",
+      "shows": "Menu: “Your plan” with Member cards, Plan & costs and Family access as plain rows, then Claims, Prior authorizations and Appeals as rows with an icon and a line below",
+      "check": "Menu has the six rows Member cards, Plan & costs, Family access, Claims, Prior authorizations and Appeals",
+      "checked_element": "[data-menu]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/menu.png",
+        "1280": "1280/menu.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claims",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims",
+      "shows": "Claims, All: the sideways tabs, “Showing 41 of 41 claims”, the member menu, then the first group of cards, each with a status strip, provider, person, dates and amounts",
+      "check": "Claims lists exactly the claims claims.list returns",
+      "checked_element": "[data-list=claims]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claims.png",
+        "1280": "1280/claims.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claims-waiting",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims?show=pending_info",
+      "shows": "Claims, “Waiting for answers”: 1 claim, with “Answer N questions”",
+      "check": "The “Waiting for answers” tab lists exactly the claims that claims.list returns as pending_info",
+      "checked_element": "[data-list=claims]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claims-waiting.png",
+        "1280": "1280/claims-waiting.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claims-processed",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims?show=processed",
+      "shows": "Claims, “Processed”: the cards with their member cost or, where lines were denied, the denied lines first",
+      "check": "The “Processed” tab lists exactly the processed claims claims.list returns",
+      "checked_element": "[data-list=claims]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claims-processed.png",
+        "1280": "1280/claims-processed.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claims-member",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims, then Riley Hale in the member menu",
+      "shows": "Claims filtered to Riley Hale: “Showing 23 of …”, only Riley’s cards",
+      "check": "Filtered to Riley, the list shows exactly Riley’s claims from claims.list",
+      "checked_element": "[data-list=claims]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claims-member.png",
+        "1280": "1280/claims-member.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claims-no-match",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims, then “zzzz” in the search box",
+      "shows": "Claims with a search that matches nothing: “No claims” and “Try a different search or member.”",
+      "check": "A search that matches nothing shows “No claims” and “Try a different search or member.”",
+      "checked_element": "[data-list=claims] .empty",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claims-no-match.png",
+        "1280": "1280/claims-no-match.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claim-paid",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-2",
+      "shows": "One claim, all lines paid (Riley’s office visit): the provider, person and network on the band, the member cost ($59.12) large with “You owe”, then the totals and the plan’s answered questions",
+      "check": "A claim whose lines were all paid shows the member cost of its current explanation of benefits from claims.get in the band",
+      "checked_element": "[data-claim=cl-2]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claim-paid.png",
+        "1280": "1280/claim-paid.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claim-one-denied",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-14",
+      "shows": "One claim, one of two lines denied: “1 of 2 lines denied” and “Not allowed, whole claim” on the band, then “Member cost, paid lines only” and the explanation",
+      "check": "A claim with one of its two lines denied in claims.get says “1 of 2 lines denied” first",
+      "checked_element": "[data-claim=cl-14]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claim-one-denied.png",
+        "1280": "1280/claim-one-denied.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claim-all-denied",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-3",
+      "shows": "One claim, all lines denied: “All lines denied”, “Not allowed, whole claim” and “(no paid lines)”",
+      "check": "A claim whose only line was denied says “All lines denied”",
+      "checked_element": "[data-claim=cl-3]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claim-all-denied.png",
+        "1280": "1280/claim-all-denied.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claim-questions",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-13, scrolled to “Questions from the plan”",
+      "shows": "One claim waiting for answers: two accident questions, each with its deadline and answer choices",
+      "check": "The claim lists each question claims.get returns, the two open ones with answer choices",
+      "checked_element": "[data-claim=cl-13] section.card:has(> h3:text-is(\"Questions from the plan\"))",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claim-questions.png",
+        "1280": "1280/claim-questions.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claim-in-review",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-15",
+      "shows": "One claim in review: “Not processed yet”, the billed lines and when the review is due",
+      "check": "A claim claims.get returns as received says “Not processed yet” and when its review is due",
+      "checked_element": "[data-claim=cl-15]",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claim-in-review.png",
+        "1280": "1280/claim-in-review.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claim-versions",
+      "group": "Claims and the plan’s questions",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-8, version 2 closed and version 1 opened in “Explanation of benefits”",
+      "shows": "One claim after an appeal, “Explanation of benefits”: the heading of version 2 (after an appeal, current), closed here, then version 1 opened: first processing, replaced by version 2, its lines and its member cost",
+      "check": "The claim shows both explanation-of-benefits versions claims.get returns, and version 1 opens with its member cost",
+      "checked_element": "[data-claim=cl-8] section.card:has(> h3:text-is(\"Explanation of benefits\"))",
+      "version": "4.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claim-versions.png",
+        "1280": "1280/claim-versions.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "pas",
+      "group": "Prior authorizations and expedite",
+      "setup": "riley-pas",
+      "starting_state": "the fixture; Infra submits three prior authorizations for Riley (pa.submitted pa-s1, pa-s2 and pa-s3), then approves pa-s2 and denies pa-s3 (pa.decided)",
+      "opened": "#/prior-authorizations",
+      "shows": "Prior authorizations: the tabs, the count and member menu, then “Open” and “Decided” groups of cards with a status strip, the service, person and provider, units and dates",
+      "check": "Prior authorizations lists exactly what pa.list returns",
+      "checked_element": "[data-list=pas]",
+      "version": "5.5",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/pas.png",
+        "1280": "1280/pas.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "pa-pending",
+      "group": "Prior authorizations and expedite",
+      "setup": "riley-pas",
+      "starting_state": "the fixture; Infra submits three prior authorizations for Riley (pa.submitted pa-s1, pa-s2 and pa-s3), then approves pa-s2 and denies pa-s3 (pa.decided)",
+      "opened": "#/prior-authorizations/pa-s1",
+      "shows": "One prior authorization, pending: the service and person on the band, the decision due, the requested units and dates, and the expedite form",
+      "check": "A pending request (pa.list) offers “Ask for expedited review”",
+      "checked_element": "[data-pa=pa-s1]",
+      "version": "5.5",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/pa-pending.png",
+        "1280": "1280/pa-pending.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "pa-approved",
+      "group": "Prior authorizations and expedite",
+      "setup": "riley-pas",
+      "starting_state": "the fixture; Infra submits three prior authorizations for Riley (pa.submitted pa-s1, pa-s2 and pa-s3), then approves pa-s2 and denies pa-s3 (pa.decided)",
+      "opened": "#/prior-authorizations/pa-s2",
+      "shows": "One prior authorization, approved: the approved units and dates (ending at 11:59 PM on the last day) and the units used",
+      "check": "An approved request shows the approved units and dates",
+      "checked_element": "[data-pa=pa-s2]",
+      "version": "5.5",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/pa-approved.png",
+        "1280": "1280/pa-approved.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "pa-denied",
+      "group": "Prior authorizations and expedite",
+      "setup": "riley-pas",
+      "starting_state": "the fixture; Infra submits three prior authorizations for Riley (pa.submitted pa-s1, pa-s2 and pa-s3), then approves pa-s2 and denies pa-s3 (pa.decided)",
+      "opened": "#/prior-authorizations/pa-s3, scrolled to the appeal form",
+      "shows": "One prior authorization, denied: the filing window, and the appeal form with the statement, “Ask for an expedited appeal”, the urgency attestation and Preview appeal",
+      "check": "A denied request (pa.list) offers an appeal",
+      "checked_element": "[data-form=\"file:pa:pa-s3\"]",
+      "version": "5.5",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/pa-denied.png",
+        "1280": "1280/pa-denied.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "pa-expired",
+      "group": "Prior authorizations and expedite",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/prior-authorizations/pa-3, scrolled to “Expedited review”",
+      "shows": "One prior authorization that has ended: its expedited review, asked for and granted before the decision, and that expedited review can be asked for once, only while the plan hasn’t decided",
+      "check": "An expired request says when expedited review can be asked for",
+      "checked_element": "[data-pa=pa-3] section.card:has([data-expedite-help])",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/pa-expired.png",
+        "1280": "1280/pa-expired.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "appeals",
+      "group": "Appeals with statement and withdraw",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/appeals",
+      "shows": "Appeals: the tabs, the count and member menu, then “Open” and “Closed” groups of cards with a status strip and what was appealed",
+      "check": "Appeals lists exactly what appeals.list returns",
+      "checked_element": "[data-list=appeals]",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/appeals.png",
+        "1280": "1280/appeals.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "appeal-open",
+      "group": "Appeals with statement and withdraw",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/appeals/ap-3",
+      "shows": "One appeal, under review: the claim it is on, the line appealed, the decision due, the statements and the start of “Add a statement”",
+      "check": "An open appeal (appeals.list) takes a statement",
+      "checked_element": "[data-appeal=ap-3]",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/appeal-open.png",
+        "1280": "1280/appeal-open.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "appeal-upheld",
+      "group": "Appeals with statement and withdraw",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/appeals/ap-1",
+      "shows": "One appeal, upheld: “Upheld: the denial stands” on the band and in the strip, the dates and the statements",
+      "check": "An upheld appeal says so",
+      "checked_element": "[data-appeal=ap-1]",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/appeal-upheld.png",
+        "1280": "1280/appeal-upheld.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "appeal-overturned",
+      "group": "Appeals with statement and withdraw",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/appeals/ap-2",
+      "shows": "One appeal, overturned: “Overturned: the plan reversed its denial”, and the lines repriced",
+      "check": "An overturned appeal says so",
+      "checked_element": "[data-appeal=ap-2]",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/appeal-overturned.png",
+        "1280": "1280/appeal-overturned.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "plan-2026",
+      "group": "Plan & costs",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/plan?year=2026",
+      "shows": "Plan & costs, 2026: the year switch and plan on the band, then each visible member’s deductible and out-of-pocket maximum remaining, with bars and the amounts used under them, and that family totals are hidden because another enrolled member isn’t visible",
+      "check": "For 2026, the page shows the members plan.get returns, and says why family totals are hidden",
+      "checked_element": "[data-plan=\"2026\"]",
+      "version": "6.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-2026.png",
+        "1280": "1280/plan-2026.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "plan-family",
+      "group": "Plan & costs",
+      "setup": "casey",
+      "starting_state": "the fixture; Infra grant.changed gives Jordan act access to Casey Hale’s records",
+      "opened": "#/plan?year=2026",
+      "shows": "Plan & costs, 2026, with access to Casey’s records: the family deductible and out-of-pocket maximum remaining, with bars and the amounts used under them",
+      "check": "With Casey’s act grant, the family totals are those plan.get returns for 2026",
+      "checked_element": "[data-plan=\"2026\"] [data-family=true]",
+      "version": "7.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-family.png",
+        "1280": "1280/plan-family.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "plan-copays",
+      "group": "Plan & costs",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/plan?year=2026, scrolled to “Copays”",
+      "shows": "Plan & costs, 2026, “Copays”: one box per category with its amount, and that copays count toward the out-of-pocket maximum, not the deductible",
+      "check": "The copay boxes are the categories plan.get returns for 2026",
+      "checked_element": "[data-plan=\"2026\"] [data-copays]",
+      "version": "8.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-copays.png",
+        "1280": "1280/plan-copays.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "plan-2027",
+      "group": "Plan & costs",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/plan?year=2027",
+      "shows": "Plan & costs, 2027: nothing used yet, and that the other-coverage question is asked when a claim for 2027 needs it",
+      "check": "For 2027, an unanswered other-coverage question says when it is asked",
+      "checked_element": "[data-plan=\"2027\"]",
+      "version": "8.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-2027.png",
+        "1280": "1280/plan-2027.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "plan-not-allowed",
+      "group": "Plan & costs",
+      "setup": "no-plan",
+      "starting_state": "the fixture under fixtures/policies.json without plan.get",
+      "opened": "#/plan",
+      "shows": "Plan & costs under a policy without plan.get: “Not available” and why",
+      "check": "Without plan.get, Plan & costs says that reading the plan is not allowed",
+      "checked_element": "[data-unavailable]",
+      "version": "9.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/plan-not-allowed.png",
+        "1280": "1280/plan-not-allowed.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "family",
+      "group": "Family access and grants",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/family-access",
+      "shows": "Family access: the members Jordan can see (Jordan Hale, Riley Hale), each with the relationship, what Jordan may do and the enrolled years",
+      "check": "Family access lists exactly the members members.list returns",
+      "checked_element": "[data-list=members]",
+      "version": "10.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/family.png",
+        "1280": "1280/family.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "family-grants",
+      "group": "Family access and grants",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/family-access, scrolled to “Your records”",
+      "shows": "Family access, “Your records”: each access grant on Jordan’s records with its person (here a person Jordan can’t see, shown as “Another person” and the date access was given), scope, end and state, and Change and Remove access on the active one",
+      "check": "The grants on Jordan’s records are those grants.list returns",
+      "checked_element": "[data-grants-of=m-1]",
+      "version": "10.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/family-grants.png",
+        "1280": "1280/family-grants.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "family-give",
+      "group": "Family access and grants",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/family-access, scrolled to “Give access”",
+      "shows": "Family access, “Give access”: whose records, the person (one the page shows, or someone else by the sharing reference they give you), view or act, an optional end, and Preview access change",
+      "check": "Give access offers its form under the full policy",
+      "checked_element": "[data-give]",
+      "version": "10.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/family-give.png",
+        "1280": "1280/family-give.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "family-blocked",
+      "group": "Family access and grants",
+      "setup": "no-grant-change",
+      "starting_state": "the fixture under fixtures/policies.json without grants.change.preview and grants.change.confirm",
+      "opened": "#/family-access, scrolled to “Give access”",
+      "shows": "Family access under a policy without the grant change tools: “Changing access is not allowed by the current policy.”",
+      "check": "Without the grant change tools, Give access says that changing access is not allowed and has no form",
+      "checked_element": "[data-give]",
+      "version": "11.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/family-blocked.png",
+        "1280": "1280/family-blocked.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "route-missing",
+      "group": "Every page: messages, routes and recovery",
+      "setup": "opening",
+      "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
+      "opened": "#/claims/cl-999",
+      "shows": "A direct visit to a claim address that names no visible claim: “No claim to show” and “Show all claims”",
+      "check": "An address naming a claim the account can’t see shows the neutral page",
+      "checked_element": "[data-missing=claims]",
+      "version": "12.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/route-missing.png",
+        "1280": "1280/route-missing.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "claims-not-allowed",
+      "group": "Every page: messages, routes and recovery",
+      "setup": "no-claims",
+      "starting_state": "the fixture under fixtures/policies.json without claims.list",
+      "opened": "#/claims",
+      "shows": "Claims under a policy without claims.list: “Not available” and why",
+      "check": "Without claims.list, Claims says that reading claims is not allowed",
+      "checked_element": "[data-unavailable]",
+      "version": "13.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/claims-not-allowed.png",
+        "1280": "1280/claims-not-allowed.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
+      "id": "home-not-allowed",
+      "group": "Every page: messages, routes and recovery",
+      "setup": "no-claims",
+      "starting_state": "the fixture under fixtures/policies.json without claims.list",
+      "opened": "#/home",
+      "shows": "Home under a policy without claims.list: the Claims tile and “Questions from the plan” say “Not available”",
+      "check": "Without claims.list, Home’s Claims tile and “Questions from the plan” say “Not available”",
+      "checked_element": "[data-home]",
+      "version": "13.0",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/home-not-allowed.png",
+        "1280": "1280/home-not-allowed.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "left",
+          "right"
+        ]
+      }
+    }
+  ]
+}
