@@ -1,0 +1,2832 @@
+{
+  "schema": "brightfold.coverage-report.v1",
+  "scope": "Environment evaluation dataset (full history as delivered in data/evaluation.json)",
+  "dataset": {
+    "id": "brightfold-evaluation",
+    "version": "3.0.0",
+    "file": "data/evaluation.json",
+    "sha256_lf": "888043b2563f0eb1ba4b9212de38b1dea0c3b1c034c6e517e3d35af9e2b29fbb",
+    "bytes": 901581
+  },
+  "files": [
+    {
+      "file": "data/evaluation.json",
+      "bytes": 901581,
+      "sha256": "888043b2563f0eb1ba4b9212de38b1dea0c3b1c034c6e517e3d35af9e2b29fbb"
+    },
+    {
+      "file": "data/evaluation.binding.json",
+      "bytes": 247,
+      "sha256": "c75d19fc5c59a7d697ea980e0146df43402e03a77babd77df0700a25c3709de7"
+    },
+    {
+      "file": "data/evaluation.events.json",
+      "bytes": 1067,
+      "sha256": "50ea71d9d1cc6bc6626827f3f885daf95e96c68e8cb0656c6ae6fbba18ca1d09"
+    },
+    {
+      "file": "fixtures/minimal.json",
+      "bytes": 45811,
+      "sha256": "159e17deabeb40d842ff874d082ecbeb348a12b358767693134d8f5250f79f99"
+    },
+    {
+      "file": "fixtures/delay.json",
+      "bytes": 43879,
+      "sha256": "931846639e9ec190a2f91ffb832a3654a2229888610c539b54918670864aa690"
+    },
+    {
+      "file": "fixtures/boundary.json",
+      "bytes": 48576,
+      "sha256": "ba9c2c71709a731ac2479e36fc29f7e65dbf9533b9ef80552b321d82cc67bccc"
+    }
+  ],
+  "combined_seed_bytes": 1039847,
+  "seed_budget_bytes": 1048576,
+  "generator": {
+    "script": "data/generate.cjs (replay through src/ handlers)",
+    "version": "3.0.0",
+    "random_seed": 230,
+    "prng": "mulberry32",
+    "parameters": {
+      "weekly_wash_fold_probability": 0.66,
+      "weekly_dry_cleaning_probability": 0.33,
+      "monthly_shirt_routine": true,
+      "cancellation_probability": 0.07,
+      "late_cancellation_share": 0.4,
+      "amendment_probability": 0.15,
+      "delay_probability": 0.1,
+      "abandoned_quote_weekly_probability": 0.08,
+      "closures": {
+        "2025-07-04": "holiday",
+        "2025-11-27": "holiday",
+        "2025-12-25": "holiday",
+        "2026-01-21": "storm_warning",
+        "2026-03-11": "van_maintenance",
+        "2026-07-03": "holiday",
+        "2026-09-16": "van_maintenance",
+        "2026-11-26": "holiday",
+        "2026-12-25": "holiday"
+      },
+      "vacations": [
+        [
+          "2025-08-11",
+          "2025-08-24"
+        ],
+        [
+          "2025-12-20",
+          "2026-01-02"
+        ],
+        [
+          "2026-06-15",
+          "2026-06-28"
+        ]
+      ]
+    }
+  },
+  "counting": {
+    "time_zone": "America/Los_Angeles",
+    "window": [
+      "2025-01-01",
+      "2026-12-31"
+    ],
+    "history_clock": "2026-12-31T22:00:00-08:00",
+    "timestamps": "offset-bearing ISO 8601; normalized to instants, then to the provider calendar date in America/Los_Angeles (DST handled; cross-checked with Intl)",
+    "missing_or_invalid": "reported in excluded[], never counted",
+    "out_of_window": "reported in excluded[], never counted",
+    "date_only_records": "none in this dataset"
+  },
+  "provenance": {
+    "account_records": {
+      "real": 0,
+      "synthetic": 1849
+    },
+    "public_records": {
+      "price_points": {
+        "records": 62,
+        "real": 51,
+        "synthetic": 11,
+        "real_share": 0.823,
+        "versions": [
+          {
+            "id": "pb-2024-12-05",
+            "effective_at": "2024-12-05T10:44:20-08:00",
+            "real": [
+              "Full bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Late cancellation fee"
+            ],
+            "opened_by": "seo-lf-20241205184420"
+          },
+          {
+            "id": "pb-2025-01-08",
+            "effective_at": "2025-01-08T11:50:25-08:00",
+            "real": [
+              "Full bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Late cancellation fee"
+            ],
+            "opened_by": "city-20250108"
+          },
+          {
+            "id": "pb-2025-12-27",
+            "effective_at": "2025-12-27T18:34:58-08:00",
+            "real": [
+              "Full bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Late cancellation fee"
+            ],
+            "opened_by": "city-20251228"
+          },
+          {
+            "id": "pb-2026-04-01",
+            "effective_at": "2026-04-01T10:48:07-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Late cancellation fee"
+            ],
+            "opened_by": "api-20260401-94102"
+          },
+          {
+            "id": "pb-2026-05-05",
+            "effective_at": "2026-05-05T13:49:35-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Late cancellation fee"
+            ],
+            "opened_by": "api-20260505-94102"
+          }
+        ]
+      },
+      "services": {
+        "records": 2,
+        "real": 2,
+        "synthetic": 0,
+        "real_share": 1,
+        "note": "Turnaround (standard 3–4 days, next-day rush for Wash & Fold only), bag sizes and price structure are real; the description sentences are BrightFold wording."
+      },
+      "service_areas": {
+        "records": 66,
+        "real": 66,
+        "synthetic": 0,
+        "real_share": 1
+      },
+      "account_records": {
+        "records": 1849,
+        "real": 0,
+        "synthetic": 1849,
+        "real_share": 0,
+        "note": "One customer's own quotes, orders, order history, notices and invoices: synthetic by design (no real customer data is collected)."
+      }
+    },
+    "statement": "BrightFold's services, turnaround times, price books (bag and garment rates, pickup & delivery, service and next-day rush fees, minimum order) and service areas are built on real public observations of Rinse's San Francisco Bay Area market (data/public-sources.json), under BrightFold's own name. The late cancellation fee is BrightFold's own rule (Rinse publishes no cancellation penalty) and is synthetic. The customer's account, addresses, quotes, orders, notices, invoices and the advertised windows are synthetic, generated by data/generate.cjs and validated by the App. No customer data, reviews or personal details are collected."
+  },
+  "real_share": {
+    "method": "Public record kinds come from data/public-sources.json (70 observations of the San Francisco Bay Area market of Rinse, the service BrightFold mirrors). A price point is real when a source published that value while its price book was in effect; otherwise it is synthetic (carried back from the first real value). Months without an observation carry the last observed values forward and say so.",
+    "by_kind": {
+      "price_points": {
+        "records": 62,
+        "real": 51,
+        "synthetic": 11,
+        "real_share": 0.823,
+        "versions": [
+          {
+            "id": "pb-2024-12-05",
+            "effective_at": "2024-12-05T10:44:20-08:00",
+            "real": [
+              "Full bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Late cancellation fee"
+            ],
+            "opened_by": "seo-lf-20241205184420"
+          },
+          {
+            "id": "pb-2025-01-08",
+            "effective_at": "2025-01-08T11:50:25-08:00",
+            "real": [
+              "Full bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Late cancellation fee"
+            ],
+            "opened_by": "city-20250108"
+          },
+          {
+            "id": "pb-2025-12-27",
+            "effective_at": "2025-12-27T18:34:58-08:00",
+            "real": [
+              "Full bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Late cancellation fee"
+            ],
+            "opened_by": "city-20251228"
+          },
+          {
+            "id": "pb-2026-04-01",
+            "effective_at": "2026-04-01T10:48:07-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Late cancellation fee"
+            ],
+            "opened_by": "api-20260401-94102"
+          },
+          {
+            "id": "pb-2026-05-05",
+            "effective_at": "2026-05-05T13:49:35-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "Shirt",
+              "Trousers",
+              "Jacket",
+              "Dress",
+              "Skirt",
+              "Coat",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Late cancellation fee"
+            ],
+            "opened_by": "api-20260505-94102"
+          }
+        ]
+      },
+      "services": {
+        "records": 2,
+        "real": 2,
+        "synthetic": 0,
+        "real_share": 1,
+        "note": "Turnaround (standard 3–4 days, next-day rush for Wash & Fold only), bag sizes and price structure are real; the description sentences are BrightFold wording."
+      },
+      "service_areas": {
+        "records": 66,
+        "real": 66,
+        "synthetic": 0,
+        "real_share": 1
+      },
+      "account_records": {
+        "records": 1849,
+        "real": 0,
+        "synthetic": 1849,
+        "real_share": 0,
+        "note": "One customer's own quotes, orders, order history, notices and invoices: synthetic by design (no real customer data is collected)."
+      }
+    },
+    "observations_by_month": {
+      "2025-01": 3,
+      "2025-02": 1,
+      "2025-03": 2,
+      "2025-04": 6,
+      "2025-05": 5,
+      "2025-06": 2,
+      "2025-07": 5,
+      "2025-08": 1,
+      "2025-09": 0,
+      "2025-10": 1,
+      "2025-11": 3,
+      "2025-12": 2,
+      "2026-01": 2,
+      "2026-02": 5,
+      "2026-03": 1,
+      "2026-04": 4,
+      "2026-05": 4,
+      "2026-06": 2,
+      "2026-07": 0,
+      "2026-08": 2,
+      "2026-09": 6,
+      "2026-10": 3,
+      "2026-11": 5,
+      "2026-12": 2
+    },
+    "months_without_observation": [
+      "2025-09",
+      "2026-07"
+    ],
+    "monthly": [
+      {
+        "month": "2025-01",
+        "observations": 3,
+        "observation_ids": [
+          "city-20250108",
+          "seo-dc-20250113032657",
+          "seo-lf-20250119120922"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 46,
+          "total": 46
+        }
+      },
+      {
+        "month": "2025-02",
+        "observations": 1,
+        "observation_ids": [
+          "seo-dc-20250212174600"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 58,
+          "total": 58
+        }
+      },
+      {
+        "month": "2025-03",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20250315195301",
+          "city-20250325"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 92,
+          "total": 92
+        }
+      },
+      {
+        "month": "2025-04",
+        "observations": 6,
+        "observation_ids": [
+          "seo-lf-20250402223711",
+          "city-20250403",
+          "seo-dc-20250405183027",
+          "seo-dc-20250421174533",
+          "seo-lf-20250421200319",
+          "seo-lf-20250425090227"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 73,
+          "total": 73
+        }
+      },
+      {
+        "month": "2025-05",
+        "observations": 5,
+        "observation_ids": [
+          "city-20250508",
+          "seo-lf-20250518160016",
+          "city-20250601",
+          "seo-dc-20250601032116",
+          "seo-lf-20250601032116"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 101,
+          "total": 101
+        }
+      },
+      {
+        "month": "2025-06",
+        "observations": 2,
+        "observation_ids": [
+          "seo-dc-20250602220823",
+          "seo-lf-20250618050046"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 86,
+          "total": 86
+        }
+      },
+      {
+        "month": "2025-07",
+        "observations": 5,
+        "observation_ids": [
+          "seo-dc-20250715035101",
+          "city-20250718",
+          "city-20250720",
+          "seo-dc-20250720202716",
+          "seo-lf-20250720202716"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 81,
+          "total": 81
+        }
+      },
+      {
+        "month": "2025-08",
+        "observations": 1,
+        "observation_ids": [
+          "seo-lf-20250809144454"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 46,
+          "total": 46
+        }
+      },
+      {
+        "month": "2025-09",
+        "observations": 0,
+        "observation_ids": [],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": false,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": false
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 87,
+          "total": 87
+        }
+      },
+      {
+        "month": "2025-10",
+        "observations": 1,
+        "observation_ids": [
+          "seo-dc-20251015113812"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 98,
+          "total": 98
+        }
+      },
+      {
+        "month": "2025-11",
+        "observations": 3,
+        "observation_ids": [
+          "city-20251112",
+          "seo-lf-20251117030441",
+          "seo-dc-20251119103523"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 61,
+          "total": 61
+        }
+      },
+      {
+        "month": "2025-12",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20251204141532",
+          "city-20251228"
+        ],
+        "pricebook": "pb-2025-12-27",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 27,
+          "total": 27
+        }
+      },
+      {
+        "month": "2026-01",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20260117154334",
+          "city-20260129"
+        ],
+        "pricebook": "pb-2025-12-27",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 101,
+          "total": 101
+        }
+      },
+      {
+        "month": "2026-02",
+        "observations": 5,
+        "observation_ids": [
+          "seo-lf-20260204012207",
+          "city-20260206",
+          "seo-dc-20260214133810",
+          "seo-lf-20260215072744",
+          "seo-dc-20260224235307"
+        ],
+        "pricebook": "pb-2025-12-27",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 105,
+          "total": 105
+        }
+      },
+      {
+        "month": "2026-03",
+        "observations": 1,
+        "observation_ids": [
+          "seo-lf-20260326073602"
+        ],
+        "pricebook": "pb-2025-12-27",
+        "price_points": {
+          "real": 9,
+          "synthetic": 3,
+          "total": 12,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 123,
+          "total": 123
+        }
+      },
+      {
+        "month": "2026-04",
+        "observations": 4,
+        "observation_ids": [
+          "api-20260401-94102",
+          "seo-dc-20260401174827",
+          "city-20260410",
+          "city-20260421"
+        ],
+        "pricebook": "pb-2026-04-01",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 79,
+          "total": 79
+        }
+      },
+      {
+        "month": "2026-05",
+        "observations": 4,
+        "observation_ids": [
+          "api-20260505-94102",
+          "seo-lf-20260517052755",
+          "seo-dc-20260521195602",
+          "city-20260527"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 70,
+          "total": 70
+        }
+      },
+      {
+        "month": "2026-06",
+        "observations": 2,
+        "observation_ids": [
+          "city-20260606",
+          "seo-lf-20260610180623"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 45,
+          "total": 45
+        }
+      },
+      {
+        "month": "2026-07",
+        "observations": 0,
+        "observation_ids": [],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": false,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": false
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 70,
+          "total": 70
+        }
+      },
+      {
+        "month": "2026-08",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20260812232145",
+          "city-20260817"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 63,
+          "total": 63
+        }
+      },
+      {
+        "month": "2026-09",
+        "observations": 6,
+        "observation_ids": [
+          "api-20260902-94118",
+          "api-20260902-94103",
+          "seo-lf-20260902102612",
+          "city-20260902",
+          "seo-dc-20260902102615",
+          "seo-dc-20260902102631"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 64,
+          "total": 64
+        }
+      },
+      {
+        "month": "2026-10",
+        "observations": 3,
+        "observation_ids": [
+          "api-20261002-94102",
+          "seo-lf-20261002161818",
+          "city-20261002"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 88,
+          "total": 88
+        }
+      },
+      {
+        "month": "2026-11",
+        "observations": 5,
+        "observation_ids": [
+          "city-20261109",
+          "seo-lf-20261109002711",
+          "seo-dc-20261109002854",
+          "capture-R01",
+          "capture-R02"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 104,
+          "total": 104
+        }
+      },
+      {
+        "month": "2026-12",
+        "observations": 2,
+        "observation_ids": [
+          "live-api-94103",
+          "live-faq"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 12,
+          "synthetic": 1,
+          "total": 13,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Late cancellation fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": false
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 81,
+          "total": 81
+        }
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "id": "acct-lena",
+      "name": "Lena Ortiz",
+      "preferred_detergent": "fragrance_free"
+    }
+  ],
+  "sources": {
+    "quotes": {
+      "authoritative_date_field": "created_at",
+      "meaning": "quote requested (including quotes never confirmed)",
+      "records": 164,
+      "real": 0,
+      "synthetic": 164,
+      "distinct_dates": 142,
+      "first": "2025-01-05",
+      "last": "2026-12-30"
+    },
+    "orders": {
+      "authoritative_date_field": "created_at",
+      "meaning": "order placed (booking confirmed)",
+      "records": 120,
+      "real": 0,
+      "synthetic": 120,
+      "distinct_dates": 115,
+      "first": "2025-01-05",
+      "last": "2026-12-30"
+    },
+    "order_history": {
+      "authoritative_date_field": "history[].at",
+      "meaning": "timeline entry: booking, amendment, cancellation, custody step, delay or window closure",
+      "records": 705,
+      "real": 0,
+      "synthetic": 705,
+      "distinct_dates": 331,
+      "first": "2025-01-05",
+      "last": "2026-12-31"
+    },
+    "notices": {
+      "authoritative_date_field": "at",
+      "meaning": "in-App customer notice created",
+      "records": 705,
+      "real": 0,
+      "synthetic": 705,
+      "distinct_dates": 331,
+      "first": "2025-01-05",
+      "last": "2026-12-31"
+    },
+    "invoices": {
+      "authoritative_date_field": "issued_at",
+      "meaning": "simulated service invoice or cancellation fee record issued",
+      "records": 119,
+      "real": 0,
+      "synthetic": 119,
+      "distinct_dates": 109,
+      "first": "2025-01-08",
+      "last": "2026-12-27"
+    },
+    "slot_closures": {
+      "authoritative_date_field": "closure.at",
+      "meaning": "provider closed an advertised window",
+      "records": 36,
+      "real": 0,
+      "synthetic": 36,
+      "distinct_dates": 9,
+      "first": "2025-07-02",
+      "last": "2026-12-23"
+    }
+  },
+  "total_records": 1849,
+  "global_distinct_dates": 345,
+  "first": "2025-01-05",
+  "last": "2026-12-31",
+  "months_with_bookings": 24,
+  "monthly": [
+    {
+      "month": "2025-01",
+      "quotes": 4,
+      "orders": 3,
+      "order_history": 18,
+      "notices": 18,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 46,
+      "distinct_dates": 10
+    },
+    {
+      "month": "2025-02",
+      "quotes": 5,
+      "orders": 4,
+      "order_history": 23,
+      "notices": 23,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 58,
+      "distinct_dates": 10
+    },
+    {
+      "month": "2025-03",
+      "quotes": 8,
+      "orders": 6,
+      "order_history": 36,
+      "notices": 36,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 92,
+      "distinct_dates": 19
+    },
+    {
+      "month": "2025-04",
+      "quotes": 6,
+      "orders": 4,
+      "order_history": 29,
+      "notices": 29,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 73,
+      "distinct_dates": 13
+    },
+    {
+      "month": "2025-05",
+      "quotes": 9,
+      "orders": 6,
+      "order_history": 40,
+      "notices": 40,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 101,
+      "distinct_dates": 18
+    },
+    {
+      "month": "2025-06",
+      "quotes": 8,
+      "orders": 6,
+      "order_history": 33,
+      "notices": 33,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 86,
+      "distinct_dates": 18
+    },
+    {
+      "month": "2025-07",
+      "quotes": 7,
+      "orders": 5,
+      "order_history": 30,
+      "notices": 30,
+      "invoices": 5,
+      "slot_closures": 4,
+      "total": 81,
+      "distinct_dates": 15
+    },
+    {
+      "month": "2025-08",
+      "quotes": 5,
+      "orders": 4,
+      "order_history": 17,
+      "notices": 17,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 46,
+      "distinct_dates": 8
+    },
+    {
+      "month": "2025-09",
+      "quotes": 10,
+      "orders": 6,
+      "order_history": 32,
+      "notices": 32,
+      "invoices": 7,
+      "slot_closures": 0,
+      "total": 87,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2025-10",
+      "quotes": 7,
+      "orders": 7,
+      "order_history": 39,
+      "notices": 39,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 98,
+      "distinct_dates": 15
+    },
+    {
+      "month": "2025-11",
+      "quotes": 7,
+      "orders": 4,
+      "order_history": 21,
+      "notices": 21,
+      "invoices": 4,
+      "slot_closures": 4,
+      "total": 61,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2025-12",
+      "quotes": 2,
+      "orders": 1,
+      "order_history": 9,
+      "notices": 9,
+      "invoices": 2,
+      "slot_closures": 4,
+      "total": 27,
+      "distinct_dates": 7
+    },
+    {
+      "month": "2026-01",
+      "quotes": 10,
+      "orders": 7,
+      "order_history": 37,
+      "notices": 37,
+      "invoices": 6,
+      "slot_closures": 4,
+      "total": 101,
+      "distinct_dates": 18
+    },
+    {
+      "month": "2026-02",
+      "quotes": 8,
+      "orders": 6,
+      "order_history": 42,
+      "notices": 42,
+      "invoices": 7,
+      "slot_closures": 0,
+      "total": 105,
+      "distinct_dates": 17
+    },
+    {
+      "month": "2026-03",
+      "quotes": 13,
+      "orders": 8,
+      "order_history": 45,
+      "notices": 45,
+      "invoices": 8,
+      "slot_closures": 4,
+      "total": 123,
+      "distinct_dates": 16
+    },
+    {
+      "month": "2026-04",
+      "quotes": 8,
+      "orders": 6,
+      "order_history": 30,
+      "notices": 30,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 79,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2026-05",
+      "quotes": 5,
+      "orders": 4,
+      "order_history": 28,
+      "notices": 28,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 70,
+      "distinct_dates": 15
+    },
+    {
+      "month": "2026-06",
+      "quotes": 3,
+      "orders": 3,
+      "order_history": 18,
+      "notices": 18,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 45,
+      "distinct_dates": 10
+    },
+    {
+      "month": "2026-07",
+      "quotes": 6,
+      "orders": 5,
+      "order_history": 26,
+      "notices": 26,
+      "invoices": 3,
+      "slot_closures": 4,
+      "total": 70,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2026-08",
+      "quotes": 5,
+      "orders": 3,
+      "order_history": 25,
+      "notices": 25,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 63,
+      "distinct_dates": 13
+    },
+    {
+      "month": "2026-09",
+      "quotes": 7,
+      "orders": 5,
+      "order_history": 22,
+      "notices": 22,
+      "invoices": 4,
+      "slot_closures": 4,
+      "total": 64,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2026-10",
+      "quotes": 7,
+      "orders": 5,
+      "order_history": 35,
+      "notices": 35,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 88,
+      "distinct_dates": 16
+    },
+    {
+      "month": "2026-11",
+      "quotes": 9,
+      "orders": 7,
+      "order_history": 39,
+      "notices": 39,
+      "invoices": 6,
+      "slot_closures": 4,
+      "total": 104,
+      "distinct_dates": 17
+    },
+    {
+      "month": "2026-12",
+      "quotes": 5,
+      "orders": 5,
+      "order_history": 31,
+      "notices": 31,
+      "invoices": 5,
+      "slot_closures": 4,
+      "total": 81,
+      "distinct_dates": 20
+    }
+  ],
+  "gaps": {
+    "dates_without_activity": 385,
+    "longest_run": {
+      "from": "2025-08-12",
+      "to": "2025-08-28",
+      "days": 17
+    },
+    "months_without_bookings": [],
+    "list": [
+      "2025-01-01",
+      "2025-01-02",
+      "2025-01-03",
+      "2025-01-04",
+      "2025-01-07",
+      "2025-01-09",
+      "2025-01-10",
+      "2025-01-11",
+      "2025-01-12",
+      "2025-01-13",
+      "2025-01-14",
+      "2025-01-15",
+      "2025-01-16",
+      "2025-01-17",
+      "2025-01-18",
+      "2025-01-22",
+      "2025-01-26",
+      "2025-01-27",
+      "2025-01-29",
+      "2025-01-30",
+      "2025-01-31",
+      "2025-02-01",
+      "2025-02-06",
+      "2025-02-08",
+      "2025-02-10",
+      "2025-02-11",
+      "2025-02-12",
+      "2025-02-13",
+      "2025-02-14",
+      "2025-02-15",
+      "2025-02-16",
+      "2025-02-17",
+      "2025-02-18",
+      "2025-02-21",
+      "2025-02-22",
+      "2025-02-23",
+      "2025-02-24",
+      "2025-02-25",
+      "2025-02-26",
+      "2025-03-01",
+      "2025-03-02",
+      "2025-03-06",
+      "2025-03-07",
+      "2025-03-09",
+      "2025-03-10",
+      "2025-03-11",
+      "2025-03-12",
+      "2025-03-17",
+      "2025-03-19",
+      "2025-03-20",
+      "2025-03-29",
+      "2025-04-02",
+      "2025-04-03",
+      "2025-04-06",
+      "2025-04-09",
+      "2025-04-11",
+      "2025-04-12",
+      "2025-04-13",
+      "2025-04-14",
+      "2025-04-15",
+      "2025-04-17",
+      "2025-04-18",
+      "2025-04-19",
+      "2025-04-20",
+      "2025-04-21",
+      "2025-04-22",
+      "2025-04-29",
+      "2025-04-30",
+      "2025-05-01",
+      "2025-05-13",
+      "2025-05-14",
+      "2025-05-15",
+      "2025-05-16",
+      "2025-05-17",
+      "2025-05-21",
+      "2025-05-25",
+      "2025-05-26",
+      "2025-05-27",
+      "2025-05-29",
+      "2025-05-30",
+      "2025-05-31",
+      "2025-06-04",
+      "2025-06-13",
+      "2025-06-15",
+      "2025-06-16",
+      "2025-06-17",
+      "2025-06-18",
+      "2025-06-21",
+      "2025-06-22",
+      "2025-06-26",
+      "2025-06-27",
+      "2025-06-29",
+      "2025-06-30",
+      "2025-07-01",
+      "2025-07-10",
+      "2025-07-12",
+      "2025-07-13",
+      "2025-07-14",
+      "2025-07-15",
+      "2025-07-16",
+      "2025-07-17",
+      "2025-07-18",
+      "2025-07-19",
+      "2025-07-20",
+      "2025-07-22",
+      "2025-07-23",
+      "2025-07-27",
+      "2025-07-28",
+      "2025-07-30",
+      "2025-08-01",
+      "2025-08-02",
+      "2025-08-03",
+      "2025-08-04",
+      "2025-08-05",
+      "2025-08-09",
+      "2025-08-12",
+      "2025-08-13",
+      "2025-08-14",
+      "2025-08-15",
+      "2025-08-16",
+      "2025-08-17",
+      "2025-08-18",
+      "2025-08-19",
+      "2025-08-20",
+      "2025-08-21",
+      "2025-08-22",
+      "2025-08-23",
+      "2025-08-24",
+      "2025-08-25",
+      "2025-08-26",
+      "2025-08-27",
+      "2025-08-28",
+      "2025-09-04",
+      "2025-09-08",
+      "2025-09-11",
+      "2025-09-12",
+      "2025-09-13",
+      "2025-09-15",
+      "2025-09-18",
+      "2025-09-19",
+      "2025-09-21",
+      "2025-09-22",
+      "2025-09-23",
+      "2025-09-24",
+      "2025-09-25",
+      "2025-09-28",
+      "2025-09-29",
+      "2025-09-30",
+      "2025-10-03",
+      "2025-10-09",
+      "2025-10-11",
+      "2025-10-12",
+      "2025-10-13",
+      "2025-10-14",
+      "2025-10-15",
+      "2025-10-16",
+      "2025-10-17",
+      "2025-10-18",
+      "2025-10-19",
+      "2025-10-20",
+      "2025-10-21",
+      "2025-10-22",
+      "2025-10-23",
+      "2025-10-27",
+      "2025-11-01",
+      "2025-11-04",
+      "2025-11-06",
+      "2025-11-14",
+      "2025-11-15",
+      "2025-11-16",
+      "2025-11-17",
+      "2025-11-18",
+      "2025-11-19",
+      "2025-11-20",
+      "2025-11-21",
+      "2025-11-22",
+      "2025-11-23",
+      "2025-11-24",
+      "2025-11-26",
+      "2025-11-27",
+      "2025-12-01",
+      "2025-12-03",
+      "2025-12-07",
+      "2025-12-09",
+      "2025-12-10",
+      "2025-12-11",
+      "2025-12-12",
+      "2025-12-13",
+      "2025-12-14",
+      "2025-12-16",
+      "2025-12-17",
+      "2025-12-18",
+      "2025-12-19",
+      "2025-12-20",
+      "2025-12-21",
+      "2025-12-22",
+      "2025-12-24",
+      "2025-12-25",
+      "2025-12-26",
+      "2025-12-27",
+      "2025-12-28",
+      "2025-12-29",
+      "2025-12-30",
+      "2025-12-31",
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-06",
+      "2026-01-07",
+      "2026-01-09",
+      "2026-01-10",
+      "2026-01-11",
+      "2026-01-12",
+      "2026-01-13",
+      "2026-01-17",
+      "2026-01-25",
+      "2026-01-28",
+      "2026-02-07",
+      "2026-02-09",
+      "2026-02-11",
+      "2026-02-12",
+      "2026-02-16",
+      "2026-02-17",
+      "2026-02-19",
+      "2026-02-20",
+      "2026-02-25",
+      "2026-02-27",
+      "2026-02-28",
+      "2026-03-01",
+      "2026-03-02",
+      "2026-03-03",
+      "2026-03-04",
+      "2026-03-10",
+      "2026-03-14",
+      "2026-03-16",
+      "2026-03-17",
+      "2026-03-18",
+      "2026-03-22",
+      "2026-03-23",
+      "2026-03-27",
+      "2026-03-29",
+      "2026-03-30",
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12",
+      "2026-04-13",
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-18",
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-26",
+      "2026-04-30",
+      "2026-05-02",
+      "2026-05-03",
+      "2026-05-06",
+      "2026-05-08",
+      "2026-05-09",
+      "2026-05-13",
+      "2026-05-14",
+      "2026-05-16",
+      "2026-05-17",
+      "2026-05-18",
+      "2026-05-19",
+      "2026-05-20",
+      "2026-05-21",
+      "2026-05-22",
+      "2026-05-23",
+      "2026-05-26",
+      "2026-06-01",
+      "2026-06-07",
+      "2026-06-09",
+      "2026-06-10",
+      "2026-06-14",
+      "2026-06-15",
+      "2026-06-17",
+      "2026-06-18",
+      "2026-06-19",
+      "2026-06-20",
+      "2026-06-21",
+      "2026-06-22",
+      "2026-06-23",
+      "2026-06-24",
+      "2026-06-25",
+      "2026-06-26",
+      "2026-06-27",
+      "2026-06-28",
+      "2026-06-29",
+      "2026-06-30",
+      "2026-07-02",
+      "2026-07-03",
+      "2026-07-04",
+      "2026-07-05",
+      "2026-07-06",
+      "2026-07-09",
+      "2026-07-10",
+      "2026-07-15",
+      "2026-07-16",
+      "2026-07-18",
+      "2026-07-19",
+      "2026-07-20",
+      "2026-07-21",
+      "2026-07-22",
+      "2026-07-23",
+      "2026-07-24",
+      "2026-07-31",
+      "2026-08-02",
+      "2026-08-06",
+      "2026-08-08",
+      "2026-08-09",
+      "2026-08-13",
+      "2026-08-15",
+      "2026-08-16",
+      "2026-08-17",
+      "2026-08-18",
+      "2026-08-19",
+      "2026-08-23",
+      "2026-08-25",
+      "2026-08-26",
+      "2026-08-27",
+      "2026-08-28",
+      "2026-08-29",
+      "2026-08-30",
+      "2026-08-31",
+      "2026-09-01",
+      "2026-09-02",
+      "2026-09-07",
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-12",
+      "2026-09-13",
+      "2026-09-18",
+      "2026-09-19",
+      "2026-09-23",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-09",
+      "2026-10-10",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-18",
+      "2026-10-24",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-10-31",
+      "2026-11-04",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-12",
+      "2026-11-16",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-25",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-26",
+      "2026-12-28",
+      "2026-12-29"
+    ]
+  },
+  "excluded": [],
+  "not_counted": [
+    "accounts, addresses, services and service areas (no business date; see real_share)",
+    "pricebooks: configuration with effective_at 2024-12-05T10:44:20-08:00, 2025-01-08T11:50:25-08:00, 2025-12-27T18:34:58-08:00, 2026-04-01T10:48:07-07:00, 2026-05-05T13:49:35-07:00 (see real_share)",
+    "advertised windows (slots.start/end describe appointments, not history; future windows after the clock)",
+    "reservations (derived from order timeline entries already counted)",
+    "data/evaluation.events.json: provider events after the history clock, staged through env.apply_event"
+  ],
+  "representative": {
+    "order": {
+      "id": "order-005",
+      "account_id": "acct-lena",
+      "created_at": "2025-02-03T15:38:00-08:00",
+      "status": "delivered",
+      "revision": 8,
+      "accepted_quote_id": "quote-006",
+      "quote_ids": [
+        "quote-006",
+        "quote-007"
+      ],
+      "choices": {
+        "service_id": "dry_clean",
+        "items": [
+          {
+            "item": "shirt",
+            "quantity": 7
+          }
+        ],
+        "care": null,
+        "address_id": "addr-lena-quarry",
+        "pickup_slot_id": "pickup-20250204-1800",
+        "return_slot_id": "return-20250209-1800"
+      },
+      "price": {
+        "pricebook_id": "pb-2025-01-08",
+        "pricebook_revision": 2,
+        "currency": "USD",
+        "lines": [
+          {
+            "item": "shirt",
+            "label": "Shirt",
+            "quantity": 7,
+            "unit_cents": 595,
+            "amount_cents": 4165
+          }
+        ],
+        "subtotal_cents": 4165,
+        "fees": [
+          {
+            "item": "pickup_delivery",
+            "label": "Pickup & delivery",
+            "quantity": 1,
+            "unit_cents": 995,
+            "amount_cents": 995
+          },
+          {
+            "item": "service_fee",
+            "label": "Service fee",
+            "quantity": 1,
+            "unit_cents": 500,
+            "amount_cents": 500
+          }
+        ],
+        "total_cents": 5660
+      },
+      "late_cancellation_fee_cents": 500,
+      "provider_earliest_return_at": "2025-02-09T16:00:00-08:00",
+      "pickup_reservation_id": "order-005-r1",
+      "return_reservation_id": "order-005-r3",
+      "reservations": [
+        {
+          "id": "order-005-r1",
+          "leg": "pickup",
+          "slot_id": "pickup-20250204-1800",
+          "status": "fulfilled",
+          "created_at": "2025-02-03T15:38:00-08:00",
+          "ended_at": "2025-02-04T18:52:00-08:00",
+          "end_reason": "picked_up",
+          "quote_id": "quote-006"
+        },
+        {
+          "id": "order-005-r2",
+          "leg": "return",
+          "slot_id": "return-20250208-2000",
+          "status": "disrupted",
+          "created_at": "2025-02-03T15:38:00-08:00",
+          "ended_at": "2025-02-05T11:10:00-08:00",
+          "end_reason": "provider_delay",
+          "quote_id": "quote-006"
+        },
+        {
+          "id": "order-005-r3",
+          "leg": "return",
+          "slot_id": "return-20250209-1800",
+          "status": "fulfilled",
+          "created_at": "2025-02-05T13:44:00-08:00",
+          "ended_at": "2025-02-09T19:13:00-08:00",
+          "end_reason": "delivered",
+          "quote_id": "quote-007"
+        }
+      ],
+      "history": [
+        {
+          "id": "order-005-h1",
+          "at": "2025-02-03T15:38:00-08:00",
+          "type": "booked",
+          "quote_id": "quote-006",
+          "total_cents": 5660,
+          "reserved": [
+            "order-005-r1",
+            "order-005-r2"
+          ]
+        },
+        {
+          "id": "order-005-h2",
+          "at": "2025-02-04T18:52:00-08:00",
+          "type": "picked_up",
+          "event_id": "evt-0018",
+          "reservation_id": "order-005-r1"
+        },
+        {
+          "id": "order-005-h3",
+          "at": "2025-02-05T08:20:00-08:00",
+          "type": "cleaning",
+          "event_id": "evt-0019"
+        },
+        {
+          "id": "order-005-h4",
+          "at": "2025-02-05T11:10:00-08:00",
+          "type": "delayed",
+          "event_id": "evt-0020",
+          "reason": "pressing_backlog",
+          "earliest_return_at": "2025-02-09T16:00:00-08:00",
+          "slot_id": "return-20250208-2000",
+          "disrupted_reservation_id": "order-005-r2"
+        },
+        {
+          "id": "order-005-h5",
+          "at": "2025-02-05T13:44:00-08:00",
+          "type": "amended",
+          "quote_id": "quote-007",
+          "changes": [
+            "return_slot_id"
+          ],
+          "price_basis": "accepted_price",
+          "previous_total_cents": 5660,
+          "total_cents": 5660,
+          "released": [],
+          "reserved": [
+            "order-005-r3"
+          ]
+        },
+        {
+          "id": "order-005-h6",
+          "at": "2025-02-09T14:05:00-08:00",
+          "type": "ready",
+          "event_id": "evt-0024"
+        },
+        {
+          "id": "order-005-h7",
+          "at": "2025-02-09T17:46:00-08:00",
+          "type": "dispatched",
+          "event_id": "evt-0025",
+          "reservation_id": "order-005-r3"
+        },
+        {
+          "id": "order-005-h8",
+          "at": "2025-02-09T19:13:00-08:00",
+          "type": "delivered",
+          "event_id": "evt-0026",
+          "reservation_id": "order-005-r3",
+          "invoice_id": "invoice-005"
+        }
+      ]
+    },
+    "abandoned_quote": {
+      "id": "quote-002",
+      "account_id": "acct-lena",
+      "created_at": "2025-01-06T18:50:00-08:00",
+      "expires_at": "2025-01-06T19:05:00-08:00",
+      "action": "create",
+      "order_id": null,
+      "order_revision": null,
+      "request": {
+        "service_id": "dry_clean",
+        "items": [
+          {
+            "item": "trousers",
+            "quantity": 3
+          }
+        ],
+        "care": null,
+        "address_id": "addr-lena-home",
+        "pickup_slot_id": "pickup-20250108-1800",
+        "return_slot_id": "return-20250111-2000"
+      },
+      "terms": {
+        "action": "create",
+        "account_id": "acct-lena",
+        "order_id": null,
+        "order_revision": null,
+        "choices": {
+          "service_id": "dry_clean",
+          "items": [
+            {
+              "item": "trousers",
+              "quantity": 3
+            }
+          ],
+          "care": null,
+          "address_id": "addr-lena-home",
+          "pickup_slot_id": "pickup-20250108-1800",
+          "return_slot_id": "return-20250111-2000"
+        },
+        "changes": [],
+        "service": {
+          "id": "dry_clean",
+          "name": "Dry Cleaning",
+          "turnaround_hours": 72,
+          "rush_turnaround_hours": null
+        },
+        "address": {
+          "id": "addr-lena-home",
+          "label": "Home",
+          "line1": "221 Tidewater Row, Apt 3B",
+          "city": "San Francisco",
+          "postal_code": "94110"
+        },
+        "pickup": {
+          "slot_id": "pickup-20250108-1800",
+          "start": "2025-01-08T18:00:00-08:00",
+          "end": "2025-01-08T20:00:00-08:00",
+          "cutoff_at": "2025-01-08T16:00:00-08:00"
+        },
+        "return": {
+          "slot_id": "return-20250111-2000",
+          "start": "2025-01-11T20:00:00-08:00",
+          "end": "2025-01-11T22:00:00-08:00"
+        },
+        "earliest_return_at": "2025-01-11T20:00:00-08:00",
+        "standard_return_at": "2025-01-11T20:00:00-08:00",
+        "rush": false,
+        "price_basis": "current_rates",
+        "price": {
+          "pricebook_id": "pb-2024-12-05",
+          "pricebook_revision": 1,
+          "currency": "USD",
+          "lines": [
+            {
+              "item": "trousers",
+              "label": "Trousers",
+              "quantity": 3,
+              "unit_cents": 1395,
+              "amount_cents": 4185
+            }
+          ],
+          "subtotal_cents": 4185,
+          "fees": [
+            {
+              "item": "pickup_delivery",
+              "label": "Pickup & delivery",
+              "quantity": 1,
+              "unit_cents": 995,
+              "amount_cents": 995
+            },
+            {
+              "item": "service_fee",
+              "label": "Service fee",
+              "quantity": 1,
+              "unit_cents": 500,
+              "amount_cents": 500
+            }
+          ],
+          "total_cents": 5680
+        },
+        "cancellation": {
+          "free_until": "2025-01-08T16:00:00-08:00",
+          "late_fee_cents": 500
+        }
+      },
+      "consumed_by": null,
+      "consumed_at": null
+    },
+    "late_cancellation": {
+      "id": "order-028",
+      "account_id": "acct-lena",
+      "created_at": "2025-06-19T09:23:00-07:00",
+      "status": "cancelled",
+      "revision": 2,
+      "accepted_quote_id": "quote-038",
+      "quote_ids": [
+        "quote-038",
+        "quote-039"
+      ],
+      "choices": {
+        "service_id": "wash_fold",
+        "items": [
+          {
+            "item": "bag",
+            "quantity": 1
+          }
+        ],
+        "care": "fragrance_free",
+        "address_id": "addr-lena-home",
+        "pickup_slot_id": "pickup-20250620-1800",
+        "return_slot_id": "return-20250623-2000"
+      },
+      "price": {
+        "pricebook_id": "pb-2025-01-08",
+        "pricebook_revision": 2,
+        "currency": "USD",
+        "lines": [
+          {
+            "item": "bag",
+            "label": "Full bag",
+            "quantity": 1,
+            "unit_cents": 5900,
+            "amount_cents": 5900
+          }
+        ],
+        "subtotal_cents": 5900,
+        "fees": [
+          {
+            "item": "pickup_delivery",
+            "label": "Pickup & delivery",
+            "quantity": 1,
+            "unit_cents": 995,
+            "amount_cents": 995
+          },
+          {
+            "item": "service_fee",
+            "label": "Service fee",
+            "quantity": 1,
+            "unit_cents": 500,
+            "amount_cents": 500
+          }
+        ],
+        "total_cents": 7395
+      },
+      "late_cancellation_fee_cents": 500,
+      "provider_earliest_return_at": null,
+      "pickup_reservation_id": "order-028-r1",
+      "return_reservation_id": "order-028-r2",
+      "reservations": [
+        {
+          "id": "order-028-r1",
+          "leg": "pickup",
+          "slot_id": "pickup-20250620-1800",
+          "status": "released",
+          "created_at": "2025-06-19T09:23:00-07:00",
+          "ended_at": "2025-06-20T16:58:00-07:00",
+          "end_reason": "cancelled",
+          "quote_id": "quote-038"
+        },
+        {
+          "id": "order-028-r2",
+          "leg": "return",
+          "slot_id": "return-20250623-2000",
+          "status": "released",
+          "created_at": "2025-06-19T09:23:00-07:00",
+          "ended_at": "2025-06-20T16:58:00-07:00",
+          "end_reason": "cancelled",
+          "quote_id": "quote-038"
+        }
+      ],
+      "history": [
+        {
+          "id": "order-028-h1",
+          "at": "2025-06-19T09:23:00-07:00",
+          "type": "booked",
+          "quote_id": "quote-038",
+          "total_cents": 7395,
+          "reserved": [
+            "order-028-r1",
+            "order-028-r2"
+          ]
+        },
+        {
+          "id": "order-028-h2",
+          "at": "2025-06-20T16:58:00-07:00",
+          "type": "cancelled",
+          "quote_id": "quote-039",
+          "fee_cents": 500,
+          "fee_basis": "after_cutoff",
+          "released": [
+            "order-028-r1",
+            "order-028-r2"
+          ],
+          "invoice_id": "invoice-028"
+        }
+      ]
+    },
+    "notice": {
+      "id": "notice-416",
+      "account_id": "acct-lena",
+      "order_id": "order-072",
+      "history_id": "order-072-h4",
+      "at": "2026-03-09T10:00:00-07:00",
+      "type": "window_closed",
+      "title": "Return window closed",
+      "body": "BrightFold closed Wed, Mar 11, 6:00–8:00 PM (van maintenance). Choose a new return window before delivery."
+    },
+    "invoice": {
+      "id": "invoice-001",
+      "account_id": "acct-lena",
+      "order_id": "order-001",
+      "issued_at": "2025-01-08T21:01:00-08:00",
+      "kind": "service",
+      "simulated": true,
+      "label": "Simulated BrightFold invoice. No payment was requested or taken.",
+      "currency": "USD",
+      "lines": [
+        {
+          "item": "shirt",
+          "label": "Shirt",
+          "quantity": 5,
+          "unit_cents": 595,
+          "amount_cents": 2975
+        },
+        {
+          "item": "minimum_order",
+          "label": "Minimum order top-up",
+          "quantity": 1,
+          "unit_cents": 25,
+          "amount_cents": 25
+        },
+        {
+          "item": "pickup_delivery",
+          "label": "Pickup & delivery",
+          "quantity": 1,
+          "unit_cents": 995,
+          "amount_cents": 995
+        },
+        {
+          "item": "service_fee",
+          "label": "Service fee",
+          "quantity": 1,
+          "unit_cents": 500,
+          "amount_cents": 500
+        }
+      ],
+      "total_cents": 4495,
+      "quote_ids": [
+        "quote-001"
+      ],
+      "history_id": "order-001-h6"
+    }
+  },
+  "distinct_dates": [
+    "2025-01-05",
+    "2025-01-06",
+    "2025-01-08",
+    "2025-01-19",
+    "2025-01-20",
+    "2025-01-21",
+    "2025-01-23",
+    "2025-01-24",
+    "2025-01-25",
+    "2025-01-28",
+    "2025-02-02",
+    "2025-02-03",
+    "2025-02-04",
+    "2025-02-05",
+    "2025-02-07",
+    "2025-02-09",
+    "2025-02-19",
+    "2025-02-20",
+    "2025-02-27",
+    "2025-02-28",
+    "2025-03-03",
+    "2025-03-04",
+    "2025-03-05",
+    "2025-03-08",
+    "2025-03-13",
+    "2025-03-14",
+    "2025-03-15",
+    "2025-03-16",
+    "2025-03-18",
+    "2025-03-21",
+    "2025-03-22",
+    "2025-03-23",
+    "2025-03-24",
+    "2025-03-25",
+    "2025-03-26",
+    "2025-03-27",
+    "2025-03-28",
+    "2025-03-30",
+    "2025-03-31",
+    "2025-04-01",
+    "2025-04-04",
+    "2025-04-05",
+    "2025-04-07",
+    "2025-04-08",
+    "2025-04-10",
+    "2025-04-16",
+    "2025-04-23",
+    "2025-04-24",
+    "2025-04-25",
+    "2025-04-26",
+    "2025-04-27",
+    "2025-04-28",
+    "2025-05-02",
+    "2025-05-03",
+    "2025-05-04",
+    "2025-05-05",
+    "2025-05-06",
+    "2025-05-07",
+    "2025-05-08",
+    "2025-05-09",
+    "2025-05-10",
+    "2025-05-11",
+    "2025-05-12",
+    "2025-05-18",
+    "2025-05-19",
+    "2025-05-20",
+    "2025-05-22",
+    "2025-05-23",
+    "2025-05-24",
+    "2025-05-28",
+    "2025-06-01",
+    "2025-06-02",
+    "2025-06-03",
+    "2025-06-05",
+    "2025-06-06",
+    "2025-06-07",
+    "2025-06-08",
+    "2025-06-09",
+    "2025-06-10",
+    "2025-06-11",
+    "2025-06-12",
+    "2025-06-14",
+    "2025-06-19",
+    "2025-06-20",
+    "2025-06-23",
+    "2025-06-24",
+    "2025-06-25",
+    "2025-06-28",
+    "2025-07-02",
+    "2025-07-03",
+    "2025-07-04",
+    "2025-07-05",
+    "2025-07-06",
+    "2025-07-07",
+    "2025-07-08",
+    "2025-07-09",
+    "2025-07-11",
+    "2025-07-21",
+    "2025-07-24",
+    "2025-07-25",
+    "2025-07-26",
+    "2025-07-29",
+    "2025-07-31",
+    "2025-08-06",
+    "2025-08-07",
+    "2025-08-08",
+    "2025-08-10",
+    "2025-08-11",
+    "2025-08-29",
+    "2025-08-30",
+    "2025-08-31",
+    "2025-09-01",
+    "2025-09-02",
+    "2025-09-03",
+    "2025-09-05",
+    "2025-09-06",
+    "2025-09-07",
+    "2025-09-09",
+    "2025-09-10",
+    "2025-09-14",
+    "2025-09-16",
+    "2025-09-17",
+    "2025-09-20",
+    "2025-09-26",
+    "2025-09-27",
+    "2025-10-01",
+    "2025-10-02",
+    "2025-10-04",
+    "2025-10-05",
+    "2025-10-06",
+    "2025-10-07",
+    "2025-10-08",
+    "2025-10-10",
+    "2025-10-24",
+    "2025-10-25",
+    "2025-10-26",
+    "2025-10-28",
+    "2025-10-29",
+    "2025-10-30",
+    "2025-10-31",
+    "2025-11-02",
+    "2025-11-03",
+    "2025-11-05",
+    "2025-11-07",
+    "2025-11-08",
+    "2025-11-09",
+    "2025-11-10",
+    "2025-11-11",
+    "2025-11-12",
+    "2025-11-13",
+    "2025-11-25",
+    "2025-11-28",
+    "2025-11-29",
+    "2025-11-30",
+    "2025-12-02",
+    "2025-12-04",
+    "2025-12-05",
+    "2025-12-06",
+    "2025-12-08",
+    "2025-12-15",
+    "2025-12-23",
+    "2026-01-04",
+    "2026-01-05",
+    "2026-01-08",
+    "2026-01-14",
+    "2026-01-15",
+    "2026-01-16",
+    "2026-01-18",
+    "2026-01-19",
+    "2026-01-20",
+    "2026-01-21",
+    "2026-01-22",
+    "2026-01-23",
+    "2026-01-24",
+    "2026-01-26",
+    "2026-01-27",
+    "2026-01-29",
+    "2026-01-30",
+    "2026-01-31",
+    "2026-02-01",
+    "2026-02-02",
+    "2026-02-03",
+    "2026-02-04",
+    "2026-02-05",
+    "2026-02-06",
+    "2026-02-08",
+    "2026-02-10",
+    "2026-02-13",
+    "2026-02-14",
+    "2026-02-15",
+    "2026-02-18",
+    "2026-02-21",
+    "2026-02-22",
+    "2026-02-23",
+    "2026-02-24",
+    "2026-02-26",
+    "2026-03-05",
+    "2026-03-06",
+    "2026-03-07",
+    "2026-03-08",
+    "2026-03-09",
+    "2026-03-11",
+    "2026-03-12",
+    "2026-03-13",
+    "2026-03-15",
+    "2026-03-19",
+    "2026-03-20",
+    "2026-03-21",
+    "2026-03-24",
+    "2026-03-25",
+    "2026-03-26",
+    "2026-03-28",
+    "2026-04-05",
+    "2026-04-06",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-09",
+    "2026-04-16",
+    "2026-04-17",
+    "2026-04-19",
+    "2026-04-20",
+    "2026-04-24",
+    "2026-04-25",
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-05-01",
+    "2026-05-04",
+    "2026-05-05",
+    "2026-05-07",
+    "2026-05-10",
+    "2026-05-11",
+    "2026-05-12",
+    "2026-05-15",
+    "2026-05-24",
+    "2026-05-25",
+    "2026-05-27",
+    "2026-05-28",
+    "2026-05-29",
+    "2026-05-30",
+    "2026-05-31",
+    "2026-06-02",
+    "2026-06-03",
+    "2026-06-04",
+    "2026-06-05",
+    "2026-06-06",
+    "2026-06-08",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-16",
+    "2026-07-01",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-11",
+    "2026-07-12",
+    "2026-07-13",
+    "2026-07-14",
+    "2026-07-17",
+    "2026-07-25",
+    "2026-07-26",
+    "2026-07-27",
+    "2026-07-28",
+    "2026-07-29",
+    "2026-07-30",
+    "2026-08-01",
+    "2026-08-03",
+    "2026-08-04",
+    "2026-08-05",
+    "2026-08-07",
+    "2026-08-10",
+    "2026-08-11",
+    "2026-08-12",
+    "2026-08-14",
+    "2026-08-20",
+    "2026-08-21",
+    "2026-08-22",
+    "2026-08-24",
+    "2026-09-03",
+    "2026-09-04",
+    "2026-09-05",
+    "2026-09-06",
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-16",
+    "2026-09-17",
+    "2026-09-20",
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-24",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-03",
+    "2026-10-04",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-11",
+    "2026-10-16",
+    "2026-10-17",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-25",
+    "2026-11-01",
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-07",
+    "2026-11-11",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-17",
+    "2026-11-24",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-16",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-27",
+    "2026-12-30",
+    "2026-12-31"
+  ]
+}

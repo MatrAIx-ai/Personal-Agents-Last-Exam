@@ -1,0 +1,83 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "brightfold-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "brightfold"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "main",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services-wash-fold",
+      "path": "/#/services/wash-fold",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services-dry-cleaning",
+      "path": "/#/services/dry-cleaning",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "schedule",
+      "path": "/#/schedule",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "review",
+      "path": "/#/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "orders",
+      "path": "/#/orders",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/#/notices",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ]
+}

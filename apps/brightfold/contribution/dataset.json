@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "brightfold-smoke",
+  "version": "3.0.0",
+  "description": "Default smoke seed (fixtures/minimal.json): one synthetic customer, two services (Full and Flex bags, six garment categories, two detergent choices), 30 windows and six orders in November 2026, priced by the real price book in effect then (pb-2026-05-05) and limited to the 66 real cities served. fixtures/delay.json and fixtures/boundary.json are replaceable alternatives with their own bindings.",
+  "record_source_ids": [
+    "brightfold-synthetic",
+    "rinse-sf-public-prices"
+  ],
+  "sources": [
+    {
+      "source_id": "brightfold-synthetic",
+      "kind": "synthetic",
+      "description": "Original synthetic BrightFold customers, windows, quotes, orders, notices and simulated invoices.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic chronological replay of customer quote/confirm actions and provider events through the App handlers (src/)",
+        "tool": "data/generate.cjs",
+        "tool_version": "3.0.0",
+        "seed": "230",
+        "parameters": {
+          "fixtures": [
+            "ordinary",
+            "delay",
+            "boundary"
+          ],
+          "clock": "2026-11-25T10:00:00-08:00"
+        }
+      }
+    },
+    {
+      "source_id": "rinse-sf-public-prices",
+      "kind": "collected",
+      "description": "Public prices, fees, turnaround times and cities served in the San Francisco Bay Area market of Rinse (rinse.com), the service BrightFold mirrors: 70 observations from December 2024 to December 2026 (Internet Archive captures of the market page and its San Francisco dry-cleaning and laundry pages, including the pages' schema.org price list, and of the public pricing endpoint; two 2026-11-30 page captures; the live endpoint and FAQ), each with source URL, archive URL, date and SHA-256 in data/public-sources.json. data/catalog.cjs builds BrightFold's services, price books and service areas from them under BrightFold's own name. Only facts are used (no Rinse text, pictures or branding); customer reviews and customer statistics on the pages are not collected.",
+      "uri": "https://www.rinse.com/dry-cleaning-laundry-service-san-francisco/",
+      "license": "Published prices and service terms (facts); no Rinse text, pictures or branding reused",
+      "usage": "review_required",
+      "collection": {
+        "method": "data/collect.cjs: read-only GET requests to web.archive.org captures (CDX-listed) and to rinse.com; values extracted from the page text, the pages' schema.org price list and the pricing endpoint JSON; raw pages kept on the author's machine as excerpts",
+        "collected_at": "2026-12-09T00:00:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Services, price books (rates and fees) and service areas built from the public observations by data/catalog.cjs: a price book revision starts at the first observation showing a changed value; values no source covers carry back the first real value and are marked synthetic in each price book's provenance.",
+    "Records produced by replaying quotes, confirmations, amendments, cancellations and provider events through the App handlers; validated by src/model.cjs."
+  ],
+  "expected_counts": {
+    "records": 40,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks (schema, src/model.cjs consistency, generator --check, data/count.cjs) do not replace human review of realism, variation and reuse permissions."
+  }
+}

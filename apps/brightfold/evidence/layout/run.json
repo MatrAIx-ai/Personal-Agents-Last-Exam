@@ -1,0 +1,122 @@
+{
+ "schema": "brightfold.layout-run.v1",
+ "measured_at": "2026-12-09T07:56:01.592Z",
+ "reference_mode": "recorded",
+ "reference_measured_at": "2026-12-02T05:43:41.154Z",
+ "app": {
+  "id": "brightfold",
+  "version": "1.0.0",
+  "parent_head": "a99f5536507b0003b5e1a9f79d2c65aa4ec519c1",
+  "revision": "a99f5536507b0003b5e1a9f79d2c65aa4ec519c1",
+  "revision_state": "committed",
+  "revision_note": "Every App file outside evidence/ is tracked and identical to a99f5536507b0003b5e1a9f79d2c65aa4ec519c1.",
+  "gui_sha256": {
+   "gui/index.html": "07e60b9c246bd33b18162982679f2a66c0d379eba3daef0624c9825c450d2666",
+   "gui/src/app.js": "e9db8add42396bd6e3c79d4e241a4c6b9389839fbbe98a31eaa41f3bd073b9e1"
+  }
+ },
+ "host": {
+  "file": "runtime/web/server.cjs",
+  "runtime_version": "1.6.0",
+  "profile": "sandbox",
+  "run": "brightfold-layout",
+  "account": "acct-ada",
+  "seed": "fixtures/minimal.json (default)",
+  "virtual_now": "2026-11-25T10:00:00-08:00",
+  "core_version": {
+   "epoch": 1,
+   "revision": 0
+  }
+ },
+ "tool": {
+  "skill": "pale-env:gui-layout-compare",
+  "scripts": "skills/env/skills/gui-layout-compare/scripts",
+  "source": "skills/env/skills/gui-layout-compare in this checkout",
+  "skill_sha256": {
+   "layout_facts.py": "06ed1e14828ac91b18cb17045d3696eac411a40ec32dcb11f7140ea977351905",
+   "layout_compare.py": "c79f3ba8b3d7ec56f8f0066aaa834d02b5fbebc12c23aa885560da13d065c307",
+   "layout_report.py": "c22a480a2b136018cad6f792336fde4c3942ee47a3b5467001781c8f5188953d"
+  },
+  "python": "3.12.4",
+  "playwright_python": "1.56.0",
+  "browser": "Chromium 141.0.7390.37",
+  "headless": true,
+  "viewport": {
+   "width": 1280,
+   "height": 900
+  },
+  "device_scale_factor": 1,
+  "settle_ms": 1500
+ },
+ "pairs": [
+  {
+   "name": "W1-home",
+   "workflow": "W1 start: services, prices and the pickup entry point",
+   "reference": "https://www.rinse.com/",
+   "candidate": "#/",
+   "state": "Signed-in customer home: header, hero with the pickup widget (next open window, saved address), promise strip, How it works",
+   "candidate_url": "http://127.0.0.1:<port>/#/",
+   "score": 1,
+   "reference_final_url": "https://www.rinse.com/"
+  },
+  {
+   "name": "W1-wash-fold",
+   "workflow": "W1 service comparison: Wash & Fold",
+   "reference": "https://www.rinse.com/services-pricing/wash-and-fold/",
+   "candidate": "#/services/wash-fold",
+   "state": "Services & Pricing, Wash & Fold tab: hero, per-bag price cards by detergent, questions, How it works",
+   "candidate_url": "http://127.0.0.1:<port>/#/services/wash-fold",
+   "score": 0.9654,
+   "reference_final_url": "https://www.rinse.com/services-pricing/wash-and-fold/"
+  },
+  {
+   "name": "W1-dry-cleaning",
+   "workflow": "W1 service comparison: Dry Cleaning",
+   "reference": "https://www.rinse.com/services-pricing/dry-cleaning/",
+   "candidate": "#/services/dry-cleaning",
+   "state": "Services & Pricing, Dry Cleaning tab: hero, How it works, per-garment price cards, fees",
+   "candidate_url": "http://127.0.0.1:<port>/#/services/dry-cleaning",
+   "score": 0.9649,
+   "reference_final_url": "https://www.rinse.com/services-pricing/dry-cleaning/"
+  }
+ ],
+ "not_applicable": [
+  {
+   "name": "W1-schedule",
+   "workflow": "W1 window picker, items and itemized quote",
+   "candidate": "#/schedule",
+   "reason": "Rinse shows this state only inside a customer account: the public \"Pickup / Where\" widget and /customers/start/ both lead to /customers/signup/ (see probe.json). The approved proposal excludes creating production accounts, so no live page or MHTML of a real session exists for it."
+  },
+  {
+   "name": "W2-review-confirm",
+   "workflow": "W2 review the stored quote and confirm pickup and return",
+   "candidate": "#/review",
+   "reason": "Rinse shows this state only inside a customer account: the public \"Pickup / Where\" widget and /customers/start/ both lead to /customers/signup/ (see probe.json). The approved proposal excludes creating production accounts, so no live page or MHTML of a real session exists for it."
+  },
+  {
+   "name": "W3-change-cancel",
+   "workflow": "W3 change or cancel an upcoming order",
+   "candidate": "#/orders/<id>",
+   "reason": "Rinse shows this state only inside a customer account: the public \"Pickup / Where\" widget and /customers/start/ both lead to /customers/signup/ (see probe.json). The approved proposal excludes creating production accounts, so no live page or MHTML of a real session exists for it."
+  },
+  {
+   "name": "W4-track-invoice",
+   "workflow": "W4 progress, delay or closure rebooking and the invoice",
+   "candidate": "#/orders/<id>, #/notices/<id>",
+   "reason": "Rinse shows this state only inside a customer account: the public \"Pickup / Where\" widget and /customers/start/ both lead to /customers/signup/ (see probe.json). The approved proposal excludes creating production accounts, so no live page or MHTML of a real session exists for it."
+  }
+ ],
+ "result": {
+  "average": 0.9768,
+  "status": "pass",
+  "pass": true,
+  "complete": true,
+  "pass_mark": 0.5,
+  "ceiling": 0.97
+ },
+ "commands": {
+  "candidate": "python layout_facts.py candidate.json --width 1280 --height 900 --browser chromium --settle-ms 1500 --shots shots-app --first \"http://127.0.0.1:<port>/#access=<token printed by the Host>\" W1-home=\"http://127.0.0.1:<port>/#/\" W1-wash-fold=\"http://127.0.0.1:<port>/#/services/wash-fold\" W1-dry-cleaning=\"http://127.0.0.1:<port>/#/services/dry-cleaning\"",
+  "reference": "(not run in this measurement: LAYOUT_REFERENCE=recorded reused the facts measured at 2026-12-02T05:43:41.154Z with) python layout_facts.py reference.json --width 1280 --height 900 --browser chromium --settle-ms 1500 --shots shots-ref W1-home=https://www.rinse.com/ W1-wash-fold=https://www.rinse.com/services-pricing/wash-and-fold/ W1-dry-cleaning=https://www.rinse.com/services-pricing/dry-cleaning/",
+  "compare": "python layout_compare.py reference.json candidate.json --title \"BrightFold and Rinse (public pages)\" --report report > layout-compare.txt"
+ }
+}
