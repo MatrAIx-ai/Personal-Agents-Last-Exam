@@ -49,6 +49,21 @@ Against Forkyard commit `e9fe739b0b6af11d3805756a4916c028cf41bb4e`, a document t
 
 This dataset work follows the evidence policy adopted on 2026-11-25, recorded in `docs/submission-evidence.md`. The added pieces are the monthly coverage report, the later-2026 partition, fixture (b), and the date-rule tests.
 
+### Real share of the delivered history
+
+Every record in the delivered history is synthetic. Counted as the review counts them (posts plus notes, replies and reposts), the real share is 0 of 125 in `rejected-pr`, 0 of 150 in `embargo`, 0 of 186 in `later-2026` and 0 of 122 in the `gui-demo` seed.
+
+The approved proposal describes Postyard as an independently branded synthetic publishing App and states that no real posts are used (reference line: "No third-party code, brand assets, screenshots or real posts are used."). The coverage report records the same provenance.
+
+I read the terms of the two reference platforms on 2026-12-09:
+
+- **DEV Community.** Section 2 of the [DEV terms](https://dev.to/terms) allows a temporary download for "personal, non-commercial transitory viewing only" and says users may not "modify or copy the materials", use them "for any public display (commercial or non-commercial)" or "mirror the materials on any other server". DEV's help pages say authors own their articles. The public API returns no licence field for an article.
+- **mastodon.social.** The [user terms effective 2026-08-31](https://mastodon.social/terms-of-service) say "Whoever owns the Content retains ownership." The licence users grant goes to Mastodon GmbH, "solely to operate and maintain the Service". The [robots.txt](https://mastodon.social/robots.txt) says "You are not allowed to use the contents of this website for LLM training" and disallows listed AI crawlers. Mastodon has said dedicated Service Rules will be added in December 2026.
+
+Neither platform grants a reuse licence that would let this repository redistribute collected post text. Linking to a public post, with its title and URL, would not copy its text, but a link note is still a synthetic record written by a fictional account, so it would not raise the real share.
+
+If the maintainers still want real records in Postyard, link records would keep the persona coherent: fictional community accounts would share links to public articles and posts, and each link would be recorded with its source URL and the licence stated by the source. This needs a decision from the maintainers on two points: whether such link records count as real, and which source has terms that allow it.
+
 ## Delivery evidence index
 
 | Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |

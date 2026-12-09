@@ -124,11 +124,61 @@ function receipt(item, kind, revision, at, url) {
     followers_at_publish: item.followers_at_publish,
   });
 }
+// Created time of each story in UTC, in story order. Gaps run from a few hours to a few days.
+const storyStarts = [
+  '2026-11-09T14:37:00Z',
+  '2026-11-10T18:05:00Z',
+  '2026-11-12T15:22:00Z',
+  '2026-11-12T23:48:00Z',
+  '2026-11-13T17:10:00Z',
+  '2026-11-15T16:41:00Z',
+  '2026-11-16T20:13:00Z',
+  '2026-11-17T14:56:00Z',
+  '2026-11-17T22:29:00Z',
+  '2026-11-19T17:34:00Z',
+  '2026-11-20T15:08:00Z',
+  '2026-11-21T23:52:00Z',
+  '2026-11-22T18:17:00Z',
+  '2026-11-23T16:03:00Z',
+  '2026-11-24T21:45:00Z',
+  '2026-11-25T15:26:00Z',
+  '2026-11-26T19:58:00Z',
+  '2026-11-27T16:11:00Z',
+  '2026-11-27T23:37:00Z',
+  '2026-11-28T18:49:00Z',
+];
+// Minutes after the story start for its replies, the side note and the repost, in order.
+const discussionOffsets = [
+  [11, 26, 73, 95, 212, 640],
+  null,
+  null,
+  [6, 19, 58, 141, 388, 905],
+  null,
+  [14, 47, 66, 180, 455, 1310],
+  [9, 31, 52, 118, 296, 722],
+  [17, 28, 90, 164, 530, 1188],
+  [5, 22, 61, 205, 347, 810],
+  [12, 39, 84, 127, 402, 1495],
+  [8, 35, 49, 233, 610, 1024],
+  [21, 44, 97, 150, 265, 688],
+  [7, 16, 55, 309, 742, 1876],
+  [13, 52, 78, 112, 436, 990],
+  [10, 24, 69, 258, 515, 1302],
+  [19, 41, 63, 137, 384, 876],
+  [4, 29, 86, 195, 470, 1140],
+  [15, 33, 57, 104, 289, 703],
+  [23, 48, 92, 171, 356, 655],
+  [9, 27, 64, 188, 296, 371],
+];
+
 for (const [i, [author, title, labels, paragraphs, conversation]] of stories.entries()) {
   const actor = accounts[author - 1],
     account_id = actor.account_id,
     counter = seed.counters[account_id];
-  const at = (minutes) => new Date(Date.UTC(2026, 10, 9 + i, 16, i * 3 + minutes)).toISOString();
+  // Each story starts at its own day and hour, so publication gaps and reach differ from post to post.
+  const start = Date.parse(storyStarts[i]);
+  const at = (minutes) => new Date(start + minutes * 60000).toISOString();
+  const offsets = discussionOffsets[i];
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const status = { 1: 'draft', 2: 'scheduled', 4: 'unpublished' }[i] || 'published';
   const wasPublic = ['published', 'unpublished'].includes(status);
@@ -191,7 +241,7 @@ for (const [i, [author, title, labels, paragraphs, conversation]] of stories.ent
     const writer = accounts[(author - 1 + [2, 0, 5, 0, 0, 7][j]) % accounts.length];
     const kind = j === 4 ? 'note' : j === 5 ? 'repost' : 'reply';
     const id = writer.account_id + ':n' + ++seed.counters[writer.account_id].note,
-      stamp = at(8 + j * 12);
+      stamp = at(offsets[j]);
     const note = {
       id,
       account_id: writer.account_id,
