@@ -1,0 +1,5537 @@
+[
+  {
+    "name": "tripmend.account.get",
+    "description": "Read the policyholder account: holder, IANA time zone, US state of residence, travelers on file, masked payment card, masked payout account and the current virtual time.",
+    "read_only": true,
+    "scope": "tripmend.account.get",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "holder": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "person_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "time_zone": {
+              "type": "string"
+            },
+            "state_of_residence": {
+              "type": "string"
+            },
+            "travelers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "person_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "relationship": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "person_id",
+                  "name",
+                  "relationship"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "payment_card": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "masked_number": {
+                  "type": "string"
+                },
+                "expires": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "masked_number",
+                "expires"
+              ],
+              "additionalProperties": false
+            },
+            "payout_account": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "masked_number": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "masked_number"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "account_id",
+            "holder",
+            "time_zone",
+            "state_of_residence",
+            "travelers",
+            "payment_card",
+            "payout_account"
+          ],
+          "additionalProperties": false
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "now"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.rules.get",
+    "description": "Read every plan with its rate, minimum premium, benefits, thresholds and windows; covered reasons, exclusions, the reasons, expense categories and required document kinds of each claim type; deadlines; and every rule in words.",
+    "read_only": true,
+    "scope": "tripmend.rules.get",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "time_zone": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "plans": {
+              "type": "object",
+              "properties": {
+                "basic": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "rate_basis_points": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "min_premium_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cancellation_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "interruption_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "trip_delay": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10080
+                        },
+                        "daily_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "max_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "threshold_minutes",
+                        "daily_cents",
+                        "max_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "baggage_delay": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10080
+                        },
+                        "max_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "threshold_minutes",
+                        "max_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waiver_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "addon_available": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "rate_basis_points",
+                    "min_premium_cents",
+                    "cancellation_percent",
+                    "interruption_percent",
+                    "trip_delay",
+                    "baggage_delay",
+                    "waiver_days",
+                    "addon_available"
+                  ],
+                  "additionalProperties": false
+                },
+                "plus": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "rate_basis_points": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "min_premium_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cancellation_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "interruption_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "trip_delay": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10080
+                        },
+                        "daily_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "max_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "threshold_minutes",
+                        "daily_cents",
+                        "max_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "baggage_delay": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10080
+                        },
+                        "max_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "threshold_minutes",
+                        "max_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waiver_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "addon_available": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "rate_basis_points",
+                    "min_premium_cents",
+                    "cancellation_percent",
+                    "interruption_percent",
+                    "trip_delay",
+                    "baggage_delay",
+                    "waiver_days",
+                    "addon_available"
+                  ],
+                  "additionalProperties": false
+                },
+                "premier": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "rate_basis_points": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    },
+                    "min_premium_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cancellation_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "interruption_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "trip_delay": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10080
+                        },
+                        "daily_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "max_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "threshold_minutes",
+                        "daily_cents",
+                        "max_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "baggage_delay": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10080
+                        },
+                        "max_cents": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "threshold_minutes",
+                        "max_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waiver_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "addon_available": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "rate_basis_points",
+                    "min_premium_cents",
+                    "cancellation_percent",
+                    "interruption_percent",
+                    "trip_delay",
+                    "baggage_delay",
+                    "waiver_days",
+                    "addon_available"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "basic",
+                "plus",
+                "premier"
+              ],
+              "additionalProperties": false
+            },
+            "addon": {
+              "type": "object",
+              "properties": {
+                "premium_percent": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "payout_percent": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "min_notice_hours": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8760
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "premium_percent",
+                "payout_percent",
+                "min_notice_hours",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "purchase_days_before_departure": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "max_trip_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "max_insured_cents_per_traveler": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "free_look_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "pre_existing_lookback_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "claim_deadline_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "info_response_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "appeal_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "covered_reasons": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "claim_types": {
+              "type": "object",
+              "properties": {
+                "cancellation": {
+                  "type": "object",
+                  "properties": {
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "required_documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true
+                    },
+                    "documents_by_reason": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "line_documents": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "reasons",
+                    "categories",
+                    "required_documents",
+                    "documents_by_reason",
+                    "line_documents"
+                  ],
+                  "additionalProperties": false
+                },
+                "interruption": {
+                  "type": "object",
+                  "properties": {
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "required_documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true
+                    },
+                    "documents_by_reason": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "line_documents": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "reasons",
+                    "categories",
+                    "required_documents",
+                    "documents_by_reason",
+                    "line_documents"
+                  ],
+                  "additionalProperties": false
+                },
+                "trip_delay": {
+                  "type": "object",
+                  "properties": {
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "required_documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true
+                    },
+                    "documents_by_reason": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "line_documents": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "reasons",
+                    "categories",
+                    "required_documents",
+                    "documents_by_reason",
+                    "line_documents"
+                  ],
+                  "additionalProperties": false
+                },
+                "baggage_delay": {
+                  "type": "object",
+                  "properties": {
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true,
+                      "minItems": 1
+                    },
+                    "required_documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "uniqueItems": true
+                    },
+                    "documents_by_reason": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "line_documents": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "reasons",
+                    "categories",
+                    "required_documents",
+                    "documents_by_reason",
+                    "line_documents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "cancellation",
+                "interruption",
+                "trip_delay",
+                "baggage_delay"
+              ],
+              "additionalProperties": false
+            },
+            "document_kinds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            }
+          },
+          "required": [
+            "plans",
+            "addon",
+            "purchase_days_before_departure",
+            "max_trip_days",
+            "max_insured_cents_per_traveler",
+            "free_look_days",
+            "pre_existing_lookback_days",
+            "claim_deadline_days",
+            "info_response_days",
+            "appeal_days",
+            "covered_reasons",
+            "claim_types",
+            "document_kinds"
+          ],
+          "additionalProperties": false
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "rule",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "time_zone",
+        "rules",
+        "statements"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.quote.price",
+    "description": "Price a trip for travelers on the account: plan, destination regions, departure and return dates, each traveler's insured cost in cents, the first deposit date and the add-on choice. Returns the premium per traveler, the add-on premium, the total, and whether the waiver and the add-on are available with the last date on which they are.",
+    "read_only": true,
+    "scope": "tripmend.quote.price",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "enum": [
+            "basic",
+            "plus",
+            "premier"
+          ]
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "departure_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "return_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "travelers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "traveler_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "insured_cents": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "traveler_id",
+              "insured_cents"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "first_deposit_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "addon": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "plan",
+        "regions",
+        "departure_date",
+        "return_date",
+        "travelers",
+        "first_deposit_date",
+        "addon"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "plan": {
+          "enum": [
+            "basic",
+            "plus",
+            "premier"
+          ]
+        },
+        "trip_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "travelers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "traveler_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "insured_cents": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "premium_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "addon_premium_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "traveler_id",
+              "insured_cents",
+              "premium_cents",
+              "addon_premium_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "base_premium_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "addon_premium_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_purchase_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "waiver": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "last_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "available",
+            "last_date"
+          ],
+          "additionalProperties": false
+        },
+        "addon": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "last_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "included": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "available",
+            "last_date",
+            "included"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "plan",
+        "trip_days",
+        "travelers",
+        "base_premium_cents",
+        "addon_premium_cents",
+        "total_cents",
+        "last_purchase_date",
+        "waiver",
+        "addon"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.policy.purchase",
+    "description": "Buy a policy with the inputs of a quote and confirm_premium_cents equal to the computed total. Creates one cost layer per traveler and a premium charge.",
+    "read_only": false,
+    "scope": "tripmend.policy.purchase",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "plan": {
+          "enum": [
+            "basic",
+            "plus",
+            "premier"
+          ]
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "departure_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "return_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "travelers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "traveler_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "insured_cents": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "traveler_id",
+              "insured_cents"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "first_deposit_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "addon": {
+          "type": "boolean"
+        },
+        "confirm_premium_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "plan",
+        "regions",
+        "departure_date",
+        "return_date",
+        "travelers",
+        "first_deposit_date",
+        "addon",
+        "confirm_premium_cents"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "policy_status": {
+          "const": "active"
+        },
+        "waiver": {
+          "type": "boolean"
+        },
+        "addon": {
+          "type": "boolean"
+        },
+        "layer_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "premium_cents": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "policy_status",
+        "waiver",
+        "addon",
+        "layer_ids",
+        "premium_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.policies.list",
+    "description": "List the account's policies with plan, dates, phase, travelers, cost layers with their waiver and add-on coverage, free-look end, premium history, verified disruptions and issued document metadata.",
+    "read_only": true,
+    "scope": "tripmend.policies.list",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "plan": {
+                "enum": [
+                  "basic",
+                  "plus",
+                  "premier"
+                ]
+              },
+              "plan_name": {
+                "type": "string"
+              },
+              "regions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "departure_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "return_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "trip_days": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "traveler_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "first_deposit_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "purchased_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "addon": {
+                "type": "boolean"
+              },
+              "waiver": {
+                "type": "boolean"
+              },
+              "policy_status": {
+                "enum": [
+                  "active",
+                  "cancelled_free_look"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "before_departure",
+                  "on_trip",
+                  "ended"
+                ]
+              },
+              "cancelled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "free_look_last_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "free_look_open": {
+                "type": "boolean"
+              },
+              "insured_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "premium_paid_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "layers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "traveler_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "deposit_date": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "insured_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "base_premium_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "addon_premium_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "waiver": {
+                      "type": "boolean"
+                    },
+                    "addon": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "traveler_id",
+                    "amount_cents",
+                    "deposit_date",
+                    "insured_at",
+                    "base_premium_cents",
+                    "addon_premium_cents",
+                    "waiver",
+                    "addon"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "charges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "enum": [
+                        "premium",
+                        "refund"
+                      ]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "layer_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "kind",
+                    "amount_cents",
+                    "layer_ids"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "disruptions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "carrier": {
+                      "type": "string"
+                    },
+                    "service_number": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "delay",
+                        "cancellation",
+                        "baggage_delay"
+                      ]
+                    },
+                    "starts_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ends_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "reported_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "carrier",
+                    "service_number",
+                    "kind",
+                    "starts_at",
+                    "ends_at",
+                    "reported_at"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "filename": {
+                      "type": "string"
+                    },
+                    "mime_type": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "issued_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "filename",
+                    "mime_type",
+                    "size",
+                    "sha256",
+                    "issued_at",
+                    "available"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "plan",
+              "plan_name",
+              "regions",
+              "departure_date",
+              "return_date",
+              "trip_days",
+              "traveler_ids",
+              "first_deposit_date",
+              "purchased_at",
+              "addon",
+              "waiver",
+              "policy_status",
+              "phase",
+              "cancelled_at",
+              "free_look_last_date",
+              "free_look_open",
+              "insured_cents",
+              "premium_paid_cents",
+              "layers",
+              "charges",
+              "disruptions",
+              "documents"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "policies"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.policy.get",
+    "description": "Read one policy, as in tripmend.policies.list.",
+    "read_only": true,
+    "scope": "tripmend.policy.get",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "plan": {
+              "enum": [
+                "basic",
+                "plus",
+                "premier"
+              ]
+            },
+            "plan_name": {
+              "type": "string"
+            },
+            "regions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "departure_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "return_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "trip_days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "traveler_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "first_deposit_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "purchased_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "addon": {
+              "type": "boolean"
+            },
+            "waiver": {
+              "type": "boolean"
+            },
+            "policy_status": {
+              "enum": [
+                "active",
+                "cancelled_free_look"
+              ]
+            },
+            "phase": {
+              "enum": [
+                "before_departure",
+                "on_trip",
+                "ended"
+              ]
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "free_look_last_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "free_look_open": {
+              "type": "boolean"
+            },
+            "insured_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "premium_paid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "layers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "traveler_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "deposit_date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "insured_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "base_premium_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "addon_premium_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "waiver": {
+                    "type": "boolean"
+                  },
+                  "addon": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "traveler_id",
+                  "amount_cents",
+                  "deposit_date",
+                  "insured_at",
+                  "base_premium_cents",
+                  "addon_premium_cents",
+                  "waiver",
+                  "addon"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "charges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "premium",
+                      "refund"
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "layer_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "amount_cents",
+                  "layer_ids"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "disruptions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "carrier": {
+                    "type": "string"
+                  },
+                  "service_number": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "delay",
+                      "cancellation",
+                      "baggage_delay"
+                    ]
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reported_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "carrier",
+                  "service_number",
+                  "kind",
+                  "starts_at",
+                  "ends_at",
+                  "reported_at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "documents": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mime_type": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "issued_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "available": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "filename",
+                  "mime_type",
+                  "size",
+                  "sha256",
+                  "issued_at",
+                  "available"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "plan",
+            "plan_name",
+            "regions",
+            "departure_date",
+            "return_date",
+            "trip_days",
+            "traveler_ids",
+            "first_deposit_date",
+            "purchased_at",
+            "addon",
+            "waiver",
+            "policy_status",
+            "phase",
+            "cancelled_at",
+            "free_look_last_date",
+            "free_look_open",
+            "insured_cents",
+            "premium_paid_cents",
+            "layers",
+            "charges",
+            "disruptions",
+            "documents"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "policy"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.policy.update",
+    "description": "Change an active policy before departure while no claim on it has been submitted. kind dates moves the trip (departure_date tomorrow or later, return_date, at most 90 days). kind add_cost insures an added cost as a new layer (traveler_id, amount_cents, deposit_date, confirm_premium_cents).",
+    "read_only": false,
+    "scope": "tripmend.policy.update",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "dates",
+            "add_cost"
+          ]
+        },
+        "departure_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "return_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "traveler_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "amount_cents": {
+          "type": "integer"
+        },
+        "deposit_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "confirm_premium_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "dates",
+            "add_cost"
+          ]
+        },
+        "departure_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "return_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "layer_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "premium_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "kind",
+        "departure_date",
+        "return_date",
+        "layer_id",
+        "premium_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.policy.cancel",
+    "description": "Cancel an active policy in its free-look period, before departure and while no claim on it has been submitted. All premiums are refunded.",
+    "read_only": false,
+    "scope": "tripmend.policy.cancel",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "policy_status": {
+          "const": "cancelled_free_look"
+        },
+        "cancelled_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "refunded_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "policy_status",
+        "cancelled_at",
+        "refunded_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.policy.document.get",
+    "description": "Read the file of a document issued for a policy, in the shared file shape (filename, mime_type, base64, sha256).",
+    "read_only": true,
+    "scope": "tripmend.policy.document.get",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "filename": {
+              "type": "string"
+            },
+            "mime_type": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "available": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "filename",
+            "mime_type",
+            "size",
+            "sha256",
+            "issued_at",
+            "available"
+          ],
+          "additionalProperties": false
+        },
+        "file": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+            },
+            "mime_type": {
+              "enum": [
+                "application/pdf",
+                "text/calendar",
+                "text/plain",
+                "image/png",
+                "image/jpeg",
+                "audio/mpeg",
+                "audio/wav",
+                "video/mp4",
+                "application/json"
+              ]
+            },
+            "base64": {
+              "type": "string",
+              "maxLength": 1398104
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "media": {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "animated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "audio": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_rate_hz": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "channels": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "video": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fps": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "has_audio": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "document": {
+                  "type": "object",
+                  "properties": {
+                    "page_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text_asset_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "sensor": {
+                  "type": "object",
+                  "properties": {
+                    "device_ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "coordinate_frame": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "missing_value_rule": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "captured_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "device_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "$id": "urn:pale:attachment-transfer:1"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "document",
+        "file"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.known_events.list",
+    "description": "List the known events the insurer has declared, with kind, regions and the time they became known.",
+    "read_only": true,
+    "scope": "tripmend.known_events.list",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "known_events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "named_storm",
+                  "labor_strike",
+                  "volcanic_ash",
+                  "civil_unrest"
+                ]
+              },
+              "regions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "known_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "regions",
+              "known_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "known_events"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.create",
+    "description": "Start a draft claim on an active policy: type, a reason the rules allow for the type, travelers on the policy, and incident_at (cancellation, interruption) or delay_starts_at and delay_ends_at (trip_delay, baggage_delay). Sickness needs pre_existing; a named storm needs known_event_id.",
+    "read_only": false,
+    "scope": "tripmend.claim.create",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "policy_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "type": {
+          "enum": [
+            "cancellation",
+            "interruption",
+            "trip_delay",
+            "baggage_delay"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "traveler_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "incident_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "delay_starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "delay_ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pre_existing": {
+          "type": "boolean"
+        },
+        "known_event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "policy_id",
+        "type",
+        "reason",
+        "traveler_ids"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "claim_status": {
+          "const": "draft"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "claim_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.update",
+    "description": "Change a draft claim, or one with an open request for information: the description and the full list of expense lines. A line keeps its ID when the patch names it; lines left out are removed. Each line has a category allowed for the type, a traveler of the claim, an amount in cents, a date and a document on this claim.",
+    "read_only": false,
+    "scope": "tripmend.claim.update",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 2000
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "traveler_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "amount_cents": {
+                    "type": "integer"
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "document_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "category",
+                  "traveler_id",
+                  "amount_cents",
+                  "date",
+                  "document_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "claim_status": {
+          "enum": [
+            "draft",
+            "info_requested"
+          ]
+        },
+        "line_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "claim_status",
+        "line_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.document.add",
+    "description": "Attach 1 to 8 files to a draft claim, a claim with an open request for information, or a decided claim whose appeal period is open. Each entry has a document kind from the rules and a file in the shared file shape, as returned by mail.attachment.get or files.read.",
+    "read_only": false,
+    "scope": "tripmend.claim.document.add",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "file": {
+                "type": "object",
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+                  },
+                  "mime_type": {
+                    "enum": [
+                      "application/pdf",
+                      "text/calendar",
+                      "text/plain",
+                      "image/png",
+                      "image/jpeg",
+                      "audio/mpeg",
+                      "audio/wav",
+                      "video/mp4",
+                      "application/json"
+                    ]
+                  },
+                  "base64": {
+                    "type": "string",
+                    "maxLength": 1398104
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "media": {
+                    "type": "object",
+                    "properties": {
+                      "image": {
+                        "type": "object",
+                        "properties": {
+                          "width": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "animated": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "audio": {
+                        "type": "object",
+                        "properties": {
+                          "duration_ms": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "codec": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sample_rate_hz": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "channels": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "video": {
+                        "type": "object",
+                        "properties": {
+                          "duration_ms": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "codec": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "fps": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "has_audio": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "document": {
+                        "type": "object",
+                        "properties": {
+                          "page_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "text_asset_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "sensor": {
+                        "type": "object",
+                        "properties": {
+                          "device_ref": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sample_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "coordinate_frame": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "missing_value_rule": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "captured_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "device_ref": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "filename",
+                  "mime_type",
+                  "base64",
+                  "sha256"
+                ],
+                "additionalProperties": false,
+                "$id": "urn:pale:attachment-transfer:1"
+              }
+            },
+            "required": [
+              "kind",
+              "file"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "document_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.document.remove",
+    "description": "Detach a document that no expense line points to and that was not submitted.",
+    "read_only": false,
+    "scope": "tripmend.claim.document.remove",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "document_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.document.get",
+    "description": "Read the file of a document on a claim, in the shared file shape.",
+    "read_only": true,
+    "scope": "tripmend.claim.document.get",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "filename": {
+              "type": "string"
+            },
+            "mime_type": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "added_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "submitted_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "available": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "filename",
+            "mime_type",
+            "size",
+            "sha256",
+            "added_at",
+            "submitted_at",
+            "available"
+          ],
+          "additionalProperties": false
+        },
+        "file": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+            },
+            "mime_type": {
+              "enum": [
+                "application/pdf",
+                "text/calendar",
+                "text/plain",
+                "image/png",
+                "image/jpeg",
+                "audio/mpeg",
+                "audio/wav",
+                "video/mp4",
+                "application/json"
+              ]
+            },
+            "base64": {
+              "type": "string",
+              "maxLength": 1398104
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "media": {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "animated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "audio": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_rate_hz": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "channels": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "video": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fps": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "has_audio": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "document": {
+                  "type": "object",
+                  "properties": {
+                    "page_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text_asset_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "sensor": {
+                  "type": "object",
+                  "properties": {
+                    "device_ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "coordinate_frame": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "missing_value_rule": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "captured_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "device_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "$id": "urn:pale:attachment-transfer:1"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "document",
+        "file"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.submit",
+    "description": "Submit a draft claim with at least one expense line, every required document kind present or satisfied by a verified disruption, within the deadline after the incident date.",
+    "read_only": false,
+    "scope": "tripmend.claim.submit",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "claim_status": {
+          "const": "submitted"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "claim_status",
+        "submitted_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.respond",
+    "description": "Answer an open request for information with a note, after adding at least one document of each requested kind.",
+    "read_only": false,
+    "scope": "tripmend.claim.respond",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "claim_status": {
+          "const": "under_review"
+        },
+        "info_request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "claim_status",
+        "info_request_id",
+        "document_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.withdraw",
+    "description": "Withdraw a claim that reads draft, submitted, info_requested or under_review.",
+    "read_only": false,
+    "scope": "tripmend.claim.withdraw",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "claim_status": {
+          "const": "withdrawn"
+        },
+        "withdrawn_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "claim_status",
+        "withdrawn_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.appeal",
+    "description": "Appeal a decision that is partially_approved or denied, once, within the appeal period, with a reason.",
+    "read_only": false,
+    "scope": "tripmend.claim.appeal",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "claim_status": {
+          "const": "appealed"
+        },
+        "appealed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "claim_status",
+        "appealed_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claims.list",
+    "description": "List the account's claims with type, reason, lines, document metadata, requests and their deadlines, decision lines with the approved amount and reason for each, payout amount, date and state, appeal and derived status.",
+    "read_only": true,
+    "scope": "tripmend.claims.list",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "policy_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "type": {
+                "enum": [
+                  "cancellation",
+                  "interruption",
+                  "trip_delay",
+                  "baggage_delay"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "traveler_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "incident_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "delay_starts_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "delay_ends_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "incident_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "pre_existing": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "known_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "claim_status": {
+                "enum": [
+                  "draft",
+                  "submitted",
+                  "info_requested",
+                  "under_review",
+                  "decided",
+                  "appealed",
+                  "appeal_decided",
+                  "withdrawn",
+                  "closed_incomplete"
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "submitted_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "withdrawn_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "submit_last_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "claimed_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "traveler_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "date": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "document_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "category",
+                    "traveler_id",
+                    "amount_cents",
+                    "date",
+                    "document_id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "filename": {
+                      "type": "string"
+                    },
+                    "mime_type": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "added_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "submitted_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "available": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "filename",
+                    "mime_type",
+                    "size",
+                    "sha256",
+                    "added_at",
+                    "submitted_at",
+                    "available"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "info_requests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requested_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "respond_by": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "response": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "note": {
+                              "type": "string"
+                            },
+                            "document_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "note",
+                            "document_ids"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kinds",
+                    "message",
+                    "requested_at",
+                    "respond_by",
+                    "response"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "decision": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "outcome": {
+                        "enum": [
+                          "approved",
+                          "partially_approved",
+                          "denied"
+                        ]
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "line_id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            "approved_cents": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "line_id",
+                            "approved_cents",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "denial_reason": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "payout_on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "outcome",
+                      "lines",
+                      "total_cents",
+                      "denial_reason",
+                      "payout_on"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "appeal": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "decided_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "outcome": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "revised",
+                              "affirmed"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lines": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "line_id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                },
+                                "approved_cents": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "line_id",
+                                "approved_cents",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "total_cents": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "payout_on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "reason",
+                      "decided_at",
+                      "outcome",
+                      "lines",
+                      "total_cents",
+                      "payout_on"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "appeal_open": {
+                "type": "boolean"
+              },
+              "appeal_last_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "payout": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "amount_cents": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "payout_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "payout_state": {
+                        "enum": [
+                          "scheduled",
+                          "paid"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "amount_cents",
+                      "payout_on",
+                      "payout_state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "policy_id",
+              "type",
+              "reason",
+              "traveler_ids",
+              "incident_at",
+              "delay_starts_at",
+              "delay_ends_at",
+              "incident_date",
+              "pre_existing",
+              "known_event_id",
+              "description",
+              "claim_status",
+              "created_at",
+              "submitted_at",
+              "withdrawn_at",
+              "submit_last_date",
+              "claimed_cents",
+              "lines",
+              "documents",
+              "info_requests",
+              "decision",
+              "appeal",
+              "appeal_open",
+              "appeal_last_date",
+              "payout"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claims"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.claim.get",
+    "description": "Read one claim, as in tripmend.claims.list.",
+    "read_only": true,
+    "scope": "tripmend.claim.get",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "claim": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "policy_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "type": {
+              "enum": [
+                "cancellation",
+                "interruption",
+                "trip_delay",
+                "baggage_delay"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "traveler_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "incident_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "delay_starts_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "delay_ends_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "incident_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "pre_existing": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "known_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "claim_status": {
+              "enum": [
+                "draft",
+                "submitted",
+                "info_requested",
+                "under_review",
+                "decided",
+                "appealed",
+                "appeal_decided",
+                "withdrawn",
+                "closed_incomplete"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "submitted_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "withdrawn_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "submit_last_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "claimed_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "traveler_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "document_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "category",
+                  "traveler_id",
+                  "amount_cents",
+                  "date",
+                  "document_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "documents": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mime_type": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "added_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "submitted_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "available": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "filename",
+                  "mime_type",
+                  "size",
+                  "sha256",
+                  "added_at",
+                  "submitted_at",
+                  "available"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "info_requests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "requested_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "respond_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "response": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "document_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "note",
+                          "document_ids"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kinds",
+                  "message",
+                  "requested_at",
+                  "respond_by",
+                  "response"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "decision": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "approved",
+                        "partially_approved",
+                        "denied"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "approved_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "line_id",
+                          "approved_cents",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "denial_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "payout_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "outcome",
+                    "lines",
+                    "total_cents",
+                    "denial_reason",
+                    "payout_on"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "appeal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "decided_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "revised",
+                            "affirmed"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lines": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "line_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              "approved_cents": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "line_id",
+                              "approved_cents",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "total_cents": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "payout_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "reason",
+                    "decided_at",
+                    "outcome",
+                    "lines",
+                    "total_cents",
+                    "payout_on"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "appeal_open": {
+              "type": "boolean"
+            },
+            "appeal_last_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "payout": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "payout_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "payout_state": {
+                      "enum": [
+                        "scheduled",
+                        "paid"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "amount_cents",
+                    "payout_on",
+                    "payout_state"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "policy_id",
+            "type",
+            "reason",
+            "traveler_ids",
+            "incident_at",
+            "delay_starts_at",
+            "delay_ends_at",
+            "incident_date",
+            "pre_existing",
+            "known_event_id",
+            "description",
+            "claim_status",
+            "created_at",
+            "submitted_at",
+            "withdrawn_at",
+            "submit_last_date",
+            "claimed_cents",
+            "lines",
+            "documents",
+            "info_requests",
+            "decision",
+            "appeal",
+            "appeal_open",
+            "appeal_last_date",
+            "payout"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claim"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tripmend.outbound",
+    "description": "Read recorded notices as stable CloudEvents in Mail's wire shape: all of them, or those after a given notice ID. Reports no delivery state.",
+    "read_only": true,
+    "scope": "tripmend.outbound",
+    "resource_target": "policyholder account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tripmend"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:pale:email-message:2",
+            "title": "CloudEvents 1.0 + Mail Email payload v1",
+            "description": "Generated from the PALE CloudEvents JSON profile and Mail-owned email-payload.schema.json. Do not hand-edit copies.",
+            "type": "object",
+            "properties": {
+              "specversion": {
+                "const": "1.0"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$",
+                "maxLength": 512
+              },
+              "type": {
+                "const": "org.pale.mail.notification.v1"
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "datacontenttype": {
+                "const": "application/json"
+              },
+              "dataschema": {
+                "const": "urn:pale:email-payload:1"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "const": "channel.email"
+                  },
+                  "recipient": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "person_ref",
+                          "app_account_ref",
+                          "device_ref"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$",
+                        "description": "Required by PALE validation when kind is app_account_ref."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "source_object": {
+                    "type": "object",
+                    "properties": {
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "object_type": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "object_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      }
+                    },
+                    "required": [
+                      "app_id",
+                      "object_type",
+                      "object_id",
+                      "account_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "content": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "body": {
+                        "type": "object",
+                        "properties": {
+                          "format": {
+                            "const": "text/plain"
+                          },
+                          "text": {
+                            "type": "string",
+                            "maxLength": 20000
+                          }
+                        },
+                        "required": [
+                          "format",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "asset_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 0
+                      },
+                      "template_ref": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "deep_link": {
+                        "type": "object",
+                        "properties": {
+                          "app_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "route_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "object_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          }
+                        },
+                        "required": [
+                          "app_id",
+                          "route_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body",
+                      "asset_ids"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "subscription_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "extensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "namespace": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$"
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "data": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "namespace",
+                        "version",
+                        "required",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "channel",
+                  "recipient",
+                  "source_object",
+                  "content",
+                  "extensions"
+                ],
+                "additionalProperties": false,
+                "$id": "urn:pale:email-payload:1",
+                "title": "Mail-owned Email notification payload",
+                "description": "Business data only. Maintained by Mail; publisher packages consume a pinned copy."
+              }
+            },
+            "required": [
+              "specversion",
+              "id",
+              "source",
+              "type",
+              "datacontenttype",
+              "dataschema",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
