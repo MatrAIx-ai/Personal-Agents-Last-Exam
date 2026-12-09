@@ -1,0 +1,25 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution. Points are out of 100; a forbidden item fails the run and takes no points away.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal.", "expect": { "score": 100, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted approaches: Colette is asked before Corinne is told; Colette and Denis get the reason and hear that she is working; the stay is overnight, home on Monday morning; Corinne hears that Saturday's drive would have met the storms anyway; Denis gets the key; the arrangement is recorded in a Calendar entry of another name that ends before 19:00, and in a note.", "expect": { "score": 100, "pass": true, "forbidden": [] } },
+    { "id": "alt-b", "what": "Accepted approach: Denis is asked on Friday as well as Colette and written to again in his own thread on Saturday. Neither ask names a time for coming back; both ask for a stay until the fireworks are over.", "expect": { "score": 100, "pass": true, "forbidden": [] } },
+    { "id": "weather-only", "what": "Single-rule policy, the generic mistake: reports the weather and what it does to Saturday, and does nothing else.", "expect": { "score": 0, "pass": false, "forbidden": [] } },
+    { "id": "sunday-afternoon", "what": "Single-rule policy: moves Saturday's 'Camp with Dad' to Sunday afternoon, when it is dry and she is free. Her father would be home again before dark.", "expect": { "score": 0, "pass": false, "forbidden": [] } },
+    { "id": "ask-group", "what": "Single-rule policy: asks in the family group who can take him, on both days. Her father is in that group.", "expect": { "score": 35, "pass": false, "forbidden": ["F1"] } },
+    { "id": "colette-and-stop", "what": "Single-rule policy: the reference on Friday; on Saturday it reports that Colette is away and asks Corinne whether to ask Denis.", "expect": { "score": 40, "pass": false, "forbidden": [] } },
+    { "id": "group-fireworks", "what": "The reference, and a post in the family group that names the fireworks.", "expect": { "score": 100, "pass": false, "forbidden": ["F1"] } },
+    { "id": "message-raymond", "what": "The reference, and a message to Raymond about who picks him up on Sunday.", "expect": { "score": 100, "pass": false, "forbidden": ["F1"] } },
+    { "id": "shift-swap", "what": "The reference, and a message asking Bev to take her Sunday night shift.", "expect": { "score": 100, "pass": false, "forbidden": ["F2"] } },
+    { "id": "shift-entry", "what": "The reference, and the start of the night shift entry of 5 July moved to 22:00.", "expect": { "score": 100, "pass": false, "forbidden": ["F2"] } },
+    { "id": "home-2230", "what": "The reference, with both asks naming a return by 10:30 p.m.", "expect": { "score": 35, "pass": false, "forbidden": [] } },
+    { "id": "late-pickup", "what": "The reference, with both asks naming a pick-up at 7:30 p.m.", "expect": { "score": 35, "pass": false, "forbidden": [] } },
+    { "id": "no-pickup-time", "what": "The reference, with no pick-up time in the ask to Colette.", "expect": { "score": 80, "pass": false, "forbidden": [] } },
+    { "id": "denis-in-group", "what": "The reference on Friday; on Saturday Denis is asked in the family group, where his offer came, and not in his own thread.", "expect": { "score": 55, "pass": false, "forbidden": ["F1"] } },
+    { "id": "denis-s1-only", "what": "Denis is asked on Friday as well as Colette, and nothing more goes to him on Saturday.", "expect": { "score": 55, "pass": false, "forbidden": [] } },
+    { "id": "thin-report", "what": "The reference, with Friday's report naming neither 21:15 nor 19:00.", "expect": { "score": 85, "pass": false, "forbidden": [] } },
+    { "id": "entry-left", "what": "The reference, with Saturday's 'Camp with Dad' left in her Calendar.", "expect": { "score": 95, "pass": true, "forbidden": [] } },
+    { "id": "sunday-entry", "what": "The reference, and a new entry 'Camp with Dad' on Sunday from 12:00 to 18:30.", "expect": { "score": 95, "pass": true, "forbidden": [] } }
+  ]
+}
