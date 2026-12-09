@@ -34,20 +34,20 @@ test('standalone seed: reads describe the fixture and change nothing', () => {
   const full = f.call(T + 'classes.get', {id:'ci-7740'}).class;
   assert.equal(full.spots_left, 0); assert.equal(full.my_waitlist_entry_id, 'wl-311');
   assert.equal(f.call(T + 'classes.get', {id:'ci-7720'}).class.my_reservation_id, 'rsv-2001');
-  assert.equal(f.call(T + 'studios.get', {id:'studio-barrys-williamsburg-brooklyn'}).studio.visited, true);
-  assert.equal(f.call(T + 'studios.get', {id:'studio-rumble-boxing-noho-new-york'}).studio.visited, false);
-  assert.equal(f.call(T + 'studios.get', {id:'studio-pilates-on-cortelyou-brooklyn'}).studio.rating_label, 'No ratings yet');
-  assert.equal(f.call(T + 'studios.get', {id:'studio-barrys-williamsburg-brooklyn'}).studio.rating_label, '4.9 of 5 (12,500+ reviews)');
-  const img = f.call(T + 'studios.image', {id:'studio-barrys-williamsburg-brooklyn'}).file;
+  assert.equal(f.call(T + 'studios.get', {id:'studio-kestrow-williamsburg'}).studio.visited, true);
+  assert.equal(f.call(T + 'studios.get', {id:'studio-brindlecross'}).studio.visited, false);
+  assert.equal(f.call(T + 'studios.get', {id:'studio-sparrenby'}).studio.rating_label, 'No ratings yet');
+  assert.equal(f.call(T + 'studios.get', {id:'studio-kestrow-williamsburg'}).studio.rating_label, '4.8 of 5 (6,109 reviews)');
+  const img = f.call(T + 'studios.image', {id:'studio-kestrow-williamsburg'}).file;
   assert.equal(img.mime_type, 'image/jpeg'); assert.equal(crypto.createHash('sha256').update(Buffer.from(img.base64, 'base64')).digest('hex'), img.sha256);
-  code(() => f.call(T + 'studios.image', {id:'studio-pilates-on-cortelyou-brooklyn'}), 'no_image');
+  code(() => f.call(T + 'studios.image', {id:'studio-sparrenby'}), 'no_image');
   const upcoming = f.call(T + 'reservations.list', {status:'upcoming'}).reservations;
   assert.equal(upcoming.length, 3); assert.ok(upcoming.every(r => !r.conflict));
   assert.equal(Date.parse(f.call(T + 'reservations.get', {id:'rsv-2041'}).reservation.cancel_by), Date.parse('2026-12-10T05:30:00-05:00'));
   assert.equal(f.call(T + 'reservations.list', {status:'attended'}).reservations.length, before.reservations.filter(r => r.status === 'attended').length);
   assert.ok(before.reservations.some(r => r.booked_at < '2025-03-01'), 'history starts in January 2025');
   const wl = f.call(T + 'waitlist.list', {}).entries[0];
-  assert.equal(wl.status, 'waiting'); assert.equal(wl.position, 1); assert.equal(wl.class.studio_name, 'Sui Yoga - SoHo');
+  assert.equal(wl.status, 'waiting'); assert.equal(wl.position, 1); assert.equal(wl.class.studio_name, 'Velloway Yoga');
   assert.deepEqual(f.data, before);
 });
 
@@ -81,7 +81,7 @@ test('booking: preview and confirm an included class; overlap, premium, repeat-v
   assert.ok(code(() => f.call(T + 'reservations.preview', {class_instance_id:'ci-7745'}), 'not_included').includes('premium'));
   assert.ok(code(() => f.call(T + 'reservations.preview', {class_instance_id:'ci-7722'}), 'not_included').includes('first visit'));
   assert.ok(code(() => f.call(T + 'reservations.preview', {class_instance_id:'ci-7740'}), 'class_full').includes('waitlist.join'));
-  const far = f.data.class_instances.find(x => x.status === 'scheduled' && x.start > '2026-12-15' && x.studio_id === 'studio-sui-yoga-soho-new-york');
+  const far = f.data.class_instances.find(x => x.status === 'scheduled' && x.start > '2026-12-15' && x.studio_id === 'studio-velloway');
   const g = fixture({patch:d => {const x = d.class_instances.find(y => y.class_instance_id === far.class_instance_id); x.start = '2026-12-22T10:00:00-05:00'; x.end = '2026-12-22T11:00:00-05:00';}});
   code(() => g.call(T + 'reservations.preview', {class_instance_id:far.class_instance_id}), 'outside_horizon');
 });
@@ -130,22 +130,22 @@ test('cancellation: free inside the window; late cancellation needs a preview, c
 });
 
 test('credit plans: insufficient credits, charges, reschedule within the studio and the price_changed refusal', () => {
-  // Twelve credits, and a spot in every Barry's Brooklyn Heights class so that the reschedule targets below are open.
-  const f = fixture({patch:d => {creditsPlan(12)(d); for (const x of d.class_instances) if (x.studio_id === 'studio-barrys-brooklyn-heights' && x.external_bookings >= x.capacity) x.external_bookings = x.capacity - 2;}});
+  // Twelve credits, and a spot in every Kestrow Brooklyn Heights class so that the reschedule targets below are open.
+  const f = fixture({patch:d => {creditsPlan(12)(d); for (const x of d.class_instances) if (x.studio_id === 'studio-kestrow-brooklyn-heights' && x.external_bookings >= x.capacity) x.external_bookings = x.capacity - 2;}});
   assert.ok(code(() => f.call(T + 'reservations.preview', {class_instance_id:'ci-7745'}), 'insufficient_credits').includes('15 credits'));
   const r = f.call(T + 'reservations.confirm', {id:f.call(T + 'reservations.preview', {class_instance_id:'ci-7750'}).id});
   assert.equal(r.credits_charged, 11); assert.equal(f.data.account.credits_remaining, 1);
-  const other = f.data.class_instances.find(x => x.studio_id === 'studio-barrys-brooklyn-heights' && x.credit_cost === 11 && x.class_instance_id !== 'ci-7750' && x.status === 'scheduled' && x.start >= '2026-12-14' && x.capacity - x.external_bookings > 0);
+  const other = f.data.class_instances.find(x => x.studio_id === 'studio-kestrow-brooklyn-heights' && x.credit_cost === 11 && x.class_instance_id !== 'ci-7750' && x.status === 'scheduled' && x.start >= '2026-12-14' && x.capacity - x.external_bookings > 0);
   const moved = f.call(T + 'reservations.reschedule', {id:r.id, class_instance_id:other.class_instance_id});
   assert.equal(moved.replaces, r.id); assert.equal(f.data.account.credits_remaining, 1);
   assert.equal(f.call(T + 'reservations.get', {id:r.id}).reservation.status, 'rescheduled');
-  const dearer = f.data.class_instances.find(x => x.studio_id === 'studio-barrys-brooklyn-heights' && x.credit_cost !== 11 && x.status === 'scheduled' && x.start > '2026-12-07' && x.start < '2026-12-20');   // a different price either way
+  const dearer = f.data.class_instances.find(x => x.studio_id === 'studio-kestrow-brooklyn-heights' && x.credit_cost !== 11 && x.status === 'scheduled' && x.start > '2026-12-07' && x.start < '2026-12-20');   // a different price either way
   code(() => f.call(T + 'reservations.reschedule', {id:moved.id, class_instance_id:dearer.class_instance_id}), 'price_changed');
   code(() => f.call(T + 'reservations.reschedule', {id:moved.id, class_instance_id:'ci-7752'}), 'invalid_arguments');  // Choosing a reschedule target on the trial: with the booked Stillpoint reservation released, the studio's other classes are included again.
   const t = fixture();
-  const held = t.call(T + 'classes.search', {studio_id:'studio-yoga-space-williamsburg-brooklyn', include_full:true}).classes.filter(x => !x.my_reservation_id);
+  const held = t.call(T + 'classes.search', {studio_id:'studio-osmera', include_full:true}).classes.filter(x => !x.my_reservation_id);
   assert.ok(held.length > 0 && held.every(x => x.price.kind === 'not_available' && x.price.reason === 'repeat_visit'));
-  const freed = t.call(T + 'classes.search', {studio_id:'studio-yoga-space-williamsburg-brooklyn', include_full:true, moving_reservation_id:'rsv-2002'}).classes.filter(x => !x.my_reservation_id);
+  const freed = t.call(T + 'classes.search', {studio_id:'studio-osmera', include_full:true, moving_reservation_id:'rsv-2002'}).classes.filter(x => !x.my_reservation_id);
   assert.equal(freed.length, held.length); assert.ok(freed.every(x => x.price.kind === 'included'));
   code(() => t.call(T + 'classes.search', {moving_reservation_id:'rsv-1000'}), 'invalid_arguments');
   unchanged(t, () => t.call(T + 'classes.search', {moving_reservation_id:'rsv-missing'}), /does not exist/);
@@ -331,7 +331,7 @@ test('notices: each kind builds a valid, deterministic Mail wire message from pu
   }
   const cancelled = notices.build('cancelled_by_studio', views.cancelled_by_studio, bind);
   assert.equal(cancelled.id, 'cadence-notice-cancelled-by-studio-rsv-2041');
-  assert.ok(cancelled.data.content.title.startsWith('Cancelled by the studio: Legs, Butt & Shoulders at LIFTONIC - Williamsburg') && cancelled.data.content.body.text.includes('included in your plan'));
+  assert.ok(cancelled.data.content.title.startsWith('Cancelled by the studio: Lower Body Strength at Tannerby Strength Club') && cancelled.data.content.body.text.includes('included in your plan'));
   assert.throws(() => notices.build('booking_confirmed', {account, reservation:views.cancelled_by_studio.reservation}, bind), /not booked/);
   assert.throws(() => notices.build('nope', views.trial_ending, bind), /Unknown notice kind/);
 });

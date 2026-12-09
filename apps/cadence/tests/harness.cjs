@@ -13,7 +13,7 @@ const seedValid = compile(require('../schemas/seed.schema.json'), schemaDir);
 const eventValid = compile(require('../schemas/events.schema.json'), schemaDir);
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, path.resolve(__dirname,'..'))]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, path.resolve(__dirname,'..'))]));
-function fixture({logging=true, patch=null}={}) {
+function fixture({logging=true, patch=null, clock=null}={}) {
   let data = structuredClone(require('../fixtures/minimal.json'));
   if (patch) patch(data);
   let blobs = {};
@@ -23,7 +23,7 @@ function fixture({logging=true, patch=null}={}) {
       base64:bytes.toString('base64'), sha256:asset.integrity.sha256, media:asset.media || {}};
   }
   const logs = [];
-  const ctx = {app_id:app, role:'agent', virtual_now:require('../fixtures/clock.json').initial_time,
+  const ctx = {app_id:app, role:'agent', virtual_now:clock || require('../fixtures/clock.json').initial_time,
     binding:structuredClone(require('../fixtures/binding.json'))};
   if (logging) ctx.log = (step, details={}) => logs.push({step, details:structuredClone(details)});
   ctx.assets = {

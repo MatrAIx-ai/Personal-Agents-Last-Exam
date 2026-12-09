@@ -33,15 +33,19 @@ export async function write(name, args) {
 }
 // Studio pictures are package assets read through the App's own tool (cadence.studios.image) and shown from a blob
 // URL, so the page shows exactly the bytes an agent would receive. A studio without a picture gets a placeholder.
-export async function studioImage(studioId) {
+// The asset is 320 by 200. Its file name ends in the photograph's label (<studio>.<label>.jpg), and the Web App ships the
+// same photograph at 640 by 400 as /photo-<label>.jpg; a large picture box (the studio page's hero) shows that rendition.
+function studioPicture(studioId) {
   if (!images.has(studioId)) images.set(studioId, (async () => {
     try {
-      const r = await call(T + 'studios.image', {id:studioId});
-      return URL.createObjectURL(new Blob([Uint8Array.from(atob(r.file.base64), c => c.charCodeAt(0))], {type:r.file.mime_type}));
+      const r = await call(T + 'studios.image', {id:studioId}), label = /\.([a-z0-9-]+)\.jpe?g$/.exec(r.file.filename || '');
+      return {url:URL.createObjectURL(new Blob([Uint8Array.from(atob(r.file.base64), c => c.charCodeAt(0))], {type:r.file.mime_type})), large:label ? '/photo-' + label[1] + '.jpg' : null};
     } catch {return null;}
   })());
   return images.get(studioId);
 }
+export async function studioImage(studioId) {const p = await studioPicture(studioId); return p ? p.url : null;}
+export async function studioPhoto(studioId) {const p = await studioPicture(studioId); return p ? p.large || p.url : null;}
 export {el};
 
 // ---- routing ----
@@ -63,7 +67,7 @@ export async function render() {
   const query = Object.fromEntries(new URLSearchParams(location.search));
   let page = null, params = [];
   for (const [re, name] of ROUTES) {const m = location.pathname.match(re); if (m) {page = name; params = m.slice(1).map(decodeURIComponent); break;}}
-  const ctx = {call, has, write, el, navigate, query, T, fmt, studioImage, account:null};
+  const ctx = {call, has, write, el, navigate, query, T, fmt, studioImage, studioPhoto, account:null};
   let body;
   try {ctx.account = (await call(T + 'account.get', {})).account; body = page ? await PAGES[page](ctx, ...params) : PAGES.notFound(ctx);}
   catch (e) {body = PAGES.error(ctx, e);}
@@ -75,9 +79,11 @@ export async function render() {
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const href = a.getAttribute('href'); if (!href.startsWith('/') || a.hasAttribute('download') || a.target === '_blank') return;
-  e.preventDefault(); navigate(href).then(() => {if (!href.includes('#')) window.scrollTo(0, 0);});
+  e.preventDefault(); navigate(href).then(() => {if (!href.includes('#')) window.scrollTo(0, 0); else toAnchor();});
 });
-window.addEventListener('popstate', () => {render();});
+// A link to a part of a page (/how-it-works#credits, a studio's #schedule) scrolls to that part once the page is drawn.
+function toAnchor() {const id = decodeURIComponent(location.hash.slice(1)), target = id && /^[\w-]+$/.test(id) ? document.getElementById(id) : null; if (target) target.scrollIntoView();}
+window.addEventListener('popstate', () => {render().then(toAnchor);});
 document.addEventListener('submit', e => {
   const f = e.target; if (!(f instanceof HTMLFormElement) || !f.dataset.navigate) return;
   e.preventDefault(); const q = new URLSearchParams(new FormData(f)); for (const [k, v] of [...q]) if (v === '') q.delete(k);
@@ -99,5 +105,5 @@ document.addEventListener('change', e => {
     document.querySelector('#app').replaceChildren(shell({el, fmt, account:null}, el('div', {class:'container error-page'}, el('h1', {}, 'Open the access link'), el('p', {}, 'This page needs the access link the Web Host printed when it started. ' + e.message))));
     document.querySelector('#app').setAttribute('aria-busy', 'false'); return;
   }
-  await render();
+  await render(); toAnchor();
 })();

@@ -1325,6 +1325,15 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "amenities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "maxItems": 12
                   }
                 },
                 "required": [
@@ -1340,7 +1349,8 @@
                   "review_count",
                   "review_count_approx",
                   "rating_label",
-                  "image_asset_id"
+                  "image_asset_id",
+                  "amenities"
                 ],
                 "additionalProperties": false
               },
@@ -1799,6 +1809,15 @@
                       "type": "null"
                     }
                   ]
+                },
+                "amenities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "maxItems": 12
                 }
               },
               "required": [
@@ -1814,7 +1833,8 @@
                 "review_count",
                 "review_count_approx",
                 "rating_label",
-                "image_asset_id"
+                "image_asset_id",
+                "amenities"
               ],
               "additionalProperties": false
             },
@@ -1967,7 +1987,7 @@
   },
   {
     "name": "cadence.studios.get",
-    "description": "Read one studio: city, neighborhood, address, time zone, distance, the listing rating and review count with modelled per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.",
+    "description": "Read one studio: city, neighborhood, address, time zone, distance, the rating and review count with per-star counts, member reviews, amenities, instructors, whether the member has visited, and its classes in the booking window priced under the plan.",
     "read_only": true,
     "scope": "cadence.studios.get",
     "resource_target": "current account",
@@ -2188,25 +2208,6 @@
               "type": "string",
               "minLength": 0,
               "maxLength": 600
-            },
-            "schedule_source": {
-              "enum": [
-                "listing",
-                "brand",
-                "category"
-              ]
-            },
-            "listing_url": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 300
-                },
-                {
-                  "type": "null"
-                }
-              ]
             },
             "rating_label": {
               "type": "string",
@@ -2476,6 +2477,15 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "amenities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "maxItems": 12
                       }
                     },
                     "required": [
@@ -2491,7 +2501,8 @@
                       "review_count",
                       "review_count_approx",
                       "rating_label",
-                      "image_asset_id"
+                      "image_asset_id",
+                      "amenities"
                     ],
                     "additionalProperties": false
                   },
@@ -2694,8 +2705,6 @@
             "rooms",
             "image_asset_id",
             "description",
-            "schedule_source",
-            "listing_url",
             "rating_label",
             "visited",
             "upcoming",

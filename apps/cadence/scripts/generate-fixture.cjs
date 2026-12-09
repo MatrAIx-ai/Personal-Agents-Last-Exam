@@ -1,15 +1,15 @@
 'use strict';
 // Deterministic fixture generator for Cadence (node apps/cadence/scripts/generate-fixture.cjs). Same seed, same bytes.
 //
-// The catalogue is anchored on real, publicly listed studios in six US cities (scripts/data/studios.anchor.json: name,
-// address, neighbourhood, categories, the listed Monday schedule, public rating and review count, geocoded position;
-// provenance inside that file and in contribution/dataset.json). Everything about the member is synthetic and computed
-// here: capacities and other members' bookings, the member's history and receipts, instructor placeholder names, and
-// the per-star rating counts, which are modelled from the public average and count. No review text, photo or
-// description is copied from any listing; the pictures are CC0 photographs listed in the anchor file.
+// The catalogue is scripts/data/catalogue.json: 40 invented studios in six US cities. It was derived from public
+// marketplace listings and then made anonymous (scripts/data/anonymise.cjs is the record): no studio, brand, street or
+// instructor here is a real one; the cities and neighbourhoods are real places, and what a class of each kind costs and
+// how long it runs are medians over many listings. Everything else is written or computed here: class titles and times,
+// capacities and other members' bookings, instructors, reviews, the per-star counts, and the member with her history.
+// The pictures are CC0 photographs credited in scripts/data/photos.json.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
-const ANCHOR = require('./data/studios.anchor.json');
+const CAT = require('./data/catalogue.json'), PHOTO_LIST = require('./data/photos.json').photos;
 
 // ---- time: every studio keeps its own zone; the member lives on Eastern time ---------------------------------------
 const MEMBER_TZ = 'America/New_York';
@@ -20,9 +20,14 @@ const offset = (day, tz) => {const h = STD[tz] + (dst(day) ? 1 : 0); return '-' 
 const T = (day, hm, tz = MEMBER_TZ) => day + 'T' + hm + ':00' + offset(day, tz);
 const addDays = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const hm = minutes => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+const mins = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 // Minutes added to a wall-clock time in a zone, rolling over midnight: that is what a schedule means by a duration.
 const addMinutes = (iso, n, tz) => {const day = iso.slice(0, 10), total = Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) + n; return T(addDays(day, Math.floor(total / 1440)), hm(((total % 1440) + 1440) % 1440), tz);};
 const dow = day => new Date(Date.parse(day + 'T12:00:00Z')).getUTCDay();
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// A day as a page prints it: "Jun 4, 2026". Texts stored in records (receipt lines, history notes) use this, never an ISO date.
+const sayDay = day => MONTH[Number(day.slice(5, 7)) - 1] + ' ' + Number(day.slice(8, 10)) + ', ' + day.slice(0, 4);
+const sayRange = (from, to) => from.slice(0, 4) === to.slice(0, 4) ? MONTH[Number(from.slice(5, 7)) - 1] + ' ' + Number(from.slice(8, 10)) + ' to ' + sayDay(to) : sayDay(from) + ' to ' + sayDay(to);
 const NOW = '2026-12-06T18:00:00-05:00';
 const hist = entries => entries.map(([at, action, detail]) => detail === undefined ? {at, action} : {at, action, detail});
 let state = 20261206;
@@ -46,53 +51,33 @@ const data = {
   account:null, studios:[], instructors:[], class_instances:[], reservations:[], waitlist:[], previews:[], receipts:[]
 };
 
-// ---- the catalogue: 25 listed studios in the member's city and 19 in each of the other five ----------------------------
-// The platform carries the seed, the binding and the pictures in one MCP message of at most 2 MiB; the counts below keep it near 1.7 MB.
-const CITIES = ANCHOR.cities, CAP = city => city === HOME_CITY ? 25 : 19;
-// Studios the named classes, the tests and the capture refer to are always in.
-const MUST = new Set(['studio-barrys-williamsburg-brooklyn', 'studio-yoga-space-williamsburg-brooklyn', 'studio-liftonic-williamsburg-brooklyn', 'studio-sui-yoga-soho-new-york', 'studio-reforming-pilates-flatiron-new-york',
-  'studio-mntstudio-marina-san-francisco', 'studio-f45-training-boerum-hill-brooklyn', 'studio-rumble-boxing-noho-new-york', 'studio-barrys-brooklyn-heights', 'studio-pilates-on-cortelyou-brooklyn',
-  'studio-btone-fitness-north-end-boston', 'studio-barrys-boston-downtown', 'studio-healthworks-back-bay-boston', 'studio-soma-yoga-center-boston', 'studio-bspoke-studios-south-boston', 'studio-soulcycle-back-bay-boston']);
-const weight = s => (MUST.has(s.studio_id) ? 1e8 : 0) + (s.schedule_source === 'listing' ? 2e6 : s.schedule_source === 'brand' ? 1e6 : 0) + (s.review_count || 0) + (s.rating || 0);
-const CHOSEN = [];
-for (const city of Object.keys(CITIES)) CHOSEN.push(...ANCHOR.studios.filter(s => s.city === city).sort((a, b) => weight(b) - weight(a) || a.slug.localeCompare(b.slug)).slice(0, CAP(city)));
-
-// Class types. A listed title is read for its kind; a studio without a listed schedule falls back to its categories.
-const CAT_TYPE = {'STRENGTH TRAINING':'strength', 'WEIGHT TRAINING':'strength', 'RUNNING':'run_club', 'OUTDOORS':'run_club', 'PILATES':'pilates', 'LOW-IMPACT TRAINING':'pilates', 'POSTNATAL':'pilates', 'YOGA':'yoga', 'PRENATAL':'yoga', 'STRETCHING':'yoga',
-  'CYCLING':'cycling', 'BARRE':'barre', 'BOXING':'boxing', 'MARTIAL ARTS':'boxing', 'DANCE':'dance', 'MEDITATION':'meditation', 'GYM TIME':'gym_time', 'BOOTCAMP':'hiit', 'HIIT':'hiit'};
-const RULES = [
-  [/sauna/i, 'sauna'], [/meditation|breathwork|sound bath|gong bath|reflexology/i, 'meditation'], [/open gym|gym time|gym session/i, 'gym_time'],
-  [/ballet|dance|heels|hip.?hop/i, 'dance'], [/\bbox|boxing|rumble|jiu|signature; full body/i, 'boxing'], [/cycle|\bride\b|spin|soulcycle|rhythm ride/i, 'cycling'],
-  [/barre|bar method|bar cardio|bar strength|\bb3 /i, 'barre'],
-  [/reformer|pilates|lagree|megaformer|megapro|signature50|power30|advanced50|focus50|obliques|bodyformer|platform|m3 fusion|\btone\b|butt and legs|mat strength|mat classics|mat sculpt|lengthen|foundations|precision|core focused|core \+|sculpt78|classic/i, 'pilates'],
-  [/yoga|flow|vinyasa|\byin\b|hot\b|restorative|stretch|align|kundalini|somatic|roll and recover|sculpt/i, 'yoga'],
-  [/run x lift|interval|hiit|circuit|burn|boot ?camp|major 6|mont blanc|3 x 3|hi def|bondi|ignite|shapes|hyrox|metcon|conditioning|sweat|\bhist\b|^arms & abs$|treadlift/i, 'hiit'],
-  [/lift|strength|legs, butt|weight|bodypump|\btrain\b|launch|pure|mthd|power/i, 'strength']
-];
-const typesOf = cats => [...new Set(cats.map(c => CAT_TYPE[c]).filter(Boolean))];
-const classify = (title, cats) => {for (const [re, t] of RULES) if (re.test(title)) return t; return typesOf(cats)[0] || 'strength';};
-// Category-typical titles, times, durations, credit costs and capacities for studios whose own schedule was not recorded.
-const TITLES = {strength:['Strength 50', 'Full Body Strength', 'Lift 45'], hiit:['HIIT 45', 'Circuit Training', 'Bootcamp 50'], yoga:['Vinyasa Flow', 'Hot Power Flow', 'Yin Yoga', 'Slow Flow'], pilates:['Reformer Pilates', 'Mat Pilates', 'Reformer - All Levels'],
-  cycling:['Cycle 45', 'Rhythm Ride'], barre:['Barre 50', 'Barre Sculpt'], boxing:['Boxing Fundamentals', 'Bag Rounds'], dance:['Open Hip-Hop', 'Beginner Ballet'], sauna:['Infrared Sauna Session'], meditation:['Guided Meditation', 'Breathwork 30'], run_club:['Group Run 5K'], gym_time:['Open Gym']};
-const DURATION = {strength:50, hiit:45, yoga:60, pilates:50, cycling:45, barre:50, boxing:45, dance:60, sauna:30, meditation:45, run_club:60, gym_time:60};
-const COST = {strength:8, hiit:8, yoga:7, pilates:10, cycling:8, barre:7, boxing:10, dance:6, sauna:12, meditation:5, run_club:3, gym_time:4};
+// ---- the catalogue: 16 studios in the member's city, 8 in the city she left, 4 in each of the other four ----------------
+// One MCP request carries the seed, the binding and the pictures and may be at most 2 MiB (runtime/core/mcp.cjs). A class
+// is about 550 bytes of it and the 39 pictures take a quarter of the request, so the limit buys about 2,500 classes. They are spent on the member's city: every New York
+// studio has classes every day through March 31, 2027, so a task that moves the clock forward finds a full two weeks to
+// book. The other cities carry the two weeks from the clock, which is what their pages and the time-zone cases need.
+const CITIES = CAT.cities, LEVEL = CAT.levels;
+// Class titles by kind, written for Cadence.
+const TITLES = {strength:['Barbell Basics', 'Lower Body Strength', 'Upper Body Strength', 'Kettlebell Strength', 'Full Body Lift', 'Olympic Lifting Skills'], hiit:['Interval Circuit', 'Engine 45', 'Six-Station Circuit', 'Sled + Row Intervals', 'Bodyweight Burn'],
+  yoga:['Vinyasa Flow', 'Hot Power Flow', 'Slow Flow', 'Yin Yoga', 'Morning Flow', 'Restorative Yoga', 'Yoga Basics'], pilates:['Reformer Pilates', 'Reformer: All Levels', 'Reformer Foundations', 'Tower + Mat', 'Mat Pilates', 'Jumpboard Reformer', 'Reformer Advanced'],
+  cycling:['Rhythm Ride 45', 'Climb + Sprint', 'Power Intervals', 'Beginner Ride', 'Endurance Ride'], barre:['Barre 50', 'Barre Sculpt', 'Barre Express', 'Cardio Barre', 'Barre Basics'], boxing:['Bag Rounds', 'Boxing Fundamentals', 'Heavy Bag Intervals', 'Mitt Work + Conditioning', 'Footwork Lab'],
+  dance:['Open Hip-Hop', 'Beginner Ballet', 'Contemporary Basics', 'Heels Choreography', 'Salsa Foundations'], sauna:['Infrared Sauna Session', 'Sauna + Cold Plunge'], meditation:['Guided Meditation', 'Breathwork 30', 'Sound Bath', 'Quiet Hour'],
+  run_club:['Easy Miles', 'Tempo Run', 'Track Intervals', 'Group Run 5K'], gym_time:['Open Gym', 'Open Gym: Off-Peak', 'Intro to the Gym Floor']};
+// When classes of each kind start. A studio shifts the whole list by a few minutes of its own.
+const STARTS = {default:['06:00', '07:15', '08:30', '09:45', '12:00', '16:30', '17:30', '18:30', '19:30'], yoga:['06:30', '08:00', '09:30', '12:00', '16:30', '17:45', '19:00', '20:15'], run_club:['06:30', '07:00', '18:30', '19:00'],
+  gym_time:['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'], sauna:['10:00', '12:00', '15:00', '17:30', '19:30', '20:30'], meditation:['07:30', '12:15', '18:00', '19:30'], dance:['10:00', '12:30', '17:30', '18:45', '20:00']};
 const CAPACITY = {strength:[16, 24], hiit:[16, 24], yoga:[20, 30], pilates:[10, 16], cycling:[30, 45], barre:[12, 20], boxing:[18, 26], dance:[16, 24], sauna:[3, 5], meditation:[14, 24], run_club:[20, 30], gym_time:[20, 36]};
-const GENERIC_SLOTS = ['06:30', '07:30', '09:00', '12:00', '17:30', '18:30', '19:30'];
-// Premium under the plans: sauna sessions and the dearest listed classes (15 credits and up).
+// Premium under the plans: sauna sessions and the dearest classes (15 credits and up).
 const premiumOf = (type, credits) => type === 'sauna' || credits >= 15;
-// Barry's names each weekday's class after the body part it trains; the listed Monday is Arms & Abs.
-const BARRYS = {1:'Arms & Abs', 2:'Butt & Legs', 3:'Chest, Back & Abs', 4:'Abs & Ass', 5:'Full Body', 6:'Full Body', 0:'Full Body'};
-const dayTitle = (studio, title, day) => studio.brand === "Barry's" && title.includes('Arms & Abs') ? title.replace('Arms & Abs', BARRYS[dow(day)]) : title;
+// Kestrow names each day's class after what it trains.
+const ROTATION = {1:'Arms & Core', 2:'Legs & Glutes', 3:'Chest & Back', 4:'Core & Glutes', 5:'Full Body', 6:'Full Body', 0:'Full Body'};
+const dayTitle = (meta, title, day) => title === 'Run + Lift' ? 'Run + Lift: ' + ROTATION[dow(day)] : title;
+const FIRST = ['Maya', 'Jonah', 'Priya', 'Tomas', 'Elena', 'Marcus', 'Aisha', 'Noel', 'Hana', 'Devin', 'Lucia', 'Kofi', 'Ingrid', 'Rafael', 'Sana', 'Theo', 'Mei', 'Oscar', 'Nadia', 'Felix', 'Rosa', 'Caleb', 'Imani', 'Luis', 'Greta', 'Samir', 'Wren', 'Dario', 'Yuki', 'Anders', 'Zola'];
+const LAST = ['Reyes', 'Okafor', 'Lindqvist', 'Nakamura', 'Haddad', 'Castellanos', 'Whitfield', 'Mendes', 'Singh', 'Park', 'Dubois', 'Farah', 'Ivanova', 'Quinn', 'Sato', 'Brennan', 'Adeyemi', 'Rossi', 'Zhang', 'Halloran', 'Petrov', 'Amoah', 'Vance'];
 
-// Pictures: CC0 photographs by kind of class (scripts/data/photos/<label>.jpg, 320 by 200). The runtime allows 64 package assets,
-// so the member's city and the most-reviewed studios elsewhere carry a picture of their own; the others show the class illustration.
-const PHOTO = {strength:['strength-1', 'strength-2', 'strength-3', 'strength-4', 'gym-1'], hiit:['strength-2', 'gym-1', 'treadmill-1', 'strength-3'], gym_time:['gym-1', 'gym-2'], boxing:['boxing-1', 'boxing-2', 'boxing-3'], pilates:['pilates-1', 'pilates-2'],
-  yoga:['yoga-1', 'stretch-1'], barre:['pilates-2', 'stretch-1'], cycling:['treadmill-1', 'rowing-1'], dance:['stretch-1'], sauna:['sauna-1'], meditation:['meditation-1'], run_club:['treadmill-1']};
-const FIRST = ['Maya', 'Jonah', 'Priya', 'Tomas', 'Elena', 'Marcus', 'Aisha', 'Noel', 'Hana', 'Devin', 'Lucia', 'Kofi', 'Ingrid', 'Rafael', 'Sana', 'Theo', 'Mei', 'Oscar', 'Nadia', 'Felix', 'Rosa', 'Caleb', 'Imani', 'Luis'];
-const LAST = ['Reyes', 'Okafor', 'Lindqvist', 'Nakamura', 'Haddad', 'Bello', 'Castellanos', 'Whitfield', 'Mendes', 'Singh', 'Park', 'Dubois', 'Farah', 'Ivanova', 'Quinn', 'Sato', 'Brennan', 'Adeyemi', 'Rossi', 'Zhang'];
-
-// The per-star counts behind a studio's listed rating: five integers (1 to 5 stars) that sum to review_count and whose mean
-// is the rating to within half a review, modelled the same way every run (a J: mostly five stars, some four, a few lower).
+// The per-star counts behind a studio's rating: five integers (1 to 5 stars) that sum to review_count and average to the
+// rating, modelled the same way every run (a J: mostly five stars, some four, a few lower). A studio with twenty or more
+// reviews has at least one of every star.
 function breakdown(rating, count) {
   if (rating === null || count === 0) return [0, 0, 0, 0, 0];
   const SPREAD = [0.12, 0.12, 0.20, 0.28, 0.28], STEEP = [0.006, 0.006, 0.012, 0.056, 0.92];
@@ -102,80 +87,104 @@ function breakdown(rating, count) {
   const sh = shape((lo + hi) / 2), c = sh.map(x => Math.floor(count * x));
   c[4] += count - c.reduce((a, b) => a + b, 0);
   if (count >= 20) for (let k = 0; k < 3; k++) if (c[k] === 0) {c[k] = 1; c[4]--;}
-  const target = Math.round(rating * count), sum = () => c.reduce((a, x, k) => a + x * (k + 1), 0);
-  while (sum() > target) {const k = c[4] > 0 ? 4 : [3, 2, 1].find(i => c[i] > 0); c[k]--; c[k - 1]++;}
-  while (sum() < target) {const k = c[3] > 0 ? 3 : [2, 1, 0].find(i => c[i] > 0); c[k]--; c[k + 1]++;}
+  const target = Math.round(rating * count), sum = () => c.reduce((a, x, k) => a + x * (k + 1), 0), floor = count >= 20 ? 1 : 0;
+  while (sum() > target) {const k = c[4] > floor ? 4 : [3, 2, 1].find(i => c[i] > floor); if (k === undefined) break; c[k]--; c[k - 1]++;}
+  while (sum() < target) {const k = c[3] > floor ? 3 : [2, 1, 0].find(i => c[i] > floor); if (k === undefined) break; c[k]--; c[k + 1]++;}
   return c;
 }
+// What members wrote. Each studio gets three to five of these for its kind, with stars that follow its own counts.
+const SAID = {
+  5:{any:['Booked again before I had left the building.', 'Front desk knew my name by the second visit.', 'Worth the trip across town.', 'Clean, on time, and the instructor remembered my bad knee.'],
+    yoga:['The long holds at the end were exactly what my hips needed.', 'Warm room, clear cues, and nobody rushing the last five minutes.'], pilates:['Small class, so my form actually got corrected.', 'I felt muscles I did not know I had, in a good way.'],
+    hiit:['Hardest fifty minutes of my week and I keep coming back.', 'The treadmill blocks fly by with this playlist.'], strength:['Finally learned to brace properly on a squat.', 'Coaches scale every lift without making a show of it.'],
+    cycling:['Dark room, loud music, great climb at the end.'], barre:['My legs were shaking by the second set, as promised.'], boxing:['Three rounds on the bag and my head was clear.'], dance:['Left smiling. The choreography was just hard enough.'],
+    meditation:['Came out calmer than I have been all month.'], sauna:['Quiet, hot, and the cold plunge after is the point.'], gym_time:['Everything I need and never a wait for a rack off-peak.'], run_club:['Paced groups meant I was never left behind.']},
+  4:{any:['Good class, though the changing room is small.', 'Solid session. Wish there were more evening times.', 'Great instructor; the room was a little crowded.', 'Would be five stars with a later weekend class.']},
+  3:{any:['Fine, but it started ten minutes late.', 'The class was good, the booking desk was slow.', 'Too fast for a first-timer; nobody explained the equipment.']},
+  2:{any:['Packed well past comfortable and the music drowned the cues.', 'The substitute instructor seemed unprepared.']},
+  1:{any:['Class was cancelled at the door after I had travelled forty minutes.']}};
+const REVIEWERS = ['Dana K.', 'Marco P.', 'Yuki T.', 'Leila H.', 'Owen B.', 'Ines R.', 'Tariq M.', 'Sofia L.', 'Ben A.', 'Chloe W.', 'Ravi S.', 'Mina J.', 'Pablo G.', 'Ama O.', 'Nora F.', 'Jules D.', 'Kira V.', 'Hugo E.'];
 
-// Each studio's weekday template: its listed Monday (title, start, minutes, credits, kind) or category-typical rows.
+// Each studio's template: the classes it runs on a weekday, in its own titles, times and credit prices.
 const TEMPLATE = new Map(), META = new Map();
-CHOSEN.forEach((a, i) => {
-  const cats = a.categories;
-  let rows;
-  if (a.schedule && a.schedule.length) rows = a.schedule.map(r => ({time:r.time, minutes:r.minutes, title:r.title, credits:r.credits, type:classify(r.title, cats)}));
-  else {
-    const types = typesOf(cats).length ? typesOf(cats) : ['strength'];
-    rows = GENERIC_SLOTS.filter((_, k) => k % 2 === i % 2 || k === 3).map(time => {const type = types[Math.floor(rand() * types.length)]; return {time, minutes:DURATION[type], title:pick(TITLES[type]), credits:null, type};});
-  }
-  for (const r of rows) if (r.credits === null) r.credits = COST[r.type];
-  rows.sort((x, y) => x.time.localeCompare(y.time));
+let insN = 101;
+CAT.studios.forEach((a, i) => {
+  const kinds = a.kinds, kestrow = a.brand === 'Kestrow Run + Lift', shift = [0, 10, 15, 5, 0, 15, 10, 5][i % 8];
+  const starts = (STARTS[kinds[0]] || STARTS.default).map(t => hm(mins(t) + shift));
+  const rows = starts.map((time, j) => {
+    const type = kinds[1] && j % 3 === 2 ? kinds[1] : kinds[0], level = LEVEL[type], evening = time >= '17:00' && time < '19:45', early = time < '07:00' || (time >= '11:30' && time < '14:00');
+    const title = kestrow ? 'Run + Lift' : TITLES[type][(j + i) % TITLES[type].length];
+    const minutes = kestrow ? 50 : /Express|30/.test(title) ? 30 : /Endurance|Restorative|Sound Bath/.test(title) ? level.minutes + 15 : level.minutes;
+    const base = a.premium ? 15 : type === 'sauna' ? 12 : kestrow ? 9 : Math.max(2, level.credits + (a.rating !== null && a.rating >= 4.7 ? 1 : a.rating !== null && a.rating < 4.2 ? -1 : 0));
+    const credits = Math.max(2, base + (evening ? 2 : early ? -1 : 0) + (a.premium && evening ? 1 : 0));
+    return {time, minutes, title, credits, type};
+  });
   const types = [...new Set(rows.map(r => r.type))];
-  const concurrent = Math.max(1, ...[...new Set(rows.map(r => r.time))].map(t => rows.filter(r => r.time === t).length));
-  const rooms = ['Studio A', 'Studio B', 'Studio C'].slice(0, Math.min(3, concurrent));
-  const primary = types[0], photo = a.rating === null ? null : PHOTO[primary][i % PHOTO[primary].length];
-  const source = a.schedule_source === 'listing' ? 'Class titles, times and credit prices follow its listed Monday schedule (December 7, 2026).'
-    : a.schedule_source === 'brand' ? 'Class titles, times and credit prices follow the brand\'s listed schedule at another location.' : 'Class titles are typical for its categories; the studio\'s own schedule was not recorded.';
-  const from = a.city === HOME_CITY ? 'home' : 'the city centre';
-  data.studios.push({studio_id:a.studio_id, name:a.name, city:a.city, state:a.state, timezone:a.timezone, neighborhood:a.neighborhood, address:a.address, lat:a.lat, lng:a.lng, distance_km:a.distance_km === null ? 5 : Math.min(100, a.distance_km),
-    rating:a.rating, review_count:a.rating === null ? 0 : a.review_count, review_count_approx:a.rating !== null && a.review_count_approx, rating_breakdown:breakdown(a.rating, a.rating === null ? 0 : a.review_count), reviews:[], amenities:[], rooms,
-    image_asset_id:null, description:a.brand + ' in ' + a.neighborhood + ', ' + a.city + ', listed under ' + cats.map(c => c.toLowerCase()).join(', ') + '. ' + source + ' Distance is measured from ' + from + '.',
-    schedule_source:a.schedule_source, listing_url:a.listing_url});
-  for (let k = 0; k < 2; k++) data.instructors.push({instructor_id:'ins-' + a.studio_id.slice(7) + '-' + (k + 1), name:FIRST[(i * 2 + k) % FIRST.length] + ' ' + LAST[(i * 3 + k * 7) % LAST.length][0] + '.', studio_id:a.studio_id, specialties:types.slice(0, 2)});
-  TEMPLATE.set(a.studio_id, rows); META.set(a.studio_id, {types, brand:a.brand, photo});
+  const rooms = kinds.includes('sauna') ? ['Sauna Room', 'Reformer Room'] : rows.length > 8 || kinds.length > 1 ? ['Studio A', 'Studio B'] : ['Studio A'];
+  data.studios.push({studio_id:a.studio_id, name:a.name, city:a.city, state:a.state, timezone:a.timezone, neighborhood:a.neighborhood, address:a.address, lat:a.lat, lng:a.lng, distance_km:Math.min(100, a.distance_km),
+    rating:a.rating, review_count:a.review_count, review_count_approx:false, rating_breakdown:breakdown(a.rating, a.review_count), reviews:[], amenities:a.amenities, rooms, image_asset_id:null, description:a.description});
+  const count = a.review_count > 1000 ? 3 : 2;
+  for (let k = 0; k < count; k++) {const n = insN++; data.instructors.push({instructor_id:'ins-' + n, name:FIRST[(n * 7) % FIRST.length] + ' ' + LAST[(n * 5) % LAST.length], studio_id:a.studio_id, specialties:types.slice(0, 2)});}
+  TEMPLATE.set(a.studio_id, rows); META.set(a.studio_id, {types, brand:a.brand, busy:a.busy, kinds});
 });
 const studioOf = id => data.studios.find(s => s.studio_id === id);
-const MAX_PICTURES = 40;
-const pictured = data.studios.filter(s => META.get(s.studio_id).photo !== null).sort((a, b) => (b.city === HOME_CITY) - (a.city === HOME_CITY) || b.review_count - a.review_count || a.studio_id.localeCompare(b.studio_id)).slice(0, MAX_PICTURES);
-for (const s of pictured) s.image_asset_id = 'img-' + s.studio_id.slice(7);
+// Reviews: stars drawn from the studio's own counts (the low ones included), the newest first.
+data.studios.forEach((s, i) => {
+  if (s.rating === null) return;
+  const kind = META.get(s.studio_id).kinds[0], n = 3 + (i % 3), stars = [], b = s.rating_breakdown, total = s.review_count;
+  for (let k = 0; k < n; k++) {let x = Math.floor(((k + 0.5) / n) * total), star = 0; while (star < 4 && x >= b[star]) {x -= b[star]; star++;} stars.push(star + 1);}
+  if (s.rating < 4.5 && !stars.some(x => x <= 3)) stars[0] = 3;
+  const rows = TEMPLATE.get(s.studio_id);
+  s.reviews = stars.sort((x, y) => y - x).map((star, k) => {
+    const bank = star === 5 ? [...(SAID[5][kind] || []), ...SAID[5].any] : SAID[star].any, day = addDays('2026-12-04', -(k * 23 + i * 5 + 3));
+    return {reviewer:REVIEWERS[(i * 5 + k * 7) % REVIEWERS.length], rating:star, class_title:dayTitle(null, rows[(i + k * 2) % rows.length].title, day), at:T(day, hm(600 + ((i * 37 + k * 91) % 600)), s.timezone), text:bank[(i + k) % bank.length]};
+  }).sort((x, y) => y.at.localeCompare(x.at));
+});
+// Pictures: a studio gets a photograph of its own kind of class, and no photograph is used twice in one city, so no page
+// shows the same picture twice. A studio for which no fitting photograph is left shows the drawing of its kind instead.
+Object.keys(CITIES).forEach((city, cityN) => {
+  const taken = new Set();
+  for (const s of data.studios.filter(x => x.city === city)) {
+    if (s.rating === null) continue;   // the new studio has no picture yet
+    // Each city starts at a different photograph of a kind, so the cities do not all show the same ones.
+    const kinds = META.get(s.studio_id).kinds, best = PHOTO_LIST.filter(x => !taken.has(x.label) && x.kinds[0] === kinds[0]), p = best[cityN % (best.length || 1)] || PHOTO_LIST.find(x => !taken.has(x.label) && x.kinds.includes(kinds[0]));
+    if (!p) continue;
+    taken.add(p.label); META.get(s.studio_id).photo = p; s.image_asset_id = 'img-' + s.studio_id.slice(7);
+  }
+});
 
 let ciN = 10000;   // generated classes; the named classes below keep fixed ci-77xx IDs
 function klass(studio, day, time, row, extra = {}) {
   const type = row.type, start = T(day, time, studio.timezone), end = addMinutes(start, row.minutes, studio.timezone);
   const credits = row.credits, premium = premiumOf(type, credits), id = 'ci-' + (ciN++);
-  const inst = data.instructors.filter(i => i.studio_id === studio.studio_id), [lo, hi] = CAPACITY[type];
-  const x = {class_instance_id:id, studio_id:studio.studio_id, room:studio.rooms[0], title:dayTitle(META.get(studio.studio_id), row.title, day), type, instructor_id:rand() < 0.6 ? pick(inst).instructor_id : null, start, end,
+  const inst = data.instructors.filter(i => i.studio_id === studio.studio_id), [lo, hi] = CAPACITY[type], meta = META.get(studio.studio_id);
+  const x = {class_instance_id:id, studio_id:studio.studio_id, room:studio.rooms[0], title:dayTitle(meta, row.title, day), type, instructor_id:rand() < 0.85 ? pick(inst).instructor_id : null, start, end,
     capacity:lo + Math.floor(rand() * (hi - lo + 1)), external_bookings:0, premium, credit_cost:credits, rating:null, review_count:0, status:'scheduled',
     cancellation_reason:null, time_changed_from:null, created_at:T(addDays(day, -21), '09:00', studio.timezone), updated_at:T(addDays(day, -21), '09:00', studio.timezone), history:hist([[T(addDays(day, -21), '09:00', studio.timezone), 'scheduled']]), ...extra};
-  // Classes carry no rating of their own: the listing's rating belongs to the studio, and a class rating only appears once the member rates it.
-  const r1 = rand(), r4 = rand();
-  // Bookings by other members: about one class in twelve is already full (the waitlist has something to show), one in ten is
+  // Classes carry no rating of their own: a class rating only appears once the member rates it.
+  const r1 = rand(), r4 = rand(), full = meta.busy ? 0.3 : 0.08;
+  // Bookings by other members: about one class in twelve is already full (one in three at a busy studio), one in ten is
   // down to its last spot or two, the rest are partly booked.
-  if (!('external_bookings' in extra)) x.external_bookings = r4 < 0.08 ? x.capacity : r4 < 0.18 ? Math.max(0, x.capacity - 1 - Math.floor(r1 * 2)) : Math.min(x.capacity, Math.floor(((r4 - 0.18) / 0.82) * x.capacity * 0.9));
+  if (!('external_bookings' in extra)) x.external_bookings = r4 < full ? x.capacity : r4 < full + 0.1 ? Math.max(0, x.capacity - 1 - Math.floor(r1 * 2)) : Math.min(x.capacity, Math.floor(((r4 - full - 0.1) / (0.9 - full)) * x.capacity * 0.9));
   data.class_instances.push(x);
   return x;
 }
-// k rows of a template spread over the day: the first and the last, and a deterministic choice of the rest.
-function spread(rows, k) {
-  if (rows.length <= k) return rows;
-  if (k === 1) return [rows[Math.floor(rows.length / 2)]];
-  const idx = new Set([0, rows.length - 1]);
-  while (idx.size < k) idx.add(1 + Math.floor(rand() * (rows.length - 2)));
-  return [...idx].sort((a, b) => a - b).map(i => rows[i]);
-}
-// The calendar. Every city carries the booking horizon (14 days from the clock, through December 20, 2026); the member's
-// city carries its calendar through March 31, 2027 so that a task that moves the clock forward still finds two weeks of
-// bookable classes. Listed schedules run five to twenty classes a day; here each studio runs one class a day (none on
-// Sundays) in the horizon and one a week (Thursdays) afterwards, rotating through its template, for the same 2 MiB reason.
+// The calendar. The member's city: every studio from the clock through March 31, 2027, about twenty classes on every day.
+// The five studios nearest her run two classes a day (one on Sunday); the other eleven run one a day and close one day a week,
+// each on its own day, so no day of the week is thin. A studio's
+// template has eight or nine rows; each day takes the next ones in turn, so titles and times change from day to day and a
+// week covers the template. Saturday and Sunday classes are before 13:00. The other cities: one class a day per studio
+// for the two weeks from the clock, none on Sunday.
 const SCHEDULE_FROM = '2026-12-07', HORIZON_TO = '2026-12-20', HOME_TO = '2027-03-31';
+const NEAR = new Set(data.studios.filter(s => s.city === HOME_CITY).sort((a, b) => a.distance_km - b.distance_km).slice(0, 5).map(s => s.studio_id));
 for (const s of data.studios) {
-  const rows = TEMPLATE.get(s.studio_id), to = s.city === HOME_CITY ? HOME_TO : HORIZON_TO;
+  const rows = TEMPLATE.get(s.studio_id), home = s.city === HOME_CITY, to = home ? HOME_TO : HORIZON_TO;
   for (let day = SCHEDULE_FROM; day <= to; day = addDays(day, 1)) {
-    const d = dow(day), horizon = day <= HORIZON_TO, dayN = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(SCHEDULE_FROM + 'T12:00:00Z')) / 86400000);
-    const k = horizon ? (d === 0 ? 0 : 1) : (d === 4 ? 1 : 0);
+    const d = dow(day), dayN = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(SCHEDULE_FROM + 'T12:00:00Z')) / 86400000);
+    const k = home ? (NEAR.has(s.studio_id) ? (d === 0 ? 1 : 2) : (d === i_of(s) % 7 ? 0 : 1)) : (d === 0 ? 0 : 1);
     if (k === 0) continue;
-    const pool = d === 6 ? (rows.filter(r => r.time >= '07:00' && r.time < '13:00').length ? rows.filter(r => r.time >= '07:00' && r.time < '13:00') : rows) : rows;
-    const chosen = [pool[(dayN * 7 + s.studio_id.length) % pool.length]];
+    const morning = rows.filter(r => r.time >= '07:00' && r.time < '13:00'), pool = (d === 6 || d === 0) && morning.length ? morning : rows;
+    const first = (dayN * 3 + i_of(s)) % pool.length, chosen = [...new Set(Array.from({length:k}, (_, j) => (first + j * Math.max(1, Math.floor(pool.length / 2))) % pool.length))].sort((x, y) => x - y).map(j => pool[j]);
     const busy = s.rooms.map(() => null);
     for (const row of chosen) {
       const x = klass(s, day, row.time, row);
@@ -185,20 +194,22 @@ for (const s of data.studios) {
     }
   }
 }
+function i_of(s) {return data.studios.indexOf(s);}
 
 // Named classes the proposal, the schedule, the tests and the capture refer to (fixed IDs and times, New York unless said).
-const rowFor = (studioId, title, type) => TEMPLATE.get(studioId).find(r => r.title === title) || {title, type:type || classify(title, []), minutes:DURATION[type || classify(title, [])], credits:COST[type || classify(title, [])]};
-const named = (id, studioId, day, time, title, extra = {}, type) => {const s = studioOf(studioId); const x = klass(s, day, time, {...rowFor(studioId, title, type), ...(extra.credits ? {credits:extra.credits} : {})}, extra); delete x.credits; x.class_instance_id = id; x.room = s.rooms[0]; return x;};
-const monStrength = named('ci-7720', 'studio-barrys-williamsburg-brooklyn', '2026-12-07', '18:40', 'RUN x LIFT: Arms & Abs', {capacity:24, external_bookings:19, credits:10});
-const tueYoga = named('ci-7721', 'studio-yoga-space-williamsburg-brooklyn', '2026-12-08', '17:00', 'Vinyasa Flow', {capacity:24, external_bookings:11}, 'yoga');
-const monRepeat = named('ci-7722', 'studio-barrys-williamsburg-brooklyn', '2026-12-09', '18:40', 'RUN x LIFT: Chest, Back & Abs', {capacity:24, external_bookings:12, credits:10});   // repeat visit at Barry's: credits on a trial
-const thuLift = named('ci-7731', 'studio-liftonic-williamsburg-brooklyn', '2026-12-10', '17:30', 'Legs, Butt & Shoulders', {capacity:16, external_bookings:12});          // the proposal's cancellation example
-const satFull = named('ci-7740', 'studio-sui-yoga-soho-new-york', '2026-12-12', '08:00', 'Sui Wild Flow', {capacity:28, external_bookings:28});                               // full: the waitlist class
-const reformer = named('ci-7745', 'studio-reforming-pilates-flatiron-new-york', '2026-12-09', '18:30', 'Reformer Pilates', {capacity:12, external_bookings:5, credits:15}, 'pilates');   // premium: excluded from the trial
-const sauna = named('ci-7746', 'studio-mntstudio-marina-san-francisco', '2026-12-11', '19:30', 'Infrared Sauna with LED Red Light Therapy', {capacity:4, external_bookings:1});
-const wedHiit = named('ci-7750', 'studio-barrys-brooklyn-heights', '2026-12-09', '17:30', 'RUN x LIFT: Chest, Back & Abs', {capacity:24, external_bookings:15, credits:11});
-const wedBoxing = named('ci-7751', 'studio-rumble-boxing-noho-new-york', '2026-12-09', '18:00', 'Signature; Full Body', {capacity:26, external_bookings:9});                  // overlaps ci-7750
-const friLift = named('ci-7752', 'studio-f45-training-boerum-hill-brooklyn', '2026-12-11', '17:30', 'Major 6', {capacity:24, external_bookings:14}, 'hiit');
+const named = (id, studioId, day, time, title, type, extra = {}) => {
+  const s = studioOf(studioId), like = TEMPLATE.get(studioId).find(r => r.type === type) || {minutes:LEVEL[type].minutes, credits:LEVEL[type].credits};
+  const x = klass(s, day, time, {title, type, minutes:like.minutes, credits:extra.credits || like.credits}, extra); delete x.credits; x.class_instance_id = id; x.room = s.rooms[0]; x.title = title; return x;};
+const monStrength = named('ci-7720', 'studio-kestrow-williamsburg', '2026-12-07', '18:40', 'Run + Lift: Arms & Core', 'hiit', {capacity:24, external_bookings:19, credits:10});
+const tueYoga = named('ci-7721', 'studio-osmera', '2026-12-08', '17:00', 'Vinyasa Flow', 'yoga', {capacity:24, external_bookings:11, credits:7});
+const monRepeat = named('ci-7722', 'studio-kestrow-williamsburg', '2026-12-09', '18:40', 'Run + Lift: Chest & Back', 'hiit', {capacity:24, external_bookings:12, credits:10});   // repeat visit at Kestrow: credits on a trial
+const thuLift = named('ci-7731', 'studio-tannerby', '2026-12-10', '17:30', 'Lower Body Strength', 'strength', {capacity:16, external_bookings:12, credits:10});          // the proposal's cancellation example
+const satFull = named('ci-7740', 'studio-velloway', '2026-12-12', '08:00', 'Weekend Flow', 'yoga', {capacity:28, external_bookings:28, credits:11});                               // full: the waitlist class
+const reformer = named('ci-7745', 'studio-quillfern-flatiron', '2026-12-09', '18:30', 'Reformer Pilates', 'pilates', {capacity:12, external_bookings:5, credits:15});   // premium: excluded from the trial
+const sauna = named('ci-7746', 'studio-fogmarrow', '2026-12-11', '19:30', 'Infrared Sauna Session', 'sauna', {capacity:4, external_bookings:1, credits:14});
+const wedHiit = named('ci-7750', 'studio-kestrow-brooklyn-heights', '2026-12-09', '17:30', 'Run + Lift: Chest & Back', 'hiit', {capacity:24, external_bookings:15, credits:11});
+const wedBoxing = named('ci-7751', 'studio-brindlecross', '2026-12-09', '18:00', 'Bag Rounds', 'boxing', {capacity:26, external_bookings:9, credits:11});                  // overlaps ci-7750
+const friLift = named('ci-7752', 'studio-pellarne', '2026-12-11', '17:30', 'Six-Station Circuit', 'hiit', {capacity:24, external_bookings:14, credits:8});
 const NAMED = [monStrength, tueYoga, monRepeat, thuLift, satFull, reformer, sauna, wedHiit, wedBoxing, friLift];
 // A named class's studio runs nothing else after 16:00 that day, so the schedule changes the examples and tests apply can move it.
 data.class_instances = data.class_instances.filter(y => NAMED.includes(y) || !NAMED.some(x => y.studio_id === x.studio_id && y.start.slice(0, 10) === x.start.slice(0, 10) && y.start.slice(11, 13) >= '16'));
@@ -209,11 +220,11 @@ for (const x of NAMED) {
 
 // ---- the member: a returning member on a win-back trial -----------------------------------------------------------
 let rsvN = 1000, rcN = 1;
-// Amara's Boston history: three favourite studios and the occasional new one, the studios' own titles and start times, and
+// Amara's Boston history: five favourite studios and the occasional other one, the studios' own titles and start times, and
 // the normal share of changed plans. Most classes were attended; some were cancelled in time (credits back), a few were
 // cancelled late (credits forfeited) or missed. Each month's classes fit the credits the plan bought.
 const BOSTON = data.studios.filter(s => s.city === PAST_CITY).map(s => s.studio_id);
-const FAVOURITES = ['studio-btone-fitness-north-end-boston', 'studio-btone-fitness-north-end-boston', 'studio-btone-fitness-north-end-boston', 'studio-barrys-boston-downtown', 'studio-barrys-boston-downtown', 'studio-soma-yoga-center-boston', 'studio-soma-yoga-center-boston', 'studio-healthworks-back-bay-boston', 'studio-soulcycle-back-bay-boston'].filter(id => BOSTON.includes(id));
+const FAVOURITES = ['studio-tidemarrow', 'studio-tidemarrow', 'studio-tidemarrow', 'studio-kestrow-downtown-boston', 'studio-kestrow-downtown-boston', 'studio-ambrowe', 'studio-ambrowe', 'studio-corbenly', 'studio-halcyard-back-bay'].filter(id => BOSTON.includes(id));
 const OTHERS = BOSTON.filter(id => !FAVOURITES.includes(id));
 const REVIEWS = ['Great cueing, hard class.', 'Loved the playlist.', 'Packed room, but the instructor still watched form.', 'Too fast for a beginner.', 'Exactly what I needed after work.', 'Started ten minutes late.'];
 // One past reservation on `day` within `budget` credits. Returns the credits it used (0 when cancelled in time), or -1 when
@@ -255,7 +266,7 @@ while (period < '2026-07-01') {
   const next = addDays(period, 30), big = period >= '2026-02-01' && period < '2026-05-01', plan = planOf(big ? 'plan-38-credits' : 'plan-18-credits');
   if (big !== wasBig) accountHistory.push([T(addDays(period, -1), '21:' + (big ? '14' : '48')), 'plan_changed', big ? 'Switched to 38 Credits for the winter, from the next period' : 'Back to 18 Credits from the next period']);
   wasBig = big;
-  data.receipts.push({receipt_id:'rcpt-' + String(rcN++).padStart(3, '0'), at:T(period, '00:05'), kind:'renewal', amount_cents:plan.price_cents, description:plan.name + ', ' + period + ' to ' + addDays(next, -1), payment_method_id:'pm-visa-2210'});
+  data.receipts.push({receipt_id:'rcpt-' + String(rcN++).padStart(3, '0'), at:T(period, '00:05'), kind:'renewal', amount_cents:plan.price_cents, description:plan.name + ', ' + sayRange(period, addDays(next, -1)), payment_method_id:'pm-visa-2210'});
   if (period !== '2025-01-10') accountHistory.push([T(period, '00:05'), 'renewed', plan.name + ' for $' + (plan.price_cents / 100).toFixed(2) + '; ' + plan.credits_per_period + ' credits']);
   const days = new Set();
   while (days.size < 10) days.add(addDays(period, 1 + Math.floor(rand() * 28)));
@@ -263,11 +274,11 @@ while (period < '2026-07-01') {
   for (const day of [...days].sort()) {if (budget < 3) break; const used = pastVisit(day, budget); if (used < 0) continue; budget -= used;}
   period = next;
 }
-accountHistory.push([T('2026-07-05', '08:40'), 'cancellation_scheduled', 'Moving to New York over the summer; the plan ends at the period end'], [T('2026-07-09', '00:05'), 'cancelled', 'The plan ended at the period end and did not renew'], [T('2026-12-06', '09:00'), 'trial_started', 'Free Trial Week until 2026-12-13 in New York; renews into 18 Credits']);
-data.receipts.push({receipt_id:'rcpt-' + String(rcN++).padStart(3, '0'), at:T('2026-12-06', '09:00'), kind:'trial_start', amount_cents:0, description:'Free Trial Week, 2026-12-06 to 2026-12-12', payment_method_id:'pm-visa-2210'});
+accountHistory.push([T('2026-07-05', '08:40'), 'cancellation_scheduled', 'Moving to New York over the summer; the plan ends at the period end'], [T('2026-07-09', '00:05'), 'cancelled', 'The plan ended at the period end and did not renew'], [T('2026-12-06', '09:00'), 'trial_started', 'Free Trial Week until Dec 13, 2026 in New York; renews into 18 Credits']);
+data.receipts.push({receipt_id:'rcpt-' + String(rcN++).padStart(3, '0'), at:T('2026-12-06', '09:00'), kind:'trial_start', amount_cents:0, description:'Free Trial Week, Dec 6 to Dec 12, 2026', payment_method_id:'pm-visa-2210'});
 data.account = {member:{name:'Amara Bello', email:'amara.bello@example.com', home_city:HOME_CITY, home_neighborhood:HOME_NEIGHBORHOOD}, plan_id:'plan-trial', status:'trial', credits_remaining:0, period_start:'2026-12-06', renewal_date:'2026-12-13', trial_end:'2026-12-13',
   pending_change:null, payment_method_id:'pm-visa-2210', trial_reminder_sent_at:null, signed_out:false, updated_at:T('2026-12-06', '09:00'), history:hist(accountHistory)};
-// This week's trial bookings: Monday at Barry's Williamsburg, Tuesday yoga at Yoga Space Williamsburg, Thursday at LIFTONIC (the proposal's cancellation example).
+// This week's trial bookings: Monday at Kestrow Williamsburg, Tuesday yoga at Osmera Yoga, Thursday at Tannerby Strength Club (the proposal's cancellation example).
 const included = {kind:'included', credits:0, reason:null};
 const book = (id, x, at) => data.reservations.push({reservation_id:id, class_instance_id:x.class_instance_id, status:'booked', price:included, credits_charged:0, fee_cents:0, time_changed:false, booked_at:at, updated_at:at, checked_in_at:null, rating:null, review:null, replaced_by:null, replaces:null, cancellation_reason:null, history:hist([[at, 'booked', 'Included in your plan']])});
 book('rsv-2001', monStrength, T('2026-12-06', '09:20')); book('rsv-2002', tueYoga, T('2026-12-06', '09:24')); book('rsv-2041', thuLift, T('2026-12-06', '09:31'));
@@ -279,19 +290,26 @@ for (const x of data.class_instances) x.external_bookings = Math.min(x.external_
 // (the catalog rejects duplicate assets) while the picture itself is the photograph. No decoding or library is involved.
 for (const f of fs.readdirSync(path.join(root, 'assets'))) if (/\.(png|jpg)$/.test(f)) fs.unlinkSync(path.join(root, 'assets', f));
 const catalog = {schema_version:'pale.asset-catalog.v1', catalog_id:'cadence-assets', app_id:'cadence', dataset_ref:'dataset.json', assets:[], extensions:[]};
-const PHOTOS = new Map(ANCHOR.photos.map(p => [p.label, p]));
 for (const s of data.studios) {
   if (s.image_asset_id === null) continue;
-  const p = PHOTOS.get(META.get(s.studio_id).photo), source = fs.readFileSync(path.join(root, 'scripts/data/photos', p.label + '.jpg'));
+  const p = META.get(s.studio_id).photo, source = fs.readFileSync(path.join(root, 'scripts/data/photos', p.label + '.jpg'));
   if (source[0] !== 0xff || source[1] !== 0xd8) throw new Error(p.label + '.jpg is not a JPEG');
   const text = Buffer.from('cadence ' + s.studio_id + ' from ' + p.label + ' (' + p.license.toUpperCase() + ')', 'latin1'), comment = Buffer.concat([Buffer.from([0xff, 0xfe, (text.length + 2) >> 8, (text.length + 2) & 0xff]), text]);
-  const bytes = Buffer.concat([source.subarray(0, 2), comment, source.subarray(2)]), file = 'assets/' + s.studio_id.slice(7) + '.jpg';
+  const bytes = Buffer.concat([source.subarray(0, 2), comment, source.subarray(2)]), file = 'assets/' + s.studio_id.slice(7) + '.' + p.label + '.jpg';   // the file name carries the photograph's label: the pages use it to find the larger rendition
   fs.writeFileSync(path.join(root, file), bytes);
   catalog.assets.push({schema_version:'pale.asset-descriptor.v1', asset_id:s.image_asset_id, scope:{level:'package', app_id:'cadence'}, roles:['content.inline'], subjects:[{app_id:'cadence', account_id:ACCOUNT, object_type:'studio', object_id:s.studio_id}],
     mime_type:'image/jpeg', availability:{status:'ready'}, storage:{adapter:'storage.file', path:file, packaging:'bundled'}, provenance:{dataset_id:'cadence-amara', source_ids:['cc0-photos']}, publication:'public',
     access:{audience:['agent'], rule:'parent_object'}, presentation:{alt_text:'Representative photograph, not of ' + s.name + ': ' + p.title, caption:p.title + ' by ' + (p.creator || 'unknown') + ' (' + p.license.toUpperCase() + ', via ' + p.source + ')'}, media:{image:{width:320, height:200}}, extensions:[],
     integrity:{bytes:bytes.length, sha256:crypto.createHash('sha256').update(bytes).digest('hex')}});
 }
+
+// ---- pictures the pages draw with: every photograph at its larger size (gui/public/photo-<label>.jpg, 640 by 400 where the
+// package has it) and the module that names one photograph per kind of class. A kind without a photograph keeps its drawing.
+for (const f of fs.readdirSync(path.join(root, 'gui/public'))) if (/^photo-.*\.jpg$/.test(f)) fs.unlinkSync(path.join(root, 'gui/public', f));
+const KIND_PHOTO = {};
+for (const p of PHOTO_LIST) fs.copyFileSync(path.join(root, p.large ? 'scripts/data/photos-large' : 'scripts/data/photos', p.label + '.jpg'), path.join(root, 'gui/public/photo-' + p.label + '.jpg'));
+for (const kind of Object.keys(TITLES)) {const p = PHOTO_LIST.find(x => x.kinds[0] === kind && x.large) || PHOTO_LIST.find(x => x.kinds.includes(kind)); if (p) KIND_PHOTO[kind] = '/photo-' + p.label + '.jpg';}
+fs.writeFileSync(path.join(root, 'gui/src/pictures.js'), '// Written by scripts/generate-fixture.cjs from scripts/data/photos.json: one photograph in gui/public/ for each kind of class.\nexport const PHOTOS = ' + JSON.stringify(KIND_PHOTO) + ';\n// Every photograph of each kind, for a page that shows several pictures of one kind (a studio\'s highlights).\nexport const MORE = ' + JSON.stringify(Object.fromEntries(Object.keys(TITLES).map(kind => [kind, PHOTO_LIST.filter(x => x.kinds.includes(kind)).map(x => '/photo-' + x.label + '.jpg')]))) + ';\n');
 
 // ---- write: one record per line keeps the fixture readable and small ------------------------------------------------
 function pretty(obj) {
@@ -321,6 +339,10 @@ fs.writeFileSync(path.join(root, 'examples/task-data/seed.json'), pretty(taskSee
 fs.writeFileSync(path.join(root, 'examples/task-data/binding.json'), JSON.stringify(binding(taskSeed), null, 2) + '\n');
 const datasetFile = path.join(root, 'contribution/dataset.json');
 if (fs.existsSync(datasetFile)) {const d = JSON.parse(fs.readFileSync(datasetFile, 'utf8')); d.expected_counts = {records:model.records(data).length, assets:catalog.assets.length}; fs.writeFileSync(datasetFile, JSON.stringify(d, null, 2) + '\n');}
-const counts = {studios:data.studios.length, per_city:Object.fromEntries(Object.keys(CITIES).map(c => [c, data.studios.filter(s => s.city === c).length])), instructors:data.instructors.length, class_instances:data.class_instances.length, upcoming:data.class_instances.filter(x => Date.parse(x.start) > Date.parse(NOW)).length,
+const blobs = Object.fromEntries(catalog.assets.map(a => [a.asset_id, {filename:path.basename(a.storage.path), mime_type:a.mime_type, base64:fs.readFileSync(path.join(root, a.storage.path)).toString('base64'), sha256:a.integrity.sha256}]));
+const requestBytes = Buffer.byteLength(JSON.stringify({jsonrpc:'2.0', id:1, method:'tools/call', params:{name:'env.load_seed', arguments:{expected_version:1, request_id:'seed', data, binding:binding(data), bundle:{dataset:{}, catalog, blobs}}}}));
+if (requestBytes >= 2 * 1024 * 1024) throw new Error('The seed, binding and pictures do not fit in one 2 MiB MCP request: ' + requestBytes + ' bytes');
+const homeDays = {}; for (const x of data.class_instances) if (studioOf(x.studio_id).city === HOME_CITY && Date.parse(x.start) > Date.parse(NOW)) homeDays[x.start.slice(0, 10)] = (homeDays[x.start.slice(0, 10)] || 0) + 1;
+const counts = {request_bytes:requestBytes, home_classes_a_day:[Math.min(...Object.values(homeDays)), Math.max(...Object.values(homeDays))], studios:data.studios.length, per_city:Object.fromEntries(Object.keys(CITIES).map(c => [c, data.studios.filter(s => s.city === c).length])), instructors:data.instructors.length, class_instances:data.class_instances.length, upcoming:data.class_instances.filter(x => Date.parse(x.start) > Date.parse(NOW)).length,
   reservations:data.reservations.length, receipts:data.receipts.length, assets:catalog.assets.length, bundle_bytes:catalog.assets.reduce((s, a) => s + a.integrity.bytes, 0), records:model.records(data).length, fixture_bytes:fs.statSync(path.join(root, 'fixtures/minimal.json')).size, task_seed_classes:taskSeed.class_instances.length};
 console.log('Wrote fixtures/minimal.json: ' + JSON.stringify(counts));

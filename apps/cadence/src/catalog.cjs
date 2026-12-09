@@ -3,7 +3,7 @@
 const c = require('./common.cjs');
 const {fail, copy, parse} = c;
 
-function studioSummary(data, s) {return {studio_id:s.studio_id, name:s.name, city:s.city, timezone:s.timezone, neighborhood:s.neighborhood, lat:s.lat, lng:s.lng, distance_km:s.distance_km, rating:s.rating, review_count:s.review_count, review_count_approx:s.review_count_approx, rating_label:c.ratingLabel(s), image_asset_id:s.image_asset_id};}
+function studioSummary(data, s) {return {studio_id:s.studio_id, name:s.name, city:s.city, timezone:s.timezone, neighborhood:s.neighborhood, lat:s.lat, lng:s.lng, distance_km:s.distance_km, rating:s.rating, review_count:s.review_count, review_count_approx:s.review_count_approx, rating_label:c.ratingLabel(s), image_asset_id:s.image_asset_id, amenities:copy(s.amenities)};}
 function classView(data, x, nowMs, except = null) {
   const s = c.studio(data, x.studio_id), i = c.instructor(data, x.instructor_id);
   const mine = data.reservations.find(r => r.class_instance_id === x.class_instance_id && c.HELD.has(r.status)) || null;
@@ -62,7 +62,8 @@ function classesSearch(ctx, data, args) {
 const classesGet = (ctx, data, args) => ({class:classView(data, c.instance(data, args.id), c.now(ctx))});
 function studiosGet(ctx, data, args) {
   const s = c.studio(data, args.id), nowMs = c.now(ctx);
-  const upcoming = data.class_instances.filter(x => x.studio_id === s.studio_id && x.status === 'scheduled' && parse(x.start) > nowMs).sort((a, b) => parse(a.start) - parse(b.start)).map(x => classView(data, x, nowMs));
+  // The classes a member can book: from now to the end of the booking window, the same window classes.search uses by default.
+  const upcoming = data.class_instances.filter(x => x.studio_id === s.studio_id && x.status === 'scheduled' && parse(x.start) > nowMs && parse(x.start) < nowMs + c.days(data.settings.booking_horizon_days)).sort((a, b) => parse(a.start) - parse(b.start)).map(x => classView(data, x, nowMs));
   return {studio:{id:s.studio_id, ...copy(s), rating_label:c.ratingLabel(s), visited:c.visitedStudio(data, s.studio_id), upcoming, instructors:copy(data.instructors.filter(i => i.studio_id === s.studio_id))}};
 }
 function studiosImage(ctx, data, args) {

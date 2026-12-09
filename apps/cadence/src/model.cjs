@@ -38,7 +38,9 @@ function validateSeed(ctx, data) {
     if ((s.rating === null) !== (s.review_count === 0)) fail('invalid_seed', 'Studio ' + s.studio_id + ': a rating needs reviews and reviews need a rating.');
     const b = s.rating_breakdown, total = b.reduce((n, x) => n + x, 0), stars = b.reduce((n, x, k) => n + x * (k + 1), 0);
     if (total !== s.review_count) fail('invalid_seed', 'Studio ' + s.studio_id + ': the per-star counts must sum to review_count.');
-    if (total && Math.abs(stars / total - s.rating) > 0.5 / total + 1e-9) fail('invalid_seed', 'Studio ' + s.studio_id + ': the per-star counts do not average to the rating.');
+    // The rating is shown to one decimal, so the counts may average anywhere that rounds to it (within 0.05): a 5.0 studio can still have a few low reviews.
+    if (total && Math.abs(stars / total - s.rating) > 0.05 + 1e-9) fail('invalid_seed', 'Studio ' + s.studio_id + ': the per-star counts do not average to the rating.');
+    if (s.reviews.length > total) fail('invalid_seed', 'Studio ' + s.studio_id + ': more written reviews than review_count.');
   }
   const instructors = new Map();
   for (const i of data.instructors) {unique(i.instructor_id, 'instructor'); instructors.set(i.instructor_id, i); if (!studios.has(i.studio_id)) fail('invalid_seed', 'Instructor ' + i.instructor_id + ' names unknown studio.');}

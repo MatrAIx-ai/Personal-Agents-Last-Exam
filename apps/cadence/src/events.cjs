@@ -69,7 +69,7 @@ const HANDLERS = {
     const m = c.paymentMethod(data, a.payment_method_id);
     if (target.price_cents > 0 && (!m || m.status === 'declined')) fail('invalid_event', 'The renewal could not be charged: the payment method on file is declined or missing.');
     a.period_start = a.renewal_date; a.renewal_date = p.renewal_date; a.plan_id = target.plan_id; a.status = 'active'; a.credits_remaining = target.credits_per_period; a.trial_end = null; a.pending_change = null;
-    data.receipts.push({receipt_id:c.nextId(data, 'rcpt'), at:ctx.virtual_now, kind:'renewal', amount_cents:target.price_cents, description:target.name + ', ' + a.period_start + ' to ' + c.addDays(a.renewal_date, -1), payment_method_id:m ? m.payment_method_id : null});
+    data.receipts.push({receipt_id:c.nextId(data, 'rcpt'), at:ctx.virtual_now, kind:'renewal', amount_cents:target.price_cents, description:target.name + ', ' + c.sayRange(a.period_start, c.addDays(a.renewal_date, -1)), payment_method_id:m ? m.payment_method_id : null});
     c.stamp(ctx, a, 'plan_id', 'renewed', target.name + ' for ' + money(target.price_cents) + '; ' + credits(target.credits_per_period));
   },
   'plan.trial_ending'(ctx, data, p) {

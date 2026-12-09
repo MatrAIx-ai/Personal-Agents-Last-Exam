@@ -33,12 +33,11 @@ const ACCOUNT_STATUS = ENUM('trial', 'active', 'cancel_at_period_end', 'cancelle
 const ACCOUNT = obj({member:MEMBER, plan_id:ID, status:ACCOUNT_STATUS, credits_remaining:INT(0, 500), period_start:DAY, renewal_date:DAY, trial_end:NULLABLE(DAY),
   pending_change:PENDING_CHANGE, payment_method_id:NULLABLE(ID), trial_reminder_sent_at:NULLABLE(DATE), signed_out:BOOL, updated_at:DATE, history:HISTORY});
 const REVIEW = obj({reviewer:TEXT(60), rating:INT(1, 5), class_title:TEXT(120), at:DATE, text:TEXT(400)});
-// A studio is a real, publicly listed business (city, neighbourhood, address, listing rating and review count; see contribution/dataset.json).
-// review_count_approx: the listing shows the count as a floor ("30,000+"). distance_km: from the member's home in the home city, from the city centre elsewhere.
-// schedule_source: whether the class titles and times come from the studio's own listed schedule, its brand's, or category-typical titles.
+// A studio is an invented business in a real city and neighbourhood (see contribution/dataset.json for how the catalogue was made anonymous).
+// review_count_approx: the count is shown as a floor ("30,000+"). distance_km: from the member's home in the home city, from the city centre elsewhere.
 const STUDIO = obj({studio_id:ID, name:TEXT(120), city:TEXT(60), state:TEXT(2), timezone:TEXT(60), neighborhood:TEXT(100), address:TEXT(200), lat:NULLABLE(NUM(-90, 90)), lng:NULLABLE(NUM(-180, 180)), distance_km:NUM(0, 100),
   rating:NULLABLE(NUM(0, 5)), review_count:INT(0), review_count_approx:BOOL, rating_breakdown:arr(INT(0), {minItems:5, maxItems:5}), reviews:arr(REVIEW, {maxItems:12}), amenities:arr(TEXT(40), {maxItems:12}),
-  rooms:arr(TEXT(40), {minItems:1, maxItems:10}), image_asset_id:NULLABLE(ID), description:TEXT(600, 0), schedule_source:ENUM('listing', 'brand', 'category'), listing_url:NULLABLE(TEXT(300))});
+  rooms:arr(TEXT(40), {minItems:1, maxItems:10}), image_asset_id:NULLABLE(ID), description:TEXT(600, 0)});
 const INSTRUCTOR = obj({instructor_id:ID, name:TEXT(120), studio_id:ID, specialties:arr(TEXT(40), {maxItems:6})});
 const CLASS_TYPE = ENUM('yoga', 'pilates', 'hiit', 'strength', 'cycling', 'barre', 'boxing', 'dance', 'sauna', 'meditation', 'run_club', 'gym_time');
 const CLASS_STATUS = ENUM('scheduled', 'cancelled');
@@ -82,7 +81,7 @@ const EVENTS = [
 const EVENT_SCHEMA = {$schema:'https://json-schema.org/draft/2020-12/schema', oneOf:EVENTS.map(([operation, payload]) => obj({event_id:ID, at:DATE, operation:{const:operation}, payload}))};
 
 // ---- tool contracts (every view carries `id`, the value the matching `id` argument expects) ----
-const STUDIO_SUMMARY = obj({studio_id:ID, name:TEXT(120), city:TEXT(60), timezone:TEXT(60), neighborhood:TEXT(100), lat:NULLABLE(NUM(-90, 90)), lng:NULLABLE(NUM(-180, 180)), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), review_count_approx:BOOL, rating_label:TEXT(80), image_asset_id:NULLABLE(ID)});
+const STUDIO_SUMMARY = obj({studio_id:ID, name:TEXT(120), city:TEXT(60), timezone:TEXT(60), neighborhood:TEXT(100), lat:NULLABLE(NUM(-90, 90)), lng:NULLABLE(NUM(-180, 180)), distance_km:NUM(0, 100), rating:NULLABLE(NUM(0, 5)), review_count:INT(0), review_count_approx:BOOL, rating_label:TEXT(80), image_asset_id:NULLABLE(ID), amenities:arr(TEXT(40), {maxItems:12})});
 const INSTRUCTOR_SUMMARY = NULLABLE(obj({instructor_id:ID, name:TEXT(120)}));
 const CLASS_VIEW = obj({id:ID, ...CLASS_INSTANCE.properties, studio:STUDIO_SUMMARY, instructor:INSTRUCTOR_SUMMARY, price:PRICE, spots_left:INT(0, 500), rating_label:TEXT(80), cancel_by:DATE,
   my_reservation_id:NULLABLE(ID), my_waitlist_entry_id:NULLABLE(ID), visited_studio:BOOL});
@@ -111,7 +110,7 @@ const TOOLS = [
     obj({classes:arr(CLASS_VIEW, {maxItems:2000})})),
   read('classes.get', 'Read one class instance with its studio, instructor, price under the plan, spots left, cancellation deadline and the member\'s reservation or waitlist place on it.',
     obj({id:ID}), obj({class:CLASS_VIEW})),
-  read('studios.get', 'Read one studio: city, neighborhood, address, time zone, distance, the listing rating and review count with modelled per-star counts, amenities, instructors, whether the member has visited, and its upcoming classes priced under the plan.',
+  read('studios.get', 'Read one studio: city, neighborhood, address, time zone, distance, the rating and review count with per-star counts, member reviews, amenities, instructors, whether the member has visited, and its classes in the booking window priced under the plan.',
     obj({id:ID}), obj({studio:STUDIO_VIEW})),
   read('studios.image', 'Read the bytes of a studio\'s picture (a representative CC0 photograph of its kind of class, JPEG) by studio ID. A studio without a picture returns no_image.',
     obj({id:ID}), obj({studio_id:ID, file:FILE_OUT})),

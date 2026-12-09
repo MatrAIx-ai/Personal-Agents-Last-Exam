@@ -1,9 +1,9 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "cadence",
-  "captured_at": "2026-12-07T06:00:42.825Z",
+  "captured_at": "2026-12-09T09:00:18.388Z",
   "commit": {
-    "base": "31a4be0a48ed6e7f2208b32b393607e491030852",
+    "base": "290cb2ed60c8d12297468d6a308ca5679a05ae6f",
     "app_tree_modified": true,
     "note": "base is HEAD when the capture ran; the commit that adds this file is its child."
   },
@@ -17,12 +17,12 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:55366"
+      "url": "http://127.0.0.1:55701"
     },
     {
       "run": "capture-scenario",
       "profile": "scenario",
-      "url": "http://127.0.0.1:55384"
+      "url": "http://127.0.0.1:55734"
     }
   ],
   "passed": true,
@@ -56,7 +56,7 @@
       "control": "Studios, then the Neighborhood chip",
       "checks": [
         {
-          "label": "Every Williamsburg studio listed (6)",
+          "label": "Every Williamsburg studio listed (4)",
           "passed": true
         },
         {
@@ -72,10 +72,10 @@
     {
       "id": "03-studio",
       "file": "screenshots/03-studio.png",
-      "url": "/studio/studio-barrys-williamsburg-brooklyn",
+      "url": "/studio/studio-kestrow-williamsburg",
       "workflow": "browse",
       "state": "intermediate",
-      "description": "Studio page: picture, Info tab, name and rating, what it offers, highlights, instructors, the two-week schedule with each class priced under the plan and the booked Monday class marked, reviews, amenities, the map and details column",
+      "description": "Studio page: its photograph in the hero, Info tab, name and rating, what it offers, highlights, instructors, the schedule one day at a time (Monday, with the day arrows and See next day) with each class priced under the plan and the booked Monday class marked, member reviews, amenities, the map and details column",
       "control": "Studio name link",
       "checks": [
         {
@@ -83,11 +83,19 @@
           "passed": true
         },
         {
-          "label": "Schedule rows with Reserve controls",
+          "label": "The hero shows the studio's photograph",
+          "passed": true
+        },
+        {
+          "label": "One day of the schedule with a Reserve control and the day arrows",
           "passed": true
         },
         {
           "label": "The booked Monday class is marked Booked",
+          "passed": true
+        },
+        {
+          "label": "Member reviews and amenities shown",
           "passed": true
         }
       ]
@@ -280,7 +288,7 @@
       "url": "/reservation/rsv-2002",
       "workflow": "reservations",
       "state": "intermediate",
-      "description": "Move to another time on the Tuesday Vinyasa Flow: the panel lists Yoga Space - Williamsburg’s other open classes in the booking window at the same price under the trial, each with its date, time, instructor, spots and a Move here control; nothing has changed yet",
+      "description": "Move to another time on the Tuesday Vinyasa Flow: the panel lists Osmera Yoga’s other open classes in the booking window at the same price under the trial, each with its date, time, instructor, spots and a Move here control; nothing has changed yet",
       "control": "Move to another time",
       "checks": [
         {
@@ -364,7 +372,7 @@
       "url": "/reservation/rsv-4",
       "workflow": "reservations",
       "state": "intermediate",
-      "description": "Infra applied classes.schedule_changed to the Lift 45 reserved at 17 Reasons Athletic Club - Potrero Hill (12:00 PM moved to 2:00 PM on Thursday, December 10): the page shows Time changed by the studio and offers a plain Cancel reservation with no fee",
+      "description": "Infra applied classes.schedule_changed to the Vinyasa Flow reserved at Hollivane Yoga (12:40 PM moved to 2:40 PM on Thursday, December 10): the page shows Time changed by the studio and offers a plain Cancel reservation with no fee",
       "control": "Direct visit after the event",
       "checks": [
         {
@@ -547,7 +555,7 @@
           "passed": true
         },
         {
-          "label": "Pager counts every past reservation (61 over 4 pages)",
+          "label": "Pager counts every past reservation (52 over 3 pages)",
           "passed": true
         },
         {
@@ -578,7 +586,7 @@
         "reload": true
       },
       {
-        "path": "/studio/studio-sui-yoga-soho-new-york",
+        "path": "/studio/studio-velloway",
         "page": "studio",
         "direct": true,
         "reload": true
@@ -656,6 +664,14 @@
         "ok": true
       },
       {
+        "control": "studio search Amenities chip filters the list",
+        "ok": true
+      },
+      {
+        "control": "no picture repeats on a page of studios",
+        "ok": true
+      },
+      {
         "control": "promotion overlay closes",
         "ok": true
       },
@@ -665,6 +681,14 @@
       },
       {
         "control": "studio page next picture control",
+        "ok": true
+      },
+      {
+        "control": "studio schedule: the next-day arrow and See next day move one day",
+        "ok": true
+      },
+      {
+        "control": "footer policy links land on their steps",
         "ok": true
       },
       {
@@ -718,7 +742,7 @@
       }
     ],
     "links": {
-      "checked": 105,
+      "checked": 84,
       "broken": []
     },
     "console_errors": [],

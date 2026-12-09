@@ -135,6 +135,11 @@ function expireOffers(ctx, data) {
 }
 const file = (filename, mime_type, buffer) => ({filename, mime_type, base64:buffer.toString('base64'), sha256:sha256(buffer)});
 
-module.exports = {APP, PREFIX, BOOKED, HELD, fail, copy, references, log, parse, now, iso, minutes, hours, days, formatter, studioZone, addDays, sha256, short, money, credits,
+// A span of days as a page prints it: "Jun 4 to Jul 3, 2026", or with both years when they differ. Texts stored in records
+// (receipt lines) use this, never ISO dates.
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const sayDay = day => MONTH[Number(day.slice(5, 7)) - 1] + ' ' + Number(day.slice(8, 10)) + ', ' + day.slice(0, 4);
+const sayRange = (from, to) => from.slice(0, 4) === to.slice(0, 4) ? MONTH[Number(from.slice(5, 7)) - 1] + ' ' + Number(from.slice(8, 10)) + ' to ' + sayDay(to) : sayDay(from) + ' to ' + sayDay(to);
+module.exports = {sayDay, sayRange, APP, PREFIX, BOOKED, HELD, fail, copy, references, log, parse, now, iso, minutes, hours, days, formatter, studioZone, addDays, sha256, short, money, credits,
   byId, plan, studio, instance, reservation, entry, preview, paymentMethod, instructor, activePlan, allIds, nextId, stamp, guard,
   myHeld, visitedStudio, price, REASON, spotsLeft, cancelBy, lateCancel, overlap, myBookedUpcoming, ratingLabel, fingerprint, livePreview, dropPreview, dropPreviewsOn, gate, expireOffers, file};

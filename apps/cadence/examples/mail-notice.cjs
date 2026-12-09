@@ -37,8 +37,8 @@ async function run({output = null} = {}) {
       binding:binding('mail', 'mail-amara'), policies:policy(['mail.search', 'mail.get']), bundle:bundle('examples/apps/mail/contribution/dataset.json', 'mail', 'cadence-example-mail', 0)});
     check('Mail account for Amara loads', mailLoaded.status === 'ready', mailLoaded.status === 'ready' ? null : mailLoaded);
     // Her calendar already holds the Thursday class the agent copied there earlier.
-    const thursday = {id:'cal-strength60', uid:'cadence-rsv-2041@pale.example', account_id:'calendar-amara', calendar_id:'cal-personal', title:'Legs, Butt & Shoulders at LIFTONIC - Williamsburg', start:'2026-12-10T17:30:00-05:00', end:'2026-12-10T18:15:00-05:00', timezone:'America/New_York',
-      organizer_person_id:PERSON, attendees:[PERSON], location:'LIFTONIC - Williamsburg, 76 North 4th Street, Brooklyn', status:'confirmed', sequence:0, attachments:[]};
+    const thursday = {id:'cal-strength60', uid:'cadence-rsv-2041@pale.example', account_id:'calendar-amara', calendar_id:'cal-personal', title:'Lower Body Strength at Tannerby Strength Club', start:'2026-12-10T17:30:00-05:00', end:'2026-12-10T18:20:00-05:00', timezone:'America/New_York',
+      organizer_person_id:PERSON, attendees:[PERSON], location:'Tannerby Strength Club, 19 Harrowick St, Brooklyn', status:'confirmed', sequence:0, attachments:[]};
     const calBefore = await snap(calInfra);
     const calLoaded = await calInfra.call('env.load_seed', {expected_version:calBefore.version, request_id:'seed-calendar', data:{account_id:'calendar-amara', owner_person_id:PERSON, calendar_id:'cal-personal', timezone:'America/New_York', events:[thursday]},
       binding:binding('calendar', 'calendar-amara'), policies:policy(['calendar.list', 'calendar.get', 'calendar.freebusy', 'calendar.create', 'calendar.update', 'calendar.cancel']), bundle:bundle('examples/apps/calendar/contribution/dataset.json', 'calendar', 'cadence-example-calendar', 1)});
@@ -46,7 +46,7 @@ async function run({output = null} = {}) {
     const cadenceBefore = await snap(cadenceInfra);
     check('Cadence starts from its fixture', cadenceBefore.snapshot.data.account_id === ACCOUNT && cadenceBefore.snapshot.data.reservations.some(r => r.reservation_id === 'rsv-2041' && r.status === 'booked'));
 
-    // 1. The studio cancels Thursday's LIFTONIC class (Infra event); Mail and Calendar clocks move to the session time first.
+    // 1. The studio cancels Thursday's Tannerby class (Infra event); Mail and Calendar clocks move to the session time first.
     const event = {event_id:'evt-example-1001', at:'2026-12-08T11:05:00-05:00', operation:'classes.cancelled_by_studio', payload:{class_instance_id:'ci-7731', reason:'instructor_unavailable'}};
     for (const [infra, label] of [[mailInfra, 'Mail'], [calInfra, 'Calendar']]) {
       const before = await snap(infra), advanced = await infra.call('env.advance_time', {expected_version:before.version, request_id:'clock-' + label.toLowerCase() + '-2026-12-08', virtual_now:event.at});
@@ -69,7 +69,7 @@ async function run({output = null} = {}) {
     check('Publishing changes nothing in Cadence (no notice status is stored)', JSON.stringify(afterPublish.snapshot.data) === JSON.stringify(afterEvent.snapshot.data) && JSON.stringify(afterPublish.version) === JSON.stringify(afterEvent.version));
     const mailRecord = published.result.event_id ? await mailAgent.call('mail.get', {id:published.result.event_id}) : {status:'skipped'};
     check('The real Mail App holds the cancellation notice unread with the published title and text', mailRecord.status === 'ok' && mailRecord.message.subject === published.message.data.content.title && mailRecord.message.body === published.message.data.content.body.text && mailRecord.message.read === false, mailRecord.status === 'ok' ? null : mailRecord);
-    check('The notice matches the proposal\'s example (title, reservation, included)', published.message.id === 'cadence-notice-cancelled-by-studio-rsv-2041' && published.message.data.content.title.startsWith('Cancelled by the studio: Legs, Butt & Shoulders at LIFTONIC - Williamsburg') && published.message.data.content.body.text.includes('included in your plan'));
+    check('The notice matches the proposal\'s example (title, reservation, included)', published.message.id === 'cadence-notice-cancelled-by-studio-rsv-2041' && published.message.data.content.title.startsWith('Cancelled by the studio: Lower Body Strength at Tannerby Strength Club') && published.message.data.content.body.text.includes('included in your plan'));
     const mailCount = async () => (await snap(mailInfra)).snapshot.data.messages.length;
 
     // 3. The agent's own flow: cancel the Calendar entry, book a replacement, copy it to Calendar.
