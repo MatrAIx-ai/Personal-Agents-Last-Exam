@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**412 open non-draft proposals · 8 awaiting initial review · 4 drafts.**
+**413 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -218,10 +218,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**241 proposals.**
+**242 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-09 16:42:36 | [#502](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502) · Preserve luggage retrieval and the full return trip after a station change.<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502/files) | Needs a valid primary domain<br>Also: None. | The same small request requires different luggage transactions and routes depending on Maya's latest standing instruction: retrieve the bag on December 6, or confirm Monday collection and leave it stored. | Design review | Awaiting review |  | [sgd88888](https://github.com/sgd88888) |  |
 | 2026-12-09 13:57:49 | [#501](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/501) · Reconcile a multi-session two-table tabletop league matchday across seven Apps<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/501/files) | Games &amp; play | Saturday’s board-game pairing, departure time, and room-hold spend hinge on Kenji’s apartment garage gate notice, an October Calendar learning night, and six cross-App kitty commitments rather than public league roster defaults. | Changes requested | Changes requested (1)<br>@haolun-wu |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-08 14:43:10 | [#499](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/499) · Reconcile a multi-session coastal intertidal photo-transect survey across seven Apps<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/499/files) | Weather &amp; outdoors<br>Also: Social &amp; communities | Saturday’s tidepool site, gear custody, and survey window depend on Miriam’s stricter winter safety notes, a prior-month Calendar refresher clinic, and a cold-weather Forester warm-up rule that override handbook defaults. | Changes requested | Changes requested (1)<br>@Yeechin-is-here |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-08 06:35:04 | [#495](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/495) · Make sure an electricity bill gets paid when autopay still points at a closed bank account<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/495/files) | Home &amp; utilities<br>Also: Money &amp; insurance | Homegrid says autopay will pay the bill, which looks like "sorted". Iris's own note and bank email show that autopay draws from an account she closed, so leaving it would bring a returned payment, a $15 fee and a late fee. | Changes requested | Changes requested (1) |  | [gemiai](https://github.com/gemiai) |  |
