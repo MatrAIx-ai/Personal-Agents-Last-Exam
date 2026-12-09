@@ -161,3 +161,28 @@ test('outbound returns stable CloudEvents with no secret, and activity.list keep
   assert.throws(() => f.call('keyhollow.activity.list', {from:'2026-01-01T00:00:00-05:00', to:'2026-04-03T00:00:01-04:00'}), e => e.code === 'invalid_window');
   assert.throws(() => f.call('keyhollow.activity.list', {from:'2026-02-01T00:00:00-05:00', to:'2026-01-01T00:00:00-05:00'}), e => e.code === 'invalid_window');
 });
+
+// One notice of each type, built from the smoke fixture. KEYHOLLOW_WRITE=1 rewrites examples/notices.json.
+function exampleNotices() {
+  const f = fixture();
+  f.event(event('evt-lv-1', '2026-03-02T08:30:00-05:00', 'keyhollow.share_link.viewed', {link_id:'link-1', viewer_label:'unverified browser'}));
+  f.call('keyhollow.member.invite', {person_id:'person-kofi', access:[{vault_id:'vault-2', level:'view'}]});
+  f.event(event('evt-inv-2', '2026-03-05T18:40:00-05:00', 'keyhollow.invite.accepted', {kind:'member', member_id:'mem-4'}));
+  f.event({event_id:'evt-br-4', at:'2026-03-10T09:15:00-04:00', operation:'keyhollow.breach.reported', payload:{breach_id:'br-4',
+    domain:'shopmart.example', breach_date:'2026-02-28', exposed:['emails', 'passwords'], source_label:'site notice'}});
+  f.event(event('evt-dep-3', '2026-05-01T10:00:00-04:00', 'keyhollow.member.departed', {member_id:'mem-3', reason:'left'}));
+  f.event(event('evt-em-1', '2026-08-03T20:00:00-04:00', 'keyhollow.emergency.requested', {emergency_id:'em-1', message:'I am locked out of the utilities account.'}));
+  const all = f.call('keyhollow.outbound').notices, types = new Map(f.data.notices.map(n => [n.id, n.type]));
+  return ['breach_alert', 'invite_accepted', 'member_departed', 'share_link_viewed', 'emergency_requested']
+    .map(type => all.findLast(n => types.get(n.id) === type));
+}
+test('examples/notices.json holds one notice per type, each valid against Mail\'s wire schema', () => {
+  const file = path.resolve(__dirname, '../examples/notices.json'), built = exampleNotices();
+  if (process.env.KEYHOLLOW_WRITE) require('node:fs').writeFileSync(file, JSON.stringify(built, null, 2) + '\n');
+  assert.deepEqual(require(file), built);
+  for (const notice of built) {
+    assert.ok(wireValid(notice), notice.id);
+    for (const secret of SECRETS) assert.ok(!JSON.stringify(notice).includes(secret), notice.id + ' contains ' + secret);
+  }
+  assert.deepEqual(built.map(n => n.data.source_object.object_type), ['breach', 'member', 'member', 'share_link', 'emergency_request']);
+});
