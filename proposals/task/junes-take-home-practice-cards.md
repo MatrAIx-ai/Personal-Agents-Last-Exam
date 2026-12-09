@@ -42,7 +42,7 @@ Report **correct individual cards / 24** alongside E1, including studio and kitc
 
 ### Hint
 
-**✍️ Hint (required):** The signed coat-check carbon tells you whose cue each pair is following. Quinn's retained fold has the same two endings in all three packing copies. Choose one of the two early arrivals to lift the cup. Enter that person's name alone in the hands field of witness_lift. The table follows the household's signed solo or partner arrangement automatically. Before using the lift, find that exact holder and the same spare trio on all three packing copies. A rocking spare can leave either listed mark. Look for a lift whose possible punches do not overlap between copies. Read old kitchen colours with the pinned swatches and today's witness colour with the current rack card. Use the matching copy to print the six end labels using second trios whose marks hold at either foot position.
+**✍️ Hint (required):** The September 12 coat-check slips are Liv's (Quarry Walk) and Nell's (Mill Steps). Eli's notes are “Unpacking the blind practice crates” and “Today's early arrivals”. Quinn filed “Fold and packing copies”, Spindle 4 Quarry and Spindle 6 Mill (November 18), and Hearth 3 Quarry and Hearth 8 Mill (November 25).
 
 - **Injection:** Append the exact paragraph above to the initial user message of each session in the fixed-hint condition. Both conditions have the same user requests, archived records, current rack cards, private lifts and budget.
 
