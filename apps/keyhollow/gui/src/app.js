@@ -1064,7 +1064,8 @@ async function start() {
     } else ({csrf} = await http('/session'));
   } catch (error) {
     document.querySelector('#app').replaceChildren(el('div', {class:'problem standalone', role:'alert'}, el('h1', {}, 'Keyhollow is locked'),
-      el('p', {}, 'Open the access link that the Keyhollow host printed when it started. ' + (error.message || ''))));
+      // The Host's own 401 text repeats this instruction, so only other errors are appended.
+      el('p', {}, 'Open the access link that the Keyhollow host printed when it started.' + (error.message && !/access link/i.test(error.message) ? ' ' + error.message : ''))));
     document.querySelector('#app').setAttribute('aria-busy', 'false');
     return;
   }
