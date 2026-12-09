@@ -4,38 +4,35 @@ How closely Fernshelf's pages reproduce the structure of the reference product's
 
 | Run | Pairs | Average | Result |
 | --- | ---: | ---: | --- |
-| Desktop 1280×900 | 14 of 14 | 0.73 | pass, complete (P16 scored for the first time: the demo's trash held items); lowest P04 0.49 and P16 0.59, explained below |
-| Phone 390×844 | 3 | 0.63 | pass; lowest P20 0.47 |
+| Desktop 1280×900 | 14 of 14 | 0.72 | pass, complete; lowest P04 0.49, explained below |
+| Phone 390×844 | 3 | 0.50 (0.497) | **fail** by 0.003: P20 0.00, explained below |
 
-Measured on 2026-12-08, 17:39–17:45 Pacific (reference states: desktop 17:40–17:42, phone 17:44–17:45; each pair's URL is in `reference.json`), on commit `230e589`, the final page commit: the library now runs to the clock 2026-12-31 09:00, and the page itself is the one measured before (only the list of preview files changed). The previous committed run (07:01–07:07 Pacific the same day, pages of `5cfcf76`, the November library) gave desktop 0.77 over 13 of 14 (incomplete, P16 unscored) and phone 0.63 over 3; the run before it (commit `4a2dc47`'s pages) desktop 0.62 and phone 0.33; the run of 2026-12-01/02 desktop 0.58 over 15 and phone 0.70 over 3. **The demo changes during the day:** its trash was empty at 07:01 and held items at 17:42; the albums used for P08–P10, P13 and P20 are the ones chosen in the morning (`1e7afa79…`, `cebb37e1…`). Nothing was created, changed or deleted on the demo.
+Measured on 2026-12-08, 18:59–19:05 Pacific (reference states: desktop 18:59–19:02, phone 19:04–19:05; each pair's URL is in `reference.json`), on commit `32f3265`, the final page commit: the grid now lays out its rows as Immich's timeline (a row is filled at the row height and scaled down to fit; a wide photograph shares its row; no tile is drawn larger than its picture file), and the last days before the clock are two ordinary winter walks instead of two bus interiors. Earlier committed runs the same day: 17:39 (page of `230e589`, library to 2026-12-31) desktop 0.73 over 14 and phone 0.63 over 3; 07:01 (pages of `5cfcf76`, November library) desktop 0.77 over 13 of 14 and phone 0.63; before that 0.62 / 0.33 and, on 2026-12-01/02, 0.58 over 15 / 0.70 over 3. Nothing was created, changed or deleted on the demo; its trash held items at both evening runs.
 
-| Pair | Before (07:01 run, November library) | After (17:39 run, library to 2026-12-31) | Why it moved |
-| --- | ---: | ---: | --- |
-| P01 photos grid | 0.81 | 0.60 | the newest days now open the grid (see below) |
-| P02 filters | 0.81 | 0.60 | the same grid behind the panel |
-| P03 search results | 0.69 | 0.69 | — |
-| P04 viewer + Info | 0.50 | 0.49 | — (the reference side's hidden-menu text, as before) |
-| P05 storage | 0.77 | 0.78 | — |
-| P06 add to album | 0.87 | 0.97 | the chooser lists 13 albums now, so its album rows (374 × 84, as Immich's 374 × 80) outnumber the grid's day blocks behind it as the tool's card group |
-| P07 albums | 0.92 | 0.93 | one more album card (picture share 36 % on both sides) |
-| P08 album page | 0.82 | 0.82 | — |
-| P09 add items | 0.75 | 0.75 | — |
-| P10 create link | 0.84 | 0.84 | — |
-| P11 change role | 0.91 | 0.91 | — |
-| P12 sharing | 0.62 | 0.60 | the new shared album is the first card |
-| P13 delete album | 0.65 | 0.65 | — |
-| P16 trash | unscored (demo trash empty) | 0.59 | the demo's trash held items |
-| P18 phone photos | 0.82 | 0.84 | — |
-| P19 phone info | 0.59 | 0.59 | — |
-| P20 phone album | 0.47 | 0.47 | — |
+| Pair | 07:01 (November library) | 17:39 (December library, old rows) | 18:59 (final) | Why it moved in the final run |
+| --- | ---: | ---: | ---: | --- |
+| P01 photos grid | 0.81 | 0.60 | 0.58 | the wide-photo strips are gone (Dec 26 now 2 per row, Dec 30/29 four and five 4:3 photos); the tool still finds no run of three equal tiles: Immich's first screen is portraits 160 × 283, ours landscape walks, and our full-width day sections read as list rows |
+| P02 filters | 0.81 | 0.60 | 0.59 | the same grid behind the panel |
+| P03 search results | 0.69 | 0.69 | 0.85 | the 11 Kenmore results now sit in rows of equal height, as Immich's results do |
+| P04 viewer + Info | 0.50 | 0.49 | 0.49 | — (the reference's hidden-menu text, as before) |
+| P05 storage | 0.77 | 0.78 | 0.56 | our "largest items" tiles now have one width at one height, so the tool finds a card group there (386 × 217) that the reference page, which has no pictures, lacks; the page is otherwise the same |
+| P06 add to album | 0.87 | 0.97 | 0.70 | the grid behind the chooser now has full-width day sections the tool reads as list rows (936 × 376) |
+| P07 albums | 0.92 | 0.93 | 0.93 | — |
+| P08 album page | 0.82 | 0.82 | 0.87 | — |
+| P09 add items | 0.75 | 0.75 | 0.71 | picker tiles 243 × 182 in rows of five, against Immich's 160 × 283 portraits |
+| P10 create link | 0.84 | 0.84 | 0.87 | — |
+| P11 change role | 0.91 | 0.91 | 0.84 | the album page behind the dialog: equal tiles 243 × 182 vs Immich's 292 × 220 |
+| P12 sharing | 0.62 | 0.60 | 0.60 | — |
+| P13 delete album | 0.65 | 0.65 | 0.59 | as P11; Immich's dialog page has no text column |
+| P16 trash | unscored | 0.59 | 0.91 | our trash rows now read like Immich's (equal-height rows of tiles) |
+| P18 phone photos | 0.82 | 0.84 | 0.90 | — |
+| P19 phone info | 0.59 | 0.59 | 0.59 | — |
+| P20 phone album | 0.47 | 0.47 | 0.00 | see below |
 
-- **P01 and P02 fell from 0.81 to 0.60, with the page unchanged.** Why: the tool now finds no card group on our side (worst rows: cards across, width and height, none of ours against Immich's 3 × 160 × 283). With the clock on 2026-12-31 the grid opens on 30 and 29 December (one wide bus photograph each) and 26 December (four photographs, three of them 2.4:1 or wider), so no three tiles of one width are on the first screen; on the November library it opened on a day of similar photographs. What a user sees: each very wide photograph fills a row on its own, cropped to the row height, where Immich's justified layout would fit two of them into one lower row. That is a real difference of the grid's row rule (ours never lowers a row below its target height), kept in this round: changing the row rule changes every view's layout and every capture, and the pair stays above the mark. The data was not re-picked for the measurement.
-- **P16 trash (0.59).** Scored for the first time: the demo's trash held items at 17:42 (two per row, 283 px tall). Worst rows: list rows (Immich lays the trash out as full-width timeline rows; our deletion days sit side by side, one to four tiles each, which the tool reads as neither cards nor rows) and picture share 48 % vs 39 %. The composite is in `../reference/p16-trash.jpg`.
-- **P12 sharing (0.60).** The new shared album "Christmas trip north" is the first card; worst rows: card size (180 × 231 vs 252 × 356) and our list of who sees what below the cards (Immich has none).
-- **P03 search results (0.69).** P03 compares Fernshelf's results for one place filter, Place: Kenmore, Washington (11 photographs, unchanged by the December weeks), with the demo's search for one person (11 photographs). Worst rows: card width (181 vs 352) and picture share.
-- **P04 viewer with Info (0.49).** Both sides have the same 360 px info column (agreement 100 %). Worst rows: content start and width, which exist on the reference only because the 12 entries of Immich's closed ⋮ menu are laid out (invisible to the eye) in its main area, with the "Go back" tooltip; when the pointer is elsewhere the reference has no text column and the pair is unscored.
-- **P20 phone album (0.47).** Worst rows: cards across and width (Immich's three day sections stacked; Reunion 2026 is one afternoon, so one section of two-across tiles) and picture share (Immich's phone tiles are under the tool's 100 px picture size; ours are 106 px tall).
-- **N/A (left out of both lists):** P14 Requests (neither product has removal requests); P15 stack versions and P17 compare copies (checked 2026-12-08: the demo holds no stack among its assets and its duplicate finder shows none).
+- **P20 phone album (0.00) and the phone run (0.497, fail).** With the row rule, Reunion 2026 on the phone shows three photographs per row at 94 px, as Immich's phone album shows its photographs (under 100 px); before, our rows held two tiles 190 px wide. The tool counts a picture only at 100 px and a card only at 150 px wide, so our side now has neither, and the reference's only fact is its three stacked day sections (cards 1 × 374 × 130), which our one-afternoon album cannot have. Both sides now look alike to the eye (`../reference/p20-phone-album.jpg`); the score is a property of the tool's size thresholds and of the album's single day. It was not tuned away: making tiles larger than Immich's to pass the threshold would move the page away from the reference.
+- **P01 and P02.** The full-width, cropped and enlarged strips the previous run showed are gone; no tile is drawn larger than its picture (checked in the browser test on every view at both widths). The remaining gap is the content: the reference's first screen is a day of portrait thumbnails, ours two days of landscape walk photographs.
+- **P04 viewer with Info (0.49).** Both sides have the same 360 px info column. Worst rows: content start and width, which exist on the reference only because Immich's closed ⋮ menu is laid out (invisible) in its main area.
+- **N/A (left out of both lists):** P14 Requests (neither product has removal requests); P15 stack versions and P17 compare copies (the demo holds no stack and its duplicate finder shows none).
 
 ## Files
 
@@ -52,13 +49,13 @@ Every photograph in the reference pictures of both reports is blurred (a CSS blu
 
 | | |
 | --- | --- |
-| App | `fernshelf` 1.0.0 at commit `230e589` (final pages and library; later commits change no measured state); host started from the repository root, so `runtime/registrations/fernshelf.json` is in use and the pictures show |
+| App | `fernshelf` 1.0.0 at commit `32f3265` (final pages and library; later commits change no measured state); host started from the repository root, so `runtime/registrations/fernshelf.json` is in use and the pictures show |
 | Host | the repository's shared Web Host `runtime/web/server.cjs`, public runtime 1.6.0, on Node v22.23.1 |
 | Run | a fresh run `layout`, profile `sandbox`, of the reference library: account `fernshelf-maya` (the fictional Maya Fenwick), clock 2026-12-31 09:00 −08:00. Pairs P09, P08 and P10 share one scratch album "Gig Harbor" made in that run, filled from the picker filtered by that place, as `npm run evidence:capture` does |
 | Browser | Chromium headless shell 1217 through Python Playwright 1.59, Python 3.12; locale en-US, time zone America/Los_Angeles, device scale 1 |
 | Viewport | desktop 1280×900 on both sides; phone 390×844 with mobile emulation and touch on both sides |
 | Settle time | Immich: network idle, then 3 s (4.5 s for search results), then until every picture in the window is loaded and decoded (count recorded as `pictures_loaded`), then 1 s. Fernshelf: the page's own `#app[aria-busy=false]`, then a scroll through the whole page (or the open dialog) and back, and a wait until every picture box holds a decoded picture (a state with a picture box that does not is not measured), then 0.8 s |
-| Reference | https://demo.immich.app, server v3.4.2 (`GET /api/server/version` read in the same run), signed in with the "Login as demo user" link its login page publishes; measured 2026-12-08 17:39–17:45 Pacific. Nothing was created, changed or deleted on the demo: dialogs were opened, measured and cancelled |
+| Reference | https://demo.immich.app, server v3.4.2 (`GET /api/server/version` read in the same run), signed in with the "Login as demo user" link its login page publishes; measured 2026-12-08 18:59–19:05 Pacific. Nothing was created, changed or deleted on the demo: dialogs were opened, measured and cancelled |
 | States | reached by [`../../scripts/layout_states.py`](../../scripts/layout_states.py) (Python standard library and Playwright only) on both sides, following `scripts/capture-workflows.cjs` on the App side; facts are taken with the skill's own `FACTS` and pictures with its `shoot` |
 
 Commands, from the repository root (`PLAYWRIGHT_BROWSERS_PATH` pointing at a Playwright browser download):

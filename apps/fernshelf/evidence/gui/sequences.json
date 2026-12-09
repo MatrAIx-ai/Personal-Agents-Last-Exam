@@ -18,11 +18,11 @@
   },
   "time_zone": "America/Los_Angeles",
   "library": {
-    "items": 462,
+    "items": 467,
     "items_with_image_file": 64,
-    "active_items": 418,
+    "active_items": 423,
     "active_items_with_image_file": 62,
-    "previews": 450
+    "previews": 455
   },
   "frames": [
     {
@@ -31,14 +31,14 @@
       "file": "w1-01-photos-grid.jpg",
       "viewport": "desktop",
       "region": "full page, top 2400 px",
-      "pictures": "378 of 378 picture boxes decoded",
+      "pictures": "383 of 383 picture boxes decoded",
       "stage": "start",
       "action": "Open the access link printed by the Host.",
       "expected": "One top bar across the window (name, search, account) with the sidebar below it; the Photos grid by day in one column, newest first, each day headed by its date and place, tiles in their own aspect ratio; no photo panel beside the grid.",
-      "observed": "375 tiles shown; first tile \"Photo · Dec 30, 2026\"; photo panel shown: false; page title \"Fernshelf · PALE\".",
+      "observed": "380 tiles shown; first tile \"Last light over the wetland\"; photo panel shown: false; page title \"Fernshelf · PALE\".",
       "mcp": {
         "call": "fernshelf.items.search {\"archived\":false}",
-        "result": "375 rows (stacks collapsed; archived items are under Archive); the first is \"a photo without a caption\"",
+        "result": "380 rows (stacks collapsed; archived items are under Archive); the first is \"Last light over the wetland\"",
         "version": "1.0"
       },
       "test": "web-browser.cjs \"Photos is one column: the grid starts with the newest item, fills the main area and no photo panel is shown beside it\""
@@ -214,7 +214,7 @@
       "observed": "\"Add 1 item to an album / + / New album…\".",
       "mcp": {
         "call": "fernshelf.items.get",
-        "result": "in 1 album(s)",
+        "result": "in 0 album(s)",
         "version": "1.1"
       },
       "test": "web-browser.cjs \"Add to album drawn before the album changed elsewhere: confirming shows the conflict and nothing is written\""
@@ -873,11 +873,11 @@
       "file": "w5-03-before-trash.jpg",
       "viewport": "desktop",
       "region": "whole window (viewer open)",
-      "pictures": "2 of 2 picture boxes decoded",
+      "pictures": "1 of 1 picture boxes decoded",
       "stage": "start",
       "action": "Open a photo.",
       "expected": "The panel offers Move to trash.",
-      "observed": "Panel for \"False Creek in the sun\".",
+      "observed": "Panel for \"Last light over the wetland\".",
       "mcp": {
         "call": "fernshelf.items.get",
         "result": "state active",
@@ -890,7 +890,7 @@
       "n": 4,
       "file": "w5-04-trash.jpg",
       "viewport": "desktop",
-      "region": "full page, top 2400 px",
+      "region": "full page",
       "pictures": "20 of 20 picture boxes decoded",
       "stage": "outcome",
       "action": "Click Move to trash (in the photo's ⋮ menu), then open Trash.",
@@ -909,7 +909,7 @@
       "file": "w5-05-in-trash.jpg",
       "viewport": "desktop",
       "region": "whole window (viewer open)",
-      "pictures": "2 of 2 picture boxes decoded",
+      "pictures": "1 of 1 picture boxes decoded",
       "stage": "outcome",
       "action": "Open the photo in Trash.",
       "expected": "The viewer's info panel says when it was moved to the trash and when it is deleted for good, with Restore and Delete forever.",
@@ -926,15 +926,15 @@
       "n": 6,
       "file": "w5-06-restored.jpg",
       "viewport": "desktop",
-      "region": "full page, top 2400 px",
+      "region": "full page",
       "pictures": "19 of 19 picture boxes decoded",
       "stage": "outcome",
       "action": "Click Restore.",
-      "expected": "The photo leaves the trash and is back in the 1 album(s) it was in.",
+      "expected": "The photo leaves the trash and is back in the 0 album(s) it was in.",
       "observed": "Trash no longer lists it.",
       "mcp": {
         "call": "fernshelf.items.get",
-        "result": "state active, in 1 album(s)",
+        "result": "state active, in 0 album(s)",
         "version": "1.20"
       },
       "test": "web-browser.cjs \"Restore: item back in its albums\""
@@ -949,7 +949,7 @@
       "stage": "intermediate",
       "action": "In Trash, click Select, pick two items, click Delete forever.",
       "expected": "A confirmation that this cannot be undone.",
-      "observed": "\"Delete forever? / 2 items will be deleted for good and their space freed (14.3 MB). This cannot be undone.\".",
+      "observed": "\"Delete forever? / 2 items will be deleted for good and their space freed (11.8 MB). This cannot be undone.\".",
       "mcp": {
         "call": "fernshelf.items.get (both)",
         "result": "both trashed",
@@ -967,7 +967,7 @@
       "stage": "outcome",
       "action": "Click Delete forever.",
       "expected": "The freed space is shown.",
-      "observed": "\"14.3 MB freed\".",
+      "observed": "\"11.8 MB freed\".",
       "mcp": {
         "call": "fernshelf.items.get (both)",
         "result": "both purged",
@@ -1024,7 +1024,7 @@
       "observed": "\"13.94 GB of 15.00 GB used\".",
       "mcp": {
         "call": "fernshelf.storage.summary",
-        "result": "used_bytes 13940056651 (-9943349 since the start)",
+        "result": "used_bytes 13942601533 (-7398467 since the start)",
         "version": "1.22"
       },
       "test": "w5-storage.test.cjs T13 (only a purge frees bytes)"
@@ -1071,7 +1071,7 @@
       "file": "phone-01-photos.jpg",
       "viewport": "phone",
       "region": "full page, top 2400 px",
-      "pictures": "377 of 377 picture boxes decoded",
+      "pictures": "382 of 382 picture boxes decoded",
       "stage": "start",
       "action": "Open the page at 390 px.",
       "expected": "One top bar (menu, search, account); the day-grouped grid is the page, full width, with no inner scroll box.",
@@ -1085,7 +1085,7 @@
       "file": "phone-02-menu-drawer.jpg",
       "viewport": "phone",
       "region": "full page, top 2400 px",
-      "pictures": "380 of 380 picture boxes decoded",
+      "pictures": "385 of 385 picture boxes decoded",
       "stage": "intermediate",
       "action": "Tap the menu button.",
       "expected": "The navigation opens as a drawer with every entry whole, the storage meter at its foot.",
@@ -1101,7 +1101,7 @@
       "region": "whole window (viewer open)",
       "pictures": "1 of 1 picture boxes decoded",
       "stage": "outcome",
-      "action": "Close the drawer and tap the photo null.",
+      "action": "Close the drawer and tap the photo \"Last light over the wetland\".",
       "expected": "The full-screen viewer opens on the photo, with previous and next.",
       "observed": "Viewer open: true.",
       "mcp": null,
