@@ -83,3 +83,5 @@ require('./suite-organization.cjs');
 require('./suite-sharing.cjs');
 require('./suite-events.cjs');
 require('./suite-seed.cjs');
+require('./suite-leak.cjs');
+require('./suite-datasets.cjs');
