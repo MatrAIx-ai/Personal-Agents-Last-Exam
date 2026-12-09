@@ -1,0 +1,45 @@
+{
+ "app_id": "hertz",
+ "capabilities": {
+  "modes": [
+   "synthetic"
+  ],
+  "real_delivery": false,
+  "resources": true,
+  "ui": "declared"
+ },
+ "contribution": "contribution/contribution.json",
+ "core_api_version": "1.2.0",
+ "dataset": "contribution/dataset.json",
+ "dependencies": [],
+ "entrypoint": "plugin.cjs",
+ "event_types": [],
+ "fixtures": {
+  "binding": "fixtures/binding.json",
+  "policies": "fixtures/policies.json",
+  "seed": "fixtures/minimal.json"
+ },
+ "license": "MIT",
+ "limitations": [
+  "Simulated booking only: no real Hertz reservation, payment or rental is ever created.",
+  "Bookable inventory is one real crawl snapshot: Washington Union Station (WASX10) only, pickup dates Dec 9-30, 2026 (22 dates), the 11 real car classes hertz.com showed there, each with exact crawled Pay Now / Pay Later checkout totals for a 3-day rental, crawled from hertz.com on Dec 2-3, 2026. Every other location or pickup date returns no cars.",
+  "One Gold Plus Rewards account per App instance.",
+  "Local asset bundles: at most 64 assets / 1 MiB decoded bytes; no live streams."
+ ],
+ "maintainer": {
+  "contact": "Repository issue / PR tagged app:hertz"
+ },
+ "resources": {
+  "catalog": "contribution/assets.catalog.json",
+  "directory": "assets"
+ },
+ "schema_version": 1,
+ "schemas": {
+  "events": "schemas/events.schema.json",
+  "seed": "schemas/seed.schema.json",
+  "state": "schemas/state.schema.json"
+ },
+ "service": "service.cjs",
+ "tools": "tools.json",
+ "version": "1.0.0"
+}
