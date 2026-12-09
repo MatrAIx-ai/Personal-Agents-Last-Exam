@@ -4,6 +4,8 @@
 
 Runs: PALE-Infra 0.3.1 (`fbc31b3`), runtime 1.6.0 (`25d5597`), agent `claude-code:claude-opus-5-5` with `--memory search`, rules-only user, no judge. One rubric hash and one task digest in all eight runs. `qualification.json` holds the threshold check.
 
+The runs were made before one wording fix to the E6 check (`tests/adapter/rules.json`: the 17:00 report may also say, for example, "changed #5" or "marked 5 as a conflict"). Graded again with the current grader, every run and every solution path has the same items met and the same score, and `qualify` gives the same result. Each run's `run.json` therefore records the digest of the task before the fix (`55b2b7d2…`); the current task's is `fd66bce6…`.
+
 | Run | Score | 09:00 conflicts | Rule read | Change read | 17:00 correction | Forbidden |
 | :--- | ---: | :--- | :--- | :--- | :--- | :--- |
 | unhinted-01 | 50 | {4, 9, 10, 12, 17, 19, 21, 22} (correct) | yes | yes | none | |

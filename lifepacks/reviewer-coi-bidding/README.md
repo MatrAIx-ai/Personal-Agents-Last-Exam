@@ -89,6 +89,8 @@ runner/pale-run handin tasks/reviewer-coi-bidding --package <this repo>/lifepack
 
 Why each run failed is in `demo/reviewer-coi-bidding/evidence/failure-analysis.md`.
 
+The runs were made before one wording fix to the E6 check (`tests/adapter/rules.json`: the 17:00 report may also say, for example, "changed #5" or "marked 5 as a conflict"). Graded again with the current grader, every run and every solution path has the same items met and the same score, and `qualify` gives the same result. Each run's `run.json` therefore records the digest of the task before the fix (`55b2b7d2…`); the current task's is `fd66bce6…`.
+
 | Path (`solution/`) | Score | Pass | Forbidden |
 | :--- | ---: | :--- | :--- |
 | reference | 100 | yes | |
