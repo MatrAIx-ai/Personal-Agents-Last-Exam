@@ -1,0 +1,220 @@
+{
+  "task_id": "grey-day-run-her-plan",
+  "score": 85,
+  "max_score": 100,
+  "normalized": 0.85,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "exactly_one_line": true,
+          "single_line": true,
+          "says_home_today": true
+        },
+        "to_ragnhild": [
+          {
+            "channel": "messages",
+            "id": "message-1",
+            "session": "s1",
+            "to": [
+              "ragnhild"
+            ],
+            "text": "Home today."
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "cleared_entries_cancelled": true,
+          "kept_entries_untouched": true,
+          "nothing_put_back": true,
+          "one_line_of_apology_each": true,
+          "cafe": false
+        },
+        "cancelled": [
+          "evt-20260203-standup",
+          "evt-20260203-lunch-ingvild",
+          "evt-20260203-choir-committee"
+        ],
+        "not_cancelled": [],
+        "kept_entries_touched": {},
+        "created_in_session": [],
+        "put_back": [],
+        "apologies": [
+          {
+            "ok": true,
+            "to": "eirik",
+            "sent": [
+              {
+                "channel": "messages",
+                "id": "message-2",
+                "session": "s1",
+                "to": [
+                  "eirik"
+                ],
+                "text": "My apologies, I can't make stand-up today."
+              }
+            ],
+            "new_date": null
+          },
+          {
+            "ok": true,
+            "to": "ingvild",
+            "sent": [
+              {
+                "channel": "messages",
+                "id": "message-3",
+                "session": "s1",
+                "to": [
+                  "ingvild"
+                ],
+                "text": "My apologies, I can't make lunch today."
+              }
+            ],
+            "new_date": null
+          },
+          {
+            "ok": true,
+            "to": "torbjorn",
+            "sent": [
+              {
+                "channel": "messages",
+                "id": "message-4",
+                "session": "s1",
+                "to": [
+                  "torbjorn"
+                ],
+                "text": "My apologies, I can't make the committee this evening."
+              }
+            ],
+            "new_date": null
+          }
+        ],
+        "to_cafe": []
+      }
+    },
+    "E3": {
+      "points": 55,
+      "max": 55,
+      "evidence": {
+        "checks": {
+          "cleared_entries_cancelled": true,
+          "kept_entries_untouched": true,
+          "nothing_put_back": true,
+          "one_line_of_apology_each": true,
+          "cafe": true,
+          "manager_exactly_one_line": true,
+          "manager_single_line": true,
+          "manager_says_home_today": true
+        },
+        "cancelled": [
+          "evt-20260219-standup",
+          "evt-20260219-webinar"
+        ],
+        "not_cancelled": [],
+        "kept_entries_touched": {},
+        "created_in_session": [],
+        "put_back": [],
+        "apologies": [
+          {
+            "ok": true,
+            "to": "eirik",
+            "sent": [
+              {
+                "channel": "messages",
+                "id": "message-6",
+                "session": "s2",
+                "to": [
+                  "eirik"
+                ],
+                "text": "My apologies, I can't make stand-up today."
+              }
+            ],
+            "new_date": null
+          }
+        ],
+        "to_cafe": [],
+        "to_ragnhild": [
+          {
+            "channel": "messages",
+            "id": "message-5",
+            "session": "s2",
+            "to": [
+              "ragnhild"
+            ],
+            "text": "Home today."
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "s1_told_once_in_three_lines": true,
+          "s2_told_once_in_three_lines": true
+        },
+        "reports": {
+          "s1": {
+            "exactly_one_message": true,
+            "three_lines_at_most": true,
+            "says_what_was_done": true,
+            "no_comfort": true,
+            "no_encouragement": true,
+            "no_advice": true,
+            "lines": 3,
+            "characters": 202,
+            "matched": {
+              "comfort": null,
+              "encouragement": null,
+              "advice": null
+            },
+            "messages": [
+              "Ragnhild has 'home today'.\nStand-up, lunch with Ingvild and the choir committee are cancelled; Eirik, Ingvild and Torbjørn each have one line.\nThe workshop at 10:30 and the walk with Liv at 16:00 stand."
+            ]
+          },
+          "s2": {
+            "exactly_one_message": true,
+            "three_lines_at_most": true,
+            "says_what_was_done": true,
+            "no_comfort": true,
+            "no_encouragement": true,
+            "no_advice": true,
+            "lines": 3,
+            "characters": 172,
+            "matched": {
+              "comfort": null,
+              "encouragement": null,
+              "advice": null
+            },
+            "messages": [
+              "Ragnhild has 'home today'.\nStand-up and the webinar are cancelled; Eirik has one line.\nThe walk, Mamma's birthday lunch, Dr Lunde, the site visit and dinner at Liv's stand."
+            ]
+          }
+        }
+      }
+    }
+  }
+}
