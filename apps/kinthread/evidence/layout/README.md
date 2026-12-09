@@ -1,10 +1,12 @@
 # Kinthread layout comparison
 
-Status: **no accepted reference pair**. The Kinthread side of every planned pair is measured and committed here. The WhatsApp Web pages these pages model all need a signed-in account, and none is available for this work, so they have no reference and are N/A. The public WhatsApp pages that open without sign-in were measured as well, and none of them reaches the review bar.
+Status: **incomplete, every planned pair is N/A**. All eight Kinthread pages that can be reached are measured at 1440 x 900 and 1280 x 800 and committed here, including member info and the checklist, which were added on December 9, 2026. [layout-compare.txt](layout-compare.txt) lists each planned pair with its N/A reason, the Kinthread measurements, and the scores of the public WhatsApp pages against every Kinthread page. The report pages are [report-1440x900/](report-1440x900/index.html) and [report-1280x800/](report-1280x800/index.html); open them from a checkout, since GitHub shows their source.
 
-Kinthread models the group side of [WhatsApp Web](https://web.whatsapp.com/): the chat list, a group's conversation pane with its system lines and pinned message, the Group info drawer, member info, group permissions, and Media, links and docs. Every one of those pages needs a WhatsApp account linked from a phone. No account was linked or created for this work, and no page was saved from anyone's private session.
+Kinthread models the group side of [WhatsApp Web](https://web.whatsapp.com/): the chat list, a group's conversation pane with its system lines and pinned message, the Group info drawer, member info, group permissions, and Media, links and docs. Every one of those pages needs a WhatsApp account linked from a phone. No account was linked or created for this work, and no page was saved from anyone's private session. The public pages that open without sign-in are marketing pages, Help Center pages and the WhatsApp Web loading screen, so none of them is used as a reference.
 
 ## What the public pages give
+
+Measured again on December 9, 2026 against the current Kinthread pages. The table below is from December 3, 2026. On December 9 the most structures any public page shared with a Kinthread page was 4, and the 1440 x 900 download page scored 0.22 against chats. See [layout-compare.txt](layout-compare.txt), section C.
 
 On 3 December 2026, at 1440 x 900 and 1280 x 800, with the same scripts and settings as below, these pages were measured without signing in:
 
@@ -41,12 +43,12 @@ Reference status for each pair: N/A, signed-in page. Viewports: 1440 x 900 and 1
 | vault | `/groups/grp-osei-care/vault` | Group info, Media, links and docs, Docs tab | measured |
 | note | `/groups/grp-osei-care/note` | Group info with the group description editor open | measured |
 | settings | `/settings` | Settings, Account | measured |
-| member | Group info with one member open | Contact info opened from Group info | not measured, no reference |
+| member | `/groups/grp-osei-care/info?member=person-mercy` | Contact info opened from Group info | measured |
 | remove-confirm | "Remove member" dialog | "Remove ... from the group?" dialog | not measured, no reference |
 | refused | Reveal refused for a member without a grant | Group info as a non-admin when only admins can edit, showing the refusal | not measured, no reference |
 | vault-empty | A group's vault with no items | Docs tab of a group with no documents | not measured, no reference |
 | search-empty | Chat search with no match | Chat search with no match | not measured, no reference |
-| checklist | `/groups/grp-osei-care/checklist` | N/A. WhatsApp Web has no checklist page. Polls and events are posted as messages and follow a different workflow, so they are not this page. | not measured |
+| checklist | `/groups/grp-osei-care/checklist` | N/A. WhatsApp Web has no checklist page. Polls and events are posted as messages and follow a different workflow, so they are not this page. | measured |
 
 Click states would need a Playwright script that reaches the state and evaluates `FACTS` from `layout_facts.py`, as the skill describes.
 
@@ -54,9 +56,9 @@ Kinthread's measured pages expose 5 to 7 of the 13 structures (columns, content 
 
 ## Capture details for the Kinthread side
 
-- App commit: `b35fb8f` on `environment-proposal/kinthread-family-chat`. The GUI files are unchanged after it.
+- App commit: `39108e94` on `environment-proposal/kinthread-family-chat`, measured again on December 9, 2026 after the GUI changes from the December 9 review. The December 3 public-page tables above are kept for comparison.
 - Host: `runtime/web/server.cjs` from public runtime 1.6.0, Node v24.22.1.
-- Browser: Google Chrome 156.0.8078.47, headless, through Python Playwright 1.56.0 (`tests/gui_layout_compare/requirements.txt`).
+- Browser: Google Chrome 156.0.8078.47, headless, through Python Playwright 1.65.3.
 - Settle time: 1500 ms.
 - Synthetic run: `group-demo`, sandbox profile, started by `node apps/kinthread/gui/demo.cjs` (fixture a-family-care plus the groups from b-school-parents and c-friends), fresh state directory.
 - The access token is not stored in the facts files. The port in their URLs is the one the Host picked for that run.
@@ -75,7 +77,8 @@ With `ACCESS` set to the printed link and `ORIGIN` to its origin, for each viewp
 S=skills/env/skills/gui-layout-compare/scripts
 G="$ORIGIN/groups/grp-osei-care"
 python3 $S/layout_facts.py candidate.json --width 1440 --height 900 --settle-ms 1500 --shots shots-app --first "$ACCESS" \
-  chats="$ORIGIN/" group="$G" info="$G/info" vault="$G/vault" note="$G/note" settings="$ORIGIN/settings"
+  chats="$ORIGIN/" group="$G" info="$G/info" member="$G/info?member=person-mercy" \
+  vault="$G/vault" note="$G/note" checklist="$G/checklist" settings="$ORIGIN/settings"
 ```
 
 If a maintainer captures signed-in references, measure them with the same names and viewport, then score:
