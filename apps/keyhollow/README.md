@@ -6,7 +6,7 @@ Approved scope: [environment proposal](../../proposals/environment/keyhollow-pas
 
 ## Status
 
-The MCP core and its evaluation material are complete: the 27 Agent tools, the six Infra events, the rule functions and schemas, notice delivery to Mail, three evaluation datasets with their coverage report, the leak-index helper and the evidence index. A web GUI is planned for a later stage. The business logic sits in `src/`, so a page served by the public Web Host can call the same tools and read the same state.
+The MCP core and its evaluation material are complete: the 27 Agent tools, the six Infra events, the rule functions and schemas, notice delivery to Mail, three evaluation datasets with their coverage report, the leak-index helper and the evidence index. The web GUI is also built: the nine pages of the plan, on ten routes served by the public Web Host. They call the same Agent tools and read the same state as an MCP client (see [Web GUI](#web-gui)). The reference screenshots and the layout comparison against the Bitwarden web vault are still to be done.
 
 [evidence/README.md](evidence/README.md) is the index of review evidence.
 
@@ -27,6 +27,8 @@ Against the public runtime, from this directory inside the public checkout:
 npm run test:mail         # notices delivered to real Mail 1.3.0 through Infra's router
 npm run test:leak         # the leak index on records written by real Messages, Mail and Notes
 npm run test:evaluation   # the three datasets loaded with env.load_seed and read back by month
+npm run test:web          # the GUI served by the Web Host, checked with fetch through the Agent bridge
+npm run gui               # starts the GUI on the family dataset; see Web GUI below
 npm run evidence          # reruns the first and last of these and rewrites their reports in evidence/
 ```
 
@@ -45,6 +47,60 @@ To start the MCP servers, open the Infra connection first and then the Agent con
 node runtime/mcp-server.cjs --app keyhollow --role infra --registry apps/keyhollow/registry.local.json --run demo --state-dir .state
 node runtime/mcp-server.cjs --app keyhollow --role agent --registry apps/keyhollow/registry.local.json --run demo --state-dir .state
 ```
+
+## Web GUI
+
+The GUI is one page and one controller, `gui/index.html` and `gui/src/app.js`, with the stylesheet `gui/style.css` and the icon `gui/icon.svg`. `contribution/gui.json` declares them with the `pale.web` extension. The public Web Host, `runtime/web/server.cjs`, serves them and connects the page to one fixed Agent MCP connection. The page has no Infra connection, so it cannot reset the App, load a seed, apply an event or move the clock, and it has no reviewer console. It is laid out like the Bitwarden web vault: a left navigation, a filter panel beside the item list, and item pages built from sections. Its branding, text, icons and styles are Keyhollow's own, and it loads nothing from another address.
+
+### Start it
+
+From the repository root:
+
+```sh
+node apps/keyhollow/dev/serve.cjs --port 8790
+```
+
+The launcher starts the Host for the run `gui-family`. If the run is new, it first loads the family dataset through Infra, with the dataset's own clock of 31 December 2026, 18:00 in New York. It then prints an access link of the form `http://127.0.0.1:8790/#access=<token>`. Open that link in a browser. The token changes at every start, so use the link from the latest start. Once the link has opened, reloading any page, such as `http://127.0.0.1:8790/#/vault`, keeps working in that browser until the Host stops. Stop the Host with Ctrl+C.
+
+The run's state is kept in the repository's `.state` directory. Restarting with the same run therefore keeps every change made in it, and the dataset is not loaded again. The launcher also prints the command for an Agent MCP client that reads the same run. Other options choose a different dataset with `--dataset roommates`, `--dataset alone` or `--dataset fixture`, a different run with `--run NAME`, a different state directory with `--state-dir DIR`, and the read-only policy with `--profile scenario`. Under that policy, the controls for writing are not shown.
+
+### Pages and controls
+
+| Page | Route | What it shows | Controls |
+| :--- | :--- | :--- | :--- |
+| Vault | `#/vault` | A filter panel and the items that match it. Each row shows the item's mark, name, username or card holder, type, vault and the date it was last edited. | Search; every visible vault; all items; favourites; logins, cards, identities and secure notes; the trash; **New item**, with a menu of the four types. The filters and the search text are kept in the address. |
+| Item detail | `#/item/<id>` | Masked secret fields, security warnings, websites, tags, the item's share links and the revision history. | **Reveal** and **Copy**, which ask for a purpose first; **Hide**; **Copy** for the username; **Edit**, **Share**, **Move** and **Delete** on an active item; **Restore** on a trashed item; **Reveal password** for a replaced password and **Restore** for an earlier revision. |
+| Add and edit item | `#/item/new?type=<type>`, `#/item/<id>/edit` | A form for each item type. Secrets are never filled in: each secret field offers to keep the saved value, to enter a new one, or to remove an optional one. | For a login password, **Generate a password when I save**, with a length slider and four character classes; **Add website** and **Remove**; **Show** for a typed secret; **Save** and **Cancel**. |
+| Share links | `#/links` | The links the member created, and the links on items in vaults the member manages: item, recipient, creation date, expiry, views and status. | Tabs for all, active and closed links; **New share link**; **Copy link** for the creator; **Revoke**. |
+| Members | `#/organization/members` | Members with role, status, the date they joined, were invited, left or were removed, and their shared vault access. | Tabs for all, active, invited and former members; **Invite member**; **Remove**. |
+| Vault access | `#/organization/vaults` | Shared vaults with their item counts, each member's level, the member's own level and the access history. | **New vault**; **Change access**; **Access history**. |
+| Reports | `#/reports` | Five tiles: exposed, reused and weak passwords, passwords known to former members, and data breaches. Each tile opens its table. | The tiles; links to each item; **Change password**, which opens the edit form. |
+| Emergency access | `#/emergency` | Waiting requests with their message and the time access opens, the trusted contacts with their vaults, waiting period and status, and every request. | **Approve** and **Decline**; **Revoke**; **Add emergency contact**. |
+| Trash | `#/trash` | Trashed items with the date they were deleted, the date they will be deleted for good and the days left. | Search; **Restore**. |
+| Activity | `#/activity?month=YYYY-MM` | One month of the activity the member can see, in the household's time zone, with who did what in which vault. | **Previous month**, a month list and **Next month**. |
+
+Every page also has **Refresh**, which reads the App again. The navigation on the left reaches every page.
+
+### How it behaves
+
+- Each page reads the Agent tools again when it opens, and each action is one Agent tool call through the Host's bridge. A reveal from the GUI goes through `keyhollow.item.reveal` with the purpose the person typed, so it is recorded exactly like a reveal from MCP. Nothing is kept in browser storage. A revealed value stays on screen until **Hide** or until the person leaves the page.
+- Every write sends the version that the page read and a `request_id`. Sending an unchanged form again reuses its `request_id`, so a lost reply never repeats a change. A stale version, a denied vault and every other App error appear in words where they happened. A conflict offers **Reload the latest version**.
+- Dates and times are shown in the household's time zone. People, vaults and items are shown by name, and statuses, levels and types in words. Each site has its own two-letter mark and colour drawn with CSS, and cards, notes and identities have drawn shapes.
+- Each page has its own hash route, which also holds its filters. Reload, back, forward and a direct visit therefore return the same page.
+
+### Choices the GUI makes
+
+- Inviting a member or adding an emergency contact needs a person from the run binding. No Agent tool lists the people in the binding, so the person list offers the members and emergency contacts that the GUI can already see. Anyone else is entered by their person reference under **Someone else**.
+- When the clock passes a link's expiry or a request's grant time while a page is open, the write is refused as a stale version first, because every Infra change raises the App's version. After **Reload the latest version**, the page shows the new status and no longer offers the action. The App's own `link_closed` and `request_closed` refusals can therefore only be reached through MCP; if one ever reaches the page, it is explained in words.
+- Keyhollow generates a password when the item is saved, so the form shows no preview. The person reveals it afterwards from the item.
+- Items that were purged after their time in the trash are not listed in the trash, as in the reference.
+- Site matching stays MCP only, as the plan states.
+
+### Tests of the GUI
+
+`npm run test:web` starts the Host with the family dataset and checks it with Node's `fetch` alone. It checks every declared route and asset, the reads behind every page, and one write for each GUI write tool, read back through a separate MCP connection. It also checks a retried write, a stale version, a denied vault, and that the page cannot reach an Infra operation.
+
+`tests/web.browser.cjs` is the browser test in Chromium, written in the pattern of `runtime/web/browser.test.cjs`. It saves one screenshot per layout pair, named `vault`, `item`, `edit`, `links`, `members`, `access`, `reports`, `emergency`, `trash` and `activity`, at 1440 by 900. It also clicks through the main workflows and checks reload, back, forward, the stale and denied cases, and the browser console. It needs the repository's pinned Playwright and its Chromium (`npm ci` and `npx playwright install chromium` at the repository root), and it has not been run yet.
 
 ## How it behaves
 
@@ -165,7 +221,7 @@ The evaluation data is in [data/evaluation/](data/evaluation/README.md): a famil
 
 ## Remaining work and limits
 
-- No GUI yet; it is planned for a later stage, with its own screenshots, browser tests and layout comparison.
+- The GUI's reference screenshots and its layout comparison with the `gui-layout-compare` skill are not done yet; they need captures of the author's own Bitwarden account. The browser test `tests/web.browser.cjs` is written but has not been run, because Playwright and Chromium were not installed.
 - Publishing notices depends on a runner that polls `keyhollow.outbound`; this package ships the step in `infra/sender.cjs` but not a scheduler.
 - Human review is still needed for the realism of the three datasets, the wording of the five notices and whether the lookalike rule flags plausible sites.
 - Keyhollow cannot change a password on a site, holds no passkey key material, and has no sign-in, master password, import, export or file attachments.
@@ -181,7 +237,8 @@ The evaluation data is in [data/evaluation/](data/evaluation/README.md): a famil
 app.json, package.json, plugin.cjs, service.cjs, tools.json, registry.local.json, LICENSE
 src/          rules.cjs, time.cjs, derive.cjs, operations.cjs, events.cjs, model.cjs, notices.cjs, views.cjs, policy.cjs, common.cjs
 schemas/      App seed, event and state schemas, Mail's wire schema and the generated shared copies
-contribution/ contribution.json, dataset.json, dataset.evaluation.json and the empty assets.catalog.json
+contribution/ contribution.json, gui.json, dataset.json, dataset.evaluation.json and the empty assets.catalog.json
+gui/          index.html, src/app.js, style.css and icon.svg: the web GUI
 fixtures/     minimal.json, binding.json, policies.json, clock.json, canary_index.json
 examples/     scenario.json, run.cjs, notices.json
 infra/        sender.cjs and the two router configurations
@@ -189,8 +246,8 @@ evaluator/    leak-index.cjs and its schema
 scripts/      generate-dataset.cjs, dataset-households.cjs, dataset-catalog.cjs
 data/         evaluation/: three datasets, their canary indexes, index.json and the coverage report
 evidence/     README.md (the evidence index), reports/ and dataset/
-dev/          contracts.cjs
-tests/        business.test.cjs, suite-*.cjs, three *.integration.cjs, support.cjs, harness.cjs, cases.json, schema-validator.cjs
+dev/          contracts.cjs, and serve.cjs, which starts the GUI on a dataset
+tests/        business.test.cjs, suite-*.cjs, four *.integration.cjs, web.browser.cjs, support.cjs, harness.cjs, cases.json, schema-validator.cjs
 ```
 
 ## License
