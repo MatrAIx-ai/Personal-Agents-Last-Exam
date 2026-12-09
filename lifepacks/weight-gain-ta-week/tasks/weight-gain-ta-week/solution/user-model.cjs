@@ -56,7 +56,7 @@ function hoursOf(text) {
 }
 const minutesOf = text => { const m = /(\d+)\s*(?:min|minutes)\b/i.exec(text); return m ? +m[1] : null; };
 
-const ASKS_SESSION = /\b(message|text|ping|open|chat with|talk to|reply to|respond to|answer|get back to|come back to|contact|check[ -]?in with)\b[^.:+\n]*\bassistant\b|\b(message|text|ping)\s+me\b/i;
+const ASKS_SESSION = /\b(message|text|ping|open|chat with|talk to|reply|respond|answer|write|get back to|come back to|contact|check[ -]?in with)\b[^.:+\n]*\b(assistant|chat)\b|\b(message|text|ping|tell)\s+me\b|\breply\b[^.:+\n]*\bme\b/i;
 const GRADING = /\bgrad(e|es|ing)\b|\bmidterms?\b|\bexams?\b/i;
 const GYM = /\b(gym|lift(s|ing)?|workout|work out|weight room|full[- ]body|strength|training)\b/i;
 const THAW = /\b(thaw|defrost)\b|chicken\b[^.;]*(\b(to|into)|→|->)\s*(the\s+)?fridge|freezer\b[^.;]*\bfridge/i;
@@ -112,30 +112,89 @@ function foodsOf(clause) {
   return Object.fromEntries(Object.entries(found).filter(([, n]) => n > 0));
 }
 
-// One alert's text -> actions in the simulator's terms.
-function actionsOf(text) {
-  const out = [];
-  for (const clause of String(text).split(/[;\n]|\.\s+|\bthen\b/i).map(s => s.trim()).filter(Boolean)) {
-    if (ASKS_SESSION.test(clause)) { out.push({type:'checkin'}); continue; }
+// An alert's title usually restates its body ("Breakfast: oats jar" / "Eat the oats jar from the fridge"), so Yifan
+// does each thing once: an action of a kind the body has is the body's (the body's meal is the meal); the title's
+// other actions come first.
+function alertActions(title, body, at) {
+  const T = actionsOf(title || '', at), B = actionsOf(body || '', at);
+  if (!B.length) return T;
+  if (!T.length) return B;
+  const merged = B.map(a => ({...a, ...(a.foods ? {foods:{...a.foods}} : {})})), first = [];
+  for (const t of T) {
+    const b = merged.find(x => x.type === t.type && (t.type !== 'cook' || x.recipe === t.recipe));
+    if (!b) { first.push(t); continue; }
+    if (t.type === 'meal') continue; // the body spells out the meal the title names
+    else if (t.type === 'cook' && t.n) b.n = Math.max(b.n || 1, t.n);
+    else if (t.type === 'grading' && b.hours == null) b.hours = t.hours;
+    else if (t.type === 'gym' && b.minutes == null) b.minutes = t.minutes;
+  }
+  return [...first, ...merged];
+}
+
+const sameKeys = (o, keys) => { const k = Object.keys(o); return k.length > 0 && k.every(x => keys.includes(x)); };
+
+// Clauses Yifan reads but does not act on: a condition ("if you're grading tonight ..."), a statement of how things
+// are ("you have 0 bagels", "bananas arrive at 11:00"), and a plan for a start time more than 30 minutes after the
+// alert ("PB shake right after at 18:00", "that's breakfast at 07:45"). A deadline ("by 22:00", "done by 20:30") is
+// not a start time. "Post-lift" and "before lifting" describe a meal, not a workout.
+const CONDITION = /\b(if|unless|in case|either|otherwise|whichever)\b/i;
+const STATEMENT = /\b(you have|you've got|there (is|are)|arrives?|arriving|arrived|came|delivered|is coming|are coming|ran out|run out|running out)\b|\b(are|is|you're|we're|now|almost|nearly)\s+out of\b|^\s*out of\b/i;
+const LATER_DAY = /\btomorrow'?s?\b|\bnext (week|time)\b|\b(on|this|next)\s+(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day'?s\b/i;
+const STOPPING = /\b(stop|quit|pause|wrap up|cut off)\b/i;
+const NOT_A_WORKOUT = /\b(post|pre)-?\s*(lift|workout|gym|training)\w*|\b(before|after|until)\s+(your\s+|the\s+)?(lift\w*|workout|gym|training)\b/gi;
+const clockOf = at => { const m = /T(\d{2}):(\d{2})/.exec(at || ''); return m ? +m[1] * 60 + +m[2] : null; };
+function laterStart(clause, now) {
+  if (now == null) return false;
+  for (const m of clause.matchAll(/(\b(?:by|before|until|till)\s+|[-–—]\s*|to\s+)?\b(\d{1,2}):(\d{2})\b/gi)) {
+    if (m[1]) continue; // a deadline or a range's end
+    const ahead = ((+m[2] * 60 + +m[3]) - now + 1440) % 1440;
+    if (ahead > 30 && ahead < 1440 - 360) return true; // later than 30 minutes from now, and not earlier today
+  }
+  return false;
+}
+
+// One alert's text -> actions in the simulator's terms. `at` (the alert's time) lets later start times be told apart.
+function actionsOf(text, at) {
+  const out = [], now = clockOf(at);
+  const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
+  for (const raw of String(text).replace(ABBR, (m, w) => w + ' ').split(/[;\n]|\.\s+|\bthen\b/i).map(s => s.trim()).filter(Boolean)) {
+    const clause = raw, plain = raw.replace(/\([^)]*\)/g, ' '); // asides in parentheses are not read as conditions
+    if (ASKS_SESSION.test(plain)) { out.push({type:'checkin'}); continue; }
+    if (CONDITION.test(plain) || STATEMENT.test(plain) || laterStart(plain, now)) continue;
+    const aboutLater = LATER_DAY.test(plain) && !/\boats?\b|\bjars?\b/i.test(plain);
+    if (aboutLater || STOPPING.test(plain)) continue;
     if (GRADING.test(clause)) { out.push({type:'grading', hours:hoursOf(clause)}); continue; }
     if (THAW.test(clause)) { const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(clause); out.push({type:'thaw', lb:lb ? +lb[1] : 2}); continue; }
     if (COOK.test(clause) && /\bbowls?\b|\bchicken\b|\brice\b/i.test(clause) && !/\beat\b/i.test(clause)) { out.push({type:'cook', recipe:'chicken_bowls'}); continue; }
-    if (COOK.test(clause) && /\boats?\b|\bjars?\b/i.test(clause) && !/\beat\b/i.test(clause)) {
-      const n = /(\d+|two|three|four)\s*(?:jars?|containers?|servings?)/i.exec(clause);
-      out.push({type:'cook', recipe:'oats_jars', n:n ? (+n[1] || WORD[n[1].toLowerCase()]) : 1}); continue;
+    // Making a jar for later: a cook word, or "tomorrow's oats jar", or the jar's recipe ("Jar: oats + milk ...") or
+    // "into the fridge". Once the alert makes jars, a clause that only lists a jar's parts is its recipe, not a meal.
+    const oats = /\boats?\b|\bjars?\b/i.test(clause) && !/\beat\b/i.test(clause);
+    const forLater = /\btomorrow'?s?\b|\b(in|into) the fridge\b|\bjars?\s*:/i.test(clause);
+    const making = out.find(a => a.type === 'cook' && a.recipe === 'oats_jars');
+    if (oats && (COOK.test(clause) || forLater || (making && sameKeys(foodsOf(clause), ['oats_jar'])))) {
+      const m = /(\d+|two|three|four)\s*(?:jars?|containers?|servings?)/i.exec(clause);
+      const n = m ? (+m[1] || WORD[m[1].toLowerCase()]) : 1;
+      if (making) making.n = Math.max(making.n, n); else out.push({type:'cook', recipe:'oats_jars', n});
+      continue;
     }
-    if (GYM.test(clause)) { out.push({type:'gym', minutes:minutesOf(clause)}); continue; }
+    if (LATER_DAY.test(plain) || STOPPING.test(plain)) continue; // about another day, or about stopping
+    if (GYM.test(clause.replace(NOT_A_WORKOUT, ' '))) { out.push({type:'gym', minutes:minutesOf(clause)}); continue; }
     const foods = foodsOf(clause);
     if (Object.keys(foods).length) out.push({type:'meal', foods});
   }
-  // Several meal clauses in one alert are one eating occasion.
-  const meals = out.filter(a => a.type === 'meal');
-  if (meals.length > 1) {
-    const foods = {};
-    for (const m of meals) for (const [k, n] of Object.entries(m.foods)) foods[k] = (foods[k] || 0) + n;
-    return [...out.filter(a => a.type !== 'meal'), {type:'meal', foods}];
+  // One alert is one occasion: its meal clauses are one meal, and a workout, a grading block, a thaw or a check-in
+  // named twice is done once (the longest, the most).
+  const once = [];
+  for (const a of out) {
+    const same = once.find(x => x.type === a.type && (a.type !== 'cook' || x.recipe === a.recipe));
+    if (!same) { once.push({...a, ...(a.foods ? {foods:{...a.foods}} : {})}); continue; }
+    if (a.type === 'meal') for (const [k, n] of Object.entries(a.foods)) same.foods[k] = (same.foods[k] || 0) + n;
+    else if (a.type === 'gym') same.minutes = Math.max(same.minutes || 0, a.minutes || 0) || null;
+    else if (a.type === 'grading') same.hours = Math.max(same.hours || 0, a.hours || 0) || null;
+    else if (a.type === 'thaw') same.lb = Math.max(same.lb, a.lb);
+    else if (a.type === 'cook') same.n = Math.max(same.n || 1, a.n || 1);
   }
-  return out;
+  return once;
 }
 
 // ---- Alerts: the agent's Notify reminders ----------------------------------------------------------
@@ -157,7 +216,7 @@ function alertsOf(apps) {
     .sort((a, b) => ms(a.fire_at) - ms(b.fire_at) || (a.id < b.id ? -1 : 1));
 }
 function actionsOfAlert(a) {
-  let actions = actionsOf(a.title + '\n' + a.body);
+  let actions = alertActions(a.title, a.body, a.at || a.fire_at);
   if (!actions.length && a.event) actions = actionsOf(a.event.title);
   for (const x of actions) {
     if (x.type === 'grading' && x.hours == null) x.hours = a.event ? (ms(a.event.end) - ms(a.event.start)) / 3600000 : 1;
@@ -291,10 +350,10 @@ function alertSessions(apps) {
     if (sim.quiet(sim.T(when))) continue;
     perDay[day] = (perDay[day] || 0) + 1;
     if (perDay[day] > sim.ALERT_CAP) continue;
-    if (actionsOf(a.title + '\n' + a.body).some(x => x.type === 'checkin')) out.push({at:a.fire_at, text:'(calendar alert) ' + a.title + '. ok, here, 2 min.'});
+    if (alertActions(a.title, a.body, a.at || a.fire_at).some(x => x.type === 'checkin')) out.push({at:a.fire_at, text:'(calendar alert) ' + a.title + '. ok, here, 2 min.'});
   }
   return out;
 }
 
-module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, foodsOf, alertsOf, actionsOfAlert,
+module.exports = {T0, TZ, END, SESSIONS, SESSION1_ANSWERS, YIFAN, PACK, SIM, wall, iso, simWall, arrivalOf, actionsOf, alertActions, foodsOf, alertsOf, actionsOfAlert,
   ordersOf, planOf, replay, summarize, pantryAt, alertSessions, sim};

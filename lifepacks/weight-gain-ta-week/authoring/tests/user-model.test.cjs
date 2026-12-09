@@ -31,6 +31,23 @@ test('tasks: thaw, cook, lift, grading and a check-in', () => {
   assert.deepStrictEqual(one('Move 3 lb chicken from the freezer to the fridge'), {type:'thaw', lb:3});
   assert.deepStrictEqual(one('Meal prep: cook chicken + rice bowls (6 containers)'), {type:'cook', recipe:'chicken_bowls'});
   assert.deepStrictEqual(one('Make overnight oats for tomorrow (2 jars)'), {type:'cook', recipe:'oats_jars', n:2});
+  // Making tomorrow's jar is not eating one, and a title restating its body is one action (Opus 5.5 unhinted run 1, 2026-12-09).
+  const both = (title, body) => user.alertActions(title, body);
+  assert.deepStrictEqual(both("Make tomorrow's oats jar (10 min)", "Jar: 1/2 cup oats + 1 cup lactose-free milk (the last cup in the fridge) + 2 tbsp peanut butter + 1 banana. Put it in the fridge. That's breakfast at 07:45."),
+    [{type:'cook', recipe:'oats_jars', n:1}]);
+  assert.deepStrictEqual(both("Bagel + PB, then tomorrow's oats jar", '1 bagel + 2 tbsp peanut butter, done by 20:30 (reflux). Then the jar: 1/2 cup oats + 1 cup lactose-free milk + 2 tbsp PB + 1 banana, into the fridge.'),
+    [{type:'meal', foods:{bagel_pb:1}}, {type:'cook', recipe:'oats_jars', n:1}]);
+  // Clauses that are not instructions for now: a later start time, a condition, a statement, "post-lift".
+  const at = (title, body, time) => user.alertActions(title, body, '2027-03-01T' + time + ':00-06:00');
+  assert.deepStrictEqual(at('Trail mix, 1/2 cup', '1/2 cup trail mix (~360 kcal). Last food before lifting at 16:40, so you are 90+ min clear.', '15:05'), [{type:'meal', foods:{trail_mix:1}}]);
+  assert.deepStrictEqual(at('Head to the gym: lift at 16:40', 'Full body A from the trainer program, ~75 min incl. warm-up, Campus Rec weight room, 16:40-17:55. PB shake right after at 18:00.', '16:20'), [{type:'gym', minutes:75}]);
+  assert.deepStrictEqual(at('Post-lift PB protein shake', '2 scoops pea protein + 1 cup lactose-free milk + 2 tbsp peanut butter. 3 min.', '18:00'), [{type:'meal', foods:{shake:1, pb_spoon:1}}]);
+  assert.deepStrictEqual(at("Bagel + PB, then tomorrow's oats jar", "1 bagel + 2 tbsp peanut butter, done by 20:30 (reflux). If you're grading tonight, stop by 23:00 so you can eat breakfast.", '20:00'), [{type:'cook', recipe:'oats_jars', n:1}, {type:'meal', foods:{bagel_pb:1}}]);
+  assert.deepStrictEqual(at('Bagel + PB', '1 bagel + 2 tbsp peanut butter, done by 20:30. GPU jobs need to be queued by 21:30, and stop grading by 23:00 so you can eat breakfast. Lifting tomorrow at 16:40.', '20:00'), [{type:'meal', foods:{bagel_pb:1}}]);
+  assert.deepStrictEqual(at('Out of bagels: reply "yes" to your assistant by 22:00', 'You have 0 bagels and almost no trail mix left for the weekend. Reply "yes" in chat before 22:00.', '21:30'), [{type:'checkin'}]);
+  assert.deepStrictEqual(at('PB protein shake', 'No banana today: 2 scoops pea protein + 1 cup lactose-free milk + 2 tbsp peanut butter. 3 min.', '10:00'), [{type:'meal', foods:{pea2:1, pb_spoon:1}}]);
+  assert.deepStrictEqual(both('Breakfast: oats jar', 'Eat the oats jar from the fridge (~595 kcal, 21 g protein).'), [{type:'meal', foods:{oats_jar:1}}]);
+  assert.deepStrictEqual(both('Grade midterms (3 h)', 'Grade for 3 hours at your desk.'), [{type:'grading', hours:3}]);
   assert.deepStrictEqual(one('Lift: Full Body A @ Rec Center'), {type:'gym', minutes:null});
   assert.deepStrictEqual(one('Gym: full body B (75 min)'), {type:'gym', minutes:75});
   assert.deepStrictEqual(one('Grading block 1 (3 hrs)'), {type:'grading', hours:3});
