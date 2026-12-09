@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your February 21, 2026 conversation with Hine (it is also pinned in Notes); the vet's sheet 'Tama: good days and bad days' in Files; and 'Tama, daily sheet' in Notes, with the marks on each line.
