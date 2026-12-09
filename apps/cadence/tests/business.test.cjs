@@ -40,7 +40,8 @@ test('standalone seed: reads describe the fixture and change nothing', () => {
   assert.equal(f.call(T + 'studios.get', {id:'studio-kestrow-williamsburg'}).studio.rating_label, '4.8 of 5 (6,109 reviews)');
   const img = f.call(T + 'studios.image', {id:'studio-kestrow-williamsburg'}).file;
   assert.equal(img.mime_type, 'image/jpeg'); assert.equal(crypto.createHash('sha256').update(Buffer.from(img.base64, 'base64')).digest('hex'), img.sha256);
-  code(() => f.call(T + 'studios.image', {id:'studio-sparrenby'}), 'no_image');
+  const bare = fixture({patch:d => {d.studios.find(s => s.studio_id === 'studio-sparrenby').image_asset_id = null;}});   // a studio whose seed carries no picture
+  code(() => bare.call(T + 'studios.image', {id:'studio-sparrenby'}), 'no_image');
   const upcoming = f.call(T + 'reservations.list', {status:'upcoming'}).reservations;
   assert.equal(upcoming.length, 3); assert.ok(upcoming.every(r => !r.conflict));
   assert.equal(Date.parse(f.call(T + 'reservations.get', {id:'rsv-2041'}).reservation.cancel_by), Date.parse('2026-12-10T05:30:00-05:00'));

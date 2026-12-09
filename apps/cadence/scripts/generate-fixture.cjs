@@ -53,7 +53,7 @@ const data = {
 
 // ---- the catalogue: 16 studios in the member's city, 8 in the city she left, 4 in each of the other four ----------------
 // One MCP request carries the seed, the binding and the pictures and may be at most 2 MiB (runtime/core/mcp.cjs). A class
-// is about 550 bytes of it and the 39 pictures take a quarter of the request, so the limit buys about 2,500 classes. They are spent on the member's city: every New York
+// is about 550 bytes of it and the 40 pictures take a quarter of the request, so the limit buys about 2,500 classes. They are spent on the member's city: every New York
 // studio has classes every day through March 31, 2027, so a task that moves the clock forward finds a full two weeks to
 // book. The other cities carry the two weeks from the clock, which is what their pages and the time-zone cases need.
 const CITIES = CAT.cities, LEVEL = CAT.levels;
@@ -145,7 +145,6 @@ data.studios.forEach((s, i) => {
 Object.keys(CITIES).forEach((city, cityN) => {
   const taken = new Set();
   for (const s of data.studios.filter(x => x.city === city)) {
-    if (s.rating === null) continue;   // the new studio has no picture yet
     // Each city starts at a different photograph of a kind, so the cities do not all show the same ones.
     const kinds = META.get(s.studio_id).kinds, best = PHOTO_LIST.filter(x => !taken.has(x.label) && x.kinds[0] === kinds[0]), p = best[cityN % (best.length || 1)] || PHOTO_LIST.find(x => !taken.has(x.label) && x.kinds.includes(kinds[0]));
     if (!p) continue;

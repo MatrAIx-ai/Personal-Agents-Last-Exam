@@ -34,13 +34,14 @@ test('catalogue: invented studios with their own figures, pictures that never re
   assert.ok(!/classpass|listing_url|schedule_source|https?:\/\//i.test(text), 'no listing field, link or URL in the seed');
   assert.ok(!/\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}/.test(text), 'no ISO date range in a stored text');
   const photoOf = new Map(catalog.assets.map(a => [a.asset_id, a.storage.path.split('.').slice(-2)[0]]));
+  for (const s of data.studios) assert.ok(photoOf.get(s.image_asset_id), s.name + ' has a photograph of its own (a studio without one would show its kind\'s, which another studio may hold)');
   for (const city of new Set(data.studios.map(s => s.city))) {
-    const used = data.studios.filter(s => s.city === city && s.image_asset_id).map(s => photoOf.get(s.image_asset_id));
+    const used = data.studios.filter(s => s.city === city).map(s => photoOf.get(s.image_asset_id));
     assert.equal(new Set(used).size, used.length, 'no photograph twice in ' + city);
   }
   for (const s of data.studios) {
     assert.ok(s.amenities.length >= 1 && s.description.length > 40, s.name + ' has amenities and a description');
-    if (s.rating === null) {assert.equal(s.reviews.length, 0); assert.equal(s.image_asset_id, null); continue;}
+    if (s.rating === null) {assert.equal(s.reviews.length, 0); continue;}
     assert.ok(s.rating <= 4.9 && s.reviews.length >= 3, s.name + ' has written reviews');
     assert.ok(s.image_asset_id, s.name + ' has a picture');
     if (s.review_count >= 20) assert.ok(s.rating_breakdown.every(n => n >= 1), s.name + ' has reviews at every star');
