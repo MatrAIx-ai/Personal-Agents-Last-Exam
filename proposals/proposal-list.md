@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**422 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
+**422 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 26 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 2 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 10 |
-| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 11 |
+| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 12 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -226,7 +226,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-09 23:25:29 | [#511](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/511) · Order prescription glasses in-network from an emailed prescription<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/511/files) | Shopping &amp; groceries<br>Also: Health &amp; care, Money &amp; insurance | Tamsin's new prescription has a reading ADD, but on exam day she told her agent she will not wear progressives. What to order from it, and what to answer the store while she is away, follows that decision. | Design review | Awaiting review |  | [ZichenYuan](https://github.com/ZichenYuan) |  |
+| 2026-12-09 23:25:29 | [#511](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/511) · Order prescription glasses in-network from an emailed prescription<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/511/files) | Shopping &amp; groceries<br>Also: Health &amp; care, Money &amp; insurance | Tamsin's new prescription has a reading ADD, but on exam day she told her agent she will not wear progressives. What to order from it, and what to answer the store while she is away, follows that decision. | Design review | Review requested<br>@haolun-wu |  | [ZichenYuan](https://github.com/ZichenYuan) |  |
 | 2026-12-09 20:02:02 | [#509](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/509) · Order every Lisbon meal gluten-free for her new celiac diagnosis, not the vegetarian on file<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/509/files) | Travel &amp; commuting<br>Also: Health &amp; care + Food &amp; dining | Leah was diagnosed with celiac disease in October. Her travel note and Meridian profile still say vegetarian, so every meal request for Lisbon must say gluten-free (celiac), not just vegetarian. | Design review | Review requested<br>@haolun-wu |  | [judy12345](https://github.com/judy12345) |  |
 | 2026-12-09 19:49:04 | [#508](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/508) · Brief the backup neighbor with the plumber's freeze steps, not the usual advice, while she is away<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/508/files) | Home &amp; utilities<br>Also: Weather &amp; outdoors | Ingrid's own house notes and the weather alert both say to drip the faucet in a freeze, but after her 2025 flood her plumber's invoice says this sink must never drip: shut off and drain it instead. | Design review | Review requested<br>@Yeechin-is-here |  | [judy12345](https://github.com/judy12345) |  |
 | 2026-12-09 19:36:11 | [#504](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/504) · Ring Mãe for her 70th at her usual 8 pm on São Miguel, not in Lisbon<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/504/files) | Social &amp; communities<br>Also: Travel &amp; commuting | The family call is always Mãe's 8 pm. For her 70th she is at her sister's on São Miguel, an hour behind Lisbon, so even a clock-change-aware Lisbon time rings her during Mass. | Design review | Review requested<br>@haolun-wu |  | [judy12345](https://github.com/judy12345) |  |
