@@ -1,12 +1,12 @@
 # Postyard layout comparison
 
-App commit `5b08333625aff81aa025087e1555797acd4eb93e`. The candidate ran from a detached checkout of this commit. The tree under apps/postyard was clean apart from evidence/ (git status returned no entries).
+App commit `b293c4cf64266b244cdae40131fca3eb199196d9`. The candidate ran from a detached checkout of this commit. The tree under apps/postyard was clean apart from evidence/ (git status returned no entries).
 
 The source workspace was also clean under apps/postyard apart from evidence/.
 
 Host 1.6.0, Google Chrome 156.0.8078.47, Python 3.13.5, Python Playwright 1.65.3.
 
-Started 2026-12-09T17:23:37.021Z. Device scale factor 1, settle time 4000 ms. Each viewport used a fresh gui-demo seed, sandbox account Tomás Reyes (@tomasreyes, ac-0001), run postyard-demo.
+Started 2026-12-09T18:50:59.257Z. Device scale factor 1, settle time 4000 ms. Each viewport used a fresh gui-demo seed, sandbox account Tomás Reyes (@tomasreyes, ac-0001), run postyard-demo.
 
 Open the HTML reports from a checkout. GitHub displays their source. The 13 structure rows come from LAYOUT in layout_compare.py. A row counts when either side has the structure. Desktop measurement requires at least eight rows per pair and at least three pairs. The score threshold is 0.50.
 
@@ -25,11 +25,11 @@ The signed-out Mastodon profile exposes five structures. Its notes-profile pairi
 | article | `/posts/ac-0011:p1` | [https://dev.to/polliog/i-replaced-redis-with-postgresql-and-its-faster-4942](https://dev.to/polliog/i-replaced-redis-with-postgresql-and-its-faster-4942) | 9 of 13 | 0.91 |
 | profile | `/@tomasreyes` | [https://dev.to/polliog](https://dev.to/polliog) | 12 of 13 | 0.63 |
 | search | `/search?q=devops&tab=posts` | [https://dev.to/search?q=devops](https://dev.to/search?q=devops) | 8 of 13 | 0.81 |
-| notes | `/notes` | [https://mastodon.social/tags/opensource](https://mastodon.social/tags/opensource) | 9 of 13 | 0.47 |
+| notes | `/notes` | [https://mastodon.social/tags/opensource](https://mastodon.social/tags/opensource) | 9 of 13 | 0.44 |
 | thread | `/notes/ac-0004:n6` | [https://mastodon.social/@Gargron/117705421795665436](https://mastodon.social/@Gargron/117705421795665436) | 9 of 13 | 0.71 |
 | people | `/search?q=in&tab=people` | [https://mastodon.social/search?q=rust&type=accounts](https://mastodon.social/search?q=rust&type=accounts) | 8 of 13 | 0.68 |
 
-Average 0.74 over 10 pairs. Review result **pass**.
+Average 0.73 over 10 pairs. Review result **pass**.
 
 ## 390 × 844
 
@@ -38,17 +38,17 @@ Average 0.74 over 10 pairs. Review result **pass**.
 | Pair | Postyard route | Public reference | Structures compared | Score |
 | --- | --- | --- | ---: | ---: |
 | home | `/` | [https://dev.to/](https://dev.to/) | 7 of 13 | 0.87 |
-| latest | `/latest` | [https://dev.to/latest](https://dev.to/latest) | 7 of 13 | 0.82 |
+| latest | `/latest` | [https://dev.to/latest](https://dev.to/latest) | 7 of 13 | 0.84 |
 | top | `/top` | [https://dev.to/top/week](https://dev.to/top/week) | 7 of 13 | 0.77 |
 | tag | `/t/devops` | [https://dev.to/t/devops](https://dev.to/t/devops) | 7 of 13 | 0.73 |
 | article | `/posts/ac-0011:p1` | [https://dev.to/polliog/i-replaced-redis-with-postgresql-and-its-faster-4942](https://dev.to/polliog/i-replaced-redis-with-postgresql-and-its-faster-4942) | 7 of 13 | 0.89 |
 | profile | `/@tomasreyes` | [https://dev.to/polliog](https://dev.to/polliog) | 7 of 13 | 0.84 |
 | search | `/search?q=devops&tab=posts` | [https://dev.to/search?q=devops](https://dev.to/search?q=devops) | 6 of 13 | 0.93 |
-| notes | `/notes` | [https://mastodon.social/tags/opensource](https://mastodon.social/tags/opensource) | 7 of 13 | 0.45 |
+| notes | `/notes` | [https://mastodon.social/tags/opensource](https://mastodon.social/tags/opensource) | 7 of 13 | 0.53 |
 | thread | `/notes/ac-0004:n6` | [https://mastodon.social/@Gargron/117705421795665436](https://mastodon.social/@Gargron/117705421795665436) | 7 of 13 | 0.77 |
 | people | `/search?q=in&tab=people` | [https://mastodon.social/search?q=rust&type=accounts](https://mastodon.social/search?q=rust&type=accounts) | 6 of 13 | 0.73 |
 
-Average 0.78 over 10 pairs. Review result **supplementary**.
+Average 0.79 over 10 pairs. Review result **supplementary**.
 
 The 390 px run is supplementary. By the review bar it does not count as a measurement. The per-pair counts above include structures present on either side.
 
@@ -58,16 +58,16 @@ Every reference came from a live, signed-out public page. The article capture us
 
 | Page | Source URL | Desktop capture (UTC) | Mobile capture (UTC) | Access | Mask |
 | --- | --- | --- | --- | --- | --- |
-| home | https://dev.to/ | 2026-12-09T17:23:45.078Z | 2026-12-09T17:23:44.895Z | Signed-out public page | Nothing |
-| latest | https://dev.to/latest | 2026-12-09T17:23:51.892Z | 2026-12-09T17:23:51.485Z | Signed-out public page | Nothing |
-| top | https://dev.to/top/week | 2026-12-09T17:23:58.590Z | 2026-12-09T17:23:58.141Z | Signed-out public page | Nothing |
-| tag | https://dev.to/t/devops | 2026-12-09T17:24:14.504Z | 2026-12-09T17:24:04.017Z | Signed-out public page | Nothing |
-| article | https://dev.to/polliog/i-replaced-redis-with-postgresql-and-its-faster-4942 | 2026-12-09T17:24:26.768Z | 2026-12-09T17:24:15.038Z | Signed-out public page | Nothing |
-| profile | https://dev.to/polliog | 2026-12-09T17:24:33.231Z | 2026-12-09T17:24:20.952Z | Signed-out public page | Nothing |
-| search | https://dev.to/search?q=devops | 2026-12-09T17:24:41.240Z | 2026-12-09T17:24:30.089Z | Signed-out public page | Nothing |
-| notes | https://mastodon.social/tags/opensource | 2026-12-09T17:24:46.877Z | 2026-12-09T17:24:37.757Z | Signed-out public page | Nothing |
-| thread | https://mastodon.social/@Gargron/117705421795665436 | 2026-12-09T17:24:52.915Z | 2026-12-09T17:24:46.961Z | Signed-out public page | Nothing |
-| people | https://mastodon.social/search?q=rust&type=accounts | 2026-12-09T17:24:59.937Z | 2026-12-09T17:24:54.061Z | Signed-out public page | Nothing |
+| home | https://dev.to/ | 2026-12-09T18:51:08.524Z | 2026-12-09T18:51:08.428Z | Signed-out public page | Nothing |
+| latest | https://dev.to/latest | 2026-12-09T18:51:15.349Z | 2026-12-09T18:51:15.574Z | Signed-out public page | Nothing |
+| top | https://dev.to/top/week | 2026-12-09T18:51:22.482Z | 2026-12-09T18:51:22.558Z | Signed-out public page | Nothing |
+| tag | https://dev.to/t/devops | 2026-12-09T18:51:28.590Z | 2026-12-09T18:51:28.714Z | Signed-out public page | Nothing |
+| article | https://dev.to/polliog/i-replaced-redis-with-postgresql-and-its-faster-4942 | 2026-12-09T18:51:41.341Z | 2026-12-09T18:51:41.509Z | Signed-out public page | Nothing |
+| profile | https://dev.to/polliog | 2026-12-09T18:51:47.757Z | 2026-12-09T18:51:48.185Z | Signed-out public page | Nothing |
+| search | https://dev.to/search?q=devops | 2026-12-09T18:51:55.886Z | 2026-12-09T18:51:56.153Z | Signed-out public page | Nothing |
+| notes | https://mastodon.social/tags/opensource | 2026-12-09T18:52:05.507Z | 2026-12-09T18:52:05.493Z | Signed-out public page | Nothing |
+| thread | https://mastodon.social/@Gargron/117705421795665436 | 2026-12-09T18:52:12.885Z | 2026-12-09T18:52:13.044Z | Signed-out public page | Nothing |
+| people | https://mastodon.social/search?q=rust&type=accounts | 2026-12-09T18:52:19.947Z | 2026-12-09T18:52:20.459Z | Signed-out public page | Nothing |
 
 ## Reproduction
 
