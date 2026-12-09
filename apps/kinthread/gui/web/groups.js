@@ -11,7 +11,7 @@ import {
   human,
   route,
   active,
-  memberOptions,
+  restricted,
   stamp,
   input,
   select,
@@ -40,13 +40,14 @@ function personCard(g, m, self) {
     icon('next')
   );
 }
-function addMember(g, groups, roles, version) {
+function addMember(g, groups, roles, version, reason) {
   const contacts = new Map(groups.flatMap((other) => other.members || []).map((m) => [m.person_id, m]));
   for (const m of g.members) {
     if (m.membership === 'member') contacts.delete(m.person_id);
     else contacts.set(m.person_id, m);
   }
   if (!has('members.add')) return null;
+  if (reason) return restricted(btn('Add member', null, 'primary'), reason);
   if (!contacts.size) return p('Everyone in your group directory already belongs to this group.');
   return btn(
     'Add member',
@@ -92,7 +93,7 @@ const similarName = (name) =>
     .toLowerCase()
     .replace(/[аеіорсху]/gu, (c) => ({ а: 'a', е: 'e', і: 'i', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y' })[c]);
 
-async function memberDetail(g, id, roles) {
+async function memberDetail(g, id, roles, restriction) {
   const { member: m, version } = await call('members.get', { group_id: g.group_id, person_id: id });
   const { matches } = await call('members.lookup', { group_id: g.group_id, display_name: m.display_name });
   const otherNames = new Set(
@@ -122,8 +123,8 @@ async function memberDetail(g, id, roles) {
       'identity',
       avatar(m, true),
       title(2, m.display_name),
-      p('@' + m.handle + ' · ' + human(m.kind)),
-      el('span', { class: 'badge' }, human(m.role))
+      p('@' + m.handle + (m.kind === 'business' ? ' · Business account' : '')),
+      m.membership === 'member' && el('span', { class: 'badge' }, human(m.role))
     ),
     compared.length > 1 &&
       section(
@@ -136,7 +137,7 @@ async function memberDetail(g, id, roles) {
               avatar(other),
               el('strong', {}, other.display_name),
               small('@' + other.handle),
-              small(human(other.role))
+              other.membership === 'member' && small(human(other.role))
             )
           )
         )
@@ -146,7 +147,7 @@ async function memberDetail(g, id, roles) {
       history.map((row, index) =>
         box(
           'history-row',
-          avatar(row),
+          avatar({...row, person_id: m.person_id}),
           box(
             'row-copy',
             el(
@@ -168,7 +169,7 @@ async function memberDetail(g, id, roles) {
       section(
         'Member settings',
         editForm({
-          name: 'roles.set',
+          name: 'roles.set', reason: restriction('change_roles'),
           version,
           fields: [field('Group role', role)],
           args: () => ({ ...args, role: role.value }),
@@ -177,7 +178,7 @@ async function memberDetail(g, id, roles) {
         box(
           'actions',
           action('Transfer ownership', {
-            name: 'ownership.transfer',
+            name: 'ownership.transfer', reason: restriction('ownership'),
             version,
             args: () => args,
             fields: () => [
@@ -187,7 +188,7 @@ async function memberDetail(g, id, roles) {
           action(
             'Remove member',
             {
-              name: 'members.remove',
+              name: 'members.remove', reason: restriction('remove_members'),
               version,
               args: () => args,
               fields: () => [
@@ -198,15 +199,24 @@ async function memberDetail(g, id, roles) {
           )
         )
       ),
-    m.membership !== 'member' && p('Left the group ' + stamp(m.left_at))
+    m.membership !== 'member' && p((m.removed_by ? 'Removed from the group ' : 'Left the group ') + stamp(m.left_at))
   ];
 }
 
-export async function infoPage(g, groups, self, version) {
+export async function infoPage(g, groups, self, version, roles, restriction) {
   const args = { group_id: g.group_id };
-  const [{ roles }, { members }] = await Promise.all([call('roles.get', args), call('members.list', args)]);
+  const { members } = await call('members.list', args);
   const id = new URLSearchParams(location.search).get('member');
-  if (id) return memberDetail(g, id, roles);
+  if (id !== null) {
+    const missing = () => [title(3, 'Member not found'), link(route(g, 'info'), 'text-link', 'Back to Group info')];
+    if (!members.some(m => m.person_id === id)) return missing();
+    try {
+      return await memberDetail(g, id, roles, restriction);
+    } catch (error) {
+      if (error.code === 'not_member') return missing();
+      throw error;
+    }
+  }
   const switches = [
     ['announce_profile_changes', 'Announce profile changes'],
     ['admins_only_settings', 'Admins-only settings']
@@ -227,47 +237,28 @@ export async function infoPage(g, groups, self, version) {
   const lookup = input({
     type: 'search',
     placeholder: 'Find by name or @handle',
-    required: true,
-    maxlength: 80,
     'aria-label': 'Find members'
   });
-  let searchId = 0;
-  function showMembers() {
-    searchId++;
-    results.replaceChildren(...members.map((m) => personCard(g, m, self)));
-  }
+  const fold = value => value.normalize('NFKC').toLowerCase().replaceAll('ß', 'ss').replaceAll('ς', 'σ');
   lookup.oninput = () => {
-    if (!lookup.value) showMembers();
+    const term = fold(lookup.value).trim().replace(/^@/, '');
+    const found = members.filter(m => fold(m.display_name).includes(term) || fold(m.handle).includes(term));
+    results.replaceChildren(...(found.length ? found.map(m => personCard(g, m, self)) : [p('No matching members.')]));
   };
-  const find = el('form', { class: 'lookup' }, lookup, el('button', { class: 'secondary' }, 'Find'));
-  find.onsubmit = async (e) => {
-    e.preventDefault();
-    const key = ++searchId,
-      term = lookup.value.trim();
-    if (!term) {
-      showMembers();
-      return;
-    }
-    try {
-      const { matches } = await call('members.lookup', {
-        ...args,
-        ...(term.startsWith('@') ? { handle: term } : { display_name: term })
-      });
-      if (key === searchId)
-        results.replaceChildren(
-          ...(matches.length ? matches.map((m) => personCard(g, m, self)) : [p('No matching members.')])
-        );
-    } catch (err) {
-      if (key === searchId) results.replaceChildren(p(err.message));
-    }
-  };
+  const find = box('lookup', lookup);
   return [
     box('identity', groupAvatar(g, true), title(2, g.name), p('Group · ' + active(g).length + ' members')),
+    el('nav', {class: 'section', 'aria-label': 'Group tools'},
+      [['vault', 'Shared vault', 'vault'], ['note', 'Care note', 'pin'], ['checklist', 'Checklist', 'list']].map(
+        ([page, label, graphic]) => link(route(g, page), 'section-row', icon(graphic), label, icon('next'))
+      )),
     section('Group description', p('No description available.'), small('Created ' + stamp(g.created_at))),
     section(
       'Group settings',
       editForm({
         name: 'groups.settings.update',
+        reason: restriction('edit_settings'),
+        dirty: () => settings.some(s => s.checked.checked !== g.settings[s.key]),
         version,
         fields: settings.map((s) => s.node),
         args: () => ({
@@ -277,7 +268,7 @@ export async function infoPage(g, groups, self, version) {
         })
       })
     ),
-    section('Members', addMember(g, groups, roles, version), find, results),
+    section('Members', addMember(g, groups, roles, version, restriction('add_members')), find, results),
     section(
       'Role permissions',
       roles.map((r) =>

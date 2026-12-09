@@ -13,6 +13,10 @@ const errors = {
   grant_requires_manager: 'Your group role cannot manage vault access.'
 };
 
+function friendly(message) {
+  return /input\s*schema|output\s*schema/i.test(message || '') ? 'Check the values you entered and try again.' : message;
+}
+
 async function request(url, payload) {
   const response = await fetch(
     url,
@@ -25,7 +29,7 @@ async function request(url, payload) {
         }
   );
   const result = await response.json();
-  if (!response.ok) throw Error(result.error || 'The connection is unavailable.');
+  if (!response.ok) throw Error(friendly(result.error) || 'The connection is unavailable.');
   return result;
 }
 
@@ -42,7 +46,7 @@ export async function call(name, args = {}) {
   if (!has(name)) throw Error('Your connection does not allow this action.');
   const result = await request('/api/call', { name: 'kinthread.' + name, arguments: args });
   if (!['ok', 'committed'].includes(result.status)) {
-    throw Object.assign(Error(errors[result.status] || result.message || 'This change could not be saved.'), {
+    throw Object.assign(Error(errors[result.status] || friendly(result.message) || 'This change could not be saved.'), {
       code: result.status
     });
   }

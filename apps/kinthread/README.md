@@ -8,7 +8,7 @@ Public runtime 1.6.0 (Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are used by
 
 From the repository root, run `node apps/kinthread/gui/demo.cjs` and open the access link. The demo loads Osei Family Care through Infra, then opens the shared Web Host on a fresh temporary run. Daniel also belongs to Harbor School Parents and Friday Table for this demo. Each group keeps its owner, and the combined run uses the latest of the three fixture clocks. Stopping the demo removes its temporary state.
 
-Select a chat to see group activity. Open **Group info**, **Shared vault**, **Care note** or **Checklist** from the conversation header. **Settings** is in the left rail. The page uses the Host’s Agent connection for business reads and writes. Dates and form times use Pacific time. The member picker uses people visible in the group rosters.
+Select a chat to see group activity. Select the conversation header to open **Group info**, then choose **Shared vault**, **Care note** or **Checklist**. **Settings** is in the left rail. The page uses the Host’s Agent connection for business reads and writes. Dates and form times use Pacific time. The member picker uses people visible in the group rosters.
 
 Settings shows label changes saved in the current tab and labels visible in group activity. The public tools expose connection actions and group role permissions. They have no account read for the full label history or the effective assistant permission list.
 

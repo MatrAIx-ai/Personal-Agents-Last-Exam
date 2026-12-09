@@ -20,15 +20,17 @@ import {
   action,
   empty,
   localInstant,
+  refreshSaved,
+  confirmClear,
   modal,
   btn
 } from './ui.js';
 
 const kindIcon = { id_document: 'card', card_image: 'image', login: 'key', code: 'vault', note: 'note' };
 const mask = (f) => '•••• ' + f.masked;
-export async function vaultPage(g) {
+export async function vaultPage(g, restriction) {
   const args = { group_id: g.group_id };
-  const { items } = await call('vault.list', args);
+  const items = g.items;
   const path = route(g, 'vault'),
     id = new URLSearchParams(location.search).get('item');
   if (!id)
@@ -88,7 +90,6 @@ export async function vaultPage(g) {
               submit: 'Reveal',
               fields: () => [p('Show this value once? Kinthread records the reveal in group activity.')],
               after: (result) => {
-                document.querySelector('dialog[open]').close();
                 const d = modal(human(f.name), box('clear-value', result.value));
                 d.append(btn('Done', () => d.close(), 'primary'));
                 // A browser history entry must never restore a revealed value.
@@ -98,14 +99,14 @@ export async function vaultPage(g) {
                   'close',
                   () => {
                     window.removeEventListener('pagehide', forget);
-                    location.reload();
+                    refreshSaved();
                   },
                   { once: true }
                 );
               }
             }),
             action('Edit ' + human(f.name), {
-              name: 'vault.item.update',
+              name: 'vault.item.update', reason: restriction('manage_vault_access'),
               version,
               submit: 'Save value',
               fields: () => [
@@ -134,7 +135,7 @@ export async function vaultPage(g) {
               ),
               gr.status === 'active' &&
                 action('Revoke', {
-                  name: 'vault.access.revoke',
+                  name: 'vault.access.revoke', reason: restriction('manage_vault_access'),
                   version,
                   args: () => ({ ...args, grant_id: gr.grant_id }),
                   fields: () => [p('Revoke ' + memberName(g, gr.person_id) + '’s ' + gr.level + ' access?')]
@@ -146,7 +147,7 @@ export async function vaultPage(g) {
     section(
       'Grant access',
       editForm({
-        name: 'vault.access.grant',
+        name: 'vault.access.grant', reason: restriction('manage_vault_access'),
         version,
         submit: 'Grant access',
         fields: [
@@ -165,46 +166,57 @@ export async function vaultPage(g) {
   ];
 }
 
-export async function notePage(g) {
+export async function notePage(g, restriction) {
   const args = { group_id: g.group_id };
   const [{ note, version }, { versions }] = await Promise.all([
     call('notes.get', args),
     call('notes.history', args)
   ]);
   const text = el('textarea', { rows: 5, maxlength: 8000 }, note.text);
+  const count = small('');
+  const updateCount = () => { count.textContent = text.value.length + ' / 8000 characters'; };
+  text.oninput = updateCount;
+  updateCount();
   return [
     box('note-meta', icon('pin'), small('Pinned · Version ' + note.version)),
     editForm({
       name: 'notes.update',
       version,
-      submit: 'Save note',
-      fields: [field('Care note', text), small(memberName(g, note.updated_by) + ' · ' + stamp(note.updated_at))],
-      args: () => ({ ...args, text: text.value, expected_object_version: note.version })
+      submit: 'Save note', submitIcon: 'check', reason: restriction('edit_care_note'),
+      confirm: payload => payload.text.trim().length > 0 || confirmClear(),
+      fields: [field('Care note', text), count, small(memberName(g, note.updated_by) + ' · ' + stamp(note.updated_at))],
+      args: () => ({ ...args, text: text.value.trim() ? text.value : '', expected_object_version: note.version })
     }),
-    section(
-      'Version history',
+    el('details', {class: 'section note-history'}, el('summary', {}, 'Version history'),
       versions
         .slice()
         .reverse()
         .map((v) =>
-          el(
-            'details',
-            {},
-            el('summary', {}, 'Version ' + v.version, small(memberName(g, v.person_id) + ' · ' + stamp(v.at))),
-            p(v.text)
-          )
+          box('history-row', box('row-copy', el('strong', {}, 'Version ' + v.version),
+            small(memberName(g, v.person_id) + ' · ' + stamp(v.at)), p(v.text)))
         )
     )
   ];
 }
 
-export async function checklistPage(g) {
+export async function checklistPage(g, restriction) {
   const args = { group_id: g.group_id },
     { items, version } = await call('checklist.list', args);
   const visible = items.filter((i) => i.status !== 'removed');
   const text = input({ required: true, maxlength: 400 }),
     assignee = select([['', 'Unassigned'], ...memberOptions(g)]),
     due = input({ type: 'datetime-local' });
+  const dueField = field('Due in Pacific time (optional)', due);
+  const warning = el('small', {id: 'due-warning', role: 'status'});
+  due.setAttribute('aria-describedby', warning.id);
+  dueField.append(warning);
+  due.oninput = () => {
+    try {
+      warning.textContent = Date.parse(localInstant(due.value)) < Date.now() ? 'This due time is earlier than now.' : '';
+    } catch (error) {
+      warning.textContent = error.message;
+    }
+  };
   return [
     visible.length
       ? box(
@@ -218,6 +230,7 @@ export async function checklistPage(g) {
                 small(
                   [
                     human(i.status),
+                    i.status !== 'done' && Date.parse(i.due_at) < Date.now() && 'Past due',
                     i.assignee ? memberName(g, i.assignee) : 'Unassigned',
                     i.due_at && stamp(i.due_at)
                   ]
@@ -231,7 +244,7 @@ export async function checklistPage(g) {
                   action(
                     human(op),
                     {
-                      name: 'checklist.' + op,
+                      name: 'checklist.' + op, reason: restriction('edit_care_note'),
                       version,
                       args: () => ({ ...args, item_id: i.item_id }),
                       fields: () => [p(i.text)]
@@ -247,10 +260,10 @@ export async function checklistPage(g) {
     section(
       'Add a task',
       editForm({
-        name: 'checklist.add',
+        name: 'checklist.add', reason: restriction('edit_care_note'),
         version,
         submit: 'Add task',
-        fields: [field('Task', text), field('Assignee', assignee), field('Due in Pacific time (optional)', due)],
+        fields: [field('Task', text), field('Assignee', assignee), dueField],
         args: () => ({
           ...args,
           text: text.value,

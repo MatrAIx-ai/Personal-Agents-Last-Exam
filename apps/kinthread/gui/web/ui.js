@@ -37,6 +37,8 @@ export const human = (value) =>
     .replaceAll('_', ' ')
     .replace(/^./, (x) => x.toUpperCase());
 const paths = {
+  attach: 'm8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L14 2m-3 12 6-6',
+  mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8',
   chats: 'M20 12a8 8 0 0 1-8 8H5l-3 2 1-6a8.5 8.5 0 1 1 17-4ZM7 10h8m-8 4h5',
   vault: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
   settings:
@@ -82,31 +84,34 @@ export function icon(name) {
   return svg;
 }
 
-const portraits = new Set(
-  [
-    'ama',
-    'brightpath',
-    'daniel',
-    'daniel-copy',
-    'kofi',
-    'mercy',
-    'rosa',
-    'yaa',
-    'ama-b',
-    'daniel-b',
-    'kofi-b',
-    'mercy-b',
-    'rosa-b',
-    'yaa-b'
-  ].map((s) => 'avatar-' + s)
-);
+const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
 export function avatar(member, large = false) {
-  return box(
-    'avatar person' + (large ? ' large' : ''),
-    portraits.has(member?.avatar_asset_id)
-      ? el('img', { src: '/avatars/' + member.avatar_asset_id + '.png', alt: '' })
-      : icon('person')
-  );
+  const name = member?.display_name || 'Your account';
+  const words = name.trim().split(/\s+/u);
+  const initials = [words[0], ...(words.length > 1 ? [words.at(-1)] : [])]
+    .map(word => graphemes.segment(word.toUpperCase()).containing(0)?.segment).join('');
+  let color = 0;
+  for (const char of member?.person_id || name) color = (color * 31 + char.codePointAt(0)) % 6;
+  return el('span', {class: 'avatar person tone-' + color + (large ? ' large' : ''), 'aria-hidden': 'true'}, initials);
+}
+
+export function roleRestrictions(g, self, roles) {
+  const member = active(g).find(m => m.person_id === self);
+  const permissions = roles.find(row => row.role === member?.role)?.permissions || [];
+  return power => {
+    if (!member) return '';
+    if (power === 'ownership') return member.role === 'owner' ? '' : 'Only the group owner can transfer ownership.';
+    if (power === 'edit_settings' && g.settings.admins_only_settings && !['admin', 'owner'].includes(member.role))
+      return 'Only admins can change these settings.';
+    return permissions.includes(power) ? '' : 'Your group role does not allow this change.';
+  };
+}
+
+export function restricted(button, reason) {
+  if (!reason) return button;
+  button.disabled = true;
+  button.title = reason;
+  return box('restricted', button, small(reason));
 }
 export function groupAvatar(group, large = false) {
   const kind = /school|parent/i.test(group.name) ? 'school' : /table|friend/i.test(group.name) ? 'cup' : 'group';
@@ -163,36 +168,68 @@ export function modal(heading, content) {
   dialog.showModal();
   return dialog;
 }
+let renderCurrentPage;
+export function onRefresh(render) {
+  renderCurrentPage = render;
+}
+export async function refreshSaved() {
+  const notice = el('div', {class: 'toast', role: 'status'}, 'Saved');
+  document.querySelector('.toast')?.remove();
+  try {
+    await renderCurrentPage();
+    document.body.append(notice);
+    setTimeout(() => notice.remove(), 2400);
+  } catch {
+    notice.replaceChildren('Saved. The view could not be refreshed. ', btn('Retry', () => location.reload()));
+    document.body.append(notice);
+  }
+}
+
+export function confirmClear() {
+  const dialog = modal('Clear the care note?', p('This removes the text for everyone in the group.'));
+  dialog.append(box('actions', btn('Cancel', () => dialog.close(), 'secondary'),
+    btn('Clear', () => dialog.close('clear'), 'danger')));
+  dialog.querySelector('button').focus();
+  return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'clear'), {once: true}));
+}
+
 // Each form owns its read version, validation, pending request and inline feedback.
-export function editForm({ name, version, fields = [], args, submit = 'Save changes', dialog = false, after }) {
+export function editForm({ name, version, fields = [], args, submit = 'Save changes', dialog = false,
+  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon }) {
   const alert = el('div', { role: 'alert', class: 'error' });
-  const save = el('button', { type: 'submit', class: 'primary', disabled: !has(name) }, submit);
+  const save = el('button', {type: 'submit', class: submitIcon ? 'primary round' : 'primary',
+    'aria-label': submit, title: reason || submit}, submitIcon ? icon(submitIcon) : submit);
   const cancel = dialog && btn('Cancel', () => form.closest('dialog').close(), 'secondary');
-  const form = el('form', { class: 'editor' }, fields, alert, box('actions', cancel, save));
-  if (!has(name)) alert.textContent = 'This connection is read only.';
+  const blocked = reason || (!has(name) && 'Editing is unavailable.');
+  const form = el('form', { class: 'editor' }, fields, blocked && small(blocked), alert, box('actions', cancel, save));
+  if (blocked) form.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
+  let pending = false;
+  const sync = () => { save.disabled = Boolean(blocked || pending || !dirty()); };
+  form.addEventListener('input', sync);
+  sync();
   const write = writer(name, version);
   const guard = (event) => event.preventDefault();
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (save.disabled) return;
     const shell = form.closest('dialog');
-    save.disabled = true;
+    pending = true;
+    sync();
     shell?.addEventListener('cancel', guard);
     if (cancel) cancel.disabled = true;
     alert.replaceChildren();
     try {
-      const result = await write(args());
-      if (after) after(result);
-      else location.reload();
+      const payload = args();
+      if (confirm && !(await confirm(payload))) return;
+      const result = await write(payload);
+      shell?.close();
+      await after(result);
     } catch (e) {
       alert.textContent = e.message;
-      if (e.code === 'stale_version')
-        alert.append(
-          ' ',
-          btn('Reload', () => location.reload(), 'text-button')
-        );
+      if (e.code === 'stale_version') alert.append(' ', btn('Reload', () => location.reload(), 'text-button'));
     } finally {
-      save.disabled = false;
+      pending = false;
+      sync();
       if (cancel) cancel.disabled = false;
       shell?.removeEventListener('cancel', guard);
     }
@@ -201,14 +238,8 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
 }
 export function action(label, options, cls = 'secondary') {
   if (!has(options.name)) return null;
-  return btn(
-    label,
-    () => {
-      modal(
-        label,
-        editForm({ ...options, fields: options.fields?.() || [], submit: options.submit || label, dialog: true })
-      );
-    },
-    cls
-  );
+  const button = btn(label, () => modal(label, editForm({
+    ...options, fields: options.fields?.() || [], submit: options.submit || label, dialog: true
+  })), cls);
+  return restricted(button, options.reason);
 }

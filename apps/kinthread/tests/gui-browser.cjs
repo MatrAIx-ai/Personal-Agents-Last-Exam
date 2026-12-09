@@ -34,8 +34,7 @@ async function run() {
     page.on('response', (r) => {
       if (r.status() >= 400) errors.push(r.status() + ' ' + new URL(r.url()).pathname);
     });
-    // Observe bridge receipts before the document reloads. The browser still sends every
-    // request through its authenticated Host connection.
+    // Observe write receipts from the authenticated host.
     let lastWrite;
     await page.exposeFunction('recordWrite', (request, result) => {
       lastWrite = { request, result };
@@ -58,7 +57,7 @@ async function run() {
         return response;
       };
     });
-    const root = path.resolve(__dirname, '../../..', '.artifacts/kinthread-gui');
+    const root = path.resolve(process.env.KINTHREAD_GUI_ARTIFACTS || path.join(__dirname, '../../..', '.artifacts/kinthread-gui'));
     fs.mkdirSync(root, { recursive: true });
     const shots = (name) => page.screenshot({ path: path.join(root, name + '.png') });
     const receipts = [];
@@ -94,22 +93,22 @@ async function run() {
     };
     async function write(name, perform, status = 'committed') {
       lastWrite = null;
-      const navigates = status === 'committed' && name !== 'vault.reveal';
-      const navigation = navigates ? page.waitForNavigation({ waitUntil: 'domcontentloaded' }) : null;
+      const documentStart = await page.evaluate(() => performance.timeOrigin);
+      const oldDrawer = await drawer.elementHandle();
       await perform();
-      if (navigation) await navigation;
-      else if (status !== 'committed') await page.locator('.error:not(:empty)').waitFor();
-      else await page.locator('.clear-value').waitFor();
+      if (status !== 'committed') await page.locator('.error:not(:empty)').waitFor();
+      else if (name === 'vault.reveal') await page.locator('.clear-value').waitFor();
+      else {
+        await page.waitForFunction(node => !node.isConnected, oldDrawer);
+        await see('Saved', page.locator('.toast'));
+      }
+      assert.equal(await page.evaluate(() => performance.timeOrigin), documentStart);
       assert.equal(lastWrite.request.name, 'kinthread.' + name);
       const request = lastWrite.request.arguments,
         r = lastWrite.result;
       assert.equal(r.status, status, name + ' ' + (r.message || ''));
       assert.ok(request.expected_version && request.request_id);
       receipts.push({ name, status, version: r.version, request_id: request.request_id });
-      if (status === 'committed' && name !== 'vault.reveal') {
-        await visible('.shell');
-        await reload();
-      }
       return r;
     }
     async function refusal(name, perform, status, text) {
@@ -142,9 +141,9 @@ async function run() {
     await page.getByRole('searchbox').fill('');
     await page.locator('.chat-row').filter({ hasText: 'Osei Family Care' }).click();
     await visible('.timeline');
-    await see('Chat text is in Messages.');
+    assert.ok(await page.getByPlaceholder('Type a message').isDisabled());
     assert.equal(
-      await page.locator('.system-line,.activity-card').count(),
+      await page.locator('.system-line').count(),
       (await read('activity.list', family)).items.length
     );
     await shots('02-activity');
@@ -152,8 +151,17 @@ async function run() {
     await visible('.switch-row');
     await shots('03-info');
     const toggle = page.getByRole('switch', { name: 'Announce profile changes' });
+    assert.ok(await button('Save changes').isDisabled());
     await toggle.uncheck();
+    await toggle.check();
+    assert.ok(await button('Save changes').isDisabled());
+    await toggle.uncheck();
+    await button('Save changes').scrollIntoViewIfNeeded();
+    const scroll = () => page.evaluate(() => ['.timeline', '.drawer-body', '.chats'].map(s => document.querySelector(s).scrollTop));
+    await page.locator('.timeline').evaluate(node => { node.scrollTop = 70; });
+    const positions = await scroll();
     await write('groups.settings.update', () => click('Save changes'));
+    assert.deepEqual(await scroll(), positions);
     assert.equal((await read('groups.get', family)).group.settings.announce_profile_changes, false);
     assert.equal(await toggle.isChecked(), false);
     await see('Today', page.locator('.timeline'));
@@ -163,9 +171,14 @@ async function run() {
     await page.clock.setFixedTime(clock);
     await drawer.getByText('Group admin', { exact: true }).last().click();
     await visible('details[open]');
+    const search = page.getByRole('searchbox', {name: 'Find members'});
+    for (const term of ['OSEI', 'mercy', 'mercy-osei', '@mercy', 'MERCY OSEI', 'Ｍｅｒｃｙ']) {
+      await search.fill(term);
+      await drawer.locator('.person-row').filter({hasText: '@mercy-osei'}).waitFor();
+    }
     await drawer.locator('.person-row').filter({ hasText: '@mercy-osei' }).click();
-    await visible('.identity img');
-    assert.ok((await page.locator('.history-row img').count()) > 1);
+    await see('MO', drawer.locator('.identity'));
+    assert.ok((await page.locator('.history-row .avatar').count()) > 1);
     await page.getByLabel('Group role').selectOption('member');
     await write('roles.set', () => click('Change role'));
     assert.equal((await read('members.get', { ...family, person_id: 'person-mercy' })).member.role, 'member');
@@ -191,22 +204,22 @@ async function run() {
       (await read('members.get', { ...family, person_id: 'person-ines' })).member.membership,
       'removed'
     );
-    await drawer.getByText(/Left the group/).waitFor();
+    await drawer.getByText(/Removed from the group/).waitFor();
+    assert.equal(await drawer.locator('.identity .badge').count(), 0);
+    await go(base + '/info?member=missing');
+    await see('Member not found', drawer);
+    await visible('.sidebar');
 
     await go('/groups/' + school.group_id + '/info');
     await page.getByRole('searchbox', { name: 'Find members' }).fill('Priya Shah');
-    await click('Find');
+    assert.ok(await button('Save changes').isDisabled());
+    assert.ok(await button('Add member').isDisabled());
     await page.waitForFunction(() => document.querySelectorAll('.person-row').length === 2);
     await drawer.locator('.person-row').first().click();
     await visible('.comparison');
     assert.equal(await page.locator('.comparison').count(), 3);
     await shots('05-identity');
-    await refusal(
-      'ownership.transfer',
-      () => modalConfirm('Transfer ownership'),
-      'owner_only',
-      'Only the group owner can transfer ownership.'
-    );
+    for (const label of ['Change role', 'Remove member', 'Transfer ownership']) assert.ok(await button(label).isDisabled());
 
     await page.getByRole('link', { name: 'Vault', exact: true }).click();
     await drawer.locator('.vault-row').first().click();
@@ -216,7 +229,7 @@ async function run() {
       'vault_access_denied',
       'You need an active reveal or manage grant for this item.'
     );
-    await go(base);
+    await go(base + '/info');
     await page.getByRole('link', { name: 'Shared vault', exact: true }).click();
     await visible('.vault-row');
     await shots('06-vault');
@@ -231,7 +244,7 @@ async function run() {
     await write('vault.reveal', () => button('Reveal', dialog).click());
     await see(clear, dialog);
     await button('Done', dialog).click();
-    await reload();
+    await see('Saved', page.locator('.toast'));
     assert.ok(!(await page.locator('body').innerText()).includes(clear));
     assert.equal((await snap()).data.groups[0].reveals.length, before.data.groups[0].reveals.length + 1);
     await click('Edit Medicare number');
@@ -253,11 +266,22 @@ async function run() {
       await button('Revoke', dialog).click();
     });
     assert.equal((await getGrant()).status, 'revoked');
+    assert.match(await page.locator('.timeline').innerText(), /revoked Kofi Osei’s reveal access to Mom: insurance and access/);
     await see('Reveal · Revoked', kofi);
 
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
     await page.getByRole('link', { name: 'Care note', exact: true }).click();
     const draft = page.getByRole('textbox', { name: 'Care note' });
     const safeText = 'Call Mercy after lunch <b>today</b>.';
+    await draft.fill('');
+    await click('Save note');
+    await see('This removes the text for everyone in the group.', dialog);
+    await button('Cancel', dialog).click();
+    await write('notes.update', async () => {
+      await click('Save note');
+      await button('Clear', dialog).click();
+    });
+    assert.equal((await read('notes.get', family)).note.text, '');
     await draft.fill(safeText);
     await write('notes.update', () => click('Save note'));
     const { note, version } = await read('notes.get', family);
@@ -291,18 +315,21 @@ async function run() {
     assert.equal(await draft.inputValue(), independent);
     assert.equal((await read('notes.history', family)).versions.at(-1).text, independent);
 
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
     await page.getByRole('link', { name: 'Checklist', exact: true }).click();
     const task = 'Bring the blue folder';
     await page.getByLabel('Task', { exact: true }).fill(task);
     await page.getByLabel('Assignee').selectOption('person-mercy');
-    await page.getByLabel('Due in Pacific time (optional)').fill('2026-12-01T09:15');
+    await page.getByLabel('Due in Pacific time (optional)').fill('2026-11-01T09:15');
+    await see('This due time is earlier than now.');
     const added = await write('checklist.add', () => click('Add task'));
     const check = async () =>
       (await read('checklist.list', family)).items.find((i) => i.item_id === added.item_id);
     assert.equal((await check()).assignee, 'person-mercy');
-    assert.equal((await check()).due_at, '2026-12-01T09:15:00-08:00');
+    assert.equal((await check()).due_at, '2026-11-01T09:15:00-08:00');
     const row = page.locator('.check-row').filter({ hasText: task });
     await see(task, row);
+    assert.match(await row.innerText(), /Past due/);
     await shots('08-checklist');
     for (const [op, status, label] of [
       ['complete', 'done', 'Complete'],
@@ -318,6 +345,10 @@ async function run() {
       else assert.match(await row.innerText(), new RegExp(status, 'i'));
     }
     await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    await drawer.locator('summary').filter({hasText: 'Assistant label'}).click();
+    await page.getByLabel('New assistant label').fill('   ');
+    await click('Save label');
+    await see('Enter a label with 1 to 80 characters.');
     await page.getByLabel('New assistant label').fill('Family desk');
     const labelsBefore = (await snap()).data.label_history.length;
     await page.evaluate(() => {
@@ -325,6 +356,7 @@ async function run() {
     });
     await click('Save label');
     await page.locator('.error:not(:empty)').waitFor();
+    await see('The response was interrupted. Try again with the same changes.');
     const firstId = lastWrite.request.arguments.request_id;
     const replay = await write('assistant_label.update', () => click('Save label'));
     assert.equal(lastWrite.request.arguments.request_id, firstId);
@@ -343,7 +375,7 @@ async function run() {
       [base + '/vault', '.vault-row'],
       [base + '/note', 'textarea'],
       [base + '/checklist', '.check-items'],
-      ['/settings', '.permission-row']
+      ['/settings', '.settings-row']
     ]) {
       await go(route);
       await visible(selector);
@@ -352,10 +384,11 @@ async function run() {
       assert.equal(new URL(page.url()).pathname, route);
     }
     await go(base);
+    await page.getByRole('link', { name: 'Group info', exact: true }).click();
     await page.getByRole('link', { name: 'Checklist', exact: true }).click();
     await visible('.check-items');
     await page.goBack();
-    await visible('.timeline');
+    await visible('.switch-row');
     await page.goForward();
     await visible('.check-items');
     for (const width of [1280, 1920]) {

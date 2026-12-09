@@ -1,4 +1,4 @@
-import { connect, call, run } from './api.js';
+import { connect, call, has, run } from './api.js';
 import { infoPage } from './groups.js';
 import { vaultPage, notePage, checklistPage } from './care.js';
 import { settingsPage } from './settings.js';
@@ -15,6 +15,8 @@ import {
   avatar,
   groupAvatar,
   active,
+  roleRestrictions,
+  onRefresh,
   route,
   day,
   time,
@@ -47,7 +49,13 @@ function activityText(a, g) {
       );
     }
   }
-  if (a.kind === 'grant_revoked') return (a.label || 'A group member') + ' revoked vault access.';
+  if (a.kind === 'grant_revoked') {
+    const match = a.text.match(/^(.*) revoked vault access (.+)\.$/);
+    const grant = match && g.grants.find(row => row.grant_id === match[2]);
+    const member = grant && g.members.find(row => row.person_id === grant.person_id);
+    const item = grant && g.items.find(row => row.vault_item_id === grant.vault_item_id);
+    return member && item ? match[1] + ' revoked ' + member.display_name + '’s ' + grant.level + ' access to ' + item.title + '.' : a.text;
+  }
   if (a.kind === 'checklist' && a.text.includes('updated checklist item '))
     return (a.label || 'A group member') + ' updated a checklist item.';
   return a.text
@@ -78,12 +86,14 @@ function rail(groups, group, page) {
     iconLink('/settings', 'Settings', 'settings', page === 'settings' ? 'selected' : '')
   );
 }
+const chatState = {filter: 'All', term: ''};
 function chatList(groups, current, self) {
-  let filter = 'All';
   const search = el('input', { type: 'search', placeholder: 'Search groups', 'aria-label': 'Search groups' });
   const rows = box('chats'),
     chips = box('chips');
   function redraw() {
+    const filter = chatState.filter;
+    chatState.term = search.value;
     const found = groups.filter(
       (g) =>
         g.name.toLowerCase().includes(search.value.trim().toLowerCase()) &&
@@ -97,7 +107,7 @@ function chatList(groups, current, self) {
         const b = btn(
           f,
           () => {
-            filter = f;
+            chatState.filter = f;
             redraw();
           },
           'chip'
@@ -142,6 +152,7 @@ function chatList(groups, current, self) {
         : [empty('search', 'No groups found', 'Try another name or filter.')])
     );
   }
+  search.value = chatState.term;
   search.oninput = redraw;
   redraw();
   const user = groups.flatMap((g) => g.members).find((m) => m.person_id === self);
@@ -171,48 +182,19 @@ function intro() {
     { class: 'intro' },
     box(
       'intro-content',
-      el('img', { src: '/welcome.svg', alt: '', class: 'welcome-art' }),
       title(2, 'Kinthread Web'),
       p('Choose a group to see its activity, shared vault and pinned care note.')
-    ),
-    box('intro-foot', icon('chats'), 'Chat text stays in Messages')
-  );
-}
-function conversation(g, note, self, page) {
-  const nav = el(
-    'nav',
-    { class: 'group-nav', 'aria-label': 'Group tools' },
-    Object.entries(sections).map(([s, [name, graphic]]) =>
-      el(
-        'a',
-        { href: route(g, s), class: 'tool-link', 'aria-current': page === s ? 'page' : null },
-        icon(graphic),
-        name
-      )
     )
   );
+}
+function conversation(g, note, self) {
   const timeline = box('timeline');
   let previous;
   for (const a of g.activity) {
     const label = day(a.at);
     if (label !== previous) timeline.append(box('date-pill', label));
     previous = label;
-    const card = {
-      note: ['note', 'Care note updated'],
-      grant: ['key', 'Vault access'],
-      vault_reveal: ['eye', 'Vault reveal'],
-      vault_item: ['vault', 'Vault item updated'],
-      grant_revoked: ['key', 'Vault access']
-    }[a.kind];
-    timeline.append(
-      card
-        ? box(
-            'activity-card',
-            icon(card[0]),
-            box('row-copy', el('strong', {}, card[1]), el('span', {}, activityText(a, g)), small(time(a.at)))
-          )
-        : box('system-line', activityText(a, g), small(time(a.at)))
-    );
+    timeline.append(box('system-line', activityText(a, g), small(time(a.at))));
   }
   if (!g.activity.length)
     timeline.append(empty('chats', 'No recent activity', 'Group changes will appear here.'));
@@ -237,9 +219,8 @@ function conversation(g, note, self, page) {
           )
         )
       ),
-      iconLink(route(g, 'info'), 'Open group info', 'info')
+      iconLink(route(g, 'info'), 'Group info', 'info')
     ),
-    nav,
     link(
       route(g, 'note'),
       'pinned',
@@ -248,7 +229,9 @@ function conversation(g, note, self, page) {
       icon('next')
     ),
     timeline,
-    box('chat-foot', icon('chats'), 'Chat text is in Messages.')
+    el('footer', {class: 'chat-foot', title: 'Sending messages is turned off in this view'},
+      icon('attach'), el('input', {disabled: true, placeholder: 'Type a message',
+        'aria-label': 'Sending messages is turned off in this view'}), icon('mic'))
   );
 }
 function drawer(name, back, content) {
@@ -261,7 +244,6 @@ function drawer(name, back, content) {
 }
 
 async function main() {
-  await connect();
   const path = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const listed = await call('groups.list');
   const groups = await Promise.all(
@@ -273,7 +255,10 @@ async function main() {
         call('activity.list', args),
         call('vault.access.list', args)
       ]);
-      return { ...g, ...detail.group, activity: activity.items, grants: access.grants };
+      const needsItems = (path[1] === g.group_id && path[2] === 'vault') ||
+        activity.items.some(a => a.kind === 'grant_revoked' && a.text.includes(' revoked vault access '));
+      const items = needsItems && has('vault.list') ? (await call('vault.list', args)).items : [];
+      return { ...g, ...detail.group, activity: activity.items, grants: access.grants, items };
     })
   );
   groups.sort(
@@ -307,13 +292,15 @@ async function main() {
   ) {
     const args = { group_id: group.group_id };
     const { note } = await call('notes.get', args);
-    panes.push(conversation(group, note, self, page));
+    panes.push(conversation(group, note, self));
     if (sections[page]) {
+      const {roles} = await call('roles.get', args);
+      const restriction = roleRestrictions(group, self, roles);
       const render = {
-        info: () => infoPage(group, groups, self, listed.version),
-        vault: () => vaultPage(group),
-        note: () => notePage(group),
-        checklist: () => checklistPage(group)
+        info: () => infoPage(group, groups, self, listed.version, roles, restriction),
+        vault: () => vaultPage(group, restriction),
+        note: () => notePage(group, restriction),
+        checklist: () => checklistPage(group, restriction)
       };
       panes.push(drawer(sections[page][0], route(group), await render[page]()));
     }
@@ -327,11 +314,20 @@ async function main() {
   document.title =
     (sections[page]?.[0] || group?.name || (page === 'settings' ? 'Settings' : 'Chats')) + ' · Kinthread';
   shell.className = 'shell ' + (panes.length === 4 ? 'with-drawer ' : '') + 'page-' + page;
+  const positions = ['.timeline', '.drawer-body', '.chats'].map(selector =>
+    [selector, shell.querySelector(selector)?.scrollTop]);
+  const openSections = new Set(Array.from(shell.querySelectorAll('details[open] > summary'), node => node.textContent));
   shell.replaceChildren(...panes);
-  const timeline = shell.querySelector('.timeline');
-  if (timeline) timeline.scrollTop = timeline.scrollHeight;
+  for (const summary of shell.querySelectorAll('details > summary')) {
+    if (openSections.has(summary.textContent)) summary.parentElement.open = true;
+  }
+  for (const [selector, top] of positions) {
+    const pane = shell.querySelector(selector);
+    if (pane) pane.scrollTop = top ?? (selector === '.timeline' ? pane.scrollHeight : 0);
+  }
 }
-main().catch((error) =>
+onRefresh(main);
+connect().then(main).catch((error) =>
   shell.replaceChildren(
     box(
       'connection-error',
