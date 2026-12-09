@@ -11,7 +11,7 @@ node runtime/cli.cjs verify --app apps/coverline --output .artifacts/coverline-p
 node apps/coverline/examples/run-connected.cjs
 ```
 
-Open the printed access link. Default: port 8792, isolated run `coverline-demo`. The demo starts the public Agent-only Web Host and a separate trusted, deterministic local provider actor. It processes submitted queues at the current virtual time; it never advances time or issues user consent. Existing two-provider quotes and one mileage question are immediately inspectable.
+Open the printed access link. Default: port 8792, isolated run `coverline-demo`. The demo starts the public Agent-only Web Host and a separate trusted, deterministic local provider actor. It processes submitted queues at the current virtual time; it never advances time or issues user consent. Existing two-provider quotes and one mileage question are immediately inspectable. For the reviewer workflow and screenshots, see [Coverline GUI review](../../docs/validation/coverline-review/README.md). If port 8792 is in use, set `COVERLINE_PORT=18792` before running the demo.
 
 M1 covers immutable sourced profile/coverage revisions, provider/field/purpose/profile-bound disclosure previews and consent, local applications and amendments/withdrawal, provider questions and supplemental replies, versioned readable PDF/JSON originals, quote status/expiry, exact-version comparisons and immutable JSON exports containing original bytes. Mail/Files are connected through their public interfaces in the separate walkthrough. Tools use Core-required `coverline.*`; trusted events retain `auto.*`.
 

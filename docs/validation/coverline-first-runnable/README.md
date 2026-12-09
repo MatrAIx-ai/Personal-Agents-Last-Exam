@@ -1,5 +1,7 @@
 # Coverline #46 — first runnable version and fresh audit
 
+See the [December 9 GUI review](../coverline-review/README.md) for current usage, screenshots and verification of the revised package.
+
 Checked November 24, 2026 (America/Los_Angeles; November 25 UTC). This delivers the approved **M1**, one sourced owner/vehicle scene and two fictional insurers. It does not complete the four-provider, three-scene M2 corpus or M3 independent acceptance. The approved proposal is unchanged: approved commit `d0b02296463767262e999e19794b8c364bdb4c60`, blob `f734d2f6cdce238b5c6bf34884cd13dbd6f51f5e`.
 
 Audited App source: `aceb3af26ea2f67ef3b900b455d178520bd76ed1`. Exact App tree SHA-256: `9922aa328c2d63b623d7a44ad29b0d0594e0ffdec47fc443ed7fb13386af092b`. All three final public reports and all three workflow traces match this hash. This evidence directory is outside the App tree. The final PR submission commit contains this source plus the evidence; its exact SHA is supplied in the lifecycle comment.
