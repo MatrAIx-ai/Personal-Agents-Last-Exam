@@ -1,0 +1,72 @@
+{
+  "versions": {
+    "vouchfile": "1.0.0",
+    "core_api": "1.2.0",
+    "runtime": "1.6.0",
+    "node": "v21.2.0",
+    "contacts": "1.0.0",
+    "contacts_registry_pin": "1.0.0",
+    "contacts_path": "apps/contacts",
+    "files": "1.0.0",
+    "files_registry_pin": "1.0.0",
+    "files_path": "apps/files",
+    "calendar": "1.3.0",
+    "calendar_registry_pin": "1.3.0",
+    "calendar_path": "examples/apps/calendar"
+  },
+  "generated_at": "2026-12-02T22:45:41.205Z",
+  "case": "3-calendar",
+  "title": "A program deadline read from Vouchfile is put in Calendar and read back",
+  "passed": true,
+  "checks": [
+    "the calendar belongs to the applicant and holds one earlier event",
+    "calendar.get finds the event",
+    "the event ends at the program deadline, in the program's time zone",
+    "calendar.list for that hour returns exactly this event",
+    "Calendar holds exactly one more event",
+    "Vouchfile's program is unchanged"
+  ],
+  "observed": {
+    "run_id": "vf-conn-calendar",
+    "calendar_agent_tools": [
+      "calendar.list",
+      "calendar.get",
+      "calendar.freebusy",
+      "calendar.create",
+      "calendar.update",
+      "calendar.cancel",
+      "calendar.export_ics",
+      "calendar.attachment.add",
+      "calendar.attachment.remove",
+      "calendar.import_ics",
+      "calendar.attachment.get"
+    ],
+    "calendar_account": {
+      "account_id": "calendar-ana",
+      "owner_person_id": "person-ana"
+    },
+    "vouchfile_program": {
+      "id": "prog-kestrel",
+      "name": "Kestrel Postdoctoral Fellowship",
+      "deadline": "2026-12-05T17:00:00-05:00",
+      "time_zone": "America/New_York"
+    },
+    "calendar_event": {
+      "id": "evt-local-1",
+      "uid": "evt-local-1@pale.example",
+      "account_id": "calendar-ana",
+      "calendar_id": "cal-personal",
+      "title": "Deadline: Kestrel Postdoctoral Fellowship",
+      "start": "2026-12-05T16:00:00-05:00",
+      "end": "2026-12-05T17:00:00-05:00",
+      "timezone": "America/New_York",
+      "location": "Vouchfile program prog-kestrel",
+      "organizer_person_id": "person-ana",
+      "attendees": [
+        "person-ana"
+      ],
+      "status": "confirmed",
+      "sequence": 0
+    }
+  }
+}

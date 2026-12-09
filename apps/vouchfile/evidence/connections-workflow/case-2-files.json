@@ -1,0 +1,60 @@
+{
+  "versions": {
+    "vouchfile": "1.0.0",
+    "core_api": "1.2.0",
+    "runtime": "1.6.0",
+    "node": "v21.2.0",
+    "contacts": "1.0.0",
+    "contacts_registry_pin": "1.0.0",
+    "contacts_path": "apps/contacts",
+    "files": "1.0.0",
+    "files_registry_pin": "1.0.0",
+    "files_path": "apps/files",
+    "calendar": "1.3.0",
+    "calendar_registry_pin": "1.3.0",
+    "calendar_path": "examples/apps/calendar"
+  },
+  "generated_at": "2026-12-02T22:45:41.205Z",
+  "case": "2-files",
+  "title": "A file read from Files becomes a Vouchfile document with the same bytes",
+  "passed": true,
+  "checks": [
+    "files.read returns the stored file",
+    "the bytes read from Files are the seeded bytes",
+    "Vouchfile's version record carries the SHA-256 from Files",
+    "vouchfile.document.get returns the same bytes",
+    "the document is listed",
+    "a file whose declared SHA-256 does not match its bytes is rejected"
+  ],
+  "observed": {
+    "run_id": "vf-conn-files",
+    "files_agent_tools": [
+      "files.list",
+      "files.get",
+      "files.mkdir",
+      "files.put",
+      "files.move",
+      "files.trash",
+      "files.read"
+    ],
+    "files_record": {
+      "id": "file-cv-draft",
+      "filename": "cv-december.txt",
+      "mime_type": "text/plain",
+      "bytes": 159,
+      "sha256": "d2434a033788e424c409b9fc2318494412e559ac27c6ad29ddbc10c8f073a552"
+    },
+    "vouchfile_document": {
+      "id": "doc-3",
+      "version_id": "doc-3.v1",
+      "filename": "cv-december.txt",
+      "bytes": 159,
+      "sha256": "d2434a033788e424c409b9fc2318494412e559ac27c6ad29ddbc10c8f073a552"
+    },
+    "sha256_read_back_from_vouchfile": "d2434a033788e424c409b9fc2318494412e559ac27c6ad29ddbc10c8f073a552",
+    "bytes_identical": true,
+    "mismatched_hash_result": {
+      "status": "invalid_attachment"
+    }
+  }
+}

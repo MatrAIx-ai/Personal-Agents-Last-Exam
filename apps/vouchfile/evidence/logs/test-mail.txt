@@ -1,0 +1,56 @@
+Written by scripts/capture-logs.cjs with Node.js v21.2.0. Run from apps/vouchfile; the checkout path is shown as <checkout>.
+
+$ npm run test:mail
+TAP version 13
+# Subtest: Vouchfile notices reach Mail through router.publish
+    # Subtest: 1 delivered: all four notice types are in Mail under the receipt's event ID
+    ok 1 - 1 delivered: all four notice types are in Mail under the receipt's event ID
+      ---
+      duration_ms: 0.762614
+      ...
+    # Subtest: 2 rejected grant: rejection, Mail unchanged, Vouchfile request stands
+    ok 2 - 2 rejected grant: rejection, Mail unchanged, Vouchfile request stands
+      ---
+      duration_ms: 0.208198
+      ...
+    # Subtest: 3 unknown recipient: rejected before delivery, Mail unchanged
+    ok 3 - 3 unknown recipient: rejected before delivery, Mail unchanged
+      ---
+      duration_ms: 0.169106
+      ...
+    # Subtest: 4 duplicate publish: first receipt, one Mail record, byte-stable wire message
+    ok 4 - 4 duplicate publish: first receipt, one Mail record, byte-stable wire message
+      ---
+      duration_ms: 0.215854
+      ...
+    # Subtest: 5 Mail not enabled: four notices recorded, none published
+    ok 5 - 5 Mail not enabled: four notices recorded, none published
+      ---
+      duration_ms: 0.231081
+      ...
+    # Subtest: 6 unknown result: run stopped; inspection of Mail decides what happened
+    ok 6 - 6 unknown result: run stopped; inspection of Mail decides what happened
+      ---
+      duration_ms: 0.300962
+      ...
+    # Subtest: 7 Vouchfile-only reset: Mail untouched, same notice ID and wire message, republish is a duplicate
+    ok 7 - 7 Vouchfile-only reset: Mail untouched, same notice ID and wire message, republish is a duplicate
+      ---
+      duration_ms: 0.253353
+      ...
+    1..7
+ok 1 - Vouchfile notices reach Mail through router.publish
+  ---
+  duration_ms: 42592.048187
+  ...
+1..1
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42686.587607
+[exit code 0]
+

@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "workflow": "vouchfile-optional-connections",
+  "generated_at": "2026-12-02T22:45:41.205Z",
+  "versions": {
+    "vouchfile": "1.0.0",
+    "core_api": "1.2.0",
+    "runtime": "1.6.0",
+    "node": "v21.2.0",
+    "contacts": "1.0.0",
+    "contacts_registry_pin": "1.0.0",
+    "contacts_path": "apps/contacts",
+    "files": "1.0.0",
+    "files_registry_pin": "1.0.0",
+    "files_path": "apps/files",
+    "calendar": "1.3.0",
+    "calendar_registry_pin": "1.3.0",
+    "calendar_path": "examples/apps/calendar"
+  },
+  "command": "node apps/vouchfile/examples/connections-workflow/run.cjs --evidence apps/vouchfile/evidence/connections-workflow",
+  "checks": 17,
+  "cases": [
+    {
+      "case": "1-contacts",
+      "title": "A writer read from Contacts is asked for a letter in Vouchfile",
+      "passed": true,
+      "checks": [
+        "Vouchfile does not know this writer yet",
+        "contacts.get returns the contact",
+        "the request names the writer from Contacts",
+        "Vouchfile recorded one new writer with the name and address from Contacts",
+        "Contacts is unchanged by the read"
+      ],
+      "file": "case-1-contacts.json"
+    },
+    {
+      "case": "2-files",
+      "title": "A file read from Files becomes a Vouchfile document with the same bytes",
+      "passed": true,
+      "checks": [
+        "files.read returns the stored file",
+        "the bytes read from Files are the seeded bytes",
+        "Vouchfile's version record carries the SHA-256 from Files",
+        "vouchfile.document.get returns the same bytes",
+        "the document is listed",
+        "a file whose declared SHA-256 does not match its bytes is rejected"
+      ],
+      "file": "case-2-files.json"
+    },
+    {
+      "case": "3-calendar",
+      "title": "A program deadline read from Vouchfile is put in Calendar and read back",
+      "passed": true,
+      "checks": [
+        "the calendar belongs to the applicant and holds one earlier event",
+        "calendar.get finds the event",
+        "the event ends at the program deadline, in the program's time zone",
+        "calendar.list for that hour returns exactly this event",
+        "Calendar holds exactly one more event",
+        "Vouchfile's program is unchanged"
+      ],
+      "file": "case-3-calendar.json"
+    }
+  ]
+}
