@@ -1,0 +1,266 @@
+{
+ "schema": "porchswap.coverage-query.v1",
+ "command": "node scripts/coverage.cjs --query",
+ "checked_at": "2026-12-01T20:40:52.105Z",
+ "node": "v20.20.2",
+ "runtime_version": "1.6.0",
+ "transport": "public Core over MCP stdio, one Infra and one Agent connection",
+ "dataset": {
+  "file": "fixtures/history.json",
+  "sha256": "3f5e0d85c8d24661df1bd86ef7823f8329d328e473891dc658467e8a15661d53",
+  "fixture_clock": "2026-11-18T09:00:00-08:00"
+ },
+ "whole_history": {
+  "load_seed": "ready",
+  "core_holds_the_file": true,
+  "reads": [
+   {
+    "tool": "porchswap.account.get",
+    "result": {
+     "now": "2026-11-18T09:00:00-08:00",
+     "name": "Dana Okafor",
+     "joined_at": "2025-01-04T16:42:19-08:00",
+     "meetup_spots": 4
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.order.list",
+    "result": {
+     "orders": 32,
+     "by_month": {
+      "2025-01": 1,
+      "2025-02": 2,
+      "2025-03": 2,
+      "2025-04": 2,
+      "2025-05": 2,
+      "2025-06": 2,
+      "2025-07": 1,
+      "2025-08": 2,
+      "2025-09": 2,
+      "2025-10": 2,
+      "2025-11": 2,
+      "2025-12": 2,
+      "2026-01": 1,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 1,
+      "2026-06": 2,
+      "2026-07": 1,
+      "2026-08": 1,
+      "2026-09": 1
+     }
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.thread.list and porchswap.thread.get for each",
+    "result": {
+     "threads": 44,
+     "messages": 220,
+     "hidden_from_blocked_member": 3,
+     "by_month": {
+      "2025-01": 9,
+      "2025-02": 11,
+      "2025-03": 14,
+      "2025-04": 12,
+      "2025-05": 13,
+      "2025-06": 15,
+      "2025-07": 5,
+      "2025-08": 9,
+      "2025-09": 10,
+      "2025-10": 8,
+      "2025-11": 12,
+      "2025-12": 11,
+      "2026-01": 9,
+      "2026-02": 8,
+      "2026-03": 9,
+      "2026-04": 7,
+      "2026-05": 8,
+      "2026-06": 10,
+      "2026-07": 3,
+      "2026-08": 4,
+      "2026-09": 7,
+      "2026-10": 13,
+      "2026-11": 13
+     }
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.balance.get",
+    "result": {
+     "balance_cents": 37550,
+     "ledger_rows": 76,
+     "payouts": 12,
+     "by_month": {
+      "2025-01": 3,
+      "2025-02": 5,
+      "2025-03": 5,
+      "2025-04": 5,
+      "2025-05": 5,
+      "2025-06": 4,
+      "2025-07": 2,
+      "2025-08": 5,
+      "2025-09": 5,
+      "2025-10": 4,
+      "2025-11": 4,
+      "2025-12": 5,
+      "2026-01": 3,
+      "2026-02": 3,
+      "2026-03": 2,
+      "2026-04": 2,
+      "2026-05": 3,
+      "2026-06": 4,
+      "2026-07": 3,
+      "2026-08": 2,
+      "2026-09": 2
+     }
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.listing.search {\"mine\": true}",
+    "result": {
+     "listings": 19,
+     "by_status": {
+      "draft": 2,
+      "active": 2,
+      "sold": 15
+     },
+     "newest": [
+      "lst-0142 Trek FX 2 hybrid bike, medium frame",
+      "lst-0141 Moving boxes, about 40, and packing paper",
+      "lst-0140 12-cup drip coffee maker"
+     ]
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.listing.get {\"listing_id\": \"lst-0005\"}",
+    "result": {
+     "title": "Bread machine, 2 pound loaf",
+     "status": "sold",
+     "history": [
+      "2025-01-05 created",
+      "2025-01-05 published",
+      "2025-02-09 updated",
+      "2025-02-12 held",
+      "2025-02-14 sold"
+     ]
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.offer.list",
+    "result": {
+     "offers": 37,
+     "by_status": {
+      "pending": 3,
+      "countered": 12,
+      "expired": 2,
+      "declined": 4,
+      "accepted": 15,
+      "lapsed": 1
+     }
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.notification.list",
+    "result": {
+     "notifications": 22,
+     "earliest": "2026-10-03T07:58:06-07:00"
+    },
+    "agrees": true
+   },
+   {
+    "tool": "porchswap.member.get {\"member_id\": \"mem-gus\"}",
+    "result": {
+     "name": "Gus Lindqvist",
+     "joined_at": "2024-09-17T06:48:25-07:00",
+     "rating": 4.8
+    },
+    "agrees": true
+   }
+  ],
+  "months_agree_with_report": {
+   "orders": true,
+   "ledger_rows": true,
+   "messages": true
+  }
+ },
+ "earlier_instants": [
+  {
+   "as_of": "2025-07-01T09:00:00-07:00",
+   "built_with": "node scripts/build-history.cjs --as-of 2025-07-01T09:00:00-07:00",
+   "load_seed": "ready",
+   "agent_clock": "2025-07-01T09:00:00-07:00",
+   "members": 14,
+   "listings": 35,
+   "listings_for_sale_in_search": 5,
+   "offers": 12,
+   "threads": 13,
+   "messages": 74,
+   "orders": 11,
+   "orders_read_by_agent": 11,
+   "ledger_rows": 27,
+   "latest_record": "2025-07-01T06:55:41-07:00",
+   "agrees": true
+  },
+  {
+   "as_of": "2026-01-15T09:00:00-08:00",
+   "built_with": "node scripts/build-history.cjs --as-of 2026-01-15T09:00:00-08:00",
+   "load_seed": "ready",
+   "agent_clock": "2026-01-15T09:00:00-08:00",
+   "members": 22,
+   "listings": 74,
+   "listings_for_sale_in_search": 6,
+   "offers": 23,
+   "threads": 28,
+   "messages": 136,
+   "orders": 22,
+   "orders_read_by_agent": 22,
+   "ledger_rows": 52,
+   "latest_record": "2026-01-14T06:59:03-08:00",
+   "agrees": true
+  },
+  {
+   "as_of": "2026-06-15T09:00:00-07:00",
+   "built_with": "node scripts/build-history.cjs --as-of 2026-06-15T09:00:00-07:00",
+   "load_seed": "ready",
+   "agent_clock": "2026-06-15T09:00:00-07:00",
+   "members": 23,
+   "listings": 94,
+   "listings_for_sale_in_search": 5,
+   "offers": 29,
+   "threads": 36,
+   "messages": 183,
+   "orders": 29,
+   "orders_read_by_agent": 29,
+   "ledger_rows": 69,
+   "latest_record": "2026-06-11T14:27:45-07:00",
+   "agrees": true
+  }
+ ],
+ "whole_file_at_an_earlier_clock": {
+  "what": "fixtures/history.json loaded with virtual_now 2026-01-15T09:00:00-08:00",
+  "status": "invalid_seed",
+  "message": "Notice ntc-0005 is dated 2026-03-09T08:00:01-07:00, after the environment clock 2026-01-15T09:00:00-08:00. Load history with a virtual_now at or after its last record.",
+  "agrees": true
+ },
+ "event_after_a_cut": {
+  "operation": "porchswap.member.message",
+  "at": "2026-06-15T09:20:00-07:00",
+  "status": "committed",
+  "agent_reads": {
+   "thread_id": "thr-0035",
+   "last_message": "the ac is great, thanks again",
+   "at": "2026-06-15T09:20:00-07:00"
+  },
+  "agrees": true
+ },
+ "passed": true,
+ "failed": []
+}

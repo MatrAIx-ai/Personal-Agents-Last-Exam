@@ -1,0 +1,53 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "porchswap-minimal",
+  "version": "1.0.0",
+  "description": "One hand-written synthetic account in a synthetic town, for reproducible acceptance, not a benchmark task: 40 listings in 13 categories (4 event tickets, 6 the account holder's), 15 other members (2 unrated), 12 offers, 10 threads with 60 messages, 5 past orders with their 10 order ledger rows, 2 payouts and 4 meetup spots. The account holder's history is dated from 9 January 2026 to the morning of the fixture clock, 18 November 2026; the other members joined Porchswap between January 2025 and November 2026. This is the small fixture the package loads by default. The delivered history for the 2025-01-01 to 2026-12-31 window is fixtures/history.json: the same account from 4 January 2025, 142 listings and 740 dated records on 314 distinct dates, reported in evidence/coverage/report.md. It is loaded with env.load_seed and is not the package seed.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Every member, address, listing, message and amount was written by hand for this package. Nothing was crawled or collected. The sites listed under workflow_references were looked at for workflow shape only; no text, brand asset, screen or data from them is reproduced.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "scripts/build-fixture.cjs replays scripts/fixture-source.cjs through the App's own handlers",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "workflow_references": [
+            "https://www.facebook.com/marketplace/",
+            "https://offerup.com/",
+            "https://www.mercari.com/"
+          ],
+          "synthetic_identifiers": "Email addresses use .example domains. The phone number is in the 555-01xx range. Harbor Ridge, its streets, venues, bank and card labels are invented, and 98000 is not an assigned ZIP code."
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Offers, threads, orders, pickups, ledger rows, payouts and notifications come from replaying the dated steps in scripts/fixture-source.cjs through the tool and event handlers.",
+    "Notifications older than 1 October 2026 are left out of the notification list, and the email outbox is empty: history predates the run.",
+    "fixtures/history.json is built the same way by scripts/build-history.cjs from scripts/history-source.cjs, whose last part is the small fixture's own steps; scripts/build-history.cjs --as-of gives the history as it stood at an earlier instant."
+  ],
+  "expected_counts": {
+    "records": 40,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "scripts/check-fixture.cjs checks the counts, the date range, the balance and the identifiers, and with --coverage lists the dated records by source and by month; the history in fixtures/history.json has its own checks (tests/history.test.cjs). The author read both in full on 1 December 2026 and confirmed the prices, dates and wording: every listing, member profile and message of this fixture, its orders and ledger, and the notices and policy, and what the history adds to it, 102 listings, 10 members and 34 threads with 163 messages with their offers, orders and payouts. A reviewer's read is still open, so the status stays pending."
+  }
+}
