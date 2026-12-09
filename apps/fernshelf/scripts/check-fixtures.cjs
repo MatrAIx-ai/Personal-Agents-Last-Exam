@@ -19,7 +19,11 @@ const plugin = require('../plugin.cjs');
 const d = require('../src/derive.cjs'), {localDate} = require('../src/common.cjs'), {wireId} = require('../src/notify.cjs');
 const binding = require('../fixtures/binding.json');
 const catalog = require('../contribution/assets.catalog.json'), dataset = require('../contribution/dataset.json');
-const CLOCK = require('../fixtures/clock.json').initial_time;
+const PACKAGE_CLOCK = require('../fixtures/clock.json').initial_time;
+// fixtures/minimal.json, the small hand-written library of the unit tests, keeps its own time; the
+// reference library is checked at the package clock.
+const MINIMAL_CLOCK = '2026-11-20T09:00:00-08:00';
+const clockFor = name => (name === 'minimal' ? MINIMAL_CLOCK : PACKAGE_CLOCK);
 const seedValid = compile(require('../schemas/seed.schema.json'), path.join(root, 'schemas'));
 const wireValid = compile(require('../schemas/router-message.schema.json'), path.join(root, 'schemas'));
 // Pixel size of a JPEG (its SOFn marker).
@@ -40,7 +44,7 @@ const FLOOR = '2025-01-01';
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
 function check(name, data, problems) {
-  const p = msg => problems.push(name + ': ' + msg);
+  const p = msg => problems.push(name + ': ' + msg), CLOCK = clockFor(name);
   if (!seedValid(data)) return p('seed schema');
   try { plugin.validateSeed({app_id: 'fernshelf', run_id: 'check', role: 'infra', binding, virtual_now: CLOCK}, data); } catch (e) { return p(e.message); }
   const t = Date.parse(CLOCK), zone = data.account.time_zone, retention = data.account.trash_retention_days;
@@ -369,26 +373,32 @@ function checkImages(data, problems) {
 
 function referenceCounts(data, s, problems) {
   const p = msg => problems.push('reference: ' + msg);
-  const t = Date.parse(CLOCK), count = f => data.items.filter(f).length;
+  const t = Date.parse(PACKAGE_CLOCK), count = f => data.items.filter(f).length;
   const kinds = k => data.stacks.filter(x => x.kind === k).length;
   const hashes = {};
   for (const i of data.items) hashes[i.content_hash] = (hashes[i.content_hash] || 0) + 1;
   const states = new Set(data.removals.map(r => r.state));
   const expect = {
-    // The library holds 420 items; 8 more are records of photos purged in 2025 and 2026.
-    items: [count(i => i.state !== 'purged'), 420], purged_records: [count(i => i.state === 'purged'), 8],
-    photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 380], videos: [count(i => i.kind === 'video'), 40], files: [count(i => i.file), 64],
+    // The library holds 434 items; 28 more are records of photos and videos purged in 2025 and 2026 (8 in
+    // 2025, 20 by the clock between 13 October and 19 December 2026).
+    items: [count(i => i.state !== 'purged'), 434], purged_records: [count(i => i.state === 'purged'), 28],
+    photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 393], videos: [count(i => i.kind === 'video' && i.state !== 'purged'), 41], files: [count(i => i.file), 64],
     labels: [data.labels.length, 12], places: [new Set([...data.items, ...data.albums.flatMap(a => a.contributions)].filter(i => i.place).map(i => i.place.label)).size, REAL_PLACES.size],
     edit_stacks: [kinds('edit'), 10], burst_stacks: [kinds('burst'), 8], duplicate_stacks: [kinds('duplicate'), 8],
-    exact_duplicate_pairs: [Object.values(hashes).filter(n => n === 2).length, 6], albums: [data.albums.length, 12],
-    shared_albums: [data.albums.filter(a => d.albumState(a) === 'shared').length, 4], members: [data.albums.reduce((n, a) => n + a.members.length, 0), 11],
-    contributions: [data.albums.reduce((n, a) => n + a.contributions.length, 0), 14], links: [data.links.length, 6], views: [data.views.length, 16],
-    saves: [data.views.reduce((n, v) => n + v.saved_item_ids.length, 0), 7], removal_requests: [data.removals.length, 8], removal_states: [states.size, 4],
-    in_trash: [count(i => i.state === 'trashed'), 20], past_retention: [count(i => i.state === 'trashed' && d.itemState(i, t) === 'purged'), 4],
-    notifications: [data.notifications.length, 27], opened_at: [data.account.opened_at, '2025-01-04T10:02:37-08:00'], quota: [data.account.quota_bytes, 15e9], used_bytes: [s.used_bytes, 13.95e9], trash_bytes: [s.trash_bytes, 0.41e9],
+    exact_duplicate_pairs: [Object.values(hashes).filter(n => n === 2).length, 6], albums: [data.albums.length, 13],
+    shared_albums: [data.albums.filter(a => d.albumState(a) === 'shared').length, 5], members: [data.albums.reduce((n, a) => n + a.members.length, 0), 13],
+    contributions: [data.albums.reduce((n, a) => n + a.contributions.length, 0), 16], links: [data.links.length, 7], views: [data.views.length, 20],
+    saves: [data.views.reduce((n, v) => n + v.saved_item_ids.length, 0), 8], removal_requests: [data.removals.length, 10], removal_states: [states.size, 4],
+    in_trash: [count(i => i.state === 'trashed'), 16], past_retention: [count(i => i.state === 'trashed' && d.itemState(i, t) === 'purged'), 0],
+    notifications: [data.notifications.length, 32], opened_at: [data.account.opened_at, '2025-01-04T10:02:37-08:00'], quota: [data.account.quota_bytes, 15e9], used_bytes: [s.used_bytes, 13.95e9], trash_bytes: [s.trash_bytes, 0.41e9],
     pending_bytes: [s.pending_bytes, 0]
   };
   for (const [k, [actual, wanted]] of Object.entries(expect)) if (actual !== wanted) p(k + ' is ' + actual + ', expected ' + wanted);
+  // Nothing the clock has made due is left undone in the stored library: no item is still stored in
+  // the trash after its purge_at (the clock purge has stored it as purged), and no link that expired
+  // before the clock is stored as anything but expired (no revoke after its expiry).
+  for (const i of data.items) if (i.state === 'trashed' && Date.parse(i.purge_at) <= t) p(i.id + ' is still stored in the trash after its purge_at ' + i.purge_at);
+  for (const l of data.links) if (l.expires_at && Date.parse(l.expires_at) <= t && l.revoked_at && Date.parse(l.revoked_at) > Date.parse(l.expires_at)) p(l.id + ' was revoked after it expired');
   if (data.items.some(i => i.taken_at < '2024-01-01')) p('capture times should span 2024 to 2026');
   // History across both years: items arrive in every month from January 2025, and 2025 holds
   // sharing, views, requests, trash and purges, notifications and activity of its own.
@@ -411,7 +421,7 @@ function run() {
 }
 // The record and history rules alone, for one fixture's data (used by the tests on altered copies).
 function problemsOf(name, data) { const problems = []; check(name, data, problems); return problems; }
-module.exports = {run, problemsOf, SHAPES, shapeOf, shapeOk};
+module.exports = {run, problemsOf, SHAPES, shapeOf, shapeOk, MINIMAL_CLOCK};
 if (require.main === module) {
   const {problems, image_bytes} = run();
   if (problems.length) { console.error(problems.join('\n')); process.exitCode = 1; }

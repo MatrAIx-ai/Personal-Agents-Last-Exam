@@ -42,7 +42,7 @@ test('every picture shows a catalogued photograph with an allowed licence; versi
   // Nothing deleted for good has a picture; a video shows a still framed from a photograph.
   for (const i of data.items) {
     if (i.state === 'purged') assert.equal(uses.records[i.id], undefined, i.id);
-    if (i.kind === 'video') assert.equal(uses.records[i.id].op, 'frame', i.id);
+    else if (i.kind === 'video') assert.equal(uses.records[i.id].op, 'frame', i.id);
   }
   // Labelled people only on photographs where people are far away or seen from behind.
   for (const i of [...data.items, ...data.albums.flatMap(a => a.contributions)]) if (i.people && i.people.length && uses.records[i.id]) {

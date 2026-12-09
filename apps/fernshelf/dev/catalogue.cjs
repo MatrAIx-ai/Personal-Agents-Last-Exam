@@ -12,6 +12,9 @@
 //   nearest the coordinates the file carries, coordinates rounded to 0.01 degree), whether people are
 //   in it (none, or only far away / from behind), what it shows and the owner's caption. Photos noted
 //   as `spare` were accepted but are not used.
+// A photo noted with story_at (a local wall time) is shown by the library under that date: a real photograph
+//   of the season re-dated for a day after the collection or with too few real photographs (mixed); its
+//   real capture time stays in taken_original.
 // A photo noted with crop 'top' is shown by the upper 70 % of its frame (the spectators close to the
 //   camera at the bottom are cropped away); its row carries frame: 'top'.
 // FILES_DIR: the downloaded renditions (<sha1>.jpg, the 960 px thumbnail Commons serves, or the
@@ -52,7 +55,7 @@ function main() {
     if (!fs.existsSync(file)) throw Error(r.title + ': not downloaded');
     const rendition = r.width <= 960 ? r.file_url : r.thumb_url.replace(/\/1280px-/, '/960px-');
     photos.push({id: 'ph-' + String(k + 1).padStart(4, '0'), use: n.use, outing: n.outing, place: n.place, albums: n.albums || [], caption: n.caption ?? null, people: n.people || 'none', subject: n.subject, ...(n.crop ? {frame: n.crop} : {}),
-      taken_original: taken, width: r.width, height: r.height,
+      taken_original: taken, ...(n.story_at ? {story_at: n.story_at} : {}), width: r.width, height: r.height,
       source: {site: 'Wikimedia Commons', title: r.title, page_url: r.page_url, file_url: r.file_url.replace(/\?.*$/, ''), author: text(r.artist), credit: text(r.credit), uploader: r.uploader,
         licence, licence_url: r.license_url || null, attribution_required: r.attribution_required === 'true', sha1: r.sha1, uploaded_at: r.uploaded, collected_at: r.collected_at,
         rendition_url: rendition.replace(/\?.*$/, ''), rendition_sha1: crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex')}});

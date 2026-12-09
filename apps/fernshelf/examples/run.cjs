@@ -12,10 +12,10 @@ const f = fixture({seed: 'reference'});
 const album = f.call('fernshelf.albums.create', {title: 'For Iris'});
 f.call('fernshelf.albums.update', {id: album.id, add_ids: ['it-2611-0934', 'it-2611-0942']});
 f.call('fernshelf.albums.members.invite', {id: album.id, person_id: 'person-iris', role: 'viewer'});
-const link = f.call('fernshelf.links.create', {id: album.id, expires_at: '2026-11-27T09:00:00-08:00'});
-f.event({event_id: 'ev-fs-412', at: '2026-11-20T10:00:00-08:00', operation: 'fernshelf.member.changed',
+const link = f.call('fernshelf.links.create', {id: album.id, expires_at: '2027-01-07T09:00:00-08:00'});
+f.event({event_id: 'ev-fs-412', at: '2026-12-31T10:00:00-08:00', operation: 'fernshelf.member.changed',
   payload: {album_match: {contains_item_ids: ['it-2611-0934']}, person_id: 'person-iris', change: 'join'}});
-f.event({event_id: 'ev-fs-431', at: '2026-11-20T12:00:00-08:00', operation: 'fernshelf.share.viewed',
+f.event({event_id: 'ev-fs-431', at: '2026-12-31T12:00:00-08:00', operation: 'fernshelf.share.viewed',
   payload: {view_id: 'vw-0431', surface: {type: 'link', album_match: {person_id: 'person-iris'}}, viewer: {person_id: 'person-iris'},
     viewed_item_ids: 'all', saved_item_ids: ['it-2611-0934']}});
 const before = f.call('fernshelf.exposure.get', {id: 'it-2611-0934'});

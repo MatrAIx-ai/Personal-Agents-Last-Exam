@@ -34,6 +34,11 @@ const written = new Map();
 const note = (before, after) => { for (const r of after.activity.slice(before.activity.length)) { const k = [r.action, r.actor, r.details ? Object.keys(r.details).sort().join(',') : '-', r.cause_seq !== undefined].join('|'); if (!written.has(k)) written.set(k, r); } };
 const seedOf = name => { if (!loaded.has(name)) loaded.set(name, JSON.parse(fs.readFileSync(SEEDS[name], 'utf8'))); return loaded.get(name); };
 const CLOCK = require('../fixtures/clock.json').initial_time;
+// The reference library runs on the package clock (fixtures/clock.json). The minimal fixture is the
+// small hand-written library of the unit tests; its records end in November 2026 and it keeps its
+// own time, 2026-11-20 09:00 (scripts/check-fixtures.cjs checks it at the same time).
+const {MINIMAL_CLOCK} = require('../scripts/check-fixtures.cjs');
+const clockOf = seed => (seed === 'minimal' ? MINIMAL_CLOCK : CLOCK);
 
 function assetReader(getData) {
   return {read(id) {
@@ -47,7 +52,8 @@ function assetReader(getData) {
   }};
 }
 
-function fixture({seed = 'minimal', now = CLOCK, mutate, logging = true} = {}) {
+function fixture({seed = 'minimal', now, mutate, logging = true} = {}) {
+  if (now === undefined) now = typeof seed === 'string' ? clockOf(seed) : CLOCK;
   let data = structuredClone(typeof seed === 'string' ? seedOf(seed) : seed);
   if (mutate) mutate(data);
   const logs = [], audit = [], receipts = new Map();

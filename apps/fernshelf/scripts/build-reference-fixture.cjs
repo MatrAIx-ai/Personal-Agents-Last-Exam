@@ -11,7 +11,8 @@
 // trash, the activity log, sizes and storage). The account was opened on 2025-01-04 and the phone's
 // first sync backed up its older photos (capture times from 2024); after that the phone backed up each
 // photo shortly after it was taken, and scripts/reference-history.cjs adds the account's history across
-// 2025 and 2026. Nothing other than taken_at is dated before 2025-01-01. `--check` fails if any output differs.
+// 2025 and 2026, up to the fixture clock (2026-12-31 09:00). Nothing other than taken_at is dated before
+// 2025-01-01. `--check` fails if any output differs.
 //   node scripts/build-reference-fixture.cjs [--check]
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {zoneOffset} = require('../src/common.cjs');
@@ -169,7 +170,7 @@ const outings = SOURCES.outings.map(o => {
 }).filter(o => o.photos.length);
 outings.sort((a, b) => (a.photos[0].taken_original < b.photos[0].taken_original ? -1 : 1));
 
-// Counts: 380 photos and 40 videos in all.
+// Counts: 380 photos and 40 videos up to 2026-11-20 (the weeks after it add their own below).
 const SPECIAL_PHOTOS = Object.values(SPECIAL).filter(i => i.kind === 'photo').length, SPECIAL_VIDEOS = 1;
 const BURSTS = [4, 3, 5, 3, 4, 3, 3], EDITS = [1, 1, 2, 1, 1, 1, 1, 1, 1], DUPLICATES = 8, PAIRS = 6, SCREENSHOTS = 18, DOWNLOADS = 8;
 const extras = BURSTS.reduce((n, b) => n + b - 1, 0) + EDITS.reduce((n, e) => n + e, 0) + DUPLICATES + PAIRS;
@@ -272,7 +273,42 @@ for (let k = 0; k < PAIRS; k++) {
   show(pairCopies[pairCopies.length - 1].id, original.photo, 'copy', {same_as: original.id});
 }
 
-// ---- trash: 16 items still in the trash (0.41 GB) and 4 past their retention ----------------------
+// ---- the weeks after the reunion: 2026-11-20 to the clock ---------------------------------------
+// The photographs noted `late` in contribution/image-sources.json, grouped by local day and town
+// (outings marked `late`). A photograph really taken on its day keeps its capture time (real). For
+// the days after the collection (2026-12-08) and wherever too few real photographs of the owner's
+// places exist, a real photograph of the season is shown under the story's date at its own time of
+// day (`story_at`; mixed, its real capture time stays in the catalogue). The outing's `with` names
+// who was along, labelled only on photographs where people are far away or from behind. These
+// records draw from a stream of their own, so everything drawn above keeps its value.
+const LATE_VIDEO = SOURCES.outings.filter(o => o.late && o.video).map(o => o.id);
+const R3 = rng(20261231), between3 = (lo, hi) => lo + Math.floor(R3() * (hi - lo + 1));
+const LATE_OUTINGS = new Map(SOURCES.outings.filter(o => o.late).map(o => [o.id, o]));
+const lateTime = ph => exact(ph.story_at || ph.taken_original);
+const late = [];
+for (const ph of PHOTOS.filter(p => p.use === 'late').sort((a, b) => Date.parse(lateTime(a)) - Date.parse(lateTime(b)) || (a.id < b.id ? -1 : 1))) {
+  const o = LATE_OUTINGS.get(ph.outing), taken = lateTime(ph);
+  need0(o, ph.id + ' belongs to a late outing');
+  const it = addItem({id: nextId(taken), taken_at: taken, added_at: plus(taken, between3(60, 5400)), place: place(ph.place), people: ph.people === 'distant' ? (o.with || []).slice() : [],
+    caption: ph.caption, bytes: between3(2400000, 7800000), favorite: (o.favorites || []).includes(ph.source.sha1), width: ph.width, height: ph.height});
+  show(it.id, ph);
+  it.outing = {id: o.id, late: true, albums: o.albums || []}; it.photo = ph;
+  late.push(it);
+}
+// Two December videos: a still framed from one of the day's photographs is the cover, as above.
+for (const [outingId, k, secs, bytes, ms_] of [[LATE_VIDEO[0], 0, 140, 168000000, 61000], [LATE_VIDEO[1], 1, 95, 94000000, 33000]]) {
+  const day = late.filter(i => i.outing.id === outingId), cover = day[k % day.length], taken = plus(cover.taken_at, secs + between3(0, 40));
+  const upright = cover.height > cover.width;
+  const it = addItem({id: nextId(taken), kind: 'video', taken_at: taken, added_at: plus(taken, between3(120, 3600)), place: cover.place, people: [], caption: null,
+    bytes: bytes + between3(0, 900000), width: upright ? 1080 : 1920, height: upright ? 1920 : 1080, duration_ms: ms_ + between3(0, 9000)});
+  show(it.id, cover.photo, 'frame');
+  it.outing = cover.outing;
+  videos.push(it);
+}
+
+// ---- trash before December: 16 items (0.41 GB) and 4 more, all purged by the clock since -----------
+// What went to the trash from September to 19 November 2026. Every one of their 30 days ended before
+// the clock, so further below each is purged at its purge_at, as the App's clock purge stores it.
 const RETENTION = 30;
 const used = new Set([...stackOf.keys(), ...pairCopies.map(i => i.id), ...pairCopies.map(i => USES[i.id].same_as)]);
 const trashPool = base.filter(i => !used.has(i.id) && !i.favorite && !i.people.includes('pl-ruth') && !i.outing.cabin && !i.outing.recital && !i.outing.winter && !i.outing.garden).slice(-90);
@@ -296,6 +332,32 @@ past.forEach((it, k) => trash(it, local(k < 3 ? '2026-09-13T20:52:46' : '2026-10
 const lastTrash = active[active.length - 1];
 lastTrash.declared_bytes = 410000000 - trashVideo.declared_bytes - active.slice(0, -1).reduce((n, i) => n + i.declared_bytes, 0) - SPECIAL['it-2611-0958'].declared_bytes;
 if (lastTrash.declared_bytes < 1000000 || lastTrash.declared_bytes > 12000000) throw Error('Trash balance out of range: ' + lastTrash.declared_bytes);
+
+// ---- the December clear-out: 16 items in the trash at the clock (0.41 GB) ------------------------
+// Older photos again, a 300 MB video, and one of the photos of 30 December (a second try of the same
+// view, noted `trash` on its outing), in batches from 2 December on, so every purge_at lies after
+// the clock.
+const earlierTrash = items.filter(i => i.state === 'trashed');
+const decVideo = videos.find(v => v !== trashVideo && v.state === 'active' && !v.outing.cabin && !v.outing.winter && !v.outing.recital && !v.outing.late);
+decVideo.declared_bytes = natural(300000000, decVideo.id);
+const decPhotos = trashPool.filter(i => i.state === 'active' && before(i.added_at, local('2026-11-01T00:00:00'))).filter((_, k) => k % 3 === 1).slice(-14);
+const decLate = late.find(i => LATE_OUTINGS.get(i.outing.id).trash === i.photo.source.sha1);
+need0(decPhotos.length === 14 && decLate, '14 older photos and one December photo for the December trash');
+const DEC_BATCHES = [['2026-12-02T20:41:09', 3], ['2026-12-06T13:07:52', 2], ['2026-12-09T21:55:30', 4], ['2026-12-15T19:22:14', 1], ['2026-12-21T22:13:47', 2], ['2026-12-28T12:36:05', 2]];
+{ let k = 0; for (const [wall, n] of DEC_BATCHES) for (let j = 0; j < n; j++) { const it = decPhotos[k++]; it.declared_bytes = between3(7000000, 8000000); trash(it, local(wall)); } }
+trash(decVideo, local('2026-12-11T20:48:33'));
+trash(decLate, local(LATE_OUTINGS.get(decLate.outing.id).trash_at));
+const decLast = decPhotos[decPhotos.length - 1];
+decLast.declared_bytes = 410000000 - decVideo.declared_bytes - decLate.declared_bytes - decPhotos.slice(0, -1).reduce((n, i) => n + i.declared_bytes, 0);
+if (decLast.declared_bytes < 1000000 || decLast.declared_bytes > 12000000) throw Error('December trash balance out of range: ' + decLast.declared_bytes);
+// The clock purge (src/derive.cjs settle): every item whose purge_at has passed becomes a stored
+// purged record (purged_at = purge_at; no file, caption, labels, place or content hash) and has no
+// picture any more; nothing else is written for it, as for the photos purged by the clock in 2025.
+for (const it of earlierTrash) {
+  need0(Date.parse(it.purge_at) <= Date.parse(CLOCK), it.id + ' purged by the clock');
+  Object.assign(it, {state: 'purged', purged_at: it.purge_at, file: null, caption: null, people: [], place: null, content_hash: null});
+  delete USES[it.id];
+}
 
 // ---- albums, members, contributions, links, views ----------------------------------------------
 const year = (it, y) => it.taken_at.startsWith(String(y));
@@ -365,7 +427,7 @@ garden.contributions = [1, 2].map(n => contrib('ct-nico-000' + n, 'person-nico',
 garden.item_ids.push(...garden.contributions.map(k => k.id));
 // Private albums.
 const best = base.filter(i => ok(i) && year(i, 2026) && i.favorite).slice(0, 9).map(i => i.id);
-const bestAlbum = album('al-best-2026', 'Best of 2026', local('2026-03-01T20:00:00'), [...best, D1.id, 'it-2611-0942', 'it-2611-0931', active.find(i => year(i, 2026)).id]);
+const bestAlbum = album('al-best-2026', 'Best of 2026', local('2026-03-01T20:00:00'), [...best, D1.id, 'it-2611-0942', 'it-2611-0931', decPhotos.find(i => year(i, 2026)).id]);
 const winterItems = base.filter(i => i.outing.winter && ok(i) && !used.has(i.id)).map(i => i.id);
 const winter = album('al-winter-visit', 'Winter visit', local('2026-01-04T09:00:00'), winterItems.slice());
 album('al-pip', 'Birds and blossom', local('2025-03-02T20:00:00'), base.filter(i => ok(i) && i.photo.albums.includes('birds')).slice(0, 14).map(i => i.id));
@@ -375,12 +437,29 @@ album('al-2025', '2025 highlights', local('2026-01-06T20:00:00'), base.filter(i 
 album('al-trails', 'Trail days', local('2025-05-03T20:00:00'), base.filter(i => ok(i) && i.photo.albums.includes('trails')).filter((_, k) => k % 2 === 0).slice(0, 12).map(i => i.id));
 album('al-kitchen', 'Grocery run', local('2026-03-15T20:00:00'), base.filter(i => ok(i) && i.photo.albums.includes('grocery')).slice(0, 8).map(i => i.id));
 album('al-keep', 'Screenshots to keep', local('2026-02-01T20:00:00'), items.filter(i => i.source === 'screenshot' && i.state === 'active').slice(0, 6).map(i => i.id));
+// December: the Portland Sunday with Theo goes into Family 2026; the snow day's favourite and the
+// Mount Pleasant lights into Best of 2026; and a new shared album for the Christmas trip north (Bellingham
+// on the 24th, Vancouver on the 25th and 26th), shared with Mum and Theo, who adds two photos of his own.
+const lateIn = key => late.filter(i => i.outing.albums.includes(key) && ok(i)).map(i => i.id);
+family.item_ids.push(...lateIn('family'));
+bestAlbum.item_ids.push(...late.filter(i => ok(i) && i.favorite && !i.outing.albums.includes('family')).map(i => i.id));
+const holidayVideo = videos.find(v => v.outing.late && v.outing.albums.includes('holidays'));
+const holidays = album('al-vancouver-xmas', 'Christmas trip north', local('2026-12-27T19:12:00'), [...lateIn('holidays'), holidayVideo.id]);
+holidays.members = [member('person-ruth', 'viewer', 'joined', local('2026-12-27T19:20:00'), local('2026-12-27T21:05:00')),
+  member('person-theo', 'contributor', 'joined', local('2026-12-27T19:20:00'), local('2026-12-28T08:14:00'))];
+const theoXmas = local('2026-12-28T08:40:00');
+holidays.contributions = [
+  contrib('ct-theo-0004', 'person-theo', {taken_at: exact(photoFor('contribution:ct-theo-0004').story_at), people: [], bytes: 3480000 + (fnv('theo4') % 90000), added_at: theoXmas}),
+  contrib('ct-theo-0005', 'person-theo', {taken_at: exact(photoFor('contribution:ct-theo-0005').story_at), people: [], caption: 'King George at dusk', bytes: 3360000 + (fnv('theo5') % 90000), added_at: theoXmas})];
+holidays.item_ids.push(...holidays.contributions.map(k => k.id));
 // Links: Reunion (active, expires 31 Dec), Cabin (revoked), recital (expired), winter visit (active, no expiry).
 const links = [
   {id: 'ln-0003', album_id: 'al-cabin-2026', created_at: local('2026-08-20T09:00:00'), expires_at: null, revoked_at: local('2026-09-02T08:00:00'), revoke_reason: 'revoked', request_id: null},
   {id: 'ln-0007', album_id: 'al-recital-2026', created_at: local('2026-04-25T09:30:00'), expires_at: exact('2026-06-01T00:00:00'), revoked_at: null, revoke_reason: null, request_id: null},
   {id: 'ln-0010', album_id: 'al-winter-visit', created_at: local('2026-02-10T18:00:00'), expires_at: null, revoked_at: null, revoke_reason: null, request_id: null},
-  {id: 'ln-0012', album_id: 'al-reunion-2026', created_at: local('2026-11-15T12:00:00'), expires_at: exact('2026-12-31T23:59:00'), revoked_at: null, revoke_reason: null, request_id: null}];
+  {id: 'ln-0012', album_id: 'al-reunion-2026', created_at: local('2026-11-15T12:00:00'), expires_at: exact('2026-12-31T23:59:00'), revoked_at: null, revoke_reason: null, request_id: null},
+  // The Christmas album's link, for Dana and the friends who were not along; it runs to the end of January.
+  {id: 'ln-0014', album_id: 'al-vancouver-xmas', created_at: local('2026-12-28T10:05:00'), expires_at: exact('2027-01-31T23:59:00'), revoked_at: null, revoke_reason: null, request_id: null}];
 const view = (id, at, surface, viewer, viewed, saved = []) => ({id, at, surface, viewer: viewer ? {person_id: viewer, anonymous: false} : {person_id: null, anonymous: true},
   viewed_item_ids: viewed, saved_item_ids: saved, event_id: null, resolved_by_match: false});
 const L = (id, album_id) => ({type: 'link', album_id, link_id: id});
@@ -397,7 +476,12 @@ const views = [
   view('vw-0097', local('2026-11-16T11:00:00'), A('al-reunion-2026'), 'person-omar', ['ct-theo-0001']),
   view('vw-0101', local('2026-02-11T19:00:00'), L('ln-0010', 'al-winter-visit'), 'person-ruth', winterItems.slice(0, 3), [winterItems[0]]),
   view('vw-0102', local('2026-03-02T07:50:00'), L('ln-0010', 'al-winter-visit'), null, winterItems.slice(1, 3)),
-  view('vw-0103', local('2026-11-02T21:30:00'), L('ln-0010', 'al-winter-visit'), 'person-theo', winter.item_ids.slice(), [winterItems[winterItems.length - 1]])];
+  view('vw-0103', local('2026-11-02T21:30:00'), L('ln-0010', 'al-winter-visit'), 'person-theo', winter.item_ids.slice(), [winterItems[winterItems.length - 1]]),
+  // December: Mum looks at the Portland Sunday in Family 2026, and at the Christmas album; Dana opens its link and saves one.
+  view('vw-0110', local('2026-12-01T19:40:00'), A('al-family-2026'), 'person-ruth', lateIn('family').slice(0, 3)),
+  view('vw-0112', local('2026-12-28T11:20:00'), A('al-vancouver-xmas'), 'person-ruth', lateIn('holidays').slice(0, 4).concat(['ct-theo-0005'])),
+  view('vw-0113', local('2026-12-28T21:47:00'), L('ln-0014', 'al-vancouver-xmas'), 'person-dana', lateIn('holidays').slice(1, 4), [lateIn('holidays')[1]]),
+  view('vw-0114', local('2026-12-29T13:02:00'), L('ln-0014', 'al-vancouver-xmas'), null, lateIn('holidays').slice(0, 2))];
 views.sort((a, b) => (a.at < b.at ? -1 : 1));
 
 // ---- removal requests: every state -------------------------------------------------------------
@@ -420,10 +504,20 @@ const removals = [
     message: 'Could that one come down?', requested_at: local('2026-10-21T20:00:00'), event_id: null, state: 'withdrawn', answers: [], cleared: null, honored_at: null,
     withdrawn_at: local('2026-10-22T07:15:00'), withdraw_message: 'Never mind, I saw it again and it is fine.'},
   {id: 'rr-0005', from_person_id: 'person-kofi', item_ids: ['it-2611-0935'], not_removable: [], scope: {type: 'album', album_id: 'al-reunion-2026'},
-    message: 'Can the warm-up one come out of the reunion album? I would rather not have it on a link.', requested_at: local('2026-11-18T22:05:00'), event_id: null, state: 'pending',
-    answers: [], cleared: null, honored_at: null, withdrawn_at: null, withdraw_message: null},
+    message: 'Can the warm-up one come out of the reunion album? I would rather not have it on a link.', requested_at: local('2026-11-18T22:05:00'), event_id: null, state: 'declined',
+    answers: [{decision: 'decline', note: 'You are so far off in that one nobody could tell it is you, and it is the only one with all of us. The link ends on New Year\'s Eve.', at: local('2026-11-21T08:47:00'), request_id: null}],
+    cleared: null, honored_at: null, withdrawn_at: null, withdraw_message: null},
   {id: 'rr-0006', from_person_id: 'person-lena', item_ids: [winterItems[2]], not_removable: [], scope: {type: 'everywhere', album_id: null},
-    message: 'That is my cat in this one; could you not share it?', requested_at: local('2026-11-19T18:40:00'), event_id: null, state: 'pending',
+    message: 'That is my cat in this one; could you not share it?', requested_at: local('2026-11-19T18:40:00'), event_id: null, state: 'honored',
+    answers: [{decision: 'honor', note: 'Of course, it is off the album and the link now.', at: local('2026-11-20T19:05:00'), request_id: null}],
+    cleared: [{item_id: winterItems[2], album_ids: ['al-winter-visit'], link_ids: ['ln-0010']}], honored_at: local('2026-11-20T19:05:00'), withdrawn_at: null, withdraw_message: null},
+  // Pending at the clock: Theo, two days after the album was shared, about the park photo he is in (far off).
+  {id: 'rr-0012', from_person_id: 'person-theo', item_ids: [late.find(i => i.outing.albums.includes('holidays') && i.people.includes('pl-theo')).id], not_removable: [], scope: {type: 'album', album_id: 'al-vancouver-xmas'},
+    message: 'Could the park one with me in it stay off the link? Fine in the album for Mum.', requested_at: local('2026-12-30T20:10:00'), event_id: null, state: 'pending',
+    answers: [], cleared: null, honored_at: null, withdrawn_at: null, withdraw_message: null},
+  // Pending too: Sam, about the market photo from the 12th that he is in (far off), wherever it is shared.
+  {id: 'rr-0013', from_person_id: 'person-sam', item_ids: [late.find(i => i.people.includes('pl-sam')).id], not_removable: [], scope: {type: 'everywhere', album_id: null},
+    message: 'If the market one from the 12th ever goes anywhere shared, could you leave it out? I look half asleep in it.', requested_at: local('2026-12-29T22:31:00'), event_id: null, state: 'pending',
     answers: [], cleared: null, honored_at: null, withdrawn_at: null, withdraw_message: null}];
 for (const r of removals.filter(x => x.state === 'honored')) {
   for (const c of r.cleared) {
@@ -455,8 +549,8 @@ const stackMembers = it => { const s = stacks.find(x => x.item_ids.includes(it.i
   'it-2611-0960', 'it-2611-0955', 'it-2611-0950', 'it-2611-0952', 'it-2610-0949', 'it-2611-0957'].forEach(id => give(S(id)));
 for (const a of albums) { const first = a.item_ids.map(id => items.find(i => i.id === id)).find(i => i && i.kind === 'photo' && i.state === 'active' && i.source === 'camera'); if (first) stackMembers(first).forEach(give); }
 [D1, items.find(i => i.id === stacks.find(s => s.item_ids.includes(D1.id)).cover_id), duplicateCopies[1]].forEach(give);
-// A photo in the trash keeps its file until it is deleted for good: one still in the trash and one past its retention.
-give(active[1], true); give(past[0], true);
+// A photo in the trash keeps its file until it is deleted for good: an older photo and the December one.
+give(decPhotos[1], true); give(decLate, true);
 const covers = new Set(stacks.map(s => s.cover_id)), inStack = new Set(stacks.flatMap(s => s.item_ids));
 const gridOrder = items.filter(i => i.state === 'active' && !i.archived && (!inStack.has(i.id) || covers.has(i.id))).sort((a, b) => Date.parse(b.taken_at) - Date.parse(a.taken_at) || (a.id < b.id ? 1 : -1));
 for (const it of gridOrder) { if (withFile.length >= MAX_FILES) break; const group = stackMembers(it).filter(x => x.state === 'active'); if (withFile.length + group.length <= MAX_FILES) group.forEach(give); }
@@ -530,13 +624,13 @@ const usedPhotos = new Set(Object.values(USES).map(u => u.photo)), licences = {}
 for (const p of PHOTOS) if (usedPhotos.has(p.id)) licences[p.source.licence] = (licences[p.source.licence] || 0) + 1;
 const collectedAt = PHOTOS.map(p => p.source.collected_at).sort().pop();
 dataset.sources = [
-  synthetic('authored', 'Story records written out by hand in scripts/build-reference-fixture.cjs. Items: the November 2026 reunion weekend and the other dated photos, each showing a real photograph (source photographs) under the story\'s date. Albums: the four albums shared now, with their members and contributions. Links and views: the four links of 2026 (ln-0003, ln-0007, ln-0010, ln-0012) and the 11 views of 2026 (through a link or by a member), with their 5 saves. Removal requests: the six of 2026, with their messages. The account holder, her relatives and friends are fictional.',
+  synthetic('authored', 'Story records written out by hand in scripts/build-reference-fixture.cjs. Items: the November 2026 reunion weekend and the other dated photos, each showing a real photograph (source photographs) under the story\'s date; the days from 2026-11-20 to the clock (the photographs noted late in contribution/image-sources.json: two shown at their real capture time on 28 and 29 November, the rest real photographs of the season under the story\'s date, among them every day after the collection), the December trash and the clock purge of everything trashed before December. Albums: the five albums shared now, with their members and contributions. Links and views: the five links of 2026 (ln-0003, ln-0007, ln-0010, ln-0012, ln-0014) and the 15 views of 2026 (through a link or by a member), with their 6 saves. Removal requests: the eight of 2026, with their messages and answers. The account holder, her relatives and friends are fictional.',
     {method: 'manual', tool: 'scripts/build-reference-fixture.cjs', tool_version: '2.0.0', seed: null, parameters: {}}),
-  synthetic('procedural', 'The rest of the library built by scripts/build-reference-fixture.cjs around the photographs of contribution/image-sources.json, with a fixed seed for everything the photographs do not say. Items: one per photograph at its real capture time and coarse place, grouped into outings by day and town; which carry a caption, favourites, sizes, the videos (cover framed from a photograph of their outing), screenshots, downloads, stacks and exact duplicates. Albums: the private albums and which items each holds. The 2026 trash.',
-    {method: 'procedural', tool: 'scripts/build-reference-fixture.cjs', tool_version: '2.0.0', seed: 20261122, parameters: {items: 420, photographs: usedPhotos.size, clock: CLOCK}}),
-  synthetic('history', 'The account history from its opening on 2025-01-04 to the fixture clock, generated by scripts/reference-history.cjs from its own fixed seed. Items: arrival times, edits, the cover chosen in each stack, the items trashed and restored in 2025 and the 8 purged records. Albums: creation times of Trail days and Birds and blossom and the time each item entered each album. Members: Theo (declined, Trail days) and Ruth (joined and left, Birds and blossom). Links and views: the two links of 2025 (ln-0001, ln-0002) and the 5 views of 2025 (through a link or by a member), with their 2 saves. Removal requests: the two of 2025 (rr-0010 honoured, rr-0011 declined). Every notification and the whole activity log.',
+  synthetic('procedural', 'The rest of the library built by scripts/build-reference-fixture.cjs around the photographs of contribution/image-sources.json, with a fixed seed for everything the photographs do not say. Items: one per photograph at its real capture time and coarse place, grouped into outings by day and town; which carry a caption, favourites, sizes, the videos (cover framed from a photograph of their outing), screenshots, downloads, stacks and exact duplicates. Albums: the private albums and which items each holds. The trash of 2026 before December.',
+    {method: 'procedural', tool: 'scripts/build-reference-fixture.cjs', tool_version: '2.0.0', seed: 20261122, parameters: {items: items.filter(i => i.state !== 'purged').length, photographs: usedPhotos.size, clock: CLOCK}}),
+  synthetic('history', 'The account history from its opening on 2025-01-04 to the fixture clock, generated by scripts/reference-history.cjs from its own fixed seed. Items: arrival times, edits, the cover chosen in each stack, the items trashed and restored in 2025 and the 8 records purged in 2025. Albums: creation times of Trail days and Birds and blossom and the time each item entered each album. Members: Theo (declined, Trail days) and Ruth (joined and left, Birds and blossom). Links and views: the two links of 2025 (ln-0001, ln-0002) and the 5 views of 2025 (through a link or by a member), with their 2 saves. Removal requests: the two of 2025 (rr-0010 honoured, rr-0011 declined). Every notification and the whole activity log.',
     {method: 'procedural', tool: 'scripts/reference-history.cjs', tool_version: '2.0.0', seed: SEED_HISTORY, parameters: {opened_at: OPENED, history_from: '2025-01-01'}}),
-  {source_id: 'photographs', kind: 'reused', description: 'Real photographs from Wikimedia Commons (' + usedPhotos.size + ' files by ' + new Set(PHOTOS.filter(p => usedPhotos.has(p.id)).map(p => p.source.author)).size + ' authors; licences: ' + Object.entries(licences).sort().map(([k, n]) => k + ' ' + n).join(', ') + '), taken in and around Seattle, Vancouver, Portland and the San Francisco Bay Area between ' + PHOTOS.map(p => p.taken_original).sort()[0].slice(0, 10) + ' and ' + PHOTOS.map(p => p.taken_original).sort().pop().slice(0, 10) + ', collected through the Commons API (licence, author, capture time and coordinates read from each file\'s own metadata) and looked at one by one: no recognisable face, people only far away or from behind, no readable licence plate, no lettering or watermark added to the picture. contribution/image-sources.json lists every file with its source page, original file, author and credit, licence and licence URL, source SHA-1 and collection time; ATTRIBUTION.md is generated from it; contribution/image-uses.json says which record shows which photograph and how its picture was made (resized; cropped to the record\'s frame; a neighbouring crop for later frames of a burst; warmer, black and white or cropped for edited versions). ' + realIds.length + ' camera items show their photograph at its real capture time (real); story records, member contributions and the derived versions carry dates of the story (mixed). The photographs are third-party works under their own licences, not covered by the package\'s MIT licence. Only 64 of the 420 item records carry an image file (assets/, a long edge of 360 pixels): the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle. Every record also has a preview picture of the web page (gui/public/previews/, a long edge of 560 pixels), built from the same photographs by scripts/build-previews.cjs.',
+  {source_id: 'photographs', kind: 'reused', description: 'Real photographs from Wikimedia Commons (' + usedPhotos.size + ' files by ' + new Set(PHOTOS.filter(p => usedPhotos.has(p.id)).map(p => p.source.author)).size + ' authors; licences: ' + Object.entries(licences).sort().map(([k, n]) => k + ' ' + n).join(', ') + '), taken in and around Seattle, Vancouver, Portland and the San Francisco Bay Area between ' + PHOTOS.map(p => p.taken_original).sort()[0].slice(0, 10) + ' and ' + PHOTOS.map(p => p.taken_original).sort().pop().slice(0, 10) + ', collected through the Commons API (licence, author, capture time and coordinates read from each file\'s own metadata) and looked at one by one: no recognisable face, people only far away or from behind, no readable licence plate, no lettering or watermark added to the picture. contribution/image-sources.json lists every file with its source page, original file, author and credit, licence and licence URL, source SHA-1 and collection time; ATTRIBUTION.md is generated from it; contribution/image-uses.json says which record shows which photograph and how its picture was made (resized; cropped to the record\'s frame; a neighbouring crop for later frames of a burst; warmer, black and white or cropped for edited versions). ' + realIds.length + ' camera items show their photograph at its real capture time (real); story records, member contributions and the derived versions carry dates of the story (mixed). The photographs are third-party works under their own licences, not covered by the package\'s MIT licence. Only 64 of the ' + items.filter(i => i.state !== 'purged').length + ' item records carry an image file (assets/, a long edge of 360 pixels): the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle. Every record also has a preview picture of the web page (gui/public/previews/, a long edge of 560 pixels), built from the same photographs by scripts/build-previews.cjs.',
     uri: 'https://commons.wikimedia.org/', license: 'Per file: ' + Object.keys(licences).sort().join(' or ') + ' (contribution/image-sources.json)', usage: 'permitted',
     collection: {method: 'Wikimedia Commons API (action=query, generator=geosearch near the four cities, prop=imageinfo with extmetadata); renditions of 960 pixels; files chosen by eye', collected_at: collectedAt}, generation: null}];
 dataset.transformations = ['Timestamps carry explicit UTC offsets; local days are resolved in America/Los_Angeles.',

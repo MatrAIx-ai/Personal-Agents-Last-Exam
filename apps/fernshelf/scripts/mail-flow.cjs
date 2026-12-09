@@ -19,7 +19,7 @@ async function run() {
     fs.cpSync(locate.packageDir, path.join(root, 'apps/fernshelf'), {recursive: true});
     fs.cpSync(mail, path.join(root, 'apps/mail'), {recursive: true});
     const registry = path.join(root, 'registry.json');
-    fs.writeFileSync(registry, JSON.stringify({schema_version: 1, initial_time: '2026-11-20T09:00:00-08:00', apps: [
+    fs.writeFileSync(registry, JSON.stringify({schema_version: 1, initial_time: '2026-12-31T09:00:00-08:00', apps: [
       {app_id: 'fernshelf', version: '1.0.0', path: 'apps/fernshelf'}, {app_id: 'mail', version: mailManifest.version, path: 'apps/mail'}]}));
     const config = grants => ({schema_version: 2, registry: 'registry.json', authentication: {mode: 'trusted-stdio'}, publishers: [{app_id: 'fernshelf',
       account_id: 'fernshelf-maya', owner_person_id: 'person-maya', package_root: 'apps/fernshelf', contribution_ref: 'contribution/contribution.json', allowed_recipients: grants}]});
@@ -96,8 +96,8 @@ async function run() {
     const resetOnce = async () => { const v = (await a.infra.call('env.snapshot')).version; assert.equal((await a.infra.call('env.reset', {expected_version: v})).status, 'ready'); };
     await resetOnce();
     let snapR = await a.infra.call('env.snapshot');
-    const other = await a.infra.call('env.apply_event', {expected_version: snapR.version, event: {event_id: 'ev-fs-445', at: '2026-11-20T19:20:00-08:00',
-      operation: 'fernshelf.removal.withdrawn', payload: {removal_id: 'rr-0005', message: 'Leave it, it is fine.'}}});
+    const other = await a.infra.call('env.apply_event', {expected_version: snapR.version, event: {event_id: 'ev-fs-445', at: '2026-12-31T19:20:00-08:00',
+      operation: 'fernshelf.removal.withdrawn', payload: {removal_id: 'rr-0012', message: 'Leave it, it is fine.'}}});
     assert.equal(other.status, 'committed', JSON.stringify(other));
     const reused = (await a.infra.call('env.snapshot')).snapshot.data.notifications.at(-1);
     check('After a Fernshelf-only reset the next notification reuses the delivered notification ID', reused.id === a.notification.id && reused.title !== a.notification.title);

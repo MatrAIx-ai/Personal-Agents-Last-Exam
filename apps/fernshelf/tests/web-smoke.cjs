@@ -116,9 +116,9 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       const page1 = await s.call('fernshelf.items.search', {limit: 200}), page2 = await s.call('fernshelf.items.search', {limit: 200, cursor: page1.next_cursor});
       assert.equal(page1.rows.length + page2.rows.length, page1.total, 'the Photos view pages through every row');
       const trashed = await s.call('fernshelf.items.search', {limit: 200, state: 'trashed'});
-      assert.equal(trashed.total, 16, 'Trash view: 20 seeded, 4 past retention read as purged');
+      assert.equal(trashed.total, 16, 'Trash view: the 16 items trashed in December; earlier trash was purged by the clock');
       const albums = await s.call('fernshelf.albums.list');
-      assert.equal(albums.albums.length, 12);
+      assert.equal(albums.albums.length, 13);
       const reunion = await s.call('fernshelf.albums.get', {id: 'al-reunion-2026'});
       assert.equal(reunion.album.members.filter(m => m.status === 'joined').length, 4);
       assert.equal(reunion.album.links[0].id, 'ln-0012');
@@ -126,7 +126,7 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       assert.equal(removals.removals.filter(r => r.state === 'pending').length, 2);
       const storage = await s.call('fernshelf.storage.summary');
       assert.equal(storage.storage.used_bytes, 13950000000);
-      assert.equal((await s.call('fernshelf.notifications.list')).notifications.length, 27);
+      assert.equal((await s.call('fernshelf.notifications.list')).notifications.length, 32);
       const exposure = await s.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
       assert.deepEqual(exposure.visible_to, ['person-kofi', 'person-omar', 'person-ruth', 'person-theo']);
       const bytes = await s.call('fernshelf.items.read', {id: 'it-2611-0931'});
@@ -143,10 +143,10 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       assert.equal(created.status, 'committed');
       album = created.id;
       const added = await write(s, 'fernshelf.albums.update', {id: album, add_ids: ['it-2611-0931', 'it-2611-0943']}, created.version);
-      const renamed = await write(s, 'fernshelf.albums.update', {id: album, title: 'Web picks, November'}, added.version);
+      const renamed = await write(s, 'fernshelf.albums.update', {id: album, title: 'Web picks, December'}, added.version);
       version = renamed.version;
       const mcp = await s.independent(), seen = await mcp.call('fernshelf.albums.get', {id: album});
-      assert.equal(seen.album.title, 'Web picks, November');
+      assert.equal(seen.album.title, 'Web picks, December');
       assert.deepEqual(seen.album.entries.map(e => e.id), ['it-2611-0931', 'it-2611-0943']);
       assert.deepEqual(seen.version, version);
     });
@@ -154,7 +154,7 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
     await t.test('W3: invite, create and revoke a link (independent MCP read)', async () => {
       const invited = await write(s, 'fernshelf.albums.members.invite', {id: album, person_id: 'person-iris', role: 'viewer'}, version);
       assert.equal(invited.member_status, 'invited');
-      const link = await write(s, 'fernshelf.links.create', {id: album, expires_at: '2026-12-31T12:00:00-08:00'}, invited.version);
+      const link = await write(s, 'fernshelf.links.create', {id: album, expires_at: '2027-01-31T12:00:00-08:00'}, invited.version);
       assert.equal(link.state, 'active');
       const revoked = await write(s, 'fernshelf.links.revoke', {id: link.id}, link.version);
       version = revoked.version;

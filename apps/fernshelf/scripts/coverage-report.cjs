@@ -115,12 +115,29 @@ function build() {
   const dueAfter = scheduled.map(s => ({field: s.field, label: s.label, meaning: s.meaning, records: s.records,
     rest_of_clock_month: s.by_month[clockMonth] || 0, later_months: s.records - (s.by_month[clockMonth] || 0)}));
   const laterMonths = months().filter(m => m > clockMonth && m <= lastMonth);
-  const laterName = laterMonths.length === 1 ? laterMonths[0] : laterMonths.length ? laterMonths[0] + ' to ' + laterMonths.at(-1) : 'no later month';
-  const dueText = dueAfter.map(s => s.records + ' ' + s.label[s.records === 1 ? 0 : 1] + ' (`' + s.field + '`, when ' + s.meaning + ': ' + s.rest_of_clock_month + ' in the rest of ' + clockMonth + ', ' + s.later_months + ' in ' + laterName + ')').join(' and ');
+  const laterName = laterMonths.length === 1 ? laterMonths[0] : laterMonths.length ? laterMonths[0] + ' to ' + laterMonths.at(-1) : 'after the window';
+  const dueText = dueAfter.map(s => s.records + ' ' + s.label[s.records === 1 ? 0 : 1] + ' (`' + s.field + '`, when ' + s.meaning + ': ' + s.rest_of_clock_month + (laterMonths.length ? ' in the rest of ' + clockMonth + ', ' + s.later_months + ' in ' + laterName : ' later on ' + clockDate + ', ' + s.later_months + ' after the window') + ')').join(' and ');
   const takenBefore = data.items.filter(i => localDate(i.taken_at) < WINDOW.start).length;
   const files = ['fixtures/reference.json', 'fixtures/clock.json', 'contribution/dataset.json', 'contribution/assets.catalog.json',
     'contribution/image-sources.json', 'contribution/image-uses.json', 'scripts/build-reference-fixture.cjs', 'scripts/reference-history.cjs', 'scripts/pattern-audit.cjs'];
   const lastHistory = dates.filter(d => d <= clockDate).at(-1);
+  // Records dated after the photographs were collected: they cannot be observations, so each is either
+  // a real photograph shown under a date of the story (mixed) or generated (synthetic).
+  const photosFile = JSON.parse(fs.readFileSync(path.join(root, 'contribution/image-sources.json'), 'utf8')).photos;
+  const collectedOn = localDate(photosFile.map(p => p.source.collected_at).sort().pop());
+  const afterCollection = (() => {
+    const cls = {real: 0, mixed: 0, synthetic: 0}, byFamily = {};
+    for (const f of FAMILIES) for (const r of f.records(data)) {
+      const d = localDate(r[f.field]);
+      if (!d || d <= collectedOn || d > clockDate) continue;
+      const c = classOf(f.source, r); cls[c]++;
+      byFamily[f.source] = byFamily[f.source] || {real: 0, mixed: 0, synthetic: 0}; byFamily[f.source][c]++;
+    }
+    return {collected_on: collectedOn, records: cls.real + cls.mixed + cls.synthetic, provenance: cls, by_family: byFamily,
+      statement: 'The photographs were collected up to ' + collectedOn + ' (' + zone + '). The ' + (cls.real + cls.mixed + cls.synthetic) + ' records dated from the next day to the clock are generated history, none of them observed: ' +
+        cls.mixed + ' mixed (items and member contributions that show a real photograph, taken earlier, under the story\'s date; its real capture date, source, author, licence and hash are in contribution/image-sources.json) and ' +
+        cls.synthetic + ' synthetic (the account\'s own history: arrivals of pictureless records, item history, albums, members, links, views, requests, notifications, activity). Real records: ' + cls.real + '.'};
+  })();
   const monthsWithout = months().filter(m => monthly[m].records === 0);
   const catalog = JSON.parse(fs.readFileSync(path.join(root, 'contribution/assets.catalog.json'), 'utf8'));
   const imageBytes = catalog.assets.reduce((n, a) => n + a.integrity.bytes, 0), audit = require('./pattern-audit.cjs').audit(data);
@@ -148,9 +165,10 @@ function build() {
       clock_month: clockMonth,
       last_history_date: lastHistory,
       history_records_after_clock: sources.reduce((n, s) => n + s.records_after_clock, 0),
-      gap: 'The fixture clock is ' + clockLocal + ' (' + zone + '; `' + clock + '`). The part of the window after the clock, the rest of ' + clockMonth +
-        (laterMonths.length ? ' and all of ' + laterName : '') + ' (to ' + WINDOW.end + '), holds no history record: no record of what happened is dated after the clock, and history dates end on ' + lastHistory + '. ' +
-        'That part of the window is covered only by scheduled due times stored in the fixture: ' + dueText + '. These are counted from the fixture below and are not history.',
+      gap: 'The fixture clock is ' + clockLocal + ' (' + zone + '; `' + clock + '`). History runs to the clock; the part of the window after it, the rest of ' +
+        (laterMonths.length ? clockMonth + ' and all of ' + laterName : clockDate) + ' (to ' + WINDOW.end + '), holds no history record: no record of what happened is dated after the clock, and history dates end on ' + lastHistory + '. ' +
+        'Due times stored in the fixture after the clock: ' + dueText + '. These are counted from the fixture below and are not history.',
+      after_collection: afterCollection,
       before_opening: 'The window starts on ' + WINDOW.start + ', but the account opens on ' + localDate(data.account.opened_at) + ', so ' + WINDOW.start + ' to ' +
         localDate(new Date(Date.parse(data.account.opened_at) - 86400000).toISOString()) + ' hold no record.',
       due_after_clock: dueAfter,
@@ -168,6 +186,7 @@ function build() {
       const contributions = data.albums.reduce((n, a) => n + a.contributions.length, 0);
       const others = sources.filter(x => x.source !== 'items' && x.source !== 'contributions').reduce((n, x) => n + x.records, 0);
       const anchor = items.filter(i => real.has(i.id) && localDate(i.taken_at) >= '2026-10-01' && localDate(i.taken_at) <= '2026-11-30');
+      const recent = items.filter(i => real.has(i.id) && localDate(i.taken_at) >= '2026-11-20' && localDate(i.taken_at) <= collectedOn);
       const captured = {};
       for (const i of items) if (real.has(i.id)) { const m = localDate(i.taken_at).slice(0, 7); captured[m] = (captured[m] || 0) + 1; }
       const photographs = JSON.parse(fs.readFileSync(path.join(root, 'contribution/image-sources.json'), 'utf8')).photos.length;
@@ -178,7 +197,8 @@ function build() {
           cls.real + ' items are real: each shows its photograph at the capture time the camera recorded, with the photograph\'s pixel size and coarse place (nearest town, coordinates rounded). ' +
           (cls.mixed + contributions) + ' records are mixed: items and member contributions that show a real photograph under a date of the story (its real capture time is kept in contribution/image-sources.json), or a picture derived from one (later frames of a burst, edited versions, exact copies, video covers, screenshots). ' +
           (cls.synthetic + others) + ' records are synthetic: items without a picture (deleted for good) and every record of the account\'s own history (arrival times, captions, favourites, albums, members, links, views, removal requests, trash, notifications, activity), written by hand or generated from fixed seeds by the scripts named below. The account holder and everyone else are fictional.',
-        real_anchor: anchor.length + ' real items were captured in October and November 2026 (the anchor around the fixture clock), from ' + [...new Set(anchor.map(i => i.place.label))].sort().join(', ') + '.',
+        real_anchor: anchor.length + ' real items were captured in October and November 2026, from ' + [...new Set(anchor.map(i => i.place.label))].sort().join(', ') + '; of them ' +
+          recent.length + ' between 2026-11-20 and the collection (' + collectedOn + '), from ' + [...new Set(recent.map(i => i.place.label))].sort().join(', ') + ' (all the photographs of those days in the library\'s places that Commons held with an allowed licence and a reliable capture date). The days after the collection are shown with real photographs under the story\'s date (mixed).',
         real_by_capture_month: Object.fromEntries(Object.entries(captured).sort()),
         split: 'Per record: contribution/image-uses.json lists the real items (`real`) and the photograph every item and contribution shows; the "By month" table splits items by real, mixed and synthetic.',
         sources: sourceInfo};
@@ -244,6 +264,7 @@ function markdown(r) {
   p('');
   p('- Before the account opened: ' + r.after_clock.before_opening);
   p('- After the clock: ' + r.after_clock.gap + ' History records dated after the clock: ' + r.after_clock.history_records_after_clock + '.');
+  p('- After the collection: ' + r.after_clock.after_collection.statement);
   p('');
   p('Stored due times after the clock, by family. They are scheduled, not history, and are not counted above:');
   p('');

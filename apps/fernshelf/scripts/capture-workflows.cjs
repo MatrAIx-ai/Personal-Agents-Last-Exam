@@ -253,7 +253,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       mcp: {call: 'fernshelf.albums.get', result: 'state ' + r.album.state + '; Iris ' + r.album.members.find(m => m.person_id === 'person-iris').status + ' as ' + r.album.members.find(m => m.person_id === 'person-iris').role, version: ver(r)},
       test: 'web-browser.cjs "Invite: Iris invited as contributor"'});
     await closeShare();
-    const join = await infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot')).version, event: {event_id: 'ev-capture-join', at: '2026-11-20T09:20:00-08:00',
+    const join = await infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot')).version, event: {event_id: 'ev-capture-join', at: '2026-12-31T09:20:00-08:00',
       operation: 'fernshelf.member.changed', payload: {album_id: coast, person_id: 'person-iris', change: 'join'}}});
     assert.equal(join.status, 'committed');
     await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
@@ -340,12 +340,12 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await select(albumScoped.item_ids[0]);
     await page.locator('.detail .fs-exposure .fs-surface').first().waitFor();
     r = await mcp.call('fernshelf.exposure.get', {id: albumScoped.item_ids[0]});
-    await frame('W4', 'where-visible', {focus: '.detail .fs-exposure', stage: 'intermediate', action: 'Click the photo Kofi\'s request names.', expected: 'The panel shows where it is visible before answering.', observed: 'Who can see this lists ' + r.albums.map(a => a.title).join(', ') + '.',
+    await frame('W4', 'where-visible', {focus: '.detail .fs-exposure', stage: 'intermediate', action: 'Click the photo Theo\'s request names.', expected: 'The panel shows where it is visible before answering.', observed: 'Who can see this lists ' + r.albums.map(a => a.title).join(', ') + '.',
       mcp: {call: 'fernshelf.exposure.get', result: 'albums ' + r.albums.map(a => a.title).join(', ') + '; visible_to ' + r.visible_to.length, version: ver(r)}, test: 'web-browser.cjs "Before answering, the photo panel shows where the item is visible (exposure.get)"'});
     await closeViewer();
     await page.locator('[data-request-id="' + albumScoped.id + '"]').getByRole('button', {name: 'Honour…'}).click();
-    await dialog.locator('[data-field=note]').fill('Taken out of the reunion album.');
-    await frame('W4', 'honour-form', {region: 'dialog', stage: 'action', action: 'Click Honour… on Kofi\'s request and write a note.', expected: 'A form with the note only.', observed: 'Note typed.',
+    await dialog.locator('[data-field=note]').fill('Taken out of the album, sorry.');
+    await frame('W4', 'honour-form', {region: 'dialog', stage: 'action', action: 'Click Honour… on Theo\'s request and write a note.', expected: 'A form with the note only.', observed: 'Note typed.',
       mcp: {call: 'fernshelf.removals.list', result: albumScoped.state, version: ver(pending)}, test: 'web-browser.cjs "Honour: the dialog shows exactly note"'});
     await submit();
     await page.locator('dialog.fs-dialog[open] h2', {hasText: 'Request honoured'}).waitFor();
@@ -358,8 +358,8 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('W4', 'honoured-card', {focus: '[data-request-id="' + albumScoped.id + '"]', stage: 'outcome', action: 'Close the summary.', expected: 'The request is shown as honoured with the note and the albums it was taken down from.', observed: JSON.stringify((await page.locator('[data-request-id="' + albumScoped.id + '"]').innerText()).split('\n').filter(Boolean).slice(0, 2).join(' / ')) + '.',
       mcp: {call: 'fernshelf.items.get', result: 'removal_history rows ' + (await item(albumScoped.item_ids[0])).item.removal_history.length, version: ver(r)}, test: 'web-browser.cjs "Honour: request honoured with the note"'});
     await page.locator('[data-request-id="' + other.id + '"]').getByRole('button', {name: 'Decline…'}).click();
-    await dialog.locator('[data-field=note]').fill('This one stays in our private album.');
-    await frame('W4', 'decline-form', {region: 'dialog', stage: 'action', action: 'Click Decline… on Lena\'s request and write a note.', expected: 'A form with the note only.', observed: 'Note typed.',
+    await dialog.locator('[data-field=note]').fill('It is only in my own library; nothing is shared.');
+    await frame('W4', 'decline-form', {region: 'dialog', stage: 'action', action: 'Click Decline… on Sam\'s request and write a note.', expected: 'A form with the note only.', observed: 'Note typed.',
       mcp: {call: 'fernshelf.removals.list', result: other.state, version: ver(r)}, test: 'web-browser.cjs "Decline: the dialog shows exactly note"'});
     await submit(); await dialog.waitFor({state: 'hidden'});
     r = await until('declined', async () => { const x = await mcp.call('fernshelf.removals.list', {state: 'declined'}); return x.removals.some(y => y.id === other.id) && x; }); await idle();
@@ -372,7 +372,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await dialog.getByRole('button', {name: /Family 2026/}).first().click();
     const warned = page.locator('dialog.fs-dialog[open]', {hasText: /Shown again to people who asked for removal/i}); await warned.waitFor();
     r = await album('al-family-2026');
-    await frame('W4', 're-share-warning', {region: 'dialog', stage: 'outcome', action: 'Choose Family 2026, which is shared.', expected: 'Accepted, with a notice naming Kofi, the photo and when his request was honoured.', observed: JSON.stringify((await warned.innerText()).split('\n').filter(Boolean).slice(0, 2).join(' / ')) + '.',
+    await frame('W4', 're-share-warning', {region: 'dialog', stage: 'outcome', action: 'Choose Family 2026, which is shared.', expected: 'Accepted, with a notice naming Theo, the photo and when his request was honoured.', observed: JSON.stringify((await warned.innerText()).split('\n').filter(Boolean).slice(0, 2).join(' / ')) + '.',
       mcp: {call: 'fernshelf.albums.get {"id":"al-family-2026"}', result: 'contains the photo: ' + r.album.entries.some(e => e.id === albumScoped.item_ids[0]), version: ver(r)}, test: 'web-browser.cjs "Re-sharing an honoured item shows the removal_honored warning"'});
     await warned.getByRole('button', {name: 'Close'}).click(); await idle();
     const scenario = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/scenario.json'), 'utf8'));
@@ -504,7 +504,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await rp.goto(restricted.accessUrl); await idle(rp); await rp.locator('.detail[data-selected-id]').waitFor({state: 'attached'});
     await nav('Requests', rp);
     const rmcp = patient(await open('agent', 'capture-readonly')), before = await rmcp.call('fernshelf.removals.list', {state: 'pending'});
-    const denied = await rp.evaluate(async () => { const s = await (await fetch('/session')).json(); const res = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': s.csrf}, body: JSON.stringify({name: 'fernshelf.removals.respond', arguments: {id: 'rr-0005', decision: 'decline', request_id: 'forced', expected_version: {epoch: 1, revision: 0}}})}); return res.status; });
+    const denied = await rp.evaluate(async () => { const s = await (await fetch('/session')).json(); const res = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': s.csrf}, body: JSON.stringify({name: 'fernshelf.removals.respond', arguments: {id: 'rr-0012', decision: 'decline', request_id: 'forced', expected_version: {epoch: 1, revision: 0}}})}); return res.status; });
     await frame('Denied', 'read-only-profile', {stage: 'outcome', action: 'Open a run started with --profile scenario (reads only); open Requests; send a write directly from the page\'s session.', expected: 'No Honour or Decline buttons; the forced write is refused by the Host.',
       observed: (await rp.getByRole('button', {name: /^(Honour…|Decline…)$/}).count()) + ' answer buttons; forced write answered HTTP ' + denied + '.', mcp: {call: 'fernshelf.removals.list {"state":"pending"} on that run, before and after', result: before.removals.length + ' pending before, ' + (r = await rmcp.call('fernshelf.removals.list', {state: 'pending'})).removals.length + ' after', version: ver(before) + ' → ' + ver(r)}, test: 'web-browser.cjs "Restricted profile: requests are readable but cannot be answered"; "a forced write from the page is refused by the Host"'}, rp);
     assert.equal(denied, 403);

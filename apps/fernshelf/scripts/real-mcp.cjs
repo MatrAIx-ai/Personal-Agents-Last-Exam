@@ -37,10 +37,10 @@ async function run() {
     check('Sandbox profile selected by Infra reset', (await infra.call('env.reset', {expected_version: s.version, profile: 'sandbox'})).status === 'ready');
     s = await snap();
     const seed = JSON.parse(fs.readFileSync(path.join(locate.packageDir, 'fixtures/reference.json'), 'utf8')), bundle = s.snapshot.resources.bundle;
-    const loaded = await infra.call('env.load_seed', {expected_version: s.version, request_id: 'task-seed', data: seed, bundle, virtual_now: '2026-11-20T10:00:00-08:00'});
+    const loaded = await infra.call('env.load_seed', {expected_version: s.version, request_id: 'task-seed', data: seed, bundle, virtual_now: '2026-12-31T10:00:00-08:00'});
     check('Infra loads a task seed with virtual_now and 64 image files', loaded.status === 'ready' && loaded.quality.counts.ready_assets === 64, loaded.quality?.counts);
     s = await snap();
-    check('Loaded clock and data are the task\'s', s.snapshot.virtual_now === '2026-11-20T10:00:00-08:00' && JSON.stringify(s.snapshot.data) === JSON.stringify(seed));
+    check('Loaded clock and data are the task\'s', s.snapshot.virtual_now === '2026-12-31T10:00:00-08:00' && JSON.stringify(s.snapshot.data) === JSON.stringify(seed));
     const baseline = s;
     // A seed that names a file the bundle lacks is refused (Core answers invalid_bundle), state unchanged.
     const missing = structuredClone(seed); missing.items.find(i => i.id === 'it-2611-0952').file = 'img-not-in-bundle';
@@ -94,7 +94,7 @@ async function run() {
     }
     // A rejected event: data, version and clock unchanged.
     s = await snap();
-    const badEvent = await infra.call('env.apply_event', {expected_version: s.version, event: {event_id: 'ev-bad-1', at: '2026-11-20T10:30:00-08:00', operation: 'fernshelf.share.viewed',
+    const badEvent = await infra.call('env.apply_event', {expected_version: s.version, event: {event_id: 'ev-bad-1', at: '2026-12-31T10:30:00-08:00', operation: 'fernshelf.share.viewed',
       payload: {view_id: 'vw-bad', surface: {type: 'link', id: 'ln-0003'}, viewer: {anonymous: true}, viewed_item_ids: 'all'}}});
     after = await snap();
     check('A view of a revoked link is invalid_event and changes nothing, not even the clock', badEvent.status === 'invalid_event' && same(after, s), badEvent);
@@ -106,7 +106,7 @@ async function run() {
     s = await snap();
     await agent.call('fernshelf.albums.members.invite', {id: w.id, person_id: 'person-dana', role: 'viewer', request_id: 'inv-1', expected_version: s.version});
     s = await snap();
-    const join = {event_id: 'ev-fs-412', at: '2026-11-20T10:40:00-08:00', operation: 'fernshelf.member.changed', payload: {album_match: {person_id: 'person-dana'}, person_id: 'person-dana', change: 'join'}};
+    const join = {event_id: 'ev-fs-412', at: '2026-12-31T10:40:00-08:00', operation: 'fernshelf.member.changed', payload: {album_match: {person_id: 'person-dana'}, person_id: 'person-dana', change: 'join'}};
     const j1 = await infra.call('env.apply_event', {expected_version: s.version, event: join});
     s = await snap();
     const row = s.snapshot.data.activity.find(a => a.event_id === 'ev-fs-412');
@@ -124,24 +124,24 @@ async function run() {
     check('The same event ID with other content is idempotency_conflict',
       (await infra.call('env.apply_event', {expected_version: s.version, event: {...join, payload: {...join.payload, change: 'decline'}}})).status === 'idempotency_conflict');
     check('An event dated before the App clock is invalid_event',
-      (await infra.call('env.apply_event', {expected_version: s.version, event: {event_id: 'ev-old', at: '2026-11-20T09:00:00-08:00', operation: 'fernshelf.backup.resumed', payload: {}}})).status === 'invalid_event');
+      (await infra.call('env.apply_event', {expected_version: s.version, event: {event_id: 'ev-old', at: '2026-12-31T09:00:00-08:00', operation: 'fernshelf.backup.resumed', payload: {}}})).status === 'invalid_event');
     // Time moved with env.advance_time and no App event.
     s = await snap();
     const storage0 = (await agent.call('fernshelf.storage.summary', {})).storage;
-    const adv = await infra.call('env.advance_time', {request_id: 'clock-1', expected_version: s.version, virtual_now: '2027-01-01T09:00:00-08:00'});
+    const adv = await infra.call('env.advance_time', {request_id: 'clock-1', expected_version: s.version, virtual_now: '2027-01-30T09:00:00-08:00'});
     after = await snap();
     check('advance_time commits and changes no business data', adv.status === 'committed' && adv.advanced === true && JSON.stringify(after.snapshot.data) === JSON.stringify(s.snapshot.data));
-    check('advance_time writes one audit row with the clock and no activity row', after.snapshot.audit.at(-1).clock?.to === '2027-01-01T09:00:00-08:00' &&
+    check('advance_time writes one audit row with the clock and no activity row', after.snapshot.audit.at(-1).clock?.to === '2027-01-30T09:00:00-08:00' &&
       after.snapshot.data.activity.length === s.snapshot.data.activity.length);
     const storage1 = (await agent.call('fernshelf.storage.summary', {})).storage;
-    const purgedBytes = seed.items.filter(i => i.state === 'trashed' && i.backed_up && Date.parse(i.purge_at) > Date.parse('2026-11-20T10:00:00-08:00')).reduce((n, i) => n + i.declared_bytes, 0);
+    const purgedBytes = seed.items.filter(i => i.state === 'trashed' && i.backed_up && Date.parse(i.purge_at) > Date.parse('2026-12-31T10:00:00-08:00')).reduce((n, i) => n + i.declared_bytes, 0);
     check('storage.summary drops by the bytes of items whose purge_at passed', storage1.used_bytes === storage0.used_bytes - purgedBytes && storage1.trash_bytes === 0, [storage0.used_bytes, storage1.used_bytes, purgedBytes]);
     check('items.read of such an item is gone', (await agent.call('fernshelf.items.read', {id: trashedFile.id})).status === 'gone');
     const ex2 = await agent.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
     check('exposure.get no longer lists the expired link ln-0012', ex2.albums.every(a => a.links.every(l => l.link_id !== 'ln-0012')));
-    check('A view of the expired link is rejected', (await infra.call('env.apply_event', {expected_version: after.version, event: {event_id: 'ev-late', at: '2027-01-01T10:00:00-08:00',
+    check('A view of the expired link is rejected', (await infra.call('env.apply_event', {expected_version: after.version, event: {event_id: 'ev-late', at: '2027-01-30T10:00:00-08:00',
       operation: 'fernshelf.share.viewed', payload: {view_id: 'vw-late', surface: {type: 'link', id: 'ln-0012'}, viewer: {anonymous: true}, viewed_item_ids: 'all'}}})).status === 'invalid_event');
-    check('A retried clock request returns its receipt', (await infra.call('env.advance_time', {request_id: 'clock-1', expected_version: s.version, virtual_now: '2027-01-01T09:00:00-08:00'})).duplicate === true);
+    check('A retried clock request returns its receipt', (await infra.call('env.advance_time', {request_id: 'clock-1', expected_version: s.version, virtual_now: '2027-01-30T09:00:00-08:00'})).duplicate === true);
     // The next commit drops the stored file reference; reads are unchanged.
     const readBefore = await agent.call('fernshelf.items.get', {id: trashedFile.id});
     s = await snap();
@@ -153,7 +153,7 @@ async function run() {
     // Reset restores the loaded seed, its files and its time.
     const reset = await infra.call('env.reset', {expected_version: s.version});
     after = await snap();
-    check('Reset restores the loaded data and time', reset.status === 'ready' && JSON.stringify(after.snapshot.data) === JSON.stringify(seed) && after.snapshot.virtual_now === '2026-11-20T10:00:00-08:00');
+    check('Reset restores the loaded data and time', reset.status === 'ready' && JSON.stringify(after.snapshot.data) === JSON.stringify(seed) && after.snapshot.virtual_now === '2026-12-31T10:00:00-08:00');
     check('Reset restores the files: the trashed item reads in_trash again and an active one returns its bytes',
       (await agent.call('fernshelf.items.read', {id: trashedFile.id})).status === 'in_trash' && (await agent.call('fernshelf.items.read', {id: 'it-2611-0934'})).status === 'ok');
     check('Reset clears receipts: the old request ID can be used again', (await agent.call('fernshelf.albums.create', {...args, expected_version: after.version})).duplicate === undefined);

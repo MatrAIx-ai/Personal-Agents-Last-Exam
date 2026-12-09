@@ -75,7 +75,7 @@ async function mailDemo() {
         fs.writeFileSync(f, JSON.stringify(s, null, 2) + '\n');
       }
     }
-    fs.writeFileSync(path.join(root, 'registry.json'), JSON.stringify({schema_version: 1, initial_time: '2026-11-20T09:00:00-08:00', apps}));
+    fs.writeFileSync(path.join(root, 'registry.json'), JSON.stringify({schema_version: 1, initial_time: '2026-12-31T09:00:00-08:00', apps}));
     const config = grants => ({schema_version: 2, registry: 'registry.json', authentication: {mode: 'trusted-stdio'}, publishers: [{app_id: 'fernshelf',
       account_id: 'fernshelf-maya', owner_person_id: 'person-maya', package_root: 'apps/fernshelf', contribution_ref: 'contribution/contribution.json', allowed_recipients: grants}]});
     fs.writeFileSync(path.join(root, 'router.json'), JSON.stringify(config([{app_id: 'mail', account_id: 'mail-maya', channel: 'channel.email'}])));
