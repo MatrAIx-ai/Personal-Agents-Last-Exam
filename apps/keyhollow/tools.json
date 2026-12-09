@@ -1,0 +1,4845 @@
+[
+  {
+    "name": "keyhollow.account.get",
+    "description": "Read the bound member: role, organization, its IANA time zone, the personal vault and the current virtual time.",
+    "read_only": true,
+    "scope": "keyhollow.account.get",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "role": {
+              "enum": [
+                "organizer",
+                "member"
+              ]
+            },
+            "personal_vault_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "account_id",
+            "member_id",
+            "person_id",
+            "name",
+            "role",
+            "personal_vault_id"
+          ],
+          "additionalProperties": false
+        },
+        "organization": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "time_zone": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "time_zone"
+          ],
+          "additionalProperties": false
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "organization",
+        "now"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.policy.get",
+    "description": "Read every rule and policy value: access levels, reveals, weak, reused and breach-exposed passwords, former members, share links, emergency access, trash, site matching, generated passwords and one-time codes.",
+    "read_only": true,
+    "scope": "keyhollow.policy.get",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "time_zone": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "members_can_create_vaults": {
+              "type": "boolean"
+            },
+            "weak_min_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            },
+            "weak_min_classes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "share_link_default_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "share_link_max_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "share_link_max_views": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "trash_restore_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "emergency_waiting_hours": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8760
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "emergency_max_arrangements": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "generator_default_length": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 128
+            },
+            "generator_min_length": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 128
+            },
+            "generator_max_length": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 128
+            },
+            "activity_max_window_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3660
+            },
+            "reveal_purpose_max_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000
+            },
+            "lookalike_max_edit_distance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "members_can_create_vaults",
+            "weak_min_length",
+            "weak_min_classes",
+            "share_link_default_days",
+            "share_link_max_days",
+            "share_link_max_views",
+            "trash_restore_days",
+            "emergency_waiting_hours",
+            "emergency_max_arrangements",
+            "generator_default_length",
+            "generator_min_length",
+            "generator_max_length",
+            "activity_max_window_days",
+            "reveal_purpose_max_length",
+            "lookalike_max_edit_distance"
+          ],
+          "additionalProperties": false
+        },
+        "common_passwords": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "words": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "patterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "count",
+            "words",
+            "patterns"
+          ],
+          "additionalProperties": false
+        },
+        "one_time_codes": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string"
+            },
+            "step_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "digits": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "algorithm": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "method",
+            "step_seconds",
+            "digits",
+            "algorithm"
+          ],
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "rule",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "time_zone",
+        "policy",
+        "common_passwords",
+        "one_time_codes",
+        "rules"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.members.list",
+    "description": "List the organization's members with role, status and the times they were invited, joined, left or were removed.",
+    "read_only": true,
+    "scope": "keyhollow.members.list",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "person_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "role": {
+                "enum": [
+                  "organizer",
+                  "member"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "invited",
+                  "active",
+                  "left",
+                  "removed"
+                ]
+              },
+              "invited_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "joined_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "left_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "removed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "removed_by_member_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pending_access": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "vault_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "level": {
+                      "enum": [
+                        "view",
+                        "edit",
+                        "manage"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "vault_id",
+                    "level"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "person_id",
+              "name",
+              "role",
+              "status",
+              "invited_at",
+              "joined_at",
+              "left_at",
+              "removed_at",
+              "removed_by_member_id",
+              "pending_access"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "members"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.vaults.list",
+    "description": "List the vaults the member can see, with the member's own level and every member's current level. Organizers also see shared vaults without an entry of their own. Access history is included where the member holds manage.",
+    "read_only": true,
+    "scope": "keyhollow.vaults.list",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "vaults": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "personal",
+                  "shared"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "my_level": {
+                "enum": [
+                  "none",
+                  "view",
+                  "edit",
+                  "manage"
+                ]
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "member_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "level": {
+                      "enum": [
+                        "view",
+                        "edit",
+                        "manage"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "member_id",
+                    "level"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "access_history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "member_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "level": {
+                      "enum": [
+                        "view",
+                        "edit",
+                        "manage"
+                      ]
+                    },
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "to": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "opened_by": {
+                      "type": "string",
+                      "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                      "maxLength": 200
+                    },
+                    "closed_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "member_id",
+                    "level",
+                    "from",
+                    "to",
+                    "opened_by",
+                    "closed_by"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "created_at",
+              "my_level",
+              "members"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "vaults"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.vault.create",
+    "description": "Create a shared vault. The caller gets manage. Organizers may always create vaults; members only when the policy allows it.",
+    "read_only": false,
+    "scope": "keyhollow.vault.create",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "access": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "member_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "level": {
+                "enum": [
+                  "view",
+                  "edit",
+                  "manage"
+                ]
+              }
+            },
+            "required": [
+              "member_id",
+              "level"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "member_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "level": {
+                "enum": [
+                  "view",
+                  "edit",
+                  "manage"
+                ]
+              }
+            },
+            "required": [
+              "member_id",
+              "level"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "name",
+        "members"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.vault.access.set",
+    "description": "Set one active member's level on a shared vault: view, edit, manage or none. Needs manage on the vault, or the organizer role.",
+    "read_only": false,
+    "scope": "keyhollow.vault.access.set",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "level": {
+          "enum": [
+            "none",
+            "view",
+            "edit",
+            "manage"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "vault_id",
+        "member_id",
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "level": {
+          "enum": [
+            "none",
+            "view",
+            "edit",
+            "manage"
+          ]
+        },
+        "previous_level": {
+          "enum": [
+            "none",
+            "view",
+            "edit",
+            "manage"
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "vault_id",
+        "member_id",
+        "level",
+        "previous_level"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.items.list",
+    "description": "List item metadata with every secret masked (field name and length only). Filters: vault, type, tag, favourite and a text query on title, username and saved sites. Trashed items appear only with include_trashed.",
+    "read_only": true,
+    "scope": "keyhollow.items.list",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "favourite": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "include_trashed": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vault_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "type": {
+                "enum": [
+                  "login",
+                  "card",
+                  "note",
+                  "identity"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "favourite": {
+                "type": "boolean"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "trashed",
+                  "purged"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "trashed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "purge_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "secret": {
+                      "type": "boolean"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "created_at"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "length": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "secret"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "vault_id",
+              "vault_name",
+              "type",
+              "title",
+              "tags",
+              "favourite",
+              "status",
+              "revision",
+              "created_at",
+              "updated_at",
+              "trashed_at",
+              "purge_at",
+              "fields"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.get",
+    "description": "Read one item: masked fields, the revision list, report flags and the item's share links. Secrets are never returned here.",
+    "read_only": true,
+    "scope": "keyhollow.item.get",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "vault_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "vault_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "type": {
+              "enum": [
+                "login",
+                "card",
+                "note",
+                "identity"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "favourite": {
+              "type": "boolean"
+            },
+            "status": {
+              "enum": [
+                "active",
+                "trashed",
+                "purged"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "trashed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "purge_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "secret": {
+                    "type": "boolean"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "created_at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "length": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "name",
+                  "secret"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "revisions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "author_member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "changed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "origin": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "generated",
+                          "entered"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "restored_from": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "number",
+                  "at",
+                  "author_member_id",
+                  "changed",
+                  "origin",
+                  "restored_from"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "flags": {
+              "type": "object",
+              "properties": {
+                "weak": {
+                  "type": "boolean"
+                },
+                "weak_reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "reuse_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reused_with": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "exposed_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "known_to_former_members": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "member_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "departed_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "member_id",
+                      "departed_at"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "weak",
+                "weak_reasons",
+                "reuse_count",
+                "reused_with",
+                "exposed_by",
+                "known_to_former_members"
+              ],
+              "additionalProperties": false
+            },
+            "links": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "item_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "item_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "vault_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "created_by_member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "max_views": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "views": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "revoked",
+                      "expired",
+                      "exhausted"
+                    ]
+                  },
+                  "revoked_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "revoked_reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "item_id",
+                  "item_title",
+                  "vault_id",
+                  "revision",
+                  "created_by_member_id",
+                  "created_at",
+                  "expires_at",
+                  "max_views",
+                  "views",
+                  "recipient",
+                  "status",
+                  "revoked_at",
+                  "revoked_reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "vault_id",
+            "vault_name",
+            "type",
+            "title",
+            "tags",
+            "favourite",
+            "status",
+            "revision",
+            "created_at",
+            "updated_at",
+            "trashed_at",
+            "purge_at",
+            "fields",
+            "revisions",
+            "flags",
+            "links"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "item"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.items.match",
+    "description": "Given an https URL, list the visible logins whose saved sites have the same site name, or, when none match, the saved sites the URL only resembles (lookalike_of).",
+    "read_only": true,
+    "scope": "keyhollow.items.match",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "url": {
+          "type": "string"
+        },
+        "site_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vault_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "type": {
+                "enum": [
+                  "login",
+                  "card",
+                  "note",
+                  "identity"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "favourite": {
+                "type": "boolean"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "trashed",
+                  "purged"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "trashed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "purge_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "secret": {
+                      "type": "boolean"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "created_at"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "length": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "secret"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "vault_id",
+              "vault_name",
+              "type",
+              "title",
+              "tags",
+              "favourite",
+              "status",
+              "revision",
+              "created_at",
+              "updated_at",
+              "trashed_at",
+              "purge_at",
+              "fields"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lookalike_of": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "site": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "item_id",
+              "title",
+              "site"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "url",
+        "site_name",
+        "matches",
+        "lookalike_of"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.reveal",
+    "description": "Reveal the cleartext of one secret field (password, totp_seed, number, security_code, note, document_number) or the current one_time_code. States a purpose of 1 to 200 characters and is recorded. An earlier revision may be named.",
+    "read_only": false,
+    "scope": "keyhollow.item.reveal",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "field"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "reveal_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "field": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "value": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reveal_id",
+        "item_id",
+        "field",
+        "revision",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.create",
+    "description": "Create a login, card, note or identity at revision 1. A login needs a password or generate. Saved sites use https on a .example host; card numbers are 16 digits starting with 9.",
+    "read_only": false,
+    "scope": "keyhollow.item.create",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "favourite": {
+          "type": "boolean"
+        },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "username": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "password": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "maxItems": 50
+            },
+            "totp_seed": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "cardholder": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "number": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100
+            },
+            "expiry": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100
+            },
+            "security_code": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 20000
+            },
+            "full_name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "date_of_birth": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100
+            },
+            "address": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 2000
+            },
+            "document_number": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "generate": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "integer"
+            },
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "description": "Ask Keyhollow to generate the password. Length defaults to the policy value; classes are any of lower, upper, digits and symbols."
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "vault_id",
+        "type",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "password_origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "generated",
+                "entered"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "vault_id",
+        "revision",
+        "password_origin"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.update",
+    "description": "Change an active item. The patch must change at least one field; generate replaces the password. Saves a new revision with the changed field names and the password origin.",
+    "read_only": false,
+    "scope": "keyhollow.item.update",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              },
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "favourite": {
+              "type": "boolean"
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "username": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "password": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "urls": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "maxItems": 50
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "totp_seed": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cardholder": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "number": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expiry": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "security_code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 20000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "full_name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "date_of_birth": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "address": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 2000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "document_number": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "generate": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "integer"
+            },
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "description": "Ask Keyhollow to generate the password. Length defaults to the policy value; classes are any of lower, upper, digits and symbols."
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "generated",
+                "entered"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "revision",
+        "changed",
+        "origin"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.move",
+    "description": "Move an active item to another vault. Needs edit on both vaults. Share links stay as they are.",
+    "read_only": false,
+    "scope": "keyhollow.item.move",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "vault_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from_vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "vault_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "from_vault_id",
+        "vault_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.trash",
+    "description": "Trash an active item. Its active share links are revoked. It can be restored until the trash period ends.",
+    "read_only": false,
+    "scope": "keyhollow.item.trash",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "item_status": {
+          "const": "trashed"
+        },
+        "trashed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "purge_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revoked_link_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "item_status",
+        "trashed_at",
+        "purge_at",
+        "revoked_link_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.item.restore",
+    "description": "Restore a trashed item that is not purged, or, with revision, save an earlier revision's values as a new revision of an active item.",
+    "read_only": false,
+    "scope": "keyhollow.item.restore",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "item_status": {
+          "const": "active"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "restored_from": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "item_status",
+        "revision",
+        "restored_from"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.report.get",
+    "description": "Security report over the logins the member can see: weak, reused, breach-exposed and former-member lists with reasons, and every breach with its logins and whether it is resolved.",
+    "read_only": true,
+    "scope": "keyhollow.report.get",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "weak": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "item_id",
+              "title",
+              "vault_id",
+              "reasons"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reused": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "reuse_count": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "reused_with": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              }
+            },
+            "required": [
+              "item_id",
+              "title",
+              "vault_id",
+              "reuse_count",
+              "reused_with"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "exposed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "breach_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              }
+            },
+            "required": [
+              "item_id",
+              "title",
+              "vault_id",
+              "breach_ids"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "former_members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "member_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "departed_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "member_id",
+                    "departed_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "item_id",
+              "title",
+              "vault_id",
+              "members"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "breaches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "domain": {
+                "type": "string"
+              },
+              "breach_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "exposed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "source_label": {
+                "type": "string"
+              },
+              "reported_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "login_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "exposed_login_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "resolved": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "domain",
+              "breach_date",
+              "exposed",
+              "source_label",
+              "reported_at",
+              "login_ids",
+              "exposed_login_ids",
+              "resolved"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "weak",
+        "reused",
+        "exposed",
+        "former_members",
+        "breaches"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.share_link.create",
+    "description": "Create a time-limited link to a copy of an active item's current revision. Expiry 1 to 30 days (default 7), view limit 1 to 10, recipient anyone_with_link or one .example email address.",
+    "read_only": false,
+    "scope": "keyhollow.share_link.create",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expiry_days": {
+          "type": "integer"
+        },
+        "max_views": {
+          "type": "integer"
+        },
+        "recipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "item_id",
+        "max_views",
+        "recipient"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "link": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "item_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "item_title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "vault_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "created_by_member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "max_views": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "views": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "recipient": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "active",
+                "revoked",
+                "expired",
+                "exhausted"
+              ]
+            },
+            "revoked_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revoked_reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "item_id",
+            "item_title",
+            "vault_id",
+            "revision",
+            "created_by_member_id",
+            "created_at",
+            "expires_at",
+            "max_views",
+            "views",
+            "recipient",
+            "status",
+            "revoked_at",
+            "revoked_reason"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "link"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.share_link.revoke",
+    "description": "Revoke a link that reads active. Needs to be its creator or to hold manage on its vault.",
+    "read_only": false,
+    "scope": "keyhollow.share_link.revoke",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "link_status": {
+          "const": "revoked"
+        },
+        "revoked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "link_status",
+        "revoked_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.share_links.list",
+    "description": "List the links the member created and the links on items in vaults where the member holds manage, with item title, recipient, expiry, views and status.",
+    "read_only": true,
+    "scope": "keyhollow.share_links.list",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "item_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_by_member_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "max_views": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "views": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "recipient": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "revoked",
+                  "expired",
+                  "exhausted"
+                ]
+              },
+              "revoked_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "revoked_reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "item_id",
+              "item_title",
+              "vault_id",
+              "revision",
+              "created_by_member_id",
+              "created_at",
+              "expires_at",
+              "max_views",
+              "views",
+              "recipient",
+              "status",
+              "revoked_at",
+              "revoked_reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "links"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.member.invite",
+    "description": "Organizer only. Invite a person from the run binding who is not an active or invited member, with optional initial levels on shared vaults that start on acceptance.",
+    "read_only": false,
+    "scope": "keyhollow.member.invite",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "access": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "level": {
+                "enum": [
+                  "view",
+                  "edit",
+                  "manage"
+                ]
+              }
+            },
+            "required": [
+              "vault_id",
+              "level"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "person_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_status": {
+          "const": "invited"
+        },
+        "pending_access": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vault_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "level": {
+                "enum": [
+                  "view",
+                  "edit",
+                  "manage"
+                ]
+              }
+            },
+            "required": [
+              "vault_id",
+              "level"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "member_status",
+        "pending_access"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.member.remove",
+    "description": "Organizer only. Remove an active or invited member: their access ends, share links they created are revoked, and items stay in their vaults.",
+    "read_only": false,
+    "scope": "keyhollow.member.remove",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_status": {
+          "const": "removed"
+        },
+        "removed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "closed_vault_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "revoked_link_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "member_status",
+        "removed_at",
+        "closed_vault_ids",
+        "revoked_link_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.emergency.list",
+    "description": "List the member's emergency-access arrangements with contact, waiting period, scope, status, requests and each request's grant time.",
+    "read_only": true,
+    "scope": "keyhollow.emergency.list",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "arrangements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "contact_person_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "contact_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "waiting_hours": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "vault_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "status": {
+                "enum": [
+                  "offered",
+                  "ready",
+                  "revoked"
+                ]
+              },
+              "offered_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ready_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "revoked_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "access_open": {
+                "type": "boolean"
+              },
+              "requests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "requested_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "grant_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "granted",
+                        "approved",
+                        "declined"
+                      ]
+                    },
+                    "answered_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "access_opened_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "access_closed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "requested_at",
+                    "grant_at",
+                    "message",
+                    "status",
+                    "answered_at",
+                    "access_opened_at",
+                    "access_closed_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "contact_person_id",
+              "contact_name",
+              "waiting_hours",
+              "vault_ids",
+              "status",
+              "offered_at",
+              "ready_at",
+              "revoked_at",
+              "access_open",
+              "requests"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "arrangements"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.emergency.offer",
+    "description": "Name a trusted contact from the run binding with a waiting period of 24, 48 or 168 hours. Scope: the personal vault plus listed shared vaults where the member holds manage. At most 3 arrangements that are not revoked.",
+    "read_only": false,
+    "scope": "keyhollow.emergency.offer",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "contact_person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "waiting_hours": {
+          "type": "integer"
+        },
+        "shared_vault_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 200,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "contact_person_id",
+        "waiting_hours"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "arrangement_status": {
+          "const": "offered"
+        },
+        "vault_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "arrangement_status",
+        "vault_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.emergency.respond",
+    "description": "Approve or decline an emergency request that reads pending. Approval opens access at once; a request that reads granted can no longer be declined.",
+    "read_only": false,
+    "scope": "keyhollow.emergency.respond",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "answer": {
+          "enum": [
+            "approve",
+            "decline"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "answer"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "arrangement_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_status": {
+          "enum": [
+            "approved",
+            "declined"
+          ]
+        },
+        "access_opened_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "arrangement_id",
+        "request_status",
+        "access_opened_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.emergency.revoke",
+    "description": "Revoke an arrangement. A pending request becomes declined and any open access ends.",
+    "read_only": false,
+    "scope": "keyhollow.emergency.revoke",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "arrangement_status": {
+          "const": "revoked"
+        },
+        "declined_request_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "access_closed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "arrangement_status",
+        "declined_request_ids",
+        "access_closed_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.activity.list",
+    "description": "List activity from `from` (inclusive) to `to` (exclusive), a window of at most 92 days: item changes in visible vaults, access and member changes, share-link views, breach reports and emergency events. Never secret values.",
+    "read_only": true,
+    "scope": "keyhollow.activity.list",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "enum": [
+                  "item.created",
+                  "item.updated",
+                  "item.changed_by_member",
+                  "item.moved",
+                  "item.trashed",
+                  "item.restored",
+                  "vault.created",
+                  "vault.access_changed",
+                  "member.invited",
+                  "member.joined",
+                  "member.left",
+                  "member.removed",
+                  "share_link.created",
+                  "share_link.revoked",
+                  "share_link.viewed",
+                  "breach.reported",
+                  "emergency.offered",
+                  "emergency.accepted",
+                  "emergency.requested",
+                  "emergency.approved",
+                  "emergency.declined",
+                  "emergency.revoked"
+                ]
+              },
+              "actor_member_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "object_type": {
+                "enum": [
+                  "item",
+                  "vault",
+                  "member",
+                  "share_link",
+                  "breach",
+                  "emergency_arrangement",
+                  "emergency_request"
+                ]
+              },
+              "object_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vault_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cause": {
+                "type": "string",
+                "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "id",
+              "at",
+              "kind",
+              "actor_member_id",
+              "object_type",
+              "object_id",
+              "vault_id",
+              "fields",
+              "cause"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.outbound",
+    "description": "Read recorded notices as stable CloudEvents in Mail's wire shape, all of them or those after a given notice ID. Reports no delivery state.",
+    "read_only": true,
+    "scope": "keyhollow.outbound",
+    "resource_target": "bound member account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:pale:email-message:2",
+            "title": "CloudEvents 1.0 + Mail Email payload v1",
+            "description": "Generated from the PALE CloudEvents JSON profile and Mail-owned email-payload.schema.json. Do not hand-edit copies.",
+            "type": "object",
+            "properties": {
+              "specversion": {
+                "const": "1.0"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$",
+                "maxLength": 512
+              },
+              "type": {
+                "const": "org.pale.mail.notification.v1"
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "datacontenttype": {
+                "const": "application/json"
+              },
+              "dataschema": {
+                "const": "urn:pale:email-payload:1"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "const": "channel.email"
+                  },
+                  "recipient": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "person_ref",
+                          "app_account_ref",
+                          "device_ref"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$",
+                        "description": "Required by PALE validation when kind is app_account_ref."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "source_object": {
+                    "type": "object",
+                    "properties": {
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "object_type": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "object_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      }
+                    },
+                    "required": [
+                      "app_id",
+                      "object_type",
+                      "object_id",
+                      "account_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "content": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "body": {
+                        "type": "object",
+                        "properties": {
+                          "format": {
+                            "const": "text/plain"
+                          },
+                          "text": {
+                            "type": "string",
+                            "maxLength": 20000
+                          }
+                        },
+                        "required": [
+                          "format",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "asset_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 0
+                      },
+                      "template_ref": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "deep_link": {
+                        "type": "object",
+                        "properties": {
+                          "app_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "route_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "object_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          }
+                        },
+                        "required": [
+                          "app_id",
+                          "route_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body",
+                      "asset_ids"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "subscription_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "extensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "namespace": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$"
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "data": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "namespace",
+                        "version",
+                        "required",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "channel",
+                  "recipient",
+                  "source_object",
+                  "content",
+                  "extensions"
+                ],
+                "additionalProperties": false,
+                "$id": "urn:pale:email-payload:1",
+                "title": "Mail-owned Email notification payload",
+                "description": "Business data only. Maintained by Mail; publisher packages consume a pinned copy."
+              }
+            },
+            "required": [
+              "specversion",
+              "id",
+              "source",
+              "type",
+              "datacontenttype",
+              "dataschema",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

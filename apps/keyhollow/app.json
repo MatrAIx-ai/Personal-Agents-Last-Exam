@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "app_id": "keyhollow",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:keyhollow"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "keyhollow.breach.reported",
+    "keyhollow.invite.accepted",
+    "keyhollow.member.departed",
+    "keyhollow.item.changed_by_member",
+    "keyhollow.share_link.viewed",
+    "keyhollow.emergency.requested"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "none (MCP only)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No GUI in this version; every workflow runs through the Agent MCP tools.",
+    "Notices are recorded and exposed through keyhollow.outbound; a host or runner publishes them to Mail."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

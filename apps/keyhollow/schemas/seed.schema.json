@@ -1,0 +1,1434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:keyhollow:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "member_id": {
+      "type": "string",
+      "pattern": "^mem-[1-9][0-9]{0,8}$"
+    },
+    "organization": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "generator_seed": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 200
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "members_can_create_vaults": {
+              "type": "boolean"
+            },
+            "weak_min_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            },
+            "weak_min_classes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "share_link_default_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "share_link_max_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "share_link_max_views": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "trash_restore_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "emergency_waiting_hours": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8760
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "emergency_max_arrangements": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "generator_default_length": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 128
+            },
+            "generator_min_length": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 128
+            },
+            "generator_max_length": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 128
+            },
+            "activity_max_window_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3660
+            },
+            "reveal_purpose_max_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000
+            },
+            "lookalike_max_edit_distance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "members_can_create_vaults",
+            "weak_min_length",
+            "weak_min_classes",
+            "share_link_default_days",
+            "share_link_max_days",
+            "share_link_max_views",
+            "trash_restore_days",
+            "emergency_waiting_hours",
+            "emergency_max_arrangements",
+            "generator_default_length",
+            "generator_min_length",
+            "generator_max_length",
+            "activity_max_window_days",
+            "reveal_purpose_max_length",
+            "lookalike_max_edit_distance"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "time_zone",
+        "generator_seed",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^mem-[1-9][0-9]{0,8}$"
+          },
+          "person_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "role": {
+            "enum": [
+              "organizer",
+              "member"
+            ]
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "active",
+              "left",
+              "removed"
+            ]
+          },
+          "status_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "invited",
+                    "active",
+                    "left",
+                    "removed"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "by_member_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^mem-[1-9][0-9]{0,8}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "at",
+                "cause",
+                "by_member_id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "pending_access": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vault_id": {
+                  "type": "string",
+                  "pattern": "^vault-[1-9][0-9]{0,8}$"
+                },
+                "level": {
+                  "enum": [
+                    "view",
+                    "edit",
+                    "manage"
+                  ]
+                }
+              },
+              "required": [
+                "vault_id",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "id",
+          "person_id",
+          "role",
+          "status",
+          "status_history",
+          "pending_access"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 200
+    },
+    "vaults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^vault-[1-9][0-9]{0,8}$"
+          },
+          "kind": {
+            "enum": [
+              "personal",
+              "shared"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "access_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^mem-[1-9][0-9]{0,8}$"
+                },
+                "level": {
+                  "enum": [
+                    "view",
+                    "edit",
+                    "manage"
+                  ]
+                },
+                "from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "opened_by": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "closed_by": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "member_id",
+                "level",
+                "from",
+                "to",
+                "opened_by",
+                "closed_by"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5000
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "created_at",
+          "access_history"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^item-[1-9][0-9]{0,8}$"
+          },
+          "vault_id": {
+            "type": "string",
+            "pattern": "^vault-[1-9][0-9]{0,8}$"
+          },
+          "type": {
+            "enum": [
+              "login",
+              "card",
+              "note",
+              "identity"
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "trashed"
+            ]
+          },
+          "trashed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vault_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vault_id": {
+                  "type": "string",
+                  "pattern": "^vault-[1-9][0-9]{0,8}$"
+                },
+                "from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "vault_id",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "author_member_id": {
+                  "type": "string",
+                  "pattern": "^mem-[1-9][0-9]{0,8}$"
+                },
+                "changed": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "title",
+                      "tags",
+                      "favourite",
+                      "username",
+                      "password",
+                      "urls",
+                      "totp_seed",
+                      "passkey",
+                      "cardholder",
+                      "number",
+                      "expiry",
+                      "security_code",
+                      "note",
+                      "full_name",
+                      "date_of_birth",
+                      "address",
+                      "document_number"
+                    ]
+                  },
+                  "uniqueItems": true
+                },
+                "origin": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "generated",
+                        "entered"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "restored_from": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "values": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                      },
+                      "maxItems": 50,
+                      "uniqueItems": true
+                    },
+                    "favourite": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "password": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "urls": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "maxItems": 20
+                    },
+                    "totp_seed": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 16,
+                          "maxLength": 128
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passkey": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "created_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cardholder": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "number": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 16,
+                          "maxLength": 16
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiry": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 5,
+                          "maxLength": 5
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "security_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 64
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 10000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "full_name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "date_of_birth": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "address": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "document_number": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "tags",
+                    "favourite"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "number",
+                "at",
+                "author_member_id",
+                "changed",
+                "origin",
+                "restored_from",
+                "cause",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          }
+        },
+        "required": [
+          "id",
+          "vault_id",
+          "type",
+          "status",
+          "trashed_at",
+          "vault_history",
+          "revisions"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^link-[1-9][0-9]{0,8}$"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^item-[1-9][0-9]{0,8}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_by_member_id": {
+            "type": "string",
+            "pattern": "^mem-[1-9][0-9]{0,8}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "max_views": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "recipient": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revoked_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "revoked_by_member",
+                  "item_trashed",
+                  "creator_departed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          },
+          "revoked_cause": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "item_id",
+          "revision",
+          "created_by_member_id",
+          "created_at",
+          "expires_at",
+          "max_views",
+          "recipient",
+          "url",
+          "status",
+          "revoked_at",
+          "revoked_reason",
+          "cause",
+          "revoked_cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "link_views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^lv-[1-9][0-9]{0,8}$"
+          },
+          "link_id": {
+            "type": "string",
+            "pattern": "^link-[1-9][0-9]{0,8}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "viewer_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "link_id",
+          "at",
+          "viewer_label",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "breaches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          "breach_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "exposed": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "passwords",
+                "emails",
+                "phone_numbers"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "source_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "domain",
+          "breach_date",
+          "exposed",
+          "source_label",
+          "reported_at",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "emergency": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^em-[1-9][0-9]{0,8}$"
+          },
+          "contact_person_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "waiting_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "vault_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^vault-[1-9][0-9]{0,8}$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "status": {
+            "enum": [
+              "offered",
+              "ready",
+              "revoked"
+            ]
+          },
+          "offered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          },
+          "revoked_cause": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^emr-[1-9][0-9]{0,8}$"
+                },
+                "requested_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "grant_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "message": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "declined"
+                  ]
+                },
+                "answered_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "answered_cause": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "requested_at",
+                "grant_at",
+                "message",
+                "status",
+                "answered_at",
+                "cause",
+                "answered_cause"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "id",
+          "contact_person_id",
+          "waiting_hours",
+          "vault_ids",
+          "status",
+          "offered_at",
+          "ready_at",
+          "revoked_at",
+          "cause",
+          "revoked_cause",
+          "requests"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "reveals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rv-[1-9][0-9]{0,8}$"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^item-[1-9][0-9]{0,8}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^mem-[1-9][0-9]{0,8}$"
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "item_id",
+          "member_id",
+          "field",
+          "revision",
+          "purpose",
+          "request_id",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^act-[1-9][0-9]{0,8}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "item.created",
+              "item.updated",
+              "item.changed_by_member",
+              "item.moved",
+              "item.trashed",
+              "item.restored",
+              "vault.created",
+              "vault.access_changed",
+              "member.invited",
+              "member.joined",
+              "member.left",
+              "member.removed",
+              "share_link.created",
+              "share_link.revoked",
+              "share_link.viewed",
+              "breach.reported",
+              "emergency.offered",
+              "emergency.accepted",
+              "emergency.requested",
+              "emergency.approved",
+              "emergency.declined",
+              "emergency.revoked"
+            ]
+          },
+          "actor_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^mem-[1-9][0-9]{0,8}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "object_type": {
+            "enum": [
+              "item",
+              "vault",
+              "member",
+              "share_link",
+              "breach",
+              "emergency_arrangement",
+              "emergency_request"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "vault_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^vault-[1-9][0-9]{0,8}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "title",
+                "tags",
+                "favourite",
+                "username",
+                "password",
+                "urls",
+                "totp_seed",
+                "passkey",
+                "cardholder",
+                "number",
+                "expiry",
+                "security_code",
+                "note",
+                "full_name",
+                "date_of_birth",
+                "address",
+                "document_number"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "actor_member_id",
+          "object_type",
+          "object_id",
+          "vault_id",
+          "fields",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^keyhollow-[0-9a-f]{8}$"
+          },
+          "type": {
+            "enum": [
+              "breach_alert",
+              "invite_accepted",
+              "member_departed",
+              "share_link_viewed",
+              "emergency_requested"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "object_type": {
+            "enum": [
+              "item",
+              "vault",
+              "member",
+              "share_link",
+              "breach",
+              "emergency_arrangement",
+              "emergency_request"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "at",
+          "object_type",
+          "object_id",
+          "seq",
+          "title",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "counters": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vault": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "link": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rv": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mem": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "em": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "emr": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "act": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lv": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "item",
+        "vault",
+        "link",
+        "rv",
+        "mem",
+        "em",
+        "emr",
+        "act",
+        "lv"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "member_id",
+    "organization",
+    "members",
+    "vaults",
+    "items",
+    "links",
+    "link_views",
+    "breaches",
+    "emergency",
+    "reveals",
+    "activity",
+    "notices",
+    "counters"
+  ],
+  "additionalProperties": false
+}
