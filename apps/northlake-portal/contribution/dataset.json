@@ -1,0 +1,71 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "northlake-portal-rosa",
+  "version": "1.0.0",
+  "description": "Synthetic patient-portal history for three reset fixtures on one health system: the delivered fixture (Rosa Delgado; fixtures/minimal.json) from January 2025 to the clock on 2026-11-18 plus the open-slot calendar through 2027-03-31, and two further fixtures under fixtures/profiles/ with the same clock and calendar span: Daniel Osei (type 2 diabetes managed in primary care on an HMO: diabetes education, quarterly A1c visits, eye and kidney checks, a prior-authorization appeal, a denied glucose-monitor claim) and Elena Varga (a wrist fracture: urgent care, closed reduction and cast, weekly X-rays, hand therapy, a disputed out-of-network radiology read). Each fixture: message threads with their messages, claims with cent-exact insurance arithmetic including a denial later reprocessed, payments, monthly statements, appointments on a provider calendar, a waitlist entry, and the clinical records the pages show. expected_counts.records is the delivered fixture's count; the further fixtures hold 97 and 91 records.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Authored narrative plus computed schedules and ledger arithmetic; scripts/generate-fixture.cjs (engine scripts/fixture-lib.cjs, one profile per patient under scripts/profiles/) is the sole source for all three fixtures. Public patient-portal help pages were read only to mirror interaction patterns; the clinical cadence of the two further fixtures follows the ADA Standards of Care (diabetes) and the AAOS OrthoInfo guidance for distal radius fractures (fracture); amounts are typical allowed amounts, not any payer's schedule. Public synthetic datasets (Synthea, public domain; the VA personal-health-record sample, CC0) were reviewed and not used: none carries portal conversations or billing statements. No content was copied.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/northlake-portal/scripts/generate-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": "20261118",
+        "parameters": {
+          "patient": "Rosa Delgado",
+          "history_start": "2025-01-10",
+          "authored_story_from": "2026-05-20",
+          "clock": "2026-11-18T09:00:00-08:00",
+          "coverage_window": "2025-01-01/2026-12-31",
+          "coverage_report": "evidence/coverage.json",
+          "time_zone": "America/Los_Angeles",
+          "slot_calendar": "2026-11-19/2027-03-31 (first four weeks from the main random stream, the rest from a second stream seeded 20270331)"
+        }
+      }
+    },
+    {
+      "source_id": "ui-drawn",
+      "kind": "synthetic",
+      "description": "Vector drawings written by scripts/gui-images/draw-sources.cjs (CC0, drawn for Northlake) and rendered to PNG by scripts/gui-images/make-images.cjs with the local Chrome: 107 pictures (80 icons and drawings, 27 coloured tiles), 229 KiB, served by the Web Host from gui/public/. Not catalogued assets; no record references them.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/northlake-portal/scripts/gui-images/draw-sources.cjs",
+        "tool_version": "1.0.0",
+        "seed": "provider IDs",
+        "parameters": {
+          "portraits": "shape and colours from a hash of the provider ID"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Slot calendars and ledger arithmetic computed; IDs, dates and references checked by validateSeed; amounts stored as integer cents."
+  ],
+  "expected_counts": {
+    "records": 95,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace a human read-through of realism and variation; recorded here before submission."
+  }
+}

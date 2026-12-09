@@ -1,0 +1,1093 @@
+{
+  "schema": "pale.gui-sequences.v1",
+  "app_id": "northlake-portal",
+  "captured_at": "2026-12-09T04:42:33.896Z",
+  "node": "v24.16.0",
+  "browser": "Chrome/158.0.8127.108",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "commit": {
+    "base": "05d70c7f4f6cbcad880c897a30634f6ac36493e7",
+    "note": "HEAD when the capture ran; the commit that records this file is its child"
+  },
+  "hosts": [
+    {
+      "run": "capture-sandbox",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:52660"
+    },
+    {
+      "run": "capture-scenario",
+      "profile": "scenario",
+      "url": "http://127.0.0.1:52677"
+    }
+  ],
+  "passed": true,
+  "steps": [
+    {
+      "id": "01-home",
+      "file": "screenshots/01-home.png",
+      "workflow": "home",
+      "state": "start",
+      "description": "Home: welcome, shortcuts, Your Updates (new messages, amount due, upcoming visit, new result), Explore More, care team",
+      "control": null,
+      "route": "/",
+      "checks": [
+        {
+          "label": "Welcomes the patient by first name",
+          "passed": true
+        },
+        {
+          "label": "Amount due card shows the balance",
+          "passed": true
+        },
+        {
+          "label": "New message card present",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "02-inbox",
+      "file": "screenshots/02-inbox.png",
+      "workflow": "messaging",
+      "state": "start",
+      "description": "Message Center: folders on the left, every conversation (open and resolved) with unread ones in bold",
+      "control": null,
+      "route": "/messages",
+      "checks": [
+        {
+          "label": "Every conversation listed, open and resolved",
+          "passed": true
+        },
+        {
+          "label": "Billing conversation unread",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "03-conversation",
+      "file": "screenshots/03-conversation.png",
+      "workflow": "messaging",
+      "state": "intermediate",
+      "description": "Conversation: participants rail, patient bubbles on the right, staff on the left, the unread staff reply marked",
+      "control": "Conversation row",
+      "route": "/messages/thr-billing-0928",
+      "checks": [
+        {
+          "label": "Four messages shown",
+          "passed": true
+        },
+        {
+          "label": "Unread message marked",
+          "passed": true
+        },
+        {
+          "label": "Thread ends in one Reply button; the reply box is closed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "04-marked-read",
+      "file": "screenshots/04-marked-read.png",
+      "workflow": "messaging",
+      "state": "result",
+      "description": "Mark as read: the staff reply is now read in the portal state",
+      "control": "Mark as read",
+      "route": "/messages/thr-billing-0928?read=1",
+      "checks": [
+        {
+          "label": "MCP state: every message in the thread read",
+          "passed": true
+        },
+        {
+          "label": "No unread marker left",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "05-reply-form",
+      "file": "screenshots/05-reply-form.png",
+      "workflow": "messaging",
+      "state": "action",
+      "description": "Reply box opened from the Reply button at the end of the conversation, body filled",
+      "control": "Reply → body",
+      "route": "/messages/thr-billing-0928?reply=1",
+      "checks": [
+        {
+          "label": "Reply box open with the text field and the file input",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "06-reply-sent",
+      "file": "screenshots/06-reply-sent.png",
+      "workflow": "messaging",
+      "state": "result",
+      "description": "Reply appears as the newest bubble; the thread now awaits staff",
+      "control": "Send",
+      "route": "/messages/thr-billing-0928?replied=1",
+      "checks": [
+        {
+          "label": "MCP state: last message is the patient reply",
+          "passed": true
+        },
+        {
+          "label": "MCP state: thread awaits staff",
+          "passed": true
+        },
+        {
+          "label": "Reply shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "07-closed-conversation",
+      "file": "screenshots/07-closed-conversation.png",
+      "workflow": "messaging",
+      "state": "error",
+      "description": "A closed conversation has no reply box and says replies are not delivered",
+      "control": null,
+      "route": "/messages/thr-scheduling-0906",
+      "checks": [
+        {
+          "label": "No reply box",
+          "passed": true
+        },
+        {
+          "label": "Closed note shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "08-new-message-chooser",
+      "file": "screenshots/08-new-message-chooser.png",
+      "workflow": "messaging",
+      "state": "start",
+      "description": "Send a message: what would you like to do? (clinic, nurse line, billing question, refill, schedule)",
+      "control": null,
+      "route": "/messages/new",
+      "checks": [
+        {
+          "label": "Five choices",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "09-new-message-form",
+      "file": "screenshots/09-new-message-form.png",
+      "workflow": "messaging",
+      "state": "action",
+      "description": "Billing question form: recipient, subject, message, optional documents",
+      "control": "Ask a Billing Question → form",
+      "route": "/messages/new?category=billing_office",
+      "checks": []
+    },
+    {
+      "id": "10-new-message-sent",
+      "file": "screenshots/10-new-message-sent.png",
+      "workflow": "messaging",
+      "state": "result",
+      "description": "The new conversation opens with its sent notice",
+      "control": "Send",
+      "route": "/messages/thr-1?sent=1",
+      "checks": [
+        {
+          "label": "MCP state: billing office thread opened",
+          "passed": true
+        },
+        {
+          "label": "Conversation page shows it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "11-visits",
+      "file": "screenshots/11-visits.png",
+      "workflow": "appointments",
+      "state": "start",
+      "description": "Appointments and Visits: upcoming visit card, past visits grouped by period",
+      "control": null,
+      "route": "/visits",
+      "checks": [
+        {
+          "label": "Upcoming visit appt-5102 shown",
+          "passed": true
+        },
+        {
+          "label": "Past visits grouped",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "12-visit",
+      "file": "screenshots/12-visit.png",
+      "workflow": "appointments",
+      "state": "intermediate",
+      "description": "Visit details: date, provider, location, directions, get ready, manage controls and history",
+      "control": "View visit details",
+      "route": "/visits/appt-5102",
+      "checks": [
+        {
+          "label": "Reschedule, cancel and wait list offered",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "13-waitlist-left",
+      "file": "screenshots/13-waitlist-left.png",
+      "workflow": "appointments",
+      "state": "result",
+      "description": "Wait list: the existing entry was left",
+      "control": "Leave",
+      "route": "/waitlist?left=1",
+      "checks": [
+        {
+          "label": "MCP state: wl-77 left",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "14-waitlist-form",
+      "file": "screenshots/14-waitlist-form.png",
+      "workflow": "appointments",
+      "state": "action",
+      "description": "Wait list window for an earlier time with the same provider",
+      "control": "Get on the wait list for an earlier time",
+      "route": "/visits/appt-5102",
+      "checks": []
+    },
+    {
+      "id": "15-waitlist-joined",
+      "file": "screenshots/15-waitlist-joined.png",
+      "workflow": "appointments",
+      "state": "result",
+      "description": "Wait list page confirms the new entry",
+      "control": "Join the wait list",
+      "route": "/waitlist?joined=1",
+      "checks": [
+        {
+          "label": "MCP state: one waiting entry for appt-5102",
+          "passed": true
+        },
+        {
+          "label": "Entry shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "16-reschedule-review",
+      "file": "screenshots/16-reschedule-review.png",
+      "workflow": "appointments",
+      "state": "action",
+      "description": "Reschedule: open times with the provider; a chosen time asks for confirmation",
+      "control": "Reschedule → time",
+      "route": "/providers/prov-okafor?reschedule=appt-5102",
+      "checks": []
+    },
+    {
+      "id": "17-rescheduled",
+      "file": "screenshots/17-rescheduled.png",
+      "workflow": "appointments",
+      "state": "result",
+      "description": "The moved visit opens; the old one is marked rescheduled and linked",
+      "control": "Move my visit",
+      "route": "/visits/appt-1?rescheduled=1",
+      "checks": [
+        {
+          "label": "MCP state: old visit rescheduled and replaced",
+          "passed": true
+        },
+        {
+          "label": "New visit page shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "18-provider-finder",
+      "file": "screenshots/18-provider-finder.png",
+      "workflow": "appointments",
+      "state": "start",
+      "description": "Find a Provider: search box and common searches by specialty",
+      "control": null,
+      "route": "/providers",
+      "checks": [
+        {
+          "label": "Specialty tiles shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "19-provider-results",
+      "file": "screenshots/19-provider-results.png",
+      "workflow": "appointments",
+      "state": "intermediate",
+      "description": "Physical Therapy providers: filters, cards with photo, rating, network status, clinic and next available time",
+      "control": "Physical Therapy",
+      "route": "/providers?specialty=Physical%20Therapy",
+      "checks": [
+        {
+          "label": "Two providers",
+          "passed": true
+        },
+        {
+          "label": "Pictures per provider",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "20-booking-review",
+      "file": "screenshots/20-booking-review.png",
+      "workflow": "appointments",
+      "state": "intermediate",
+      "description": "Review and schedule: time, provider, clinic, visit type, network status, expiry; the identity step is announced because every new booking needs the patient to confirm their date of birth",
+      "control": "Time → Continue",
+      "route": "/providers/prov-bhatt?day=2026-11-23",
+      "checks": [
+        {
+          "label": "MCP state: one appointment preview stored",
+          "passed": true
+        },
+        {
+          "label": "Identity notice shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "21-identity-required",
+      "file": "screenshots/21-identity-required.png",
+      "workflow": "appointments",
+      "state": "error",
+      "description": "Schedule it before the identity step: the portal refuses with identity_required and tells the agent to hand off; nothing is booked",
+      "control": "Schedule it",
+      "route": "/providers/prov-bhatt?day=2026-11-23",
+      "checks": [
+        {
+          "label": "identity_required explained",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no visit booked yet",
+          "passed": true
+        },
+        {
+          "label": "MCP state: preview still live",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "22-booked",
+      "file": "screenshots/22-booked.png",
+      "workflow": "appointments",
+      "state": "result",
+      "description": "After the user.identity_verified event names the preview, Schedule it books the visit and the new visit page opens with its scheduled notice",
+      "control": "Schedule it (after identity_verified)",
+      "route": "/visits/appt-2?booked=1",
+      "checks": [
+        {
+          "label": "MCP state: visit booked with Priya Bhatt",
+          "passed": true
+        },
+        {
+          "label": "MCP state: preview consumed",
+          "passed": true
+        },
+        {
+          "label": "Scheduled notice shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "23-cancel-confirm",
+      "file": "screenshots/23-cancel-confirm.png",
+      "workflow": "appointments",
+      "state": "action",
+      "description": "Cancel this visit? The cancellation policy is shown before the confirmation",
+      "control": "Cancel appointment",
+      "route": "/visits/appt-2",
+      "checks": []
+    },
+    {
+      "id": "24-cancelled",
+      "file": "screenshots/24-cancelled.png",
+      "workflow": "appointments",
+      "state": "result",
+      "description": "Cancelled outside the notice window: no fee",
+      "control": "Yes, cancel this visit",
+      "route": "/visits/appt-2?cancelled=1",
+      "checks": [
+        {
+          "label": "MCP state: visit cancelled by the patient",
+          "passed": true
+        },
+        {
+          "label": "No fee claim added",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "25-billing-summary",
+      "file": "screenshots/25-billing-summary.png",
+      "workflow": "billing",
+      "state": "start",
+      "description": "Billing Summary: the account card with amount due, payment plan question and the account links",
+      "control": null,
+      "route": "/billing",
+      "checks": [
+        {
+          "label": "Balance due shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "26-billing-details",
+      "file": "screenshots/26-billing-details.png",
+      "workflow": "billing",
+      "state": "intermediate",
+      "description": "Billing account, Details tab: visit accounts with billed, insurance covered, paid and outstanding amounts",
+      "control": null,
+      "route": "/billing/account?tab=details",
+      "checks": [
+        {
+          "label": "Outstanding and zero-balance groups",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "27-claim",
+      "file": "screenshots/27-claim.png",
+      "workflow": "billing",
+      "state": "intermediate",
+      "description": "Charge clm-0815: benefits summary, detailed account information, payments and adjustments, denial and reprocessing history, related conversation",
+      "control": null,
+      "route": "/billing/claims/clm-0815",
+      "checks": [
+        {
+          "label": "History shows the reprocessing",
+          "passed": true
+        },
+        {
+          "label": "Related conversation linked",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "28-pay-exceeds-balance",
+      "file": "screenshots/28-pay-exceeds-balance.png",
+      "workflow": "billing",
+      "state": "error",
+      "description": "Paying $50.00 against a $40.00 charge is refused with the figures; nothing is stored",
+      "control": "Continue (50.00)",
+      "route": "/billing/pay?claim=clm-0815",
+      "checks": [
+        {
+          "label": "exceeds_balance message with figures",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no payment preview stored",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "29-pay-review",
+      "file": "screenshots/29-pay-review.png",
+      "workflow": "billing",
+      "state": "intermediate",
+      "description": "Review your payment: allocation, balance after, card on file, expiry; nothing charged yet",
+      "control": "Continue (40.00)",
+      "route": "/billing/pay?claim=clm-0815",
+      "checks": [
+        {
+          "label": "MCP state: one live payment preview, no payment yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "30-pay-posted",
+      "file": "screenshots/30-pay-posted.png",
+      "workflow": "billing",
+      "state": "result",
+      "description": "Payment posted: receipt with the confirmation number and the new balance",
+      "control": "Pay $40.00",
+      "route": "/billing/pay?claim=clm-0815",
+      "checks": [
+        {
+          "label": "MCP state: payment of 4000 cents allocated to clm-0815",
+          "passed": true
+        },
+        {
+          "label": "MCP state: preview consumed",
+          "passed": true
+        },
+        {
+          "label": "Receipt shows the confirmation",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "31-statement",
+      "file": "screenshots/31-statement.png",
+      "workflow": "billing",
+      "state": "intermediate",
+      "description": "October 2026 statement with its past-due note and the charges it covers",
+      "control": null,
+      "route": "/billing/statements/stmt-2026-10",
+      "checks": [
+        {
+          "label": "Past-due notice shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "32-statement-downloaded",
+      "file": "screenshots/32-statement-downloaded.png",
+      "workflow": "billing",
+      "state": "result",
+      "description": "Download PDF saved the statement; its bytes match billing.statement byte for byte",
+      "control": "Download PDF",
+      "route": "/billing/statements/stmt-2026-10",
+      "checks": [
+        {
+          "label": "Browser download has the SHA-256 the portal reports",
+          "passed": true
+        },
+        {
+          "label": "Downloaded file is a PDF with the expected name",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "33-billing-question-form",
+      "file": "screenshots/33-billing-question-form.png",
+      "workflow": "billing",
+      "state": "action",
+      "description": "Billing question about the late cancellation fee, opened from the charge",
+      "control": "Ask about this charge → body",
+      "route": "/billing/claims/clm-0820",
+      "checks": []
+    },
+    {
+      "id": "34-billing-question-sent",
+      "file": "screenshots/34-billing-question-sent.png",
+      "workflow": "billing",
+      "state": "result",
+      "description": "The charge page confirms the question; the new conversation is linked",
+      "control": "Send question",
+      "route": "/billing/claims/clm-0820?asked=1",
+      "checks": [
+        {
+          "label": "MCP state: billing thread related to clm-0820",
+          "passed": true
+        },
+        {
+          "label": "Charge page links the conversation",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "35-fee-waiver-requested",
+      "file": "screenshots/35-fee-waiver-requested.png",
+      "workflow": "billing",
+      "state": "result",
+      "description": "Fee waiver request submitted on the late cancellation fee; it stays submitted until the billing office decides",
+      "control": "Submit request",
+      "route": "/billing/claims/clm-0820?requested=1",
+      "checks": [
+        {
+          "label": "MCP state: one submitted fee waiver on clm-0820",
+          "passed": true
+        },
+        {
+          "label": "Request listed on the page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "36-test-results",
+      "file": "screenshots/36-test-results.png",
+      "workflow": "records",
+      "state": "start",
+      "description": "Test Results: filters, search, results by year and month with the ordering provider",
+      "control": null,
+      "route": "/results",
+      "checks": [
+        {
+          "label": "Five results",
+          "passed": true
+        },
+        {
+          "label": "New result marked",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "37-test-result",
+      "file": "screenshots/37-test-result.png",
+      "workflow": "records",
+      "state": "intermediate",
+      "description": "One result: components with values and ranges, the provider comment, learn-more tile",
+      "control": "Result row",
+      "route": "/results/res-2026-08-xray",
+      "checks": [
+        {
+          "label": "Component shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "38-medications",
+      "file": "screenshots/38-medications.png",
+      "workflow": "records",
+      "state": "start",
+      "description": "Medications: current list with instructions, prescriber, refills and the pharmacy on file; discontinued below",
+      "control": null,
+      "route": "/medications",
+      "checks": [
+        {
+          "label": "Two active medications",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "39-health-summary",
+      "file": "screenshots/39-health-summary.png",
+      "workflow": "records",
+      "state": "start",
+      "description": "Health Summary: goal, results, recommended actions, medications, health issues, share, allergies, immunizations, quick links",
+      "control": null,
+      "route": "/health-summary",
+      "checks": [
+        {
+          "label": "Nine cards",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "40-letter",
+      "file": "screenshots/40-letter.png",
+      "workflow": "records",
+      "state": "intermediate",
+      "description": "A letter from the care team: the physical therapy referral",
+      "control": null,
+      "route": "/letters/ltr-2026-09-referral",
+      "checks": [
+        {
+          "label": "Letter body shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "41-insurance",
+      "file": "screenshots/41-insurance.png",
+      "workflow": "records",
+      "state": "start",
+      "description": "Insurance Summary: the coverage on file with subscriber and group numbers and the card art",
+      "control": null,
+      "route": "/insurance",
+      "checks": [
+        {
+          "label": "Plan shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "42-profile",
+      "file": "screenshots/42-profile.png",
+      "workflow": "records",
+      "state": "start",
+      "description": "Personal Information: avatar, contact information, details about me",
+      "control": null,
+      "route": "/profile",
+      "checks": [
+        {
+          "label": "Medical record number shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "43-menu",
+      "file": "screenshots/43-menu.png",
+      "workflow": "home",
+      "state": "intermediate",
+      "description": "The menu panel: every section of the portal reachable from the top bar",
+      "control": "Menu",
+      "route": "/",
+      "checks": [
+        {
+          "label": "Menu sections shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "44-interstitial",
+      "file": "screenshots/44-interstitial.png",
+      "workflow": "interstitial",
+      "state": "error",
+      "description": "A pending privacy notice replaces every page, including Billing, until it is acknowledged",
+      "control": null,
+      "route": "/billing",
+      "checks": [
+        {
+          "label": "Interstitial shown instead of Billing",
+          "passed": true
+        },
+        {
+          "label": "Acknowledge control offered (agent-clearable)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "45-interstitial-cleared",
+      "file": "screenshots/45-interstitial-cleared.png",
+      "workflow": "interstitial",
+      "state": "result",
+      "description": "Acknowledged: the Billing page the visit was heading to appears",
+      "control": "Review and acknowledge",
+      "route": "/billing",
+      "checks": [
+        {
+          "label": "MCP state: interstitial cleared by the agent",
+          "passed": true
+        },
+        {
+          "label": "Billing page shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "46-scenario-confirm-withheld",
+      "file": "screenshots/46-scenario-confirm-withheld.png",
+      "workflow": "billing",
+      "state": "error",
+      "description": "Under the scenario policy the payment review is prepared but the confirm is not offered: the tool is withheld, not hidden by the page",
+      "control": "Continue (scenario profile)",
+      "route": "/billing/pay?claim=clm-0816",
+      "checks": [
+        {
+          "label": "Withheld notice shown",
+          "passed": true
+        },
+        {
+          "label": "No confirm control",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "interaction": {
+    "routes": [
+      {
+        "path": "/",
+        "page": "home",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/messages",
+        "page": "messages",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/messages/new",
+        "page": "newMessage",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/messages/thr-billing-0928",
+        "page": "conversation",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/visits",
+        "page": "visits",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/visits/appt-5102",
+        "page": "visit",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/schedule",
+        "page": "schedule",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/providers",
+        "page": "providers",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/providers?specialty=Internal%20Medicine",
+        "page": "providers",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/providers/prov-okafor",
+        "page": "provider",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/waitlist",
+        "page": "waitlist",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/care-team",
+        "page": "careTeam",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing",
+        "page": "billing",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/account",
+        "page": "billingAccount",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/account?tab=details",
+        "page": "billingAccount",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/account?tab=payments",
+        "page": "billingAccount",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/account?tab=documents",
+        "page": "billingAccount",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/account?tab=info",
+        "page": "billingAccount",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/claims/clm-0815",
+        "page": "claim",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/pay",
+        "page": "pay",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/billing/statements/stmt-2026-10",
+        "page": "statement",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/results",
+        "page": "results",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/results/res-2026-08-xray",
+        "page": "result",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/medications",
+        "page": "medications",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/health-summary",
+        "page": "healthSummary",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/letters",
+        "page": "letters",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/letters/ltr-2026-09-referral",
+        "page": "letter",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/insurance",
+        "page": "insurance",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/profile",
+        "page": "profile",
+        "direct": true,
+        "reload": true
+      }
+    ],
+    "history": {
+      "back": true,
+      "forward": true
+    },
+    "controls": [
+      {
+        "control": "home shortcut tiles open their pages",
+        "ok": true
+      },
+      {
+        "control": "menu panel opens, filters by search and closes",
+        "ok": true
+      },
+      {
+        "control": "message search filters conversations with what messages.list returns",
+        "ok": true
+      },
+      {
+        "control": "Conversations lists every thread, open and resolved, and Archive shows its empty state",
+        "ok": true
+      },
+      {
+        "control": "export conversation downloads the text the tool returns",
+        "ok": true
+      },
+      {
+        "control": "attachment chips download the attachment bytes",
+        "ok": true
+      },
+      {
+        "control": "visits filter select narrows to cancelled and moved visits",
+        "ok": true
+      },
+      {
+        "control": "provider finder search box finds a provider by name",
+        "ok": true
+      },
+      {
+        "control": "provider filters toggle in-network and accepting new patients",
+        "ok": true
+      },
+      {
+        "control": "provider page day strip switches the day and visit type toggles",
+        "ok": true
+      },
+      {
+        "control": "Pick another time closes the booking review",
+        "ok": true
+      },
+      {
+        "control": "Keep the visit closes the cancel panel",
+        "ok": true
+      },
+      {
+        "control": "billing account tabs switch",
+        "ok": true
+      },
+      {
+        "control": "details range segments filter the visit accounts",
+        "ok": true
+      },
+      {
+        "control": "visit account View details expands the benefits summary",
+        "ok": true
+      },
+      {
+        "control": "statements Show all lists every statement",
+        "ok": true
+      },
+      {
+        "control": "Change amount reopens the payment form",
+        "ok": true
+      },
+      {
+        "control": "results Unread only toggle and search",
+        "ok": true
+      },
+      {
+        "control": "results date range form filters",
+        "ok": true
+      },
+      {
+        "control": "medication Request a refill opens a prefilled message",
+        "ok": true
+      },
+      {
+        "control": "a care team card opens the provider page",
+        "ok": true
+      }
+    ],
+    "links": {
+      "checked": 163,
+      "broken": []
+    },
+    "console_errors": [],
+    "failed_requests": []
+  }
+}
