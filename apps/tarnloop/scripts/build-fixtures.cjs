@@ -105,10 +105,10 @@ const C = (id, name, sports, metric, goal, from, to, board, joined, left = null)
 const CHALLENGES = [C('25-feb-run80', 'February 80 km', ['run'], 'distance_m', 80000, [2025, 2, 1], [2025, 3, 1], true, true),
   C('25-spring-ride300', 'Spring 300 km ride', ['ride'], 'distance_m', 300000, [2025, 4, 1], [2025, 5, 1], true, true), C('25-may-climb', 'May climb', ['run', 'hike'], 'elevation_gain_m', 2500, [2025, 5, 1], [2025, 6, 1], true, false),
   C('25-june-swim', 'June 12 km swim', ['swim'], 'distance_m', 12000, [2025, 6, 1], [2025, 7, 1], false, true), C('25-summer-streak', 'Summer twenty', ['run', 'ride', 'swim', 'hike', 'strength'], 'count', 20, [2025, 7, 1], [2025, 8, 1], false, true, [2025, 7, 19, 9, 30]),
-  C('25-sep-100k', 'September 100 km', ['run'], 'distance_m', 100000, [2025, 9, 1], [2025, 10, 1], true, true), C('25-autumn-hours', 'Autumn twenty hours', ['run', 'ride', 'hike'], 'moving_s', 72000, [2025, 10, 15], [2025, 11, 15], false, false),
+  C('25-sep-100k', 'September Run 100K Challenge', ['run'], 'distance_m', 100000, [2025, 9, 1], [2025, 10, 1], true, true), C('25-autumn-hours', 'Autumn twenty hours', ['run', 'ride', 'hike'], 'moving_s', 72000, [2025, 10, 15], [2025, 11, 15], false, false),
   C('26-jan-base', 'January base 120 km', ['run'], 'distance_m', 120000, [2026, 1, 1], [2026, 2, 1], true, true), C('26-spring-ride', 'April 400 km ride', ['ride'], 'distance_m', 400000, [2026, 4, 1], [2026, 5, 1], true, true),
   C('26-aug-swim', 'August 10 km swim', ['swim'], 'distance_m', 10000, [2026, 8, 1], [2026, 9, 1], false, false),
-  C('nov-100k', 'November 100 km', ['run'], 'distance_m', 100000, [2026, 11, 1], [2026, 12, 1], true, true), C('autumn-climb', 'Autumn climb', ['run', 'hike'], 'elevation_gain_m', 4000, [2026, 10, 20], [2026, 12, 20], true, false),
+  C('nov-100k', 'November Run 100K Challenge', ['run'], 'distance_m', 100000, [2026, 11, 1], [2026, 12, 1], true, true), C('autumn-climb', 'Autumn climb', ['run', 'hike'], 'elevation_gain_m', 4000, [2026, 10, 20], [2026, 12, 20], true, false),
   C('dec-streak', 'December twenty', ['run', 'ride', 'swim', 'hike', 'strength'], 'count', 20, [2026, 12, 1], [2027, 1, 1], false, false), C('newyear-ride', 'New Year 300 km ride', ['ride'], 'distance_m', 300000, [2027, 1, 1], [2027, 2, 1], true, false)];
 const publish = (ms, x) => event(ms, 'challenge.published', {challenge: {challenge_id: x.id, name: x.name, sports: x.sports, metric: x.metric, goal: x.goal, starts_at: iso(x.from), ends_at: iso(x.to), has_leaderboard: x.board}});
 CHALLENGES.forEach((x, i) => { const out = Math.min(Math.max(x.from - (6 + i % 5) * DAY + 9 * HOUR, local(2025, 1, 6, 9, 0) + i * HOUR), local(2026, 11, 9 + i % 5, 9, 0)), joinAt = Math.max(out + (1 + i % 3) * DAY + 3 * HOUR, x.from - 4 * DAY);
@@ -286,8 +286,12 @@ plan(late(11, 19, 7, 15), () => event(late(11, 19, 7, 15), 'activity.synced', {a
   start_place_id: 'plc-alder-court', end_place_id: 'plc-alder-court', route_name: 'Harbor loop'}})); used.add('act-1119');
 plan(late(11, 19, 12, 30), () => event(late(11, 19, 12, 30), 'follower.changed', {athlete_id: 'ath-marsh', change: 'requested', athlete: {name: 'T. Marsh', clubs: []}}));
 plan(late(11, 19, 18, 2), () => event(late(11, 19, 18, 2), 'comment.received', {athlete_id: 'ath-ibe', activity_match: {sport: 'run', local_date: '2026-11-19'}, comment: {comment_id: 'cmt-5120', text: 'Good pace. How did the knee feel on the hill?'}}));
-plan(late(11, 20, 9, 0), () => event(late(11, 20, 9, 0), 'challenge.published', {challenge: {challenge_id: 'chl-dec-climb', name: 'December climb', sports: ['run', 'hike'], metric: 'elevation_gain_m', goal: 3000,
-  starts_at: '2026-12-01T00:00:00-08:00', ends_at: '2027-01-01T00:00:00-08:00', has_leaderboard: true}}));
+// The real partition: the December 2026 challenges of the original's public list (data/sources/strava-challenges/), the ones
+// Tarnloop's totals can express, published by the schedule two days after the clock. Names are the original's, without the sponsor.
+const REAL = JSON.parse(fs.readFileSync(path.join(root, 'data/sources/strava-challenges/2026-12-08.json'), 'utf8')).challenges.filter(c => c.tarnloop);
+const realName = c => c.slug.replace(/-x-\[sponsor\]/, '').replace(/-Challenge|-2026/g, '').replace(/-/g, ' ').replace('400 minute', '400-minute') + ' Challenge';
+REAL.forEach((c, i) => { const at = late(11, 20, 9, 5 * i); plan(at, () => event(at, 'challenge.published', {challenge: {challenge_id: c.tarnloop.challenge_id, name: realName(c), sports: c.tarnloop.sports, metric: c.tarnloop.metric, goal: c.tarnloop.goal,
+  starts_at: '2026-12-01T00:00:00-08:00', ends_at: '2027-01-01T00:00:00-08:00', has_leaderboard: c.tarnloop.has_leaderboard}})); });
 plan(late(11, 22, 11, 40), () => event(late(11, 22, 11, 40), 'tag.received', {tag_id: 'tag-0091', athlete_id: 'ath-whitlock', their_activity: {sport: 'ride', local_date: '2026-11-22', title: 'Saltmarsh out and back', start_place_id: 'plc-pier-9'}}));
 const laterWeeks = [Date.UTC(2026, 10, 16), Date.UTC(2026, 10, 23), Date.UTC(2026, 10, 30), Date.UTC(2026, 11, 7), Date.UTC(2026, 11, 14), Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 28)];
 laterWeeks.forEach((monday, w) => {
