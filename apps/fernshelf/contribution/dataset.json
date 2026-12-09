@@ -39,8 +39,8 @@
         "tool_version": "2.0.0",
         "seed": 20261122,
         "parameters": {
-          "items": 434,
-          "photographs": 350,
+          "items": 439,
+          "photographs": 355,
           "clock": "2026-12-31T09:00:00-08:00"
         }
       }
@@ -67,7 +67,7 @@
     {
       "source_id": "photographs",
       "kind": "reused",
-      "description": "Real photographs from Wikimedia Commons (350 files by 45 authors; licences: CC BY 2.0 21, CC BY 4.0 258, CC0 71), taken in and around Seattle, Vancouver, Portland and the San Francisco Bay Area between 2012-10-21 and 2026-11-29, collected through the Commons API (licence, author, capture time and coordinates read from each file's own metadata) and looked at one by one: no recognisable face, people only far away or from behind, no readable licence plate, no lettering or watermark added to the picture. contribution/image-sources.json lists every file with its source page, original file, author and credit, licence and licence URL, source SHA-1 and collection time; ATTRIBUTION.md is generated from it; contribution/image-uses.json says which record shows which photograph and how its picture was made (resized; cropped to the record's frame; a neighbouring crop for later frames of a burst; warmer, black and white or cropped for edited versions). 287 camera items show their photograph at its real capture time (real); story records, member contributions and the derived versions carry dates of the story (mixed). The photographs are third-party works under their own licences, not covered by the package's MIT licence. Only 64 of the 434 item records carry an image file (assets/, a long edge of 360 pixels): the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle. Every record also has a preview picture of the web page (gui/public/previews/, a long edge of 560 pixels), built from the same photographs by scripts/build-previews.cjs.",
+      "description": "Real photographs from Wikimedia Commons (355 files by 45 authors; licences: CC BY 2.0 21, CC BY 4.0 258, CC0 76), taken in and around Seattle, Vancouver, Portland and the San Francisco Bay Area between 2012-10-21 and 2026-11-29, collected through the Commons API (licence, author, capture time and coordinates read from each file's own metadata) and looked at one by one: no recognisable face, people only far away or from behind, no readable licence plate, no lettering or watermark added to the picture. contribution/image-sources.json lists every file with its source page, original file, author and credit, licence and licence URL, source SHA-1 and collection time; ATTRIBUTION.md is generated from it; contribution/image-uses.json says which record shows which photograph and how its picture was made (resized; cropped to the record's frame; a neighbouring crop for later frames of a burst; warmer, black and white or cropped for edited versions). 287 camera items show their photograph at its real capture time (real); story records, member contributions and the derived versions carry dates of the story (mixed). The photographs are third-party works under their own licences, not covered by the package's MIT licence. Only 64 of the 439 item records carry an image file (assets/, a long edge of 360 pixels): the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle. Every record also has a preview picture of the web page (gui/public/previews/, a long edge of 560 pixels), built from the same photographs by scripts/build-previews.cjs.",
       "uri": "https://commons.wikimedia.org/",
       "license": "Per file: CC BY 2.0 or CC BY 4.0 or CC0 (contribution/image-sources.json)",
       "usage": "permitted",
@@ -82,10 +82,10 @@
     "Timestamps carry explicit UTC offsets; local days are resolved in America/Los_Angeles.",
     "fixtures/reference.json, contribution/image-uses.json and contribution/assets.catalog.json are written by scripts/build-reference-fixture.cjs (with scripts/reference-history.cjs) from contribution/image-sources.json; it reads the image files scripts/build-previews.cjs made in assets/ and catalogues them; `--check` confirms they match byte for byte. fixtures/minimal.json is written by hand.",
     "Pictures: each record's picture is made from its photograph by scripts/build-previews.cjs (dev/encode-previews.py, Pillow): cropped about the centre to the record's width and height, then for later frames of a burst a neighbouring crop, for edited versions warmer, black and white or a closer crop, scaled to a long edge of 360 pixels (asset files) or 560 pixels (previews) and saved as baseline JPEG. Real capture times, pixel sizes and coarse places (the nearest town, coordinates rounded to 0.01 degree) come from each file's own metadata.",
-    "expected_counts.records counts the business records Core counts for the App (src/model.cjs records()): items, stacks, people labels, albums, links, views, removal requests and notifications (582). It does not count album members, contributions, item history rows or activity-log rows, which evidence/coverage/report.md counts as record families of their own (its larger total). expected_counts.assets counts the image files."
+    "expected_counts.records counts the business records Core counts for the App (src/model.cjs records()): items, stacks, people labels, albums, links, views, removal requests and notifications (587). It does not count album members, contributions, item history rows or activity-log rows, which evidence/coverage/report.md counts as record families of their own (its larger total). expected_counts.assets counts the image files."
   ],
   "expected_counts": {
-    "records": 582,
+    "records": 587,
     "assets": 64
   },
   "quality_policy": {

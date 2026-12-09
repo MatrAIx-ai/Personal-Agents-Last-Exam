@@ -143,7 +143,7 @@ function build() {
   const imageBytes = catalog.assets.reduce((n, a) => n + a.integrity.bytes, 0), audit = require('./pattern-audit.cjs').audit(data);
   const sourceInfo = dataset.sources.map(s => (s.generation ? {source_id: s.source_id, kind: s.kind, method: s.generation.method, tool: s.generation.tool, seed: s.generation.seed,
     seed_note: s.generation.seed !== null ? null : s.generation.method === 'manual' ? 'written by hand' : 'deterministic; ' + (s.generation.parameters.seed_from || 'no random seed'), description: s.description}
-    : {source_id: s.source_id, kind: s.kind, method: 'collected', tool: s.collection.method, seed: null, seed_note: 'collected on ' + s.collection.collected_at.slice(0, 10), description: s.description}));
+    : {source_id: s.source_id, kind: s.kind, method: 'collected', tool: s.collection.method, seed: null, seed_note: 'collected up to ' + localDate(s.collection.collected_at) + ' ' + zone + ', last file at ' + s.collection.collected_at, description: s.description}));
   return {
     schema: 'fernshelf.coverage.v1',
     scope: 'Environment dataset coverage of the delivered reference fixture (the package seed every run starts from), not a Task history selection.',

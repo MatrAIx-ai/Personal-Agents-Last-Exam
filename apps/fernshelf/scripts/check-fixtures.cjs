@@ -379,10 +379,10 @@ function referenceCounts(data, s, problems) {
   for (const i of data.items) hashes[i.content_hash] = (hashes[i.content_hash] || 0) + 1;
   const states = new Set(data.removals.map(r => r.state));
   const expect = {
-    // The library holds 434 items; 28 more are records of photos and videos purged in 2025 and 2026 (8 in
+    // The library holds 439 items; 28 more are records of photos and videos purged in 2025 and 2026 (8 in
     // 2025, 20 by the clock between 13 October and 19 December 2026).
-    items: [count(i => i.state !== 'purged'), 434], purged_records: [count(i => i.state === 'purged'), 28],
-    photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 393], videos: [count(i => i.kind === 'video' && i.state !== 'purged'), 41], files: [count(i => i.file), 64],
+    items: [count(i => i.state !== 'purged'), 439], purged_records: [count(i => i.state === 'purged'), 28],
+    photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 398], videos: [count(i => i.kind === 'video' && i.state !== 'purged'), 41], files: [count(i => i.file), 64],
     labels: [data.labels.length, 12], places: [new Set([...data.items, ...data.albums.flatMap(a => a.contributions)].filter(i => i.place).map(i => i.place.label)).size, REAL_PLACES.size],
     edit_stacks: [kinds('edit'), 10], burst_stacks: [kinds('burst'), 8], duplicate_stacks: [kinds('duplicate'), 8],
     exact_duplicate_pairs: [Object.values(hashes).filter(n => n === 2).length, 6], albums: [data.albums.length, 13],

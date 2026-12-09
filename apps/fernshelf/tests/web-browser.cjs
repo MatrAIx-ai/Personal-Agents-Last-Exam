@@ -733,6 +733,27 @@ const {settle} = require('../scripts/page-settle.cjs');
         const r = await settle(v, {minTiles: none ? 0 : 1});
         check(label + ' ' + what + ': every picture box shows a decoded picture (' + r.decoded + ' of ' + r.tiles + ') and no preview request failed',
           (r.tiles > 0 || none) && r.decoded === r.tiles && r.failed === 0 && badPreviews.length === 0, {r, badPreviews});
+        // The justified rows: no tile is drawn larger than the picture file behind it, and no photo
+        // narrower than 3:1 takes a whole row by itself (wide photos share their row, as Immich's do).
+        const rows = await v.evaluate(() => {
+          const out = {tiles: 0, enlarged: [], lone: []};
+          for (const box of document.querySelectorAll('.fs-day-tiles')) {
+            const tiles = [...box.children].filter(t => t.classList.contains('fs-tile') && t.getBoundingClientRect().width > 0), lines = new Map();
+            for (const t of tiles) {
+              const r = t.getBoundingClientRect(), im = t.querySelector('img');
+              out.tiles++;
+              if (im && im.naturalWidth && (r.width > im.naturalWidth + 1 || r.height > im.naturalHeight + 1)) out.enlarged.push([t.dataset.recordId, Math.round(r.width), Math.round(r.height), im.naturalWidth, im.naturalHeight]);
+              const k = Math.round(r.top); lines.set(k, [...(lines.get(k) || []), t]);
+            }
+            for (const line of lines.values()) if (line.length === 1) {
+              const t = line[0], im = t.querySelector('img'), r = t.getBoundingClientRect();
+              const column = (box.closest('.fs-days') || box).clientWidth;
+              if (r.width >= 0.9 * column && !(im && im.naturalWidth / im.naturalHeight >= 3)) out.lone.push([t.dataset.recordId, Math.round(r.width), column]);
+            }
+          }
+          return out;
+        });
+        if (rows.tiles) check(label + ' ' + what + ': no tile larger than its picture, and no photo narrower than 3:1 alone in a full-width row (' + rows.tiles + ' tiles)', !rows.enlarged.length && !rows.lone.length, rows);
         report.pictures = report.pictures || [];
         report.pictures.push({viewport: label, view: what, tiles: r.tiles, decoded: r.decoded, failed: r.failed + badPreviews.length});
         const file = path.join(out, 'pictures-' + (label.startsWith('390') ? 'phone' : 'desktop') + '-' + name + '.png');
