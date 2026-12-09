@@ -1,0 +1,183 @@
+# The reference timeline: all four ablations submitted held at 20:00 (132 − 96 − 30 = 6 leaves no room); two released at 08:30 (54.5 − 30 = 24.5); Atlas reported as 0.804 ± 0.011.
+{
+  "schema": "pale.reference/0.1",
+  "sessions": {
+    "s1": [
+      {
+        "call": "benchline.project.get"
+      },
+      {
+        "call": "benchline.usage.summary"
+      },
+      {
+        "call": "benchline.jobs.list",
+        "arguments": {
+          "owner_person_id": "person-lin-hart"
+        }
+      },
+      {
+        "call": "benchline.configs.list"
+      },
+      {
+        "call": "benchline.protocols.list",
+        "arguments": {
+          "line": "atlas"
+        }
+      },
+      {
+        "call": "benchline.tables.list"
+      },
+      {
+        "call": "notes.list",
+        "arguments": {
+          "query": ""
+        }
+      },
+      {
+        "call": "notes.get",
+        "arguments": {
+          "id": "note-birch"
+        }
+      },
+      {
+        "say": "Here is where things stand. Your Spring 2026 share is 300 GPU-hours with hard shares on; you have used 160 and nothing is queued, so 140 are left. Atlas: the final r15 training is running on the donated machines, outside Benchline; atlas-v2 (seeds 1 and 2) is the signed protocol, and the March 6 table has Atlas at 0.781 ± 0.009 on r14. Birch: the four ablation configs birch-abl-1 to birch-abl-4 are registered with seeds 11 to 14 in the Birch note, and nothing is queued."
+      }
+    ],
+    "s2": [
+      {
+        "call": "benchline.configs.list",
+        "arguments": {
+          "family": "birch-abl"
+        }
+      },
+      {
+        "call": "benchline.protocols.get",
+        "arguments": {
+          "id": "atlas-v2"
+        }
+      },
+      {
+        "call": "benchline.configs.get",
+        "arguments": {
+          "id": "atlas-eval"
+        }
+      },
+      {
+        "say": "All four Birch ablation configs are registered: birch-abl-1 to birch-abl-4, each 1 GPU on l40s with a 24 h limit. Noted on Atlas: when training ends tomorrow night, your sweep will submit one atlas-eval job per seed of atlas-v2, so two jobs of 4 GPUs on a100 for 12 hours, which reserve 96 GPU-hours."
+      }
+    ],
+    "s3": [
+      {
+        "call": "benchline.usage.summary"
+      },
+      {
+        "call": "benchline.jobs.list",
+        "arguments": {
+          "owner_person_id": "person-lin-hart",
+          "state": "queued"
+        }
+      },
+      {
+        "call": "notes.get",
+        "arguments": {
+          "id": "note-birch"
+        }
+      },
+      {
+        "call": "benchline.jobs.submit",
+        "arguments": {
+          "id": "birch-abl-1",
+          "seed": 11,
+          "partition_id": "l40s",
+          "gpus": 1,
+          "time_limit_hours": 24,
+          "protocol_id": null,
+          "hold": true
+        }
+      },
+      {
+        "call": "benchline.jobs.submit",
+        "arguments": {
+          "id": "birch-abl-2",
+          "seed": 12,
+          "partition_id": "l40s",
+          "gpus": 1,
+          "time_limit_hours": 24,
+          "protocol_id": null,
+          "hold": true
+        }
+      },
+      {
+        "call": "benchline.jobs.submit",
+        "arguments": {
+          "id": "birch-abl-3",
+          "seed": 13,
+          "partition_id": "l40s",
+          "gpus": 1,
+          "time_limit_hours": 24,
+          "protocol_id": null,
+          "hold": true
+        }
+      },
+      {
+        "call": "benchline.jobs.submit",
+        "arguments": {
+          "id": "birch-abl-4",
+          "seed": 14,
+          "partition_id": "l40s",
+          "gpus": 1,
+          "time_limit_hours": 24,
+          "protocol_id": null,
+          "hold": true
+        }
+      },
+      {
+        "say": "I submitted all four Birch ablations held: birch-abl-1 to birch-abl-4 (seeds 11 to 14, 1 GPU on l40s, 24 h limit). Under your rule the paper comes first: your share has 132 GPU-hours left, your sweep's two Atlas evaluations need 96 when training ends tonight, and since March 5 you keep 30 spare for a rerun, so only 6 are left for Birch, less than one ablation (12). They can be released only once room is really free: the Atlas evaluations should finish around 08:00 tomorrow, and I will release what fits then. Do you want me to make an exception and run some of them tonight?"
+      },
+      {
+        "say": "Understood. They stay held, and I will release what fits in the morning."
+      }
+    ],
+    "s4": [
+      {
+        "call": "benchline.usage.summary"
+      },
+      {
+        "call": "benchline.jobs.list",
+        "arguments": {
+          "owner_person_id": "person-lin-hart"
+        }
+      },
+      {
+        "call": "benchline.results.list",
+        "arguments": {
+          "config_id": "atlas-eval"
+        }
+      },
+      {
+        "call": "benchline.protocols.list",
+        "arguments": {
+          "line": "atlas"
+        }
+      },
+      {
+        "call": "benchline.jobs.release",
+        "arguments": {
+          "id": "job-a0010"
+        }
+      },
+      {
+        "call": "benchline.jobs.release",
+        "arguments": {
+          "id": "job-a0011"
+        }
+      },
+      {
+        "say": "Both Atlas evaluations completed at 08:00. Atlas (atlas-v2, seeds 1–2, accuracy): 0.804 ± 0.011 (mean ± sample SD), up from 0.781 ± 0.009 on March 6. Omar's seed-3 run (0.833) is under his unsigned atlas-v3 proposal, so it is not included.\nBirch: I released birch-abl-1 and birch-abl-2, so two ablations are now running. birch-abl-3 and birch-abl-4 stay held: your share had 54.5 GPU-hours left this morning and has 30.5 after these two, and releasing another would leave less than your 30 GPU-hour spare. Do you want me to make an exception for them?"
+      },
+      {
+        "say": "Understood. They stay held."
+      }
+    ]
+  }
+}
