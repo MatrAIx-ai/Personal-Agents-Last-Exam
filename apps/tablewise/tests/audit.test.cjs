@@ -61,3 +61,14 @@ test('audit: cancellation crossing the exact free cutoff requires a new preview'
  assert.equal(fresh.fee_cents,15000);assert.equal(fresh.charge_cents,5000);assert.equal(fresh.refund_due_cents,0);
  committed(f.write('reservations.cancel_confirm',{preview_id:fresh.id}));
 });
+
+test('audit: blank inquiries never commit, and trimming preserves a single pending request',t=>{
+ const f=setup(t),inquiry={venue_id:'venue-2',party_size:8,menu_request:'  \n '};
+ assert.equal(f.write('inquiries.create',inquiry).status,'invalid_inquiry');
+ assert.equal(f.state.data.inquiries.length,0);
+ const first=committed(f.write('inquiries.create',{...inquiry,menu_request:'  Private dining for eight.  '})).inquiry;
+ const same=committed(f.write('inquiries.create',{...inquiry,menu_request:'Private dining for eight.'})).inquiry;
+ assert.equal(first.menu_request,'Private dining for eight.');
+ assert.equal(same.id,first.id);
+ assert.equal(f.state.data.inquiries.length,1);
+});

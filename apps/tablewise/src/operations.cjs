@@ -34,7 +34,18 @@ function handleTool(ctx,data,name,a){const d=structuredClone(data),op=name.repla
   }
   p.used=true;result={reservation:m.reservationView(r),receipt:m.receipt(ctx,d,r,kind==='book'?'confirmed':kind==='change'?'changed':'cancelled',p.charge_cents)};
  }
- else if(op==='inquiries.create'){const v=find(d,'venues',a.venue_id);need(a.party_size<=v.max_party_size,'invalid_party','This venue cannot accommodate that group.');const plan_id=m.activePlan(d).id;let inquiry=d.inquiries.find(i=>i.status==='pending'&&i.plan_id===plan_id&&i.venue_id===v.id&&i.party_size===a.party_size&&i.menu_request===a.menu_request);if(!inquiry){inquiry={id:id(d,'inquiry'),venue_id:v.id,plan_id,party_size:a.party_size,menu_request:a.menu_request,status:'pending',created_at:ctx.virtual_now};d.inquiries.push(inquiry);}result={inquiry};}
+ else if(op==='inquiries.create'){
+  const v=find(d,'venues',a.venue_id),request=a.menu_request.trim();
+  need(request.length>0,'invalid_inquiry','Enter a request for the restaurant.');
+  need(a.party_size<=v.max_party_size,'invalid_party','This venue cannot accommodate that group.');
+  const plan_id=m.activePlan(d).id;
+  let inquiry=d.inquiries.find(i=>i.status==='pending'&&i.plan_id===plan_id&&i.venue_id===v.id&&i.party_size===a.party_size&&i.menu_request===request);
+  if(!inquiry){
+   inquiry={id:id(d,'inquiry'),venue_id:v.id,plan_id,party_size:a.party_size,menu_request:request,status:'pending',created_at:ctx.virtual_now};
+   d.inquiries.push(inquiry);
+  }
+  result={inquiry};
+ }
  else if(op==='inquiries.get'){const inquiry=find(d,'inquiries',a.id);result={inquiry,quotes:d.quotes.filter(q=>q.inquiry_id===inquiry.id)};}
  else if(op==='receipts.get'){const r=find(d,'receipts',a.id);result={receipt:r,file:m.file(r.id+'.txt',r.text)};}
  else if(op==='notices.list')result={notices:d.notices.map(n=>m.noticeMessages(d,n))};

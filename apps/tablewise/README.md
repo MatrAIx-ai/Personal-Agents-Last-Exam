@@ -22,3 +22,37 @@ Still required for M2/M3: release-rule calculators (M1 uses explicit published r
 Original receipt strings and hashes are immutable. `tablewise.notices.list` supplies stable source-owned Mail envelopes; Infra routes explicitly, and delivery failure leaves bookings intact. Reset affects this App only and returns its loaded baseline/clock. Export receipts/audit before reset; the runner coordinates other Apps and scheduled sessions. Resource mapping in `runtime/registrations/tablewise.json` needs normal Infra review.
 
 Code MIT; original records and electronic menus CC0-1.0. Public Files/Mail package contracts and launcher reused under repository MIT. Reference: https://www.opentable.com/ informs search, available-time and reservation-management interactions; no product source, photography, logos, customer data or actual restaurant policies copied. All reservation/payment effects are simulated.
+
+## Review revision
+
+The [review evidence](../../docs/validation/tablewise-review/index.md) links the
+OpenTable captures, ordered browser workflows, layout report, and dataset counts.
+The Discover page has filters, a neighborhood map, and a page for each venue.
+The booking review has a route that stays available until the preview expires or
+the booking completes. The Dining plan page shows each guest's reply and the
+audience of each dietary note. The host can edit the plan name and intended group
+size. Guest replies use trusted events.
+
+Run the deterministic evaluation history check from the checkout root.
+
+```sh
+python3 -B apps/tablewise/scripts/build-package.py
+node apps/tablewise/scripts/build-ui.cjs --check
+node apps/tablewise/scripts/report-history.cjs
+```
+
+The history checker loads `fixtures/evaluation.json` into a temporary run. It uses
+`fixtures/evaluation-clock.json` so the evaluation records can include December
+2026. Use a task-specific cutoff to select the history visible before that task
+starts. The booking demo keeps its November clock and short summary list.
+
+Styles and venue pictures come from the App controller on the stock Web Host.
+The proposed venue resource registration permits the Agent to open the original
+menu file. With no registration, the venue page still shows current terms and
+reports that the file is unavailable. A maintainer must review the registration.
+
+The approved plan names a publish tool. This implementation uses
+`tablewise.notices.list` to supply stable notice events. The runner sends them
+through the public router. The connected check verifies the Mail record, exact
+receipt bytes, retry, and denial. This interface change is open for reviewer
+confirmation.

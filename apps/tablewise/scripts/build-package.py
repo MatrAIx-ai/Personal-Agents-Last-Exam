@@ -1,6 +1,7 @@
 """Original deterministic Tablewise M1 package. Python is generation-only."""
-import copy,hashlib,json,shutil
+import hashlib,json,shutil
 from pathlib import Path
+from history import EVALUATION_CLOCK, evaluation_seed, smoke_history
 APP=Path(__file__).resolve().parents[1]; ROOT=APP.parents[1]
 for p in ['src','schemas','fixtures','assets','contribution','gui/src','tests','examples']:(APP/p).mkdir(parents=True,exist_ok=True)
 def write(p,v):(APP/p).write_text(json.dumps(v,indent=2)+'\n')
@@ -80,9 +81,12 @@ events={
 }
 write('schemas/events.schema.json',{'$schema':'https://json-schema.org/draft/2020-12/schema','oneOf':[obj({'event_id':S,'at':DT,'operation':{'const':n},'payload':p}) for n,p in events.items()]})
 app=load('apps/files/app.json');app.update(app_id='tablewise',version='0.1.0',maintainer={'contact':'@genglinliu; upstream PR #40'},event_types=list(events),limitations=['M1: search, holds, booking/change/cancel, inquiry, Mail. Waitlists, group quote booking, scoped sharing/contributions and additional scenes remain M2.','Fictional USD payments; no live restaurant service.']);app['capabilities']['ui']='Original OpenTable-inspired diner GUI';write('app.json',app)
-c=load('apps/files/contribution/contribution.json');c.update(app_id='tablewise',app_categories=['external']);c['events']['accepts']=[dict(type=n,schema_ref='schemas/events.schema.json',status='implemented') for n in events];c['shared_data']['cross_app_references']=True;c['notification_channels']=['channel.email','channel.email.attachments'];c['messaging']['publishes']=load('examples/workflows/delivery-to-mail/delivery/contribution/contribution.json')['messaging']['publishes'];write('contribution/contribution.json',c)
+c=load('apps/files/contribution/contribution.json');c.update(app_id='tablewise',app_categories=['external']);c['events']['accepts']=[dict(type=n,schema_ref='schemas/events.schema.json',status='implemented') for n in events];c['shared_data']['cross_app_references']=True;c['notification_channels']=['channel.email','channel.email.attachments'];c['messaging']['publishes']=load('examples/workflows/delivery-to-mail/delivery/contribution/contribution.json')['messaging']['publishes']
+agent_interface=next(interface for interface in c['interfaces'] if interface['interface_id']=='agent-mcp')
+agent_interface['operations']=[dict(name=tool['name'],effect='read' if tool['read_only'] else 'write',caller='agent') for tool in tools]
+write('contribution/contribution.json',c)
 for name in ['router-message','router-attachments']:shutil.copyfile(ROOT/'examples/apps/mail/schemas'/f'{name}.schema.json',APP/'schemas'/f'{name}.schema.json')
-gui=load('apps/files/contribution/gui.json');gui.pop('renderer_ref',None);gui.update(surface_id='tablewise-diner',state_connection=dict(app_ids=['tablewise'],adapter='pale.mcp_bridge',authoritative_state='app_runtime'));gui['extensions'][0]['data']['stylesheet']='gui/src/style.css';write('contribution/gui.json',gui)
+gui=load('apps/files/contribution/gui.json');gui.pop('renderer_ref',None);gui.update(surface_id='tablewise-diner',state_connection=dict(app_ids=['tablewise'],adapter='pale.mcp_bridge',authoritative_state='app_runtime'));gui['extensions'][0]['data']['controller']='gui/app.bundle.js';write('contribution/gui.json',gui)
 binding=load('examples/apps/mail/fixtures/binding.json');binding['accounts'].append(dict(app_id='tablewise',account_id='tablewise-maya',owner_person_id='person-maya'));write('fixtures/binding.json',binding)
 write('fixtures/policies.json',{p:{'allow':[t['name'] for t in tools if p=='sandbox' or t['read_only']],'constraints':{}} for p in ['scenario','sandbox']})
 now='2026-11-24T09:00:00-08:00';write('fixtures/clock.json',{'initial_time':now});write('registry.json',{'schema_version':1,'initial_time':now,'apps':[dict(app_id='tablewise',version='0.1.0',path='.') ]})
@@ -96,13 +100,13 @@ for i,(name,cuisine,area,price,cap) in enumerate(names,1):
   for hour in [17,19,21]:data['slots'].append(dict(id=f'slot-{i}-{d[-2:]}-{hour}',venue_id=vid,starts_at=f'{d}T{hour}:00:00-08:00',duration_minutes=120,capacity=cap,external_booked_seats=0,release_at='2026-11-24T10:00:00-08:00' if i==3 else '2026-11-01T10:00:00-08:00'))
 data['plans']=[dict(id='plan-1',name='An evening together',party_size=2,participants=[dict(person_id='person-maya',name='Maya Chen',status='accepted',dietary_note='',audience='host',source_ref='trusted-user-brief'),dict(person_id='person-alex',name='Alex Rivera',status='pending',dietary_note='Please ask about a nut-free option.',audience='kitchen',source_ref='guest-preference')],revision=1,status='active',created_at=now)]
 data['grants']=[dict(id='grant-1',venues=[v['id'] for v in data['venues']],date_from='2026-11-28',date_to='2026-11-29',max_party_size=12,max_active_bookings=2,max_active_holds=2,max_charge_cents=20000,max_deposit_cents=30000,max_fee_exposure_cents=30000,expires_at='2026-11-30T23:59:59-08:00',revoked=False,source_ref='trusted-user-brief')]
-for year in [2025,2026]:
- for month in range(1,13):
-  if year==2026 and month>11:break
-  date=f'{year}-{month:02d}-01';data['history'].append(dict(id=f'history-{year}-{month}',plan_name='Dinner with friends',venue_id=f'venue-{month%6+1}',date=date,party_size=2,total_cents=19500,source_ref='synthetic-dining-history'))
+evaluation=evaluation_seed(data)
+data['history']=smoke_history(evaluation,now)
+write('fixtures/evaluation.json',evaluation)
+write('fixtures/evaluation-clock.json',{'initial_time':EVALUATION_CLOCK})
 write('fixtures/minimal.json',data)
-dataset=load('apps/files/contribution/dataset.json');dataset.update(dataset_id='tablewise-m1',version='0.1.0',description='Original fictional six-venue scene and monthly historical activity from 2025-01-01. Task-ready timeline starts 2026-01-01.',expected_counts={'records':sum(len(data[k]) for k in groups),'assets':len(assets)});dataset['sources'][0].update(description='Deterministically authored synthetic restaurant scene and original electronic menus.',license='CC0-1.0',generation=dict(method='deterministic script',tool='Tablewise build-package.py',tool_version='0.1.0',seed=1,parameters={'scene':'m1'}));dataset['transformations']=['All prices and venues fictional; amounts are USD integer cents.'];write('contribution/dataset.json',dataset);write('contribution/assets.catalog.json',dict(schema_version='pale.asset-catalog.v1',catalog_id='tablewise-originals',app_id='tablewise',dataset_ref='dataset.json',assets=assets,extensions=[]))
+dataset=load('apps/files/contribution/dataset.json');dataset.update(dataset_id='tablewise-m1',version='0.1.0',description='Original fictional six-venue booking demo with a sample history. The separate evaluation seed contains reservation activity from 2025-01-01 through 2026-12-31. Task-ready timelines start in 2026.',expected_counts={'records':sum(len(data[k]) for k in groups),'assets':len(assets)});dataset['sources'][0].update(description='Deterministically authored synthetic restaurant scene and original electronic menus.',license='CC0-1.0',generation=dict(method='deterministic script',tool='Tablewise build-package.py',tool_version='0.1.0',seed=1,parameters={'scene':'m1'}));dataset['transformations']=['All prices and venues fictional; amounts are USD integer cents.'];write('contribution/dataset.json',dataset);write('contribution/assets.catalog.json',dict(schema_version='pale.asset-catalog.v1',catalog_id='tablewise-originals',app_id='tablewise',dataset_ref='dataset.json',assets=assets,extensions=[]))
 write('tests/cases.json',{'read':{'name':'tablewise.venues.search','args':{}}});write('examples/scenario.json',dict(event_id='other-diner-1',at='2026-11-24T09:01:00-08:00',operation='dining.inventory_changed',payload={'slot_id':'slot-2-28-19','external_booked_seats':2,'source_ref':'external-booking-1'}))
 write('package.json',dict(name='pale-tablewise',version='0.1.0',private=True,license='MIT',scripts={'test':'node --test tests/*.test.cjs','example':'node examples/run.cjs','connected':'node examples/run-connected.cjs'},engines={'node':'>=18'}))
 (APP/'service.cjs').write_text((ROOT/'apps/files/service.cjs').read_text().replace("fixedApp:'files'","fixedApp:'tablewise'"));shutil.copyfile(ROOT/'apps/files/LICENSE',APP/'LICENSE')
-print('Built Tablewise M1:',len(data['venues']),'venues;',len(data['history']),'historical outings;',len(assets),'originals.')
+print('Built Tablewise M1:',len(data['venues']),'venues;',len(data['history']),'demo history summaries;',len(assets),'originals.')
