@@ -3,7 +3,7 @@
 This revision responds to [the M1 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40#issuecomment-7264382635)
 and [the GUI follow-up](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40#issuecomment-7330129280).
 The base commit is `018090755cd69a57c8919bcae8cadae483ebd6af`.
-The [browser report](browser.json) identifies the local revision by package SHA-256.
+The [browser report](browser.json) identifies the tested App package by SHA-256.
 The approved proposal stays at `10662e1`.
 
 [Run the app and check a reservation](usage.md) from the PR checkout.
