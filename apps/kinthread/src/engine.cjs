@@ -217,6 +217,9 @@ function writes(ctx, data, name, args) {
     const patch = args.settings || {};
     if (!('announce_profile_changes' in patch) && !('admins_only_settings' in patch)) c.fail('invalid_arguments', 'Settings patch must contain a field.');
     if (args.expected_object_version !== group.settings_version) c.fail('stale_version', 'Group settings version is stale.');
+    if (Object.entries(patch).every(([key, value]) => group.settings[key] === value)) {
+      return finish(data, {group_id: group.group_id, settings_version: group.settings_version, notice_id: null});
+    }
     if ('announce_profile_changes' in patch) group.settings.announce_profile_changes = patch.announce_profile_changes;
     if ('admins_only_settings' in patch) group.settings.admins_only_settings = patch.admins_only_settings;
     group.settings_version += 1;
@@ -308,9 +311,11 @@ function writes(ctx, data, name, args) {
     const grant = group.grants.find(row => row.grant_id === args.grant_id);
     if (!grant) c.fail('item_not_found', 'Grant does not exist.');
     if (c.grantStatus(grant, ctx.virtual_now) === 'revoked') c.fail('invalid_arguments', 'Grant is already revoked.');
+    const grantee = c.memberRow(group, grant.person_id);
+    const item = c.vaultItem(group, grant.vault_item_id);
     grant.revoked_at = ctx.virtual_now;
     c.pushChange(data, group, ctx, {kind: 'grant_revoked', person_id: grant.person_id, acting_via: via, request_id, summary: 'Revoked ' + grant.grant_id});
-    c.pushActivity(data, group, ctx, {kind: 'grant_revoked', text: data.assistant_label + ' revoked vault access ' + grant.grant_id + '.', person_id: actor.person_id, acting_via: via});
+    c.pushActivity(data, group, ctx, {kind: 'grant_revoked', text: data.assistant_label + ' revoked ' + grantee.display_name + '’s ' + grant.level + ' access to ' + item.title + '.', person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
     return finish(data, {group_id: group.group_id, grant_id: grant.grant_id, notice_id: null});
   }
@@ -396,11 +401,14 @@ function applyBusinessEvent(ctx, data, event) {
     if (payload.display_name === undefined && payload.avatar_asset_id === undefined) c.fail('invalid_event', 'A profile change needs a name or an avatar.');
     const member = c.memberRow(group, payload.person_id);
     if (!member || member.membership !== 'member') c.fail('not_member', 'That person is not an active member.');
+    const previousName = member.display_name;
+    const previousPicture = member.avatar_asset_id;
     if (payload.display_name !== undefined) member.display_name = c.nfc(payload.display_name);
     if (payload.avatar_asset_id !== undefined) member.avatar_asset_id = payload.avatar_asset_id;
     member.profile_history.push({at: ctx.virtual_now, display_name: member.display_name, avatar_asset_id: member.avatar_asset_id});
-    if (group.settings.announce_profile_changes) {
-      c.pushActivity(data, group, ctx, {kind: 'profile', text: '@' + member.handle + ' changed their name to ' + member.display_name + '.', person_id: member.person_id, acting_via: null});
+    if (group.settings.announce_profile_changes && (member.display_name !== previousName || member.avatar_asset_id !== previousPicture)) {
+      const change = member.display_name !== previousName ? ' changed their name to ' + member.display_name + '.' : ' changed their profile picture.';
+      c.pushActivity(data, group, ctx, {kind: 'profile', text: '@' + member.handle + change, person_id: member.person_id, acting_via: null});
     }
     c.pushChange(data, group, ctx, {kind: 'profile', person_id: member.person_id, event_id: event.event_id, summary: 'Profile changed.'});
     c.touch(ctx, group);

@@ -272,7 +272,13 @@ function chatHistory(spec, members, kind, clock) {
       const cast = shuffled(available, random);
       let turn = 0;
       for (const lines of days) {
-        let minute = (8 + random(9)) * 60 + random(45);
+        // Keep two seeded draws per start so speakers, dates and turn order stay stable.
+        const period = random(100);
+        const start = period < 35 ? 480 : period < 60 ? 720 : 1020;
+        const span = period < 35 ? 240 : period < 60 ? 300 : 271;
+        // The final snapshots close at 18:00 Pacific on December 31.
+        const latest = index === 23 && day === 31 ? 18 * 60 : 23 * 60 + 58;
+        let minute = Math.min(start + random(span), latest - (lines.length - 1) * 13);
         for (const text of lines) {
           const author = cast[voices.charCodeAt(turn++) - 65];
           if (!author) throw new Error('Missing speaker for ' + text);
@@ -453,8 +459,13 @@ function buildFamily(clock) {
   group.activity.push({activity_id: 'act-open', at: spec.created, kind: 'group', text: 'Osei Family Care was created.', person_id: 'person-daniel', acting_via: null, label: null});
   for (const row of group.members) {
     group.activity.push({activity_id: 'act-join-' + row.person_id, at: row.joined_at, kind: 'member_added', text: '@' + row.handle + ' joined.', person_id: row.added_by, acting_via: null, label: null});
-    const renamed = row.profile_history[row.profile_history.length - 1];
-    if (renamed.at !== row.joined_at) group.activity.push({activity_id: 'act-name-' + row.person_id, at: renamed.at, kind: 'profile', text: '@' + row.handle + ' changed their name to ' + renamed.display_name + '.', person_id: row.person_id, acting_via: null, label: null});
+    const current = row.profile_history.at(-1);
+    const previous = row.profile_history.at(-2);
+    if (previous && current.at !== row.joined_at) {
+      const change = current.display_name !== previous.display_name ? ' changed their name to ' + current.display_name + '.'
+        : current.avatar_asset_id !== previous.avatar_asset_id ? ' changed their profile picture.' : null;
+      if (change) group.activity.push({activity_id: 'act-name-' + row.person_id, at: current.at, kind: 'profile', text: '@' + row.handle + change, person_id: row.person_id, acting_via: null, label: null});
+    }
   }
   group.activity.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   touch(group, group.activity[group.activity.length - 1].at);

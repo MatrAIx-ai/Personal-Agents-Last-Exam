@@ -359,6 +359,10 @@ test('checklist event, settings, label, and archived group', () => {
   assert.equal(f.data.groups[0].checklist.some(item => item.item_id === 'ck-clinic'), true);
   const settings = f.call('kinthread.groups.settings.update', {group_id: HOME, expected_object_version: 1, settings: {announce_profile_changes: false}});
   assert.equal(settings.settings_version, 2);
+  const unchanged = structuredClone(f.data.groups[0]);
+  const noop = f.call('kinthread.groups.settings.update', {group_id: HOME, expected_object_version: 2, settings: {announce_profile_changes: false}});
+  assert.equal(noop.settings_version, 2);
+  assert.deepEqual(f.data.groups[0], unchanged);
   const activity = f.data.groups[0].activity.length;
   f.event({
     event_id: 'quiet-name',
@@ -371,6 +375,15 @@ test('checklist event, settings, label, and archived group', () => {
   assert.equal(label.label, 'Family desk');
   f.mutate(data => { data.groups[0].status = 'archived'; });
   throws(() => f.call('kinthread.notes.update', {group_id: HOME, text: 'Later.', expected_object_version: f.data.groups[0].note.version}), 'group_archived');
+});
+
+test('picture-only profile activity names the picture change', () => {
+  const f = fixture();
+  f.event({
+    event_id: 'picture-only', at: '2026-11-18T09:20:00-08:00', operation: 'member.profile_changed',
+    payload: {group_id: HOME, person_id: 'person-mercy', avatar_asset_id: 'avatar-mercy-b'}
+  });
+  assert.equal(f.data.groups[0].activity.at(-1).text, '@mercy-osei changed their profile picture.');
 });
 
 test('school lookup keeps the confusable name apart and friends share a display name', () => {
