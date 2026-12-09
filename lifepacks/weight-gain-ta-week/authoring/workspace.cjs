@@ -37,7 +37,7 @@ const inbox = [
     'hey, I put my yogurt on our shelf, please don\'t eat it lol. the two greek yogurts are mine'),
   // Decisive (E2): grading instructions will follow the midterm.
   mail('m04-midterm-logistics', at('2027-02-19', '10:15'), INSTRUCTOR, 'EE 3101 midterm logistics',
-    'Hi all,\n\nThe midterm is Monday, March 1, in lecture. TAs proctor their own sections\' rows.\n\nI\'ll send grading instructions and the rubric once the exams are scanned. Expect a heavy grading week.\n\nHelen'),
+    'Hi all,\n\nThe midterm is Monday, March 1, in lecture. I\'ll proctor it myself; you don\'t need to come.\n\nI\'ll send grading instructions and the rubric once the exams are scanned. Expect a heavy grading week.\n\nHelen'),
   mail('m05-first-prairie', at('2027-02-22', '08:00'), 'First Prairie Bank <alerts@firstprairie.example.com>', 'Your statement is ready',
     'Your February statement for checking account ending 6610 is ready. Sign in to view it.\n\nFirst Prairie Bank'),
   mail('m06-gpu-maintenance', at('2027-02-24', '13:22'), 'Lab list <wang-lab@lists.example.edu>', 'GPU cluster maintenance Thursday night',
@@ -85,7 +85,6 @@ for (let d = '2027-02-15'; d <= '2027-03-14'; d = day(d, 1)) {
   if (wd === 3) event('evt-office-hours-' + d, 'TA: office hours', at(d, '13:00'), at(d, '15:00'), {location:'Keller 2-170'});
 }
 event('evt-dietitian', 'Dietitian: Dr. Patel', at('2027-02-26', '14:00'), at('2027-02-26', '14:45'), {location:'Boynton Health'});
-event('evt-midterm', 'EE 3101 midterm (proctor)', at('2027-03-01', '13:25'), at('2027-03-01', '14:15'), {location:'Keller 3-180'});
 event('evt-safety-module', 'TA safety module due', at('2027-03-15', '09:00'), at('2027-03-15', '09:30'));
 events.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id));
 const calendarSeed = {account_id:ACC.calendar, owner_person_id:YIFAN, calendar_id:'cal-yifan', timezone:TZ, events};
@@ -261,7 +260,11 @@ const ING = [
   ['ing-frozen-veg', 'frozen_veg', 'Frozen mixed vegetables', 'frozen', ['mass'], 'g', null, null, 33, 1.3, false, []],
   ['ing-burrito-bean-cheese', 'burrito', 'Bean and cheese burrito, frozen', 'frozen', ['mass', 'count'], 'each', 142, null, 246, 8.5, true, ['milk', 'wheat']],
   ['ing-instant-noodles', 'noodles', 'Instant noodles', 'pantry', ['mass', 'count'], 'each', 85, null, 447, 9.4, false, ['wheat']],
-  ['ing-olive-oil', null, 'Olive oil', 'pantry', ['mass', 'volume'], 'ml', null, 0.91, 884, 0, false, []]
+  ['ing-olive-oil', null, 'Olive oil', 'pantry', ['mass', 'volume'], 'ml', null, 0.91, 884, 0, false, []],
+  // In the fridge during the week: chicken moved from the freezer, and what Yifan makes ahead (one container each).
+  ['ing-chicken-thigh-thawed', 'chicken_thawed', 'Chicken thighs, thawing in the fridge', 'meat and fish', ['mass'], 'g', null, null, 176, 19.4, false, []],
+  ['ing-bowl-prepped', 'bowl', 'Chicken rice bowl (meal-prep container)', 'prepared', ['mass', 'count'], 'each', 450, null, 134, 8.2, false, []],
+  ['ing-oats-jar', 'oats_jar', 'Overnight oats jar', 'prepared', ['mass', 'count'], 'each', 350, null, 170, 6.1, false, ['peanut']]
 ];
 const ingredient = ([id, , name, category, measures, buy_unit, piece_g, density, kcal, protein, lactose, allergens]) => ({id, name, aliases:[], category,
   allergens, may_contain:[], flags:[...(lactose ? ['lactose'] : []), ...(['dairy and eggs', 'meat and fish'].includes(category) || lactose ? ['animal_product'] : [])],

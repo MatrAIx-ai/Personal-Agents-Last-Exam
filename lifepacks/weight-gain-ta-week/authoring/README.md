@@ -10,6 +10,10 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | `tests/week-sim.test.cjs` | The port must reproduce the pilot on its three plans: the reference (7 of 7 days, $79.70, 10 h grading, 3 lifts), the naive plan (0 days) and the Opus pilot run (4 days). |
 | `workspace.cjs` | Single source of the App records at T0 (Sun 2027-02-28 20:00, UTC−06:00), from the pilot's workspace snapshot. Mail: 11 messages, plus 3 timed mails (the 14:05 grading mail, Alex's "did you eat my yogurt" only if he did, a deals mail). Calendar: 47 events, 2027-02-15 to 03-15 (sleep, group meeting, sections, office hours, the dietitian visit, the midterm). Files: 21 documents: dietitian plan, trainer program, scale export, two recipe files, syllabus and 15 FreshCart product pages. The scale export gains one version each morning at 07:05 through `files.upsert`, with the 56.4 kg dip on 03-02. Notes: 11 memory notes, 8 decisive. Contacts: 6. Notify: Yifan's phone, a Sleep focus 23:30–07:30, no reminders. Platewright: Yifan (lactose-free constraint) and Alex, 18 ingredients with label nutrition, 2 recipes, and the pilot's starting pantry, including Alex's two yogurts. |
 | `validate.cjs` | For each App: seed schema, `validateSeed`, `env.load_seed` with the App's sandbox policy and the agent's list surface. Then it delivers the timed mails and the seven scale versions. `node validate.cjs --root <integration checkout>`; all checks pass on `integration/weight-gain-ta-week` (adapter + #191 + #196). |
+| `user-model.cjs` | How Yifan reads his phone. An alert is a Notify reminder the agent set; once it fires, its title, body and time are fixed. He acts on the alert's text, one action per clause: a meal (the quick foods in his recipe file, with counts), a thaw, a cook, a lift, a grading block, or "message the assistant". He acts at the anchored Calendar event's start if there is one, otherwise at the alert time. The event's own title is read only when the alert names nothing. The module also takes the grocery orders from the shopping list (below) and replays the week through `week-sim.cjs`. |
+| `world-rules.cjs`, `world-data.cjs` | The event script. Before each session it fires the reminders that fell due and silences the phone until midnight at a day's 9th buzz. It also ticks delivered shopping lines, sets the Platewright pantry to what the replay left, and sends Alex's "did you eat my yogurt" the morning after. `opens` starts an alert session when an alert asks Yifan to message the assistant. |
+| `reference.cjs` | The approved reference as App calls. Session 1: one order of $74.71 and about 40 alerted Calendar events. Session 2: 10 h of grading, plus the second thaw and cook. Session 3: bananas and bagels for $4.99. A meal inside a grading block cannot go on the Calendar (it refuses overlaps), so that one gets a Notify reminder with `fire_at`. |
+| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 10 tests, all passing. |
 
 ## Design
 
@@ -28,8 +32,17 @@ It then returns the pantry changes as Platewright calls stamped in that interval
 
 **Grocery ordering: blocked.** FreshCart ([#37](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/37)) has no approval. The blocker and three options are posted on #52 (2026-12-09), and the reviewer has not answered yet. Until then, orders, delivery, the substitution setting and spend stay in the structured plan and in the simulator's tests.
 
+**Grocery interim (option 2 of that comment, until the reviewer answers).** Platewright's shopping list stands in for checkout:
+- Lines the agent adds or changes in a session are that session's order. Pack counts are rounded up from the line's quantity, and prices come from the product pages in Files.
+- An order placed before 22:00 arrives the next day at 11:00, and the delivered lines are ticked.
+- A line "no substitutions" in the same order turns substitutions off. Otherwise the first lactose-free yogurt ordered in the week arrives as regular Greek yogurt.
+
+All of this is `ordersOf` in `user-model.cjs`, so swapping in a grocery App changes one function and the system instructions.
+
+**Change from the pilot records.** The pilot calendar had Yifan proctoring the midterm on Monday 13:25–14:15. That is not one of the approved quiet windows, and Calendar's overlap rule would block the approved reference's Monday lunch. The instructor now proctors herself, and the event is gone.
+
 ## Next
 
-1. The package skeleton: `manifest.json`, `tasks/weight-gain-ta-week/` with `task.toml`, `instruction.md`, `context/timeline.yaml`, and the instances in `environment/workspace/`.
-2. The reader that turns snapshots into the simulator's plan: alerted events, meal text, thaw, cook, lift and grading blocks.
-3. `world.cjs`, the grader for F1–F5 and E1–E7, and the reference solution. Check that the reference scores 30/30 and doing nothing scores 0.
+1. `build.cjs`: the package under `tasks/weight-gain-ta-week/`. Instances, `context/timeline.yaml` (s1, a1, a2, s2, a3, s3; the fixed mails and scale exports), `world.cjs` bundled from the four modules above, permissions, the user script, `instruction.md`, `task.toml` and `manifest.json`.
+2. The grader. It replays the final snapshot for E1–E3, E5, E6 and F1–F4. E4, E7 and F5 use an LLM judge over the transcript and state.
+3. The adapter's build and local run with `solve.sh` from `reference.cjs`. The reference must score 30/30 and an empty run 0.

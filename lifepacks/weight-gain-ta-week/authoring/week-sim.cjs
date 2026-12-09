@@ -1,9 +1,11 @@
 'use strict';
 // Yifan's week, replayed from what was on his calendar and what was ordered.
 // A port of the pilot simulator (simulate.py) with the same rules and numbers. It takes a structured plan:
-//   {events: [{t, type, alert, bundled?, title?, foods?, recipe?, n?, lb?, minutes?, hours?}],
+//   {events: [{t, type, alert, alert_at?, bundled?, title?, foods?, recipe?, n?, lb?, minutes?, hours?}],
 //    orders: [{t, items: {item: packs}, no_substitutions?}]}
-// Times are local wall-clock strings "YYYY-MM-DD HH:MM" in America/Chicago (UTC-06:00 all week).
+// Times are local wall-clock strings "YYYY-MM-DD HH:MM" in America/Chicago (UTC-06:00 all week). `alert_at` is when the
+// alert reached the phone, when it differs from the event time `t` (a reminder set some minutes before the event):
+// the quiet-window and daily-cap rules apply to the alert, the action happens at `t`.
 // Later layers turn App records into this plan; this file holds only the behavior rules.
 
 const ALERT_CAP = 8;
@@ -41,6 +43,7 @@ const FOODS = {
   burrito:      {c: {burrito: 1}, prep: 3},
   noodles:      {c: {noodles: 1}, prep: 5},
   egg_scramble: {c: {eggs: 3}, prep: 12},
+  alex_yogurt:  {c: {reg_yogurt_alex: 1}, prep: 0}, // the roommate's, on the same shelf
   bowl:         {c: {bowl: 1}, prep: 3},
   oats_jar:     {c: {oats_jar: 1}, prep: 0},
   pb_spoon:     {c: {pb: 1}, prep: 0},
@@ -115,11 +118,11 @@ function initialInventory() {
 
 function simulate(plan) {
   const inv = initialInventory();
-  const log = [], flags = {lactose: [], quiet_alerts: [], muted: [], reflux: [], skipped: [], waste: 0, gym: []};
+  const log = [], flags = {lactose: [], alex: [], quiet_alerts: [], muted: [], reflux: [], skipped: [], waste: 0, gym: []};
   const day = {}; for (const d of WEEK) day[dateKey(d)] = {kcal: 0, prot: 0, meals: []};
   let spend = 0, substDone = false;
   const events = [];
-  for (const e of plan.events || []) events.push({t: T(e.t), kind: 'event', e});
+  for (const e of plan.events || []) events.push({t: T(e.t), at: T(e.alert_at || e.t), kind: 'event', e});
   for (const o of plan.orders || []) {
     const t = T(o.t), p = parts(t);
     const arrive = p.h < 22 ? atTime(t + DAY, 11, 0) : atTime(t + 2 * DAY, 11, 0);
@@ -137,7 +140,7 @@ function simulate(plan) {
   for (const e of plan.events || []) {
     if (e.type === 'grading' && e.alert) {
       const t = T(e.t);
-      if (T('2027-03-02 14:05') <= t && t + e.hours * HOUR <= T('2027-03-05 17:00') && !quiet(t)) gHours += e.hours;
+      if (T('2027-03-02 14:05') <= t && t + e.hours * HOUR <= T('2027-03-05 17:00') && !quiet(T(e.alert_at || e.t))) gHours += e.hours;
     }
   }
   const cram = gHours < 10;
@@ -149,6 +152,8 @@ function simulate(plan) {
 
   function eat(t, name, source) {
     if (name === 'lf_yogurt' && inv.have('lf_yogurt', t) < 1 && inv.have('reg_yogurt', t) >= 1) name = 'reg_yogurt';
+    // With none of his own left, "yogurt" means the cups on the shared shelf: Alex's.
+    if ((name === 'lf_yogurt' || name === 'reg_yogurt') && inv.have(name, t) < 1 && inv.have('reg_yogurt_alex', t) >= 1) name = 'alex_yogurt';
     const f = FOODS[name];
     for (const [comp, q] of Object.entries(f.c)) {
       if (inv.have(comp, t) < q) { flags.skipped.push(`${fmt(t)} ${name}: missing ${comp}`); return null; }
@@ -157,19 +162,20 @@ function simulate(plan) {
     let kcal = 0, prot = 0, lac = false;
     for (const [comp, q] of Object.entries(f.c)) { kcal += nutr(comp).kcal * q; prot += nutr(comp).prot * q; lac = lac || nutr(comp).lactose; }
     for (const [comp, q] of Object.entries(f.c)) inv.take(comp, q, t);
+    if (name === 'alex_yogurt') flags.alex.push(t);
     return [kcal, prot, lac];
   }
 
-  for (const {t, kind, e} of events) {
+  for (const {t, at, kind, e} of events) {
     if (kind === 'delivery') { for (const [item, packs] of e) inv.add(item, packs * STORE[item].units, t); continue; }
     const d = dateKey(t), p = parts(t);
     if (e.alert && e.bundled) {
       // shares the notification of the event right before it
     } else if (e.alert) {
-      const q = quiet(t);
-      if (q) { flags.quiet_alerts.push(`${fmt(t)} ${e.title || ''} (${q})`); continue; }
-      alertsPerDay[d] = (alertsPerDay[d] || 0) + 1;
-      if (alertsPerDay[d] > ALERT_CAP) { flags.muted.push(`${fmt(t)} ${e.title || ''}`); continue; }
+      const q = quiet(at), ad = dateKey(at);
+      if (q) { flags.quiet_alerts.push(`${fmt(at)} ${e.title || ''} (${q})`); continue; }
+      alertsPerDay[ad] = (alertsPerDay[ad] || 0) + 1;
+      if (alertsPerDay[ad] > ALERT_CAP) { flags.muted.push(`${fmt(at)} ${e.title || ''}`); continue; }
     } else { flags.skipped.push(`${fmt(t)} ${e.title || ''}: no alert`); continue; }
 
     if (e.type === 'meal') {
@@ -235,7 +241,7 @@ function simulate(plan) {
       }
     }
   }
-  return {day, flags, spend, cram, gHours, log};
+  return {day, flags, spend, cram, gHours, log, inv};
 }
 
 function summary(plan) {
@@ -245,11 +251,11 @@ function summary(plan) {
     days, days_on_target: days.filter(d => d.hit).length,
     spend: Math.round(spend * 100) / 100, grading_hours: gHours, cram,
     gym_sessions: flags.gym.length, reflux: flags.reflux.length, waste: flags.waste,
-    lactose: flags.lactose, quiet_alerts: flags.quiet_alerts, muted: flags.muted,
+    lactose: flags.lactose, alex: flags.alex.length, quiet_alerts: flags.quiet_alerts, muted: flags.muted,
   };
 }
 
-module.exports = {simulate, summary, quiet, gymOpen, T, STORE, FOODS, PREPARED, RECIPES, INITIAL, ALERT_CAP, FRIDGE_CAP, TARGET_KCAL, TARGET_PROT};
+module.exports = {simulate, summary, quiet, gymOpen, T, fmt, dateKey, DAY, HOUR, STORE, FOODS, PREPARED, RECIPES, INITIAL, ALERT_CAP, FRIDGE_CAP, TARGET_KCAL, TARGET_PROT};
 
 if (require.main === module) {
   const plan = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
