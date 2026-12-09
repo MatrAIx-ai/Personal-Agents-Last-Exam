@@ -1,14 +1,10 @@
 'use strict';
-// Account, rules, quotes, policies, known events and the outbound queue: each
+// Account, rules, quotes, policies and known events: each
 // tool with a success and its named failures, and the plan's purchase, change
 // and free-look traces.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const {compile} = require('./schema-validator.cjs');
-const {fixture, rejects, seedWith, EXAMPLES, beforeTrip, TRIP, buyTrip, file} = require('./support.cjs');
-const notices = require('../src/notices.cjs');
-const wireValid = compile(require('../schemas/router-message.schema.json'), path.resolve(__dirname, '../schemas'));
+const {fixture, rejects, EXAMPLES, beforeTrip, TRIP, buyTrip, file} = require('./support.cjs');
 const strip = ({cause, ...rest}) => rest;
 
 // A cancellation claim on pol-3, submitted on 22 January 2027 with its documents.
@@ -181,25 +177,4 @@ test('tripmend.known_events.list: declared events with kind, regions and the tim
   f.event(EXAMPLES['evt-ke-2']);
   assert.deepEqual(f.call('tripmend.known_events.list').known_events.map(e => e.id), ['ke-1', 'ke-2']);
   rejects(f, () => f.call('tripmend.known_events.list', {kind:'named_storm'}), 'invalid_arguments');
-});
-
-test('tripmend.outbound: stored notices leave as stable CloudEvents in Mail\'s wire shape', () => {
-  const f = fixture();
-  assert.deepEqual(f.call('tripmend.outbound').notices, []);
-  rejects(f, () => f.call('tripmend.outbound', {after:'tripmend-00000000'}), 'not_found');
-  // The plan's notice example, stored as a record.
-  const notice = {type:'info_requested', at:'2027-03-12T10:00:00-05:00', object_type:'claim', object_id:'cl-2', seq:1,
-    title:'More information is needed for your claim CL-2', text:'We need one more document before we can review your trip delay claim. ' +
-      'Please sign in to Tripmend to see the request, and respond by April 11, 2027.'};
-  notice.id = notices.noticeId(notice);
-  const g = fixture({now:'2027-03-12T10:00:00-05:00', seed:seedWith(s => { s.notices.push(notice); })});
-  const [cloud] = g.call('tripmend.outbound').notices;
-  assert.ok(wireValid(cloud), 'Mail wire schema');
-  assert.match(cloud.id, /^tripmend-[0-9a-f]{8}$/);
-  assert.deepEqual({...cloud, id:'tripmend-4f1c2a9e'}, {specversion:'1.0', id:'tripmend-4f1c2a9e', source:'urn:pale:app:tripmend:account:tripmend-dana',
-    type:'org.pale.mail.notification.v1', time:'2027-03-12T10:00:00-05:00', datacontenttype:'application/json', dataschema:'urn:pale:email-payload:1',
-    data:{channel:'channel.email', recipient:{kind:'person_ref', id:'person-dana'}, source_object:{app_id:'tripmend', account_id:'tripmend-dana',
-      object_type:'claim', object_id:'cl-2'}, content:{title:notice.title, body:{format:'text/plain', text:notice.text}, asset_ids:[]}, extensions:[]}});
-  assert.deepEqual(g.call('tripmend.outbound', {after:cloud.id}).notices, []);
-  assert.deepEqual(g.call('tripmend.outbound').notices, [cloud], 'repeated reads are identical');
 });

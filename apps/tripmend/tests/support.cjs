@@ -55,6 +55,7 @@ function beforeTrip(now = '2027-01-20T09:00:00-05:00') {
   return fixture({now, seed:seedWith(s => {
     s.policies = s.policies.filter(p => p.id !== 'pol-3');
     s.claims = s.claims.filter(c => c.policy_id !== 'pol-3');
+    s.notices = s.notices.filter(n => n.object_id === 'pol-1');
     s.counters = {pol:2, lay:1, cl:1, ln:0, doc:0};
   })});
 }

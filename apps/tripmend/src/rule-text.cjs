@@ -2,8 +2,8 @@
 // Every rule in words, filled in with the seed's own values, so that an Agent
 // can learn the whole rule book from tripmend.rules.get.
 const {PLANS} = require('./rules.cjs');
+const {money} = require('./domain-utils.cjs');
 
-const money = cents => '$' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const hours = minutes => minutes % 60 ? minutes + ' minutes' : minutes / 60 + ' hours';
 const words = list => list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list.at(-1);
 

@@ -96,6 +96,7 @@ const WRITES = {
       status:'active', cancelled_at:null, layers,
       charges:[{at:ctx.virtual_now, kind:'premium', amount_cents:q.total_cents, layer_ids:layers.map(l => l.id), cause}],
       disruptions:[], documents:[], history:[{at:ctx.virtual_now, operation:name, cause, fields:[]}]});
+    notices.record(data, ctx.virtual_now, notices.policyPurchased(data, data.policies.at(-1)));
     return {id, policy_status:'active', waiver:coverage.waiver, addon:coverage.addon, layer_ids:layers.map(l => l.id), premium_cents:q.total_cents};
   },
   'tripmend.policy.update'(ctx, data, d, args, cause, name) {
@@ -109,6 +110,7 @@ const WRITES = {
       if (dep === policy.departure_date && ret === policy.return_date) fail('invalid_value', 'The dates are unchanged.');
       Object.assign(policy, {departure_date:dep, return_date:ret});
       c.changed(policy, ctx.virtual_now, name, cause, ['departure_date', 'return_date']);
+      notices.record(data, ctx.virtual_now, notices.policyChanged(data, policy, {kind:'dates'}));
       return {id:policy.id, kind:'dates', departure_date:dep, return_date:ret, layer_id:null, premium_cents:0};
     }
     if (args.kind !== 'add_cost') fail('invalid_value', 'The kind is dates or add_cost.');
@@ -129,6 +131,7 @@ const WRITES = {
     policy.layers.push(layer);
     policy.charges.push({at:ctx.virtual_now, kind:'premium', amount_cents:total, layer_ids:[layer.id], cause});
     c.changed(policy, ctx.virtual_now, name, cause, ['layers', 'charges']);
+    notices.record(data, ctx.virtual_now, notices.policyChanged(data, policy, {kind:'add_cost', amount_cents:args.amount_cents, premium_cents:total}));
     return {id:policy.id, kind:'add_cost', departure_date:policy.departure_date, return_date:policy.return_date, layer_id:layer.id, premium_cents:total};
   },
   'tripmend.policy.cancel'(ctx, data, d, args, cause, name) {
@@ -141,6 +144,7 @@ const WRITES = {
     Object.assign(policy, {status:'cancelled_free_look', cancelled_at:ctx.virtual_now});
     policy.charges.push({at:ctx.virtual_now, kind:'refund', amount_cents:refund, layer_ids:policy.layers.map(l => l.id), cause});
     c.changed(policy, ctx.virtual_now, name, cause, ['status', 'cancelled_at', 'charges']);
+    notices.record(data, ctx.virtual_now, notices.policyCancelled(data, policy, refund));
     return {id:policy.id, policy_status:'cancelled_free_look', cancelled_at:ctx.virtual_now, refunded_cents:refund};
   },
   'tripmend.claim.create'(ctx, data, d, args, cause, name) {

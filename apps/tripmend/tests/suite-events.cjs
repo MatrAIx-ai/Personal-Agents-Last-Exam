@@ -155,6 +155,7 @@ test('events: Core\'s envelope rules: schema, undeclared operation, clock order 
     s.policies[1].disruptions = [];
     s.policies[1].history.pop();
     s.claims = s.claims.filter(c => c.policy_id !== 'pol-3');
+    s.notices = s.notices.filter(n => n.object_id !== 'cl-3');
     s.counters = {...s.counters, cl:1, ln:0, doc:1};
   })});
   g.event(EXAMPLES['evt-dr-1']);

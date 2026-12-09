@@ -94,7 +94,7 @@ const seed = {
     claims:arr(claim, {maxItems:1000}),
     // Recorded notices: the queue that tripmend.outbound reads.
     notices:arr(obj({id:{type:'string', pattern:'^tripmend-[0-9a-f]{8}$'}, type:en(...NOTICE_TYPES), at:dt,
-      object_type:en('policy', 'claim', 'known_event'), object_id:ID, seq:int(1), title:str(1, 200), text:str(1, 5000)}), {maxItems:10000}),
+      object_type:en('policy', 'claim'), object_id:ID, seq:int(1), title:str(1, 200), text:str(1, 5000)}), {maxItems:10000}),
     counters:obj({pol:int(0), lay:int(0), cl:int(0), ln:int(0), doc:int(0)})
   })
 };

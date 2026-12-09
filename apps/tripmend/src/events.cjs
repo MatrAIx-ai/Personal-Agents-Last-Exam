@@ -8,6 +8,7 @@ const rules = require('./rules.cjs');
 const time = require('./time.cjs');
 const {derive} = require('./derive.cjs');
 const c = require('./common.cjs');
+const notices = require('./notices.cjs');
 
 function needStatus(d, claim, allowed) {
   const status = d.claims.get(claim.id).status;
@@ -27,6 +28,7 @@ const HANDLERS = {
     claim.info_requests.push({id:p.info_request_id, kinds:[...p.kinds], message:p.message, requested_at:at, respond_by:p.respond_by, response:null, cause});
     claim.status = 'info_requested';
     c.changed(claim, at, name, cause, ['status', 'info_requests']);
+    notices.record(data, at, notices.infoRequested(data, claim, claim.info_requests.at(-1)));
   },
   'tripmend.insurer.claim_decided'(ctx, data, d, p, at, cause, name) {
     const claim = c.find(data.claims, p.claim_id, 'Claim');
@@ -35,6 +37,7 @@ const HANDLERS = {
     decision.total_cents = rules.checkDecision(claim, data, decision, at);
     Object.assign(claim, {status:'decided', decision});
     c.changed(claim, at, name, cause, ['status', 'decision']);
+    notices.record(data, at, notices.claimDecided(claim, decision));
   },
   'tripmend.insurer.appeal_decided'(ctx, data, d, p, at, cause, name) {
     const claim = c.find(data.claims, p.claim_id, 'Claim');
@@ -44,6 +47,7 @@ const HANDLERS = {
       payout_on:p.payout_on ?? null, decided_cause:cause});
     claim.status = 'appeal_decided';
     c.changed(claim, at, name, cause, ['status', 'appeal']);
+    notices.record(data, at, notices.appealDecided(claim, claim.appeal));
   },
   'tripmend.carrier.disruption_reported'(ctx, data, d, p, at, cause, name) {
     const policy = c.find(data.policies, p.policy_id, 'Policy');
@@ -67,12 +71,20 @@ const HANDLERS = {
       policy.documents.push({id:c.nextId(data, 'doc'), ...file, issued_at:at, cause});
     }
     c.changed(policy, at, name, cause, ['documents']);
+    notices.record(data, at, notices.documentsIssued(data, policy, p.files.length));
   },
   'tripmend.insurer.event_declared'(ctx, data, d, p, at, cause) {
     if (data.known_events.some(e => e.id === p.known_event_id)) fail('already_exists', 'Known event ' + p.known_event_id + ' already exists.');
     if (ms(p.known_at) > ms(at)) fail('invalid_value', 'known_at cannot lie after the event time.');
     if (!p.regions.every(r => rules.REGION.test(r))) fail('invalid_value', 'Regions are ISO 3166 codes, such as BS or US-FL.');
-    data.known_events.push({id:p.known_event_id, name:p.name, kind:p.kind, regions:[...p.regions], known_at:p.known_at, cause});
+    const event = {id:p.known_event_id, name:p.name, kind:p.kind, regions:[...p.regions], known_at:p.known_at, cause};
+    data.known_events.push(event);
+    // Policies whose trip has ended are not told; the event can no longer affect them.
+    for (const policy of data.policies) {
+      if (policy.status === 'active' && d.policies.get(policy.id).phase !== 'ended' && policy.regions.some(r => event.regions.includes(r))) {
+        notices.record(data, at, notices.knownEventDeclared(data, policy, event));
+      }
+    }
   }
 };
 
