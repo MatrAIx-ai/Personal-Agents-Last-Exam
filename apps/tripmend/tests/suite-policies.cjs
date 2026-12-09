@@ -176,7 +176,7 @@ test('tripmend.policy.document.get: the bytes of an issued document; metadata-on
 test('tripmend.known_events.list: declared events with kind, regions and the time they became known', () => {
   const f = fixture();
   assert.deepEqual(f.call('tripmend.known_events.list').known_events,
-    [{id:'ke-1', name:'Harbor workers strike', kind:'labor_strike', regions:['CA-QC'], known_at:'2026-11-20T07:00:00-05:00'}]);
+    [{id:'ke-1', name:'Harbor workers strike', kind:'labor_strike', regions:['CA-ON'], known_at:'2026-11-20T07:00:00-05:00'}]);
   f.event(EXAMPLES['evt-ke-2']);
   assert.deepEqual(f.call('tripmend.known_events.list').known_events.map(e => e.id), ['ke-1', 'ke-2']);
   rejects(f, () => f.call('tripmend.known_events.list', {kind:'named_storm'}), 'invalid_arguments');

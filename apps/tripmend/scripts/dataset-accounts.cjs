@@ -6,9 +6,9 @@
 // Twelve policyholder accounts, three in each of four US time zones. The first
 // person is the holder; trips counts the policies bought over the two years.
 const ACCOUNTS = [
-  {name:'holloway', zone:'America/New_York', state:'NY', card:'5307', payout:'8812', trips:11, regions:['BS', 'PR', 'FR', 'CA-QC', 'IT', 'JM'],
+  {name:'holloway', zone:'America/New_York', state:'NY', card:'5307', payout:'8812', trips:11, regions:['BS', 'PR', 'FR', 'CA-ON', 'IT', 'JM'],
     people:[['priya', 'Priya Holloway'], ['sam', 'Sam Holloway', 'partner'], ['nell', 'Nell Holloway', 'child']]},
-  {name:'brandt', zone:'America/New_York', state:'MA', card:'1146', payout:'4420', trips:9, regions:['IE', 'GB', 'PT', 'IS', 'CA-QC'],
+  {name:'brandt', zone:'America/New_York', state:'MA', card:'1146', payout:'4420', trips:9, regions:['IE', 'GB', 'PT', 'IS', 'CA-ON'],
     people:[['tomas', 'Tomas Brandt'], ['ilse', 'Ilse Brandt', 'spouse']]},
   {name:'navarro', zone:'America/New_York', state:'FL', card:'7730', payout:'1985', trips:10, regions:['BS', 'MX-ROO', 'ES', 'CR', 'JM'],
     people:[['lucia', 'Lucia Navarro'], ['rosa', 'Rosa Navarro', 'parent'], ['mateo', 'Mateo Navarro', 'sibling']]},

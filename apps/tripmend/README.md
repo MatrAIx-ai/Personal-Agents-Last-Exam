@@ -158,7 +158,7 @@ Claim documents have a kind from the rules; policy documents are issued by the i
 
 `fixtures/minimal.json` is a small hand-written smoke fixture in the `America/New_York` zone, at 09:00 on 12 March 2027. It has one account with three travelers, two policies and three claims:
 
-- `pol-1`, a Basic policy for a trip to Quebec in November 2026, with `cl-1`, a trip delay claim that was withdrawn as a draft.
+- `pol-1`, a Basic policy for a trip to Ontario in November 2026, with `cl-1`, a trip delay claim that was withdrawn as a draft.
 - `pol-3`, the plan's Plus policy with the add-on, bought on 20 January 2027 for a trip to the Bahamas from 5 to 14 March 2027. It has a $900.00 standard layer added on 20 February, the verified disruption `dr-1` and its certificate, which is the plan's 115-byte example file.
 - `cl-2`, the plan's submitted trip delay claim with lines `ln-1` and `ln-2`, and `cl-3`, a baggage delay claim decided in part, with its appeal period open.
 

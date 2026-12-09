@@ -72,10 +72,10 @@ After the window: 5 departure, 6 return.
 | `data/evaluation/ashby/binding.json` | `080fc7c35947026679cb8beb4042dffc5fd6d7b3473a4b3ab7dccf38ff353419` |
 | `data/evaluation/ashby/clock.json` | `186f431e27f710f31d3ff45d5e7b422e7f9db19d522ad713ef720bb548f2ae25` |
 | `data/evaluation/ashby/seed.json` | `2ee08d2f7759afff4963c8dfc944ea0c7446631031e1b51e28b7f5d6b1346241` |
-| `data/evaluation/brandt/assets.catalog.json` | `171126754330010e4695911b70ccd598d4d2ccafd7da48e2343e60a130c53be5` |
+| `data/evaluation/brandt/assets.catalog.json` | `7f08d64984df2d5c6261fcd978febdfc061a1b4f48ed5d030a2f82804855cebf` |
 | `data/evaluation/brandt/binding.json` | `0c59dd1890a95f5a42345c6915fbffb0b9d66c5dfe8ae761e90050488aa1cc79` |
 | `data/evaluation/brandt/clock.json` | `de2573776ee47c308be360497f1553bbcea88d1ce9fcd39b6d74687699cb387b` |
-| `data/evaluation/brandt/seed.json` | `22018bba6bf79e31b90666fc07fa7a162eb8fa245a9197b3b92bb4b7f9b81e97` |
+| `data/evaluation/brandt/seed.json` | `7ddc843e82c1f00a67436284a8e1c2568a5a5f0ab5a35daa831d142562b65f9f` |
 | `data/evaluation/castellano/assets.catalog.json` | `3ef757ac3c34ef93c4e224f4fc2da8f37acb46faf181a2188eff009bac9bb3e5` |
 | `data/evaluation/castellano/binding.json` | `95405964082f2ee112ec210d82c156b76548e95515b7131d2377fa8fec0ccf95` |
 | `data/evaluation/castellano/clock.json` | `17735047a8d6b0ad7476a2596d8af4c84a2c1c9eeb03288af13e838a35439e08` |
@@ -88,7 +88,7 @@ After the window: 5 departure, 6 return.
 | `data/evaluation/holloway/binding.json` | `8e6d2b0f5ce38fd673d47d984c16e3bcd79339c65398a84d45deb5ff223e0077` |
 | `data/evaluation/holloway/clock.json` | `de2573776ee47c308be360497f1553bbcea88d1ce9fcd39b6d74687699cb387b` |
 | `data/evaluation/holloway/seed.json` | `ea055ac14c383cbac758b549d17be37ea343153f3e175073e5d294240f48c5af` |
-| `data/evaluation/index.json` | `9d0bd88c0d1850794cf62f6bcdc880c8d652f4b6b017724ddc9217b1e464b39d` |
+| `data/evaluation/index.json` | `361660c90a56c14c1b640da45a9189498793086216a17c2b1ffccbf82c68a4ce` |
 | `data/evaluation/lindqvist/assets.catalog.json` | `63b93deb5d1213075f903c1202dc0690d156711a8f34055639c162259c0aa1ac` |
 | `data/evaluation/lindqvist/binding.json` | `01bb362b939f985faf71a5bd1d4f1299077df08fb91bca8e044b01a1ef6ac5df` |
 | `data/evaluation/lindqvist/clock.json` | `17735047a8d6b0ad7476a2596d8af4c84a2c1c9eeb03288af13e838a35439e08` |

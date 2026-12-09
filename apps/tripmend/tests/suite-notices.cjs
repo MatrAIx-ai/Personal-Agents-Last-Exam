@@ -76,8 +76,8 @@ test('notices: each policy change, decision and declared event records its notic
 test('notices: a declared known event is told only to active policies whose trip has not ended and that go to one of its regions', () => {
   const f = fixture();
   const told = added(f, () => f.event(event('evt-ke-3', '2027-03-12T10:00:00-05:00', 'tripmend.insurer.event_declared', {known_event_id:'ke-3',
-    name:'Nassau port strike', kind:'labor_strike', regions:['BS', 'CA-QC'], known_at:'2027-03-12T08:00:00-05:00'})));
-  // pol-1 also goes to CA-QC, but its trip ended in November 2026.
+    name:'Nassau port strike', kind:'labor_strike', regions:['BS', 'CA-ON'], known_at:'2027-03-12T08:00:00-05:00'})));
+  // pol-1 also goes to CA-ON, but its trip ended in November 2026.
   assert.deepEqual(told.map(n => [n.type, n.object_id]), [['known_event_declared', 'pol-3']]);
   assert.equal(told[0].text, 'The insurer declared Nassau port strike, a labor strike, for a destination of the trip from March 5, 2027 to March 14, 2027. ' +
     'Losses it causes are not covered for trip costs insured after March 12, 2027. Please sign in to Tripmend to review your policy.');
