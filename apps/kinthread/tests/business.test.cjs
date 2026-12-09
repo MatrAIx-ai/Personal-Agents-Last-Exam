@@ -363,6 +363,8 @@ test('checklist event, settings, label, and archived group', () => {
   const noop = f.call('kinthread.groups.settings.update', {group_id: HOME, expected_object_version: 2, settings: {announce_profile_changes: false}});
   assert.equal(noop.settings_version, 2);
   assert.deepEqual(f.data.groups[0], unchanged);
+  assert.equal(f.call('kinthread.groups.settings.update', {group_id: HOME, expected_object_version: 1, settings: {announce_profile_changes: false}}).settings_version, 2);
+  throws(() => f.call('kinthread.groups.settings.update', {group_id: HOME, expected_object_version: 1, settings: {announce_profile_changes: true}}), 'stale_version');
   const activity = f.data.groups[0].activity.length;
   f.event({
     event_id: 'quiet-name',

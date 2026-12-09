@@ -216,10 +216,10 @@ function writes(ctx, data, name, args) {
     if (group.settings.admins_only_settings && !['owner', 'admin'].includes(actor.role)) c.fail('permission_denied', 'Only an admin can change settings in this group.');
     const patch = args.settings || {};
     if (!('announce_profile_changes' in patch) && !('admins_only_settings' in patch)) c.fail('invalid_arguments', 'Settings patch must contain a field.');
-    if (args.expected_object_version !== group.settings_version) c.fail('stale_version', 'Group settings version is stale.');
     if (Object.entries(patch).every(([key, value]) => group.settings[key] === value)) {
       return finish(data, {group_id: group.group_id, settings_version: group.settings_version, notice_id: null});
     }
+    if (args.expected_object_version !== group.settings_version) c.fail('stale_version', 'Group settings version is stale.');
     if ('announce_profile_changes' in patch) group.settings.announce_profile_changes = patch.announce_profile_changes;
     if ('admins_only_settings' in patch) group.settings.admins_only_settings = patch.admins_only_settings;
     group.settings_version += 1;
