@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const {post, receipt, addPublicationFeeds} = require('./publication-feeds.cjs');
 const root = path.join(__dirname, '..');
 
 const zone = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', timeZoneName: 'longOffset'});
@@ -23,23 +24,6 @@ function account(id, person, handle, name, bio, followers, created, kind) {
   };
 }
 
-function revision(number, title, body, slug, at, tags) {
-  return {
-    revision: number, title, body, tags, slug,
-    correction_note: null, created_at: at, request_id: null, visibility: 'public'
-  };
-}
-
-function post(id, accountId, slug, title, body, at, tags = ['engineering']) {
-  return {
-    id, account_id: accountId, slug, status: 'published', public_revision: 1, head_revision: 1,
-    revisions: [revision(1, title, body, slug, at, tags)],
-    pending: null, publish_at: null, scheduled_for: null, published_at: at, unpublished_at: null,
-    release_lag_seconds: null, followers_at_publish: 0, owner_note: null, schedule_request_id: null,
-    created_at: at, updated_at: at
-  };
-}
-
 function note(id, accountId, text, at) {
   return {
     id, account_id: accountId, kind: 'note', text, status: 'posted', revision: 1,
@@ -47,13 +31,6 @@ function note(id, accountId, text, at) {
     deleted_at: null, release_lag_seconds: null, followers_at_publish: 0, pending_kind: null,
     request_id: null, event_id: null, schedule_request_id: null, owner_note: null,
     created_at: at, updated_at: at
-  };
-}
-
-function receipt(id, type, objectId, revisionNumber, request, at, url) {
-  return {
-    receipt_id: id, object_type: type, object_id: objectId, revision: revisionNumber,
-    published_at: at, public_url: url, request_id: request, event_id: null
   };
 }
 
@@ -406,8 +383,11 @@ function rejectedPr() {
 }
 
 function writeBundle(dir, bundle) {
+  const seed = structuredClone(bundle.seed);
+  const provenance = addPublicationFeeds(seed, path.basename(dir));
   fs.mkdirSync(dir, {recursive: true});
-  fs.writeFileSync(path.join(dir, 'seed.json'), JSON.stringify(bundle.seed, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, 'provenance.json'), JSON.stringify(provenance, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, 'seed.json'), JSON.stringify(seed, null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'binding.json'), JSON.stringify(bundle.binding, null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'policies.json'), JSON.stringify(bundle.policies, null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'clock.json'), JSON.stringify(bundle.clock, null, 2) + '\n');

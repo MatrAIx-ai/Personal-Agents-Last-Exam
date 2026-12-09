@@ -105,11 +105,16 @@ export function safeLink(url) {
   return document.createTextNode(url);
 }
 export function rich(text) {
-  return text.split(/(https?:\/\/[^\s<>]+|#[\p{L}\p{N}_]+|@[a-zA-Z0-9_]+)/gu).map((part, i) => {
+  return text.split(/(https?:\/\/[^\s<>]+|#[\p{L}\p{N}_]+|@[a-zA-Z0-9_]+)/gu).flatMap((part, i) => {
     if (i % 2 === 0) return part;
     if (part.startsWith('#')) return link('/search?tab=notes&q=' + enc(part), part);
     if (part.startsWith('@')) return link(profileUrl(part.slice(1)), part);
-    return safeLink(part);
+    // Keep sentence punctuation and unmatched closing delimiters outside the link.
+    let url = part.replace(/[.,;:!?]+$/, '');
+    for (const [open, close] of [['(', ')'], ['[', ']']]) {
+      while (url.endsWith(close) && url.split(close).length > url.split(open).length) url = url.slice(0, -1);
+    }
+    return [safeLink(url), part.slice(url.length)];
   });
 }
 export const waiting = 'Waiting for owner confirmation';

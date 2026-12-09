@@ -285,6 +285,10 @@ export function postActions(c, p) {
   if (p.pending) actions.push(link('/confirmations', 'Review hold', 'button'));
   return box('actions', actions);
 }
+function articleText(line) {
+  return line.split(/(`[^`\n]+`)/g).flatMap((span, i) =>
+    i % 2 ? h('code', {}, span.slice(1, -1)) : rich(span));
+}
 function bodyText(body) {
   const nodes = [];
   let lines = [],
@@ -293,15 +297,21 @@ function bodyText(body) {
   function flush() {
     if (!lines.length && type !== 'pre') return;
     if (type === 'pre') nodes.push(h('pre', {}, h('code', {}, lines.join('\n'))));
-    else if (type === 'ol' || type === 'ul')
+    else if (type === 'p' && lines.every(line => line.trim().startsWith('|')) &&
+      /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[1] || '')) {
+      const cells = (line, tag) => h('tr', {}, line.trim().replace(/^\||\|$/g, '').split('|')
+        .map(cell => h(tag, {}, articleText(cell.trim()))));
+      nodes.push(box('article-table', h('table', {}, h('thead', {}, cells(lines[0], 'th')),
+        h('tbody', {}, lines.slice(2).map(line => cells(line, 'td'))))));
+    } else if (type === 'ol' || type === 'ul')
       nodes.push(
         h(
           type,
           {},
-          lines.map((line) => h('li', {}, rich(line))),
+          lines.map((line) => h('li', {}, articleText(line))),
         ),
       );
-    else nodes.push(h(type, {}, rich(lines.join('\n'))));
+    else nodes.push(h(type, {}, articleText(lines.join('\n'))));
     lines = [];
     type = 'p';
   }
@@ -324,7 +334,7 @@ function bodyText(body) {
     const item = line.match(/^([-*]|\d+\.)\s+(.+)/);
     if (heading) {
       flush();
-      nodes.push(h('h' + Math.min(6, Math.max(2, heading[1].length)), {}, rich(heading[2])));
+      nodes.push(h('h' + Math.min(6, Math.max(2, heading[1].length)), {}, articleText(heading[2])));
     } else if (line.trim()) {
       const next = item ? (/\d/.test(item[1]) ? 'ol' : 'ul') : 'p';
       if (next !== type) flush();

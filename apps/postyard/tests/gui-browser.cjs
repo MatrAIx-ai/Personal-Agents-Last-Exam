@@ -147,6 +147,20 @@ async function publishing({
   ready,
   denied,
 }) {
+  const importedTitle = 'Announcing Rust 1.100.1';
+  await link(importedTitle, page.locator('.feed')).click();
+  await heading(importedTitle).waitFor();
+  const story = page.locator('article.story');
+  assert.equal(await story.locator('.author-name').innerText(), 'Rust Blog');
+  assert.equal(await story.locator('.prose p').first().innerText(), 'By The Rust Release Team');
+  assert.match(await story.locator('pre code').first().innerText(), /rustup update stable/);
+  const credit = story.locator('.prose p').last();
+  assert.match(await credit.innerText(), /licensed under MIT OR Apache-2.0/);
+  assert.deepEqual(await credit.locator('a').evaluateAll(links => links.map(link => link.href)), [
+    'https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/',
+    'https://github.com/rust-lang/blog.rust-lang.org/blob/main/LICENSE-MIT',
+  ]);
+  await visit('/');
   const headline = 'What the server rack taught me about graceful shutdown';
   await heading(headline).waitFor();
   const minutes = await page.locator('.card-meta small').allTextContents();

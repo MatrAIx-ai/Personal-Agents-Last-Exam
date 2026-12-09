@@ -48,22 +48,28 @@ export async function state() {
     },
   };
   c.community = async () => {
+    // Imported publication feeds have articles and may have no notes in the home timeline.
+    const publishers = has('people.search') ? (await read('people.search', { query: 'blog' })).accounts : [];
+    const people = new Map([[meId, me]]);
+    for (const account of publishers) {
+      if (account.kind === 'bot') people.set(account.account_id, account);
+    }
     const ids = new Set([
-      meId,
+      ...people.keys(),
       ...feed.map((n) => n.account_id),
       ...notifications.map((n) => n.actor_account_id),
     ]);
     const collections = await Promise.all(
       [...ids].map(async (account_id) => {
         const [person, items] = await Promise.all([
-          c.person(account_id),
+          people.get(account_id) || c.person(account_id),
           all('people.posts', { account_id }),
         ]);
-        return { person, items };
+        people.set(account_id, person);
+        return items;
       }),
     );
-    const people = new Map(collections.map(({ person }) => [person.account_id, person]));
-    const rows = collections.flatMap((x) => x.items);
+    const rows = collections.flat();
     return {
       people,
       posts: rows.filter((x) => x.record_type === 'post'),

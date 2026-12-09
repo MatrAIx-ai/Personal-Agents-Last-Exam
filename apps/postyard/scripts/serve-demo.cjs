@@ -33,36 +33,20 @@ async function startDemo({
   });
   try {
     await client.initialize();
-    const bundle =
-      seed === 'gui-demo'
-        ? {
-            dataset: {
-              ...require('../contribution/dataset.json'),
-              dataset_id: 'postyard-community',
-              description: 'Community posts, profiles and conversations through November 28, 2026.',
-              sources: [
-                {
-                  ...require('../contribution/dataset.json').sources[0],
-                  generation: {
-                    method: 'manual',
-                    tool: 'Postyard community generator',
-                    tool_version: '1.0.0',
-                    seed: 'gui-demo',
-                    parameters: {},
-                  },
-                },
-              ],
-              review: {
-                status: 'pending',
-                reviewer: null,
-                notes: 'The community seed is available for editorial review.',
-              },
-              expected_counts: { records: data.posts.length + data.notes.length, assets: 0 },
-            },
-            catalog: { ...require('../contribution/assets.catalog.json'), assets: [] },
-            blobs: {},
-          }
-        : undefined;
+    const dataset = require('../contribution/dataset.json');
+    const catalog = require('../contribution/assets.catalog.json');
+    const blobs = Object.fromEntries((data.media || []).map(image => [image.asset_id, image.bytes_base64]));
+    const assets = catalog.assets.filter(asset => Object.hasOwn(blobs, asset.asset_id));
+    const bundle = seed === 'minimal' ? undefined : {
+      dataset: {
+        ...dataset,
+        dataset_id: seed === 'gui-demo' ? 'postyard-community' : dataset.dataset_id,
+        description: 'Licensed articles and fictional publishing history in the ' + seed + ' partition.',
+        expected_counts: {records: data.posts.length + data.notes.length, assets: assets.length},
+      },
+      catalog: {...catalog, assets},
+      blobs,
+    };
     const loaded = await client.call('env.load_seed', {
       data,
       binding,

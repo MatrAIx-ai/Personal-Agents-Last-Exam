@@ -2,9 +2,13 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "postyard-publishing",
   "version": "1.0.0",
-  "description": "Synthetic Postyard records. The smoke fixture is small. Evaluation history for 2025-01-01 through 2026-12-31 lives in examples/task-data/rejected-pr and examples/dataset/later-2026. Every record is synthetic. There is no real Postyard site to anchor November 2026.",
+  "description": "Licensed posts imported from three developer publications, with fictional task and GUI histories. The package smoke seed contains one synthetic post.",
   "record_source_ids": [
-    "authored"
+    "authored",
+    "evaluation-history",
+    "kubernetes-blog",
+    "go-blog",
+    "rust-blog"
   ],
   "sources": [
     {
@@ -24,6 +28,45 @@
       }
     },
     {
+      "source_id": "kubernetes-blog",
+      "kind": "collected",
+      "description": "Attributed posts from Kubernetes Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://kubernetes.io/blog/",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/kubernetes/website at 81c1bdff7c7b8331d03409611e70fb252e3aceff with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "go-blog",
+      "kind": "collected",
+      "description": "Attributed posts from The Go Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://go.dev/blog/",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/golang/website at d3526db388ccbd52828fc8d460c6eb7d70c995c1 with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "rust-blog",
+      "kind": "collected",
+      "description": "Attributed posts from Rust Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://blog.rust-lang.org/",
+      "license": "MIT OR Apache-2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/rust-lang/blog.rust-lang.org at a67f9525f285cd55f47420a01537b85f569843f4 with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "evaluation-history",
       "kind": "synthetic",
       "description": "Seeded publishing history with authored articles and discussions.",
@@ -34,7 +77,7 @@
       "generation": {
         "method": "scripted",
         "tool": "scripts/build-fixtures.cjs",
-        "tool_version": "390a9ccb43fb5e222870fe2e0934dead4b38490e4261c93c993e8eac04a9f9a2",
+        "tool_version": "ce31b09686e820b1561f6afb81d64b2fe35afb6c6957ba3da6851bd61d031a6d",
         "seed": 33774,
         "parameters": {
           "input_sha256": {
@@ -42,41 +85,60 @@
             "scripts/demo-field-notes.cjs": "0aba7fc6f657cd16900d2e11c63661d434ac7a8967fed6fd80406a446df50e3f",
             "src/common.cjs": "2c83cccb66d0a754ca03d964732f8becbac161f2d751cb3d1e6d63d02ac67790",
             "src/store.cjs": "ba8667df248cb458103f53bb67ff87e00af179c099c0ff4aa980aceed0dd39a6",
-            "src/images.cjs": "ca073f17086e18df9d6202103c21c6cb39e7f273891638e039626b80965ac807"
+            "src/images.cjs": "ca073f17086e18df9d6202103c21c6cb39e7f273891638e039626b80965ac807",
+            "scripts/publication-feeds.cjs": "3006c18287df8b9511a2b6901ca25b190117ad3152f9114d35a6fe526c897174",
+            "scripts/generate-gui-demo.cjs": "68222de8f6ff72ade3c1c93f0a08f7f9058ece2970648f4071d44be3f408d5cb",
+            "scripts/collect-real-posts.py": "47c2a2372c8a83118d504d132b59874b92c572b5c881437eec80f262fbfa735c",
+            "data/real/posts.json": "56f4d1375ffdc7af529993cc77d527ac319d8bcc5b7492f834b0a237240a1820"
           },
           "partitions": [
             {
               "name": "rejected-pr",
               "file": "examples/task-data/rejected-pr/seed.json",
-              "sha256": "7e9abe53cac24c415f3d369f87c6bfb39925fd71a9db17de71f685f0043a0510",
-              "records": 125,
-              "posts": 25,
+              "sha256": "335efe706e42cd3a27c4200a8ad9d07688fe60ae2181090356979add82f08d09",
+              "provenance_sha256": "4c896afddda75b92958c632d2cb1ece28be3e82e4cdef139c1947a68ca8963e0",
+              "records": 355,
+              "posts": 255,
               "notes": 100,
-              "accounts": 47,
+              "accounts": 50,
               "follows": 91,
-              "receipts": 125
+              "receipts": 355
             },
             {
               "name": "embargo",
               "file": "examples/task-data/embargo/seed.json",
-              "sha256": "a7ff9b771b92ce456fae535e61f25b626565a5619da08dd035324b29e86d1044",
-              "records": 150,
-              "posts": 31,
+              "sha256": "4a76410cacdc070f4ce6dc8e31156593397bbd33784ddd1b3bf2eed2a7ccb015",
+              "provenance_sha256": "c3f53cb425a3b4791a50403550b17a12752384a4fb7a2828789e99c8f576c2ff",
+              "records": 453,
+              "posts": 334,
               "notes": 119,
-              "accounts": 47,
+              "accounts": 50,
               "follows": 108,
-              "receipts": 149
+              "receipts": 452
             },
             {
               "name": "later-2026",
               "file": "examples/dataset/later-2026/seed.json",
-              "sha256": "d7ec3444b37a6469006517578f79f04ddb2c7b9097fa3a20f3940f282ddb6441",
-              "records": 186,
-              "posts": 36,
+              "sha256": "644f2fb98d9fa1aec6dcb0c43ee0144bad6e61f0f7ca66bc59d4e089e5bd348c",
+              "provenance_sha256": "aeee29f8e0d544bc2b6e9a148b2d77f0e2f59c86b448e0eb874f2df7c423bdff",
+              "records": 602,
+              "posts": 452,
               "notes": 150,
-              "accounts": 47,
+              "accounts": 50,
               "follows": 120,
-              "receipts": 187
+              "receipts": 603
+            },
+            {
+              "name": "gui-demo",
+              "file": "examples/gui-demo/seed.json",
+              "sha256": "905c2529e2f90e0ead5ca2e0231d6d1725126dfdaa67f7c5762253f8a5ed45cb",
+              "provenance_sha256": "541db91e04e7843d3be96f0b9e5d763f6259ae64f3e04466f37fb8cba6d73a86",
+              "records": 252,
+              "posts": 150,
+              "notes": 102,
+              "accounts": 19,
+              "follows": 47,
+              "receipts": 251
             }
           ]
         }
@@ -84,7 +146,9 @@
     }
   ],
   "transformations": [
-    "Timestamps are America/Los_Angeles offsets. Record bodies are unique aside from ids."
+    "Source Markdown adapted to Postyard text with bylines, source URLs, licences and change notes.",
+    "Source dates use Pacific offsets. Date-only sources receive a deterministic time of day.",
+    "Each delivered partition includes per-record provenance and fictional audience counts."
   ],
   "expected_counts": {
     "records": 1,

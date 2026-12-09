@@ -397,10 +397,76 @@ test('coverage counts included rows and reports excluded dates', () => {
   assert.equal(typeof report.source_hashes['later-2026'], 'string');
   assert.equal(typeof report.earliest, 'string');
   assert.equal(typeof report.latest, 'string');
-  assert.ok(report.distinct_dates >= 230);
+  assert.equal(report.distinct_dates, 457);
+  assert.equal(report.provenance, 'mixed');
+  assert.equal(report.row_count, 749);
   assert.equal(report.excluded_count, 0);
   assert.equal(report.source_totals['fixture-b'].excluded, 2);
   assert.equal(report.empty_months.length, 0);
+});
+
+test('each delivered record has one origin and licensed imports form a majority at every checkpoint', () => {
+  const archive = read('data/real/posts.json');
+  const coverage = read('contribution/coverage.json');
+  const {monthOf} = require('../scripts/coverage.cjs');
+  for (const directory of ['task-data/rejected-pr', 'task-data/embargo', 'dataset/later-2026', 'gui-demo']) {
+    const name = path.basename(directory);
+    const seed = read('examples/' + directory + '/seed.json');
+    const manifest = read('examples/' + directory + '/provenance.json');
+    assert.equal(manifest.partition, name);
+    assert.equal(manifest.schema, 'postyard.provenance.v1');
+    const origins = new Map(manifest.records.map(row => [row.id, row]));
+    const ids = [...seed.posts, ...seed.notes].map(row => row.id).sort();
+    assert.deepEqual(manifest.records.map(row => row.id).sort(), ids);
+    assert.equal(origins.size, ids.length);
+    const eligible = archive.filter(row => Date.parse(row.published_at) <= Date.parse(seed.seed_clock));
+    const selected = name === 'gui-demo' ? eligible.slice(-130) : eligible;
+    const expected = new Map(selected.map(row => [row.source_url, row]));
+    const real = manifest.records.filter(row => row.provenance === 'real');
+    assert.deepEqual(real.map(row => row.source_url).sort(), [...expected.keys()].sort());
+    assert.ok(real.length * 2 > ids.length, name);
+    const {totals, months} = coverage.partitions[name];
+    assert.deepEqual(totals, {real: real.length, synthetic: ids.length - real.length,
+      total: ids.length, real_share: real.length / ids.length});
+    const counts = new Map();
+    for (const [type, rows] of [['post', seed.posts], ['note', seed.notes]]) {
+      for (const row of rows) {
+        const origin = origins.get(row.id);
+        assert.equal(origin.type, type);
+        const month = monthOf(row.published_at || row.created_at);
+        const key = month + '/' + origin.provenance;
+        counts.set(key, (counts.get(key) || 0) + 1);
+        if (origin.provenance === 'synthetic') {
+          assert.ok(origin.reason.trim());
+          continue;
+        }
+        assert.equal(origin.provenance, 'real');
+        assert.equal(type, 'post');
+        for (const key of ['source_url', 'license', 'authors']) assert.ok(origin[key].trim(), key);
+        assert.ok(['CC BY 4.0', 'MIT OR Apache-2.0'].includes(origin.license));
+        const source = expected.get(origin.source_url);
+        const {title, body, tags, published_at, ...metadata} = source;
+        assert.deepEqual(origin, {id: row.id, type, provenance: 'real', ...metadata});
+        const account = seed.accounts.find(account => account.account_id === row.account_id);
+        assert.equal(account.display_name, origin.publication);
+        assert.equal(account.person_id, null);
+        assert.equal(row.status, 'published');
+        assert.equal(row.published_at, published_at);
+        assert.equal(row.cover_asset_id ?? null, null);
+        const revision = row.revisions[0];
+        assert.deepEqual([revision.title, revision.body, revision.tags], [title, body, tags]);
+        assert.ok(body.startsWith('By ' + origin.authors + '\n'));
+        const attribution = body.split('\n').at(-1);
+        for (const value of [origin.authors, origin.source_url, origin.license_url]) assert.ok(attribution.includes(value));
+      }
+    }
+    assert.equal(Object.keys(months).length, 24);
+    for (const [month, bucket] of Object.entries(months)) {
+      const r = counts.get(month + '/real') || 0;
+      const s = counts.get(month + '/synthetic') || 0;
+      assert.deepEqual(bucket, {real: r, synthetic: s, total: r + s, real_share: r + s ? r / (r + s) : null});
+    }
+  }
 });
 
 test('mixed post and note release order', () => {

@@ -10,7 +10,7 @@ The desktop comparison passed with an average of 0.74 across ten pairs. The 390 
 
 ## Public workflows at 1280 × 900
 
-The paired pictures below show the exact pages that were scored. The numbered action pictures come from separate runs that exercise the controls.
+The paired pictures below show the pages scored before the publication imports. The current GUI demo includes 130 imported articles alongside the 122 fictional records used for these captures. The numbered action pictures come from separate runs that exercise the controls.
 
 | Workflow | Reference | Implementation | Layout | Structures | Workflow steps | Intentional differences and lowest structure agreement |
 | --- | --- | --- | ---: | ---: | --- | --- |

@@ -285,11 +285,14 @@ seed.receipts.sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published
 seed.receipts.forEach((row, index) => {
   row.receipt_id = 'pr-' + String(index + 1).padStart(4, '0');
 });
+const {addPublicationFeeds} = require('./publication-feeds.cjs');
+const provenance = addPublicationFeeds(seed, 'gui-demo', 130);
 binding.objects.postyard = [...seed.posts, ...seed.notes].map((row) => row.id);
 const dir = path.resolve(__dirname, '../examples/gui-demo');
 fs.mkdirSync(dir, { recursive: true });
 for (const [name, data] of Object.entries({
   seed,
+  provenance,
   binding,
   clock: { initial_time: seed.seed_clock },
   policies: require('../fixtures/policies.json'),
