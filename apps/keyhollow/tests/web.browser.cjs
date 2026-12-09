@@ -46,13 +46,17 @@ const read = file => JSON.parse(fs.readFileSync(path.join(app, file), 'utf8'));
     await settled();
     record('The access link opens the vault', page.url().endsWith('#/vault') && await page.locator('h1').textContent() === 'Vault');
 
-    // One screenshot per layout pair, and no raw identifiers on any page.
+    // One screenshot per layout pair, and no raw identifiers on any page. Stored user
+    // names such as leo_brennan are data the owner typed, not status names, so they are
+    // removed before the check.
+    const usernames = new Set((await data()).items.flatMap(i => i.revisions.map(r => r.values.username)).filter(Boolean));
+    const withoutUsernames = text => text.split(/\s+/).filter(w => !usernames.has(w)).join(' ');
     const pairs = {vault:'#/vault', item:'#/item/item-17', edit:'#/item/item-17/edit', links:'#/links', members:'#/organization/members', access:'#/organization/vaults',
       reports:'#/reports', emergency:'#/emergency', trash:'#/trash', activity:'#/activity'};
     for (const [name, hash] of Object.entries(pairs)) {
       await go(hash);
       record(name + ' page renders without an error panel', await page.locator('#content .problem').count() === 0);
-      const text = await page.locator('#content').innerText();
+      const text = withoutUsernames(await page.locator('#content').innerText());
       record(name + ' page shows no internal IDs or status names', !/\b(item|vault|mem|link|emr|rv|act)-\d+\b|\b[a-z]+_[a-z_]+\b/.test(text));
       await page.screenshot({path:path.join(out, name + '.png')});
     }

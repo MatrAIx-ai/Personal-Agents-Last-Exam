@@ -289,6 +289,9 @@ function openDialog({title, intro, body = [], submit, tone = 'primary', onSubmit
     event.preventDefault();
     if (send.disabled) return;
     send.disabled = true;
+    // The page counts as busy from the click until it has redrawn with the result, so
+    // assistive technology and browser tests do not read the old page in between.
+    document.querySelector('#app').setAttribute('aria-busy', 'true');
     error.replaceChildren();
     try {
       const done = await onSubmit(version) || {};
@@ -297,6 +300,7 @@ function openDialog({title, intro, body = [], submit, tone = 'primary', onSubmit
       else { await render(); say(done.message || 'Saved.'); }
       if (done.after) done.after();
     } catch (e) {
+      document.querySelector('#app').setAttribute('aria-busy', 'false');
       error.replaceChildren(errorText(e));
     } finally { send.disabled = false; }
   });
