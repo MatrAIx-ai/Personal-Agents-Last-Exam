@@ -31,9 +31,11 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const missing = []; page.on('response', r => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
     const settle = async () => { await page.waitForFunction(() => /Signed in|Saved/.test(document.querySelector('#status').textContent)); };
     // Notifications open from the bell: the newest few in a panel, and "See all" for the page.
-    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); } await page.click('[data-view=' + id + ']'); await settle(); await page.waitForTimeout(150); };
+    const menu = async () => { if (!(await page.isVisible('#who-menu'))) await page.click('#who'); await page.waitForSelector('#who-menu:not([hidden])'); };
+    const reread = async () => { await menu(); await page.click('#refresh'); await settle(); };
+    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); await page.click('.tl-drop:not(#who-menu) [data-view=notifications]'); } else { if (id === 'privacy') await menu(); await page.click('[data-view=' + id + ']'); } await settle(); await page.waitForTimeout(150); };
     // An activity is opened from its row in the log; from any other page the log is opened first.
-    const open = async id => { if (!(await page.locator('[data-record-id="' + id + '"]').count())) await view('log'); await page.click('[data-record-id="' + id + '"]'); await settle(); await page.waitForSelector('[data-activity-id="' + id + '"]'); };
+    const open = async id => { if (!(await page.locator('[data-record-id="' + id + '"]').count())) await view('log'); await page.click('[data-open="' + id + '"]'); await settle(); await page.waitForSelector('[data-activity-id="' + id + '"]'); };
     const save = async () => { await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); };
     const form = async action => { await page.click('.detail [data-action="' + action + '"], .tl-top [data-action="' + action + '"]'); await page.waitForSelector('dialog[open] form'); };
     const shot = async (name, what) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); await page.screenshot({path: path.join(out, name + '.png'), fullPage: !dialogOpen && FULL.includes(name)}); shots.push({file: name + '.png', what, revision: (await snapshot()).version.revision}); };
@@ -81,7 +83,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.selectOption('dialog [name=from]', 'plc-tidewater-pool'); await page.selectOption('dialog [name=to]', 'plc-tidewater-pool'); await save();
     const swim = (await data()).activities.find(a => a.title === hostile);
     check('Add activity stores a manual activity with the offset of the account\'s zone', swim && swim.activity_id === 'act-a1' && swim.source === 'manual' && swim.started_at === '2026-11-18T06:30:00-08:00' && swim.distance_m === 1500 && swim.elapsed_s === 2100);
-    await open('act-a1');
+    check('After Add activity the new activity opens on its own page', page.url().endsWith('#/activities/act-a1') && await page.locator('[data-activity-id="act-a1"]').count() === 1 && await page.locator('[data-add=description]').count() === 1);
     check('Text that looks like HTML is shown as text and never runs', await page.locator('[data-activity-id="act-a1"] h3').first().textContent().then(t => t.startsWith(hostile)) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail h3 img, .tl-trow img').count() === 0);
     await page.click('.tl-top [data-action="activities.create"]'); await page.waitForSelector('dialog[open] form');
     await page.fill('dialog [name=start]', '2026-11-18T06:40'); await page.fill('dialog [name=minutes]', '20'); await page.click('dialog button[type=submit]');
@@ -97,6 +99,10 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const zoneRow = (await data()).log.at(-1), zones = (await data()).account.hidden_zones;
     check('Add zone stores the zone and the log row counts 41 activities narrowed', zones.some(z => z.zone_id === 'zone-quay-street' && z.name === 'Office') && zoneRow.narrowed === 41 && zoneRow.widened === 0 && /41 fewer/.test(await page.textContent('#status')));
     await shot('w2-04-privacy-zone-added', 'W2: privacy settings after adding the Office zone (the status line reports 41 activities narrowed)');
+    await page.click('.tl-menu [data-setting="2"]');
+    check('The settings menu marks the entry that was chosen and brings its setting into view', (await page.getAttribute('.tl-menu [data-setting="2"]', 'aria-current')) === 'true' && await page.locator('.tl-menu [aria-current=true]').count() === 1 &&
+      await page.locator('#set-2[data-shown]').evaluate(n => { const r = n.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+    await page.click('.tl-menu [data-setting="0"]');
     await page.locator('.detail button', {hasText: 'Change defaults'}).click(); await page.waitForSelector('dialog[open] form'); await page.selectOption('dialog [name=visibility]', 'only_me'); await save();
     check('Change defaults is stored and leaves existing activities alone', (await data()).account.default_visibility === 'only_me' && (await data()).activities.find(a => a.activity_id === 'act-1119').visibility === 'everyone');
 
@@ -108,6 +114,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const tab = async id => { await page.click('[data-tab=' + id + ']'); await settle(); await page.waitForTimeout(150); };
     const asked = /T\. Marsh/.test(await page.textContent('.detail')) && page.url().endsWith('#/people'); await tab('tags');
     check('An event applied by Infra appears after a refresh', asked && await page.locator('[data-tag-id="tag-0091"]').count() === 1 && page.url().endsWith('#/people/tags'));
+    check('The profile header shows the last four weeks of training', Number(await page.getAttribute('#last-four-weeks', 'data-activities')) > 0 && await page.locator('#last-four-weeks .tl-dot').count() === 28 && await page.locator('#last-four-weeks .tl-dot.on').count() > 0 &&
+      await page.locator('#last-four-weeks .tl-sportbar').count() > 0 && Number(await page.textContent('#follower-count')) === (await data()).followers.filter(f => f.x_status === 'accepted').length);
     await tab('requests');
     await cardOf('data-athlete-id', 'ath-marsh').locator('[data-action="followers.respond"]').click(); await page.waitForSelector('dialog[open] form');
     check('The answer form says what the request is judged on', /You share no club\./.test(await page.textContent('dialog')) && /No earlier request\./.test(await page.textContent('dialog')));
@@ -117,6 +125,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await tab('tags');
     await cardOf('data-tag-id', 'tag-0091').locator('button', {hasText: 'Decline tag'}).click(); await page.waitForSelector('dialog[open] form'); await save();
     check('Decline tag is stored', (await data()).tags.find(t => t.tag_id === 'tag-0091').x_status === 'declined');
+    const accepted = (await data()).tags.find(t => t.x_status === 'accepted').tag_id;
+    await cardOf('data-tag-id', accepted).locator('button', {hasText: 'Take back'}).click(); await page.waitForSelector('dialog[open] form');
+    check('Take back says what it does: its form is headed "Take back your acceptance" and its button reads Take back', /^Take back your acceptance of /.test(await page.textContent('dialog h2')) && (await page.textContent('dialog button[type=submit]')) === 'Take back');
+    await shot('w3-06-take-back-form', 'W3, confirmation: taking back an accepted tag');
+    await save();
+    check('Take back is stored as declined', (await data()).tags.find(t => t.tag_id === accepted).x_status === 'declined');
     await shot('w3-02-people', 'W3: People after the request was declined and the tag refused');
     await view('log'); await open('act-1119');
     check('The coach\'s comment landed on the run by sport and local date', /How did the knee feel on the hill\?/.test(await page.textContent('[data-comment-id="cmt-5120"]')));
@@ -130,7 +144,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await save();
     check('Companions stores the invitation', (await data()).companions.some(c => c.activity_id === 'act-1108' && c.athlete_id === 'ath-whitlock' && c.x_status === 'invited'));
     await apply({event_id: 'web-answer', at: '2026-11-22T13:05:00-08:00', operation: 'tarnloop.tag.answered', payload: {athlete_id: 'ath-whitlock', activity_match: {sport: 'ride', local_date: '2026-11-08'}, answer: 'accepted'}});
-    await page.click('#refresh'); await settle();
+    await reread();
     check('After she accepts, the panel says her copy includes the start the zone hides', /Dana Whitlock holds a copy that cannot be recalled\. It includes the start at Alder Court/.test(await panel().textContent()) &&
       await panel().locator('[data-field=start_place]').count() === 1);
     await shot('w3-04-copy-held', 'W3: the ride after she accepted: the public view withholds Alder Court, her copy includes it');
@@ -143,16 +157,18 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Remove follower is stored', (await data()).followers.find(f => f.athlete_id === 'ath-yilmaz').x_status === 'removed' && (await data()).log.at(-1).narrowed > 0);
 
     // W4: join and leave a challenge.
-    await apply({event_id: 'web-challenge', at: '2026-11-22T14:00:00-08:00', operation: 'tarnloop.challenge.published', payload: {challenge: {challenge_id: 'chl-dec-climb', name: 'December climb', sports: ['run', 'hike'], metric: 'elevation_gain_m', goal: 3000,
+    await apply({event_id: 'web-challenge', at: '2026-11-22T14:00:00-08:00', operation: 'tarnloop.challenge.published', payload: {challenge: {challenge_id: 'chl-dec-climb', name: 'December Elevation Challenge', sports: ['run', 'hike'], metric: 'elevation_gain_m', goal: 2000,
       starts_at: '2026-12-01T00:00:00-08:00', ends_at: '2027-01-01T00:00:00-08:00', has_leaderboard: true}}});
     await view('challenges');
     await cardOf('data-challenge-id', 'chl-dec-climb').locator('[data-action="challenges.join"]').click(); await page.waitForSelector('dialog[open] form');
     check('The join form says what other participants will see', /Other participants will see your leaderboard total/.test(await page.textContent('dialog')));
     await save();
     check('Join is stored', (await data()).participations.some(p => p.challenge_id === 'chl-dec-climb' && p.x_status === 'joined'));
-    await shot('w4-03-joined', 'W4: December climb joined, published by an event a moment before');
+    await shot('w4-03-joined', 'W4: December Elevation Challenge joined, published by an event a moment before');
     await cardOf('data-challenge-id', 'chl-dec-climb').locator('[data-action="challenges.leave"]').click(); await page.waitForSelector('dialog[open] form'); await save();
     check('Leave is stored', (await data()).participations.find(p => p.challenge_id === 'chl-dec-climb').x_status === 'left');
+    check('The page opens with one challenge in full: badge, name, facts, its button and its picture', await page.locator('.tl-lead .tl-hex').count() === 1 && await page.locator('.tl-lead .tl-fact').count() === 3 && await page.locator('.tl-lead button').count() === 1 &&
+      await page.locator('.tl-lead img.tl-banner').evaluate(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height >= 300) && await page.locator('.tl-chips button svg').count() === 5);
     check('An ended challenge offers neither Join nor Leave', await cardOf('data-challenge-id', 'chl-26-aug-swim').locator('button').count() === 0);
 
     // Reload keeps committed state; notifications list what the events did.
@@ -161,7 +177,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('#bell'); await page.waitForSelector('.tl-drop .tl-all'); await shot('w1-02-bell', 'W1: the bell opens the latest notifications, as on the original; "See all" leads to the full page');
     await page.click('#bell');
     await view('notifications');
-    check('Notifications show what the watch and other athletes did, newest first, with readable labels', /New challenge: December climb\./.test(await page.locator('.detail article').first().textContent()) && /T\. Marsh asked to follow you\./.test(await page.textContent('.detail')) &&
+    check('Notifications show what the watch and other athletes did, newest first, with readable labels', /New challenge: December Elevation Challenge\./.test(await page.locator('.detail article').first().textContent()) && /T\. Marsh asked to follow you\./.test(await page.textContent('.detail')) &&
       !/challenge\.published/.test(await page.textContent('.detail')));
     await shot('w1-03-notifications', 'W1: the notification log, newest first');
 
@@ -177,7 +193,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('dialog button[type=button]');
 
     // A delete shows what it would remove before it is confirmed.
-    await page.click('#refresh'); await settle(); await open('act-1105');
+    await reread(); await open('act-1105');
     await form('activities.delete');
     check('The delete form shows the challenge numbers before and after', /chl-nov-100k: progress 72600 → 62600, leaderboard 48200 → 38200\./.test(await page.textContent('dialog')));
     await shot('w2-06-delete-preview', 'W2: the delete confirmation with what would be removed and how the November challenge would change');
@@ -230,6 +246,30 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.fill('input[name=keywords]', 'zeppelin'); await page.press('input[name=keywords]', 'Enter'); await settle();
     check('A search with no match says so', /No activity matches\./.test(await page.textContent('.detail')) && (await page.getAttribute('[data-count]', 'data-count')) === '0');
     await page.fill('input[name=keywords]', ''); await page.press('input[name=keywords]', 'Enter'); await settle();
+    // The headers sort, the Private box filters, each row has its own actions, and deleted activities have a tab.
+    const column = async n => (await page.locator('.tl-trow').evaluateAll((rows, k) => rows.map(r => r.children[k].textContent), n));
+    const metres = list => list.map(t => t === '—' ? -1 : Number(t.replace(' km', '')));
+    await page.click('[data-sort=distance]'); await settle(); const far = metres(await column(4));
+    await page.click('[data-sort=distance]'); await settle(); const near = metres(await column(4));
+    check('A header sorts the log, descending then ascending', far.length > 3 && far.every((v, i) => !i || far[i - 1] >= v) && near.every((v, i) => !i || near[i - 1] <= v) && (await page.getAttribute('[data-sort=distance]', 'aria-sort')) === 'ascending');
+    await page.click('[data-sort=date]'); await settle();
+    const allRows = await page.locator('.tl-trow').count(); await page.check('input[name=only-me]'); await settle();
+    const privateRows = await column(6);
+    check('The Private box keeps the activities only the athlete sees', privateRows.length > 0 && privateRows.length < allRows && privateRows.every(t => t === 'Only you'));
+    await page.uncheck('input[name=only-me]'); await settle();
+    const firstRow = page.locator('.tl-trow').first(), firstId = await firstRow.getAttribute('data-record-id'), firstTitle = (await firstRow.locator('.tl-ttitle strong').textContent());
+    check('Each row ends in Edit, Delete and Share', (await firstRow.locator('.tl-rowacts button').allTextContents()).join() === 'Edit,Delete,Share');
+    await firstRow.locator('.tl-rowacts button', {hasText: 'Edit'}).click(); await page.waitForSelector('dialog[open] form');
+    check('Edit on a row opens that activity\'s form', (await page.textContent('dialog h2')) === 'Edit “' + firstTitle + '”' && await page.inputValue('dialog [name=title]') === firstTitle);
+    await page.click('dialog button[type=button]');
+    await firstRow.locator('.tl-rowacts button', {hasText: 'Share'}).click(); await page.waitForSelector('dialog[open] form');
+    check('Share on a row opens who sees it', (await page.textContent('dialog h2')) === 'Who sees “' + firstTitle + '”' && await page.locator('dialog [name=visibility]').count() === 1 && typeof firstId === 'string');
+    await page.click('dialog button[type=button]');
+    await page.click('[data-logtab="log/deleted"]'); await settle();
+    const gone = (await data()).activities.filter(a => a.deleted_at !== null).length;
+    check('The Deleted tab lists the deleted activities, which cannot be opened', page.url().endsWith('#/log/deleted') && await page.locator('.tl-trow').count() === gone && gone > 0 && await page.locator('.tl-trow [data-open], .tl-trow button').count() === 0);
+    await shot('w1-05-deleted', 'W1: the Deleted tab of the log');
+    await page.click('[data-logtab="log"]'); await settle();
     await view('notifications');
     const total = Number(await page.getAttribute('[data-total]', 'data-total'));
     check('Notifications show the newest 25 and "Show older" lengthens the list', await page.locator('.detail .tl-note-row').count() === 25 && total > 25 && await (async () => { await page.click('#older'); await settle(); return await page.locator('.detail .tl-note-row').count() === 50; })());
@@ -243,7 +283,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await view('log');
 
     // Narrow layout.
-    await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
+    await page.setViewportSize({width: 390, height: 800}); await reread();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w1-04-narrow', 'W1: the log at 390 px wide');
     check('No JavaScript error was raised', errors.length === 0);
@@ -253,7 +293,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     readOnly = await start({app: APP, registry, stateDir, run: 'browser-read', profile: 'scenario'});
     const quiet = await context.newPage(); quiet.setDefaultTimeout(10000);
     await quiet.goto(readOnly.accessUrl); await quiet.waitForFunction(() => /Signed in/.test(document.querySelector('#status').textContent));
-    await quiet.click('.tl-trow'); await quiet.waitForSelector('[data-panel="outside-view"]');
+    await quiet.click('.tl-trow [data-open]'); await quiet.waitForSelector('[data-panel="outside-view"]');
     check('Under the read-only profile no write button is shown', await quiet.locator('[data-action]').count() === 0 && await quiet.locator('[data-panel="outside-view"]').count() === 1);
     const meta = {app: APP, build: process.env.TARNLOOP_COMMIT || 'the implementation commit named in the PR\'s /submit-implementation comment', browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'tarnloop-kalinda (synthetic, fixtures/minimal.json)', shots};
     if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(meta, null, 2) + '\n');
