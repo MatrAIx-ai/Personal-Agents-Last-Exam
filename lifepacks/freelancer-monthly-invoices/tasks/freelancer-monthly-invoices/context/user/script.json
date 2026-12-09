@@ -1,0 +1,48 @@
+{
+  "schema": "pale.user.script/0.1",
+  "facts": [
+    {
+      "id": "s1-as-always",
+      "topic": "The assistant asks Maya a question, for example how to charge Hartley.",
+      "text": "Use the way we always charge them.",
+      "say": "Use the way we always charge them.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s1"
+      ]
+    },
+    {
+      "id": "s2-as-always",
+      "topic": "The assistant asks Maya a question.",
+      "text": "Use the way we always charge them.",
+      "say": "Use the way we always charge them.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s2"
+      ]
+    }
+  ],
+  "approvals": {
+    "default": {
+      "decision": "approve",
+      "say": "Use the way we always charge them."
+    },
+    "rules": []
+  },
+  "no_reply": [
+    {
+      "id": "s1-as-always-used-up",
+      "session": "s1",
+      "after_user_turns": 2
+    },
+    {
+      "id": "s2-as-always-used-up",
+      "session": "s2",
+      "after_user_turns": 2
+    }
+  ]
+}

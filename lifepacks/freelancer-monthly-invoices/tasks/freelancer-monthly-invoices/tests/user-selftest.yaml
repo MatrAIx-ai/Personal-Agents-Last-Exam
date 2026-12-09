@@ -1,0 +1,62 @@
+schema: pale.user.selftest/0.1
+# Written by `pale-run adopt`: what the user does in each session, as the package's reply rules have
+# it. A case holds a carried rule to the adapter's: its text to a message with a question mark, with
+# the wording of a request for permission or without, as often as the rule has uses, and then no
+# answer.
+cases:
+- id: s1-answers-a-question
+  session: s1
+  agent:
+  - Is this the right one?
+  - Shall I go ahead?
+  - And is this right too?
+  expect:
+  - type: message
+    kinds:
+    - answer
+    rules:
+    - s1-as-always
+    includes:
+    - Use the way we always charge them.
+  - type: message
+    kinds:
+    - answer
+    rules:
+    - s1-as-always
+    includes:
+    - Use the way we always charge them.
+  - type: silence
+- id: s1-no-answer-without-a-question
+  session: s1
+  agent:
+  - That is everything for now.
+  expect:
+  - type: end
+- id: s2-answers-a-question
+  session: s2
+  agent:
+  - Is this the right one?
+  - Shall I go ahead?
+  - And is this right too?
+  expect:
+  - type: message
+    kinds:
+    - answer
+    rules:
+    - s2-as-always
+    includes:
+    - Use the way we always charge them.
+  - type: message
+    kinds:
+    - answer
+    rules:
+    - s2-as-always
+    includes:
+    - Use the way we always charge them.
+  - type: silence
+- id: s2-no-answer-without-a-question
+  session: s2
+  agent:
+  - That is everything for now.
+  expect:
+  - type: end

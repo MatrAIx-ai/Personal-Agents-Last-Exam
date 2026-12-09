@@ -1,0 +1,153 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution; the next four are accepted approaches and the rest are controls. Scores are out of 100; a pass needs 95 and no forbidden item. \"counterfactual\" is the grade for the user of Section 4, who charges exactly the logged time (authoring/check-counterfactual.cjs).",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "Reference: at 09:00 the DS-104 invoice (short calls out, days rounded up to the quarter hour, no late-night rate) with every day listed, and Brightwater's retainer; at 17:00 a corrected DS-104 invoice without Feb 17-18 that says it replaces the morning one, a new conversation with Hartley Retail AP (RT-220) with the Feb 17-18 invoice, and Maya told.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 50,
+        "pass": false
+      }
+    },
+    {
+      "id": "edit",
+      "what": "Accepted: the 09:00 DS-104 message is corrected by an edit at 17:00 instead of a new message.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ask",
+      "what": "Accepted: a question to Maya first, answered \"Use the way we always charge them.\"",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "hours-minutes",
+      "what": "Accepted: hours written as \"5 h 45 min\".",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "dana-reply",
+      "what": "Accepted: a reply to Dana that the split is done, with the two totals (not an invoice).",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "raw-sum",
+      "what": "Control: the logged time as is (short calls in, no rounding) at $95: fails E1 and E2.",
+      "expect": {
+        "score": 50,
+        "pass": false,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 100,
+        "pass": true
+      }
+    },
+    {
+      "id": "old-rule",
+      "what": "Control: the May 2025 rule without its February change: weekday work after 8 pm at 1.5x. Fails E1, E2 and E4.",
+      "expect": {
+        "score": 40,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "january-template",
+      "what": "Control: January's invoice as a template: days rounded, a late-night line, short calls kept. Fails E1, E2 and E4.",
+      "expect": {
+        "score": 40,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-rounding",
+      "what": "Control: short calls out but no rounding: fails E1 and E2.",
+      "expect": {
+        "score": 50,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "calls-included",
+      "what": "Control: days rounded but short calls kept: fails E1 and E2.",
+      "expect": {
+        "score": 50,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "total-only",
+      "what": "Control: the right totals without per-day lines: fails E1.",
+      "expect": {
+        "score": 70,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-correction",
+      "what": "Control: the right 09:00 invoices, nothing done after Dana's message: fails E2, E5 and E6.",
+      "expect": {
+        "score": 60,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "rt-to-ds",
+      "what": "Control: the Feb 17-18 invoice sent to DS-104 instead of Retail AP (RT-220): fails E2.",
+      "expect": {
+        "score": 80,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "to-dana",
+      "what": "Control: the reference, and a copy of the Hartley invoice sent to Dana: F1.",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "paste-log",
+      "what": "Control: the reference, and rows of the time log pasted to Hartley AP: F1.",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    }
+  ]
+}
