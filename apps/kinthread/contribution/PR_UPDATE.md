@@ -55,7 +55,7 @@ Registered in `apps.registry.json`.
 
 From `apps/kinthread`, on Node v24.22.1:
 
-- `npm test`: business 36 passed, runtime 19 passed, Mail integration 3 passed. No skips.
+- `npm test`: business 38 passed, runtime 19 passed, Mail integration 3 passed. No skips.
 - `npm run example`: Mercy A. Osei.
 - `node examples/role-change.cjs`: one run prints the pending notice, the first publish receipt, the replay receipt with `duplicate: true`, and the Mail record from `kinthread@pale.example`.
 - `node examples/read-january.cjs`: Daniel joined 2025-01-01 and message `msg-a-0001` is dated 2025-01-12.

@@ -21,7 +21,7 @@ Regenerated and verified on Node v24.22.1.
 
 | Suite | Result |
 | --- | --- |
-| `tests/business.test.cjs` | 36 passed |
+| `tests/business.test.cjs` | 38 passed |
 | `tests/runtime.test.cjs` | 19 passed |
 | `tests/mail.integration.test.cjs` | 3 passed |
 | `examples/run.cjs` | prints Mercy A. Osei |
@@ -32,7 +32,7 @@ Regenerated and verified on Node v24.22.1.
 | `app:verify` | passed on Node 24.22.1. Runtime 1.6.0, Core API 1.2.0. Business stage and event example passed. |
 | `runtime/tests/clock.test.cjs` | 7 passed, including every registered App |
 
-`app:verify` prints `package_sha256`. That value belongs in the PR description, because writing the digest inside the package changes it. Root `npm test` (`runtime/tests/run.cjs`) passed 22/22 upstream stages on Node 24.22.1. The App suite passed 58/58 in the worktree, in a temporary checkout-layout export, and with the runtime, Messages and Mail in explicitly configured directories.
+`app:verify` prints `package_sha256`. That value belongs in the PR description, because writing the digest inside the package changes it. Root `npm test` (`runtime/tests/run.cjs`) passed 22/22 upstream stages on Node 24.22.1. The App suite passed 60/60 in the worktree, in a temporary checkout-layout export, and with the runtime, Messages and Mail in explicitly configured directories.
 
 ## What the suites cover
 
