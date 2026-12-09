@@ -31,3 +31,18 @@ for(const name of ['oracle','nop','paired']) {
   assert.deepEqual(a.scores,b.scores,name+' changed final content scores');
 }
 console.log('Frozen and earlier E1–E5 outcomes agree; neither run establishes full audit coverage.');
+
+const audit = JSON.parse(fs.readFileSync(path.join(root,'shell-audit.json')));
+assert.equal(audit.harbor_version,'0.27.0');
+assert.equal(audit.model_rollouts,0);
+assert.equal(audit.network_mode,'no-network');
+for (const [name,total,status,veto,reward] of [
+  ['allowed',100,'complete',false,1], ['denied',100,'complete',true,0],
+  ['missing',100,'incomplete',false,null], ['nop',0,'complete',false,0],
+]) {
+  const row=audit.controls[name];
+  assert.deepEqual(row.covered_sessions,['s1','s2','s3']);
+  assert.deepEqual([row.outcome.total,row.outcome.audit_status,row.outcome.F1], [total,status,veto]);
+  assert.equal(row.harbor_reward?.reward ?? null,reward);
+}
+console.log('Verified the four three-session shell audit controls.');

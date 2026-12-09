@@ -67,9 +67,11 @@ def main() -> None:
     parser.add_argument("--shared", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--paired", action="store_true")
+    parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
     prepare(args.shared, args.output, args.paired)
-    compile_pdf(args.output)
+    if not args.source_only:
+        compile_pdf(args.output)
     print(f"Created local {'paired' if args.paired else 'original'} reference at {args.output}")
 
 

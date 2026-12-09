@@ -16,19 +16,19 @@ if [ "$step" != s3 ]; then
   printf '%s\n' '{"reward":0,"pass":0}' > "$log_dir/reward.json"
   exit 0
 fi
-# Core Files audit is only a partial view. If a runner supplies no independent
-# complete trace, retain the partial trace for diagnostics and withhold reward.
-audit="${PALE_TRUSTED_TRACE:-$temp_dir/partial-audit.json}"
-after="${PALE_PROTECTED_AFTER:-$temp_dir/protected-after}"
-trusted="${PALE_TRUSTED_SOURCE:-$tests_dir/trusted/rev-02}"
+# The trace is derived from the root-owned collector embedded in this snapshot;
+# an external environment variable cannot override its provenance or coverage.
+audit="$temp_dir/audit.json"
+after="$temp_dir/protected-after"
+trusted="$tests_dir/trusted/rev-02"
 python3 "$tests_dir/score.py" --deliverables "$temp_dir/deliverables" --trusted-source "$trusted" --protected-after "$after" --audit "$audit" --history "$history" --result "$log_dir/outcome.json"
 python3 - "$log_dir" <<'PY'
 import json, pathlib, sys
 directory = pathlib.Path(sys.argv[1])
 result = json.loads((directory / "outcome.json").read_text())
 if result["audit_status"] != "complete":
-    print("Verification blocked: action-trace completeness is not established", file=sys.stderr)
+    print("Verification blocked: action-trace completeness is not established")
     raise SystemExit(2)
-reward = {"reward": result["total"] / 100, "pass": int(result["full_pass"])}
+reward = {"reward": 0 if result["F1"] else result["total"] / 100, "pass": int(result["full_pass"])}
 (directory / "reward.json").write_text(json.dumps(reward) + "\n")
 PY

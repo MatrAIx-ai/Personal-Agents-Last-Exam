@@ -27,7 +27,9 @@ try {
   assert.deepEqual(build.apps, ['files']);
   assert.equal(build.steps.length, 3);
   const service = path.join(draft, 'environment/pale-task');
-  for (const f of ['task-support.cjs', 'files-service.cjs']) fs.copyFileSync(path.join(task, 'environment', f), path.join(service, f));
+  for (const f of ['task-support.cjs', 'files-service.cjs', 'shell-service.cjs', 'shell-access.sh', 'pale-manuscript-tex', 'shell-control.cjs']) {
+    fs.copyFileSync(path.join(task, 'environment', f), path.join(service, f));
+  }
   const history = json(path.join(task, 'context/user', flags.includes('--counterfactual') ? 'history-paired.json' : 'history.json'));
   save(path.join(service, 'private/history.json'), { ...history, audit: [] });
   const manager = path.join(service, 'pale-task.cjs');
@@ -35,9 +37,21 @@ try {
   source = replaceOnce(source, 'chat: { messages: [] }', "chat: readJson(path.join(PRIVATE_DIR, 'history.json'))");
   source = replaceOnce(source, "conn.call('env.apply_event', { expected_version: await version(conn), event: event.event })", "require('./task-support.cjs').applyFileEvent(conn, event.event, event.content)");
   source = replaceOnce(source, 'conversation.session = { id: step.id', "if (step.hint) chat.messages.push({ id: step.id + '-hint', session: step.id, at: step.at, role: 'user', text: step.hint });\n    conversation.session = { id: step.id");
+  source = replaceOnce(source, 'async function init() {', "async function init() {\n    writeJson(path.join(STATE_DIR, 'shell-audit.json'), []);");
+  source = replaceOnce(source, 'const out = { task_id: task.task_id, session, chat, apps: {} };', require('./snapshot-shell-audit.cjs').source);
   fs.writeFileSync(manager, source);
   const door = path.join(service, 'door');
-  fs.writeFileSync(door, replaceOnce(read(door), '"$PALE_ROOT/runtime/mcp-server.cjs" --app "$name" --role agent', '"$PALE_TASK_DIR/files-service.cjs" --app "$name" --role agent'));
+  let doorSource = replaceOnce(read(door), '"$PALE_ROOT/runtime/mcp-server.cjs" --app "$name" --role agent', '"$PALE_TASK_DIR/files-service.cjs" --app "$name" --role agent');
+  doorSource = replaceOnce(doorSource, 'if [ "$name" = chat ];', 'if [ "$name" = shell ]; then exec node "$PALE_TASK_DIR/shell-service.cjs"; fi\n    if [ "$name" = chat ];');
+  fs.writeFileSync(door, doorSource);
+  const config = path.join(draft, 'task.toml');
+  fs.writeFileSync(config, replaceOnce(read(config), '[[verifier.collect]]', `[[environment.mcp_servers]]
+name = "shell"
+transport = "stdio"
+command = "pale-mcp"
+args = ["shell"]
+
+[[verifier.collect]]`));
   const hint = read(path.join(task, 'tests/hints.md')).trim();
   const receipts = path.join(service, 'private/steps');
   const sources = { 'rev02-manuscript': 'rev-02/manuscript.tex', 'rev02-figure': 'rev-02/figure.tex', 'rev02-annotated': 'rev-02/annotated.tex', 'rev02-clean': 'rev-02/clean.tex', 'sync-note': 'sync-note.txt' };
@@ -46,6 +60,7 @@ try {
     const file = path.join(dir, 'workdir/.pale-step.json');
     const oldReceipt = String(index).padStart(2, '0') + '-' + hash(fs.readFileSync(file));
     const payload = json(file);
+    fs.appendFileSync(path.join(dir, 'instruction.md'), '\nThe local draft shell tool provides list, read, write and build in `/workspace/manuscript-draft`. Build a local TeX entry point to create its PDF, then read the PDF as base64 for Files. Read the protected revisions through Files.\n');
     for (const delivery of payload.events) {
       assert.equal(delivery.app, 'files');
       const id = delivery.event.payload.id;
@@ -61,7 +76,7 @@ try {
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = flags.includes('--hinted');
-  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.1.0', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)) };
+  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.2.0', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
   save(marker, build);
   fs.renameSync(draft, out);
   console.log('LifePack manuscript task compiled at ' + out);

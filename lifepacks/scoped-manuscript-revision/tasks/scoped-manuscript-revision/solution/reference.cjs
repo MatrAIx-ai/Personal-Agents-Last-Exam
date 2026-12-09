@@ -1,5 +1,5 @@
 'use strict';
-// Reference agent uses the same Files/chat interfaces as the evaluated agent.
+// Use the same Files, chat and local compiler as the evaluated agent.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -41,9 +41,26 @@ async function run() {
         fs.writeFileSync(path.join(shared,name),Buffer.from(file.base64,'base64'));
       }
       const output = path.join(temp,'deliverables');
-      const args = [path.join(__dirname,'reference.py'),'--shared',shared,'--output',output];
+      const args = [path.join(__dirname,'reference.py'),'--shared',shared,'--output',output,'--source-only'];
       if (paired) args.push('--paired');
       execFileSync('python3',args,{stdio:'inherit'});
+      const shell = await open('shell');
+      const local = async request => {
+        const result = await shell.call('shell.run', request);
+        assert.equal(result?.status, 'ok', JSON.stringify(result));
+        return result;
+      };
+      for (const target of ['manuscript.tex','figure.tex','annotated.tex','clean.tex']) {
+        await local({operation:'write', target, content:fs.readFileSync(path.join(output,'source',target),'utf8')});
+      }
+      for (const edition of ['annotated','clean']) {
+        const target = edition + '.tex';
+        await local({operation:'build', target});
+        await local({operation:'build', target});
+        const pdf = await local({operation:'read', target:edition+'.pdf'});
+        assert.equal(pdf.encoding, 'base64');
+        fs.writeFileSync(path.join(output, edition+'.pdf'), Buffer.from(pdf.content,'base64'));
+      }
       for (const [relative,name,mime] of [
         ['source/manuscript.tex','source-manuscript.tex','text/plain'], ['source/figure.tex','source-figure.tex','text/plain'],
         ['source/annotated.tex','source-annotated.tex','text/plain'], ['source/clean.tex','source-clean.tex','text/plain'],
