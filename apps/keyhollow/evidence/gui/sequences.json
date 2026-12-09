@@ -1,0 +1,1030 @@
+{
+ "schema": "keyhollow.gui-sequences.v1",
+ "app": {
+  "id": "keyhollow",
+  "version": "1.0.0"
+ },
+ "page_errors": 0,
+ "sequences": [
+  {
+   "id": "reveal",
+   "title": "Find a login and reveal its password with a purpose",
+   "about": "Vault and item pages. Workflows 1 and 2 of the proposal: search and filter, open a login, a refused and a cancelled reveal that record nothing, then a reveal recorded with its purpose.",
+   "run": "gui-reveal",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "reveal-01",
+     "file": "reveal-01.png",
+     "action": "Open the access link the Host printed.",
+     "expected": "The vault opens on all items in all vaults: filters for vaults, favourites and item types on the left, the items on the right with the vault and the date each was last edited.",
+     "page": [
+      "Page: Vault",
+      "All items in all vaults",
+      "101 items",
+      "New item",
+      "Name · Type · Vault · Last edited",
+      "Alarm panel",
+      "Secure note"
+     ],
+     "mcp": [
+      "Agent keyhollow.items.list: 101 active items"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reveal-02",
+     "file": "reveal-02.png",
+     "action": "Type \"stream\" in the search box, then choose \"Logins\" under Types.",
+     "expected": "The list narrows to the logins that match, and the address carries the search and the filter, so a reload shows the same list.",
+     "page": [
+      "Page: Vault",
+      "Logins in all vaults",
+      "2 items",
+      "New item",
+      "Name · Type · Vault · Last edited",
+      "Pa",
+      "Paystream Payroll★",
+      "nadia.brennan@postbox.example",
+      "Login · Personal · Dec 12, 2026",
+      "St",
+      "Streamly",
+      "nadia.brennan@postbox.example",
+      "Login · Home · Sep 20, 2026"
+     ],
+     "mcp": [
+      "Agent keyhollow.items.list with query \"stream\" and type login: Streamly (item-6), Paystream Payroll (item-92)",
+      "Address: #/vault?q=stream&type=login"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reveal-03",
+     "file": "reveal-03.png",
+     "action": "Click \"Streamly\".",
+     "expected": "The login has a page of its own: user name and website shown, password hidden behind Reveal and Copy, then its share links and its revisions.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move",
+      "Delete",
+      "Login credentials",
+      "Username",
+      "nadia.brennan@postbox.example",
+      "Copy",
+      "Password",
+      "••••••••••",
+      "Reveal",
+      "Copy"
+     ],
+     "mcp": [
+      "Address: #/item/item-6",
+      "Infra snapshot: item-6 has 1 recorded reveal"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reveal-04",
+     "file": "reveal-04.png",
+     "action": "Click \"Reveal\" beside the password, leave the purpose empty and click \"Reveal\" in the dialog.",
+     "expected": "Keyhollow refuses a reveal without a purpose. The dialog says so in words and stays open; nothing is recorded.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Dialog: Reveal password / Keyhollow records every reveal with its purpose. Say why you need the password of “Streamly”. / Purpose / Up to 200 characters. / State a purpose of 1 to 200 characters. / Cancel / Reveal"
+     ],
+     "mcp": [
+      "Infra snapshot: item-6 still has 1 recorded reveal"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reveal-05",
+     "file": "reveal-05.png",
+     "action": "Click \"Cancel\".",
+     "expected": "The dialog closes and the password stays hidden. Cancelling records nothing.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move",
+      "Delete",
+      "Login credentials",
+      "Username"
+     ],
+     "mcp": [
+      "Infra snapshot: item-6 still has 1 recorded reveal"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reveal-06",
+     "file": "reveal-06.png",
+     "action": "Click \"Reveal\" again, type the purpose \"Signing in on the living room television\" and click \"Reveal\".",
+     "expected": "The password is shown on the page, the message says the reveal is recorded, and Hide and Copy replace Reveal.",
+     "page": [
+      "Page: Streamly",
+      "Message: Password revealed. The reveal is recorded.",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move",
+      "Delete",
+      "Login credentials",
+      "Username",
+      "nadia.brennan@postbox.example",
+      "Copy",
+      "Password",
+      "[value shown, 20 characters]",
+      "Hide",
+      "Copy"
+     ],
+     "mcp": [
+      "Infra snapshot: item-6 now has 2 recorded reveals; the last is field password by mem-1 at 2026-12-31T18:00:00-05:00",
+      "Recorded purpose: \"Signing in on the living room television\""
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reveal-07",
+     "file": "reveal-07.png",
+     "action": "Reload the page in the browser.",
+     "expected": "After a reload the password is hidden again: the page never keeps a revealed value. The reveal stays recorded.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move",
+      "Delete",
+      "Login credentials",
+      "Username",
+      "nadia.brennan@postbox.example",
+      "Copy",
+      "Password",
+      "••••••••••",
+      "Reveal",
+      "Copy"
+     ],
+     "mcp": [
+      "Infra snapshot: item-6 still has 2 recorded reveals"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "edit",
+   "title": "Edit a login: cancel, meet a change made elsewhere, reload and save",
+   "about": "Edit page. Workflow 1 of the proposal: a cancelled edit, a form that has gone stale because an Agent wrote through MCP, and the save after reloading.",
+   "run": "gui-edit",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "edit-01",
+     "file": "edit-01.png",
+     "action": "Open the login \"Paystream Payroll\", click \"Edit\" and change the name to \"Paystream Payroll (work)\".",
+     "expected": "The edit page shows the saved values, with the password kept unless a new one is chosen. Nothing is stored while typing.",
+     "page": [
+      "Page: Edit Paystream Payroll",
+      "Item details",
+      "Name",
+      "Vault",
+      "Personal (use Move on the item to change it)",
+      "Tags",
+      "Separate tags with commas.",
+      "Favourite",
+      "Login credentials",
+      "Username",
+      "Password",
+      "Keep the saved password",
+      "Generate a new password when I save",
+      "Enter a new password",
+      "Authenticator key (optional)"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-92: title \"Paystream Payroll\"",
+      "Name field on the page: \"Paystream Payroll (work)\""
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "edit-02",
+     "file": "edit-02.png",
+     "action": "Click \"Cancel\".",
+     "expected": "The item page opens with the name unchanged.",
+     "page": [
+      "Page: Paystream Payroll",
+      "Pa",
+      "Paystream Payroll ★",
+      "Login in Personal",
+      "Edit"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-92: title \"Paystream Payroll\""
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "edit-03",
+     "file": "edit-03.png",
+     "action": "Click \"Edit\" again and type the new name. Meanwhile a separate Agent client reveals the password through MCP. Then click \"Save\".",
+     "expected": "The form carries the version it was opened at. The vault has moved on, so Keyhollow refuses the save, the page explains the conflict and offers to reload; nothing is overwritten.",
+     "page": [
+      "Page: Edit Paystream Payroll",
+      "Keyhollow changed after this page was loaded, so nothing was saved. Reload to see the latest version, then try again.",
+      "Reload the latest version"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-92: title \"Paystream Payroll\"",
+      "Infra snapshot: the Agent reveal is recorded with purpose \"Filling in the payroll sign-in\""
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "edit-04",
+     "file": "edit-04.png",
+     "action": "Click \"Reload the latest version\".",
+     "expected": "The form opens again at the current version with the saved values.",
+     "page": [
+      "Page: Edit Paystream Payroll",
+      "Item details",
+      "Name",
+      "Vault",
+      "Personal (use Move on the item to change it)"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-92: title \"Paystream Payroll\"",
+      "Name field on the page: \"Paystream Payroll\""
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "edit-05",
+     "file": "edit-05.png",
+     "action": "Type the new name again and click \"Save\".",
+     "expected": "The change is saved once. The item page shows the new name, and a new revision lists what changed.",
+     "page": [
+      "Page: Paystream Payroll (work)",
+      "Message: Saved as revision 7.",
+      "Pa",
+      "Paystream Payroll (work) ★",
+      "Login in Personal",
+      "Edit",
+      "Share",
+      "Move"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-92: title \"Paystream Payroll (work)\", revision 7 changed title"
+     ],
+     "version": "epoch 2, revision 2",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "share",
+   "title": "Create a share link and revoke it",
+   "about": "Item and share links pages. Workflow 4 of the proposal: a refused expiry, a link for one person, and its revocation.",
+   "run": "gui-share",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "share-01",
+     "file": "share-01.png",
+     "action": "On the login \"Streamly\", click \"Share\", set \"Expires after\" to 90 days and click \"Create link\".",
+     "expected": "Links last at most 30 days. Keyhollow refuses the link, the dialog says why, and no link is created.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Dialog: New share link / The link opens a read-only copy of the item as it is now. / Expires after (days) / 1 to 30 days. / View limit / 1 to 10 views. / Who can open it / Anyone with the link / Only this person / The expiry is 1 to 30 days. / Cancel / Create link"
+     ],
+     "mcp": [
+      "Agent keyhollow.share_links.list: 13 links, none new"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "share-02",
+     "file": "share-02.png",
+     "action": "Set 7 days and 2 views, choose \"Only this person\", enter sitter.june@mail.example and click \"Create link\".",
+     "expected": "The link is created and shown once with its address, its expiry and its view limit.",
+     "page": [
+      "Page: Streamly",
+      "Message: Share link created.",
+      "St",
+      "Streamly",
+      "Dialog: Link ready / Send this link to sitter.june@mail.example. It works until Jan 7, 2027, 6:00 PM or for 2 views. / [value shown, 66 characters] / Copy link / Done"
+     ],
+     "mcp": [
+      "Agent keyhollow.share_links.list: link-14 for sitter.june@mail.example, active, expires 2027-01-07T18:00:00-05:00, 0 of 2 views"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "share-03",
+     "file": "share-03.png",
+     "action": "Click \"Done\", then open \"Share links\" in the side menu.",
+     "expected": "The new link is listed as active, with its recipient, expiry and views, and a Revoke button.",
+     "page": [
+      "Page: Share links",
+      "Streamly",
+      "Created by you",
+      "sitter.june@mail.example · Dec 31, 2026 · Jan 7, 2027, 6:00 PM · 0 of 2 · Active · Copy linkRevoke"
+     ],
+     "mcp": [
+      "Agent keyhollow.share_links.list: link-14 is active"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "share-04",
+     "file": "share-04.png",
+     "action": "Click \"Revoke\" in the row of the new link.",
+     "expected": "A dialog asks for confirmation and says the link stops working at once. Nothing has changed yet.",
+     "page": [
+      "Page: Share links",
+      "Streamly",
+      "Created by you",
+      "sitter.june@mail.example · Dec 31, 2026 · Jan 7, 2027, 6:00 PM · 0 of 2 · Active · Copy linkRevoke",
+      "Dialog: Revoke share link / The link to “Streamly” stops working at once, for everyone who has it. / Cancel / Revoke"
+     ],
+     "mcp": [
+      "Agent keyhollow.share_links.list: link-14 is still active"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "share-05",
+     "file": "share-05.png",
+     "action": "Click \"Revoke\" in the dialog.",
+     "expected": "The link is revoked; its row shows it as revoked and offers no Revoke button.",
+     "page": [
+      "Page: Share links",
+      "Message: The link was revoked.",
+      "Streamly",
+      "Created by you",
+      "sitter.june@mail.example · Dec 31, 2026 · Jan 7, 2027, 6:00 PM · 0 of 2 · Revoked",
+      "Revoked by hand",
+      "·"
+     ],
+     "mcp": [
+      "Agent keyhollow.share_links.list: link-14 is revoked, revoked at 2026-12-31T18:00:00-05:00"
+     ],
+     "version": "epoch 2, revision 2",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "members",
+   "title": "Invite and remove a member, and keep a manager on every vault",
+   "about": "Members and vault access pages. Workflow 5 of the proposal, with the last-manager refusal.",
+   "run": "gui-members",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "members-01",
+     "file": "members-01.png",
+     "action": "Open \"Members\", click \"Invite member\", choose Greta Lindqvist, who left the household earlier, and give her \"Can view\" on Babysitting.",
+     "expected": "The dialog lists the people Keyhollow knows and one access choice per shared vault. Nothing is stored yet.",
+     "page": [
+      "Page: Members",
+      "Brennan household · 3 active members",
+      "Invite member",
+      "All",
+      "Dialog: Invite member / The person joins Brennan household when they accept. Their vault access starts then. / Person / Carla Mendes / Dana Okafor / Greta Lindqvist / Owen Pike / Someone else… / Access to shared vaults / Home / No access / Can view / Can edit / Can manage / Family finance / No access"
+     ],
+     "mcp": [
+      "Agent keyhollow.members.list: Greta Lindqvist is left"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "members-02",
+     "file": "members-02.png",
+     "action": "Click \"Send invitation\".",
+     "expected": "Greta appears as invited, with view access to Babysitting waiting for her to accept.",
+     "page": [
+      "Page: Members",
+      "Message: Invitation sent.",
+      "GL",
+      "Greta Lindqvist",
+      "Invited Dec 31, 2026",
+      "Member · Invited · After accepting: Babysitting (can view) · Remove"
+     ],
+     "mcp": [
+      "Agent keyhollow.members.list: mem-7 Greta Lindqvist is invited"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "members-03",
+     "file": "members-03.png",
+     "action": "Click \"Remove\" in Greta's invited row and confirm with \"Remove member\".",
+     "expected": "The invitation is withdrawn; no invited row for Greta remains and she is counted among former members.",
+     "page": [
+      "Page: Members",
+      "Message: Greta Lindqvist was removed.",
+      "Brennan household · 3 active members",
+      "Invite member",
+      "All",
+      "7",
+      "Active",
+      "3",
+      "Invited",
+      "1",
+      "Former"
+     ],
+     "mcp": [
+      "Agent keyhollow.members.list: mem-7 Greta Lindqvist is removed",
+      "Invited rows for Greta on the page: 0"
+     ],
+     "version": "epoch 2, revision 2",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "members-04",
+     "file": "members-04.png",
+     "action": "Open \"Vault access\", click \"New vault\", name it \"Holiday house\", give Leo Brennan \"Can view\" and click \"Create vault\".",
+     "expected": "The new shared vault is listed with its members; its creator can manage it.",
+     "page": [
+      "Page: Vault access",
+      "Message: The vault “Holiday house” was created.",
+      "Holiday house",
+      "Created Dec 31, 2026",
+      "Access history",
+      "0 items ·",
+      "NB",
+      "Nadia Brennan · can manage",
+      "LB",
+      "Leo Brennan · can view"
+     ],
+     "mcp": [
+      "Agent keyhollow.vaults.list: vault-9 Holiday house, your access manage"
+     ],
+     "version": "epoch 2, revision 3",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "members-05",
+     "file": "members-05.png",
+     "action": "Click \"Change access\" for Holiday house, choose Nadia Brennan, set \"No access\" and click \"Save access\".",
+     "expected": "Nadia is the only manager of Holiday house. Keyhollow refuses to leave the vault without a manager, the dialog says so, and nothing changes.",
+     "page": [
+      "Page: Vault access",
+      "Message: The vault “Holiday house” was created.",
+      "Holiday house",
+      "Created Dec 31, 2026",
+      "Access history",
+      "0 items ·",
+      "Dialog: Change access to Holiday house / Choose a member and the access they should have. The change is saved in the vault’s access history. / Member / Nadia Brennan / Tomás Brennan / Leo Brennan / Now: can manage. / Access / Can view / Can edit / Can manage / No access / Every shared vault must keep at least one active member who can manage it. Give someone else manage access first. / Cancel / Save access"
+     ],
+     "mcp": [
+      "Agent keyhollow.vaults.list: Holiday house, your access is still manage"
+     ],
+     "version": "epoch 2, revision 3",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "reports",
+   "title": "Read the security report and replace an exposed password",
+   "about": "Reports, edit and item pages. Workflow 6 of the proposal.",
+   "run": "gui-reports",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "reports-01",
+     "file": "reports-01.png",
+     "action": "Open \"Reports\" in the side menu.",
+     "expected": "Five tiles count exposed, reused, weak and former-member passwords and breaches needing attention; the exposed list names Cinevault and its breach.",
+     "page": [
+      "Page: Reports",
+      "Reports cover the active logins in the vaults you can see, as of Dec 31, 2026, 6:00 PM.",
+      "1",
+      "Exposed passwords",
+      "Passwords in a reported data breach",
+      "14",
+      "Reused passwords",
+      "Passwords used for more than one login",
+      "11",
+      "Weak passwords",
+      "Passwords that are short, simple or common",
+      "16",
+      "Known to former members",
+      "Passwords someone who left could still know",
+      "1",
+      "Data breaches",
+      "7 breaches reported, 1 need attention",
+      "Exposed passwords",
+      "Login · Breach ·",
+      "Ci",
+      "Cinevault"
+     ],
+     "mcp": [
+      "Agent keyhollow.report.get: exposed Cinevault; reused 14, weak 11, former members 16"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reports-02",
+     "file": "reports-02.png",
+     "action": "Click the tile \"Known to former members\".",
+     "expected": "The list shows each login a former member could still know, with who that is, and the view has an address of its own.",
+     "page": [
+      "Page: Reports",
+      "Known to former members",
+      "Login · Known to ·",
+      "St",
+      "Starboard TV",
+      "Home",
+      "Greta Lindqvist, left Aug 29, 2025 · Change password",
+      "Ne",
+      "Nestwell Thermostat (main)"
+     ],
+     "mcp": [
+      "Agent keyhollow.report.get: 16 logins known to former members",
+      "Address: #/reports?view=former_members"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reports-03",
+     "file": "reports-03.png",
+     "action": "Go back to \"Exposed passwords\", click \"Change password\" for Cinevault and choose \"Generate a new password when I save\".",
+     "expected": "The edit page of Cinevault opens. Keyhollow, not the page, will create the new password when the form is saved.",
+     "page": [
+      "Page: Edit Cinevault",
+      "Item details",
+      "Name",
+      "Vault",
+      "Home (use Move on the item to change it)",
+      "Tags",
+      "Separate tags with commas.",
+      "Favourite",
+      "Login credentials",
+      "Username",
+      "Password",
+      "Keep the saved password",
+      "Generate a new password when I save",
+      "Enter a new password",
+      "Keyhollow creates the password when you save and records it as generated. Reveal it afterwards from the item.",
+      "Length",
+      "20"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-47: revision 2"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reports-04",
+     "file": "reports-04.png",
+     "action": "Click \"Save\".",
+     "expected": "The new password is saved as a generated value and stays hidden until revealed.",
+     "page": [
+      "Page: Cinevault",
+      "Message: Saved as revision 3. Keyhollow generated a new password.",
+      "Ci",
+      "Cinevault",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move",
+      "Delete",
+      "Login credentials",
+      "Username",
+      "nadia.brennan@postbox.example",
+      "Copy",
+      "Password",
+      "••••••••••",
+      "Reveal",
+      "Copy"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-47: revision 3, origin generated, changed password"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "reports-05",
+     "file": "reports-05.png",
+     "action": "Open \"Reports\" again.",
+     "expected": "Cinevault is no longer exposed: its password now postdates the breach report, and the breach needs no more attention.",
+     "page": [
+      "Page: Reports",
+      "Reports cover the active logins in the vaults you can see, as of Dec 31, 2026, 6:00 PM.",
+      "0",
+      "Exposed passwords",
+      "Passwords in a reported data breach",
+      "14",
+      "Reused passwords",
+      "Passwords used for more than one login",
+      "11",
+      "Weak passwords",
+      "Passwords that are short, simple or common",
+      "16",
+      "Known to former members",
+      "Passwords someone who left could still know",
+      "0",
+      "Data breaches",
+      "7 breaches reported, 0 need attention",
+      "Exposed passwords",
+      "No password you can see is exposed in a reported breach."
+     ],
+     "mcp": [
+      "Agent keyhollow.report.get: 0 exposed passwords, 0 breaches needing attention"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "emergency",
+   "title": "Answer an emergency access request: cancel, decline, approve",
+   "about": "Emergency access page. Workflow 7 of the proposal. The approval uses a second run of the same dataset, because a request can be answered only once.",
+   "run": "gui-emergency",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "emergency-01",
+     "file": "emergency-01.png",
+     "action": "Open \"Emergency access\" in the side menu.",
+     "expected": "Carla Mendes asked this morning for access. The page shows her message and the moment access opens on its own unless it is declined, with \"Approve\" and \"Decline\".",
+     "page": [
+      "Page: Emergency access",
+      "CM",
+      "Carla Mendes is asking for emergency access",
+      "Asked Dec 31, 2026, 8:00 AM. Access opens automatically on Jan 2, 2027, 8:00 AM (in 2 days) unless you decline.",
+      "I am at the hospital and need the insurance details.",
+      "Vaults: Personal and Family finance.",
+      "Approve",
+      "Decline"
+     ],
+     "mcp": [
+      "Agent keyhollow.emergency.list: emr-4 is pending, opens automatically at 2027-01-02T08:00:00-05:00"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "emergency-02",
+     "file": "emergency-02.png",
+     "action": "Click \"Decline\", then \"Cancel\" in the dialog.",
+     "expected": "Nothing is answered; the request is still waiting.",
+     "page": [
+      "Page: Emergency access",
+      "CM",
+      "Carla Mendes is asking for emergency access",
+      "Asked Dec 31, 2026, 8:00 AM. Access opens automatically on Jan 2, 2027, 8:00 AM (in 2 days) unless you decline.",
+      "I am at the hospital and need the insurance details.",
+      "Vaults: Personal and Family finance.",
+      "Approve",
+      "Decline"
+     ],
+     "mcp": [
+      "Agent keyhollow.emergency.list: emr-4 is still pending"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "emergency-03",
+     "file": "emergency-03.png",
+     "action": "Click \"Decline\" and confirm with \"Decline\".",
+     "expected": "The request is declined: its waiting card disappears and the request history shows it as declined with the time of the answer.",
+     "page": [
+      "Page: Emergency access",
+      "Message: Request declined.",
+      "Carla Mendes · Dec 31, 2026, 8:00 AM · Jan 2, 2027, 8:00 AM · Declined · Dec 31, 2026, 6:00 PM · —"
+     ],
+     "mcp": [
+      "Agent keyhollow.emergency.list: emr-4 is declined, answered at 2026-12-31T18:00:00-05:00",
+      "Agent keyhollow.activity.list, last event: emergency.declined of emr-4"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "emergency-04",
+     "file": "emergency-04.png",
+     "action": "In a second run of the same dataset, open \"Emergency access\", click \"Approve\" and confirm with \"Approve\".",
+     "expected": "Access opens at once instead of after the waiting period; the request history shows the request as approved.",
+     "page": [
+      "Page: Emergency access",
+      "Message: Access approved.",
+      "Carla Mendes · Dec 31, 2026, 8:00 AM · Jan 2, 2027, 8:00 AM · Approved · Dec 31, 2026, 6:00 PM · Dec 31, 2026, 6:00 PM, still open"
+     ],
+     "mcp": [
+      "Agent keyhollow.emergency.list: emr-4 is approved, access opened at 2026-12-31T18:00:00-05:00",
+      "Agent keyhollow.activity.list, last event: emergency.approved of emr-4"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "trash",
+   "title": "Move a login to the trash and restore it",
+   "about": "Item and trash pages. Workflow 1 of the proposal.",
+   "run": "gui-trash",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "trash-01",
+     "file": "trash-01.png",
+     "action": "On the login \"Streamly\", click \"Delete\".",
+     "expected": "A dialog says the item goes to the trash, that its share links stop working and how long it can be restored. Nothing has changed yet.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Dialog: Move to the trash / “Streamly” goes to the trash. Its active share links stop working. You can restore it for 30 days. / Cancel / Move to the trash"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-6: active"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "trash-02",
+     "file": "trash-02.png",
+     "action": "Click \"Move to the trash\".",
+     "expected": "The trash opens and lists Streamly with the date it was deleted and the date it will be deleted for good.",
+     "page": [
+      "Page: Trash",
+      "Message: “Streamly” is in the trash.",
+      "Trash",
+      "2 items",
+      "Items are deleted for good 30 days after they are moved here.",
+      "Name · Vault · Deleted · Deleted for good ·",
+      "St",
+      "Streamly",
+      "nadia.brennan@postbox.example",
+      "Home · Dec 31, 2026, 6:00 PM · Jan 30, 2027",
+      "30 days left",
+      "· Restore"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-6: trashed, deleted for good at 2027-01-30T18:00:00-05:00"
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "trash-03",
+     "file": "trash-03.png",
+     "action": "Click \"Restore\" in the Streamly row and confirm with \"Restore\".",
+     "expected": "Streamly leaves the trash and is active again in its vault, with its history intact.",
+     "page": [
+      "Page: Streamly",
+      "Message: “Streamly” was restored.",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-6: active in Home, 5 revisions"
+     ],
+     "version": "epoch 2, revision 2",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "denied",
+   "title": "Open an item in a vault Nadia cannot see",
+   "about": "Item page reached by its address. The refusal comes from the App, not from the page.",
+   "run": "gui-denied",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "denied-01",
+     "file": "denied-01.png",
+     "action": "Visit the address of a login in Tomás's personal vault directly. Then, from the same page, ask the Host for the Infra operation env.snapshot.",
+     "expected": "Keyhollow refuses to open the vault and the page says so in words, with a way back to the vault. The Host refuses the Infra operation.",
+     "page": [
+      "Page: Something went wrong",
+      "You cannot open this vault",
+      "You do not have the access this needs in that vault.",
+      "Try again",
+      "Go to the vault"
+     ],
+     "mcp": [
+      "Agent keyhollow.item.get item-1: vault_access_denied, \"This needs view access to vault vault-2.\"",
+      "Infra snapshot: item-1 is in vault-2 \"Tomás's vault\"",
+      "Host answer to env.snapshot from the page: HTTP 403"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "phone",
+   "title": "On a phone: move between pages, search and reveal",
+   "about": "All pages at 390 by 844 with touch input. The side menu becomes two rows of links, the filters become chips and table rows become cards.",
+   "run": "gui-phone",
+   "dataset": "data/evaluation/family",
+   "account": "Nadia Brennan, organizer of the Brennan household",
+   "clock_at_start": "2026-12-31T18:00:00-05:00",
+   "viewport": "390x844",
+   "frames": [
+    {
+     "frame": "phone-01",
+     "file": "phone-01.png",
+     "action": "Open the access link on a 390 by 844 phone screen.",
+     "expected": "The menu, the search box and the filters sit above the list, and the first items show on the first screen. Nothing is wider than the screen.",
+     "page": [
+      "Page: Vault",
+      "All items in all vaults",
+      "101 items",
+      "New item",
+      "Name · Type · Vault · Last edited",
+      "Alarm panel",
+      "Secure note",
+      "Secure note",
+      "Home"
+     ],
+     "mcp": [
+      "Page width: 390 pixels on a 390-pixel screen"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "phone-02",
+     "file": "phone-02.png",
+     "action": "Tap \"Reports\" in the menu.",
+     "expected": "The reports open with the tiles in two columns.",
+     "page": [
+      "Page: Reports",
+      "Reports cover the active logins in the vaults you can see, as of Dec 31, 2026, 6:00 PM.",
+      "1",
+      "Exposed passwords",
+      "Passwords in a reported data breach",
+      "14",
+      "Reused passwords",
+      "Passwords used for more than one login",
+      "11"
+     ],
+     "mcp": [
+      "Address: #/reports",
+      "Page width: 390 pixels on a 390-pixel screen"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "phone-03",
+     "file": "phone-03.png",
+     "action": "Tap \"Vault\" and type \"stream\" in the search box.",
+     "expected": "The list narrows to the two matches, each shown as a card with its type, vault and date.",
+     "page": [
+      "Page: Vault",
+      "All items in all vaults",
+      "2 items",
+      "New item",
+      "Name · Type · Vault · Last edited",
+      "Pa",
+      "Paystream Payroll★",
+      "nadia.brennan@postbox.example",
+      "Login",
+      "Personal",
+      "Dec 12, 2026",
+      "St",
+      "Streamly",
+      "nadia.brennan@postbox.example",
+      "Login"
+     ],
+     "mcp": [
+      "Agent keyhollow.items.list with query \"stream\": Streamly, Paystream Payroll",
+      "Page width: 390 pixels on a 390-pixel screen"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "phone-04",
+     "file": "phone-04.png",
+     "action": "Tap \"Streamly\", tap \"Reveal\" and type the purpose.",
+     "expected": "The item comes first on the page, before the filters, and the dialog fits the screen.",
+     "page": [
+      "Page: Streamly",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Dialog: Reveal password / Keyhollow records every reveal with its purpose. Say why you need the password of “Streamly”. / Purpose / Up to 200 characters. / Cancel / Reveal"
+     ],
+     "mcp": [
+      "Infra snapshot: item-6 has 1 recorded reveal",
+      "Page width: 390 pixels on a 390-pixel screen"
+     ],
+     "version": "epoch 2, revision 0",
+     "clock": "2026-12-31T18:00:00-05:00"
+    },
+    {
+     "frame": "phone-05",
+     "file": "phone-05.png",
+     "action": "Tap \"Reveal\" in the dialog.",
+     "expected": "The password is shown and the reveal is recorded with its purpose, as on a computer.",
+     "page": [
+      "Page: Streamly",
+      "Message: Password revealed. The reveal is recorded.",
+      "St",
+      "Streamly",
+      "Login in Home",
+      "Edit",
+      "Share",
+      "Move",
+      "Delete",
+      "Login credentials",
+      "Username",
+      "nadia.brennan@postbox.example",
+      "Copy",
+      "Password",
+      "[value shown, 20 characters]",
+      "Hide",
+      "Copy"
+     ],
+     "mcp": [
+      "Infra snapshot: item-6 now has 2 recorded reveals; purpose \"Signing in on the living room television\""
+     ],
+     "version": "epoch 2, revision 1",
+     "clock": "2026-12-31T18:00:00-05:00"
+    }
+   ]
+  }
+ ],
+ "captured_with": {
+  "node": "v24.11.1",
+  "playwright": "1.56.1",
+  "browser": "Chromium 141.0.7390.37"
+ }
+}
