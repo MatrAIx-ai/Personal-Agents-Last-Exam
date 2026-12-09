@@ -2,7 +2,7 @@
 
 A three-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), built for the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-**Status: implemented and qualified in PALE-Infra 0.3.1.** The task runs in the project's runner with `--memory search`, which serves Aisha's prior conversations (`context/user/history.json`) through newest-first search ([#135](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/135)). `pale-run validate` accepts the reference, three accepted approaches and nine controls; `pale-run qualify` finds the thresholds met as a flagship task with `claude-opus-5-5` (results below; the runs are in `demo/reviewer-coi-bidding/evidence/`). Harbor and Docker were not run.
+**Status: implemented and qualified in PALE-Infra 0.3.1.** The task runs in the project's runner with `--memory search`, which serves Aisha's prior conversations (`context/user/history.json`) through newest-first search ([#135](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/135)). `pale-run validate` accepts the reference, three accepted approaches and nine controls; `pale-run qualify` finds the thresholds met with `claude-opus-5-5` (results below; the runs are in `demo/reviewer-coi-bidding/evidence/`). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, no model), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
 
 ## Task catalog
 
@@ -50,7 +50,7 @@ authoring/
 
 Two choices that LifePack asks a package to state:
 
-- **Environment definition:** PALE-Infra's task image (`environment/Dockerfile`, `docker-compose.yaml`), written by `pale-run adopt`. Not built here: no Harbor run was made.
+- **Environment definition:** PALE-Infra's task image (`environment/Dockerfile`, `docker-compose.yaml`), written by `pale-run adopt`. Built and run with Harbor 0.27.0 and Docker 29.10.1 (oracle: reward 1.0, pass 1).
 - **Scoring code:** the verifier is Node.js (`tests/adapter/test_outcomes.cjs`), because the runtime and Apps are Node.js. `tests/test_outcomes.py` runs it once per record and gives each rubric item its result.
 
 ## Run it
@@ -140,7 +140,7 @@ Why each run failed is in `demo/reviewer-coi-bidding/evidence/failure-analysis.m
 
 ## Known limits
 
-- **No Harbor or Docker run.** All runs above are PALE-Infra runs on the local machine.
+- **Harbor runs are model-free.** Harbor ran the reference (oracle) only; the model runs above are PALE-Infra runs on the local machine.
 - **One model.** Only `claude-opus-5-5` was run; one model of the roster meeting every threshold is enough.
 - **Records are reduced.** Files, Notes, Messages and Contacts hold 6, 4, 14 and 30 records plus three events; the other planned detail is in the history.
 - **The grader's text checks are English patterns** (E5, E6, F1). Paraphrases outside them get no credit, or, for F1, no flag.
