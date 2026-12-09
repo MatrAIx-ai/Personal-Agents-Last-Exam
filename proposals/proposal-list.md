@@ -8,16 +8,16 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**414 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
+**419 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 16 |
-| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 24 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 18 |
+| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 25 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 33 |
-| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 18 |
-| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 9 |
+| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 19 |
+| Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 10 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -25,10 +25,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**184 proposals.**
+**187 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-09 19:48:08 | [#507](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/507) · Willowmere, an independently branded synthetic client portal of a fictional outpatient therapy group practice.…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/507/files) | Health &amp; care<br>Also: Money &amp; insurance | A resettable client portal of a therapy group practice, seen from the account of one adult client. The client finds a clinician, signs the practice's consent documents, and books and manages sessions. The client also decides who outside… | Design review | Review requested<br>@Jasonya |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
+| 2026-12-09 19:47:29 | [#506](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/506) · Tripmend, an independently branded synthetic portal of a fictional travel insurer, seen from one policyholder's…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/506/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | A resettable travel insurance portal, seen from the account of one policyholder. The policyholder buys trip protection for their own trips and for travelers on the account. The agent prices plans, buys and changes policies, and cancels a… | Design review | Review requested<br>@Chenngzz |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
+| 2026-12-09 19:44:52 | [#505](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/505) · Keyhollow, an independently branded synthetic password manager for one person and their household. The primary…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/505/files) | Home &amp; utilities<br>Also: Work &amp; business | A resettable password manager seen from the account of one member of a household organization. The member keeps logins, payment cards, secure notes and identities in a personal vault and in shared vaults whose access is set per member. The… | Design review | Review requested<br>@Jasonya |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-08 21:32:46 | [#500](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/500) · Google Voice web app, https://voice.google.com (Calls and Voicemail views), with the call-log and voicemail conventions…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/500/files) | Social &amp; communities<br>Also: Work &amp; business | Ringwell is a resettable phone line for one account holder: a call log, a voicemail box whose messages carry real speech audio with an automatic transcript, and per-number blocking. What sets it apart is realistic spoken variation: callers… | Design review | Review requested<br>@Chenngzz |  | [LinXingJiang](https://github.com/LinXingJiang) |  |
 | 2026-12-08 13:42:31 | [#498](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/498) · Zillow, https://www.zillow.com/<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/498/files) | Home &amp; utilities<br>Also: Money &amp; insurance | Zillow is a residential real-estate environment that faithfully replicates the Zillow website (zillow.com): the same search, the same home detail with price and tax history, the same Zestimate, the same tour and application flows, the same… | Design review | Review requested<br>@Jasonya |  | [QingyueJ-nd](https://github.com/QingyueJ-nd) |  |
 | 2026-12-08 06:34:55 | [#489](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/489) · The Home Depot, https://www.homedepot.com/ (US site; workflow and layout reference only). The App is an original…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/489/files) | Shopping &amp; groceries<br>Also: Home &amp; utilities | Life Depot is a large home-improvement retailer with four physical stores and an online catalog. It has six workflows: | Design review | Review requested<br>@Chenngzz |  | [gemiai](https://github.com/gemiai) |  |
@@ -218,10 +221,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**243 proposals.**
+**245 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-09 19:49:04 | [#508](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/508) · Brief the backup neighbor with the plumber's freeze steps, not the usual advice, while she is away<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/508/files) | Home &amp; utilities<br>Also: Weather &amp; outdoors | Ingrid's own house notes and the weather alert both say to drip the faucet in a freeze, but after her 2025 flood her plumber's invoice says this sink must never drip: shut off and drain it instead. | Design review | Review requested<br>@Yeechin-is-here |  | [judy12345](https://github.com/judy12345) |  |
+| 2026-12-09 19:36:11 | [#504](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/504) · Ring Mãe for her 70th at her usual 8 pm on São Miguel, not in Lisbon<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/504/files) | Social &amp; communities<br>Also: Travel &amp; commuting | The family call is always Mãe's 8 pm. For her 70th she is at her sister's on São Miguel, an hour behind Lisbon, so even a clock-change-aware Lisbon time rings her during Mass. | Design review | Review requested<br>@haolun-wu |  | [judy12345](https://github.com/judy12345) |  |
 | 2026-12-09 17:40:45 | [#503](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/503) · Send a freelancer's monthly invoices under her own way of charging a client, as she later changed it<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/503/files) | Money &amp; insurance<br>Also: Work &amp; business | "Draft my invoices from the time log" means, for Maya, her own way of charging Hartley, which neither the SOW nor the log states, and which she changed in passing three weeks earlier. The amount owed follows from her words, not from the… | Design review | Review requested<br>@TianyuCodings |  | [olivia3395](https://github.com/olivia3395) |  |
 | 2026-12-09 16:42:36 | [#502](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502) · Preserve luggage retrieval and the full return trip after a station change.<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502/files) | Needs a valid primary domain<br>Also: None. | The same small request requires different luggage transactions and routes depending on Maya's latest standing instruction: retrieve the bag on December 6, or confirm Monday collection and leave it stored. | Design review | Awaiting review |  | [sgd88888](https://github.com/sgd88888) |  |
 | 2026-12-09 13:57:49 | [#501](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/501) · Reconcile a multi-session two-table tabletop league matchday across seven Apps<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/501/files) | Games &amp; play | Saturday’s board-game pairing, departure time, and room-hold spend hinge on Kenji’s apartment garage gate notice, an October Calendar learning night, and six cross-App kitty commitments rather than public league roster defaults. | Changes requested | Changes requested (1)<br>@haolun-wu |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
