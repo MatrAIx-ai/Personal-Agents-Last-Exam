@@ -37,11 +37,11 @@ keeps its state in the checkout. The browser tests below start clean runs.
 ## Ordered interaction evidence
 
 The December 9, 2026 captures use the synthetic `coverline-maya` workspace,
-public Web Host 1.6.0 and Chromium 141.0.7390.37. The browser uses the public
+the shared Web Host from upstream commit `40393ae`, and Chromium 141.0.7390.37. The browser uses the public
 Agent MCP bridge for the customer workflow. Desktop captures use a 1440 × 1000
 CSS viewport. Mobile captures use 390 × 844. The application
 digest in the [browser MCP trace](workflow-browser.json) identifies the tested
-local revision. The submission will link the delivered commit.
+local revision. The PR submission links the delivered commit.
 
 | Step | Visible result | State check |
 | --- | --- | --- |
