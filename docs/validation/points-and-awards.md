@@ -4,7 +4,7 @@ First runnable version of the plan approved in [#193](https://github.com/MatrAIx
 
 ## Versions and commands
 
-Public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0 (reference App, receiver of notices). Run locally on macOS with Node v26.7.0. CI runs Node 18 and 22. From the repository root:
+Public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0 (reference App, receiver of notices). Rerun on 2026-12-09 after merging upstream `main` at `40393ae`, locally on macOS with Node v26.7.0. CI runs Node 18 and 22. From the repository root:
 
 | Command | Result |
 | --- | --- |
@@ -16,7 +16,7 @@ Public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0 (reference App, receiver of not
 | `npm run example:points-trip` | `passed: true`, 45 checks over real MCP, Messaging and Mail |
 | `node apps/<id>/build/schemas.cjs --check`, `node runtime/sdk/sync.cjs --check`, `node runtime/build-contracts.cjs --check` | No drift. The loyalty-credit payload and wire schemas are byte-identical in the three packages; Skyline's and Harbor's `email-message.schema.json` equal Mail's `router-message.schema.json`. |
 | `npm test` | 22/22 stages pass (no existing App or runtime file is changed) |
-| `npm run test:web` | 4/4 pass |
+| `npm run test:web` | 5/5 pass |
 
 The Web Host pages were exercised by hand with `registry.points.json`: Waypoint (Points, Partners, a transfer submitted and shown as pending) and Skyline (trips, a seat change, the points ledger and notices).
 
@@ -58,3 +58,23 @@ From the plan review on #193:
 - The pinned Playwright browser test runs only the Apps in `apps.registry.json`, so it does not cover these pages.
 - Award taxes stay local payment labels; posting them to Brindle Card (#182) waits for a receive contract there.
 - Human review of fixture realism.
+
+## Remaining work after v1
+
+Two requirements were published after the plan was approved on 2026-11-23: Environment dataset coverage for 2025-01-01 through 2026-12-31 ([submission evidence](../submission-evidence.md#3-environment-dataset-coverage), section 3) and the [GUI standard](../gui-standard.md). As both documents ask for an approved plan, they are recorded here as added delivery work, not as changes to the approved scope.
+
+| Item | Planned work | Target |
+| --- | --- | --- |
+| Dataset coverage | A synthetic evaluation dataset per package covering 2025-01-01 through 2026-12-31: Waypoint earning, pooling and transfer history; Skyline award bookings, cancellations and schedule changes; Harbor stays, certificates, category changes and expiry. A reproducible count by month and source in America/Chicago, labeled synthetic, with checks for repeated values and fixed intervals. The v1 fixtures stay small smoke-test seeds. | 2026-12-16 |
+| GUI standard | Each package gets its own routed site in `apps/<id>/gui/site/` modeled on one public original (a bank-points portal, an airline award search and a hotel loyalty site), filled from the dataset; `gui-layout-compare` reports for the publicly reachable pages, with pages behind sign-in marked N/A and their reason; a browser test that uses every control and reads the result back through the Agent's MCP tools; the ordered workflow sequences. | 2026-12-30 |
+
+## Delivery evidence index
+
+| Workflow / requirement | Scope | Reference screenshots | Implemented sequence | Business and MCP tests | Verdict and remaining gap |
+| --- | --- | --- | --- | --- | --- |
+| Pool and transfer points (Waypoint) | Required | Deferred to the GUI work above | `examples/workflows/points-trip/` steps 1-3 | Waypoint business tests; `npm run example:points-trip` | Passed over MCP. GUI evidence pending |
+| Award search, booking with seats, sell-out, schedule change (Skyline) | Required | Deferred | Steps 4-6 | Skyline business tests; same workflow | Passed over MCP. GUI evidence pending |
+| Transfer to Harbor and book with a certificate (Harbor) | Required | Deferred | Step 7 | Harbor business tests; same workflow | Passed over MCP. GUI evidence pending |
+| Rejected credit and duplicate transfer | Required | N/A: no page | Steps 3 (duplicate) and 8 (`rejected-credit.cjs`) | Same | Passed |
+| Mail notices | Required | N/A: Mail's own pages | Steps 6 and 7, inbox read back by delivery event ID | Same | Passed |
+| Dataset coverage 2025-2026 | Required | N/A | N/A | Not run | Not delivered in v1; target 2026-12-16 |
