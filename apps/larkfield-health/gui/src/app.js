@@ -12,9 +12,9 @@ const ICONS={
  menu:['M4 6.5h16M4 12h16M4 17.5h16'],pas:['M5 5h14v15H5z','M9 3.5h6v3H9z','M8.5 13l2.5 2.5 4.5-5'],right:['M9 5l7 7-7 7'],left:['M15 5l-7 7 7 7'],
  ok:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M8.3 12.3l2.6 2.6 4.8-5.3'],review:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M12 7.5V12l3 2'],
  wait:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.7','M12 16.4v.2'],no:['M12 4.5 21 19.5H3z','M12 10v4.5M12 16.9v.2'],
- mark:['M4 15c3-6 8-9 16-9-1 8-5 12-11 12H5z','M4 20c2-4 5-7 9-9']
+ mark:['M4 15c3-6 8-9 16-9-1 8-5 12-11 12H5z','M4 20c2-4 5-7 9-9'],refresh:['M19.5 12a7.5 7.5 0 1 1-2.2-5.3','M19.5 4.5v4h-4']
 };
-const TABS=['home','plan','claims','appeals','menu'];
+const TABS=['home','plan','menu'];
 const TITLE={home:'Home',plan:'Plan & costs',claims:'Claims',appeals:'Appeals',menu:'Menu',pas:'Prior authorizations',household:'Family access',cards:'Member cards'};
 const ONE={claims:'Claim',pas:'Prior authorization',appeals:'Appeal'};
 const PARENT={claims:'home',appeals:'home',pas:'menu',household:'menu',cards:'home'};
@@ -128,7 +128,8 @@ function freshApprovals(list,key,fresh){
  if(changed)S.approvals=index();
  return changed;
 }
-function note(text,ref,owner){S.notices=[...S.notices.filter(n=>n.text!==text||n.ref!==ref),{text,ref,member:owner||null,epoch:S.epoch}];}
+function note(text,ref,owner,form){S.notices=[...S.notices.filter(n=>n.text!==text||n.ref!==ref),{text,ref,member:owner||null,epoch:S.epoch,page:form&&UI?pageOf(UI):null,form:form||null}];}
+const noticesTo=to=>{S.notices=S.notices.filter(n=>!n.page||samePage(n.page,to));};
 function keepError(k){if(S.error?.scope===k)S.error={...S.error,scope:'notice'};}
 const FILLS=()=>[T.members,...Object.values(READS)];
 const gapped=()=>[...S.gap].some(has);
@@ -174,6 +175,13 @@ const day=d=>d?new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day
 const searchBox=()=>document.querySelector('.toolbar input[type=search]');
 const searchText=()=>(searchBox()?.value||'').trim().toLowerCase().slice(0,80);
 const transport=e=>e instanceof TypeError&&/fetch|network|load failed/i.test(e.message);
+const HOST_WORDS=[[/timed out/i,'the request timed out','The request timed out before Larkfield answered.'],[/not permitted/i,'the current policy does not allow it','This operation is not allowed by the current policy.'],[/unavailable|exited|discovery failed/i,'Larkfield is not available','Larkfield is not available right now.'],[/transport error/i,'the connection dropped','The connection dropped before Larkfield answered.']];
+function hostWords(e,sentence=false){
+ if(transport(e))return sentence?'The connection dropped before Larkfield answered.':'the connection dropped';
+ const hit=HOST_WORDS.find(([pattern])=>pattern.test(String(e?.message||'')));
+ return hit?hit[sentence?2:1]:sentence?'Larkfield could not complete the request.':'the request failed';
+}
+const loadWords=text=>{const hit=HOST_WORDS.find(([pattern])=>pattern.test(text));return hit?hit[2]+' Press Refresh to try again.':text;};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const coded=(code,message)=>Object.assign(Error(message),{code,plainMessage:message});
 const PAUSED='The page could not check what this account can do now, so nothing was sent. Press Refresh before changing anything else.';
@@ -348,7 +356,7 @@ function rerender(ui){
  }).catch(ui.error);
 }
 function edit(ui,key,owner,changes){
- S.drafts[key]={...(S.drafts[key]||{}),member:owner,...changes};bump(key);
+ S.drafts[key]={...(S.drafts[key]||{}),member:owner,...changes};bump(key);S.notices=S.notices.filter(n=>n.form!==key);
  const had=S.flows[key]||S.pending[key]||S.error?.scope===key||S.notes[key];
  delete S.flows[key];delete S.pending[key];delete S.notes[key];if(S.error?.scope===key)S.error=null;
  if(had)rerender(ui);
@@ -453,7 +461,7 @@ function prune(){
  for(const k of keysOf(()=>true)){
   const f=S.flows[k],d=S.drafts[k];
   let gone=!offered(k)||(f&&f.epoch!==S.epoch);
-  if(!gone&&d&&d.grantVersion!=null){const g=S.grants.find(x=>x.grant_id===d.record);if(!g||g.grant_version!==d.grantVersion){gone=true;note('An access grant you were changing was changed meanwhile, so the form was closed. Open it again to see its current details.');}}
+  if(!gone&&d&&d.grantVersion!=null){const g=S.grants.find(x=>x.grant_id===d.record);if(!g||g.grant_version!==d.grantVersion){gone=true;note('An access grant you were changing was changed meanwhile, so the form was closed. Open it again to see its current details.',null,null,k);}}
   if(gone)discard(k,true);
  }
 }
@@ -543,7 +551,7 @@ async function commit(ui,name,args,label,done,version,sent,plain){
  catch(e){
   if(e.code){if(plain)e.plain=plain;throw e;}
   const refused=hostRefusal(e,name);if(refused)throw refused;
-  unknown(false,transport(e)?'the connection dropped':e.message);throw e;
+  unknown(false,hostWords(e));throw e;
  }
  if(!r.version||r.version.epoch!==request.expected_version.epoch){
   unknown(true,'Larkfield answered from a different run');
@@ -583,7 +591,7 @@ function errorFor(scope,e,plain){
  const r=hostRefusal(e)||e;
  if(r.code)return {scope,code:r.code,message:r.plainMessage||plainError(r.code,plain||r.plain,r.message),tool:r.tool};
  if(transport(e))return {scope,code:'connection_lost',message:'The connection dropped before Larkfield answered.'};
- return {scope,code:'request_failed',message:'Larkfield did not answer as expected ('+e.message+').'};
+ return {scope,code:'request_failed',message:'Larkfield did not answer as expected ('+hostWords(e)+').'};
 }
 const resetSeen=()=>!!S.version&&S.epoch!==S.version.epoch;
 const RESET_SEEN='Larkfield was reset or loaded with new data since this page last read it, so nothing was sent. Press Refresh first.';
@@ -685,7 +693,7 @@ async function preview(ui,key,kind,owner,record,args,trigger,plain){
   if(e.code==='not_authorized'){lose(owner);S.error=errorFor('notice',e);}
   else if(e.code==='not_found'&&kind==='grant'&&args.action==='grant'&&!member(args.grantee_id))S.error={scope:key,code:'not_found',message:NO_MEMBER};
   else if(e.code==='appeal_window_closed'&&kind==='file'){S.closed.add(args.target_type+':'+args.target_id);discard(key,false);S.error=null;S.focus='[data-window-of="'+args.target_type+':'+args.target_id+'"]';}
-  else if(!e.code)S.error={scope:key,code:'read_failed',message:'Larkfield did not answer this preview ('+(transport(e)?'the connection dropped':e.message)+'). Nothing was changed; preview again.'};
+  else if(!e.code)S.error={scope:key,code:'read_failed',message:'Larkfield did not answer this preview ('+hostWords(e)+'). Nothing was changed; preview again.'};
   else S.error=errorFor(key,e,plain);
   if(S.error&&S.error.code!=='not_authorized')Object.assign(S.error,S.error.tool?{}:sent,{page});
   return rerender(ui).then(showOutcome);
@@ -718,7 +726,7 @@ function confirm(ui,key,label,done,plain){
   try{r=await ui.call(FLOW[f.kind].preview,f.args);}
   catch(e){
    if(e.code)throw Object.assign(e,{plain,after:()=>refused([])(e)});
-   throw hostRefusal(e,FLOW[f.kind].preview)||coded('read_failed','Larkfield did not answer while it was checking this change ('+(transport(e)?'the connection dropped':e.message)+'), so nothing was sent. Press Confirm again.');
+   throw hostRefusal(e,FLOW[f.kind].preview)||coded('read_failed','Larkfield did not answer while it was checking this change ('+hostWords(e)+'), so nothing was sent. Press Confirm again.');
   }
   if(r.version.epoch!==f.epoch||r.version.epoch!==S.epoch){drop();throw coded('reset',RESET_FLOW);}
   if(intent(key)!==ticket||S.flows[key]!==f||(f.section&&f.record&&S.sel[f.section]!==f.record))throw coded('details_changed','The details changed while Larkfield was checking them, so nothing was sent.');
@@ -795,7 +803,7 @@ function flowPanel(ui,key,title,summary,label,done,plain){
  return panel(title,{'data-flow':key,'data-state':state},summary(f),
   metadata('Approval needed from',self?(member(f.confirmer)?'You ('+person(f.confirmer)+')':'You'):Person(f.confirmer)),
   muted('An approval can be used once, for 30 minutes after it is given. Nothing changes until you press Confirm.'),
-  muted('This page sends the code to no one. Approve it outside this page.',{'data-local-preview':'true'}),
+  muted(advice('This page cannot approve the code. Approve it outside this page, then press Refresh.'),{'data-local-preview':'true'}),
   muted(RELOAD,{'data-reload-help':'true'}),
   showNote?el('p',{class:'note',role:'status','data-note':note.waiting?'waiting':'changed'},advice(note.text)):null,
   status,alertFor(key),
@@ -831,7 +839,7 @@ function previous(ui){
  return last||(here.id?{section:here.section,id:null}:PARENT[here.section]?{section:PARENT[here.section],id:null}:null);
 }
 function show(ui,section,id,routed=false){
- leave();
+ leave();noticesTo({section,id:id||null});
  for(const s of SELECTABLE)S.sel[s]=null;
  S.route=routed&&id?{section,id,checked:false}:null;
  if(id){if(!routed)S.sel[section]=id;for(const k of ['error','flash'])if(S[k]&&(!S[k].page||S[k].seen)&&!samePage(S[k].page||{},{section,id}))S[k]=null;S.refreshFailed=false;S.refreshText=null;}
@@ -1010,14 +1018,29 @@ function eobBlock(c,e,open){
  d.open=open;
  for(const l of e.lines){
   const on=c.lines.find(x=>x.line_id===l.line_id);
-  d.append(line({'data-eob-line':l.line_id},el('strong',{},'Line '+(on?.position??'')+' · '+(on?.service.description||'')+' · '+(l.status==='paid'?'paid':'denied')),
+  d.append(line({class:'line stacked','data-eob-line':l.line_id},el('strong',{},'Line '+(on?.position??'')+' · '+(on?.service.description||'')+' · '+(l.status==='paid'?'paid':'denied')),
    l.status==='denied'?pairs({},metadata('Reason',REASON[l.reason]||l.reason),metadata('Not allowed',money(l.not_allowed_cents))):
    pairs({},[['Allowed',l.allowed_cents],['Copay',l.copay_cents],['Deductible',l.deductible_cents],['Coinsurance',l.coinsurance_cents],['Member cost',l.member_cost_cents],['Plan paid',l.plan_paid_cents],['Not allowed',l.not_allowed_cents]].map(([k,v])=>metadata(k,money(v)))),
    l.pa_id?el('small',{'data-pa-used':l.pa_id},'Covered by a prior authorization, '+units(l.pa_units)):null));
  }
+ d.append(eobTable(c,e));
+ const no=e.lines.filter(l=>l.status==='denied').length;
+ if(no)d.append(el('p',{class:'eob-note muted','data-eob-note':String(e.version)},'Member cost counts the paid lines only'+(no===e.lines.length?'; no line of this version is paid.':'.')));
  d.append(pairs({class:'pairs totals','data-totals':String(e.version)},metadata('Total billed',money(e.totals.billed_cents)),metadata('Allowed',money(e.totals.allowed_cents)),costLine(c,e),
   metadata('Plan paid',money(e.totals.plan_paid_cents)),metadata('Not allowed',money(e.totals.not_allowed_cents))));
  return d;
+}
+const EOB_COLUMNS=[['billed_cents','Billed'],['allowed_cents','Allowed'],['copay_cents','Copay'],['deductible_cents','Deductible'],['coinsurance_cents','Coinsurance'],['member_cost_cents','Member cost'],['plan_paid_cents','Plan paid'],['not_allowed_cents','Not allowed']];
+function eobTable(c,e){
+ const value=(l,k)=>k==='billed_cents'?c.lines.find(x=>x.line_id===l.line_id)?.billed_cents??0:l[k];
+ const shown=(l,k)=>l.status==='denied'&&k!=='billed_cents'&&k!=='not_allowed_cents'?'—':money(value(l,k));
+ const total=k=>k==='billed_cents'?e.totals.billed_cents:e.lines.reduce((n,l)=>n+l[k],0);
+ return el('table',{class:'eob-table','data-eob-table':String(e.version)},el('caption',{class:'sr'},'Version '+e.version+', one row per service line'),
+  el('thead',{},el('tr',{},el('th',{scope:'col'},'Service'),EOB_COLUMNS.map(([k,label])=>el('th',{scope:'col','data-column':k},label)))),
+  el('tbody',{},e.lines.map(l=>{const on=c.lines.find(x=>x.line_id===l.line_id);return el('tr',{'data-eob-row':l.line_id},
+   el('th',{scope:'row'},el('strong',{},'Line '+(on?.position??'')+' · '+(on?.service.description||'')),el('small',{},l.status==='paid'?'Paid':'Denied: '+(REASON[l.reason]||l.reason)),l.pa_id?el('small',{},'Covered by a prior authorization, '+units(l.pa_units)):null),
+   EOB_COLUMNS.map(([k])=>el('td',{'data-column':k},shown(l,k))));})),
+  el('tfoot',{},el('tr',{'data-eob-total':String(e.version)},el('th',{scope:'row'},'Total'),EOB_COLUMNS.map(([k])=>el('td',{'data-column':k},money(total(k)))))));
 }
 function requestRow(ui,c,r){
  const title=(r.type==='accident'?'Accident question':'Other-coverage question for '+r.plan_year)+' · '+lineName(c,r.line_id);
@@ -1284,7 +1307,7 @@ function planPage(ui){
  const coverage=m=>[muted('Other coverage: '+COB[m.other_coverage.status]+(m.other_coverage.attested_at?' (answered '+at(m.other_coverage.attested_at)+')':''),{'data-coverage':m.other_coverage.status}),
   m.other_coverage.status==='unknown'&&!openCob(m.member_id,y).length?el('small',{'data-coverage-help':'true'},'Larkfield asks this question when a claim for '+y+' needs it; you can answer it then, on the claim or here.'):null,
   orphanNote(m.approvals),openCob(m.member_id,y).length?cobForm(ui,m.member_id,y):null];
- const amounts=has(T.members)?el('section',{class:'card flush','data-amounts':String(y)},el('h3',{},'Amounts used in '+y),
+ const amounts=has(T.members)?el('section',{class:'card flush','data-amounts':String(y)},el('h3',{},'Plan spending in '+y),
   el('div',{class:'two pad'},r.members.map(m=>used({'data-accumulator':m.member_id},person(m.member_id),y,m.deductible_cents,m.oop_cents,p,false,coverage(m),[{'data-deductible':String(m.deductible_cents)},{'data-oop':String(m.oop_cents)}])),
    r.family?used({'data-family':'true'},'Family',y,r.family.deductible_cents,r.family.oop_cents,p,true,[],[{'data-family-deductible':String(r.family.deductible_cents)},{'data-family-oop':String(r.family.oop_cents)}]):null),
   r.family?null:muted(r.unread?'Family totals aren’t shown until the page has read Larkfield again, because access to a member’s records ended.':'Family totals are shown only to someone who can see every member enrolled in '+y+'. You can see '+r.members.map(m=>person(m.member_id)).join(' and ')+'; at least one other member enrolled that year is not visible to you.',{'data-family':'hidden',class:'muted foot'}))
@@ -1426,8 +1449,8 @@ const waitingClaims=(list=S.claims)=>list.filter(c=>c.status==='pending_info').l
 const initials=name=>name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 function homeYear(){const years=Object.keys(S.plans).map(Number).sort();return S.plans[S.thisYear]?S.thisYear:years[years.length-1]??null;}
 function tile(ui,kind,section,name,value,onclick){return el('button',{type:'button',class:('tile quick-action '+kind).trim(),'data-goto':section,disabled:S.busy?'':false,onclick:onclick||visit(ui,section)},el('span',{class:'name'},chevron(),name),el('span',{class:'value'},value));}
-function meter(label,used,limit,kind,attrs={}){return el('div',{class:'meter','data-meter':kind,...attrs},el('span',{},label),el('span',{class:'amount'},el('span',{class:'keep'},el('strong',{},money(used)),' used'),' of '+money(limit)),el('progress',{'aria-hidden':'true',max:String(limit),value:String(used)}));}
-function used(attrs,title,year,deductible,oop,plan,family,extra=[],marks=[]){return el('section',{class:'amounts',...attrs},el('div',{},el('h4',{},title),el('small',{},'Plan year '+year)),el('div',{class:'meters'},meter('Deductible',deductible,family?plan.deductible.family_cents:plan.deductible.individual_cents,'deductible',marks[0]),meter('Out-of-pocket maximum',oop,family?plan.oop_max.family_cents:plan.oop_max.individual_cents,'oop',marks[1])),...extra.filter(Boolean));}
+function meter(label,used,limit,kind,attrs={}){const left=Math.max(0,limit-used);return el('div',{class:'meter','data-meter':kind,'data-remaining':String(left),...attrs},el('span',{class:'label'},label),el('span',{class:'amount'},el('strong',{},money(left)),' remaining'),el('progress',{'aria-hidden':'true',max:String(limit),value:String(used)}),el('small',{class:'spent'},money(used)+' used of '+money(limit)));}
+function used(attrs,title,year,deductible,oop,plan,family,extra=[],marks=[]){return el('section',{class:'amounts',...attrs},el('div',{},el('h4',{},title),el('small',{},'Plan year '+year)),el('div',{class:'meters'},meter('Deductible',deductible,family?plan.deductible.family_cents:plan.deductible.individual_cents,'deductible',marks[0]),meter('Out-of-pocket max',oop,family?plan.oop_max.family_cents:plan.oop_max.individual_cents,'oop',marks[1])),...extra.filter(Boolean));}
 function results(ui,text){
  const sets=[
   ['claims','Claims',S.claims.filter(c=>mine(c)&&claimMatches(c,text)).sort(newest('received_at')),c=>[c.claim_id,c.provider.name,personWith(c.member_id)+' · '+datesOf(c),CLAIM_STATUS[c.status]]],
@@ -1541,7 +1564,7 @@ function banner(ui){
 }
 const frame={};
 function shell(ui){
- const section=ui.section,id=openId(section),to=previous(ui),n=waitingClaims();
+ const section=ui.section,id=openId(section),to=previous(ui);
  drawn=section+':'+(id||'');
  document.body.dataset.section=section;document.body.dataset.page=id?'record':'list';
  document.body.dataset.title=to?'center':'left';document.body.dataset.search=(SELECTABLE.includes(section)||section==='home')&&!id?'on':'off';
@@ -1551,7 +1574,7 @@ function shell(ui){
   b.dataset.section=name;
   if(name===(TABS.includes(section)?section:'menu'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   b.querySelector('.nav-symbol').replaceChildren(icon(name));
-  b.querySelector('small').replaceChildren(...(name==='claims'&&n?[String(n),el('span',{class:'sr'},' waiting for answers')]:[]));
+  b.querySelector('small').replaceChildren();
  }
  pageTitle().textContent=id?ONE[section]:TITLE[section];
  frame.back.hidden=!to;frame.back.onclick=()=>back(ui);
@@ -1591,9 +1614,12 @@ Object.assign(frame,{nav:document.querySelector('.sidebar nav'),back:el('button'
 document.querySelector('.collection-head').prepend(frame.back);
 document.querySelector('.section-title').tabIndex=-1;
 main.prepend(document.querySelector('.collection-head'));
+main.prepend(el('div',{class:'band'}));
+const refreshButton=document.querySelector('.toolbar button');
+refreshButton.replaceChildren(icon('refresh'));refreshButton.setAttribute('aria-label','Refresh');refreshButton.title='Refresh';refreshButton.classList.add('round');
 document.querySelector('.workspace').prepend(frame.messages);
 shellNode.append(document.querySelector('.sidebar'));
-frame.nav.addEventListener('click',e=>{if(!e.target.closest('button'))return;leave();S.trail=[];S.route=null;pushing=true;for(const s of SELECTABLE){S.sel[s]=null;S.tab[s]='all';}},true);
+frame.nav.addEventListener('click',e=>{const tab=e.target.closest('button');if(!tab)return;leave();noticesTo({section:tab.dataset.section,id:null});S.trail=[];S.route=null;pushing=true;for(const s of SELECTABLE){S.sel[s]=null;S.tab[s]='all';}},true);
 frame.nav.addEventListener('click',e=>{if(!e.target.closest('button'))return;scrollTo(0,0);pageTitle().focus({preventScroll:true});showOutcome();});
 let pressed=false,kept=null;
 document.addEventListener('focusin',e=>{kept=frame.messages.contains(e.target)?e.target.dataset.focus||null:null;if(e.target.closest?.('.tabs button'))showTab(e.target);});
@@ -1603,15 +1629,17 @@ document.addEventListener('focusin',e=>{if(!pressed&&e.target.matches('textarea,
 document.querySelector('.toolbar input[type=search]').addEventListener('input',()=>{if(UI&&S.loaded&&S.tools&&!has(T.members))rerender(UI);});
 const outcome=()=>{const e=UI?here(UI,S.error)||away(UI,S.error):S.error;return S.unknown||UNSURE.includes(e?.code)?CANNOT:e?NOTHING:null;};
 const calm=saved=>S.result?(S.task?'Checking Larkfield…':LATER):saved||(UI&&away(UI,S.flash))?'Saved':'Up to date';
+const QUIET=['Up to date','All changes saved','Saved'];
 const status=document.getElementById('status');
 if(status)new MutationObserver(()=>{
  const now=status.textContent;
+ status.toggleAttribute('data-quiet',QUIET.includes(now));
  if(S.busy){if(now!=='Working…')queueMicrotask(lock);return;}
  lock();
  if(status.dataset.error==='true'&&![...NEUTRAL,CANNOT,NOTHING,UNREACH,UNREACH_PENDING,S.refreshText,S.refreshFailed&&S.shown].includes(now)){
   const look=String([gapped(),futile()]);
   if((!S.refreshFailed||look!==S.look)&&UI)queueMicrotask(()=>rerender(UI));
-  S.refreshFailed=true;S.look=look;S.refreshNetwork=/failed to fetch|networkerror|load failed|network error/i.test(now);S.refreshText=S.refreshNetwork?UNREACH:now;
+  S.refreshFailed=true;S.look=look;S.refreshNetwork=/failed to fetch|networkerror|load failed|network error/i.test(now);S.refreshText=S.refreshNetwork?UNREACH:loadWords(now);
   if(!S.loaded&&!UI)document.getElementById('records')?.replaceChildren(draw(unloaded()));
   const next=S.shown=failedStatus();if(next!==now)status.textContent=next;return;
  }

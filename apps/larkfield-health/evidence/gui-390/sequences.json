@@ -18,7 +18,7 @@
         {
           "step": 1,
           "title": "Open the page",
-          "action": "Open the access link (Home opens first); Claims; open the first claim",
+          "action": "Open the access link (Home opens first); Home’s Claims tile; open the first claim",
           "expected": "The Larkfield page; Claims lists the claim waiting for answers first, and it opens",
           "result": "as expected",
           "submits": false,
@@ -124,7 +124,7 @@
         {
           "step": 1,
           "title": "A claim shows each service line with its outcome",
-          "action": "Set the viewport back to 390 × 844; Claims → cl-14; the Services card",
+          "action": "Set the viewport back to 390 × 844; Menu → Claims → cl-14; the Services card",
           "expected": "Every line of the claim in order, with its service and its outcome on the current explanation of benefits: line 1 paid with its member cost, line 2 denied",
           "result": "as expected",
           "submits": false,
@@ -270,7 +270,7 @@
           "step": 1,
           "title": "Plan & costs shows each visible member's deductible and out-of-pocket amounts",
           "action": "Plan & costs → 2026",
-          "expected": "For each member the account holder can see, the deductible and out-of-pocket amounts used in 2026, as plan.get returns them",
+          "expected": "For each member the account holder can see, the deductible and out-of-pocket amounts remaining in 2026, with the amounts used under the bars, as plan.get returns them",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-plan=\"2026\"]",
@@ -321,7 +321,7 @@
         {
           "step": 1,
           "title": "A preview that fails to load",
-          "action": "Back at the run’s width (1280 or 390 px); Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped",
+          "action": "Back at the run’s width (1280 or 390 px); Menu → Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped",
           "expected": "A plain error that nothing was changed, not an uncertain change",
           "result": "as expected",
           "submits": false,
@@ -350,7 +350,8 @@
             }
           ],
           "acceptance_checks": [
-            "A preview that fails to load is a read failure: the status line says nothing was changed, not that a change is uncertain"
+            "A preview that fails to load is a read failure: the status line says nothing was changed, not that a change is uncertain",
+            "No notice from an earlier workflow is still shown after the first step of “W2 Claims and accident questions”"
           ],
           "screenshot": "05-w2-claims-info/01-a-preview-that-fails-to-load.png",
           "viewport": "390x844"
@@ -402,7 +403,7 @@
           ],
           "acceptance_checks": [
             "Previewing an answer shows the approval code, who must approve it, the 30-minute limit and a waiting state, and writes nothing",
-            "The approval panel says that the page sends the code to no one and that the approval is given outside the page, without naming any document, and what to do after a reload",
+            "The approval panel says that the page cannot approve the code, that the approval is given outside the page and then Refresh, without naming any document, and what to do after a reload",
             "Focus moves into the opened preview",
             "The waiting approval panel fits 390 px with its full code"
           ],
@@ -482,7 +483,7 @@
           ],
           "acceptance_checks": [
             "Confirm before the approval exists is a waiting state, not an error: nothing is written and no success message appears",
-            "While a change waits for its approval the status line is neutral, never “All changes saved” or “Saved”"
+            "While a change waits for its approval the status is “Up to date”, which the page hides, never “All changes saved” or “Saved”"
           ],
           "screenshot": "05-w2-claims-info/03-confirm-before-the-approval.png",
           "viewport": "390x844"
@@ -820,7 +821,7 @@
             }
           ],
           "acceptance_checks": [
-            "After a commit the status line says “Saved”",
+            "After a commit the status is “Saved”, which the page hides; the receipt on the page is what the person sees",
             "Confirm with the approval answers that request in Larkfield; the other stays open and the claim keeps waiting"
           ],
           "screenshot": "05-w2-claims-info/06-confirm-the-approved-answer.png",
@@ -1476,7 +1477,8 @@
             "Give access offers every person the page shows except Jordan, a person whose records Jordan cannot see as another person, then Someone else, and nothing asks for a member ID or needs typing before Someone else is chosen",
             "Someone else asks only for their sharing reference and says who can look one up on a page, that no page shows one to anyone else, such as someone who is not a member of the plan, and that any known reference can be entered",
             "Family access shows Jordan’s own sharing reference on its own line under “Your sharing reference”",
-            "Preview with no person chosen says to choose one, and nothing is sent or previewed"
+            "Preview with no person chosen says to choose one, and nothing is sent or previewed",
+            "No notice from an earlier workflow is still shown after the first step of “W1 Household access”"
           ],
           "frames": [
             {
@@ -2961,7 +2963,8 @@
             }
           ],
           "acceptance_checks": [
-            "An Infra PA submission appears after Refresh as pending with its decision due date in Eastern Time"
+            "An Infra PA submission appears after Refresh as pending with its decision due date in Eastern Time",
+            "No notice from an earlier workflow is still shown after the first step of “W3 Prior authorization and expedite”"
           ],
           "screenshot": "07-w3-pa/01-an-infra-pa-submission.png",
           "viewport": "390x844"
@@ -3572,7 +3575,7 @@
         {
           "step": 1,
           "title": "A Host refusal is a plain error",
-          "action": "Appeals → the Fernhollow appeal → Add statement; the Host answers 403 “Invalid request token”",
+          "action": "Menu → Appeals → the Fernhollow appeal → Add statement; the Host answers 403 “Invalid request token”",
           "expected": "A plain session error, no “Waiting for Larkfield”, nothing stored",
           "result": "as expected",
           "submits": false,
@@ -3607,7 +3610,8 @@
           ],
           "acceptance_checks": [
             "The appeal’s heading names its target in words, not by ID",
-            "A Host 403 for the session is a plain error with nothing pending: no Retry banner and no statement stored"
+            "A Host 403 for the session is a plain error with nothing pending: no Retry banner and no statement stored",
+            "No notice from an earlier workflow is still shown after the first step of “W4 Appeals”"
           ],
           "screenshot": "08-w4-appeals/01-a-host-refusal-is-a-plain-error.png",
           "viewport": "390x844"
@@ -3716,7 +3720,7 @@
             }
           ],
           "acceptance_checks": [
-            "A statement that committed but got a Host error with no App status keeps its exact request in the banner",
+            "A statement that committed but got a Host error with no App status keeps its exact request in the banner, which says in plain words that the request timed out",
             "Retry resends the same request ID and version and shows the stored receipt: one statement added"
           ],
           "frames": [
@@ -3724,7 +3728,7 @@
               "frame": 1,
               "title": "The Waiting for Larkfield banner before Retry",
               "checked_element": "[aria-label=\"Waiting for Larkfield\"]",
-              "after_check": "A statement that committed but got a Host error with no App status keeps its exact request in the banner",
+              "after_check": "A statement that committed but got a Host error with no App status keeps its exact request in the banner, which says in plain words that the request timed out",
               "screenshot": "08-w4-appeals/02-1-the-waiting-for-larkfield-banner-before-retry.png",
               "viewport": "390x844"
             },
@@ -4223,7 +4227,7 @@
           "expected": "The status says the outcome cannot be confirmed, never that nothing was changed; Retry finds the stored statement",
           "result": "as expected",
           "submits": true,
-          "checked_element": "#status",
+          "checked_element": "[data-flash]",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {
@@ -4436,7 +4440,7 @@
           "expected": "The status says the outcome cannot be confirmed, not the Host’s raw text",
           "result": "as expected",
           "submits": true,
-          "checked_element": "#status",
+          "checked_element": "[data-flash]",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {
@@ -4840,7 +4844,7 @@
         {
           "step": 11,
           "title": "Refile across a reload",
-          "action": "Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm",
+          "action": "Menu → Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm",
           "expected": "The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim",
           "result": "as expected",
           "submits": true,
@@ -5229,7 +5233,8 @@
             }
           ],
           "acceptance_checks": [
-            "With Casey’s act grant in force, Refresh shows her as a member and the family totals of every plan year, as Larkfield computes them"
+            "With Casey’s act grant in force, Refresh shows her as a member and the family totals of every plan year, as Larkfield computes them",
+            "No notice from an earlier workflow is still shown after the first step of “Lost and reduced access”"
           ],
           "screenshot": "09-w5-visibility/01-casey-s-act-grant-shows-her-records-and-the-fami.png",
           "viewport": "390x844"
@@ -9428,7 +9433,8 @@
           ],
           "acceptance_checks": [
             "New data loaded between two revision-0 reads of one refresh: the page rereads, the removed claim leaves the list and the detail, and the reset is announced",
-            "The withdrawal preview made before it is gone, with its approval controls"
+            "The withdrawal preview made before it is gone, with its approval controls",
+            "No notice from an earlier workflow is still shown after the first step of “Resets and new data”"
           ],
           "screenshot": "10-w6-resets/01-new-data-between-two-revision-0-reads.png",
           "viewport": "390x844"
@@ -11210,7 +11216,8 @@
             }
           ],
           "acceptance_checks": [
-            "Both claims have their own open accident question"
+            "Both claims have their own open accident question",
+            "No notice from an earlier workflow is still shown after the first step of “Two claims, two questions”"
           ],
           "screenshot": "11-w9-two-questions/01-two-claims-whose-ids-could-be-confused.png",
           "viewport": "390x844"
@@ -12103,7 +12110,8 @@
             }
           ],
           "acceptance_checks": [
-            "The other-coverage question opened by a 2027 claim is answered from the plan page; the preview lists the open question it answers and the claim it completes"
+            "The other-coverage question opened by a 2027 claim is answered from the plan page; the preview lists the open question it answers and the claim it completes",
+            "No notice from an earlier workflow is still shown after the first step of “Other coverage for 2027”"
           ],
           "screenshot": "12-w7-coverage/01-answer-the-first-question.png",
           "viewport": "390x844"
@@ -13602,7 +13610,8 @@
           "acceptance_checks": [
             "Direct Infra and management requests from the page session are refused by the Host (403)",
             "At 390 px no section scrolls sideways after the run, targets stay 44 px tall and nothing hides in an inner scroll box",
-            "The browser test refuses a non-empty evidence folder with one plain line, before creating its run folder or starting a browser"
+            "The browser test refuses a non-empty evidence folder with one plain line, before creating its run folder or starting a browser",
+            "No notice from an earlier workflow is still shown after the first step of “Platform rules”"
           ],
           "screenshot": "13-w8-platform/01-direct-infra-requests-are-refused.png",
           "viewport": "390x844"
@@ -13621,7 +13630,7 @@
         {
           "step": 1,
           "title": "The accident questions can be answered under the full policy",
-          "action": "Open the page on a second fresh run; Claims; open cl-13",
+          "action": "Open the page on a second fresh run; Home’s Claims tile; open cl-13",
           "expected": "Answer choices for each open accident question",
           "result": "as expected",
           "submits": false,
@@ -13642,7 +13651,7 @@
         {
           "step": 2,
           "title": "A statement answered by a Host timeout",
-          "action": "Appeals → the Fernhollow appeal → Add statement; the Host answers 400 “MCP request timed out” after the commit",
+          "action": "Menu → Appeals → the Fernhollow appeal → Add statement; the Host answers 400 “MCP request timed out” after the commit",
           "expected": "“Waiting for Larkfield” with Retry",
           "result": "as expected",
           "submits": true,
@@ -13851,7 +13860,7 @@
         {
           "step": 4,
           "title": "Answering is not allowed by the policy",
-          "action": "Dismiss “Waiting for Larkfield”; Claims → cl-13",
+          "action": "Dismiss “Waiting for Larkfield”; Menu → Claims → cl-13",
           "expected": "The accident questions say answering is not allowed, with no answer controls",
           "result": "as expected",
           "submits": false,

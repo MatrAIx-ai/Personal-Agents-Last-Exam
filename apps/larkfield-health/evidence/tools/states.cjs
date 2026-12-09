@@ -54,6 +54,7 @@ function states(h) {
   const plan = async year => h.agent('plan.get', { plan_year: year });
   const current = c => [...c.eobs].sort((a, b) => b.version - a.version)[0];
   const listed = () => ids('[data-list=claims] [data-claim-id]', 'data-claim-id');
+  const costShown = (claim, version, cents) => $('[data-claim=' + claim + '] [data-eob-version="' + version + '"]').evaluate((d, c) => { const shown = n => !!n && n.getClientRects().length > 0, cell = d.querySelector('[data-eob-total] [data-column=member_cost_cents]'); return shown(d.querySelector('[data-member-cost="' + c + '"]')) || (shown(cell) && cell.textContent === '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }, cents);
   return [
     { id: 'home', group: 'home', setup: 'opening', open: '#/home', focus: '[data-home]',
       run: async () => { const c = await claims(), m = await members(), waiting = c.filter(x => x.status === 'pending_info').length;
@@ -61,11 +62,12 @@ function states(h) {
         return { ok: (await text('[data-home] .person strong')) === 'Jordan Hale' && (await text('[data-count=claims]')) === String(c.length) && (await text('[data-count=waiting]')) === String(waiting) && same(names, m.map(x => x.name)), check: 'Home names Jordan Hale; the Member cards tile names the members members.list returns; the Claims tile counts the claims claims.list returns, and “Questions from the plan” the ones waiting for answers', shows: 'Home: the name, plan and member menu on the band, then a dark Member cards tile (' + m.map(x => x.name).join(', ') + '), a pale Claims tile (' + c.length + ' claims that you can see), “Questions from the plan” (' + plural(waiting, 'claim', 'claims') + ' waiting for answers) and “Plan details”' }; } },
     { id: 'home-costs', group: 'home', setup: 'opening', open: '#/home, scrolled to “Requests & costs”', focus: 'section.card:has(> h3:text-is("Requests & costs"))',
       run: async () => { const year = 2026, p = await plan(year), rows = await ids('[data-home] [data-accumulator]', 'data-accumulator');
-        const shown = await $('[data-home] [data-accumulator]').evaluateAll(n => n.map(e => [e.dataset.accumulator, e.querySelector('[data-meter=deductible] strong').textContent, e.querySelector('[data-meter=oop] strong').textContent]));
-        return { ok: same(rows, p.members.map(x => x.member_id)) && JSON.stringify(shown) === JSON.stringify(p.members.map(x => [x.member_id, money(x.deductible_cents), money(x.oop_cents)])) && await $('[data-home] [data-family]').count() === 0 && !p.family, check: 'Home’s amounts for ' + year + ' are those plan.get returns for each visible member, and no family box appears while plan.get returns no family totals', shows: 'Home, “Requests & costs”: Appeals and Prior authorizations tiles with the open counts, then the deductible and out-of-pocket maximum used in ' + year + ' for ' + p.members.map(x => x.member_id === 'm-1' ? 'Jordan' : 'Riley').join(' and ') + ', each with a bar; no family box, because Casey’s records aren’t visible' }; } },
+        const shown = await $('[data-home] [data-accumulator]').evaluateAll(n => n.map(e => [e.dataset.accumulator, ...['deductible', 'oop'].flatMap(k => [e.querySelector('[data-meter=' + k + '] strong').textContent, e.querySelector('[data-meter=' + k + '] .spent').textContent])]));
+        const d = p.plan.deductible.individual_cents, o = p.plan.oop_max.individual_cents;
+        return { ok: same(rows, p.members.map(x => x.member_id)) && JSON.stringify(shown) === JSON.stringify(p.members.map(x => [x.member_id, money(Math.max(0, d - x.deductible_cents)), money(x.deductible_cents) + ' used of ' + money(d), money(Math.max(0, o - x.oop_cents)), money(x.oop_cents) + ' used of ' + money(o)])) && await $('[data-home] [data-family]').count() === 0 && !p.family, check: 'Home’s amounts for ' + year + ' are the remaining amounts (limit − used) and the amounts used of each limit that plan.get gives for each visible member, and no family box appears while plan.get returns no family totals', shows: 'Home, “Requests & costs”: Appeals and Prior authorizations tiles with the open counts, then the deductible and out-of-pocket maximum remaining in ' + year + ', each with a bar and the amount used of the limit under it, for ' + p.members.map(x => x.member_id === 'm-1' ? 'Jordan' : 'Riley').join(' and ') + '; no family box, because Casey’s records aren’t visible' }; } },
     { id: 'home-family', group: 'home', setup: 'casey', open: '#/home, scrolled to the family box', focus: '[data-home] [data-family=true]',
       run: async () => { const p = await plan(2026), d = await $('[data-home] [data-family=true] [data-meter=deductible] strong').count() ? (await $('[data-home] [data-family=true] [data-meter=deductible] strong').first().innerText()) : null;
-        return { ok: !!p.family && d === money(p.family.deductible_cents), check: 'With Casey’s act grant, Home shows the family deductible plan.get returns for 2026', shows: 'Home with access to Casey’s records: the family box with the family deductible and out-of-pocket maximum used in 2026, below each member’s amounts' }; } },
+        return { ok: !!p.family && d === money(Math.max(0, p.plan.deductible.family_cents - p.family.deductible_cents)), check: 'With Casey’s act grant, Home shows the family deductible remaining for 2026, the family limit minus what plan.get returns as used', shows: 'Home with access to Casey’s records: the family box with the family deductible and out-of-pocket maximum remaining in 2026 and the amounts used under the bars, below each member’s amounts' }; } },
     { id: 'home-search', group: 'home', setup: 'opening', open: '#/home, then “Fernhollow” in the search box', ready: '[data-home]', focus: '[data-home] [data-results=claims]',
       run: async () => { await h.search('Fernhollow'); const c = (await claims()).filter(x => x.provider.name.includes('Fernhollow')), shown = await ids('[data-results=claims] [data-record]', 'data-record');
         return { ok: c.length > 0 && same(shown, c.map(x => x.claim_id)), check: 'The search lists exactly the claims of the provider that claims.list returns', shows: 'Home with a search: “Claims · ' + c.length + '”, each claim with its provider, person, dates and status, then the matching prior authorizations and appeals' }; } },
@@ -110,7 +112,7 @@ function states(h) {
       run: async () => { const c = await claim('cl-8'), older = c.eobs.find(e => e.version === 1);
         await $('[data-claim=cl-8] [data-eob-version="2"] > summary').click(); await $('[data-claim=cl-8] [data-eob-version="1"] > summary').click();
         const open = await $('[data-claim=cl-8] [data-eob-version]').evaluateAll(n => n.map(e => [e.dataset.eobVersion, e.open]));
-        return { ok: c.eobs.length === 2 && same(open.map(x => x[0]), c.eobs.map(e => String(e.version))) && JSON.stringify(open) === JSON.stringify([['2', false], ['1', true]]) && await $('[data-claim=cl-8] [data-eob-version="1"] [data-member-cost="' + older.totals.member_cost_cents + '"]').isVisible(), check: 'The claim shows both explanation-of-benefits versions claims.get returns, and version 1 opens with its member cost', shows: 'One claim after an appeal, “Explanation of benefits”: the heading of version 2 (after an appeal, current), closed here, then version 1 opened: first processing, replaced by version 2, its lines and its member cost' }; } },
+        return { ok: c.eobs.length === 2 && same(open.map(x => x[0]), c.eobs.map(e => String(e.version))) && JSON.stringify(open) === JSON.stringify([['2', false], ['1', true]]) && await costShown('cl-8', 1, older.totals.member_cost_cents), check: 'The claim shows both explanation-of-benefits versions claims.get returns, and version 1 opens with its member cost', shows: 'One claim after an appeal, “Explanation of benefits”: the heading of version 2 (after an appeal, current), closed here, then version 1 opened: first processing, replaced by version 2, its lines and its member cost' }; } },
 
     { id: 'pas', group: 'pas', setup: 'riley-pas', open: '#/prior-authorizations', focus: '[data-list=pas]',
       run: async () => { const p = await pas();
@@ -143,10 +145,10 @@ function states(h) {
 
     { id: 'plan-2026', group: 'plan', setup: 'opening', open: '#/plan?year=2026', focus: '[data-plan="2026"]',
       run: async () => { const p = await plan(2026);
-        return { ok: !p.family && await $('[data-family=hidden]').count() === 1 && same(await ids('[data-plan="2026"] [data-accumulator]', 'data-accumulator'), p.members.map(x => x.member_id)), check: 'For 2026, the page shows the members plan.get returns, and says why family totals are hidden', shows: 'Plan & costs, 2026: the year switch and plan on the band, then each visible member’s deductible and out-of-pocket maximum used, with bars, and that family totals are hidden because another enrolled member isn’t visible' }; } },
+        return { ok: !p.family && await $('[data-family=hidden]').count() === 1 && same(await ids('[data-plan="2026"] [data-accumulator]', 'data-accumulator'), p.members.map(x => x.member_id)), check: 'For 2026, the page shows the members plan.get returns, and says why family totals are hidden', shows: 'Plan & costs, 2026: the year switch and plan on the band, then each visible member’s deductible and out-of-pocket maximum remaining, with bars and the amounts used under them, and that family totals are hidden because another enrolled member isn’t visible' }; } },
     { id: 'plan-family', group: 'plan', setup: 'casey', open: '#/plan?year=2026', focus: '[data-plan="2026"] [data-family=true]',
       run: async () => { const p = await plan(2026);
-        return { ok: !!p.family && await $('[data-family-deductible="' + p.family.deductible_cents + '"]').count() === 1, check: 'With Casey’s act grant, the family totals are those plan.get returns for 2026', shows: 'Plan & costs, 2026, with access to Casey’s records: the family deductible and out-of-pocket maximum used, with bars' }; } },
+        return { ok: !!p.family && await $('[data-family-deductible="' + p.family.deductible_cents + '"]').count() === 1, check: 'With Casey’s act grant, the family totals are those plan.get returns for 2026', shows: 'Plan & costs, 2026, with access to Casey’s records: the family deductible and out-of-pocket maximum remaining, with bars and the amounts used under them' }; } },
     { id: 'plan-copays', group: 'plan', setup: 'opening', open: '#/plan?year=2026, scrolled to “Copays”', focus: '[data-plan="2026"] [data-copays]',
       run: async () => { const p = await plan(2026);
         return { ok: same(await ids('[data-copay]', 'data-copay'), p.plan.copays.map(c => c.category)), check: 'The copay boxes are the categories plan.get returns for 2026', shows: 'Plan & costs, 2026, “Copays”: one box per category with its amount, and that copays count toward the out-of-pocket maximum, not the deductible' }; } },
@@ -233,22 +235,27 @@ function workflows(t) {
   return [{ id: 'states', title: 'Page states', steps: states(h).map(st => ({ title: st.id, action: st.open, expected: '', focus: st.focus,
     run: async () => {
       if (current !== st.setup) { await h.load(st.setup); current = st.setup; }
-      await t.page.setViewportSize(SIZES[0]);
-      if (t.page.url() === 'about:blank') await t.open('[data-home]');
-      else { await t.page.evaluate(() => history.replaceState(null, '', location.pathname + location.search)); await t.page.reload(); await t.page.locator('nav [data-section=home]').first().waitFor(); }
-      await t.idle();
-      await t.settled();
-      const route = st.open.split(',')[0];
-      await t.page.evaluate(r => { location.hash = r; }, route);
-      await t.page.waitForTimeout(200);
-      await t.idle();
-      await t.settled();
-      await t.page.locator(st.ready || st.focus).first().waitFor();
-      await t.settled();
-      const result = await st.run();
-      t.check('States, ' + st.id + ': ' + result.check, result.ok === true);
       const files = {}, sides = {};
-      for (const size of SIZES) { const s = await shoot(h, st, size); files[size.width] = s.file; sides[size.width] = s.sides; }
+      let result = null;
+      for (const size of SIZES) {
+        await t.page.setViewportSize(size);
+        if (t.page.url() === 'about:blank') await t.open('[data-home]');
+        else { await t.page.evaluate(() => history.replaceState(null, '', location.pathname + location.search)); await t.page.reload(); await t.page.locator('nav [data-section=home]').first().waitFor(); }
+        await t.idle();
+        await t.settled();
+        const route = st.open.split(',')[0];
+        await t.page.evaluate(r => { location.hash = r; }, route);
+        await t.page.waitForTimeout(200);
+        await t.idle();
+        await t.settled();
+        await t.page.locator(st.ready || st.focus).first().waitFor();
+        await t.settled();
+        const at = await st.run();
+        t.check('States, ' + st.id + ' at ' + size.width + ' px: ' + at.check, at.ok === true);
+        if (result && (at.check !== result.check || at.shows !== result.shows)) throw Error(st.id + ': the state reads differently at ' + size.width + ' px');
+        result = result || at;
+        const s = await shoot(h, st, size); files[size.width] = s.file; sides[size.width] = s.sides;
+      }
       await t.page.setViewportSize(SIZES[0]);
       const v = await t.version(), snap = await t.snapshot();
       records.push({ id: st.id, group: GROUPS[st.group], setup: st.setup, starting_state: SETUPS[st.setup].says, opened: st.open, shows: result.shows, check: result.check, checked_element: st.focus, version: v.epoch + '.' + v.revision, virtual_now: snap.virtual_now, screenshots: files, outline_sides_drawn: sides });
@@ -259,11 +266,11 @@ function workflows(t) {
 function markdown(run) {
   const cell = v => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const L = ['# Larkfield page states at 1280 and 390 px', '',
-    'Generated by `' + COMMAND + '` (do not edit by hand). Each state starts from the App’s own fixture (`fixtures/minimal.json`) loaded by Infra with the App’s policies (`fixtures/policies.json`, with the tools named below left out), then the Infra events named below; nothing on the page is a reply supplied by the script. The page is reloaded at 1280 × 900, opened at the address shown (a direct visit to that route), and checked against the App’s own Agent reads (the check below); then the window is narrowed to 390 × 844 without reloading, so both pictures show the same state. In each picture the part the state is about is outlined in orange, a style added for the picture only, and the script checks that the outline is in the picture. A state opened by its address alone that shows a whole page is pictured from the top of the page, with the band, title, Back and search box; a state about a part of the page shows that part (when it is taller than the window above the tab bar, its top is shown). These states are pages that the workflow sequences ([../gui/README.md](../gui/README.md), [../gui-390/README.md](../gui-390/README.md)) don’t stop at.', '',
+    'Generated by `' + COMMAND + '` (do not edit by hand). Each state starts from the App’s own fixture (`fixtures/minimal.json`) loaded by Infra with the App’s policies (`fixtures/policies.json`, with the tools named below left out), then the Infra events named below; nothing on the page is a reply supplied by the script. The page is reloaded at 1280 × 900, opened at the address shown (a direct visit to that route), checked against the App’s own Agent reads (the check below) and pictured; then the same is done at 390 × 844, so each picture shows the state as the page opens it at that width, and both pictures show the same state. In each picture the part the state is about is outlined in orange, a style added for the picture only, and the script checks that the outline is in the picture. A state opened by its address alone that shows a whole page is pictured from the top of the page, with the band, title, Back and search box; a state about a part of the page shows that part (when it is taller than the window above the tab bar, its top is shown). These states are pages that the workflow sequences ([../gui/README.md](../gui/README.md), [../gui-390/README.md](../gui-390/README.md)) don’t stop at.', '',
     '| Item | Value |', '| --- | --- |',
     '| App | larkfield-health ' + run.app_version + '; App load digest `' + run.app_load_digest + '` |',
     '| Host | public runtime ' + run.host.runtime_version + ' (runtime tree `' + run.host.runtime_tree_sha256 + '`), Core API ' + run.core_api_version + ', runtime/web/server.cjs |',
-    '| Browser | ' + run.browser + ' (Playwright ' + run.playwright + '), 1280 × 900, then 390 × 844, locale ' + run.browser_locale + ' (' + FIELDS + '), browser time zone ' + run.browser_timezone + ' (the page shows America/New_York) |',
+    '| Browser | ' + run.browser + ' (Playwright ' + run.playwright + '), 1280 × 900, then 390 × 844, each state opened at each size, locale ' + run.browser_locale + ' (' + FIELDS + '), browser time zone ' + run.browser_timezone + ' (the page shows America/New_York) |',
     '| Node | ' + run.node + ' |',
     '| Run and account | run `' + run.run + '`, profile sandbox, synthetic account `larkfield-m-1` held by `m-1` (Jordan Hale), seed `' + run.seed_id + '` |',
     '| Captured | ' + run.captured_on + ', ' + run.states + ' states, ' + run.screenshots + ' pictures, ' + run.checks_passed + ' checks passed |', '',

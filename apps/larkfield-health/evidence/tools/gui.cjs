@@ -295,14 +295,15 @@ function instrument(t, session) {
 function viewWorkflows(t) {
   const { page } = t;
   const $ = selector => page.locator(selector);
-  const nav = async section => { await $('nav [data-section=' + section + ']').click(); await t.idle(); await t.settled(); };
+  const nav = async section => { const row = ['claims', 'appeals'].includes(section); await $('nav [data-section=' + (row ? 'menu' : section) + ']').click(); if (row) await $('[data-menu] [data-goto=' + section + ']').click(); await t.idle(); await t.settled(); };
   const pick = async (kind, id) => { if (await $('body[data-page=record]').count()) { await $('.back').click(); await t.idle(); } await $('[data-' + kind + '-id="' + id + '"]').click(); await $('[data-' + kind + '="' + id + '"]').waitFor(); await t.settled(); };
   const vp = WIDTHS[OPTS.width];
+  const costShown = (claim, version, cents) => $('[data-claim=' + claim + '] [data-eob-version="' + version + '"]').evaluate((d, c) => { const shown = n => !!n && n.getClientRects().length > 0, cell = d.querySelector('[data-eob-total] [data-column=member_cost_cents]'); return shown(d.querySelector('[data-member-cost="' + c + '"]')) || (shown(cell) && cell.textContent === '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }, cents);
   const shows = (shown, older) => shown.some(x => x[0] === '1' && x[1] && x[2].endsWith('· replaced by version 2')) && shown.some(x => x[0] === '2' && !x[1]) && !!older;
   const ONLY = 'An evidence-only sequence, not part of tests/web.browser.cjs: ';
   return [
     { id: 'claims-lines', evidenceOnly: true, title: 'Claims with lines', summary: ONLY + 'a processed claim with its service lines at ' + vp.width + ' px, compared with claims.get.', steps: [
-      { title: 'A claim shows each service line with its outcome', action: 'Set the viewport back to ' + vp.width + ' × ' + vp.height + '; Claims → cl-14; the Services card', expected: 'Every line of the claim in order, with its service and its outcome on the current explanation of benefits: line 1 paid with its member cost, line 2 denied', focus: '[data-claim=cl-14] section.card:has([data-line])',
+      { title: 'A claim shows each service line with its outcome', action: 'Set the viewport back to ' + vp.width + ' × ' + vp.height + '; Menu → Claims → cl-14; the Services card', expected: 'Every line of the claim in order, with its service and its outcome on the current explanation of benefits: line 1 paid with its member cost, line 2 denied', focus: '[data-claim=cl-14] section.card:has([data-line])',
         run: async () => {
           await page.setViewportSize(vp);
           await nav('claims');
@@ -329,12 +330,12 @@ function viewWorkflows(t) {
           await $('[data-claim=cl-8] [data-eob-version="1"] > summary').click();
           const claim = (await t.agent('claims.get', { claim_id: 'cl-8' })).claim, older = claim.eobs.find(e => e.version === 1);
           const shown = await $('[data-claim=cl-8] [data-eob-version]').evaluateAll(n => n.map(e => [e.dataset.eobVersion, e.open, e.querySelector('summary').textContent]));
-          t.check('Evidence script only: version 1 opens, says it was replaced by version 2 and shows the member cost claims.get returns for it', shows(shown, older) && await $('[data-claim=cl-8] [data-eob-version="1"] [data-member-cost="' + older.totals.member_cost_cents + '"]').isVisible());
+          t.check('Evidence script only: version 1 opens, says it was replaced by version 2 and shows the member cost claims.get returns for it', shows(shown, older) && await costShown('cl-8', 1, older.totals.member_cost_cents));
           return 'claims.get cl-8 version 1: ' + older.reason + ', member cost ' + older.totals.member_cost_cents + ' cents, ' + older.lines.length + ' lines';
         } }
     ] },
     { id: 'plan-accumulators', evidenceOnly: true, title: 'Plan accumulators', summary: ONLY + 'the 2026 plan year at ' + vp.width + ' px, compared with plan.get.', steps: [
-      { title: 'Plan & costs shows each visible member\'s deductible and out-of-pocket amounts', action: 'Plan & costs → 2026', expected: 'For each member the account holder can see, the deductible and out-of-pocket amounts used in 2026, as plan.get returns them', focus: '[data-plan="2026"]',
+      { title: 'Plan & costs shows each visible member\'s deductible and out-of-pocket amounts', action: 'Plan & costs → 2026', expected: 'For each member the account holder can see, the deductible and out-of-pocket amounts remaining in 2026, with the amounts used under the bars, as plan.get returns them', focus: '[data-plan="2026"]',
         run: async () => {
           await nav('plan');
           await $('[data-plan-year="2026"]').click();

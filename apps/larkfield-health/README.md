@@ -57,7 +57,7 @@ The evaluation dataset for the Environment window, 2025-01-01 to 2026-12-31 incl
 - Every record is synthetic, including those dated after the fixture clock. There is no real health-plan record to anchor November 2026 or any other month: claims, EOBs, prior authorizations and appeals are a real member's protected health information, the reference product shows them only in a signed-in member account, and the approved proposal (PR #64, at its approved revision [`c0f566a`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/c0f566a3c5be418cd0c971d58e4144cb8085d25a/proposals/environment/larkfield-health.md), lines 6, 103 and 104) describes a synthetic plan with the reference site as a workflow reference only, excludes data collection and calls for no real member data.
 - No code set is used: the services keep the fixture's plain descriptions, with no procedure, diagnosis, drug or provider codes.
 - The only real public facts are the U.S. federal holidays of 2025 and 2026 as observed, with December 24, which set the business days of the providers and the plan, and the `America/New_York` daylight-saving rules; neither is stored as a record.
-- The coverage report states as gaps the missing real data (pending maintainer agreement), the absence of Mail history for the dataset's notices and the semaglutide authorizations that are never used (see Care and episodes).
+- The coverage report states as gaps the missing real data (labelled synthetic history, agreed by the maintainer on December 8, 2026), the absence of Mail history for the dataset's notices and the semaglutide authorizations that are never used (see Care and episodes).
 
 ### Files
 

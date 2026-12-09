@@ -1,10 +1,10 @@
 {
   "schema": "larkfield-health.validation.v1",
-  "checked_on": "2026-12-04",
+  "checked_on": "2026-12-09",
   "app": {
     "app_id": "larkfield-health",
     "version": "1.0.0",
-    "package_sha256": "630efe9cd245f1f281eb0c717fb95619d5fc32adad1e8de086974df0da46aaa9",
+    "package_sha256": "c0d8eb5da60f205161eb6f8af0641e5b9422122894e64f90d96e7e80071b1481",
     "package_sha256_note": "The verifier's digest of apps/larkfield-health (runtime/verify.cjs digestTree: each folder's entries in JavaScript localeCompare order of their names, depth first; for each file its package-relative path with '/', a NUL byte and its bytes), on Node 25.8.1, after the final regeneration of the evidence; recompute it from the repository root with node -e \"console.log(require('./runtime/verify.cjs').digestTree('apps/larkfield-health'))\". This validation report is outside the package and does not change it."
   },
   "base": {
@@ -71,7 +71,7 @@
       "public_verifier": {
         "passed": true,
         "checks": 55,
-        "package_sha256": "630efe9cd245f1f281eb0c717fb95619d5fc32adad1e8de086974df0da46aaa9",
+        "package_sha256": "c0d8eb5da60f205161eb6f8af0641e5b9422122894e64f90d96e7e80071b1481",
         "stages": [
           {
             "name": "business",
@@ -94,29 +94,29 @@
       "browser_acceptance": {
         "390": {
           "viewport": "390x844",
-          "workflows": 172,
+          "workflows": 181,
           "restricted": 8,
-          "pages": 51,
+          "pages": 59,
           "browser": "chromium 141.0.7390.37",
           "browser_timezone": "Asia/Tokyo",
           "unexpected_console_errors": 0,
-          "controller_sha256": "e9567915ffa8eb8c3ed471c6eeaa8d74c1ad56d865ebb2f6ee7faba15602edb8"
+          "controller_sha256": "65eb007a1e07663f35976d0aa75684853c2335d70e5d15acac7cbd9c6c50bc3b"
         },
         "1280": {
           "viewport": "1280x900",
-          "workflows": 172,
+          "workflows": 181,
           "restricted": 8,
-          "pages": 51,
+          "pages": 59,
           "browser": "chromium 141.0.7390.37",
           "browser_timezone": "Asia/Tokyo",
           "unexpected_console_errors": 0,
-          "controller_sha256": "e9567915ffa8eb8c3ed471c6eeaa8d74c1ad56d865ebb2f6ee7faba15602edb8"
+          "controller_sha256": "65eb007a1e07663f35976d0aa75684853c2335d70e5d15acac7cbd9c6c50bc3b"
         }
       },
       "root_suite": "22/22 stages",
       "host_tests": "5/5",
       "shared_browser_job": "not run on this version",
-      "isolated_copy": "passed on Node 25.8.1 (December 4, 2026): a directory holding only apps/larkfield-health, runtime/, examples/apps/mail and package.json; node runtime/cli.cjs verify --app apps/larkfield-health passed (55 checks, package digest 630efe9cd245f1f281eb0c717fb95619d5fc32adad1e8de086974df0da46aaa9), and in the package npm test 348/348, npm run example, MCP 85 and Mail 118 passed",
+      "isolated_copy": "passed on Node 25.8.1 (December 9, 2026): a directory holding only apps/larkfield-health, runtime/, examples/apps/mail and package.json; node runtime/cli.cjs verify --app apps/larkfield-health passed (55 checks, package digest c0d8eb5da60f205161eb6f8af0641e5b9422122894e64f90d96e7e80071b1481), and in the package npm test 348/348, npm run example, MCP 85 and Mail 118 passed",
       "independent_base_validator": {
         "validator": "runtime/ci/verify-submissions.cjs of main 4d815e7 (from a local copy of main a53babc plus the two documents 4d815e7 adds; runtime/ is the same at both commits, tree 0236311b4a674095917b518bc0514e25369efcb0741a87d02a8ed071169550ef)",
         "command": "node trusted-base/runtime/ci/verify-submissions.cjs candidate evidence (no base SHA, so every App is selected)",
@@ -125,13 +125,13 @@
         "larkfield_health": {
           "passed": true,
           "checks": 55,
-          "package_sha256": "630efe9cd245f1f281eb0c717fb95619d5fc32adad1e8de086974df0da46aaa9"
+          "package_sha256": "c0d8eb5da60f205161eb6f8af0641e5b9422122894e64f90d96e7e80071b1481"
         },
         "note": "Run locally the way the PR check base-runtime-compatibility runs it; not the PR check itself, which runs on Node 22"
       }
     }
   ],
-  "standalone_copy": "passed on Node 25.8.1 (December 4, 2026): a directory holding only apps/larkfield-health, runtime/, examples/apps/mail and package.json; node runtime/cli.cjs verify --app apps/larkfield-health passed (55 checks, package digest 630efe9cd245f1f281eb0c717fb95619d5fc32adad1e8de086974df0da46aaa9), and in the package npm test 348/348, npm run example, MCP 85 and Mail 118 passed",
+  "standalone_copy": "passed on Node 25.8.1 (December 9, 2026): a directory holding only apps/larkfield-health, runtime/, examples/apps/mail and package.json; node runtime/cli.cjs verify --app apps/larkfield-health passed (55 checks, package digest c0d8eb5da60f205161eb6f8af0641e5b9422122894e64f90d96e7e80071b1481), and in the package npm test 348/348, npm run example, MCP 85 and Mail 118 passed",
   "public_verifier_checks": [
     "Manifest, schemas, seed, references, media and declarations load",
     "business standalone command succeeds",
@@ -425,17 +425,18 @@
     "At 390 px the search box placeholder fits",
     "On a phone, tapping a claim brings its detail into view",
     "A preview that fails to load is a read failure: the status line says nothing was changed, not that a change is uncertain",
+    "No notice from an earlier workflow is still shown after the first step of “W2 Claims and accident questions”",
     "Previewing an answer shows the approval code, who must approve it, the 30-minute limit and a waiting state, and writes nothing",
-    "The approval panel says that the page sends the code to no one and that the approval is given outside the page, without naming any document, and what to do after a reload",
+    "The approval panel says that the page cannot approve the code, that the approval is given outside the page and then Refresh, without naming any document, and what to do after a reload",
     "Focus moves into the opened preview",
     "The waiting approval panel fits 390 px with its full code",
     "Confirm before the approval exists is a waiting state, not an error: nothing is written and no success message appears",
-    "While a change waits for its approval the status line is neutral, never “All changes saved” or “Saved”",
+    "While a change waits for its approval the status is “Up to date”, which the page hides, never “All changes saved” or “Saved”",
     "Before Refresh the page still shows both answers waiting",
     "After Infra applies user.confirmed for one of the two requests, Refresh shows the approval on that request only",
     "A selection change while Confirm re-previews cancels the send: no confirm call goes out and the request stays open",
     "While a refusal is shown the status line never says “All changes saved”",
-    "After a commit the status line says “Saved”",
+    "After a commit the status is “Saved”, which the page hides; the receipt on the page is what the person sees",
     "Confirm with the approval answers that request in Larkfield; the other stays open and the claim keeps waiting",
     "Choosing the original answer again reproduces the same approval code",
     "After the clock passes the 30 minutes, Refresh shows the approval as expired",
@@ -448,6 +449,7 @@
     "Someone else asks only for their sharing reference and says who can look one up on a page, that no page shows one to anyone else, such as someone who is not a member of the plan, and that any known reference can be entered",
     "Family access shows Jordan’s own sharing reference on its own line under “Your sharing reference”",
     "Preview with no person chosen says to choose one, and nothing is sent or previewed",
+    "No notice from an earlier workflow is still shown after the first step of “W1 Household access”",
     "For Riley’s records the person list starts empty and does not offer Jordan, who already has access as a guardian",
     "The end time starts empty and says that empty means the end of the day",
     "A grant preview names the records, a person whose records you cannot see as another person with the date access was given, and the end in Eastern Time",
@@ -472,6 +474,7 @@
     "After the approval was used by a change made outside the page, the preview shows it as already used",
     "Cancel closes it",
     "An Infra PA submission appears after Refresh as pending with its decision due date in Eastern Time",
+    "No notice from an earlier workflow is still shown after the first step of “W3 Prior authorization and expedite”",
     "Asking for expedited review records it in Larkfield with the reason, and the page says the change was saved but could not be reloaded",
     "Until a refresh succeeds, further writes are refused with no outgoing call",
     "Refresh then shows the committed request, and its text is shown as text, never run",
@@ -485,7 +488,8 @@
     "No ID appears inside a heading, title, message or notice",
     "The appeal’s heading names its target in words, not by ID",
     "A Host 403 for the session is a plain error with nothing pending: no Retry banner and no statement stored",
-    "A statement that committed but got a Host error with no App status keeps its exact request in the banner",
+    "No notice from an earlier workflow is still shown after the first step of “W4 Appeals”",
+    "A statement that committed but got a Host error with no App status keeps its exact request in the banner, which says in plain words that the request timed out",
     "Retry resends the same request ID and version and shows the stored receipt: one statement added",
     "After a lost reply the page keeps the text, warns that it was probably stored and that sending again may add it twice, and claims nothing",
     "Retry’s stored receipt is the proof: the form clears and the statement is stored once",
@@ -507,6 +511,7 @@
     "Confirm refiles an appeal on cl-14 after the withdrawal, with that statement and the claim’s denied line",
     "The claim lists the new appeal under review beside the withdrawn one, each with its filing time",
     "With Casey’s act grant in force, Refresh shows her as a member and the family totals of every plan year, as Larkfield computes them",
+    "No notice from an earlier workflow is still shown after the first step of “Lost and reduced access”",
     "An appeal on Casey’s denied pa-5 previewed under the act grant is approved and ready",
     "Revoked while waiting: Confirm’s re-preview is refused (not_authorized), nothing is filed, and Casey’s records, the preview and its Confirm leave the page",
     "With Casey visible again, the family totals are back",
@@ -540,6 +545,7 @@
     "After a reduction notice and a reset that ends access, a successful refresh leaves no notice naming Casey and no record of her",
     "New data loaded between two revision-0 reads of one refresh: the page rereads, the removed claim leaves the list and the detail, and the reset is announced",
     "The withdrawal preview made before it is gone, with its approval controls",
+    "No notice from an earlier workflow is still shown after the first step of “Resets and new data”",
     "The selected claim missing from new data, its detail read not_found and the refresh failing: the old claim leaves the page",
     "A preview answered in a newer run is not kept: no preview, no Confirm, and the older draft is closed",
     "While the page still shows the older run, writes are refused and nothing is sent",
@@ -556,6 +562,7 @@
     "In Larkfield the retried statement is stored exactly once",
     "After a reload the page reads the real run again: a preview works and nothing is refused as a reset",
     "Both claims have their own open accident question",
+    "No notice from an earlier workflow is still shown after the first step of “Two claims, two questions”",
     "After selecting a claim, keyboard focus is on the selected claim’s heading",
     "The second claim’s question has its own form with no preview or Confirm from the first",
     "A delayed preview made before the selection changed enables no Confirm when its claim is shown again",
@@ -563,6 +570,7 @@
     "Returning to the first claim needs a new preview, which finds the approval",
     "Confirm answers the first claim’s question and leaves the second open",
     "The other-coverage question opened by a 2027 claim is answered from the plan page; the preview lists the open question it answers and the claim it completes",
+    "No notice from an earlier workflow is still shown after the first step of “Other coverage for 2027”",
     "Confirm shows the new effects (two questions, two claims) and sends no write until a fresh click",
     "A change inserted between that re-preview and the send is refused as stale_version and nothing is answered",
     "Confirm records the answer for 2027, answers both questions and completes both claims",
@@ -573,6 +581,7 @@
     "Direct Infra and management requests from the page session are refused by the Host (403)",
     "At 390 px no section scrolls sideways after the run, targets stay 44 px tall and nothing hides in an inner scroll box",
     "The browser test refuses a non-empty evidence folder with one plain line, before creating its run folder or starting a browser",
+    "No notice from an earlier workflow is still shown after the first step of “Platform rules”",
     "No JavaScript errors and no console or CSP errors beyond the induced network failures and refusals"
   ],
   "browser_restricted_checks": [
@@ -586,7 +595,7 @@
     "No JavaScript errors and no console or CSP errors beyond the induced refusals"
   ],
   "browser_pages_checks": [
-    "frame: only the App’s own styles; Home opens first with its counts; a band, a centred column, a bar with five tabs, one open page, a title and a way back everywhere; list buttons never stay disabled; focus outlines on the band have a contrast of 3:1",
+    "frame: only the App’s own styles; Home opens first with its counts; a band, a centred column, a bar with three tabs, one open page, a title and a way back everywhere; list buttons never stay disabled; focus outlines on the band have a contrast of 3:1",
     "back-access: Back keeps only a section and an ID, and for a list its tab, member and search, returns the focus, and opens the list if the record’s access ended, also if it was given back; after a reload of a record, Back returns to its list with the tab, member and search, and drops a member whose access ended",
     "leave-preview: Back, a tab, a row, another record and a filter end shown and waiting previews and stop Confirm’s check, also on Plan & costs and Family access; drafts stay, and so does a preview when the year changes",
     "reset-preview: a reset ends the previews, codes and drafts of a page that stays open",
@@ -600,12 +609,12 @@
     "retry-words: the banner says only what Retry does",
     "draft-access: a lost power or tool removes its drafts for good; after a refusal by the Host, a draft goes only if the next successful tool list lacks the tool, and nothing new is sent until a list succeeds",
     "late-record: a late reply for one record is never shown after access ended, also after new access, a reopened record and without plan.get",
-    "home-layout: Home has the band with the name, the plan and the member filter, a card over its edge with the dark Member cards tile, the pale Claims tile and two rows, then Requests & costs with two tiles and the used amounts with bars; “used” is on the number’s line and nothing says “remaining”; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and focus outlines have a contrast of 3:1",
+    "home-layout: Home has the band with the name, the plan and the member filter, a card over its edge with the dark Member cards tile, the pale Claims tile and two rows, then Requests & costs with two tiles and the spending boxes with bars; “remaining” follows the large figure, the amount used of the limit is under the bar, and nothing says “left to pay” or “balance”; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and focus outlines have a contrast of 3:1",
     "card-fields: one member card for each visible member, with only its name, relationship, plan and years, as Larkfield gives them, and no member number; the cards follow access, the member read and the plan read",
     "menu-links: Menu has two groups of rows, and each opens its own page with Menu or its tab current and a way back; nothing links outside the App",
     "search-home: on Home, a search shows only the visible claims, authorizations and appeals that match it, also with a member filter and after access ended; each opens its record, and Back returns to the results",
-    "count-match: Home’s counts, the badge, the claims count, the groups and every tab match Larkfield’s visible records, also with a member filter, a search, access ended and a list tool ended",
-    "amounts-source: every used amount, limit and bar on Home, and every amount on a claim card, is a value that Larkfield’s tools give, for the plan year shown",
+    "count-match: Home’s counts, the claims count, the groups and every tab match Larkfield’s visible records, also with a member filter, a search, access ended and a list tool ended",
+    "amounts-source: every remaining amount, used amount, limit and bar on Home, and every amount on a claim card, is a value that Larkfield’s tools give, for the plan year shown",
     "family-access: Home shows family totals only from the tool’s family and only for all members; they go when a member’s access ends, also with a failed refresh, and without plan.get",
     "claims-layout: the claims list has its tabs in the band, the count and member filter, and cards with a status strip, provider, person, date and amounts; at 390, 360 and 320 px with text at 100% and 200%, each tab is completely in view when focused or selected, also when opened from Home or Back",
     "owes-label: a card whose current explanation of benefits has a denied line says which lines were denied and never “You owe”; others say “You owe” or “Member owes” as Larkfield’s powers give, also after an overturned appeal, for another adult and without an explanation",
@@ -618,7 +627,7 @@
     "record-actions: on the claim, authorization and appeal pages, every form works with the keyboard alone and sends exactly one request with the details previewed; a refusal shows in its own form and keeps the other draft",
     "reload-code: after a reload, the same change previewed again gets the same code and its approval only while its record is unchanged, the approval is unused and recent, and Larkfield was neither reset nor loaded with new data; the preview and the untracked approval say exactly that",
     "appeal-state: every claim and authorization with an appeal window shows its end and says whether an appeal is possible: a form, view access, no tool, an ended window, an appeal under review or waiting for information, upheld, overturned, partly overturned or withdrawn; a withdrawal never promises a new appeal, before or after the window’s end, and Larkfield then refuses one",
-    "plan-page: Plan & costs has the year switch and the plan’s name in the band, then the used amounts with bars for each visible member and, only from the tool, the family, then a box for each copay and the benefits, all as Larkfield gives them for the year shown and only for its years; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and “used” is on the number’s line",
+    "plan-page: Plan & costs has the year switch and the plan’s name in the band, then the spending boxes with bars for each visible member and, only from the tool, the family, then a box for each copay and the benefits, all as Larkfield gives them for the year shown and only for its years; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, “remaining” follows the large figure and the amount used of the limit is under the bar",
     "family-page: Family access lists each visible member and exactly the grants that Larkfield shows this account, with a hidden person shown as another person, without a member ID; Give access offers the people the page shows and “Someone else”, who is given access by the sharing reference that person finds on their own Family access page, and never asks for a member ID; giving, changing and removing access keep their preview, code, outside approval, reload texts and one request each; ended access and missing tools remove what they protected; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered",
     "first-grant: from the delivery dataset’s base, its first replay step, the subscriber giving the spouse act access, is made through Give access with the spouse’s sharing reference, read from “Your sharing reference” on the spouse’s own Family access page (the base opened on the spouse’s account), not from the replay; one preview, an outside approval and one Confirm write exactly that grant, the page never shows the spouse’s name, and a malformed or unknown reference is refused in the form with nothing written",
     "revoke-access: removing an access grant through the page says what changed on the grant, in the preview, the grant’s line and the receipt, and what Larkfield’s authority then gives the recipient, read from the recipient’s own account: in the preview, no access to an adult’s records without the grant, access as a guardian when the page can know it (the account holder, or a person who gave a grant on the child’s records), and otherwise that a child’s guardians keep access; the receipt says “Removed this grant” with the guardian wording and stays true after an independent grant replaces the removed one; never that a recipient lost access Larkfield still gives them",
@@ -636,6 +645,14 @@
     "member-route: the member filter on Home and the lists is in the address and replaces it, as the search does, while a list tab and a plan year add an entry; a reload, Back and Forward and a direct visit keep it, and a member this account cannot see, or no longer sees, falls back to all members and leaves no trace",
     "search-route: a search on Claims or Home is in the address and replaces it; a reload, a direct visit, Back and Forward and the page’s own Back keep it, together with a tab and the member filter, also when the record left was reloaded, a page whose address has no search shows none, and a long or marked-up search in an address is harmless",
     "no-ids: no page, record, form, preview, form error or message shows an internal ID or names a platform document; an approval code appears only on its own “Approval code” line, where the member needs it to approve outside the page, and the account holder’s own sharing reference, and a child’s to their guardian, only on its line on Family access, where another member needs it to give them access; on the stage and on the fixture, also with a hidden person and after a reload; IDs stay in attributes and addresses",
+    "status-line: the status line shows nothing and takes no space when it would say “Up to date”, “All changes saved” or “Saved”, on every page and record; it shows while a Refresh or the result of a change loads, after a failed Refresh and when a change’s result waits for a Refresh; each of the seven writes is confirmed by its receipt on the page",
+    "refresh-button: Refresh is a round icon button named and titled “Refresh”, the size of the App’s buttons, in the band’s top-right corner on every page and record; the keyboard reaches it with a visible focus ring, and Enter refreshes",
+    "remaining: every spending box on Home and Plan & costs, for each member and the family, prints the remaining amount, limit − used and never below $0.00, as its large figure, with the amount used of the limit under its bar; in every box, for every member, the family and every plan year, on the stage, the fixture and the delivery dataset, at 1280 and 390 px, the labels “Deductible” and “Out-of-pocket max” each fit on one line, the large figure and “remaining” each take a line of their own, and the two bars’ top edges are level within 1 px",
+    "bar-tabs: the bar has exactly three tabs, Home, Plan and Menu, with no badge, and Menu is current on Claims, Prior authorizations, Appeals and their records; Home’s tiles and Menu’s rows both open Claims, Prior authorizations and Appeals",
+    "eob-table: from 761 px, when its card has room, each explanation of benefits is a table with column and row headers, one row per service line with its billed amount first, then the values the stacked rows print, and a Total row equal to the column sums, whose billed amount is the claim’s total billed; under the table no row repeats a figure of the Total row, and a version with a denied line says that member cost counts the paid lines only; below 761 px and with large text the stacked rows and the summary rows show as before",
+    "band-element: the band is an element of its own, first in the page’s grid, spanning the title, search box, Refresh and status rows at full width in the band colour, on every page and record; no pseudo-element draws it",
+    "host-words: a Host error without a code is shown in plain words (the request timed out, Larkfield is not available, the connection dropped) in the banner, an alert and a failed load, and no page or record names MCP",
+    "notice-page: a note about a closed form stays on the page it was made on, also after a Refresh, and goes for good when the person moves to another page or opens that form again",
     "No JavaScript errors and no console or CSP errors in the pages run beyond the induced failures and refusals"
   ],
   "not_run": [
@@ -656,14 +673,14 @@
       "applied_as": "delivery work added to the approved scope"
     },
     "gui_scope": "The approved proposal planned no GUI; the business GUI on the shared Web Host was added at the platform reviewer's request on the proposal's own PR (comment of November 24, 2026 on PR #64, https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/64: “Environments now need a GUI/Website. The App owns the pages and they are served through the shared Web Host”). contribution/gui.json declares the pages as the implemented GUI (surface larkfield-health-web; entrypoint #example, the only location the shared runtime accepts for an implemented GUI, which the page opens as Home at #/home); its outer audience stays reviewer, the only value the shared runtime accepts there, and the business audience is in its pale.web extension.",
-    "captured_on": "2026-12-04",
-    "app_load_digest": "4e47bd9591e86f92848983ff44493df7ba6948a48ba2604a9e86903af3f970c8",
+    "captured_on": "2026-12-09",
+    "app_load_digest": "d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a",
     "gui_sequences": {
       "width_1280": {
         "folder": "apps/larkfield-health/evidence/gui/",
         "sequences": 14,
         "steps": 94,
-        "checks": 184,
+        "checks": 193,
         "frames": 10,
         "frames_in": [
           "06.1 The person list offers the people the page shows and someone else",
@@ -678,7 +695,7 @@
         "folder": "apps/larkfield-health/evidence/gui-390/",
         "sequences": 14,
         "steps": 94,
-        "checks": 184,
+        "checks": 193,
         "frames": 10,
         "frames_in": [
           "06.1 The person list offers the people the page shows and someone else",
@@ -695,7 +712,7 @@
       "folder": "apps/larkfield-health/evidence/states/",
       "states": 38,
       "pictures": 76,
-      "checks": 39,
+      "checks": 77,
       "command": "node apps/larkfield-health/evidence/tools/states.cjs"
     },
     "store_images": {
@@ -714,7 +731,7 @@
       "command": "node apps/larkfield-health/evidence/tools/reference.cjs",
       "note": "Public pages and documents of the reference product, read as text and not compared with the pages",
       "labels": {
-        "public consumer article from the reference product, not a product page; reviewer agreement pending": [
+        "public consumer article from the reference product, not a product page": [
           "04-requests-review-reasons.png",
           "05-requests-claim-letters.png"
         ]
@@ -724,15 +741,15 @@
       "index_section": "apps/larkfield-health/evidence/README.md#references-and-pages-by-workflow",
       "rows": 128,
       "rows_compared_with_a_store_image": 10,
-      "status": "reviewer agreement pending"
+      "status": "the member app as the reference agreed by the maintainer on December 8, 2026"
     },
     "layout": {
       "readme": "apps/larkfield-health/evidence/layout/README.md",
-      "status": "N/A for every pair: the original pages are pages of a member account (a private record), and no such account was used; an alternative is proposed for each workflow, reviewer agreement pending"
+      "status": "N/A for every pair: the original pages are pages of a member account (a private record), and no such account was used; an alternative is proposed for each workflow; N/A for every pair agreed by the maintainer on December 8, 2026"
     },
     "mail": {
       "folder": "apps/larkfield-health/evidence/mail/",
-      "captured_on": "2026-12-04",
+      "captured_on": "2026-12-09",
       "gui_steps": 7,
       "deliveries": 36
     },
@@ -784,7 +801,7 @@
     "gaps": [
       {
         "kind": "real_data_anchor",
-        "status": "stated gap, pending maintainer agreement"
+        "status": "stated gap, labelled synthetic history agreed by the maintainer on December 8, 2026"
       },
       {
         "kind": "mail_history",

@@ -30,9 +30,9 @@ function helpers(t) {
     calls, $,
     sent: name => calls.filter(c => c.name === L(name)).length,
     nav: async name => {
-      const row = { 'Prior authorizations': 'pas', Household: 'household' }[name];
+      const row = { 'Prior authorizations': 'pas', Household: 'household', Claims: 'claims', Appeals: 'appeals' }[name];
       await $('nav [data-section=' + (row ? 'menu' : { 'Plan & costs': 'plan' }[name] || name.toLowerCase()) + ']').click();
-      if (row) await $('[data-goto=' + row + ']').click();
+      if (row) await $('[data-menu] [data-goto=' + row + ']').click();
       await t.idle();
     },
     back: async () => { await $('.back').click(); await t.idle(); },
@@ -133,7 +133,7 @@ function workflows(t) {
   const devConfirm = (...args) => spawnSync(process.execPath, [path.join(appDir, 'dev/confirm.cjs'), ...args], { encoding: 'utf8' });
 
   const w0 = { id: 'w0-page', title: 'The page', summary: 'The shared Host serves the App-owned page; every section of the fixture is shown in Eastern Time, at 1280 and 390 pixels.', steps: [
-    { title: 'Open the page', action: 'Open the access link (Home opens first); Claims; open the first claim', expected: 'The Larkfield page; Claims lists the claim waiting for answers first, and it opens', focus: '[data-claim=cl-13]',
+    { title: 'Open the page', action: 'Open the access link (Home opens first); Home’s Claims tile; open the first claim', expected: 'The Larkfield page; Claims lists the claim waiting for answers first, and it opens', focus: '[data-claim=cl-13]',
       run: async () => {
         await t.open('[data-home]');
         await t.settled();
@@ -141,7 +141,8 @@ function workflows(t) {
         check('The controller names all ' + tools.length + ' business tools', tools.length === 21 && tools.every(n => controller.includes("'" + n + "'")));
         const discovered = (await t.host.client.request('tools/list')).result.tools.map(x => x.name);
         check('Business discovery lists the 21 tools and no management operation', discovered.length === 21 && discovered.every(n => n.startsWith('larkfield-health.')));
-        await h.nav('Claims');
+        await $('[data-home] [data-goto=claims]').click();
+        await t.idle();
         const order = await $('[data-claim-id]').evaluateAll(n => n.map(e => e.dataset.claimId));
         const listed = [...order].sort();
         const groups = await $('[data-list=claims] h3.kicker').count();
@@ -209,7 +210,7 @@ function workflows(t) {
   ] };
 
   const w2 = { id: 'w2-claims-info', title: 'W2 Claims and accident questions', summary: 'Two accident questions on one claim, answered through preview, an outside approval, Refresh and Confirm.', steps: [
-    { title: 'A preview that fails to load', action: 'Back at the run’s width (1280 or 390 px); Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped', expected: 'A plain error that nothing was changed, not an uncertain change', focus: '[data-form="info:ir-11"]',
+    { title: 'A preview that fails to load', action: 'Back at the run’s width (1280 or 390 px); Menu → Claims; open cl-13; then Line 1: Not related to an accident → Preview answer, with the connection dropped', expected: 'A plain error that nothing was changed, not an uncertain change', focus: '[data-form="info:ir-11"]',
       run: async () => {
         await page.setViewportSize(t.report.viewport);
         await h.nav('Claims');
@@ -227,7 +228,7 @@ function workflows(t) {
         tok1 = await h.preview(k1);
         const text = await h.flow(k1).innerText();
         check('Previewing an answer shows the approval code, who must approve it, the 30-minute limit and a waiting state, and writes nothing', /^tok-info-request-ir-11-[0-9a-f]{32}$/.test(tok1) && await h.state(k1) === 'waiting' && text.includes('Approval needed from') && text.includes('You (Jordan Hale)') && text.includes('30 minutes') && text.includes('Waiting for your approval') && (await t.data()).approvals.length === 0);
-        check('The approval panel says that the page sends the code to no one and that the approval is given outside the page, without naming any document, and what to do after a reload', (await h.text('[data-flow="' + k1 + '"] [data-local-preview]')).trim() === 'This page sends the code to no one. Approve it outside this page.' && !/README|GUI|local preview/i.test(text) && (await h.text('[data-flow="' + k1 + '"] [data-reload-help]')).includes('preview the same change again'));
+        check('The approval panel says that the page cannot approve the code, that the approval is given outside the page and then Refresh, without naming any document, and what to do after a reload', (await h.text('[data-flow="' + k1 + '"] [data-local-preview]')).trim() === 'This page cannot approve the code. Approve it outside this page, then press Refresh.' && !/README|GUI|local preview/i.test(text) && (await h.text('[data-flow="' + k1 + '"] [data-reload-help]')).includes('preview the same change again'));
         check('Focus moves into the opened preview', await h.focusIn('[data-flow="' + k1 + '"]'));
         await h.flow(k1).scrollIntoViewIfNeeded();
         await t.shot('approval-waiting-1280');
@@ -243,7 +244,7 @@ function workflows(t) {
         await $('[data-flow="' + k1 + '"] [data-note=waiting]').waitFor();
         await t.settled();
         check('Confirm before the approval exists is a waiting state, not an error: nothing is written and no success message appears', (await h.find('info_requests', 'info_request_id', 'ir-11')).status === 'open' && await $('[data-flash]').count() === 0 && await h.flow(k1).locator('[role=alert]').count() === 0);
-        check('While a change waits for its approval the status line is neutral, never “All changes saved” or “Saved”', await h.status() === 'Up to date');
+        check('While a change waits for its approval the status is “Up to date”, which the page hides, never “All changes saved” or “Saved”', await h.status() === 'Up to date');
       } },
     { title: 'Approve one of two questions', action: 'Line 2: An accident, not at work → Preview; Infra approves only line 1 (dev/confirm.cjs); Refresh', expected: 'Line 1 approved, line 2 still waiting', focus: '[data-flow="info:ir-11"]',
       run: async () => {
@@ -271,7 +272,7 @@ function workflows(t) {
         await h.confirm(k1);
         await h.flash('Answer recorded for line 1');
         const ir11 = await h.find('info_requests', 'info_request_id', 'ir-11');
-        check('After a commit the status line says “Saved”', await h.status() === 'Saved');
+        check('After a commit the status is “Saved”, which the page hides; the receipt on the page is what the person sees', await h.status() === 'Saved');
         check('Confirm with the approval answers that request in Larkfield; the other stays open and the claim keeps waiting', ir11.status === 'answered' && ir11.answer === 'not_accident' && (await h.find('info_requests', 'info_request_id', 'ir-12')).status === 'open' && (await h.find('claims', 'claim_id', 'cl-13')).status === 'pending_info');
       } },
     { title: 'An expired approval', action: 'Line 2: An accident → Preview (same code); Infra approves; the clock moves 31 minutes; Refresh; Confirm', expected: 'Expired; confirmation_invalid in plain words; no success message', focus: '[data-flow="info:ir-12"]',
@@ -572,7 +573,7 @@ function workflows(t) {
   ] };
 
   const w4 = { id: 'w4-appeals', title: 'W4 Appeals', summary: 'Statements on Riley’s appeal ap-3, its withdrawal and a refiling across a reload.', steps: [
-    { title: 'A Host refusal is a plain error', action: 'Appeals → the Fernhollow appeal → Add statement; the Host answers 403 “Invalid request token”', expected: 'A plain session error, no “Waiting for Larkfield”, nothing stored', focus: '[data-form="statement:ap-3"]',
+    { title: 'A Host refusal is a plain error', action: 'Menu → Appeals → the Fernhollow appeal → Add statement; the Host answers 403 “Invalid request token”', expected: 'A plain session error, no “Waiting for Larkfield”, nothing stored', focus: '[data-form="statement:ap-3"]',
       run: async () => {
         await h.nav('Appeals');
         await h.pick('appeal', 'ap-3');
@@ -594,7 +595,8 @@ function workflows(t) {
         await $('[data-action=add-statement]').click();
         await h.alert('request_failed');
         await t.release();
-        check('A statement that committed but got a Host error with no App status keeps its exact request in the banner', timedOut.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 1 && (await $('[aria-label="Waiting for Larkfield"]').innerText()).includes('MCP request timed out'));
+        const waitingText = await $('[aria-label="Waiting for Larkfield"]').innerText();
+        check('A statement that committed but got a Host error with no App status keeps its exact request in the banner, which says in plain words that the request timed out', timedOut.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 1 && waitingText.includes('the request timed out') && !/MCP/.test(waitingText));
         await t.frame?.('The Waiting for Larkfield banner before Retry', '[aria-label="Waiting for Larkfield"]');
         const [resent] = await Promise.all([page.waitForRequest(r => r.url().endsWith('/api/call') && r.postDataJSON().name === L('appeals.add_statement')), $('[data-action=retry-unknown]').click()]);
         await h.flash('had already gone through');
@@ -661,7 +663,7 @@ function workflows(t) {
         await h.alert('not_applied');
         check('After Retry settles as not applied, the draft keeps its text without the unconfirmed warning, and nothing was stored', lost.dropped && (await h.find('appeals', 'appeal_id', 'ap-3')).statements.length === statements && await h.form('statement:ap-3').locator('[data-field=statement]').inputValue() === text && await $('[data-uncertain]').count() === 0 && (await h.text('[data-form="statement:ap-3"] [data-action=add-statement]')) === 'Add statement');
       } },
-    { title: 'A lost reply with the following refresh failing', action: 'Dismiss the message; clear the statement; then Add statement with the reply dropped after the commit and the refresh after it failing; Refresh while Larkfield is still unreachable; Refresh; Retry', expected: 'The status says the outcome cannot be confirmed, never that nothing was changed; Retry finds the stored statement', focus: '#status',
+    { title: 'A lost reply with the following refresh failing', action: 'Dismiss the message; clear the statement; then Add statement with the reply dropped after the commit and the refresh after it failing; Refresh while Larkfield is still unreachable; Refresh; Retry', expected: 'The status says the outcome cannot be confirmed, never that nothing was changed; Retry finds the stored statement', focus: '[data-flash]',
       run: async () => {
         await h.dismiss('dismiss-error');
         await h.form('statement:ap-3').locator('[data-field=statement]').fill('');
@@ -696,7 +698,7 @@ function workflows(t) {
         await h.dismiss('dismiss-unknown');
         check('After Dismiss the status line says only that Larkfield could not be reached', pending.includes('cannot be confirmed') && await h.status() === 'The page could not reach Larkfield. Press Refresh to try again.');
       } },
-    { title: 'A lost reply and a refresh refused by the Host', action: 'Refresh; clear the statement; then Add statement with the reply dropped after the commit; the Host answers the following tool list with 400 “MCP request timed out: tools/list”', expected: 'The status says the outcome cannot be confirmed, not the Host’s raw text', focus: '#status',
+    { title: 'A lost reply and a refresh refused by the Host', action: 'Refresh; clear the statement; then Add statement with the reply dropped after the commit; the Host answers the following tool list with 400 “MCP request timed out: tools/list”', expected: 'The status says the outcome cannot be confirmed, not the Host’s raw text', focus: '[data-flash]',
       run: async () => {
         await h.refresh();
         await h.form('statement:ap-3').locator('[data-field=statement]').fill('');
@@ -730,7 +732,7 @@ function workflows(t) {
         await h.flash('Appeal withdrawn');
         check('Withdrawing ap-3 commits it as withdrawn', (await h.find('appeals', 'appeal_id', 'ap-3')).status === 'withdrawn');
       } },
-    { title: 'Refile across a reload', action: 'Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm', expected: 'The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim', focus: '[data-appeals="claim:cl-14"]',
+    { title: 'Refile across a reload', action: 'Menu → Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm', expected: 'The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim', focus: '[data-appeals="claim:cl-14"]',
       run: async () => {
         const kc = 'file:claim:cl-14';
         await h.nav('Claims');
@@ -1487,7 +1489,21 @@ function workflows(t) {
       } }
   ] };
 
-  return [w0, w2, w1, w3, w4, w5, w6, w9, w7, w8];
+  const list = [w0, w2, w1, w3, w4, w5, w6, w9, w7, w8];
+  const notices = () => page.evaluate(() => [...document.querySelectorAll('[data-notice] p')].map(n => n.textContent));
+  const dismiss = h.dismiss;
+  let dismissed = false;
+  h.dismiss = async action => { if (action === 'dismiss-notice' && await $('[data-action=dismiss-notice]').count()) dismissed = true; return dismiss(action); };
+  for (const w of list.slice(1)) {
+    const first = w.steps[0], run = first.run;
+    first.run = async () => {
+      dismissed = false;
+      const earlier = await notices(), out = await run(), kept = dismissed ? [] : (await notices()).filter(x => earlier.includes(x));
+      check('No notice from an earlier workflow is still shown after the first step of “' + w.title + '”', kept.length === 0);
+      return out;
+    };
+  }
+  return list;
 }
 
 function restrictedRun(t) {
@@ -1501,15 +1517,16 @@ function restrictedRun(t) {
   for (const p of Object.values(policies)) p.allow = p.allow.filter(n => !dropped.includes(n));
   let statements, timedOut;
   return { id: 'restricted', title: 'Policies without some tools', summary: 'A second fresh run: a policy without appeals.add_statement and claims.info.confirm, then a policy without plan.get, each loaded with new data.', steps: [
-    { title: 'The accident questions can be answered under the full policy', action: 'Open the page on a second fresh run; Claims; open cl-13', expected: 'Answer choices for each open accident question', focus: '[data-form="info:ir-11"]',
+    { title: 'The accident questions can be answered under the full policy', action: 'Open the page on a second fresh run; Home’s Claims tile; open cl-13', expected: 'Answer choices for each open accident question', focus: '[data-form="info:ir-11"]',
       run: async () => {
         await t.open('[data-home]');
         await t.settled();
-        await h.nav('Claims');
+        await $('[data-home] [data-goto=claims]').click();
+        await t.idle();
         await h.pick('claim', 'cl-13');
         check('Under the full policy the accident questions on cl-13 can be answered', await h.form('info:ir-11').locator('[data-field=answer]').count() === 3);
       } },
-    { title: 'A statement answered by a Host timeout', action: 'Appeals → the Fernhollow appeal → Add statement; the Host answers 400 “MCP request timed out” after the commit', expected: '“Waiting for Larkfield” with Retry', focus: '[aria-label="Waiting for Larkfield"]',
+    { title: 'A statement answered by a Host timeout', action: 'Menu → Appeals → the Fernhollow appeal → Add statement; the Host answers 400 “MCP request timed out” after the commit', expected: '“Waiting for Larkfield” with Retry', focus: '[aria-label="Waiting for Larkfield"]',
       run: async () => {
         await h.nav('Appeals');
         await h.pick('appeal', 'ap-3');
@@ -1527,7 +1544,7 @@ function restrictedRun(t) {
         await h.refresh();
         check('After new data with a policy without appeals.add_statement is loaded, Refresh removes the statement form; the pending request is reported as unconfirmable across that reset, with no Retry; Withdraw stays', await h.form('statement:ap-3').count() === 0 && await $('[data-action=retry-unknown]').count() === 0 && await $('[data-unknown=reset]').count() === 1 && await $('[data-action=preview][data-key="withdraw:ap-3"]').count() === 1 && (await h.find('appeals', 'appeal_id', 'ap-3')).statements.length === statements);
       } },
-    { title: 'Answering is not allowed by the policy', action: 'Dismiss “Waiting for Larkfield”; Claims → cl-13', expected: 'The accident questions say answering is not allowed, with no answer controls', focus: '[data-request=ir-11]',
+    { title: 'Answering is not allowed by the policy', action: 'Dismiss “Waiting for Larkfield”; Menu → Claims → cl-13', expected: 'The accident questions say answering is not allowed, with no answer controls', focus: '[data-request=ir-11]',
       run: async () => {
         await h.dismiss('dismiss-unknown');
         await h.nav('Claims');

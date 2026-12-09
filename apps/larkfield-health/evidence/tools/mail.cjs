@@ -136,7 +136,7 @@ async function guiDemo(scratch) {
       await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
       return file;
     };
-    const nav = async section => { const row = { pas: 'menu' }[section]; await page.locator('nav [data-section=' + (row || section) + ']').click(); await idle(); if (row) { await page.locator('[data-goto=' + section + ']').click(); await idle(); } await settled(); };
+    const nav = async section => { const row = { pas: 'menu', claims: 'menu', appeals: 'menu' }[section]; await page.locator('nav [data-section=' + (row || section) + ']').click(); await idle(); if (row) { await page.locator('[data-menu] [data-goto=' + section + ']').click(); await idle(); } await settled(); };
     const refresh = async () => { await page.locator('.toolbar').getByRole('button', { name: 'Refresh', exact: true }).click(); await settled(); };
     const pick = async (kind, id) => { if (await page.locator('body[data-page=record]').count()) { await page.locator('.back').click(); await idle(); } await page.locator('[data-' + kind + '-id="' + id + '"]').click(); await page.locator('[data-' + kind + '="' + id + '"]').waitFor(); await settled(); };
     let n = 0;
@@ -162,7 +162,7 @@ async function guiDemo(scratch) {
     await refresh();
     await pick('pa', 'pa-4');
     const v1 = await snap();
-    steps.push({ step: 1, app: 'Larkfield (Infra clock and events, then GUI Refresh)', action: 'Infra moves the clock to 1 December 09:00, past the reviews of cl-15, cl-16 and cl-17 and the expiry of cl-13\'s questions already scheduled in the fixture, and applies the proposal\'s example events ev-1 (claim.received cl-7) and ev-2 (pa.submitted pa-4 for Riley); Refresh; Menu → Prior authorizations → pa-4', expected: 'pa-4 pending with its decision due; explanation-of-benefits, information-request, claim-denied and decision-overdue entries in Larkfield\'s log', observed: { infra: s1, pa: await paOf('pa-4'), pending: await pendingNow() }, version: versionOf(v1.version), screenshot: await shot('01-larkfield-pa-submitted', '[data-pa="pa-4"]') });
+    steps.push({ step: 1, app: 'Larkfield (Infra clock and events, then GUI Refresh)', action: 'Infra moves the clock to 1 December 09:00, past the reviews of cl-15, cl-16 and cl-17 and the expiry of cl-13\'s questions already scheduled in the fixture, and applies the proposal\'s example events ev-1 (claim.received cl-7) and ev-2 (pa.submitted pa-4 for Riley); Refresh; Menu → Prior authorizations → pa-4', expected: 'pa-4 pending with its decision due; explanation-of-benefits, information-request and claim-denied entries in Larkfield\'s log', observed: { infra: s1, pa: await paOf('pa-4'), pending: await pendingNow() }, version: versionOf(v1.version), screenshot: await shot('01-larkfield-pa-submitted', '[data-pa="pa-4"]') });
 
     const s2 = [await event(walk('ev-3'), 'pa.info_requested pa-4 (ev-3)'), await event(walk('ev-4'), 'pa.info_provided pa-4 (ev-4)'), await advance('2026-12-03T11:30:00-05:00')];
     await refresh();
@@ -203,7 +203,9 @@ async function guiDemo(scratch) {
     const pending = sender.pending(v4.snapshot);
     const kinds = [...new Set(pending.map(x => x.kind))].sort();
     assert.deepEqual(kinds, KINDS, 'Not every notice kind is pending: ' + kinds.join(', '));
-    steps.push({ step: 4, app: 'Larkfield (Infra events and clock, then GUI Refresh)', action: 'Infra applies ev-8 (appeal.info_requested on ap-3), moves the clock to 3 April 2027, past the closing notice of cl-14\'s appeal window, and applies appeal.decided overturning ap-3 on 5 April; Refresh; Appeals → ap-3', expected: 'ap-3 overturned; entries of all ' + KINDS.length + ' notice kinds in Larkfield\'s log, waiting for the sender', observed: { infra: s4, pending: pending.map(x => x.notice_id + ' ' + x.kind + ' to ' + x.recipient_id) }, version: versionOf(v4.version), screenshot: await shot('04-larkfield-appeal-decided', '[data-appeal="ap-3"]') });
+    const overdue = pending.filter(x => x.kind === 'notice.decision_overdue').sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+    assert.ok(overdue && overdue.at === '2026-12-02T23:59:00-05:00' && overdue.subject.type + ' ' + overdue.subject.id === 'pa pa-5', 'The earliest decision-overdue entry is not the one step 4 names');
+    steps.push({ step: 4, app: 'Larkfield (Infra events and clock, then GUI Refresh)', action: 'Infra applies ev-8 (appeal.info_requested on ap-3), moves the clock to 3 April 2027, past the closing notice of cl-14\'s appeal window, and applies appeal.decided overturning ap-3 on 5 April; Menu → Appeals; Refresh; ap-3', expected: 'ap-3 overturned; entries of all ' + KINDS.length + ' notice kinds in Larkfield\'s log, waiting for the sender, among them the decision-overdue entries, the earliest dated 2 December 23:59 (pa-5)', observed: { infra: s4, pending: pending.map(x => x.notice_id + ' ' + x.kind + ' to ' + x.recipient_id) }, version: versionOf(v4.version), screenshot: await shot('04-larkfield-appeal-decided', '[data-appeal="ap-3"]') });
 
     const halts = [];
     const adapter = sender.create({ app: infra, sessions, onHalt: cause => { halts.push(cause); } });

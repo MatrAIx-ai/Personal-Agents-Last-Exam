@@ -10,7 +10,14 @@ const NOW = '2027-01-08T00:00:00-05:00';
 const CASEY = 'm-2';
 const SECTIONS = ['home', 'plan', 'claims', 'appeals', 'menu', 'pas', 'household', 'cards'];
 const LISTS = { claim: 'claims', pa: 'pas', appeal: 'appeals' };
-const MENU = ['pas', 'household', 'cards'];
+const MENU = ['pas', 'household', 'cards', 'claims', 'appeals'];
+const VIA_HOME = ['claims', 'appeals'];
+const reach = async (p, section) => {
+  if (!VIA_HOME.includes(section)) return p.locator('nav [data-section=' + section + ']').click();
+  if (await p.locator('body[data-section=home] [data-home] [data-goto=' + section + ']').count()) return p.locator('[data-home] [data-goto=' + section + ']').click();
+  await p.locator('nav [data-section=menu]').click();
+  await p.locator('[data-menu] [data-goto=' + section + ']').click();
+};
 const GONE = ' about records this account can no longer see or change.';
 const CHANGED = ' Access or data changed meanwhile, so the page shows no details.';
 const AGAIN = ' Start it again if you still want it.';
@@ -106,8 +113,11 @@ async function pageChecks(t) {
   };
 
   const nav = async section => {
-    await $('nav [data-section=' + (MENU.includes(section) ? 'menu' : section) + ']').click();
-    if (MENU.includes(section)) await $('[data-goto=' + section + ']').click();
+    if (VIA_HOME.includes(section)) await reach(page, section);
+    else {
+      await $('nav [data-section=' + (MENU.includes(section) ? 'menu' : section) + ']').click();
+      if (MENU.includes(section)) await $('[data-goto=' + section + ']').click();
+    }
     await t.idle();
   };
   const nav2 = async section => { await $('nav [data-section=menu]').click(); await $('[data-goto=' + section + ']').click(); };
@@ -641,8 +651,8 @@ async function pageChecks(t) {
       if (kind === 'a Refresh') await press(); else await go(reply);
       for (let i = 0; i < 200 && !calls.includes(L('pa.get')); i++) await page.waitForTimeout(20);
       await $('.back').click();
-      const order = ['appeals', 'plan', 'home', 'claims'];
-      for (let i = 0; i < 24; i++) { await $('nav [data-section=' + order[i % order.length] + ']').click({ timeout: 300 }).catch(() => {}); await page.waitForTimeout(150); }
+      const order = ['nav [data-section=menu]', '[data-menu] [data-goto=appeals]', 'nav [data-section=plan]', 'nav [data-section=home]', '[data-home] [data-goto=claims]'];
+      for (let i = 0; i < 25; i++) { await $(order[i % order.length]).click({ timeout: 300 }).catch(() => {}); await page.waitForTimeout(150); }
       await finished();
       await t.settled();
       await release();
@@ -1099,7 +1109,7 @@ async function pageChecks(t) {
     reading.free();
     await t.settled();
     await page.unroute('**/api/call', early);
-    if ((await shown()).some(text => text.startsWith('private')) || await $('nav [data-section=claims] small').innerText()) problems.push(where + ': claims.list ended during a Refresh that had already read it: its claims came back');
+    if ((await shown()).some(text => text.startsWith('private'))) problems.push(where + ': claims.list ended during a Refresh that had already read it: its claims came back');
     await nav('claims');
     if (await $('[data-claim-id]').count() || !await $('[data-unavailable]').count()) problems.push(where + ': claims.list ended during a Refresh: the list came back');
     }
@@ -1109,8 +1119,8 @@ async function pageChecks(t) {
     await nav('home');
     const pending = (await t.agent('claims.list')).claims.filter(c => c.status === 'pending_info').length, opened = (list, states) => list.filter(x => states.includes(x.status)).length;
     const wanted = { claims: (await t.agent('claims.list')).claims.length, waiting: pending, pas: opened((await t.agent('pa.list')).pas, ['pending', 'info_requested']), appeals: opened((await t.agent('appeals.list')).appeals, ['under_review', 'info_requested']) };
-    const home = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-home] [data-count]')].map(n => [n.dataset.count, Number(n.textContent)]))), badge = (await $('nav [data-section=claims] small').textContent()).replace('waiting for answers', '').trim();
-    if (!same(Object.entries(home).sort(), Object.entries(wanted).sort()) || badge !== (pending ? String(pending) : '')) problems.push('access ended, failed Refresh: Home counts ' + JSON.stringify(home) + ' and the badge ' + JSON.stringify(badge) + ', but Larkfield shows ' + JSON.stringify([wanted, pending]));
+    const home = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-home] [data-count]')].map(n => [n.dataset.count, Number(n.textContent)])));
+    if (!same(Object.entries(home).sort(), Object.entries(wanted).sort())) problems.push('access ended, failed Refresh: Home counts ' + JSON.stringify(home) + ', but Larkfield shows ' + JSON.stringify([wanted, pending]));
     for (const scope of ['act', 'view']) {
       await start(scope);
       await open('pa', 'pa-5');
@@ -1260,7 +1270,7 @@ async function pageChecks(t) {
     const waiting = claims.filter(c => c.status === 'pending_info').length, home = await $('[data-home]').innerText();
     for (const text of ['Jordan Hale', (await t.agent('plan.get')).plan.name, waiting + ' claims waiting for answers', 'Plan details']) if (!home.includes(text)) say('Home does not show “' + text + '”');
     for (const [section, n] of [['pas', pas.filter(isOpen).length], ['appeals', appeals.filter(isOpen).length]]) if (await $('[data-home] [data-goto=' + section + ']').innerText().then(x => x.replace(/\s+/g, ' ')).catch(() => '') !== (section === 'pas' ? 'Prior authorizations' : 'Appeals') + ' Open ' + n) say('Home’s ' + section + ' tile does not say “Open ' + n + '”');
-    const titles = { home: ['Home', null], plan: ['Plan & costs', null], claims: ['Claims', 'Back to Home'], appeals: ['Appeals', 'Back to Home'], menu: ['Menu', null], pas: ['Prior authorizations', 'Back to Menu'], household: ['Family access', 'Back to Menu'], cards: ['Member cards', 'Back to Menu'] };
+    const titles = { home: ['Home', null], plan: ['Plan & costs', null], claims: ['Claims', 'Back to Menu'], appeals: ['Appeals', 'Back to Menu'], menu: ['Menu', null], pas: ['Prior authorizations', 'Back to Menu'], household: ['Family access', 'Back to Menu'], cards: ['Member cards', 'Back to Menu'] };
     const see = async (name, title, label) => {
       const seen = await page.evaluate(() => {
         const bar = document.querySelector('nav').getBoundingClientRect(), back = document.querySelector('.back');
@@ -1270,7 +1280,7 @@ async function pageChecks(t) {
           parts: (document.querySelector('#records').childNodes.length ? 1 : 0) + (document.querySelector('.page') ? 1 : 0), unknown: [...document.querySelectorAll('#records button, .messages button')].filter(b => !b.matches(known)).length, stuck: document.querySelectorAll('#app button:disabled').length,
           column: [...document.querySelectorAll('.column')].map(n => n.getBoundingClientRect()).filter(r => r.width > 752 || Math.abs(r.left + r.right - document.documentElement.clientWidth) > 1).length, wide: document.documentElement.scrollWidth > innerWidth };
       });
-      const tab = name.split(' ')[0], want = { tabs: ['Home', 'Plan', 'Claims' + waiting + ' waiting for answers', 'Appeals', 'Menu'], current: [MENU.includes(tab) ? 'menu' : tab], title, back: label, bar: true, parts: 1, unknown: 0, stuck: 0, column: 0, wide: false };
+      const tab = name.split(' ')[0], want = { tabs: ['Home', 'Plan', 'Menu'], current: [MENU.includes(tab) ? 'menu' : tab], title, back: label, bar: true, parts: 1, unknown: 0, stuck: 0, column: 0, wide: false };
       for (const k of Object.keys(want)) if (!same(seen[k], want[k])) say(name + ', ' + k + ': ' + JSON.stringify(seen[k]));
     };
     for (const section of SECTIONS) { await nav(section); await see(section, ...titles[section]); await refresh(); await see(section + ' after Refresh', ...titles[section]); }
@@ -1311,7 +1321,7 @@ async function pageChecks(t) {
     for (const go of [() => nav('home'), () => nav('claims'), () => nav('plan'), () => open('claim', 'cl-o1')]) {
       await go();
       await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); });
-      const band = await page.evaluate(() => getComputedStyle(document.querySelector('.app-main'), '::before').backgroundColor);
+      const band = await page.evaluate(() => getComputedStyle(document.querySelector('.band')).backgroundColor);
       for (let i = 0; i < 12; i++) {
         await page.keyboard.press('Tab');
         const at = await focused(page);
@@ -1406,7 +1416,7 @@ async function pageChecks(t) {
     const problems = [], own = 'info:' + stage.ask['cl-o1'], form = k => '[data-form="' + k + '"]', flow = k => '[data-flow="' + k + '"]';
     const choose = async () => { await open('claim', 'cl-o1'); if (!await $(form(own) + ' [data-value=accident]').isChecked()) await $(form(own) + ' [data-value=accident]').check(); };
     const ways = {
-      Back: () => back(), 'its own tab': () => nav('claims'), 'another tab': () => nav('appeals'), 'a row of Menu': () => nav('household'), 'another record': async () => { await back(); await open('claim', 'cl-s1'); },
+      Back: () => back(), 'its own tab': () => $('nav [data-section=menu]').click().then(() => t.idle()), 'another tab': () => nav('plan'), 'a row of Menu': () => nav('household'), 'another record': async () => { await back(); await open('claim', 'cl-s1'); },
       'a filter that hides it': async () => { await back(); await $('[data-field=member-filter]').selectOption('m-3'); await t.idle(); if (await $('[data-claim-id=cl-o1]').count()) problems.push('the filter does not hide the claim'); await $('[data-field=member-filter]').selectOption(''); await t.idle(); }
     };
     const none = async (name, k) => { const button = $('[data-action=preview][data-key="' + k + '"]'); if (await $('[data-flow], [data-token], [data-action=confirm]').count() || !await button.count() || await button.isDisabled()) { problems.push(name + ': a preview is still there or waiting'); return false; } return true; };
@@ -1435,7 +1445,7 @@ async function pageChecks(t) {
       const mark = sentCalls.length, reply = await hold('claims.info.preview');
       await $(flow(own) + ' [data-action=confirm]').click();
       await reply.arrived;
-      await (way === 'Back' ? $('.back') : $('nav [data-section=appeals]')).click();
+      await (way === 'Back' ? $('.back') : $('nav [data-section=plan]')).click();
       reply.free();
       await finished();
       await release();
@@ -1494,8 +1504,8 @@ async function pageChecks(t) {
     const check = async (p, name) => {
       const ready = () => p.waitForFunction(() => { const s = document.getElementById('status'); return document.querySelector('#app').getAttribute('aria-busy') === 'false' && (s.dataset.settled === 'true' || s.dataset.error === 'true'); });
       const tab = id => p.locator('nav [data-section=' + id + ']').click();
-      const at = { home: () => tab('home'), plan: () => tab('plan'), claims: () => tab('claims'), appeals: () => tab('appeals'), menu: () => tab('menu'), pas: async () => { await tab('menu'); await p.locator('[data-goto=pas]').click(); }, household: async () => { await tab('menu'); await p.locator('[data-goto=household]').click(); }, cards: async () => { await tab('menu'); await p.locator('[data-goto=cards]').click(); },
-        claim: async () => { await tab('claims'); await p.locator('[data-claim-id=cl-o1]').click(); await p.locator('[data-claim=cl-o1]').waitFor(); }, appeal: async () => { await tab('appeals'); await p.locator('[data-appeal-id=ap-3]').click(); await p.locator('[data-appeal=ap-3]').waitFor(); },
+      const at = { home: () => tab('home'), plan: () => tab('plan'), claims: () => reach(p, 'claims'), appeals: () => reach(p, 'appeals'), menu: () => tab('menu'), pas: async () => { await tab('menu'); await p.locator('[data-goto=pas]').click(); }, household: async () => { await tab('menu'); await p.locator('[data-goto=household]').click(); }, cards: async () => { await tab('menu'); await p.locator('[data-goto=cards]').click(); },
+        claim: async () => { await reach(p, 'claims'); await p.locator('[data-claim-id=cl-o1]').click(); await p.locator('[data-claim=cl-o1]').waitFor(); }, appeal: async () => { await reach(p, 'appeals'); await p.locator('[data-appeal-id=ap-3]').click(); await p.locator('[data-appeal=ap-3]').waitFor(); },
         pa: async () => { await tab('menu'); await p.locator('[data-goto=pas]').click(); await p.locator('[data-pa-id=pa-o1]').click(); await p.locator('[data-pa=pa-o1]').waitFor(); } };
       for (const [where, go] of Object.entries(at)) {
         await go();
@@ -1557,7 +1567,7 @@ async function pageChecks(t) {
               await q.waitForTimeout(300);
               if (!await q.locator(selector).isChecked()) problems.push(width + ' px, ' + (touch ? 'a tap' : 'a click') + ' 30 px above the bar on ' + where + ' was lost');
             };
-            await q.locator('nav [data-section=claims]').click();
+            await reach(q, 'claims');
             await q.locator('[data-claim-id=cl-o1]').click();
             await q.locator('[data-claim=cl-o1]').waitFor();
             await tap('an answer', '[data-form="cob:m-1:2027"] [data-value=' + (touch ? 'other_secondary' : 'none') + ']');
@@ -1575,8 +1585,11 @@ async function pageChecks(t) {
   const WIDTHS = [1280, 1024, 768, 760, 390, 360, 320];
   const RELATIONS = { self: 'Subscriber', spouse: 'Spouse', child: 'Child', other: 'Member' };
   const cents = n => '$' + (n / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const left = (used, limit) => cents(Math.max(0, limit - used)) + ' remaining';
+  const spent = (used, limit) => cents(used) + ' used of ' + cents(limit);
+  const lefts = pairs => pairs.map(([used, limit]) => cents(Math.max(0, limit - used)));
   const settledIn = p => p.waitForFunction(() => { const s = document.getElementById('status'); return document.querySelector('#app').getAttribute('aria-busy') === 'false' && (s.dataset.settled === 'true' || s.dataset.error === 'true'); });
-  const tabIn = (p, id) => p.locator('nav [data-section=' + id + ']').click();
+  const tabIn = (p, id) => reach(p, id);
   const layout = async (p, name, stops = 30) => {
     const problems = [], say = text => problems.push(name + ', ' + text);
     const seen = await p.evaluate(async () => {
@@ -1603,7 +1616,7 @@ async function pageChecks(t) {
         const fits = r.height <= innerHeight - parseFloat(pad.scrollPaddingTop) - parseFloat(pad.scrollPaddingBottom);
         const opaque = c => { const v = (c.match(/[\d.]+/g) || []).map(Number); return v.length === 3 || (v.length === 4 && v[3] >= 0.5); };
         let back = null;
-        if (n.closest('.collection-head, .toolbar')) back = getComputedStyle(document.querySelector('.app-main'), '::before').backgroundColor;
+        if (n.closest('.collection-head, .toolbar')) { const band = document.querySelector('.band'); back = band ? getComputedStyle(band).backgroundColor : getComputedStyle(document.querySelector('.app-main'), '::before').backgroundColor; }
         else for (let x = parseFloat(style.outlineOffset) < 0 ? n : n.parentElement; x && !back; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (opaque(c)) back = c; }
         return { name: (n.getAttribute('aria-label') || n.textContent.trim() || n.tagName).slice(0, 30), covered: !n.closest('nav') && fits && (r.bottom > bar.top + 1 || r.top < -1), hidden: !r.width || !r.height, outline: style.outlineStyle === 'none' ? null : style.outlineColor, width: parseFloat(style.outlineWidth), back: back || getComputedStyle(document.body).backgroundColor };
       });
@@ -1658,19 +1671,22 @@ async function pageChecks(t) {
         const used = [...home.querySelectorAll('.meter')].map(m => {
           const strong = m.querySelector('strong'), walk = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
           let node;
-          while ((node = walk.nextNode()) && !/\bused\b/.test(node.data));
-          if (!strong || !node) return 'a meter without a number and “used”';
-          const range = document.createRange(), at = node.data.indexOf('used');
-          range.setStart(node, at); range.setEnd(node, at + 4);
-          const a = strong.getBoundingClientRect(), b = [...range.getClientRects()].find(r => r.width), mid = x => (x.top + x.bottom) / 2;
-          return b && Math.abs(mid(a) - mid(b)) < a.height / 2 && b.left >= a.right - 1 ? null : '“used” is not on the line of ' + strong.textContent;
+          while ((node = walk.nextNode()) && !/\bremaining\b/.test(node.data));
+          if (!strong || !node) return 'a meter without a number and “remaining”';
+          const bar = m.querySelector('progress'), under = m.querySelector('.spent');
+          if (!bar || !under || !/ used of /.test(under.textContent) || under.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1) return 'the amount used of the limit is not under the bar of ' + strong.textContent;
+          const range = document.createRange(), at = node.data.indexOf('remaining');
+          if (!m.querySelector('.amount')?.contains(node)) return '“remaining” is not next to ' + strong.textContent;
+          range.setStart(node, at); range.setEnd(node, at + 9);
+          const a = strong.getBoundingClientRect(), mid = x => (x.top + x.bottom) / 2, b = [...range.getClientRects()].find(r => r.width);
+          return b && (Math.abs(mid(a) - mid(b)) < a.height / 2 && b.left >= a.right - 1 || b.top >= a.bottom - 1) ? null : '“remaining” does not follow ' + strong.textContent;
         }).filter(Boolean);
         return {
           hero: text(hero), filter: !!hero?.querySelector('select[data-field=member-filter]'), over: first && hero ? first.getBoundingClientRect().top < hero.getBoundingClientRect().bottom - 8 : false,
           cards: cards.length, tiles: first ? [...first.querySelectorAll(':scope > .tiles > button')].map(b => [text(b), lum(getComputedStyle(b).backgroundColor)]) : [],
           rows: first ? [...first.querySelectorAll(':scope > button.row')].map(text) : [], head: text(second?.querySelector(':scope > h3')),
           small: second ? [...second.querySelectorAll(':scope > .tiles > button')].map(text) : [], amounts: second ? [...second.querySelectorAll(':scope > .amounts h4')].map(text) : [],
-          bars: [...home.querySelectorAll('.meter')].map(m => !!m.querySelector('progress')), used, remaining: (home.innerText.match(/remaining|left to pay|balance/i) || [null])[0]
+          bars: [...home.querySelectorAll('.meter')].map(m => !!m.querySelector('progress')), used, owed: (home.innerText.match(/left to pay|balance/i) || [null])[0]
         };
       });
       const names = members.map(m => m.name), year = Number((s.hero + ' ' + (await p.locator('[data-home] .amounts small').first().innerText().catch(() => ''))).match(/Plan year (\d{4})/)?.[1]), plan = year ? await t.agent('plan.get', { plan_year: year }) : null;
@@ -1682,9 +1698,9 @@ async function pageChecks(t) {
       if (s.tiles.length !== 2 || !cards[0].startsWith('Member cards ' + names.join(' ')) || cards[1] > 0.05 || !claims[0].startsWith('Claims ') || !claims[0].endsWith(' that you can see') || claims[1] < 0.7) say('the tiles are ' + JSON.stringify(s.tiles));
       if (s.rows.length !== 2 || !s.rows[0].startsWith('Questions from the plan ') || s.rows[1] !== 'Plan details') say('the rows are ' + JSON.stringify(s.rows));
       if (s.head !== 'Requests & costs' || s.small.length !== 2 || !/^Appeals Open \d+$/.test(s.small[0]) || !/^Prior authorizations Open \d+$/.test(s.small[1])) say('Requests & costs shows ' + JSON.stringify([s.head, s.small]));
-      if (!plan || !same(s.amounts, rows) || s.bars.length !== 2 * s.amounts.length || s.bars.some(x => !x)) say('the used amounts are ' + JSON.stringify([s.amounts, s.bars]));
+      if (!plan || !same(s.amounts, rows) || s.bars.length !== 2 * s.amounts.length || s.bars.some(x => !x)) say('the spending boxes are ' + JSON.stringify([s.amounts, s.bars]));
       if (s.used.length) say(JSON.stringify(s.used.slice(0, 2)));
-      if (s.remaining) say('it says “' + s.remaining + '”');
+      if (s.owed) say('it says “' + s.owed + '”');
       return problems;
     });
   };
@@ -1751,7 +1767,7 @@ async function pageChecks(t) {
     hidden = [];
     await start();
     problems.push(...await widths('Member cards', async p => { await tabIn(p, 'menu'); await p.locator('[data-goto=cards]').click(); await p.locator('[data-card]').first().waitFor(); }, async (p, name) => {
-      const s = await p.evaluate(() => ({ band: getComputedStyle(document.querySelector('.app-main'), '::before').backgroundColor, cards: [...document.querySelectorAll('[data-card]')].map(c => getComputedStyle(c).backgroundColor) }));
+      const s = await p.evaluate(() => ({ band: getComputedStyle(document.querySelector('.band')).backgroundColor, cards: [...document.querySelectorAll('[data-card]')].map(c => getComputedStyle(c).backgroundColor) }));
       return s.cards.length && s.cards.every(c => contrast(c, s.band) > 7) ? [] : [name + ', the cards do not stand out from the page: ' + JSON.stringify(s)];
     }));
     return problems;
@@ -1766,7 +1782,7 @@ async function pageChecks(t) {
     if (!same(groups, wanted)) say('the groups are ' + JSON.stringify(groups));
     const outside = await page.evaluate(() => [...document.querySelectorAll('#app a, #app [href], #app [target], #app form[action]')].map(n => n.outerHTML.slice(0, 60)));
     if (outside.length) say('links that leave the App: ' + JSON.stringify(outside));
-    const pages = { cards: ['Member cards', '[data-card]', 'menu'], plan: ['Plan & costs', '[data-plan]', 'plan'], household: ['Family access', '[data-view=household]', 'menu'], claims: ['Claims', '[data-list=claims]', 'claims'], pas: ['Prior authorizations', '[data-list=pas]', 'menu'], appeals: ['Appeals', '[data-list=appeals]', 'appeals'] };
+    const pages = { cards: ['Member cards', '[data-card]', 'menu'], plan: ['Plan & costs', '[data-plan]', 'plan'], household: ['Family access', '[data-view=household]', 'menu'], claims: ['Claims', '[data-list=claims]', 'menu'], pas: ['Prior authorizations', '[data-list=pas]', 'menu'], appeals: ['Appeals', '[data-list=appeals]', 'menu'] };
     for (const [goto, [title, marker, current]] of Object.entries(pages)) {
       await nav('menu');
       if (goto === 'claims') { await nav('claims'); await $('[data-tab=processed]').click(); await t.idle(); await nav('menu'); }
@@ -1786,10 +1802,9 @@ async function pageChecks(t) {
   const homeCounts = async (name, member = '') => {
     const { claims, pas, appeals } = await agentNow(), mine = x => !member || x.member_id === member;
     const wanted = { claims: claims.filter(mine).length, waiting: claims.filter(c => mine(c) && c.status === 'pending_info').length, pas: pas.filter(x => mine(x) && OPEN_STATES.includes(x.status)).length, appeals: appeals.filter(x => mine(x) && OPEN_STATES.includes(x.status)).length };
-    const home = await counted(), waiting = claims.filter(c => c.status === 'pending_info').length, badge = (await $('nav [data-section=claims] small').textContent()).replace('waiting for answers', '').trim();
+    const home = await counted();
     const out = [];
     if (!same(Object.entries(home).sort(), Object.entries(wanted).sort())) out.push(name + ': Home counts ' + JSON.stringify(home) + ', but Larkfield shows ' + JSON.stringify(wanted));
-    if (badge !== (waiting ? String(waiting) : '')) out.push(name + ': the badge says “' + badge + '”, but ' + waiting + ' claims wait for answers');
     return out;
   };
   const listCounts = async (name, member = '', text = '') => {
@@ -1844,7 +1859,6 @@ async function pageChecks(t) {
       await failedRefresh('members.list', 2);
       const home = await counted();
       if (keys.some(k => k in home) || (await $('[data-home]').innerText()).split('Not available').length - 1 < keys.length) problems.push(tool + ' ended: Home still counts ' + JSON.stringify(home));
-      if (tool === 'claims.list' && (await $('nav [data-section=claims] small').textContent()).trim()) problems.push('claims.list ended: the badge stays');
       hidden = [];
       await refresh();
     }
@@ -1854,21 +1868,21 @@ async function pageChecks(t) {
   const amountsSource = async () => {
     const problems = [], say = text => problems.push(text);
     await start();
-    const meters = () => page.evaluate(() => [...document.querySelectorAll('[data-home] .amounts')].map(a => ({ who: a.dataset.accumulator || (a.dataset.family ? 'family' : null), year: Number(a.querySelector('small')?.textContent.match(/\d{4}/)?.[0]), meters: [...a.querySelectorAll('.meter')].map(m => ({ label: m.firstChild.textContent, text: m.querySelector('.amount').textContent, max: m.querySelector('progress')?.getAttribute('max'), value: m.querySelector('progress')?.getAttribute('value') })) })));
+    const meters = () => page.evaluate(() => [...document.querySelectorAll('[data-home] .amounts')].map(a => ({ who: a.dataset.accumulator || (a.dataset.family ? 'family' : null), year: Number(a.querySelector('small')?.textContent.match(/\d{4}/)?.[0]), meters: [...a.querySelectorAll('.meter')].map(m => ({ label: m.firstChild.textContent, text: m.querySelector('.amount').textContent, spent: m.querySelector('.spent')?.textContent ?? null, max: m.querySelector('progress')?.getAttribute('max'), value: m.querySelector('progress')?.getAttribute('value') })) })));
     const check = async (name, member = '') => {
       const seen = await meters(), years = [...new Set(seen.map(x => x.year))];
       if (years.length > 1) say(name + ': Home mixes plan years ' + JSON.stringify(years));
       const year = years[0], members = (await t.agent('members.list')).members;
       if (!year) { if (seen.length) say(name + ': amounts without a plan year'); return; }
       const plan = await t.agent('plan.get', { plan_year: year }), p = plan.plan;
-      const wanted = [...plan.members.filter(m => !member || m.member_id === member).map(m => ({ who: m.member_id, year, meters: [{ label: 'Deductible', text: cents(m.deductible_cents) + ' used of ' + cents(p.deductible.individual_cents), max: String(p.deductible.individual_cents), value: String(m.deductible_cents) }, { label: 'Out-of-pocket maximum', text: cents(m.oop_cents) + ' used of ' + cents(p.oop_max.individual_cents), max: String(p.oop_max.individual_cents), value: String(m.oop_cents) }] })),
-        ...(plan.family && !member ? [{ who: 'family', year, meters: [{ label: 'Deductible', text: cents(plan.family.deductible_cents) + ' used of ' + cents(p.deductible.family_cents), max: String(p.deductible.family_cents), value: String(plan.family.deductible_cents) }, { label: 'Out-of-pocket maximum', text: cents(plan.family.oop_cents) + ' used of ' + cents(p.oop_max.family_cents), max: String(p.oop_max.family_cents), value: String(plan.family.oop_cents) }] }] : [])];
+      const wanted = [...plan.members.filter(m => !member || m.member_id === member).map(m => ({ who: m.member_id, year, meters: [{ label: 'Deductible', text: left(m.deductible_cents, p.deductible.individual_cents), spent: spent(m.deductible_cents, p.deductible.individual_cents), max: String(p.deductible.individual_cents), value: String(m.deductible_cents) }, { label: 'Out-of-pocket max', text: left(m.oop_cents, p.oop_max.individual_cents), spent: spent(m.oop_cents, p.oop_max.individual_cents), max: String(p.oop_max.individual_cents), value: String(m.oop_cents) }] })),
+        ...(plan.family && !member ? [{ who: 'family', year, meters: [{ label: 'Deductible', text: left(plan.family.deductible_cents, p.deductible.family_cents), spent: spent(plan.family.deductible_cents, p.deductible.family_cents), max: String(p.deductible.family_cents), value: String(plan.family.deductible_cents) }, { label: 'Out-of-pocket max', text: left(plan.family.oop_cents, p.oop_max.family_cents), spent: spent(plan.family.oop_cents, p.oop_max.family_cents), max: String(p.oop_max.family_cents), value: String(plan.family.oop_cents) }] }] : [])];
       if (!same(seen, wanted)) say(name + ': Home shows ' + JSON.stringify(seen).slice(0, 400) + ', but Larkfield’s plan for ' + year + ' gives ' + JSON.stringify(wanted).slice(0, 400));
       if (!members.flatMap(m => m.enrolled_years).includes(year)) say(name + ': ' + year + ' is not a plan year of the visible members');
-      const home = await $('[data-home]').innerText(), allowed = new Set([...plan.members.flatMap(m => [m.deductible_cents, m.oop_cents]), p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, ...(plan.family ? [plan.family.deductible_cents, plan.family.oop_cents] : [])].map(cents));
+      const home = await $('[data-home]').innerText(), allowed = new Set([...[...plan.members.flatMap(m => [m.deductible_cents, m.oop_cents]), p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, ...(plan.family ? [plan.family.deductible_cents, plan.family.oop_cents] : [])].map(cents), ...lefts([...plan.members.flatMap(m => [[m.deductible_cents, p.deductible.individual_cents], [m.oop_cents, p.oop_max.individual_cents]]), ...(plan.family ? [[plan.family.deductible_cents, p.deductible.family_cents], [plan.family.oop_cents, p.oop_max.family_cents]] : [])])]);
       const other = (home.match(/−?\$[\d,]+\.\d\d/g) || []).filter(x => !allowed.has(x));
       if (other.length) say(name + ': Home shows amounts that the plan tool does not give: ' + JSON.stringify(other));
-      if (/remaining|left to pay|balance/i.test(home)) say(name + ': Home says “' + home.match(/remaining|left to pay|balance/i)[0] + '”');
+      if (/left to pay|balance/i.test(home)) say(name + ': Home says “' + home.match(/left to pay|balance/i)[0] + '”');
     };
     const planCheck = async name => {
       await nav('plan');
@@ -1880,17 +1894,17 @@ async function pageChecks(t) {
         await t.idle();
         const seen = await readPlan(), r = await t.agent('plan.get', { plan_year: y }), p = r.plan;
         if (!seen || seen.year !== y) { say(name + ', ' + y + ': Plan & costs does not show this year'); continue; }
-        const meters = (d, o, family) => { const dl = family ? p.deductible.family_cents : p.deductible.individual_cents, ol = family ? p.oop_max.family_cents : p.oop_max.individual_cents; return [['Deductible', cents(d) + ' used of ' + cents(dl), String(dl), String(d)], ['Out-of-pocket maximum', cents(o) + ' used of ' + cents(ol), String(ol), String(o)]]; };
+        const meters = (d, o, family) => { const dl = family ? p.deductible.family_cents : p.deductible.individual_cents, ol = family ? p.oop_max.family_cents : p.oop_max.individual_cents; return [['Deductible', left(d, dl), String(dl), String(d), spent(d, dl)], ['Out-of-pocket max', left(o, ol), String(ol), String(o), spent(o, ol)]]; };
         const wanted = [...r.members.map(m => [m.member_id, meters(m.deductible_cents, m.oop_cents, false)]), ...(r.family ? [['family', meters(r.family.deductible_cents, r.family.oop_cents, true)]] : [])];
         const got = seen.amounts.map(a => [a.who, a.meters]);
         if (!same(got, wanted)) say(name + ', Plan & costs ' + y + ': ' + JSON.stringify(got).slice(0, 400) + ', but Larkfield’s plan gives ' + JSON.stringify(wanted).slice(0, 400));
         if (wanted.some(w => w[1].some(m => Number(m[3]) > 0))) real = true;
-        const allowed = new Set([...r.members.flatMap(m => [m.deductible_cents, m.oop_cents]), p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, ...p.copays.map(c => c.copay_cents), ...(r.family ? [r.family.deductible_cents, r.family.oop_cents] : [])].map(cents));
+        const allowed = new Set([...[...r.members.flatMap(m => [m.deductible_cents, m.oop_cents]), p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, ...p.copays.map(c => c.copay_cents), ...(r.family ? [r.family.deductible_cents, r.family.oop_cents] : [])].map(cents), ...seen.amounts.flatMap(a => a.meters.map(m => m[1].replace(' remaining', '')))]);
         const other = (seen.text.match(/−?\$[\d,]+\.\d\d/g) || []).filter(x => !allowed.has(x));
         if (other.length) say(name + ', Plan & costs ' + y + ': amounts that the plan tool does not give: ' + JSON.stringify(other));
         const copays = seen.copays.map(c => c[2]), tool = p.copays.map(c => cents(c.copay_cents));
         if (!same(copays, tool)) say(name + ', Plan & costs ' + y + ': the copays are ' + JSON.stringify(copays) + ', but the plan gives ' + JSON.stringify(tool));
-        if (/remaining|left to pay|balance/i.test(seen.text)) say(name + ', Plan & costs ' + y + ': it says “' + seen.text.match(/remaining|left to pay|balance/i)[0] + '”');
+        if (/left to pay|balance/i.test(seen.text)) say(name + ', Plan & costs ' + y + ': it says “' + seen.text.match(/left to pay|balance/i)[0] + '”');
       }
       await nav('home');
       return real;
@@ -1945,8 +1959,9 @@ async function pageChecks(t) {
       await nav('home');
       const y = await year(), tool = y ? (await t.agent('plan.get', { plan_year: y })).family : null, seen = await family();
       if (shown && !tool) { say(name + ': Larkfield gives no family totals, so this proves nothing'); return; }
-      const want = shown ? ['Family Plan year ' + y + ' Deductible ' + cents(tool.deductible_cents) + ' used of '] : [];
-      if (seen.length !== want.length || (shown && !seen[0].startsWith(want[0])) || (shown && !seen[0].includes('Out-of-pocket maximum ' + cents(tool.oop_cents) + ' used of '))) say(name + ': Home’s family totals are ' + JSON.stringify(seen) + ', and Larkfield’s are ' + JSON.stringify(tool));
+      const limits = shown ? (await t.agent('plan.get', { plan_year: y })).plan : null;
+      const want = shown ? ['Family Plan year ' + y + ' Deductible ' + left(tool.deductible_cents, limits.deductible.family_cents) + ' ' + spent(tool.deductible_cents, limits.deductible.family_cents)] : [];
+      if (seen.length !== want.length || (shown && !seen[0].startsWith(want[0])) || (shown && !seen[0].includes('Out-of-pocket max ' + left(tool.oop_cents, limits.oop_max.family_cents) + ' ' + spent(tool.oop_cents, limits.oop_max.family_cents)))) say(name + ': Home’s family totals are ' + JSON.stringify(seen) + ', and Larkfield’s are ' + JSON.stringify(tool));
     };
     await start();
     await expect('every member visible', true);
@@ -2069,7 +2084,7 @@ async function pageChecks(t) {
     const test = async (p, name) => {
       const out = [], tell = text => out.push(name + ', ' + text);
       const s = await p.evaluate(() => {
-        const list = document.querySelector('[data-list=claims]'), parts = [...list.children].map(n => n.className), band = getComputedStyle(document.querySelector('.app-main'), '::before').backgroundColor;
+        const list = document.querySelector('[data-list=claims]'), parts = [...list.children].map(n => n.className), band = getComputedStyle(document.querySelector('.band')).backgroundColor;
         const cards = [...list.querySelectorAll('.column > .card')].slice(0, 6).map(c => { const r = c.querySelector('.record'); return [...r.children].map(x => x.className || x.tagName).concat([...r.querySelectorAll('.record-head .record-title, .record-head .record-subtitle')].map(x => x.className)); });
         return { parts, tabsBand: getComputedStyle(list.querySelector('.hero.tabbed')).backgroundColor === band, labels: [...list.querySelectorAll('.tabs button')].map(b => b.textContent), strip: list.querySelector('.strip')?.innerText.replace(/\s+/g, ' ').trim(), filter: !!list.querySelector('.strip select[data-field=member-filter]'), cards };
       });
@@ -2868,19 +2883,19 @@ async function pageChecks(t) {
     const { members, claims, pas } = await agentNow(), r = await t.agent('plan.get', { plan_year: year }), p = r.plan, name = id => members.find(m => m.member_id === id)?.name || 'another person';
     const services = new Map([...claims.flatMap(c => c.lines.map(l => l.service)), ...pas.map(x => x.service)].map(s => [s.service_id, s.description]));
     const known = p.pa_services.filter(id => services.has(id)).map(id => services.get(id)), other = p.pa_services.filter(id => !services.has(id)).length;
-    const meters = (d, o, family) => { const dl = family ? p.deductible.family_cents : p.deductible.individual_cents, ol = family ? p.oop_max.family_cents : p.oop_max.individual_cents; return [['Deductible', cents(d) + ' used of ' + cents(dl), String(dl), String(d)], ['Out-of-pocket maximum', cents(o) + ' used of ' + cents(ol), String(ol), String(o)]]; };
+    const meters = (d, o, family) => { const dl = family ? p.deductible.family_cents : p.deductible.individual_cents, ol = family ? p.oop_max.family_cents : p.oop_max.individual_cents; return [['Deductible', left(d, dl), String(dl), String(d), spent(d, dl)], ['Out-of-pocket max', left(o, ol), String(ol), String(o), spent(o, ol)]]; };
     const open = (id, y = year) => claims.filter(c => c.member_id === id).flatMap(c => c.info_requests).filter(q => q.type === 'other_coverage' && q.status === 'open' && q.plan_year === y).length;
     const acts = id => (members.find(m => m.member_id === id)?.powers || []).some(x => ['self', 'guardian', 'act'].includes(x));
     const notes = [];
     for (const y of await planYears()) { const n = members.reduce((s, m) => s + open(m.member_id, y), 0); if (n) notes.push('Plan year ' + y + ': ' + n + ' other-coverage question' + (n === 1 ? '' : 's') + ' open'); }
     return {
-      r, band: ['Plan year ' + year, p.name], heads: ['Amounts used in ' + year, 'Copays', 'Benefits'], notes,
+      r, band: ['Plan year ' + year, p.name], heads: ['Plan spending in ' + year, 'Copays', 'Benefits'], notes,
       amounts: [...r.members.map(m => ({ who: m.member_id, head: name(m.member_id), year: 'Plan year ' + year, meters: meters(m.deductible_cents, m.oop_cents, false), coverage: 'Other coverage: ' + COB_WORDS[m.other_coverage.status] + (m.other_coverage.attested_at ? ' (answered ' + atText(m.other_coverage.attested_at) + ')' : ''), help: m.other_coverage.status === 'unknown' && !open(m.member_id) ? 'Larkfield asks this question when a claim for ' + year + ' needs it; you can answer it then, on the claim or here.' : null, form: open(m.member_id) > 0 && acts(m.member_id) })),
         ...(r.family ? [{ who: 'family', head: 'Family', year: 'Plan year ' + year, meters: meters(r.family.deductible_cents, r.family.oop_cents, true), coverage: null, help: null, form: false }] : [])],
       hidden: r.family ? null : 'Family totals are shown only to someone who can see every member enrolled in ' + year + '. You can see ' + r.members.map(m => name(m.member_id)).join(' and ') + '; at least one other member enrolled that year is not visible to you.',
       copays: p.copays.map(c => [capital(c.category), 'Copay', cents(c.copay_cents)]),
       benefits: [['Deductible, per person', cents(p.deductible.individual_cents)], ['Deductible, per family', cents(p.deductible.family_cents)], ['Out-of-pocket maximum, per person', cents(p.oop_max.individual_cents)], ['Out-of-pocket maximum, per family', cents(p.oop_max.family_cents)], ['Coinsurance', p.coinsurance_pct + '% after the deductible'], ['Network', NETWORK], ['Needs prior authorization', [...known, ...(other ? [other + ' other service' + (other === 1 ? '' : 's') + ' that do not appear in the records you can see'] : [])].join(' · ')]],
-      allowed: new Set([...r.members.flatMap(m => [m.deductible_cents, m.oop_cents]), p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, ...p.copays.map(c => c.copay_cents), ...(r.family ? [r.family.deductible_cents, r.family.oop_cents] : [])].map(cents))
+      allowed: new Set([...[...r.members.flatMap(m => [m.deductible_cents, m.oop_cents]), p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, ...p.copays.map(c => c.copay_cents), ...(r.family ? [r.family.deductible_cents, r.family.oop_cents] : [])].map(cents), ...lefts([...r.members.flatMap(m => [[m.deductible_cents, p.deductible.individual_cents], [m.oop_cents, p.oop_max.individual_cents]]), ...(r.family ? [[r.family.deductible_cents, p.deductible.family_cents], [r.family.oop_cents, p.oop_max.family_cents]] : [])])])
     };
   };
   const readPlan = (p = page) => p.evaluate(() => {
@@ -2891,7 +2906,7 @@ async function pageChecks(t) {
       year: Number(art.dataset.plan), years: [...art.querySelectorAll('.years button')].map(b => [Number(t(b)), b.getAttribute('aria-pressed') === 'true']),
       band: hero ? [t(hero.querySelector('p')), t(hero.querySelector('h2'))] : null, big: !!hero?.querySelector('h2.big'), inBand: !!hero?.querySelector('.years'),
       heads: cards.map(c => t(c.querySelector(':scope > h3'))), notes: [...art.querySelectorAll(':scope > .column > .note')].map(t),
-      amounts: [...art.querySelectorAll('.amounts')].map(a => ({ who: a.dataset.accumulator || (a.dataset.family === 'true' ? 'family' : null), head: t(a.querySelector('h4')), year: t(a.querySelector(':scope > div > small')), meters: [...a.querySelectorAll('.meter')].map(m => [t(m.firstChild), t(m.querySelector('.amount')), m.querySelector('progress')?.getAttribute('max') ?? null, m.querySelector('progress')?.getAttribute('value') ?? null]), coverage: t(a.querySelector('[data-coverage]')), help: t(a.querySelector('[data-coverage-help]')), form: !!a.querySelector('[data-form^="cob:"]') })),
+      amounts: [...art.querySelectorAll('.amounts')].map(a => ({ who: a.dataset.accumulator || (a.dataset.family === 'true' ? 'family' : null), head: t(a.querySelector('h4')), year: t(a.querySelector(':scope > div > small')), meters: [...a.querySelectorAll('.meter')].map(m => [t(m.firstChild), t(m.querySelector('.amount')), m.querySelector('progress')?.getAttribute('max') ?? null, m.querySelector('progress')?.getAttribute('value') ?? null, t(m.querySelector('.spent'))]), coverage: t(a.querySelector('[data-coverage]')), help: t(a.querySelector('[data-coverage-help]')), form: !!a.querySelector('[data-form^="cob:"]') })),
       hidden: t(art.querySelector('[data-family=hidden]')),
       copays: [...art.querySelectorAll('[data-copays] .copay')].map(c => [t(c.querySelector('.name')), t(c.querySelector('.pay small')), t(c.querySelector('.pay strong'))]), copayNote: t(art.querySelector('[data-copays] > p')),
       benefits: [...art.querySelectorAll('[data-benefits] .metadata-line')].map(l => [t(l.children[0]), t(l.children[1])]),
@@ -2901,12 +2916,15 @@ async function pageChecks(t) {
   const usedOnLine = (p, root) => p.evaluate(root => [...document.querySelectorAll(root + ' .meter')].map(m => {
     const strong = m.querySelector('strong'), walk = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
     let node;
-    while ((node = walk.nextNode()) && !/\bused\b/.test(node.data));
-    if (!strong || !node) return 'a meter without a number and “used”';
-    const range = document.createRange(), at = node.data.indexOf('used');
-    range.setStart(node, at); range.setEnd(node, at + 4);
+    while ((node = walk.nextNode()) && !/\bremaining\b/.test(node.data));
+    if (!strong || !node) return 'a meter without a number and “remaining”';
+    const bar = m.querySelector('progress'), under = m.querySelector('.spent');
+    if (!bar || !under || !/ used of /.test(under.textContent) || under.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1) return 'the amount used of the limit is not under the bar of ' + strong.textContent;
+    if (!m.querySelector('.amount')?.contains(node)) return '“remaining” is not next to ' + strong.textContent;
+    const range = document.createRange(), at = node.data.indexOf('remaining');
+    range.setStart(node, at); range.setEnd(node, at + 9);
     const a = strong.getBoundingClientRect(), b = [...range.getClientRects()].find(r => r.width), mid = x => (x.top + x.bottom) / 2;
-    return b && Math.abs(mid(a) - mid(b)) < a.height / 2 && b.left >= a.right - 1 ? null : '“used” is not on the line of ' + strong.textContent;
+    return b && (Math.abs(mid(a) - mid(b)) < a.height / 2 && b.left >= a.right - 1 || b.top >= a.bottom - 1) ? null : '“remaining” does not follow ' + strong.textContent;
   }).filter(Boolean), root);
   const spill = async (p, name, boxes) => {
     const out = await p.evaluate(boxes => [...document.querySelectorAll(boxes)].flatMap(box => {
@@ -2947,7 +2965,7 @@ async function pageChecks(t) {
       if (seen.copayNote !== 'Copays count toward the out-of-pocket maximum, not the deductible.') say(name + ': the copays say “' + seen.copayNote + '”');
       const other = (seen.text.match(/−?\$[\d,]+\.\d\d/g) || []).filter(x => !want.allowed.has(x));
       if (other.length) say(name + ': amounts that the plan tool does not give: ' + JSON.stringify(other));
-      if (/remaining|left to pay|balance|you owe|due now/i.test(seen.text)) say(name + ': it says “' + seen.text.match(/remaining|left to pay|balance|you owe|due now/i)[0] + '”');
+      if (/left to pay|balance|you owe|due now/i.test(seen.text)) say(name + ': it says “' + seen.text.match(/left to pay|balance|you owe|due now/i)[0] + '”');
     };
     const everyYear = async name => {
       await nav('plan');
@@ -3741,8 +3759,14 @@ async function pageChecks(t) {
     await $('#status[data-error=true]').waitFor();
     await page.waitForTimeout(300);
     for (const section of ['home', 'plan', 'claims', 'appeals', 'menu']) {
-      if (!await $('nav [data-section=' + section + ']').count()) { say('the first load failed after its tool list: there is no tab for ' + section); continue; }
-      await $('nav [data-section=' + section + ']').click();
+      const tab = VIA_HOME.includes(section) ? 'menu' : section;
+      if (!await $('nav [data-section=' + tab + ']').count()) { say('the first load failed after its tool list: there is no tab for ' + tab); continue; }
+      await $('nav [data-section=' + tab + ']').click();
+      if (tab !== section) {
+        await page.waitForTimeout(150);
+        if (await $('[data-menu] [data-goto=' + section + ']').count()) await $('[data-menu] [data-goto=' + section + ']').click();
+        else await page.evaluate(to => { location.hash = to; }, '#/' + section);
+      }
       await page.waitForTimeout(150);
       const s = await stateOf();
       if (!same(s.empties, ['Not loaded / Press Refresh to try again.'])) say('the first load failed after its tool list, ' + section + ': the page says ' + JSON.stringify(s.empties));
@@ -3757,7 +3781,15 @@ async function pageChecks(t) {
     const FALSE = /No claims|No prior authorizations|No appeals|No plan years|You can see ;|Nobody else has been given access|\d+ (?:claims? )?waiting for answers/;
     const bodies = async (list = SECTIONS) => {
       const out = {};
-      for (const section of list) { await nav(section); out[section] = await page.evaluate(() => ['#records', '.detail'].map(s => document.querySelector(s)?.innerText || '').join(' ').replace(/\s+/g, ' ').trim()); }
+      for (const section of list) {
+        if (VIA_HOME.includes(section) && !await $('[data-home] [data-goto=' + section + ']').count()) {
+          await $('nav [data-section=menu]').click();
+          await t.idle();
+          if (await $('[data-menu] [data-goto=' + section + ']').count()) await $('[data-menu] [data-goto=' + section + ']').click();
+          else await page.evaluate(to => { location.hash = to; }, '#/' + section);
+          await t.idle();
+        } else await nav(section);
+        out[section] = await page.evaluate(() => ['#records', '.detail'].map(s => document.querySelector(s)?.innerText || '').join(' ').replace(/\s+/g, ' ').trim()); }
       return out;
     };
     await start();
@@ -3887,7 +3919,7 @@ async function pageChecks(t) {
   };
   const reached = async (p, hash) => { await p.waitForFunction(h => location.hash === h, hash, { timeout: 5000 }).catch(() => {}); await ready(p); };
   const heading = p => p.evaluate(() => document.activeElement?.tagName === 'H2' ? document.activeElement.textContent.trim().slice(0, 60) : null);
-  const tabOf = section => $('nav [data-section=' + section + ']').click();
+  const tabOf = section => reach(page, section);
   const slowCalls = () => { let on = true; return { handler: async r => { if (on) await new Promise(d => setTimeout(d, 300)); return r.fallback().catch(() => {}); }, stop: () => { on = false; } }; };
   const visitIn = async (context, route, calls = null) => {
     const q = await context.newPage();
@@ -3913,12 +3945,14 @@ async function pageChecks(t) {
       ['Plan & costs', true, () => tabOf('plan'), () => '#/plan'],
       ['Plan & costs, another year', true, year, async () => '#/plan?year=' + await $('[data-plan-year][aria-pressed=true]').getAttribute('data-plan-year').catch(() => '?')],
       ['Plan & costs, a third year', true, year, async () => '#/plan?year=' + await $('[data-plan-year][aria-pressed=true]').getAttribute('data-plan-year').catch(() => '?')],
-      ['Claims', true, () => tabOf('claims'), () => '#/claims'],
+      ['Home before Claims', true, () => tabOf('home'), () => '#/home'],
+      ['Claims, from Home’s Claims tile', true, () => $('[data-home] [data-goto=claims]').click(), () => '#/claims'],
       ['Claims, Waiting for answers', true, () => $('[data-tab=pending_info]').click(), () => '#/claims?show=pending_info'],
       ['Claims, In review', true, () => $('[data-tab=received]').click(), () => '#/claims?show=received'],
       ['Claims, All', true, () => $('[data-tab=all]').click(), () => '#/claims'],
       ['a claim', true, () => $('[data-claim-id=cl-o1]').click(), () => '#/claims/cl-o1'],
-      ['Appeals', true, () => tabOf('appeals'), () => '#/appeals'],
+      ['Menu before Appeals', true, () => tabOf('menu'), () => '#/menu'],
+      ['Appeals, from Menu', true, () => $('[data-menu] [data-goto=appeals]').click(), () => '#/appeals'],
       ['Appeals, Open', true, () => $('[data-tab=open]').click(), () => '#/appeals?show=open'],
       ['an appeal', true, () => $('[data-appeal-id="' + appeal + '"]').click(), () => '#/appeals/' + appeal],
       ['its prior authorization', true, () => $('[data-target=pa-o2]').click(), () => '#/prior-authorizations/pa-o2'],
@@ -3929,7 +3963,8 @@ async function pageChecks(t) {
       ['Family access', true, () => $('[data-goto=household]').click(), () => '#/family-access'],
       ['Home again', true, () => tabOf('home'), () => '#/home'],
       ['Member cards', true, () => $('[data-home] [data-goto=cards]').click(), () => '#/member-cards'],
-      ['Claims again', true, () => tabOf('claims'), () => '#/claims'],
+      ['Menu again', true, () => tabOf('menu'), () => '#/menu'],
+      ['Claims again, from Menu', true, () => $('[data-menu] [data-goto=claims]').click(), () => '#/claims'],
       ['another adult’s claim', true, () => $('[data-claim-id=cl-s1]').click(), () => '#/claims/cl-s1']
     ];
     const entries = [];
@@ -4045,7 +4080,7 @@ async function pageChecks(t) {
     await $('[data-claim-id=cl-s1]').click();
     await ready(page);
     if (!await $('[data-claim=cl-s1]').count()) say('another adult’s claim does not open');
-    await tabOf('claims');
+    await $('.back').click();
     await ready(page);
     await revoke();
     await refresh();
@@ -4118,8 +4153,7 @@ async function pageChecks(t) {
         await ready(p);
       }
       for (const [list, kind, id] of [['claims', 'claim', 'cl-o1'], ['pas', 'pa', 'pa-o1'], ['appeals', 'appeal', stage.appeal['pa-o2']]]) {
-        if (list === 'pas') { await p.locator('nav [data-section=menu]').click(); await ready(p); await p.locator('[data-goto=pas]').click(); }
-        else await p.locator('nav [data-section=' + list + ']').click();
+        await p.locator('nav [data-section=menu]').click(); await ready(p); await p.locator('[data-menu] [data-goto=' + list + ']').click();
         await ready(p);
         await p.locator('[data-' + kind + '-id="' + id + '"]').click();
         await ready(p);
@@ -4206,7 +4240,7 @@ async function pageChecks(t) {
         p.on('load', () => loads++);
         const reloaded = async () => { for (let i = 0; i < 150; i++) { if (loads > 0 && await p.evaluate(() => { const s = document.getElementById('status'); return location.hash.startsWith('#/') && !!document.body.dataset.section && document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && (s?.textContent === 'All changes saved' || s?.dataset.error === 'true' || s?.dataset.settled === 'true'); }).catch(() => false)) return; await p.waitForTimeout(200); } };
         for (const [name, go, want, busy] of [['an access link opened in the same tab of a page without a session', null, '#/home'], ['an access link opened in the same tab of a page open on Claims', 'claims', '#/claims'], ['an access link opened in the same tab during a Refresh on Claims', 'claims', '#/claims', true]]) {
-          if (go) { await p.locator('nav [data-section=' + go + ']').click().catch(() => say(name + ': there is no Claims tab')); await ready(p); }
+          if (go) { await reach(p, go).catch(() => say(name + ': Claims cannot be reached from Home or Menu')); await ready(p); }
           loads = 0;
           const loaded = p.waitForEvent('load', { timeout: 15000 }).catch(() => null);
           const slow = slowCalls();
@@ -4265,8 +4299,8 @@ async function pageChecks(t) {
         await seen('a fresh start from a link with a route and the token', '#/home');
         await p.reload();
         await seen('a fresh start from a link with a route and the token, then a reload', '#/home');
-        await p.locator('nav [data-section=appeals]').click();
-        await seen('the Appeals tab after it', '#/appeals');
+        await reach(p, 'appeals');
+        await seen('Appeals from Home after it', '#/appeals');
         loads = 0;
         const loaded = p.waitForEvent('load', { timeout: 15000 }).catch(() => null);
         await p.goto(mixed);
@@ -4678,9 +4712,393 @@ async function pageChecks(t) {
     return problems;
   };
 
+  const QUIET = ['Up to date', 'All changes saved', 'Saved'];
+  const statusSeen = () => page.evaluate(() => { const s = document.getElementById('status'), r = s.getBoundingClientRect(); return { text: s.textContent, shown: getComputedStyle(s).display !== 'none' && r.height > 0, space: Math.round(r.height), error: s.dataset.error === 'true' }; });
+  const statusLine = async () => {
+    const problems = [], say = text => problems.push(text);
+    await start();
+    for (const section of SECTIONS) {
+      await nav(section);
+      await t.settled();
+      const s = await statusSeen();
+      if (s.text !== 'Up to date' || s.shown || s.space) say(section + ': with nothing to say, the status line is ' + JSON.stringify(s));
+    }
+    for (const [kind, id] of [['claim', 'cl-o1'], ['pa', 'pa-o1'], ['appeal', 'ap-3']]) {
+      await open(kind, id);
+      const s = await statusSeen();
+      if (QUIET.includes(s.text) && (s.shown || s.space)) say(kind + ' ' + id + ': the neutral status line “' + s.text + '” is shown');
+    }
+    const first = await lists(true);
+    await page.reload();
+    await first.arrived;
+    const loading = await statusSeen();
+    if (!loading.shown || QUIET.includes(loading.text)) say('while the page first loads, the status line is ' + JSON.stringify(loading));
+    await first.free();
+    await t.idle();
+    await t.settled();
+    await failedRefresh();
+    const failedNow = await statusSeen();
+    if (!failedNow.shown || !failedNow.error) say('after a failed Refresh, the status line is ' + JSON.stringify(failedNow));
+    await refresh();
+    const again = await statusSeen();
+    if (again.shown || !QUIET.includes(again.text)) say('after a successful Refresh, the status line is ' + JSON.stringify(again));
+    for (const kind of Object.keys(CALL)) {
+      await start();
+      await prepare(kind);
+      const reply = await hold('members.list');
+      await send(kind);
+      const held = await reply.arrived.then(() => true, () => false);
+      const waiting = await statusSeen();
+      if (!held || !waiting.shown || QUIET.includes(waiting.text)) say(kind + ': while the result of the change loads, the status line is ' + JSON.stringify(waiting));
+      reply.free();
+      await t.settled();
+      await release();
+      const after = await statusSeen(), flash = await page.evaluate(() => [...document.querySelectorAll('[data-flash]')].map(n => n.textContent));
+      if (after.shown || !flash.some(x => x.startsWith(MADE[kind]))) say(kind + ': after the change, the status line is ' + JSON.stringify(after) + ' and the receipt on the page ' + JSON.stringify(flash));
+    }
+    await start();
+    for (const text of ['Press Refresh to see the result of your last change.', 'Checking Larkfield…', 'Saved. Loading the latest state…', 'Up to date', 'Saved']) {
+      const shown = await page.evaluate(async x => { const s = document.getElementById('status'); s.textContent = x; await new Promise(r => setTimeout(r, 0)); const r = s.getBoundingClientRect(); return getComputedStyle(s).display !== 'none' && r.height > 0; }, text);
+      if (shown === QUIET.includes(text)) say('the status line “' + text + '” is ' + (shown ? 'shown' : 'hidden'));
+    }
+    await start();
+    return problems;
+  };
+
+  const luminance = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrastOf = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const refreshButton = async () => {
+    const problems = [], say = text => problems.push(text);
+    const seen = () => page.evaluate(() => {
+      const b = document.querySelector('.toolbar button'), band = document.querySelector('.band'), r = b.getBoundingClientRect(), n = band ? band.getBoundingClientRect() : null, cs = getComputedStyle(b), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const higher = n ? [...document.querySelectorAll('#app button, #app input, #app select')].filter(x => { const q = x.getBoundingClientRect(); return x !== b && q.width && q.bottom <= n.bottom && q.left >= r.right - 1; }).length : 0;
+      return { name: b.getAttribute('aria-label'), title: b.getAttribute('title'), text: b.textContent.trim(), icon: !!b.querySelector('svg path'), w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, round: parseFloat(cs.borderTopLeftRadius) >= r.width / 2 - 0.5, size: 2.75 * rem, right: n ? Math.round(n.right - r.right) : null, top: n ? Math.round(r.top - n.top) : null, inside: !!n && r.left >= n.left && r.right <= n.right && r.top >= n.top && r.bottom <= n.bottom, beside: higher };
+    });
+    const at = async where => {
+      const s = await seen(), named = await page.getByRole('button', { name: 'Refresh', exact: true }).count();
+      if (s.name !== 'Refresh' || s.title !== 'Refresh' || s.text || !s.icon || named !== 1) say(where + ': the Refresh button is named ' + JSON.stringify([s.name, s.title, s.text, s.icon, named]));
+      if (Math.abs(s.w - s.size) > 0.5 || Math.abs(s.h - s.size) > 0.5 || !s.round) say(where + ': the Refresh button is ' + s.w + ' × ' + s.h + ' px, not a ' + s.size + ' px circle like the App’s buttons');
+      if (!s.inside || s.right < 0 || s.right > 64 || s.top < 0 || s.top > 32 || s.beside) say(where + ': the Refresh button is not in the band’s top-right corner ' + JSON.stringify(s));
+    };
+    await start();
+    for (const section of SECTIONS) { await nav(section); await t.settled(); await at(section); }
+    for (const [kind, id] of [['claim', 'cl-o1'], ['pa', 'pa-o1'], ['appeal', 'ap-3']]) { await open(kind, id); await at(kind + ' ' + id); }
+    for (const section of ['home', 'cards']) {
+      await nav(section);
+      await t.settled();
+      if (!await keyTo('.toolbar button', say, 20)) continue;
+      const ring = await page.evaluate(() => { const b = document.activeElement, cs = getComputedStyle(b); return { visible: b.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), color: cs.outlineColor, band: document.querySelector('.band') ? getComputedStyle(document.querySelector('.band')).backgroundColor : getComputedStyle(document.querySelector('.app-main'), '::before').backgroundColor }; });
+      if (!ring.visible || ring.style === 'none' || ring.width < 2 || contrastOf(ring.color, ring.band) < 3) say(section + ': the keyboard focus on Refresh has no visible ring ' + JSON.stringify(ring));
+      const mark = sentCalls.length;
+      await page.keyboard.press('Enter');
+      await t.idle();
+      await t.settled();
+      if (!sentCalls.slice(mark).some(c => c.name === L('members.list'))) say(section + ': Enter on Refresh does not refresh');
+    }
+    return problems;
+  };
+
+  const remaining = async () => {
+    const problems = [], say = text => problems.push(text);
+    const meters = root => page.evaluate(root => [...document.querySelectorAll(root + ' .meter')].map(m => ({ who: m.closest('.amounts')?.dataset.accumulator || (m.closest('.amounts')?.dataset.family ? 'family' : null), kind: m.dataset.meter, big: m.querySelector('.amount strong')?.textContent ?? null, line: m.querySelector('.amount')?.textContent ?? null, spent: m.querySelector('.spent')?.textContent ?? null })), root);
+    const wanted = (r, member = '') => { const p = r.plan; return [...r.members.filter(m => !member || m.member_id === member).flatMap(m => [[m.member_id, 'deductible', m.deductible_cents, p.deductible.individual_cents], [m.member_id, 'oop', m.oop_cents, p.oop_max.individual_cents]]), ...(r.family && !member ? [['family', 'deductible', r.family.deductible_cents, p.deductible.family_cents], ['family', 'oop', r.family.oop_cents, p.oop_max.family_cents]] : [])].map(([who, kind, used, limit]) => ({ who, kind, big: cents(Math.max(0, limit - used)), line: cents(Math.max(0, limit - used)) + ' remaining', spent: cents(used) + ' used of ' + cents(limit) })); };
+    const homeYear = async () => Number((await $('[data-home] .amounts small').first().innerText().catch(() => '')).match(/\d{4}/)?.[0]);
+    const compare = async (where, root, r, member = '') => {
+      const seen = await meters(root), want = wanted(r, member);
+      if (!want.length) say(where + ': Larkfield gives no spending, so this proves nothing');
+      if (!same(seen, want)) say(where + ': the spending boxes say ' + JSON.stringify(seen).slice(0, 500) + ', but limit − used gives ' + JSON.stringify(want).slice(0, 500));
+    };
+    const LABELS = ['Deductible', 'Out-of-pocket max'], SIZES = [{ width: 1280, height: 900 }, { width: 390, height: 844 }], seenBoxes = { 1280: 0, 390: 0 }, seenFamily = { 1280: 0, 390: 0 };
+    const boxes = () => page.evaluate(() => [...document.querySelectorAll('.amounts')].filter(a => a.getClientRects().length).map(a => {
+      const lines = n => { if (!n) return 0; const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].filter(x => x.width).map(x => Math.round(x.top))).size; };
+      return { who: a.dataset.accumulator || (a.dataset.family ? 'family' : 'a box'), meters: [...a.querySelectorAll('.meter')].map(m => {
+        const label = m.firstElementChild, strong = m.querySelector('.amount strong'), bar = m.querySelector('progress'), walk = document.createTreeWalker(m.querySelector('.amount') || m, NodeFilter.SHOW_TEXT);
+        let node, own = null;
+        while ((node = walk.nextNode()) && !/\bremaining\b/.test(node.data));
+        if (node && strong) { const r = document.createRange(), at = node.data.indexOf('remaining'); r.setStart(node, at); r.setEnd(node, at + 9); const b = [...r.getClientRects()].find(x => x.width); own = !!b && b.top >= strong.getBoundingClientRect().bottom - 1; }
+        return { label: label ? label.textContent : null, labelLines: lines(label), figureLines: lines(strong), own, bar: bar ? Math.round(bar.getBoundingClientRect().top * 10) / 10 : null };
+      }) };
+    }));
+    const level = async where => {
+      const size = page.viewportSize();
+      try {
+        for (const vp of SIZES) {
+          await page.setViewportSize(vp);
+          for (const b of await boxes()) {
+            const at = where + ' at ' + vp.width + ' px, ' + b.who, m = b.meters;
+            seenBoxes[vp.width]++;
+            if (b.who === 'family') seenFamily[vp.width]++;
+            if (!same(m.map(x => x.label), LABELS)) say(at + ': the labels are ' + JSON.stringify(m.map(x => x.label)) + ', not ' + JSON.stringify(LABELS));
+            if (m.some(x => x.labelLines !== 1)) say(at + ': a label takes more than one line (' + JSON.stringify(m.map(x => [x.label, x.labelLines])) + ')');
+            if (m.some(x => x.figureLines !== 1 || x.own !== true)) say(at + ': the large figure and “remaining” are not each on a line of their own (' + JSON.stringify(m.map(x => [x.figureLines, x.own])) + ')');
+            if (m.length !== 2 || m.some(x => x.bar === null) || Math.abs(m[0].bar - m[1].bar) > 1) say(at + ': the bars’ top edges are at ' + JSON.stringify(m.map(x => x.bar)) + ', not level within 1 px');
+          }
+        }
+      } finally { await page.setViewportSize(size); }
+    };
+    const everyYear = async where => {
+      await nav('home');
+      await t.settled();
+      await level(where + ', Home');
+      await nav('plan');
+      for (const year of await planYears()) {
+        await $('[data-plan-year="' + year + '"]').click();
+        await t.idle();
+        await level(where + ', Plan & costs ' + year);
+      }
+    };
+    for (const view of [false, true]) {
+      await start(view ? 'view' : undefined);
+      await nav('home');
+      const y = await homeYear();
+      await compare('Home' + (view ? ' with view access to Casey' : ''), '[data-home]', await t.agent('plan.get', { plan_year: y }));
+      await level('the stage' + (view ? ' with view access to Casey' : '') + ', Home');
+      await $('[data-field=member-filter]').selectOption('m-1');
+      await t.idle();
+      await compare('Home filtered to Jordan', '[data-home]', await t.agent('plan.get', { plan_year: y }), 'm-1');
+      await $('[data-field=member-filter]').selectOption('');
+      await t.idle();
+      await nav('plan');
+      for (const year of await planYears()) {
+        await $('[data-plan-year="' + year + '"]').click();
+        await t.idle();
+        await compare('Plan & costs ' + year, '[data-plan="' + year + '"]', await t.agent('plan.get', { plan_year: year }));
+        await level('the stage' + (view ? ' with view access to Casey' : '') + ', Plan & costs ' + year);
+      }
+    }
+    const { asOf } = require(path.resolve(__dirname, '../../dataset/as-of.cjs'));
+    const DATA = [['the fixture at its clock', read('fixtures/minimal.json'), read('fixtures/clock.json').initial_time], ['the whole delivery dataset at its clock', read('dataset/full.json'), '2027-01-01T00:00:00-05:00'], ['the delivery dataset as of its documented instant', ...(s => [s.data, s.virtual_now])(asOf('2026-11-18T12:00:00-05:00'))]];
+    for (const [name, data, now] of DATA) {
+      for (const view of [false, true]) {
+        await release();
+        hidden = [];
+        failing = 0;
+        await t.loadSeed({ data: { ...data, approvals: [] }, policies: policies(), virtual_now: now, request_id: 'pages-meters-' + (++seeds) });
+        if (view) await grant('view');
+        await page.evaluate(() => { sessionStorage.clear(); history.replaceState(null, '', location.pathname + location.search); window.lateWatch?.disconnect(); });
+        await page.reload();
+        await t.idle();
+        await t.settled();
+        await everyYear(name + (view ? ' with view access to Casey' : ''));
+      }
+    }
+    for (const w of [1280, 390]) if (seenBoxes[w] < 40 || seenFamily[w] < 8) say('at ' + w + ' px only ' + seenBoxes[w] + ' spending boxes, ' + seenFamily[w] + ' of them family boxes, were measured, so this proves too little');
+    await start();
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON().name !== L('plan.get')) return route.fallback();
+      const response = await route.fetch(), json = await response.json();
+      if (json.members?.length) json.members[0].deductible_cents = json.plan.deductible.individual_cents + 2500;
+      if (json.family) json.family.oop_cents = json.plan.oop_max.family_cents + 700;
+      return route.fulfill({ response, json });
+    });
+    await refresh();
+    await nav('home');
+    const y = await homeYear(), seenOver = await meters('[data-home]'), r = await t.agent('plan.get', { plan_year: y }), limit = r.plan.deductible.individual_cents;
+    const zero = seenOver.find(m => m.who === r.members[0].member_id && m.kind === 'deductible');
+    if (!zero || zero.big !== '$0.00' || zero.line !== '$0.00 remaining' || zero.spent !== cents(limit + 2500) + ' used of ' + cents(limit)) say('a deductible used beyond its limit: Home says ' + JSON.stringify(zero) + ', not “$0.00 remaining”');
+    const family = seenOver.find(m => m.who === 'family' && m.kind === 'oop');
+    if (r.family && (!family || family.big !== '$0.00')) say('a family out-of-pocket amount used beyond its limit: Home says ' + JSON.stringify(family));
+    if (seenOver.some(m => /[−-]\$/.test(m.line || ''))) say('a spending box shows a negative amount: ' + JSON.stringify(seenOver));
+    await release();
+    await refresh();
+    return problems;
+  };
+
+  const barTabs = async () => {
+    const problems = [], say = text => problems.push(text);
+    await start();
+    const bar = () => page.evaluate(() => ({ tabs: [...document.querySelectorAll('nav button')].filter(b => b.getBoundingClientRect().width).map(b => [b.dataset.section, b.innerText.replace(/\s+/g, ' ').trim()]), current: [...document.querySelectorAll('nav [aria-current=page]')].map(b => b.dataset.section), badge: [...document.querySelectorAll('nav button small')].map(n => n.textContent).join('') }));
+    const at = async (where, current) => { const b = await bar(); if (!same(b.tabs, [['home', 'Home'], ['plan', 'Plan'], ['menu', 'Menu']]) || !same(b.current, [current]) || b.badge) say(where + ': the bar is ' + JSON.stringify(b)); };
+    for (const section of SECTIONS) { await nav(section); await t.settled(); await at(section, ['home', 'plan'].includes(section) ? section : 'menu'); }
+    for (const [kind, id] of [['claim', 'cl-o1'], ['pa', 'pa-o1'], ['appeal', 'ap-3']]) { await open(kind, id); await at(kind + ' ' + id, 'menu'); }
+    const ROUTE_OF = { claims: '#/claims', pas: '#/prior-authorizations', appeals: '#/appeals' };
+    for (const [from, tab, scope] of [['Home', 'home', '[data-home]'], ['Menu', 'menu', '[data-menu]']]) {
+      for (const [goto, title, marker] of [['claims', 'Claims', '[data-list=claims]'], ['pas', 'Prior authorizations', '[data-list=pas]'], ['appeals', 'Appeals', '[data-list=appeals]']]) {
+        await $('nav [data-section=' + tab + ']').click();
+        await t.idle();
+        await t.settled();
+        const link = $(scope + ' [data-goto=' + goto + ']'), n = await link.count();
+        if (n !== 1) { say(from + ' has ' + n + ' links to ' + title); continue; }
+        await link.click();
+        await t.idle();
+        await t.settled();
+        const s = { title: await $('.section-title').innerText(), list: await $(marker).count() > 0, hash: await page.evaluate(() => location.hash.split('?')[0]), back: await $('.back').getAttribute('aria-label') };
+        if (!same(s, { title, list: true, hash: ROUTE_OF[goto], back: 'Back to ' + from })) say(from + ' → ' + title + ': ' + JSON.stringify(s));
+        await at(from + ' → ' + title, 'menu');
+      }
+    }
+    return problems;
+  };
+
+  const EOB_HEAD = ['Service', 'Billed', 'Allowed', 'Copay', 'Deductible', 'Coinsurance', 'Member cost', 'Plan paid', 'Not allowed'];
+  const EOB_KEYS = ['billed_cents', 'allowed_cents', 'copay_cents', 'deductible_cents', 'coinsurance_cents', 'member_cost_cents', 'plan_paid_cents', 'not_allowed_cents'];
+  const eobTable = async () => {
+    const problems = [], say = text => problems.push(text);
+    await start();
+    const full = [], { members } = await agentNow();
+    for (const c of (await t.agent('claims.list')).claims) full.push((await t.agent('claims.get', { claim_id: c.claim_id })).claim);
+    const withEob = full.filter(c => c.eobs.length), pick = test => withEob.find(test);
+    const chosen = [...new Set([pick(c => c.eobs.length > 1), pick(c => c.eobs.some(e => e.lines.some(l => l.status === 'denied'))), pick(c => c.eobs.some(e => e.lines.some(l => l.pa_id))), withEob.reduce((a, c) => !a || c.eobs[c.eobs.length - 1].lines.length > a.eobs[a.eobs.length - 1].lines.length ? c : a, null)].filter(Boolean))];
+    if (chosen.length < 3) say('only ' + chosen.length + ' claims with an explanation of benefits, so this proves too little');
+    for (const c of chosen) {
+      problems.push(...await widths('EOB of ' + c.claim_id, async p => { await reach(p, 'claims'); await p.locator('[data-claim-id="' + c.claim_id + '"]').click(); await p.locator('[data-claim="' + c.claim_id + '"]').waitFor(); }, async (p, label, width) => {
+        const out = [], tell = text => out.push(label + ', ' + text);
+        const seen = await p.evaluate(() => [...document.querySelectorAll('[data-eob-version]')].map(d => {
+          d.open = true;
+          const table = d.querySelector('table[data-eob-table]'), shown = n => !!n && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 0, txt = n => n ? n.textContent.replace(/[\s  ]+/g, ' ').trim() : null;
+          const card = d.closest('.card'), cs = getComputedStyle(card), inner = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return { version: Number(d.dataset.eobVersion), room: innerWidth >= 761 && inner >= 42 * rem, table: shown(table), stacked: [...d.querySelectorAll('[data-eob-line]')].map(shown), stackedText: [...d.querySelectorAll('[data-eob-line]')].map(l => [...l.querySelectorAll('.metadata-line')].map(x => [txt(x.children[0]), txt(x.children[1])])),
+            head: table ? [...table.querySelectorAll('thead th')].map(th => [txt(th), th.getAttribute('scope')]) : null,
+            rows: table ? [...table.querySelectorAll('tbody tr')].map(tr => [tr.dataset.eobRow, [...tr.querySelector('th').children].map(txt), tr.querySelector('th').getAttribute('scope'), [...tr.querySelectorAll('td')].map(txt)]) : null,
+            total: table ? [...table.querySelectorAll('tfoot tr > *')].map(txt) : null, totalScope: table?.querySelector('tfoot th')?.getAttribute('scope') ?? null, caption: !!table?.querySelector('caption'),
+            fits: !table || !shown(table) || table.getBoundingClientRect().right <= d.getBoundingClientRect().right + 1,
+            under: table ? [...d.querySelectorAll('.metadata-line')].filter(x => !table.contains(x) && (table.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) && shown(x) && !x.closest('[data-eob-line]')).map(x => [txt(x.children[0]), txt(x.children[1])]) : null,
+            totals: [...d.querySelectorAll('[data-totals] .metadata-line')].map(x => [txt(x.children[0]), txt(x.children[1])]), totalsShown: shown(d.querySelector('[data-totals]')),
+            notes: [...d.querySelectorAll('[data-eob-note]')].filter(shown).map(txt) };
+        }));
+        if (width === 1280 && label.endsWith('100%') && !seen.every(v => v.room)) tell('the explanation has no room for its table, so this proves nothing');
+        if (width < 761 && seen.some(v => v.room)) tell('a table is allowed below the width breakpoint');
+        for (const e of c.eobs) {
+          const v = seen.find(x => x.version === e.version);
+          if (!v) { tell('version ' + e.version + ' is not shown'); continue; }
+          if (v.room ? !v.table || v.stacked.some(Boolean) : v.table || v.stacked.some(x => !x)) tell('version ' + e.version + ' shows ' + (v.table ? 'the table' : 'no table') + ' and stacked rows ' + JSON.stringify(v.stacked) + ' with' + (v.room ? '' : 'out') + ' room for the table');
+          const billed = l => c.lines.find(y => y.line_id === l.line_id).billed_cents, value = (l, k) => k === 'billed_cents' ? billed(l) : l[k];
+          const rows = e.lines.map(l => { const on = c.lines.find(y => y.line_id === l.line_id), denied = l.status === 'denied'; return [l.line_id, ['Line ' + on.position + ' · ' + on.service.description, denied ? 'Denied: ' + REASONS[l.reason] : 'Paid', ...(l.pa_id ? ['Covered by a prior authorization, ' + l.pa_units + ' unit' + (l.pa_units === 1 ? '' : 's')] : [])], 'row', EOB_KEYS.map(k => denied && k !== 'billed_cents' && k !== 'not_allowed_cents' ? '—' : cents(value(l, k)))]; });
+          const total = ['Total', ...EOB_KEYS.map(k => cents(e.lines.reduce((n, l) => n + value(l, k), 0)))];
+          if (total[1] !== cents(e.totals.billed_cents) || cents(c.lines.reduce((n, l) => n + l.billed_cents, 0)) !== cents(e.totals.billed_cents)) tell('version ' + e.version + ': the billed lines sum to ' + total[1] + ', but the claim’s total billed is ' + cents(e.totals.billed_cents));
+          if (!same(v.head, EOB_HEAD.map(h => [h, 'col'])) || !v.caption) tell('version ' + e.version + ': the column headers are ' + JSON.stringify([v.head, v.caption]));
+          if (!same(v.rows, rows)) tell('version ' + e.version + ': the rows are ' + JSON.stringify(v.rows).slice(0, 500) + ', but the stacked lines print ' + JSON.stringify(rows).slice(0, 500));
+          const sums = v.rows ? EOB_KEYS.map((k, i) => v.rows.reduce((n, r) => n + (r[3][i] === '—' || r[3][i] == null ? 0 : Math.round(Number(r[3][i].replace(/[$,]/g, '')) * 100)), 0)).map(cents) : null;
+          if (!same(v.total, total) || !same(v.total?.slice(1), sums) || v.totalScope !== 'row') tell('version ' + e.version + ': the Total row is ' + JSON.stringify([v.total, v.totalScope]) + ', but the columns sum to ' + JSON.stringify(sums) + ' and Larkfield’s lines to ' + JSON.stringify(total));
+          const stacked = e.lines.map(l => l.status === 'denied' ? [['Reason', REASONS[l.reason]], ['Not allowed', cents(l.not_allowed_cents)]] : [['Allowed', cents(l.allowed_cents)], ['Copay', cents(l.copay_cents)], ['Deductible', cents(l.deductible_cents)], ['Coinsurance', cents(l.coinsurance_cents)], ['Member cost', cents(l.member_cost_cents)], ['Plan paid', cents(l.plan_paid_cents)], ['Not allowed', cents(l.not_allowed_cents)]]);
+          if (!same(v.stackedText, stacked)) tell('version ' + e.version + ': the stacked rows print ' + JSON.stringify(v.stackedText).slice(0, 400));
+          if (!v.fits) tell('version ' + e.version + ': the table is wider than its card');
+          const own = e.lines.filter(l => l.status === 'denied').length, current = eobNow(c), label = own ? 'Member cost, paid lines only' : deniedIn(current) ? 'Member cost' : ownerWords(members, c.member_id);
+          const totals = [['Total billed', cents(e.totals.billed_cents)], ['Allowed', cents(e.totals.allowed_cents)], [label, cents(e.totals.member_cost_cents) + (own && own === e.lines.length ? ' (no paid lines)' : '')], ['Plan paid', cents(e.totals.plan_paid_cents)], ['Not allowed', cents(e.totals.not_allowed_cents)]];
+          const note = own ? ['Member cost counts the paid lines only' + (own === e.lines.length ? '; no line of this version is paid.' : '.')] : [];
+          if (!same(v.totals, totals)) tell('version ' + e.version + ': the summary rows print ' + JSON.stringify(v.totals) + ', not ' + JSON.stringify(totals));
+          if (v.room) {
+            const figures = new Set(v.total?.slice(1) || []), repeated = (v.under || []).filter(([, value]) => figures.has((value || '').replace(/ \(no paid lines\)$/, '')));
+            if (repeated.length || v.totalsShown) tell('version ' + e.version + ': under the table ' + (repeated.length ? JSON.stringify(repeated) + ' repeat figures of the Total row' : 'the summary rows are shown'));
+            if (!same(v.notes, note)) tell('version ' + e.version + ': under the table the paid-lines note is ' + JSON.stringify(v.notes) + ', not ' + JSON.stringify(note));
+          } else {
+            if (!v.totalsShown) tell('version ' + e.version + ': without the table the summary rows are not shown');
+            if (v.notes.length) tell('version ' + e.version + ': without the table the paid-lines note ' + JSON.stringify(v.notes) + ' is shown');
+          }
+        }
+        return out;
+      }, [1280, 390], 40));
+    }
+    return problems;
+  };
+
+  const bandElement = async () => {
+    const problems = [], say = text => problems.push(text);
+    const COLOURS = { cards: 'rgb(255, 255, 255)' };
+    const seen = () => page.evaluate(() => {
+      const main = document.querySelector('.app-main'), band = main.querySelector(':scope > .band'), m = main.getBoundingClientRect(), r = band?.getBoundingClientRect(), cs = band && getComputedStyle(band);
+      const inside = sel => [...document.querySelectorAll(sel)].filter(n => n.getBoundingClientRect().height).every(n => { const q = n.getBoundingClientRect(); return !!r && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5; });
+      return { tag: band?.tagName || null, first: main.firstElementChild === band, before: getComputedStyle(main, '::before').content, bg: cs?.backgroundColor || null, rows: cs ? [cs.gridRowStart, cs.gridRowEnd] : null, top: r ? Math.round(r.top - m.top) : null, left: r ? Math.round(r.left - m.left) : null, width: r ? Math.round(r.width - m.width) : null, covers: inside('.collection-head, .toolbar input, .toolbar button, #status'), empty: band ? band.childNodes.length === 0 : false };
+    });
+    const at = async (where, section) => {
+      const s = await seen();
+      if (!same([s.tag, s.first, s.before, s.rows, s.top, s.left, s.width, s.covers, s.empty], ['DIV', true, 'none', ['1', '6'], 0, 0, 0, true, true]) || s.bg !== (COLOURS[section] || 'rgb(75, 42, 95)')) say(where + ': the band is ' + JSON.stringify(s));
+    };
+    await start();
+    for (const section of SECTIONS) { await nav(section); await t.settled(); await at(section, section); }
+    for (const [kind, id] of [['claim', 'cl-o1'], ['pa', 'pa-o1'], ['appeal', 'ap-3']]) { await open(kind, id); await at(kind + ' ' + id, LISTS[kind]); }
+    await failedRefresh();
+    await at('after a failed Refresh', LISTS.appeal);
+    await refresh();
+    return problems;
+  };
+
+  const HOST_KINDS = [['MCP request timed out: tools/call', 'the request timed out', 'The request timed out before Larkfield answered.'], ['MCP process is unavailable', 'Larkfield is not available', 'Larkfield is not available right now.'], ['Server exited: code 1', 'Larkfield is not available', 'Larkfield is not available right now.'], ['MCP transport error: socket hang up', 'the connection dropped', 'The connection dropped before Larkfield answered.']];
+  const hostWords = async () => {
+    const problems = [], say = text => problems.push(text);
+    const answer = (route, message) => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: message }) });
+    const text = () => page.evaluate(() => document.body.innerText + ' ' + document.getElementById('status').textContent + ' ' + document.title + ' ' + [...document.querySelectorAll('[aria-label], [title]')].map(n => n.getAttribute('aria-label') + ' ' + n.getAttribute('title')).join(' '));
+    for (const [message, words, sentence] of HOST_KINDS) {
+      await start();
+      await prepare('statement');
+      await page.route('**/api/call', async route => { if (route.request().postDataJSON().name !== L('appeals.add_statement')) return route.fallback(); await route.fetch(); return answer(route, message); });
+      await send('statement');
+      await $('[data-unknown]').waitFor({ timeout: 8000 }).catch(() => {});
+      await finished();
+      await release();
+      const banner = (await $('[data-unknown]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+      if (!banner.includes(words) || /MCP/.test(await text())) say('“' + message + '” after a change was sent: the banner says “' + banner.slice(0, 200) + '”');
+      await start();
+      await fill.info();
+      await page.route('**/api/call', route => route.request().postDataJSON().name === L('claims.info.preview') ? answer(route, message) : route.fallback());
+      await $('[data-action=preview][data-key="' + key.info() + '"]').click();
+      await $('[role=alert][data-code]').first().waitFor({ timeout: 8000 }).catch(() => {});
+      await t.settled();
+      await release();
+      const alerts = (await $('[role=alert][data-code]').allInnerTexts()).map(x => x.replace(/\s+/g, ' '));
+      if (!alerts.some(x => x.includes('(' + words + ')')) || /MCP/.test(await text())) say('“' + message + '” on a preview: the alert says ' + JSON.stringify(alerts));
+      await start();
+      await nav('claims');
+      await page.route('**/api/tools', route => answer(route, message));
+      await press();
+      await $('#status[data-error=true]').waitFor({ timeout: 8000 }).catch(() => {});
+      await t.settled();
+      const status = await page.evaluate(() => document.getElementById('status').textContent);
+      if (status !== sentence + ' Press Refresh to try again.' || /MCP/.test(await text())) say('“' + message + '” on a Refresh: the status line says “' + status + '”');
+      await $('[data-claim-id=cl-o1]').click().catch(() => {});
+      await t.settled();
+      if (/MCP/.test(await text())) say('“' + message + '” on a Refresh, then a claim: the page names MCP');
+      await release();
+    }
+    await start();
+    const scan = async where => { if (/MCP/.test(await text())) say(where + ': the page names MCP'); };
+    for (const section of SECTIONS) { await nav(section); await t.settled(); await scan(section); }
+    for (const [kind, id] of [['claim', 'cl-o1'], ['pa', 'pa-o1'], ['appeal', 'ap-3']]) { await open(kind, id); await scan(kind + ' ' + id); }
+    return problems;
+  };
+
+  const noticePage = async () => {
+    const problems = [], say = text => problems.push(text);
+    const NOTE = 'changed meanwhile';
+    const notes = () => page.evaluate(() => [...document.querySelectorAll('[data-notice] p')].map(n => n.textContent));
+    const grantNp = (scope, expires = null) => t.event('grant.changed', { grant_id: 'gr-np', member_id: 'm-3', grantor_id: 'm-1', grantee_id: CASEY, scope, expires_at: expires, status: 'active' });
+    let round = 0;
+    const make = async () => {
+      await nav('household');
+      await t.settled();
+      if (!await $('[data-action=change-grant][data-grant=gr-np]').count()) { say('Family access offers no Change for the test grant: ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-grant-id]')].map(n => [n.dataset.grantId, n.innerText.slice(0, 80)])))); return false; }
+      await $('[data-action=change-grant][data-grant=gr-np]').click();
+      await $('[data-form="grant:gr-np"] [data-field=scope][data-value=act]').check();
+      await grantNp('view', '2027-12-' + String(10 + ++round) + 'T23:00:00-05:00');
+      await refresh();
+      if (!(await notes()).some(x => x.includes(NOTE))) { say('the note that a change form closed does not show, so this proves nothing'); return false; }
+      return true;
+    };
+    await start();
+    await grantNp('view');
+    await refresh();
+    for (const [way, go] of [['Home', () => nav('home')], ['Plan', () => nav('plan')], ['Claims from Menu', () => nav('claims')], ['a claim', () => open('claim', 'cl-o1')], ['Menu', () => nav('menu')], ['Back', () => back()]]) {
+      if (!await make()) break;
+      await refresh();
+      if (!(await notes()).some(x => x.includes(NOTE))) say(way + ': the note goes after a Refresh on the page it was made on');
+      await go();
+      await t.settled();
+      if ((await notes()).some(x => x.includes(NOTE))) say(way + ': the note about the closed form stays on ' + await page.evaluate(() => location.hash));
+      await nav('household');
+      await t.settled();
+      if ((await notes()).some(x => x.includes(NOTE))) say(way + ': the note about the closed form comes back on Family access');
+    }
+    if (await make()) {
+      await $('[data-action=change-grant][data-grant=gr-np]').click();
+      await t.idle();
+      if ((await notes()).some(x => x.includes(NOTE))) say('the note stays after the same grant’s form is opened again');
+    }
+    return problems;
+  };
+
   await build();
   return [
-    ['frame: only the App’s own styles; Home opens first with its counts; a band, a centred column, a bar with five tabs, one open page, a title and a way back everywhere; list buttons never stay disabled; focus outlines on the band have a contrast of 3:1', frame],
+    ['frame: only the App’s own styles; Home opens first with its counts; a band, a centred column, a bar with three tabs, one open page, a title and a way back everywhere; list buttons never stay disabled; focus outlines on the band have a contrast of 3:1', frame],
     ['back-access: Back keeps only a section and an ID, and for a list its tab, member and search, returns the focus, and opens the list if the record’s access ended, also if it was given back; after a reload of a record, Back returns to its list with the tab, member and search, and drops a member whose access ended', backAccess],
     ['leave-preview: Back, a tab, a row, another record and a filter end shown and waiting previews and stop Confirm’s check, also on Plan & costs and Family access; drafts stay, and so does a preview when the year changes', leavePreview],
     ['reset-preview: a reset ends the previews, codes and drafts of a page that stays open', resetPreview],
@@ -4694,12 +5112,12 @@ async function pageChecks(t) {
     ['retry-words: the banner says only what Retry does', retryWords],
     ['draft-access: a lost power or tool removes its drafts for good; after a refusal by the Host, a draft goes only if the next successful tool list lacks the tool, and nothing new is sent until a list succeeds', draftAccess],
     ['late-record: a late reply for one record is never shown after access ended, also after new access, a reopened record and without plan.get', lateRecord],
-    ['home-layout: Home has the band with the name, the plan and the member filter, a card over its edge with the dark Member cards tile, the pale Claims tile and two rows, then Requests & costs with two tiles and the used amounts with bars; “used” is on the number’s line and nothing says “remaining”; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and focus outlines have a contrast of 3:1', homeLayout],
+    ['home-layout: Home has the band with the name, the plan and the member filter, a card over its edge with the dark Member cards tile, the pale Claims tile and two rows, then Requests & costs with two tiles and the spending boxes with bars; “remaining” follows the large figure, the amount used of the limit is under the bar, and nothing says “left to pay” or “balance”; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and focus outlines have a contrast of 3:1', homeLayout],
     ['card-fields: one member card for each visible member, with only its name, relationship, plan and years, as Larkfield gives them, and no member number; the cards follow access, the member read and the plan read', cardFields],
     ['menu-links: Menu has two groups of rows, and each opens its own page with Menu or its tab current and a way back; nothing links outside the App', menuLinks],
     ['search-home: on Home, a search shows only the visible claims, authorizations and appeals that match it, also with a member filter and after access ended; each opens its record, and Back returns to the results', searchHome],
-    ['count-match: Home’s counts, the badge, the claims count, the groups and every tab match Larkfield’s visible records, also with a member filter, a search, access ended and a list tool ended', countMatch],
-    ['amounts-source: every used amount, limit and bar on Home, and every amount on a claim card, is a value that Larkfield’s tools give, for the plan year shown', amountsSource],
+    ['count-match: Home’s counts, the claims count, the groups and every tab match Larkfield’s visible records, also with a member filter, a search, access ended and a list tool ended', countMatch],
+    ['amounts-source: every remaining amount, used amount, limit and bar on Home, and every amount on a claim card, is a value that Larkfield’s tools give, for the plan year shown', amountsSource],
     ['family-access: Home shows family totals only from the tool’s family and only for all members; they go when a member’s access ends, also with a failed refresh, and without plan.get', familyAccess],
     ['claims-layout: the claims list has its tabs in the band, the count and member filter, and cards with a status strip, provider, person, date and amounts; at 390, 360 and 320 px with text at 100% and 200%, each tab is completely in view when focused or selected, also when opened from Home or Back', claimsLayout],
     ['owes-label: a card whose current explanation of benefits has a denied line says which lines were denied and never “You owe”; others say “You owe” or “Member owes” as Larkfield’s powers give, also after an overturned appeal, for another adult and without an explanation', owesLabel],
@@ -4712,7 +5130,7 @@ async function pageChecks(t) {
     ['record-actions: on the claim, authorization and appeal pages, every form works with the keyboard alone and sends exactly one request with the details previewed; a refusal shows in its own form and keeps the other draft', recordActions],
     ['reload-code: after a reload, the same change previewed again gets the same code and its approval only while its record is unchanged, the approval is unused and recent, and Larkfield was neither reset nor loaded with new data; the preview and the untracked approval say exactly that', reloadCode],
     ['appeal-state: every claim and authorization with an appeal window shows its end and says whether an appeal is possible: a form, view access, no tool, an ended window, an appeal under review or waiting for information, upheld, overturned, partly overturned or withdrawn; a withdrawal never promises a new appeal, before or after the window’s end, and Larkfield then refuses one', appealState],
-    ['plan-page: Plan & costs has the year switch and the plan’s name in the band, then the used amounts with bars for each visible member and, only from the tool, the family, then a box for each copay and the benefits, all as Larkfield gives them for the year shown and only for its years; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, and “used” is on the number’s line', planPage],
+    ['plan-page: Plan & costs has the year switch and the plan’s name in the band, then the spending boxes with bars for each visible member and, only from the tool, the family, then a box for each copay and the benefits, all as Larkfield gives them for the year shown and only for its years; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered, “remaining” follows the large figure and the amount used of the limit is under the bar', planPage],
     ['family-page: Family access lists each visible member and exactly the grants that Larkfield shows this account, with a hidden person shown as another person, without a member ID; Give access offers the people the page shows and “Someone else”, who is given access by the sharing reference that person finds on their own Family access page, and never asks for a member ID; giving, changing and removing access keep their preview, code, outside approval, reload texts and one request each; ended access and missing tools remove what they protected; at seven widths with text at 100% and 200%, nothing is cut off, scrolls sideways or is covered', familyPage],
     ['first-grant: from the delivery dataset’s base, its first replay step, the subscriber giving the spouse act access, is made through Give access with the spouse’s sharing reference, read from “Your sharing reference” on the spouse’s own Family access page (the base opened on the spouse’s account), not from the replay; one preview, an outside approval and one Confirm write exactly that grant, the page never shows the spouse’s name, and a malformed or unknown reference is refused in the form with nothing written', firstGrant],
     ['revoke-access: removing an access grant through the page says what changed on the grant, in the preview, the grant’s line and the receipt, and what Larkfield’s authority then gives the recipient, read from the recipient’s own account: in the preview, no access to an adult’s records without the grant, access as a guardian when the page can know it (the account holder, or a person who gave a grant on the child’s records), and otherwise that a child’s guardians keep access; the receipt says “Removed this grant” with the guardian wording and stays true after an independent grant replaces the removed one; never that a recipient lost access Larkfield still gives them', revokeAccess],
@@ -4729,7 +5147,15 @@ async function pageChecks(t) {
     ['plan-year: Home and Plan & costs open on the plan year of Larkfield’s clock, as plan.get without a year gives it, on the delivery dataset at January 1 of 2025, 2026 and 2027 and at its documented instant, and on the fixture; the address of that default names no year, so the default follows the clock past midnight on New Year’s Eve, also after a reload or a direct visit before midnight; a year the member chose stays, also after a reload, and also when it is the clock’s year and Back and Forward return to it before midnight and a Refresh follows after midnight', planYear],
     ['member-route: the member filter on Home and the lists is in the address and replaces it, as the search does, while a list tab and a plan year add an entry; a reload, Back and Forward and a direct visit keep it, and a member this account cannot see, or no longer sees, falls back to all members and leaves no trace', memberRoute],
     ['search-route: a search on Claims or Home is in the address and replaces it; a reload, a direct visit, Back and Forward and the page’s own Back keep it, together with a tab and the member filter, also when the record left was reloaded, a page whose address has no search shows none, and a long or marked-up search in an address is harmless', searchRoute],
-    ['no-ids: no page, record, form, preview, form error or message shows an internal ID or names a platform document; an approval code appears only on its own “Approval code” line, where the member needs it to approve outside the page, and the account holder’s own sharing reference, and a child’s to their guardian, only on its line on Family access, where another member needs it to give them access; on the stage and on the fixture, also with a hidden person and after a reload; IDs stay in attributes and addresses', noIds]
+    ['no-ids: no page, record, form, preview, form error or message shows an internal ID or names a platform document; an approval code appears only on its own “Approval code” line, where the member needs it to approve outside the page, and the account holder’s own sharing reference, and a child’s to their guardian, only on its line on Family access, where another member needs it to give them access; on the stage and on the fixture, also with a hidden person and after a reload; IDs stay in attributes and addresses', noIds],
+    ['status-line: the status line shows nothing and takes no space when it would say “Up to date”, “All changes saved” or “Saved”, on every page and record; it shows while a Refresh or the result of a change loads, after a failed Refresh and when a change’s result waits for a Refresh; each of the seven writes is confirmed by its receipt on the page', statusLine],
+    ['refresh-button: Refresh is a round icon button named and titled “Refresh”, the size of the App’s buttons, in the band’s top-right corner on every page and record; the keyboard reaches it with a visible focus ring, and Enter refreshes', refreshButton],
+    ['remaining: every spending box on Home and Plan & costs, for each member and the family, prints the remaining amount, limit − used and never below $0.00, as its large figure, with the amount used of the limit under its bar; in every box, for every member, the family and every plan year, on the stage, the fixture and the delivery dataset, at 1280 and 390 px, the labels “Deductible” and “Out-of-pocket max” each fit on one line, the large figure and “remaining” each take a line of their own, and the two bars’ top edges are level within 1 px', remaining],
+    ['bar-tabs: the bar has exactly three tabs, Home, Plan and Menu, with no badge, and Menu is current on Claims, Prior authorizations, Appeals and their records; Home’s tiles and Menu’s rows both open Claims, Prior authorizations and Appeals', barTabs],
+    ['eob-table: from 761 px, when its card has room, each explanation of benefits is a table with column and row headers, one row per service line with its billed amount first, then the values the stacked rows print, and a Total row equal to the column sums, whose billed amount is the claim’s total billed; under the table no row repeats a figure of the Total row, and a version with a denied line says that member cost counts the paid lines only; below 761 px and with large text the stacked rows and the summary rows show as before', eobTable],
+    ['band-element: the band is an element of its own, first in the page’s grid, spanning the title, search box, Refresh and status rows at full width in the band colour, on every page and record; no pseudo-element draws it', bandElement],
+    ['host-words: a Host error without a code is shown in plain words (the request timed out, Larkfield is not available, the connection dropped) in the banner, an alert and a failed load, and no page or record names MCP', hostWords],
+    ['notice-page: a note about a closed form stays on the page it was made on, also after a Refresh, and goes for good when the person moves to another page or opens that form again', noticePage],
   ].map(([name, run]) => ({ name, run }));
 }
 

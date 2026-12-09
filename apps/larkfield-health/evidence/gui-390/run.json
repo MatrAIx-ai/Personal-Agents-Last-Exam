@@ -1,6 +1,6 @@
 {
   "schema": "larkfield.gui-evidence.v1",
-  "captured_on": "2026-12-04",
+  "captured_on": "2026-12-09",
   "command": "node apps/larkfield-health/evidence/tools/gui.cjs --width 390",
   "width": 390,
   "rendering": "Chromium launched with --disable-gpu --num-raster-threads=1 --disable-partial-raster so repeated captures rasterize the same pixels; screenshots are taken with animations disabled",
@@ -10,7 +10,7 @@
   "app": "larkfield-health",
   "app_version": "1.0.0",
   "app_load_digest": {
-    "sha256": "4e47bd9591e86f92848983ff44493df7ba6948a48ba2604a9e86903af3f970c8",
+    "sha256": "d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a",
     "files": 48,
     "includes": [
       "app.json",
@@ -100,7 +100,7 @@
   "steps_from": "The steps are those of tests/web.browser.cjs, run unchanged inside the recorder: each step's action, expected result and checks come from that file, and every check it passes is listed with the step.",
   "inspector": "Infra MCP client on the same run (env.snapshot), as in tests/web.browser.cjs",
   "agent_reads_and_writes": "Agent calls of the test go through the Web Host's own business client (the session the page uses), called in-process; reads are summarized to identifiers, states and the fields the checks use, writes are listed raw",
-  "checks_passed": 184,
+  "checks_passed": 193,
   "evidence_only_checks": 4,
   "run_level_checks": [
     {
@@ -320,7 +320,7 @@
   "outline_check": {
     "rule": "Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element's edge so that a scrolling parent cannot clip it), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view",
     "screenshots_checked": 104,
-    "all_four_sides_drawn": 63,
+    "all_four_sides_drawn": 64,
     "fewer_sides_drawn": [
       "01-w0-page/01-open-the-page.png (top, left, right)",
       "01-w0-page/02-every-section-at-1280-and-390-pixels.png (top, left, right)",
@@ -334,13 +334,12 @@
       "05-w2-claims-info/08-a-lost-reply-retried.png (top, left, right)",
       "06-w1-grants/04-the-confirm-helper-refuses-mistakes.png (top, left, right)",
       "06-w1-grants/11-1-the-removal-preview-describes-the-grant.png (top, left, right)",
+      "06-w1-grants/12-a-used-approval.png (top, left, right)",
       "07-w3-pa/01-an-infra-pa-submission.png (top, left, right)",
       "07-w3-pa/03-the-plan-grants-the-expedite-then-denies-the-pa.png (top, left, right)",
       "07-w3-pa/05-delayed-previews-released-out-of-order.png (top, left, right)",
       "08-w4-appeals/02-a-host-timeout-after-the-commit.png (top, left, right)",
-      "08-w4-appeals/07-a-lost-reply-with-the-following-refresh-failing.png (top, bottom)",
       "08-w4-appeals/08-dismissing-the-banner-while-larkfield-is-unreach.png (top, bottom)",
-      "08-w4-appeals/09-a-lost-reply-and-a-refresh-refused-by-the-host.png (top, bottom)",
       "08-w4-appeals/10-withdraw-the-appeal.png (top, left, right)",
       "09-w5-visibility/04-revoked-between-two-reads-of-one-refresh.png (top, left, right)",
       "09-w5-visibility/06-revoked-with-the-shell-s-roster-read-succeeding-.png (top, left, right)",

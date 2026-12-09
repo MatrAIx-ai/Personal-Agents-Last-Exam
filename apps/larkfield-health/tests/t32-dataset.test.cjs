@@ -108,7 +108,7 @@ test('Dataset every month from 2025-01 to 2026-12 has claims and dated records, 
   assert.equal(c.partitions[1].records, later);
   assert.equal(c.monthly.reduce((s, m) => s + m.records_after_reference_clock, 0), later);
   const anchor = c.gaps.find(g => g.kind === 'real_data_anchor');
-  assert.ok(anchor && anchor.reason.includes(PROPOSAL) && /PR #64/.test(anchor.reason) && /line 103/.test(anchor.reason) && /no crawling or copied content/.test(anchor.reason) && /pending maintainer agreement/.test(anchor.status));
+  assert.ok(anchor && anchor.reason.includes(PROPOSAL) && /PR #64/.test(anchor.reason) && /line 103/.test(anchor.reason) && /no crawling or copied content/.test(anchor.reason) && /agreed by the maintainer on December 8, 2026/.test(anchor.status));
   assert.match(c.provenance.code_sets, /^None\./);
   assert.deepEqual(c.provenance.real_public_facts[0].dates, [...notes.OFFICE_CLOSED]);
 });
