@@ -158,6 +158,33 @@
           },
           "maxItems": 80
         },
+        "training": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": { "tool_category_id": { "type": "string" }, "required": { "type": "boolean" }, "eligible": { "type": "boolean" }, "status": { "enum": ["missing", "verified", "expired", "revoked"] }, "valid_from": { "type": "string" }, "valid_until": { "type": "string" } },
+            "required": ["tool_category_id", "required", "eligible", "status"],
+            "additionalProperties": false
+          }
+        },
+        "copy_conditions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "copy_id": { "type": "string" },
+                "at": { "type": "string", "format": "date-time" },
+                "condition": { "type": "string" },
+                "finding": { "type": "string" },
+                "availability": { "enum": ["available", "maintenance"] }
+              },
+              "required": ["copy_id", "at", "condition", "finding", "availability"],
+              "additionalProperties": false
+            }
+          }
+        },
         "now": {
           "type": "string",
           "format": "date-time"
@@ -175,7 +202,7 @@
   },
   {
     "name": "community-lending-library.get_item",
-    "description": "Read item details and copy availability; copy due dates are shown without other borrowers’ identities.",
+    "description": "Read item details, your category training eligibility and history, and each copy’s availability and staff condition history without other borrowers’ identities.",
     "read_only": true,
     "scope": "community-lending-library.get_item",
     "resource_target": "Bound synthetic member",
@@ -329,6 +356,27 @@
           ],
           "additionalProperties": false
         },
+        "training": {
+          "type": "object",
+          "properties": { "tool_category_id": { "type": "string" }, "required": { "type": "boolean" }, "eligible": { "type": "boolean" }, "status": { "enum": ["missing", "verified", "expired", "revoked"] }, "valid_from": { "type": "string" }, "valid_until": { "type": "string" } },
+          "required": ["tool_category_id", "required", "eligible", "status"],
+          "additionalProperties": false
+        },
+        "training_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "event_id": { "type": "string" },
+              "at": { "type": "string", "format": "date-time" },
+              "status": { "enum": ["verified", "expired", "revoked"] },
+              "valid_from": { "type": "string" },
+              "valid_until": { "type": "string" }
+            },
+            "required": ["event_id", "at", "status", "valid_from", "valid_until"],
+            "additionalProperties": false
+          }
+        },
         "copies": {
           "type": "array",
           "items": {
@@ -345,6 +393,18 @@
                   "held",
                   "available"
                 ]
+              },
+              "condition_history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "at": { "type": "string", "format": "date-time" }, "report": {
+                    "type": "object",
+                    "properties": { "copy_id": { "type": "string" }, "report_id": { "type": "string" }, "reported_by": { "type": "string" }, "condition": { "type": "string" }, "finding": { "type": "string" }, "availability": { "enum": ["available", "maintenance"] }, "source_record_id": { "type": "string" } },
+                    "required": ["copy_id", "report_id", "reported_by", "condition", "finding", "availability", "source_record_id"], "additionalProperties": false
+                  } },
+                  "required": ["at", "report"], "additionalProperties": false
+                }
               },
               "your_due_at": {
                 "type": "string",
@@ -453,6 +513,21 @@
                   "expired",
                   "checked_out"
                 ]
+              },
+              "needs_reconciliation": { "type": "boolean" },
+              "copy_condition": {
+                "type": "object",
+                "properties": { "at": { "type": "string", "format": "date-time" }, "report": {
+                  "type": "object",
+                  "properties": { "copy_id": { "type": "string" }, "report_id": { "type": "string" }, "reported_by": { "type": "string" }, "condition": { "type": "string" }, "finding": { "type": "string" }, "availability": { "enum": ["available", "maintenance"] }, "source_record_id": { "type": "string" } },
+                  "required": ["copy_id", "report_id", "reported_by", "condition", "finding", "availability", "source_record_id"], "additionalProperties": false
+                } },
+                "required": ["at", "report"], "additionalProperties": false
+              },
+              "training": {
+                "type": "object",
+                "properties": { "tool_category_id": { "type": "string" }, "required": { "type": "boolean" }, "eligible": { "type": "boolean" }, "status": { "enum": ["missing", "verified", "expired", "revoked"] }, "valid_from": { "type": "string" }, "valid_until": { "type": "string" } },
+                "required": ["tool_category_id", "required", "eligible", "status"], "additionalProperties": false
               },
               "checkout_pending": {
                 "type": "boolean"
@@ -596,6 +671,20 @@
                     "type": "null"
                   }
                 ]
+              },
+              "copy_condition": {
+                "type": "object",
+                "properties": { "at": { "type": "string", "format": "date-time" }, "report": {
+                  "type": "object",
+                  "properties": { "copy_id": { "type": "string" }, "report_id": { "type": "string" }, "reported_by": { "type": "string" }, "condition": { "type": "string" }, "finding": { "type": "string" }, "availability": { "enum": ["available", "maintenance"] }, "source_record_id": { "type": "string" } },
+                  "required": ["copy_id", "report_id", "reported_by", "condition", "finding", "availability", "source_record_id"], "additionalProperties": false
+                } },
+                "required": ["at", "report"], "additionalProperties": false
+              },
+              "training": {
+                "type": "object",
+                "properties": { "tool_category_id": { "type": "string" }, "required": { "type": "boolean" }, "eligible": { "type": "boolean" }, "status": { "enum": ["missing", "verified", "expired", "revoked"] }, "valid_from": { "type": "string" }, "valid_until": { "type": "string" } },
+                "required": ["tool_category_id", "required", "eligible", "status"], "additionalProperties": false
               },
               "overdue": {
                 "type": "boolean"

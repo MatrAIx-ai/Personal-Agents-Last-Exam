@@ -2,17 +2,20 @@
 // Build reproducible synthetic evaluation history by replaying the actual lending rules.
 // No external data, clock, randomness or dependency.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {handleTool,applyEvent,reconcile,validateSeed}=require('../plugin.cjs');
+const {handleTool,applyEvent,reconcile,validateSeed,trainingEligible}=require('../plugin.cjs');
 const app='community-lending-library';
 const d0=require('../fixtures/minimal.json'), b=require('../fixtures/binding.json');
 const argv=process.argv.slice(2);
 const untilArg=argv.includes('--until')?argv[argv.indexOf('--until')+1]:null;
 const paired=argv.includes('--profile'), bindingOnly=argv.includes('--binding');
+const borrowLoop=argv.includes('--borrowloop'), staffOnly=argv.includes('--staff-events'), staffCoverage=argv.includes('--staff-coverage');
+if((staffOnly||staffCoverage)&&(!borrowLoop||paired||bindingOnly||staffOnly&&staffCoverage))throw Error('Choose one BorrowLoop staff output; --staff-events and --staff-coverage require --borrowloop and cannot be combined with --profile or --binding.');
+if(borrowLoop&&argv.includes('--check'))throw Error('--check verifies the original committed baseline; use the BorrowLoop history test for --borrowloop.');
 const until=untilArg==null?null:Date.parse(/^\d{4}-\d\d-\d\d$/.test(untilArg)?untilArg+'T00:00:00+08:00':untilArg);
 if(argv.includes('--until')&&(!Number.isFinite(until)||!/^(\d{4}-\d\d-\d\d)(T[0-9:.]+(?:Z|[+-]\d\d:\d\d))?$/.test(untilArg)||until<Date.parse('2025-01-01T00:00:00+08:00')||until>=Date.parse('2027-01-01T00:00:00+08:00')))throw Error('--until requires a clock inside 2025–2026 library time; provide YYYY-MM-DD or an ISO timestamp with offset.');
 const catalog=require('./catalog.cjs');
 const data=structuredClone(d0);
-data.items=catalog.items;data.copies=catalog.copies(d0.copies);
+data.items=structuredClone(catalog.items);data.copies=catalog.copies(d0.copies);
 data.members=catalog.people.map((name,i)=>({id:'M'+(i+1),name}));
 for(const key of ['holds','loans','queue','attempts','queue_history'])data[key]=[];
 for(const key of ['next_hold','next_loan','next_attempt','next_sequence'])data[key]=1;
@@ -57,12 +60,24 @@ function shortly(t,n,spread){
 }
 const pending=[];
 function plan(t,fn){if(t<=END)pending.push({t,fn});}
+const staff=borrowLoop?require('./borrowloop.cjs'):null;
+const staffEvents=staff?staff.build(data,END):[];
+const appliedStaffEvents=[];
+for(const e of staffEvents)plan(Date.parse(e.at),()=>{
+ state=applyEvent(as(state.member_id,e.at,'infra'),state,e);
+ appliedStaffEvents.push(e);
+});
 function send(m,t,n,args){return act(m,iso(t),n,args);}
-const status=c=>state.loans.some(l=>l.copy_id===c.id&&!l.returned_at)?'on_loan':state.holds.some(h=>h.copy_id===c.id&&h.status==='open')?'held':'available';
+const status=c=>state.copies.find(x=>x.id===c.id).maintenance?'maintenance':state.loans.some(l=>l.copy_id===c.id&&!l.returned_at)?'on_loan':state.holds.some(h=>h.copy_id===c.id&&h.status==='open')?'held':'available';
 const active=m=>state.holds.filter(x=>x.member_id===m&&x.status==='open').length+state.loans.filter(x=>x.member_id===m&&!x.returned_at).length;
 const overdue=(m,t)=>state.loans.some(x=>x.member_id===m&&!x.returned_at&&Date.parse(x.due_at)<=t);
 const ownsItem=(m,c)=>state.holds.some(h=>h.member_id===m&&h.status==='open'&&state.copies.find(k=>k.id===h.copy_id).item_id===c.item_id)||state.loans.some(l=>l.member_id===m&&!l.returned_at&&state.copies.find(k=>k.id===l.copy_id).item_id===c.item_id);
 const stillOpen=h=>state.holds.some(x=>x.id===h.id&&x.status==='open');
+const eligible=(m,c,t)=>trainingEligible(state,state.items.find(i=>i.id===c.item_id),m,t);
+const readyForDesk=(m,t,h)=>{
+ const copy=state.copies.find(c=>c.id===h.copy_id), current=state.holds.find(x=>x.id===h.id);
+ return current.status==='open'&&!current.needs_reconciliation&&!copy.maintenance&&eligible(m,copy,t)&&!overdue(m,t);
+};
 function returns(m,t,l,opts={}){
  const a=send(m,t,'request_return',{loan_id:l.id}).attempt;
  const r=shortly(t,9,35);
@@ -85,12 +100,12 @@ function returns(m,t,l,opts={}){
 }
 function checkout(m,t,h,opts={}){
  reconcile(state,t);
- if(!stillOpen(h)||overdue(m,t))return;
+ if(!readyForDesk(m,t,h))return;
  const first=send(m,t,'request_checkout',{hold_id:h.id}).attempt, finish=shortly(t,8,38);
  if(finish>=Date.parse(h.expires_at))return;
  plan(finish,()=>{
    reconcile(state,finish);
-   if(!stillOpen(h)||overdue(m,finish))return;
+   if(!readyForDesk(m,finish,h))return;
    if(opts.cancelRequest){send(m,finish,'cancel_request',{attempt_id:first.id});return;}
    resolve(m,iso(finish),'checkout',first,opts.reject?'rejected':'accepted');
    if(opts.reject){
@@ -112,9 +127,9 @@ function slot(start,opts={}){
   const pool=members.filter(m=>m!=='M1'&&active(m)<2&&!overdue(m,start)&&(start<MID||!['M1','M2'].includes(m)));
   const m=opts.member||(pool.includes('M1')&&random(5)===0?'M1':pick(pool));
   if(!m||active(m)>=2||overdue(m,start))return;
-  const choices=(opts.waiter?single:circulation).filter(c=>!cohortIds.has(c.id)&&status(c)==='available'&&!ownsItem(m,c)&&(start<MID||!['C1','C7','C8'].includes(c.id)));
+  const choices=(opts.waiter?single:circulation).filter(c=>!cohortIds.has(c.id)&&status(c)==='available'&&eligible(m,c,start)&&!ownsItem(m,c)&&(start<MID||!['C1','C7','C8'].includes(c.id)));
   const c=opts.copy||pick(choices);
-  if(!c||status(c)!=='available'||ownsItem(m,c))return;
+  if(!c||status(c)!=='available'||!eligible(m,c,start)||ownsItem(m,c))return;
   const h=send(m,start,'confirm_hold',{item_id:c.item_id,copy_id:c.id}).hold;
   if(opts.expire||opts.open)return;
   if(opts.cancel){const at=shortly(start,22,95);plan(at,()=>{if(stillOpen(h))send(m,at,'cancel_hold',{hold_id:h.id});});return;}
@@ -224,6 +239,11 @@ while(day+16*HOUR<END){
  if(!opening(day))day-=DAY;
 }
 slot(END,{copy:circulation.find(c=>c.id==='C8'),member:'M2',open:true});
+for(const {at,payload,operation} of staffEvents){
+ if(!operation.endsWith('.training_status_changed')||payload.status!=='verified'||Number(payload.member_id.slice(1))<=10||random(5)>=2)continue;
+ const copies=circulation.filter(c=>data.items.find(i=>i.id===c.item_id).tool_category_id===payload.tool_category_id);
+ slot(session(Date.parse(at),1+random(12)),{copy:pick(copies),member:payload.member_id,fast:random(3)===0,nextDay:random(4)===0});
+}
 while(pending.length){
  pending.sort((a,b)=>a.t-b.t);
  const {t,fn}=pending.shift();if(until!==null&&t>until)break;assert.ok(t>=Date.parse(state.materialized_at));
@@ -234,8 +254,10 @@ state.member_id='M1';
 validateSeed(as('M1',state.materialized_at),state);
 const binding={...b,people:state.members.map(({id,name})=>({person_id:id,name})),objects:{...b.objects,[app]:[...state.items,...state.copies,...state.holds,...state.loans,...state.attempts].map(x=>x.id)}};
 const out=JSON.stringify(state,null,2)+'\n';
-if(bindingOnly)process.stdout.write(JSON.stringify(binding,null,2)+'\n');
+if(staffCoverage)process.stdout.write(JSON.stringify(staff.coverage(appliedStaffEvents),null,2)+'\n');
+else if(staffOnly)process.stdout.write(JSON.stringify(appliedStaffEvents,null,2)+'\n');
+else if(bindingOnly)process.stdout.write(JSON.stringify(binding,null,2)+'\n');
 else if(paired)process.stdout.write(JSON.stringify({data:state,binding,virtual_now:state.materialized_at},null,2)+'\n');
-else if(until!==null)process.stdout.write(out);
+else if(until!==null||borrowLoop)process.stdout.write(out);
 else if(process.argv.includes('--check'))assert.equal(out,fs.readFileSync(path.join(__dirname,'evaluation-v1.json'),'utf8'));
 else fs.writeFileSync(path.join(__dirname,'evaluation-v1.json'),out);

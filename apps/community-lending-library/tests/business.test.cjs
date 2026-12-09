@@ -6,6 +6,50 @@ const ctx=(virtual_now='2026-12-10T09:00:00+08:00')=>({binding,virtual_now,role:
 const call=(d,n,a={},c=ctx())=>handleTool(c,d,A+'.'+n,a);
 const send=(d,payload,operation='desk_outcome',at='2026-12-10T09:00:00+08:00',event_id='desk-test')=>applyEvent({...ctx(at),role:'infra'},d,{event_id,at,payload,operation:A+'.'+operation});
 const payload=(operation,attempt,outcome='accepted')=>({operation,attempt,outcome,member_id:'M1',copy_id:'C4'});
+const training=(member_id='M1',tool_category_id='restricted-tools',fields={})=>({member_id,tool_category_id,status:'verified',valid_from:'2026-12-01',valid_until:'2026-12-10',...fields});
+const withTraining=(item,records=[])=>{
+ const d=data();d.items.find(x=>x.id===item).tool_category_id='restricted-tools';
+ d.tool_categories=[{id:'restricted-tools',training_required:true},{id:'other-tools',training_required:true}];d.training_records=records;
+ validateSeed(ctx(),d);return d;
+};
+test('both copies require current training for the bound member and item category',()=>{
+ for(const records of [[],[training('M2')],[training('M1','other-tools')],[training('M1','restricted-tools',{valid_until:'2026-12-09'})],[training('M1','restricted-tools',{status:'revoked'})]]){
+  const d=withTraining('I1',records),before=structuredClone(d);
+  for(const copy_id of ['C1','C2'])assert.throws(()=>call(d,'confirm_hold',{item_id:'I1',copy_id}),{code:'training_required'});
+  assert.deepEqual(d,before);
+ }
+ const d=withTraining('I1',[training()]);
+ for(const copy_id of ['C1','C2'])assert.equal(call(d,'confirm_hold',{item_id:'I1',copy_id}).result.hold.copy_id,copy_id);
+});
+test('checkout rechecks training at the desk when the verification expires overnight',()=>{
+ const d=withTraining('I2',[training()]),before=ctx('2026-12-10T23:59:59+08:00'),after=ctx('2026-12-11T00:00:00+08:00');
+ const pending=call(d,'request_checkout',{hold_id:'H1'},before).data;
+ assert.throws(()=>call(d,'request_checkout',{hold_id:'H1'},after),{code:'training_required'});
+ assert.throws(()=>send(structuredClone(pending),payload('checkout',2),'desk_outcome',after.virtual_now),{code:'training_required'});
+ const revoked=structuredClone(pending);revoked.training_records[0].status='revoked';
+ assert.throws(()=>send(revoked,payload('checkout',2),'desk_outcome',before.virtual_now),{code:'training_required'});
+ const accepted=send(structuredClone(pending),payload('checkout',2),'desk_outcome',before.virtual_now);
+ assert.equal(call(accepted,'list_loans',{},before).result.loans[0].copy_id,'C4');
+ assert.equal(call(pending,'list_holds',{},after).result.holds[0].status,'open');
+ assert.equal(call(pending,'list_loans',{},after).result.loans.length,0);
+ assert.equal(call(pending,'list_activity',{},after).result.attempts.at(-1).status,'pending');
+});
+test('queue never auto-creates an untrained hold and promotes at training start',()=>{
+ let d=withTraining('I1',[training('M3','restricted-tools',{valid_from:'2026-12-11',valid_until:'2026-12-12'})]);
+ d=send(d,{item_id:'I1',member_id:'M3',sequence:12},'queue_join');
+ assert.equal(d.queue.at(-1).member_id,'M3');
+ assert.equal(d.holds.some(x=>x.member_id==='M3'),false);
+ const projected=call(d,'confirm_hold',{item_id:'I3',copy_id:d.copies.find(x=>x.item_id==='I3'&&!x.maintenance).id},ctx('2026-12-11T11:00:00+08:00')).data;
+ const promoted=projected.holds.find(x=>x.member_id==='M3');
+ assert.equal(promoted.copy_id,'C1');
+ assert.equal(promoted.created_at,'2026-12-10T16:00:00.000Z');
+});
+test('seed rejects broken training links, duplicate verifications and invalid calendar dates',()=>{
+ const d=withTraining('I1',[training()]);
+ for(const record of [training('unknown'),training('M1','unknown'),training('M1','other-tools',{valid_until:'2026-02-30'}),training()]){
+  assert.throws(()=>validateSeed(ctx(),{...d,training_records:[...d.training_records,record]}),{code:'invalid_seed'});
+ }
+});
 test('catalog has maintenance exclusion, bound user isolation and non-mutating derived clock reads',()=>{
  const d=data(),before=structuredClone(d);validateSeed(ctx(),d);
  assert.equal(call(d,'search_items').result.items.length,8);

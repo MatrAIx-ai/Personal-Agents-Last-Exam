@@ -1,17 +1,66 @@
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path');
-const {createHash}=require('node:crypto'),fs=require('node:fs');
+const {createHash}=require('node:crypto'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
 const app='community-lending-library';
 const root=process.env.PALE_RUNTIME_ROOT||path.resolve(__dirname,'../../../runtime');
 const {prepare}=require(path.join(root,'prepare.cjs')),{Client}=require(path.join(root,'client.cjs'));
 const src=path.resolve(__dirname,'..'), staging=prepare(src), history=require('../data/evaluation-v1.json');
-const provenance=require('../data/dataset-v1.json'),{datasetFor,count}=require('../data/provenance.cjs'), report=require('../data/coverage-v1.json');
+const provenance=require('../data/dataset-v1.json'),{datasetFor,count,borrowLoopDatasetFor}=require('../data/provenance.cjs'), report=require('../data/coverage-v1.json');
 const base=require('../fixtures/minimal.json'), binding=require('../data/evaluation-binding-v1.json');
 const state=path.join(staging.root,'history-test'), run='lending-evaluation-proof';
 const make=(role,id=run)=>new Client(app,role,id,state,'history-'+role,{registry:staging.registry,...(role==='infra'?{initialProfile:'sandbox'}:{})});
 const i=make('infra'),a=make('agent'),isolated=make('agent','lending-unrelated'),otherI=make('infra','lending-unrelated');
 const ok=(r,status='ok')=>{assert.equal(r.status,status,JSON.stringify(r));return r;};
 const read=n=>a.call(app+'.'+n,{});
+const generate=(...args)=>execFileSync(process.execPath,[path.join(src,'data','generate.cjs'),...args],{encoding:'utf8'});
+async function verifyBorrowLoop(bundle){
+ const training=e=>e.operation===app+'.training_status_changed';
+ const generation=generate('--borrowloop','--profile'), full=JSON.parse(generation);
+ assert.equal(generate('--borrowloop','--profile'),generation);
+ const eventBytes=generate('--borrowloop','--staff-events'), events=JSON.parse(eventBytes);
+ const monthly=JSON.parse(generate('--borrowloop','--staff-coverage'));
+ assert.equal(monthly.staff_events_sha256,createHash('sha256').update(eventBytes).digest('hex'));
+ assert.equal(monthly.months.length,24);
+ assert.ok(monthly.months.every(x=>x.training_events>0&&x.condition_events>0&&x.distinct_event_dates>1));
+ for(const k of ['training_events','condition_events','distinct_event_dates'])assert.ok(new Set(monthly.months.map(x=>x[k])).size>1,k+' varies across months');
+ assert.equal(monthly.months.reduce((n,x)=>n+x.training_events+x.condition_events,0),events.length);
+ assert.equal(new Set(events.map(e=>e.event_id)).size,events.length);
+ assert.deepEqual(new Set(events.filter(training).map(e=>e.payload.status)),new Set(['verified','revoked','expired']));
+ assert.ok(events.some(e=>!training(e)&&e.payload.availability==='maintenance'));
+ assert.ok(events.some(e=>!training(e)&&e.payload.condition==='Repaired'));
+ for(const k of ['members','items','copies'])assert.deepEqual(full.data[k].map(x=>x.id),history[k].map(x=>x.id));
+ const restrictedCopies=new Set(full.data.copies.filter(c=>full.data.items.some(item=>item.id===c.item_id&&item.tool_category_id)).map(c=>c.id));
+ assert.ok(full.data.loans.some(l=>restrictedCopies.has(l.copy_id)),'verified training is used in actual lending activity');
+
+ const early='2026-07-15T14:30:00+08:00', prefix=JSON.parse(generate('--borrowloop','--until',early,'--profile'));
+ const prefixEvents=events.filter(e=>Date.parse(e.at)<=Date.parse(early));
+ assert.deepEqual(JSON.parse(generate('--borrowloop','--until',early,'--staff-events')),prefixEvents);
+ assert.ok(prefixEvents.length>0&&prefixEvents.length<events.length);
+ for(const [profile,journal,usage] of [[prefix,prefixEvents,true],[full,events,false]]){
+  const current=new Map();
+  for(const e of journal.filter(training)){
+   const {member_id,tool_category_id}=e.payload;
+   current.set(member_id+'/'+tool_category_id,{...e.payload,updated_at:e.at});
+  }
+  assert.deepEqual(profile.data.training_records,[...current.values()]);
+  assert.deepEqual(profile.data.training_history,journal.filter(training).map(e=>({event_id:e.event_id,...e.payload,updated_at:e.at})));
+  assert.deepEqual(profile.data.condition_reports,journal.filter(e=>!training(e)).map(e=>({at:e.at,report:e.payload})));
+  const old=ok(await i.call('env.snapshot'));
+  ok(await i.call('env.load_seed',{...profile,expected_version:old.version,request_id:'borrowloop-history-'+profile.virtual_now,bundle:{...bundle,dataset:borrowLoopDatasetFor(profile.data)}}),'ready');
+  const loaded=ok(await i.call('env.snapshot'));
+  assert.deepEqual(loaded.snapshot.data,profile.data);
+  const item=ok(await a.call(app+'.get_item',{item_id:'I12'}));
+  assert.equal(item.training.eligible,usage);
+  const record=current.get(profile.data.member_id+'/'+item.training.tool_category_id);
+  assert.equal(item.training.status,record.status);
+  const expected=journal.filter(e=>training(e)&&e.payload.member_id===profile.data.member_id&&e.payload.tool_category_id===item.training.tool_category_id)
+   .map(({event_id,at,payload:{status,valid_from,valid_until}})=>({event_id,at,status,valid_from,valid_until}));
+  assert.ok(expected.length>1);
+  assert.deepEqual(item.training_history,expected);
+  for(const copy of item.copies)assert.deepEqual(copy.condition_history||[],profile.data.condition_reports.filter(x=>x.report.copy_id===copy.id));
+ }
+ console.log('PASS: deterministic BorrowLoop journal; '+events.length+' staff events across '+monthly.distinct_event_dates+' dates and 24 months; existing IDs, lending activity, exact cutoffs and full-window Core/MCP readback.');
+}
 async function main(){
  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(src,'data','evaluation-v1.json'))).digest('hex'),report.sha256);
  await Promise.all([i.initialize(),a.initialize(),isolated.initialize(),otherI.initialize()]);
@@ -60,7 +109,7 @@ async function main(){
  assert.deepEqual(ok(await i.call('env.snapshot')).snapshot.receipts,{});
  assert.deepEqual(ok(await read('list_holds')).holds,holds);
  for(const clock of ['2025-01-01','2025-03-01','2025-03-01T14:30:00+08:00','2025-09-10','2026-06-15','2026-11-20','2026-11-20T14:30:00+08:00','2026-12-31T15:51:00+08:00']){
-  const profile=JSON.parse(require('node:child_process').execFileSync(process.execPath,[path.join(src,'data','generate.cjs'),'--until',clock,'--profile'],{encoding:'utf8'}));
+  const profile=JSON.parse(generate('--until',clock,'--profile'));
   const {data,binding}=profile;
   assert.deepEqual(binding.objects[app],[...data.items,...data.copies,...data.holds,...data.loans,...data.attempts].map(x=>x.id));
   const old=ok(await i.call('env.snapshot'));
@@ -75,6 +124,7 @@ async function main(){
   ok(await read('search_items'));ok(await read('list_holds'));ok(await read('list_loans'));ok(await read('list_activity'));
   if(clock==='2026-12-31T15:51:00+08:00'){assert.deepEqual(data,history);assert.deepEqual(binding,opts.binding);}
  }
+ await verifyBorrowLoop(bundle);
  console.log('PASS: versioned full-window seed in real Infra MCP; 2025 accepted, pre-floor rejected; separate Agent queried '+holds.length+' holds, '+loans.length+' loans and '+receipts.length+' attempts; owner scope, other-run isolation and reset verified. A mismatched early clock was rejected without committing; eight exact-time prefixes were loaded and queried separately.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await Promise.allSettled([i.close(),a.close(),isolated.close(),otherI.close()]);staging.cleanup();});

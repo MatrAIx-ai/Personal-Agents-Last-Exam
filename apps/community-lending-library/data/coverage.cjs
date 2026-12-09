@@ -1,22 +1,31 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const assert=require('node:assert/strict');
-const bytes=fs.readFileSync(path.join(__dirname,'evaluation-v1.json')), d=JSON.parse(bytes);
+const {execFileSync}=require('node:child_process');
+const borrowLoop=process.argv.includes('--borrowloop');
+const generate=(...args)=>execFileSync(process.execPath,[path.join(__dirname,'generate.cjs'),...(borrowLoop?['--borrowloop']:[]),...args]);
+const bytes=borrowLoop?generate():fs.readFileSync(path.join(__dirname,'evaluation-v1.json')), d=JSON.parse(bytes);
 const timezone='Asia/Shanghai', fmt=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'});
 const date=value=>{
  const fields=Object.fromEntries(fmt.formatToParts(new Date(value)).map(p=>[p.type,p.value]));
  return fields.year+'-'+fields.month+'-'+fields.day;
 };
-const sets={}, months={}, overall=new Set();
+const sets={}, months={}, overall=new Set(), sources={};
 const before=(a,b)=>Date.parse(a)<Date.parse(b);
 const countBy=(rows,key)=>Object.fromEntries([...new Set(rows.map(key))].sort().map(k=>[k,rows.filter(r=>key(r)===k).length]));
-function add(event, instant){
+function add(event, instant, source='synthetic-lending-v1'){
  if(!instant)return;
  const day=date(instant);assert.ok(day>='2025-01-01'&&day<='2026-12-31',day);
  const key=day.slice(0,7);
  const m=(months[key]??={dates:new Set(),events:{},source:'synthetic-lending-v1'});
  m.dates.add(day);m.events[event]=(m.events[event]||0)+1;
  (sets[event]??=new Set()).add(day);overall.add(day);
+ if(borrowLoop){
+  for(const group of [sources,m.sources??={}]){
+   const bucket=(group[source]??={events:0,dates:new Set()});
+   bucket.events++;bucket.dates.add(day);
+  }
+ }
 }
 for(const h of d.holds)add('hold_created',h.created_at);
 for(const l of d.loans){
@@ -24,6 +33,12 @@ for(const l of d.loans){
 }
 for(const a of d.attempts){add('desk_requested',a.requested_at);add('desk_resolved',a.resolved_at);}
 for(const q of [...d.queue,...d.queue_history]){add('queue_joined',q.joined_at);add('queue_ended',q.ended_at);}
+const staff=borrowLoop?JSON.parse(generate('--staff-events')):null;
+const staffReport=staff&&require('./borrowloop.cjs').coverage(staff);
+if(staffReport){
+ assert.ok(staffReport.months.every(m=>m.training_events>0&&m.condition_events>0));
+ for(const event of staff)add(event.operation.split('.').at(-1),event.at,staffReport.source);
+}
 assert.equal(Object.keys(months).length,24);
 const sorted=[...overall].sort();assert.equal(sorted[0],'2025-01-01');assert.equal(sorted.at(-1),'2026-12-31');
 const members=new Set(d.members.map(m=>m.id));
@@ -41,7 +56,7 @@ const pickups=d.loans.map(l=>{
 const returnRemainders=d.loans.filter(l=>l.returned_at).map(l=>Math.floor((Date.parse(l.returned_at)-Date.parse(l.checked_out_at))/60000)%1440);
 const holdCounts=Object.fromEntries(Object.keys(months).sort().map(k=>[k,months[k].events.hold_created||0]));
 const byClock=['2025-03-01','2025-03-01T14:30:00+08:00','2025-09-10','2026-06-15','2026-11-20','2026-11-20T14:30:00+08:00'].map(clock=>{
- const {data:p}=JSON.parse(require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'generate.cjs'),'--until',clock,'--profile'],{encoding:'utf8'}));
+ const {data:p}=JSON.parse(generate('--until',clock,'--profile'));
  const loans=p.loans.filter(l=>!l.returned_at), scoped=a=>a.filter(x=>x.member_id===p.member_id).length;
  assert.ok(scoped(loans)&&scoped(p.queue),clock+' has a member loan and a waitlist');
  return {clock,open_loans:loans.length,open_waitlists:p.queue.length,own_open_loans:scoped(loans),own_waitlists:scoped(p.queue),own_open_holds:scoped(p.holds.filter(h=>h.status==='open'))};
@@ -113,4 +128,18 @@ const report={
  exclusions:['Copy/member/item definitions are undated. Derived hold expiry and due dates are obligations, not actual activity. Null optional dates are not counted.'],
  months:Object.fromEntries(Object.entries(months).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,{...v,dates:v.dates.size}]))
 };
+if(staffReport){
+ const summarize=groups=>Object.fromEntries(Object.entries(groups).map(([id,g])=>[id,{kind:'synthetic',events:g.events,distinct_dates:g.dates.size}]));
+ report.source='community-lending-library-borrowloop-v1';
+ report.sources=summarize(sources);
+ report.staff_events_sha256=staffReport.staff_events_sha256;
+ report.events=Object.values(sources).reduce((n,x)=>n+x.events,0);
+ report.seeded_rows={...report.seeded_rows,tool_categories:d.tool_categories.length,training_records:d.training_records.length,training_history:d.training_history.length,condition_reports:d.condition_reports.length};
+ report.date_fields.staff_journal=['at'];
+ report.gaps=['Neither the inherited circulation history nor the added staff workflow events are observed records. See the Berkeley source register for the reference-only alternate dates and reuse limits.'];
+ for(const [key,m] of Object.entries(report.months)){
+  delete m.source;
+  m.sources=summarize(months[key].sources);
+ }
+}
 console.log(JSON.stringify(report,null,2));

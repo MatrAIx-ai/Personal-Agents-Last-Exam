@@ -1,0 +1,90 @@
+[
+  {
+    "shot": "01-catalog-denied.png",
+    "run": "borrowloop-staff",
+    "expected": "Catalog shows the bound member lacks verified training for the restricted item.",
+    "observed": "Catalog | Lending state loaded. | Availability, Board game, Craft ruler | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "02-item-denied.png",
+    "run": "borrowloop-staff",
+    "expected": "Item detail shows no verification and does not offer the Copy 1 hold action.",
+    "observed": "Measuring tape | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "03-hold-preview.png",
+    "run": "borrowloop-staff",
+    "expected": "Infra receipt browser-training unlocks the Copy 1 hold preview after reload; the preview has not written anything.",
+    "observed": "Measuring tape | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "04-hold-confirmed.png",
+    "run": "borrowloop-staff",
+    "expected": "Confirm creates H2 on Copy 1 (C1).",
+    "observed": "Measuring tape | Hold confirmed. Show your reservation at the lending desk to check out. | Availability, Copies and reservations, Copy 1 | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 2
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "05-item-maintenance.png",
+    "run": "borrowloop-staff",
+    "expected": "Infra receipt browser-report makes C1 unavailable. Reload shows the report; the hold remains open.",
+    "observed": "Measuring tape | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 3
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "06-hold-reconciliation.png",
+    "run": "borrowloop-staff",
+    "expected": "After reload, the member view and independent Agent MCP agree that H2 is open, flagged, and has no checkout action.",
+    "observed": "Holds and queue | Lending state loaded. | Open holds, Measuring tape, Magnifying glass | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 3
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "07-loan-condition.png",
+    "run": "borrowloop-staff",
+    "expected": "Current Loans shows the report on C4 after reload. Core and MCP verify that L2 remains on loan.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 2 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 6
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "08-catalog-condition.png",
+    "run": "borrowloop-staff",
+    "expected": "After reload the card highlights maintenance on C1; opening other reports shows serviceable C2. The reports agree with independent MCP.",
+    "observed": "Catalog | Lending state loaded. | Availability, Board game, Craft ruler | Core: 1 open holds, 2 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 7
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  }
+]

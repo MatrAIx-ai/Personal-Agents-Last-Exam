@@ -13,12 +13,17 @@ async function main(){
  const p=prepare(path.resolve(__dirname,'..')),stateDir=p.root+'/visual',hosts=[],clients=[];
  let browser;
  const markers=[], layout={};
+ const borrowLoopOnly=process.argv.includes('--borrowloop-only');
  const layoutSource=process.env.PALE_LAYOUT_JS?fs.readFileSync(process.env.PALE_LAYOUT_JS,'utf8'):null;
  const layoutDir=process.env.PALE_LENDING_LAYOUT_DIR;
+ const writeEvidence=()=>{
+  if(screenDir)fs.writeFileSync(path.join(screenDir,'steps.json'),JSON.stringify(markers,null,2)+'\n');
+  if(layoutDir&&layoutSource)fs.writeFileSync(path.join(layoutDir,'candidate.json'),JSON.stringify(layout,null,2)+'\n');
+ };
  try{
   browser=await chromium.launch({chromiumSandbox:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   console.log('Browser '+browser.version()+' · Node '+process.version+' · viewport 1280 × 850');
-  async function boot(run,preset,member){
+  async function boot(run,preset,member,configure){
    const infra=new Client(APP,'infra',run,stateDir,run+'-infra',{registry:p.registry,initialProfile:'sandbox'});
    const agent=new Client(APP,'agent',run,stateDir,run+'-agent',{registry:p.registry});clients.push(infra,agent);
    await Promise.all([infra.initialize(),agent.initialize()]);
@@ -28,6 +33,7 @@ async function main(){
    const prefix=preset.startsWith('prefix:')?JSON.parse(require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'../data/generate.cjs'),'--until',preset.slice(7),'--profile'])):null;
    const {profile,...seed}=prefix|| (d?{data:structuredClone(d),binding:structuredClone(require('../data/evaluation-binding-v1.json')),virtual_now:d.materialized_at}:build(preset));
    if(member){seed.data.member_id=member;seed.binding.accounts[0].owner_person_id=member;}
+   if(configure)configure(seed.data);
    const loaded=await infra.call('env.load_seed',{...seed,bundle:{...before.snapshot.resources.bundle,dataset:d||prefix?datasetFor(seed.data):datasetFor(seed.data,before.snapshot.resources.bundle.dataset)},expected_version:before.version,request_id:run+'-seed'});
    assert.equal(loaded.status,'ready',JSON.stringify(loaded));
    const host=await start({app:APP,registry:p.registry,run,stateDir,profile:'sandbox'});hosts.push(host);
@@ -41,16 +47,21 @@ async function main(){
     const r=await infra.call('env.apply_event',{expected_version:d.version,event:{event_id:id,at:d.snapshot.virtual_now,operation:APP+'.'+operation,payload}});
     assert.equal(r.status,'committed',JSON.stringify(r));return r;
    };
-   const screen=async(id,expected)=>{
+   const screen=async(id,expected,focus)=>{
     const name=id+'.png',s=await data();
-    const measure={'30-evaluation-catalog':'catalog-browse','02-item':'item-availability'}[id];
+    const measure=(borrowLoopOnly?{'01-catalog-denied':'catalog-browse','02-item-denied':'item-availability'}:{'30-evaluation-catalog':'catalog-browse','02-item':'item-availability'})[id];
     if(measure&&layoutDir&&layoutSource){
       fs.mkdirSync(layoutDir,{recursive:true});await page.evaluate('document.fonts.ready');
+      await page.locator('img.cover').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
       const f=await page.evaluate('('+layoutSource+')()'), shot='candidate-'+measure+'.jpg';
       await page.screenshot({path:path.join(layoutDir,shot),type:'jpeg',quality:70,fullPage:true,clip:{x:0,y:0,width:f.viewport,height:Math.min(2400,f.scroll_h)}});
       layout[measure]={...f,url:'http://127.0.0.1/'+new URL(page.url()).hash,shot};
     }
-    if(screenDir){fs.mkdirSync(screenDir,{recursive:true});await page.screenshot({path:path.join(screenDir,name),fullPage:false});}
+    if(screenDir){
+     fs.mkdirSync(screenDir,{recursive:true});
+     if(focus)await focus.scrollIntoViewIfNeeded();
+     await page.screenshot({path:path.join(screenDir,name),fullPage:false});
+    }
     assert.doesNotMatch(await page.locator('body').innerText(), /\b(?:fictional|simulated|demonstration)\b/i);
     const d=s.snapshot.data, heading=await page.getByRole('heading',{level:2}).innerText(), status=await page.locator('#status').innerText();
     const alerts=(await page.getByRole('alert').allTextContents()).filter(Boolean);
@@ -61,6 +72,59 @@ async function main(){
    await page.goto(host.accessUrl);try {await text('Search the cooperative catalog');} catch (error) {console.error(JSON.stringify({status:await page.locator('body').innerText(),errors}));throw error;}
    return {agent,page,press,text,data,screen,apply,errors,host};
   }
+  const borrowloop=await boot('borrowloop-staff','happy-cycle',undefined,d=>{
+   d.items.find(i=>i.id==='I1').tool_category_id='restricted-tools';
+   d.tool_categories=[{id:'restricted-tools',training_required:true}];
+  });
+  const capture=async(id,expected,focus)=>{if(borrowLoopOnly)await borrowloop.screen(id,expected,focus);};
+  await borrowloop.text('Training required · no verification');
+  await capture('01-catalog-denied','Catalog shows the bound member lacks verified training for the restricted item.',borrowloop.page.getByText('Training required · no verification',{exact:true}));
+  await borrowloop.press('Open Measuring tape');
+  await borrowloop.text('Training required · no verification');
+  assert.equal(await borrowloop.page.getByRole('button',{name:'Preview hold for Copy 1',exact:true}).count(),0);
+  await capture('02-item-denied','Item detail shows no verification and does not offer the Copy 1 hold action.',borrowloop.page.getByText('Training required · no verification',{exact:true}));
+  await borrowloop.apply('browser-training','training_status_changed',{member_id:'M1',tool_category_id:'restricted-tools',status:'verified',verified_by:'staff-07',valid_from:'2026-12-01',valid_until:'2026-12-31',source_record_id:'TR-BROWSER'});
+  await borrowloop.page.reload();await borrowloop.text('Training verified through 2026-12-31');
+  await borrowloop.press('Preview hold for Copy 1');
+  await capture('03-hold-preview','Infra receipt browser-training unlocks the Copy 1 hold preview after reload; the preview has not written anything.',borrowloop.page.getByRole('button',{name:'Confirm hold',exact:true}));
+  await borrowloop.press('Confirm hold');
+  await borrowloop.text('Hold confirmed');
+  const hold=(await borrowloop.data()).snapshot.data.holds.find(h=>h.copy_id==='C1'&&h.member_id==='M1'&&h.status==='open');assert.ok(hold);
+  await capture('04-hold-confirmed','Confirm creates '+hold.id+' on Copy 1 (C1).');
+  await borrowloop.apply('browser-report','copy_condition_reported',{copy_id:'C1',report_id:'RPT-BROWSER',reported_by:'staff-07',condition:'Damaged',finding:'Inspection found a damaged housing.',availability:'maintenance',source_record_id:'CR-BROWSER'});
+  await borrowloop.page.reload();await borrowloop.text('Inspection found a damaged housing.');
+  assert.equal(await borrowloop.page.getByRole('button',{name:'Preview hold for Copy 1',exact:true}).count(),0);
+  await capture('05-item-maintenance','Infra receipt browser-report makes C1 unavailable. Reload shows the report; the hold remains open.',borrowloop.page.getByText('Inspection found a damaged housing.',{exact:false}));
+  await borrowloop.press('Holds and queue');await borrowloop.text('Needs reconciliation');
+  await borrowloop.page.reload();await borrowloop.text('Needs reconciliation');
+  assert.equal(await borrowloop.page.getByRole('button',{name:'Request checkout for Measuring tape · Copy 1',exact:true}).count(),0);
+  const mcpHold=(await borrowloop.agent.call(APP+'.list_holds')).holds.find(h=>h.id===hold.id);
+  assert.equal(mcpHold.status,'open');assert.equal(mcpHold.needs_reconciliation,true);
+  assert.equal(mcpHold.copy_condition.report.availability,'maintenance');
+  await capture('06-hold-reconciliation','After reload, the member view and independent Agent MCP agree that '+hold.id+' is open, flagged, and has no checkout action.',borrowloop.page.getByText('Needs reconciliation',{exact:false}));
+  await borrowloop.press('Request checkout for Magnifying glass · Copy 2');await borrowloop.text('Checkout requested');
+  await borrowloop.apply('browser-desk','desk_outcome',{operation:'checkout',attempt:2,outcome:'accepted',member_id:'M1',copy_id:'C4'});
+  const beforeLoanReport=(await borrowloop.data()).snapshot.data.loans;
+  await borrowloop.apply('browser-loan-report','copy_condition_reported',{copy_id:'C4',report_id:'RPT-LOAN-BROWSER',reported_by:'staff-07',condition:'Damaged',finding:'Staff recorded a loose housing; service is required.',availability:'maintenance',source_record_id:'CR-LOAN-BROWSER'});
+  await borrowloop.press('Current loans');await borrowloop.text('Staff recorded a loose housing');
+  await borrowloop.page.reload();await borrowloop.text('Staff recorded a loose housing');
+  assert.deepEqual((await borrowloop.data()).snapshot.data.loans,beforeLoanReport);
+  const mcpLoan=(await borrowloop.agent.call(APP+'.list_loans')).loans.find(l=>l.copy_id==='C4');
+  assert.equal(mcpLoan.returned_at,null);assert.equal(mcpLoan.copy_condition.report.report_id,'RPT-LOAN-BROWSER');
+  await capture('07-loan-condition','Current Loans shows the report on C4 after reload. Core and MCP verify that '+mcpLoan.id+' remains on loan.',borrowloop.page.getByText('Staff recorded a loose housing',{exact:false}));
+  await borrowloop.apply('browser-other-copy-report','copy_condition_reported',{copy_id:'C2',report_id:'RPT-C2-BROWSER',reported_by:'staff-07',condition:'Inspected',finding:'Staff found no defects.',availability:'available',source_record_id:'CR-C2-BROWSER'});
+  await borrowloop.press('Catalog');await borrowloop.text('C1 · Maintenance: Damaged');
+  await borrowloop.page.reload();await borrowloop.text('C1 · Maintenance: Damaged');
+  const measuringCard=borrowloop.page.locator('.item-grid .record').filter({hasText:'Measuring tape'});
+  const otherReport=measuringCard.getByText('C2 · Serviceable: Inspected',{exact:false});
+  assert.equal(await otherReport.isVisible(),false);
+  await measuringCard.getByText('Other copy reports',{exact:true}).click();await otherReport.waitFor({state:'visible'});
+  const search=await borrowloop.agent.call(APP+'.search_items',{query:'Measuring tape'});
+  assert.deepEqual(search.copy_conditions.I1.map(r=>[r.copy_id,r.availability]),[['C1','maintenance'],['C2','available']]);
+  await capture('08-catalog-condition','After reload the card highlights maintenance on C1; opening other reports shows serviceable C2. The reports agree with independent MCP.',otherReport);
+  assert.deepEqual(borrowloop.errors,[]);
+  await borrowloop.page.close();
+  if(borrowLoopOnly){writeEvidence();console.log('PASS: BorrowLoop training, hold reconciliation, and copy condition on catalog and loan screens through Chromium and independent MCP.');return;}
   const {agent,page,press,text,data,screen,apply,errors,host}=await boot('lending-review-normal','happy-cycle');
   const read=(name,args={})=>agent.call(APP+'.'+name,args);
   const desk=(operation,attempt,outcome,id)=>apply(id,'desk_outcome',{operation,attempt,outcome,member_id:'M1',copy_id:'C4'});
@@ -300,8 +364,7 @@ async function main(){
   assert.ok(queueBox&&pastBox&&queueBox.y<pastBox.y&&queueBox.y+queueBox.height<850,'actionable queue above historical holds and in viewport');
   await march.screen('32-mar01-waitlist','Same historical clock and account: Mei Lin sees one live queue entry; independent Agent read agrees.');
   assert.deepEqual(march.errors,[]);
-  if(screenDir)fs.writeFileSync(path.join(screenDir,'steps.json'),JSON.stringify(markers,null,2)+'\n');
-  if(layoutDir&&layoutSource)fs.writeFileSync(path.join(layoutDir,'candidate.json'),JSON.stringify(layout,null,2)+'\n');
+  writeEvidence();
   console.log('PASS: '+markers.length+' ordered Chromium states; five views, same-route reload, back/forward, auth-scoped deep links and calendar history, hold/cap, desk rejection+retry, checkout/return, renewal/race, overdue/maintenance; separate Core/Agent readbacks and no JS errors.');
  }finally{
   await browser?.close();await Promise.allSettled(clients.map(c=>c.close()));await Promise.allSettled(hosts.map(h=>h.close()));p.cleanup();

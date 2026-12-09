@@ -26,3 +26,19 @@ PALE_RUNTIME_ROOT=/absolute/path/to/runtime node tests/history-coverage.cjs
 Use `--until YYYY-MM-DD` for midnight Asia/Shanghai or supply an explicit offset timestamp. The replay executes only scheduled activity through the cutoff (inclusive), reconciles derived expiration and FIFO promotion, and never emits future receipts, returns or renewals. Later due/expiry dates of already-active records can remain visible. `--profile` emits `data`, `binding` and `virtual_now`. To seed Core, also provide the observed `expected_version`, a unique `request_id`, and the current bundle with its `dataset` set to `require('./data/provenance.cjs').datasetFor(profile.data)`. This preserves provenance while making exact record counts match that prefix; do not reuse the full-window count for partial history.
 
 The Core test loads full history at 2026-12-31 15:51 Shanghai time and verifies rejection of an earlier load clock without changing App state. It also loads, queries and checks eight exact-time prefixes, reset, owner scoping, unrelated-run isolation and binding.
+
+## BorrowLoop evaluation extension
+
+The same generator can produce a BorrowLoop profile without overwriting the baseline fixture. It keeps all existing catalog, copy and member IDs and uses existing workshop items for its category rules. A separate fixed seed schedules varying numbers of staffed training appointments and inspections, with different validity lengths, expiry and revocation, damage findings and repair intervals. Staff events and lending activity replay together in time order through the lending plugin, so circulation respects training and maintenance instead of adding records retroactively. The `--staff-events` output lists the original event envelopes. The loadable profile retains current verifications, their full timelines, and all copy reports as of its clock. `get_item` exposes the training timeline only for the bound member and that item's category.
+
+```sh
+# From apps/community-lending-library:
+node data/generate.cjs --borrowloop --profile
+node data/generate.cjs --borrowloop --staff-events
+node data/generate.cjs --borrowloop --staff-coverage
+node data/coverage.cjs --borrowloop
+node data/generate.cjs --borrowloop --until 2026-07-15T14:30:00+08:00 --profile
+PALE_RUNTIME_ROOT=/absolute/path/to/runtime node tests/history-core.cjs
+```
+
+For Core imports, set the bundle's `dataset` to `borrowLoopDatasetFor(profile.data)` from [provenance.cjs](provenance.cjs). The test checks that both event types occur in all 24 months, confirms repeatability and stable IDs, and compares both training and condition histories in an exact-time prefix and the full profile through real Infra and Agent MCP. The 24-row staff coverage output reports source, counts, distinct Shanghai-local dates, and a SHA-256 for the generated journal. It covers **synthetic staff events only**; it does not claim a November 2026 Berkeley source or change the upstream catalog's licenses.

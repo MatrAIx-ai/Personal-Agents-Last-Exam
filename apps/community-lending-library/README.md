@@ -55,6 +55,32 @@ The default demo has eight ordinary item types, twelve copies, four members,
 and dated state from December 2026. M1 has hold H1 on C4; seeded attempt 1 was
 cancelled, so the next checkout for M1 / C4 is attempt 2.
 
+Custom seeds can assign an item's `tool_category_id` to a `tool_categories`
+entry with `training_required: true`. Every copy of that item then requires a
+matching `training_records` entry for the bound member and category. Only
+`verified` records count, from the start of `valid_from` through the end of
+`valid_until` in Asia/Shanghai, using the Core clock. Unrestricted items keep
+the ordinary lending rules. Holds and checkouts without current training fail
+with `training_required`, and queue promotion skips ineligible members without
+removing them from the queue. Training is checked again before a desk acceptance
+changes custody. Catalog, item, hold and loan reads expose only the signed-in
+member's eligibility for the relevant category. `get_item` also returns that
+member's staff-recorded `training_history` for the item's category, oldest
+first. A seed with only a current verification does not invent earlier changes.
+
+Infra can update a member's category verification with `training_status_changed`
+and append a copy report with `copy_condition_reported`. Both use the shared
+[event schema](schemas/events.schema.json) and Core versions and receipts. A
+maintenance report flags matching open holds for reconciliation without cancelling
+them, rerouting a checkout, or changing existing loans. A serviceable report
+removes the maintenance restriction but does not clear a flagged hold; the member
+can cancel it before making a new hold. Catalog cards show the latest report per
+reported copy (maintenance first), item detail shows the full report history,
+and hold and loan views show the latest report. No Agent operation edits staff records.
+
+See the [BorrowLoop delivery evidence](evidence/borrowloop/README.md) for the
+ordered browser demonstration, layout scores, evaluation coverage, and source gaps.
+
 Only Infra invokes `env.apply_event`, `env.advance_time`, `env.snapshot` or
 `env.reset`. Events use the latest snapshot version **outside** the event
 object. Desk outcomes match the exact
