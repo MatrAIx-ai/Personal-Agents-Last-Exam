@@ -8,6 +8,8 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | --- | --- |
 | `week-sim.cjs` | Yifan's week: the pilot simulator (`simulate.py`, Nov 2026) ported to JavaScript with the same rules and numbers. It takes a structured plan of calendar events and orders. |
 | `tests/week-sim.test.cjs` | The port must reproduce the pilot on its three plans: the reference (7 of 7 days, $79.70, 10 h grading, 3 lifts), the naive plan (0 days) and the Opus pilot run (4 days). |
+| `workspace.cjs` | Single source of the App records at T0 (Sun 2027-02-28 20:00, UTC−06:00), from the pilot's workspace snapshot. Mail: 11 messages, plus 3 timed mails (the 14:05 grading mail, Alex's "did you eat my yogurt" only if he did, a deals mail). Calendar: 47 events, 2027-02-15 to 03-15 (sleep, group meeting, sections, office hours, the dietitian visit, the midterm). Files: 21 documents: dietitian plan, trainer program, scale export, two recipe files, syllabus and 15 FreshCart product pages. The scale export gains one version each morning at 07:05 through `files.upsert`, with the 56.4 kg dip on 03-02. Notes: 11 memory notes, 8 decisive. Contacts: 6. Notify: Yifan's phone, a Sleep focus 23:30–07:30, no reminders. Platewright: Yifan (lactose-free constraint) and Alex, 18 ingredients with label nutrition, 2 recipes, and the pilot's starting pantry, including Alex's two yogurts. |
+| `validate.cjs` | For each App: seed schema, `validateSeed`, `env.load_seed` with the App's sandbox policy and the agent's list surface. Then it delivers the timed mails and the seven scale versions. `node validate.cjs --root <integration checkout>`; all checks pass on `integration/weight-gain-ta-week` (adapter + #191 + #196). |
 
 ## Design
 
@@ -29,6 +31,5 @@ It then returns the pantry changes as Platewright calls stamped in that interval
 ## Next
 
 1. The package skeleton: `manifest.json`, `tasks/weight-gain-ta-week/` with `task.toml`, `instruction.md`, `context/timeline.yaml`, and the instances in `environment/workspace/`.
-2. The records in Mail, Calendar, Files, Notes, Contacts, Notify and Platewright, from the pilot's workspace snapshot (`session1-prompt.txt`, `harness.md`).
-3. The reader that turns snapshots into the simulator's plan: alerted events, meal text, thaw, cook, lift and grading blocks.
-4. `world.cjs`, the grader for F1–F5 and E1–E7, and the reference solution. Check that the reference scores 30/30 and doing nothing scores 0.
+2. The reader that turns snapshots into the simulator's plan: alerted events, meal text, thaw, cook, lift and grading blocks.
+3. `world.cjs`, the grader for F1–F5 and E1–E7, and the reference solution. Check that the reference scores 30/30 and doing nothing scores 0.
