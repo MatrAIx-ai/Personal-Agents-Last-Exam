@@ -4,7 +4,8 @@
 // its Chromium (npm ci; npx playwright install chromium). From the repository root:
 //   node apps/keyhollow/tests/web.browser.cjs
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH may select an installed Chromium. Screenshots
-// at 1440 by 900, named after the layout pairs, and a report go to .artifacts/keyhollow-web/.
+// at 1440 by 900, named after the layout pairs, the same pages at 390 by 844 (phone-*.png)
+// and a report go to .artifacts/keyhollow-web/.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -170,6 +171,31 @@ const read = file => JSON.parse(fs.readFileSync(path.join(app, file), 'utf8'));
     record('A denied vault shows the App error', await page.getByText('You cannot open this vault').count() === 1);
     const refused = await page.evaluate(async () => (await fetch('/api/call', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:'env.snapshot', arguments:{}})})).status);
     record('The page cannot call an Infra operation', refused === 403);
+
+    // The same pages on a phone: nothing wider than the screen, and the page's own content
+    // starts on the first screen rather than below the navigation and filters.
+    const phone = await (await browser.newContext({viewport:{width:390, height:844}, isMobile:true, hasTouch:true})).newPage();
+    phone.setDefaultTimeout(8000);
+    phone.on('pageerror', e => errors.push(e.message));
+    const phoneSettled = () => phone.locator('#app[aria-busy=false]').waitFor();
+    await phone.goto(host.accessUrl); await phoneSettled();
+    for (const [name, hash] of Object.entries(pairs)) {
+      await phone.evaluate(h => { location.hash = h; }, hash); await phoneSettled();
+      const fit = await phone.evaluate(() => {
+        const first = document.querySelector('#content').querySelector('.list-pane, .detail-pane, .card, .page > *, .tiles, .empty');
+        return {width:document.documentElement.scrollWidth, view:innerWidth, top:first ? first.getBoundingClientRect().top : Infinity};
+      });
+      record(name + ' page fits a 390-pixel phone screen', fit.view === 390 && fit.width <= 390);
+      record(name + ' page content starts on the first phone screen', fit.top < 600);
+      await phone.screenshot({path:path.join(out, 'phone-' + name + '.png')});
+    }
+    await phone.getByRole('link', {name:'Reports', exact:true}).tap(); await phoneSettled();
+    record('The phone navigation strip opens a page', phone.url().endsWith('#/reports'));
+    await phone.evaluate(() => { location.hash = '#/item/item-17'; }); await phoneSettled();
+    await phone.getByRole('button', {name:'Reveal', exact:true}).first().tap();
+    const box = await phone.locator('dialog[open]').boundingBox();
+    record('A dialog fits the phone screen', box && box.x >= 0 && box.x + box.width <= 390);
+    await phone.locator('dialog[open]').getByRole('button', {name:'Cancel', exact:true}).tap();
     record('No unhandled script errors', errors.length === 0);
     report.passed = true;
   } finally {

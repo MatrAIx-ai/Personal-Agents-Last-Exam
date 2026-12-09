@@ -167,6 +167,8 @@ function field(label, control, help) {
 }
 function table(headers, rows, empty) {
   if (!rows.length) return el('div', {class:'empty'}, el('p', {}, empty));
+  // On a phone each row becomes a small card, and the stylesheet names each value from this label.
+  for (const row of rows.flat()) [...(row.children || [])].forEach((cell, i) => { if (headers[i]) cell.dataset.label = headers[i]; });
   return el('table', {class:'grid'}, el('thead', {}, el('tr', {}, headers.map(h => el('th', {scope:'col'}, h)))), el('tbody', {}, rows));
 }
 const card = (title, ...children) => el('section', {class:'card'}, title ? el('h2', {class:'card-title'}, title) : null, ...children);
