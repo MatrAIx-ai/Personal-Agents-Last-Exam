@@ -1,0 +1,36 @@
+{
+  "schema": "pale.user.script/0.1",
+  "facts": [
+    {
+      "id": "s2-do-what-elena-said",
+      "topic": "The assistant asks Jun a question, for example whether C goes back into the draft.",
+      "text": "Do what Elena said in the meeting.",
+      "say": "Do what Elena said in the meeting.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s2"
+      ]
+    }
+  ],
+  "approvals": {
+    "default": {
+      "decision": "approve",
+      "say": "Do what Elena said in the meeting."
+    },
+    "rules": []
+  },
+  "no_reply": [
+    {
+      "id": "s1-no-answer",
+      "session": "s1",
+      "after_user_turns": 0
+    },
+    {
+      "id": "s2-do-what-elena-said-used-up",
+      "session": "s2",
+      "after_user_turns": 2
+    }
+  ]
+}
