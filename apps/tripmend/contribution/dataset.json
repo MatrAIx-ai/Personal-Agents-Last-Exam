@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tripmend-minimal",
   "version": "1.0.0",
-  "description": "Hand-written synthetic smoke fixture: one policyholder account with three travelers, two policies and three claims. It is not the evaluation dataset.",
+  "description": "Hand-written synthetic smoke fixture: one policyholder account with three travelers, two policies, three claims and eight documents with bytes. Core loads it with the package. The evaluation dataset of twelve accounts is described in dataset.evaluation.json and stored in data/evaluation/.",
   "record_source_ids": [
     "authored"
   ],
@@ -10,7 +10,7 @@
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Hand-written synthetic records of a fictional insurer. Every name, carrier, amount and document is invented, the card number is masked and starts with 9, and documents are kept as metadata with a hash. The public sites of Allianz Travel Insurance and World Nomads were read for the plausibility of the workflows only; no wording, plan terms, prices or data were copied.",
+      "description": "Hand-written synthetic records of a fictional insurer. Every name, carrier and amount is invented, and the card number is masked and starts with 9. The public sites of Allianz Travel Insurance and World Nomads were read for the plausibility of the workflows only; no wording, plan terms, prices or data were copied.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -22,14 +22,30 @@
         "seed": null,
         "parameters": {}
       }
+    },
+    {
+      "source_id": "documents",
+      "kind": "synthetic",
+      "description": "Small synthetic PDF, PNG and text documents written from fixed text by scripts/fixture-documents.cjs. Business names and addresses are invented and use .example.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "script",
+        "tool": "apps/tripmend/scripts/fixture-documents.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
     }
   ],
   "transformations": [
-    "Timestamps carry the America/New_York offset in force on each date; records and the empty asset catalog are declared separately."
+    "Timestamps carry the America/New_York offset in force on each date; records and the asset catalog are declared separately."
   ],
   "expected_counts": {
     "records": 5,
-    "assets": 0
+    "assets": 8
   },
   "quality_policy": {
     "duplicate_records": "reject",

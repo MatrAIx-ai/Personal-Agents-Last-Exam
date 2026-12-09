@@ -25,9 +25,12 @@ const BYTES = {
   'image/png': text => Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]), Buffer.from('IHDR'), Buffer.alloc(17), Buffer.from(text)]),
   'image/jpeg': text => Buffer.concat([Buffer.from([255, 216, 255, 224]), Buffer.from(text), Buffer.from([255, 217])])
 };
+// Images carry their size in media, as the source Apps' read tools return it; these tiny ones declare 0 by 0 and 1 by 1.
+const MEDIA = {'image/png':{image:{width:0, height:0}}, 'image/jpeg':{image:{width:1, height:1}}};
 function file(filename, mime_type = 'application/pdf', text = filename) {
   const bytes = BYTES[mime_type](text);
-  return {filename, mime_type, base64:bytes.toString('base64'), sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+  return {filename, mime_type, base64:bytes.toString('base64'), sha256:crypto.createHash('sha256').update(bytes).digest('hex'),
+    ...(MEDIA[mime_type] ? {media:MEDIA[mime_type]} : {})};
 }
 
 // The proposal's example events, verbatim. Each one is independent of the others.

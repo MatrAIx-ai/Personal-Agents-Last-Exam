@@ -19,6 +19,17 @@ const eventValid = compile(require('../schemas/events.schema.json'), path.join(r
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 const BUDGET = {assets:64, bytes:1048576};
+// The package catalog's files, as Core loads them with the fixture.
+const PACKAGE = Object.fromEntries(require('../contribution/assets.catalog.json').assets.map(a => {
+  const bytes = require('node:fs').readFileSync(path.join(root, a.storage.path));
+  return [a.asset_id, {filename:path.basename(a.storage.path), mime_type:a.mime_type, base64:bytes.toString('base64'), sha256:a.integrity.sha256,
+    owner:{object_type:a.subjects[0].object_type, object_id:a.subjects[0].object_id}}];
+}));
+// Files stay available only while a document of the data refers to them.
+function referenced(data, blobs) {
+  const ids = new Set([...data.policies, ...data.claims].flatMap(x => x.documents.map(d => d.asset_id)));
+  return Object.fromEntries(Object.entries(blobs).filter(([id]) => ids.has(id)));
+}
 const coded = (code, message) => Object.assign(new Error(message), {code});
 const clone = value => structuredClone(value);
 
@@ -44,6 +55,12 @@ function assets(state) {
         if (bytes.toString('base64') !== file.base64) throw coded('invalid_attachment', 'Invalid attachment encoding');
         const sha = crypto.createHash('sha256').update(bytes).digest('hex');
         if (sha !== file.sha256 || !signature(bytes, file.mime_type)) throw coded('invalid_attachment', 'Attachment hash or format mismatch');
+        // Core's commit check: an image declares its size, and a PNG's must match its header.
+        const image = file.media?.image;
+        if ((file.mime_type === 'image/png' && (image?.width !== bytes.readUInt32BE(16) || image?.height !== bytes.readUInt32BE(20))) ||
+            (file.mime_type === 'image/jpeg' && !(Number.isInteger(image?.width) && Number.isInteger(image?.height)))) {
+          throw coded('invalid_bundle', 'Asset bundle validation failed: dimensions');
+        }
         const id = 'att-' + crypto.createHash('sha256').update(JSON.stringify([app, state.data.account_id, object_type, object_id, file.filename, sha])).digest('hex').slice(0, 40);
         if (ids.includes(id)) throw coded('invalid_attachment', 'Duplicate attachment');
         ids.push(id);
@@ -60,7 +77,8 @@ function assets(state) {
 
 function fixture({logging = true, seed, binding, now} = {}) {
   const logs = [], bound = clone(binding || require('../fixtures/binding.json'));
-  let state = {data:clone(seed || require('../fixtures/minimal.json')), blobs:{}, now:now || require('../fixtures/clock.json').initial_time,
+  const initial = clone(seed || require('../fixtures/minimal.json'));
+  let state = {data:initial, blobs:referenced(initial, clone(PACKAGE)), now:now || require('../fixtures/clock.json').initial_time,
     epoch:1, revision:0, receipts:{}};
   const context = (s, role = 'agent') => {
     const ctx = {app_id:app, role, virtual_now:s.now, binding:clone(bound), assets:assets(s)};
@@ -140,7 +158,7 @@ function fixture({logging = true, seed, binding, now} = {}) {
     // Infra's env.load_seed and env.reset: the loaded data, files and clock form the baseline.
     load(data, time = state.now) {
       transaction(s => {
-        Object.assign(s, {data:clone(data), blobs:{}, now:time, epoch:s.epoch + 1, revision:0, receipts:{}});
+        Object.assign(s, {data:clone(data), blobs:referenced(data, {...clone(PACKAGE), ...s.blobs}), now:time, epoch:s.epoch + 1, revision:0, receipts:{}});
         validate(s);
       });
       baseline = clone(state);

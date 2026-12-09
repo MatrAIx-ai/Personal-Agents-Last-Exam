@@ -3,7 +3,7 @@
 // rules for removing and reading documents.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, rejects, file} = require('./support.cjs');
+const {fixture, rejects, seedWith, file} = require('./support.cjs');
 
 // A new draft on pol-3 for a ferry delay on 10 March, created at the fixture's clock.
 function draft(f) {
@@ -34,6 +34,7 @@ test('tripmend.claim.document.add: an unknown kind, an unsupported format, a bad
   rejects(f, () => f.call('tripmend.claim.document.add', {id, files:[good, {kind:'receipt', file:{...file('meal.pdf'), sha256:'0'.repeat(64)}}]}), 'invalid_attachment');
   rejects(f, () => f.call('tripmend.claim.document.add', {id, files:[good, {kind:'receipt', file:{...file('meal.pdf'), mime_type:'image/png'}}]}), 'invalid_attachment');
   rejects(f, () => f.call('tripmend.claim.document.add', {id, files:Array.from({length:9}, (x, i) => ({kind:'receipt', file:file('r' + i + '.pdf')}))}), 'invalid_arguments');
+  rejects(f, () => f.call('tripmend.claim.document.add', {id, files:[{kind:'receipt', file:(({media, ...rest}) => rest)(file('taxi.png', 'image/png'))}]}), 'invalid_bundle');
   rejects(f, () => f.call('tripmend.claim.document.add', {id:'cl-9', files:[good]}), 'not_found');
   assert.deepEqual(f.data.claims.find(c => c.id === id).documents, []);
 });
@@ -75,6 +76,18 @@ test('tripmend.claim.document.get: stored bytes come back unchanged; metadata-on
   const r = f.call('tripmend.claim.document.get', {id, document_id:doc});
   assert.deepEqual([r.file.base64, r.file.sha256, r.file.filename, r.document.kind, r.document.available], [sent.base64, sent.sha256, sent.filename,
     'carrier_notice', true]);
-  rejects(f, () => f.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-2'}), 'document_unavailable');
+  assert.equal(f.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-2'}).file.filename, 'airport-hotel-receipt.pdf');
+  const old = fixture({seed:seedWith(s => { s.claims[1].documents[0].asset_id = null; })});
+  rejects(old, () => old.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-2'}), 'document_unavailable');
   rejects(f, () => f.call('tripmend.claim.document.get', {id:'cl-3', document_id:'doc-2'}), 'not_found');
+});
+
+test('documents: the fixture\'s documents match their files under assets/fixture/ and the package catalog', () => {
+  const fs = require('node:fs'), path = require('node:path'), {DOCUMENTS, files} = require('../scripts/fixture-documents.cjs');
+  const app = path.resolve(__dirname, '..'), seed = require('../fixtures/minimal.json');
+  for (const [rel, body] of files()) assert.ok(fs.readFileSync(path.join(app, rel)).equals(Buffer.from(body)), rel);
+  const stored = [...seed.policies, ...seed.claims].flatMap(x => x.documents);
+  assert.deepEqual(stored.map(d => [d.id, d.filename, d.mime_type, d.size, d.sha256, d.asset_id]),
+    DOCUMENTS.map(d => [d.id, d.filename, d.mime_type, d.size, d.sha256, d.asset_id]));
+  assert.equal(DOCUMENTS[0].sha256, 'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828', 'the certificate is the plan\'s example file');
 });

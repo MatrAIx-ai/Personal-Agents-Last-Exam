@@ -4,7 +4,7 @@
 // and free-look traces.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, rejects, EXAMPLES, beforeTrip, TRIP, buyTrip, file} = require('./support.cjs');
+const {fixture, rejects, seedWith, EXAMPLES, beforeTrip, TRIP, buyTrip, file} = require('./support.cjs');
 const strip = ({cause, ...rest}) => rest;
 
 // A cancellation claim on pol-3, submitted on 22 January 2027 with its documents.
@@ -88,7 +88,7 @@ test('tripmend.policies.list and tripmend.policy.get: phase, free-look end, laye
   assert.deepEqual([p.trip_days, p.insured_cents, p.premium_paid_cents, p.charges.length], [10, 570000, 45720, 2]);
   assert.deepEqual(p.disruptions.map(d => [d.id, d.kind, d.carrier]), [['dr-1', 'delay', 'Larkspur Air']]);
   assert.deepEqual(p.documents, [{id:'doc-1', filename:'pol-3-certificate.txt', mime_type:'text/plain', size:115,
-    sha256:'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828', issued_at:'2027-01-20T09:05:00-05:00', available:false}]);
+    sha256:'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828', issued_at:'2027-01-20T09:05:00-05:00', available:true}]);
   rejects(f, () => f.call('tripmend.policy.get', {id:'pol-2'}), 'not_found');
   rejects(f, () => f.call('tripmend.policies.list', {id:'pol-1'}), 'invalid_arguments');
 });
@@ -159,7 +159,10 @@ test('tripmend.policy.cancel: the plan\'s trace: on 30 January all $403.20 is re
 
 test('tripmend.policy.document.get: the bytes of an issued document; metadata-only documents are unavailable', () => {
   const f = fixture();
-  rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-1'}), 'document_unavailable');
+  assert.equal(f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-1'}).file.sha256, 'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828');
+  // An older document kept as metadata with its hash cannot be read.
+  const old = fixture({seed:seedWith(s => { s.policies[1].documents[0].asset_id = null; })});
+  rejects(old, () => old.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-1'}), 'document_unavailable');
   rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-1', document_id:'doc-1'}), 'not_found');
   rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-99'}), 'not_found');
   const g = beforeTrip();

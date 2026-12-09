@@ -208,7 +208,7 @@ test('tripmend.claims.list and tripmend.claim.get: statuses, deadlines, decision
   assert.deepEqual([c.decision.total_cents, c.decision.lines.at(-1), c.appeal_open, c.appeal_last_date, c.payout],
     [14000, {line_id:'ln-6', approved_cents:0, reason:'receipt_not_itemized'}, true, '2027-05-09',
       {amount_cents:14000, payout_on:'2027-03-17', payout_state:'scheduled'}]);
-  assert.deepEqual(c.documents.map(d => [d.id, d.kind, d.available]).slice(0, 2), [['doc-4', 'carrier_notice', false], ['doc-5', 'receipt', false]]);
+  assert.deepEqual(c.documents.map(d => [d.id, d.kind, d.available]).slice(0, 2), [['doc-4', 'carrier_notice', true], ['doc-5', 'receipt', true]]);
   f.at('2027-03-17T00:00:00-04:00');
   assert.equal(claim(f, 'cl-3').payout.payout_state, 'paid');
   rejects(f, () => f.call('tripmend.claim.get', {id:'cl-8'}), 'not_found');
