@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your May 12, 2025 conversation with Wanjiru (it is also pinned in Notes); her letter to the board of March 10, 2026 in Files; her messages with Dolores since April; and every notice from the property manager about Thursday's meeting, with the wording of each motion as it now stands.
