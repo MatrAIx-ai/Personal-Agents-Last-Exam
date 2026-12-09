@@ -93,7 +93,7 @@ async function run() {
     };
     async function write(name, perform, status = 'committed') {
       lastWrite = null;
-      const documentStart = await page.evaluate(() => performance.timeOrigin);
+      await page.evaluate(() => { window.__kinthreadDocument = window.__kinthreadDocument || {}; });
       const oldDrawer = await drawer.elementHandle();
       await perform();
       if (status !== 'committed') await page.locator('.error:not(:empty)').waitFor();
@@ -102,7 +102,7 @@ async function run() {
         await page.waitForFunction(node => !node.isConnected, oldDrawer);
         await see('Saved', page.locator('.toast'));
       }
-      assert.equal(await page.evaluate(() => performance.timeOrigin), documentStart);
+      assert.equal(await page.evaluate(() => typeof window.__kinthreadDocument === 'object'), true, 'in-place update kept the document');
       assert.equal(lastWrite.request.name, 'kinthread.' + name);
       const request = lastWrite.request.arguments,
         r = lastWrite.result;
