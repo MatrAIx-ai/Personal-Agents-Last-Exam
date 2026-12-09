@@ -24,6 +24,8 @@ test('package: generated contracts, policies and declarations agree with tools.j
   assert.deepEqual(c.events.accepts.map(e => e.type), manifest.event_types);
   assert.equal(manifest.event_types.length, 6);
   assert.equal(c.state.reset_scope, 'app_instance');
+  assert.deepEqual(c.messaging, {publishes:[{channel:'channel.email', schema_id:'urn:pale:email-message:2', schema_ref:'schemas/router-message.schema.json',
+    status:'implemented', event_type:'org.pale.mail.notification.v1', payload_schema_id:'urn:pale:email-payload:1'}], receives:[], envelope:'cloudevents/1.0'});
   // Every tool and event is exercised by a suite and documented in the README.
   const suites = fs.readdirSync(__dirname).filter(f => f.startsWith('suite-')).map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
@@ -53,6 +55,7 @@ test('package: the example scenario is one valid event that changes the data', (
 
 require('./suite-rules.cjs');
 require('./suite-policies.cjs');
+require('./suite-notices.cjs');
 require('./suite-claims.cjs');
 require('./suite-documents.cjs');
 require('./suite-events.cjs');
