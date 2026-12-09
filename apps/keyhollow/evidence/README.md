@@ -1,6 +1,6 @@
 # Review evidence
 
-This index maps each workflow of the approved plan to its tests, reports and data. The web GUI is built and is checked through the public Web Host with Node's `fetch`. Its reference screenshots, its browser run and its layout comparison are still to come; the [GUI](#gui) section lists what exists and what is missing. All commands run from `apps/keyhollow/` in a public checkout unless they say otherwise.
+This index maps each workflow of the approved plan to its tests, reports and data. The web GUI is built and is checked through the public Web Host with Node's `fetch` and in Chromium. Its reference screenshots, its ordered screenshot sequences and its layout comparison are still to come; the [GUI](#gui) section lists what exists and what is missing. All commands run from `apps/keyhollow/` in a public checkout unless they say otherwise.
 
 | Evidence | File | Produced by |
 | :--- | :--- | :--- |
@@ -10,7 +10,7 @@ This index maps each workflow of the approved plan to its tests, reports and dat
 | Date coverage by month and record type, distinct dates, first and last dates, generator version and seed | [../data/evaluation/coverage.md](../data/evaluation/coverage.md), [coverage.json](../data/evaluation/coverage.json), [index.json](../data/evaluation/index.json) | `npm run dataset`; `npm run dataset:check` and `tests/suite-datasets.cjs` compare byte for byte |
 | Planted secrets found by the leak index in records written by the real Messages, Mail and Notes Apps | `tests/leak.integration.cjs` (assertions only) | `npm run test:leak` |
 | The GUI served by the public Web Host with the family dataset: every declared route and asset, the reads behind each page, one write for each GUI write tool read back through a separate MCP connection, a retried write, a stale version, a denied vault and the refusal of Infra operations | `tests/web.integration.cjs` (assertions only) | `npm run test:web` |
-| The GUI in Chromium at 1440 by 900: one screenshot per layout pair, the main workflows clicked through, reload, back and forward, and the browser console | `tests/web.browser.cjs` writes `.artifacts/keyhollow-web/` | `npm run test:browser`, after `npm ci` and `npx playwright install chromium` at the repository root. Not run yet |
+| The GUI in Chromium at 1440 by 900: one screenshot per layout pair, the main workflows clicked through, reload, back and forward, and the browser console | `tests/web.browser.cjs` writes `.artifacts/keyhollow-web/` | `npm run test:browser`, after `npm ci` and `npx playwright install chromium` at the repository root. 48 checks passed |
 
 ## GUI
 
@@ -20,16 +20,16 @@ The plan names ten layout pairs at a 1440 by 900 viewport. The table records the
 
 | Pair | Keyhollow route | Implementation screenshot | Reference capture | Layout score |
 | :--- | :--- | :--- | :--- | :--- |
-| `vault` | `#/vault` | Not taken yet | Not captured yet | Not scored |
-| `item` | `#/item/<id>` | Not taken yet | Not captured yet | Not scored |
-| `edit` | `#/item/<id>/edit` and `#/item/new` | Not taken yet | Not captured yet | Not scored |
-| `links` | `#/links` | Not taken yet | Not captured yet | Not scored |
-| `members` | `#/organization/members` | Not taken yet | Not captured yet | Not scored |
-| `access` | `#/organization/vaults` | Not taken yet | Not captured yet | Not scored |
-| `reports` | `#/reports` | Not taken yet | Not captured yet | Not scored |
-| `emergency` | `#/emergency` | Not taken yet | Expected N/A: needs a paid plan | Not scored |
-| `trash` | `#/trash` | Not taken yet | Not captured yet | Not scored |
-| `activity` | `#/activity` | Not taken yet | Expected N/A: event logs need an organization plan | Not scored |
+| `vault` | `#/vault` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `item` | `#/item/<id>` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `edit` | `#/item/<id>/edit` and `#/item/new` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `links` | `#/links` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `members` | `#/organization/members` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `access` | `#/organization/vaults` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `reports` | `#/reports` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `emergency` | `#/emergency` | Taken by the browser run; not committed yet | Expected N/A: needs a paid plan | Not scored |
+| `trash` | `#/trash` | Taken by the browser run; not committed yet | Not captured yet | Not scored |
+| `activity` | `#/activity` | Taken by the browser run; not committed yet | Expected N/A: event logs need an organization plan | Not scored |
 
 ## Verification record
 
@@ -43,7 +43,7 @@ Recorded on 2026-12-09 with Node 24.11.1, public runtime 1.6.0, Core API 1.2.0 a
 | `npm run test:leak` | 1 of 1 test passed |
 | `npm run test:evaluation` | 1 of 1 test passed, 3 datasets by 24 months |
 | `npm run test:web` | 1 of 1 test passed |
-| `npm run test:browser` | Not run: Playwright and its Chromium are not installed, and this stage installed nothing |
+| `npm run test:browser` | 48 of 48 browser checks passed, three runs in a row, with Playwright 1.56.1 and Chromium 141.0.7390.37 |
 | `npm run dataset:check` | passed |
 | `npm run contracts:check`, from the repository root | passed |
 | `npm run app:verify -- --app apps/keyhollow --output .artifacts/keyhollow.json`, from the repository root | 46 of 46 checks passed; the `business` and `event-example` stages passed; exit code 0 |
@@ -55,13 +55,13 @@ The verifier's JSON report is not stored in this folder, because it records a ha
 
 | Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1. Items and history | Required. MCP and GUI delivered; Keyhollow 1.0.0, runtime 1.6.0 | Pending: `vault`, `item`, `edit` and `trash` pairs | create, update, move, trash, restore from trash and from an earlier revision; in the GUI on the vault, item, edit and trash pages | `suite-items.cjs`, `tests/web.integration.cjs` | No App dependency | Revisions in every month of each dataset ([coverage](../data/evaluation/coverage.md)) | Passed. GUI screenshots and browser run pending |
-| 2. Revealing a secret | Required. MCP and GUI delivered | Pending: `item` pair | reveal with a purpose, an earlier revision, a one-time code; refusals; in the GUI, **Reveal** and **Copy** ask for a purpose and call `keyhollow.item.reveal` | `suite-items.cjs`, `tests/web.integration.cjs` | No App dependency | Reveal records in each dataset | Passed. GUI browser run pending |
+| 1. Items and history | Required. MCP and GUI delivered; Keyhollow 1.0.0, runtime 1.6.0 | Pending: `vault`, `item`, `edit` and `trash` pairs | create, update, move, trash, restore from trash and from an earlier revision; in the GUI on the vault, item, edit and trash pages | `suite-items.cjs`, `tests/web.integration.cjs` | No App dependency | Revisions in every month of each dataset ([coverage](../data/evaluation/coverage.md)) | Passed in Chromium. Reference pairs and committed screenshots pending |
+| 2. Revealing a secret | Required. MCP and GUI delivered | Pending: `item` pair | reveal with a purpose, an earlier revision, a one-time code; refusals; in the GUI, **Reveal** and **Copy** ask for a purpose and call `keyhollow.item.reveal` | `suite-items.cjs`, `tests/web.integration.cjs` | No App dependency | Reveal records in each dataset | Passed in Chromium. Reference pair pending |
 | 3. Matching a site | Required. MCP only, as the plan states | N/A: MCP only by plan | subdomain match; lookalikes by edit distance and by a hyphen and a word | `suite-items.cjs`, `suite-rules.cjs` | No App dependency | N/A | Passed |
-| 4. Sharing | Required. MCP and GUI delivered | Pending: `links` and `access` pairs | vault creation and access changes; links created, viewed, exhausted, expired and revoked | `suite-organization.cjs`, `suite-sharing.cjs`, `suite-events.cjs`, `tests/web.integration.cjs` | No App dependency | Links and views in each dataset | Passed. GUI screenshots and browser run pending |
-| 5. Members | Required. MCP and GUI delivered | Pending: `members` pair | invite, accept, leave, remove; the last-manager guard | `suite-organization.cjs`, `suite-events.cjs`, `tests/web.integration.cjs` | No App dependency | 3 or 4 membership changes per dataset | Passed. GUI screenshots and browser run pending |
-| 6. Security report | Required. MCP and GUI delivered | Pending: `reports` pair | breach reports, rotations, former members, reuse | `suite-items.cjs`, `suite-events.cjs`, `suite-datasets.cjs` (flags reproduced by the exported rules), `tests/web.integration.cjs` | No App dependency | 6 or 7 breaches per dataset | Passed. GUI screenshots and browser run pending |
-| 7. Emergency access | Required. MCP and GUI delivered | Expected N/A for the `emergency` pair: the reference needs a paid plan | offer, accept, request, approve, decline, grant at the waiting-period instant, revoke | `suite-sharing.cjs`, `suite-events.cjs`, `tests/web.integration.cjs` | No App dependency | Requests in each dataset; grant instants after the window listed separately | Passed. GUI screenshots and browser run pending |
+| 4. Sharing | Required. MCP and GUI delivered | Pending: `links` and `access` pairs | vault creation and access changes; links created, viewed, exhausted, expired and revoked | `suite-organization.cjs`, `suite-sharing.cjs`, `suite-events.cjs`, `tests/web.integration.cjs` | No App dependency | Links and views in each dataset | Passed in Chromium. Reference pairs and committed screenshots pending |
+| 5. Members | Required. MCP and GUI delivered | Pending: `members` pair | invite, accept, leave, remove; the last-manager guard | `suite-organization.cjs`, `suite-events.cjs`, `tests/web.integration.cjs` | No App dependency | 3 or 4 membership changes per dataset | Passed in Chromium. Reference pairs and committed screenshots pending |
+| 6. Security report | Required. MCP and GUI delivered | Pending: `reports` pair | breach reports, rotations, former members, reuse | `suite-items.cjs`, `suite-events.cjs`, `suite-datasets.cjs` (flags reproduced by the exported rules), `tests/web.integration.cjs` | No App dependency | 6 or 7 breaches per dataset | Passed in Chromium. Reference pairs and committed screenshots pending |
+| 7. Emergency access | Required. MCP and GUI delivered | Expected N/A for the `emergency` pair: the reference needs a paid plan | offer, accept, request, approve, decline, grant at the waiting-period instant, revoke | `suite-sharing.cjs`, `suite-events.cjs`, `tests/web.integration.cjs` | No App dependency | Requests in each dataset; grant instants after the window listed separately | Passed in Chromium. Reference pairs and committed screenshots pending |
 | 8. Notices to Mail | Delivered optional; Mail 1.3.0, runtime 1.6.0 | N/A: no GUI in the plan; the GUI's `activity` page lists the events behind notices | `keyhollow.outbound`, then `infra/sender.cjs` calls `router.publish` | `suite-events.cjs`, `tests/mail.integration.cjs` | Real Mail inbox record whose ID is the receipt's event ID; duplicates delivered once; refusals leave both Apps unchanged ([report](reports/mail-integration.json)) | N/A | Passed |
 | Evaluation datasets, 2025-01-01 to 2026-12-31 | Required by the plan; all synthetic | N/A | `scripts/generate-dataset.cjs`, then `env.load_seed` | `suite-datasets.cjs`, `tests/evaluation.integration.cjs` | Loaded with the bundle in `contribution/dataset.evaluation.json` ([readback](dataset/readback.json)) | [coverage.md](../data/evaluation/coverage.md): 391, 397 and 380 distinct dates; every month covered; no real or mixed records | Passed. Human review of realism pending |
 | Leak index | Required by the plan | N/A | `evaluator/leak-index.cjs` over snapshots and execution records | `suite-leak.cjs`, `tests/leak.integration.cjs` | Real Messages, Mail and Notes records | N/A | Passed |
