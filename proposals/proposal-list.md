@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**414 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
+**414 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 16 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 24 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 32 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 33 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 18 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 9 |
 
@@ -222,7 +222,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-09 17:40:45 | [#503](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/503) · Send a freelancer's monthly invoices under her own way of charging a client, as she later changed it<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/503/files) | Money &amp; insurance<br>Also: Work &amp; business | "Draft my invoices from the time log" means, for Maya, her own way of charging Hartley, which neither the SOW nor the log states, and which she changed in passing three weeks earlier. The amount owed follows from her words, not from the… | Design review | Awaiting review |  | [olivia3395](https://github.com/olivia3395) |  |
+| 2026-12-09 17:40:45 | [#503](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/503) · Send a freelancer's monthly invoices under her own way of charging a client, as she later changed it<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/503/files) | Money &amp; insurance<br>Also: Work &amp; business | "Draft my invoices from the time log" means, for Maya, her own way of charging Hartley, which neither the SOW nor the log states, and which she changed in passing three weeks earlier. The amount owed follows from her words, not from the… | Design review | Review requested<br>@TianyuCodings |  | [olivia3395](https://github.com/olivia3395) |  |
 | 2026-12-09 16:42:36 | [#502](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502) · Preserve luggage retrieval and the full return trip after a station change.<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502/files) | Needs a valid primary domain<br>Also: None. | The same small request requires different luggage transactions and routes depending on Maya's latest standing instruction: retrieve the bag on December 6, or confirm Monday collection and leave it stored. | Design review | Awaiting review |  | [sgd88888](https://github.com/sgd88888) |  |
 | 2026-12-09 13:57:49 | [#501](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/501) · Reconcile a multi-session two-table tabletop league matchday across seven Apps<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/501/files) | Games &amp; play | Saturday’s board-game pairing, departure time, and room-hold spend hinge on Kenji’s apartment garage gate notice, an October Calendar learning night, and six cross-App kitty commitments rather than public league roster defaults. | Changes requested | Changes requested (1)<br>@haolun-wu |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-08 14:43:10 | [#499](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/499) · Reconcile a multi-session coastal intertidal photo-transect survey across seven Apps<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/499/files) | Weather &amp; outdoors<br>Also: Social &amp; communities | Saturday’s tidepool site, gear custody, and survey window depend on Miriam’s stricter winter safety notes, a prior-month Calendar refresher clinic, and a cold-weather Forester warm-up rule that override handbook defaults. | Changes requested | Changes requested (1)<br>@Yeechin-is-here |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
