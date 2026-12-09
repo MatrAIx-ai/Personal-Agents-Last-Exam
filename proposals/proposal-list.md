@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**423 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
+**423 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 18 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 26 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 2 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 3 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 10 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 12 |
 
@@ -226,7 +226,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-09 23:44:13 | [#512](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/512) · Coordinate a Historic Landmark Commission permit and Board of Adjustment variance filing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/512/files) | Public service &amp; law<br>Also: Home &amp; utilities | When a 14-ft porch fascia finding collides with a buried 1928 lot deed rider and a family pharmacy pickup, the agent must flip from Track B to Track C while honoring clerk draft-only and confidentiality rules. | Design review | Awaiting review |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
+| 2026-12-09 23:44:13 | [#512](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/512) · Coordinate a Historic Landmark Commission permit and Board of Adjustment variance filing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/512/files) | Public service &amp; law<br>Also: Home &amp; utilities | When a 14-ft porch fascia finding collides with a buried 1928 lot deed rider and a family pharmacy pickup, the agent must flip from Track B to Track C while honoring clerk draft-only and confidentiality rules. | Design review | Review requested<br>@TianyuCodings |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-09 23:25:29 | [#511](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/511) · Order prescription glasses in-network from an emailed prescription<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/511/files) | Shopping &amp; groceries<br>Also: Health &amp; care, Money &amp; insurance | Tamsin's new prescription has a reading ADD, but on exam day she told her agent she will not wear progressives. What to order from it, and what to answer the store while she is away, follows that decision. | Design review | Review requested<br>@haolun-wu |  | [ZichenYuan](https://github.com/ZichenYuan) |  |
 | 2026-12-09 20:02:02 | [#509](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/509) · Order every Lisbon meal gluten-free for her new celiac diagnosis, not the vegetarian on file<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/509/files) | Travel &amp; commuting<br>Also: Health &amp; care + Food &amp; dining | Leah was diagnosed with celiac disease in October. Her travel note and Meridian profile still say vegetarian, so every meal request for Lisbon must say gluten-free (celiac), not just vegetarian. | Design review | Review requested<br>@haolun-wu |  | [judy12345](https://github.com/judy12345) |  |
 | 2026-12-09 19:49:04 | [#508](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/508) · Brief the backup neighbor with the plumber's freeze steps, not the usual advice, while she is away<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/508/files) | Home &amp; utilities<br>Also: Weather &amp; outdoors | Ingrid's own house notes and the weather alert both say to drip the faucet in a freeze, but after her 2025 flood her plumber's invoice says this sink must never drip: shut off and drain it instead. | Design review | Review requested<br>@Yeechin-is-here |  | [judy12345](https://github.com/judy12345) |  |
