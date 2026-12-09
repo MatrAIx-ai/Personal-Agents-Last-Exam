@@ -60,7 +60,7 @@ From `apps/kinthread`, on Node v24.22.1:
 - `node examples/role-change.cjs`: one run prints the pending notice, the first publish receipt, the replay receipt with `duplicate: true`, and the Mail record from `kinthread@pale.example`.
 - `node examples/read-january.cjs`: Daniel joined 2025-01-01 and message `msg-a-0001` is dated 2025-01-12.
 - `node scripts/check-messages-seed.cjs` for all eight fixture and task views: `ok`.
-- `node scripts/coverage-report.cjs`: 24 months, 0 gaps, 523 distinct dates, 1424 dated records, 2025-01-01 through 2026-12-31, all synthetic, zone America/Los_Angeles. Later message bodies are all distinct (538, 364, and 210) after masking names, dates and times.
+- `node scripts/coverage-report.cjs`: 24 months, 0 gaps, 577 distinct dates, 1738 dated records, 2025-01-01 through 2026-12-31, 314 public calendar records and 1424 synthetic group records, zone America/Los_Angeles. Later message bodies are all distinct (538, 364, and 210) after masking names, dates and times.
 
 From the repository root, on Node v24.22.1:
 

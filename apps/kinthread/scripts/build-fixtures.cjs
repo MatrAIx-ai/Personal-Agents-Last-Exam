@@ -815,6 +815,15 @@ function main() {
   const toolVersion = crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex');
   const corpora = { 'a-family-care-later': 'family', 'b-school-parents-later': 'school', 'c-friends-later': 'friends' };
   dataset.sources = coverage.sources.map(source => {
+    if (source.partition === 'public-calendar') {
+      return {
+        source_id: source.partition, kind: 'collected', uri: source.file,
+        description: 'Public school dates, federal holidays and permitted Los Angeles events.',
+        license: 'LAUSD calendar dates are facts, with no license stated on the PDFs. OPM federal works are public domain. LADBS permits use CC0 1.0.',
+        usage: 'permitted', generation: null,
+        collection: {method: 'Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. The source file records original URLs, licenses and permit IDs.', collected_at: '2026-12-09T00:00:00-08:00'}
+      };
+    }
     const corpus = 'scripts/history/' + corpora[source.partition] + '.txt';
     const corpusHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, corpus))).digest('hex');
     return {

@@ -453,14 +453,14 @@ test('avatar files differ and every fixture date stays inside its clock', () => 
   const value = report();
   assert.deepEqual(value.gaps, []);
   assert.equal(value.total_dated_records > 0, true);
-  assert.equal(value.sources.length, 3);
-  assert.equal(value.sources.every(row => row.seed_sha256 && row.messages_sha256), true);
+  assert.equal(value.sources.length, 4);
+  assert.equal(value.sources.filter(row => row.partition !== 'public-calendar').every(row => row.seed_sha256 && row.messages_sha256), true);
   const dataset = read('contribution/dataset.json');
   const {compile} = require('./schema-validator.cjs');
   assert.ok(compile(read('schemas/dataset.schema.json'), path.join(root, 'schemas'))(dataset));
   assert.equal(dataset.expected_counts.records, value.total_dated_records);
   assert.deepEqual(dataset.record_source_ids, value.sources.map(row => row.partition));
-  for (const source of dataset.sources) {
+  for (const source of dataset.sources.filter(row => row.kind === 'synthetic')) {
     const {method, parameters, tool_version} = source.generation;
     const counted = value.sources.find(row => row.partition === source.source_id);
     assert.equal(method, 'scripted');
@@ -487,6 +487,39 @@ test('avatar files differ and every fixture date stays inside its clock', () => 
   const {futureProblems} = require('../scripts/coverage-report.cjs');
   futureProblems(read('fixtures/minimal.json'), minimalClock, 'minimal', problems);
   assert.deepEqual(problems, []);
+});
+
+test('public calendar provenance and real shares reconcile by kind and Pacific month', () => {
+  const calendar = read('contribution/public-calendar.json');
+  const report = read('contribution/coverage-report.json');
+  const {overall, by_kind, by_month} = report.real_share;
+  const months = {}, kinds = {};
+  assert.equal(new Set(calendar.records.map(r => r.record_id)).size, 314);
+  for (const r of calendar.records) {
+    assert.equal(r.provenance, 'real');
+    assert.ok(calendar.sources[r.source_id] && r.source_url && r.license);
+    assert.ok(r.start_date <= r.end_date && r.start_date <= calendar.window.end && r.end_date >= calendar.window.start);
+    if (r.start_date < calendar.window.start || r.end_date > calendar.window.end) assert.match(r.note, /window/);
+    const month = (r.start_date < calendar.window.start ? calendar.window.start : r.start_date).slice(0, 7);
+    months[month] = (months[month] || 0) + 1;
+    kinds[r.kind] = (kinds[r.kind] || 0) + 1;
+  }
+  assert.equal(overall.real, calendar.records.length);
+  assert.equal(overall.synthetic, 1424);
+  assert.equal(overall.total, report.total_dated_records);
+  for (const rows of [by_kind, by_month]) {
+    for (const key of ['real', 'synthetic', 'total']) assert.equal(rows.reduce((sum, r) => sum + r[key], 0), overall[key]);
+  }
+  for (const r of [overall, ...by_kind, ...by_month]) {
+    assert.equal(r.real + r.synthetic, r.total);
+    assert.equal(r.real_percent, r.total ? Number((100 * r.real / r.total).toFixed(2)) : 0);
+  }
+  for (const r of by_month) assert.equal(r.real, months[r.month] || 0);
+  for (const r of by_kind) {
+    assert.equal(r.real, kinds[r.kind] || 0);
+    if (!r.real) assert.ok(r.reason);
+  }
+  assert.deepEqual(report, require('../scripts/coverage-report.cjs').report());
 });
 
 test('member add and remove, grant, and vault update', () => {

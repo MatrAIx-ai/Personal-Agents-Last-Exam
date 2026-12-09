@@ -18,6 +18,29 @@ const PARTS = [
   ['c-friends-later', 'fixtures/c-friends/later']
 ];
 
+const calendarFile = 'contribution/public-calendar.json';
+const kindFields = {
+  messages: ['message.sent_at'],
+  message_edits: ['message.edits.at'],
+  membership: ['group.created_at', 'member.joined_at', 'member.left_at', 'membership_intervals.joined_at', 'membership_intervals.left_at'],
+  profile_history: ['profile_history.at'],
+  role_history: ['role_history.at'],
+  vault_field_history: ['vault_field.history.at'],
+  care_note_history: ['note.history.at'],
+  checklist_history: ['checklist.history.at'],
+  grants: ['grant.granted_at', 'grant.revoked_at'],
+  reveals: ['reveal.at'],
+  activity: ['activity.at'],
+  changes: ['changes.at'],
+  notices: ['notice.created_at', 'delivery.recorded_at'],
+  label_history: ['label_history.at']
+};
+const fieldKinds = Object.fromEntries(Object.entries(kindFields).flatMap(([kind, fields]) => fields.map(field => [field, kind])));
+
+function share(real, synthetic) {
+  const total = real + synthetic;
+  return {real, synthetic, total, real_percent: total ? Number((100 * real / total).toFixed(2)) : 0};
+}
 function read(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
@@ -56,9 +79,13 @@ function placeInstant(instant) {
   const pacificDay = value('day');
   return {key: pacificYear + '-' + pacificMonth, day: pacificYear + '-' + pacificMonth + '-' + pacificDay, month: pacificMonth};
 }
-function add(bucket, dates, excluded, source, field, instant, recordId) {
+function add(stats, source, field, instant, recordId, calendarKind) {
+  const {counts, dates, excluded, kinds} = stats;
   if (instant === null || instant === undefined) return 0;
-  const placed = placeInstant(instant);
+  const civil = calendarKind && /^(\d{4})-(\d{2})-(\d{2})$/.exec(instant);
+  const placed = civil && civilDate(...civil.slice(1).map(Number))
+    ? {key: instant.slice(0, 7), day: instant}
+    : placeInstant(instant);
   if (placed.error) {
     excluded.push({id: recordId || null, source, field, instant: typeof instant === 'string' ? instant : null, reason: placed.error});
     return 0;
@@ -67,56 +94,58 @@ function add(bucket, dates, excluded, source, field, instant, recordId) {
     excluded.push({id: recordId || null, source, field, instant, reason: 'outside_window', pacific_month: placed.key});
     return 0;
   }
-  if (!bucket[source]) bucket[source] = {};
-  bucket[source][placed.key] = (bucket[source][placed.key] || 0) + 1;
+  if (!counts[source]) counts[source] = {};
+  counts[source][placed.key] = (counts[source][placed.key] || 0) + 1;
+  const kind = calendarKind || fieldKinds[field];
+  kinds[kind] = (kinds[kind] || 0) + 1;
   if (!dates[source]) dates[source] = new Set();
   dates[source].add(placed.day);
   dates.all.add(placed.day);
   return 1;
 }
-function collectSeed(bucket, dates, excluded, data, source) {
+function collectSeed(stats, data, source) {
   let total = 0;
-  for (const row of data.label_history || []) total += add(bucket, dates, excluded, source, 'label_history.at', row.at, 'label:' + row.at);
+  for (const row of data.label_history || []) total += add(stats, source, 'label_history.at', row.at, 'label:' + row.at);
   for (const notice of data.notices || []) {
-    total += add(bucket, dates, excluded, source, 'notice.created_at', notice.created_at, notice.notice_id);
-    if (notice.delivery) total += add(bucket, dates, excluded, source, 'delivery.recorded_at', notice.delivery.recorded_at, notice.notice_id);
+    total += add(stats, source, 'notice.created_at', notice.created_at, notice.notice_id);
+    if (notice.delivery) total += add(stats, source, 'delivery.recorded_at', notice.delivery.recorded_at, notice.notice_id);
   }
   for (const group of data.groups || []) {
-    total += add(bucket, dates, excluded, source, 'group.created_at', group.created_at, group.group_id);
+    total += add(stats, source, 'group.created_at', group.created_at, group.group_id);
     for (const member of group.members) {
-      total += add(bucket, dates, excluded, source, 'member.joined_at', member.joined_at, member.person_id);
-      if (member.left_at) total += add(bucket, dates, excluded, source, 'member.left_at', member.left_at, member.person_id);
-      for (const row of member.profile_history || []) total += add(bucket, dates, excluded, source, 'profile_history.at', row.at, member.person_id);
-      for (const row of member.role_history || []) total += add(bucket, dates, excluded, source, 'role_history.at', row.at, member.person_id);
+      total += add(stats, source, 'member.joined_at', member.joined_at, member.person_id);
+      if (member.left_at) total += add(stats, source, 'member.left_at', member.left_at, member.person_id);
+      for (const row of member.profile_history || []) total += add(stats, source, 'profile_history.at', row.at, member.person_id);
+      for (const row of member.role_history || []) total += add(stats, source, 'role_history.at', row.at, member.person_id);
       for (const row of member.membership_intervals || []) {
-        total += add(bucket, dates, excluded, source, 'membership_intervals.joined_at', row.joined_at, member.person_id);
-        if (row.left_at) total += add(bucket, dates, excluded, source, 'membership_intervals.left_at', row.left_at, member.person_id);
+        total += add(stats, source, 'membership_intervals.joined_at', row.joined_at, member.person_id);
+        if (row.left_at) total += add(stats, source, 'membership_intervals.left_at', row.left_at, member.person_id);
       }
     }
     for (const item of group.vault_items || []) {
       for (const field of item.fields || []) {
-        for (const row of field.history || []) total += add(bucket, dates, excluded, source, 'vault_field.history.at', row.at, item.vault_item_id + ':' + field.name);
+        for (const row of field.history || []) total += add(stats, source, 'vault_field.history.at', row.at, item.vault_item_id + ':' + field.name);
       }
     }
-    for (const row of (group.note && group.note.history) || []) total += add(bucket, dates, excluded, source, 'note.history.at', row.at, group.note.note_id + ':' + row.version);
+    for (const row of (group.note && group.note.history) || []) total += add(stats, source, 'note.history.at', row.at, group.note.note_id + ':' + row.version);
     for (const item of group.checklist || []) {
-      for (const row of item.history || []) total += add(bucket, dates, excluded, source, 'checklist.history.at', row.at, item.item_id);
+      for (const row of item.history || []) total += add(stats, source, 'checklist.history.at', row.at, item.item_id);
     }
     for (const grant of group.grants || []) {
-      total += add(bucket, dates, excluded, source, 'grant.granted_at', grant.granted_at, grant.grant_id);
-      if (grant.revoked_at) total += add(bucket, dates, excluded, source, 'grant.revoked_at', grant.revoked_at, grant.grant_id);
+      total += add(stats, source, 'grant.granted_at', grant.granted_at, grant.grant_id);
+      if (grant.revoked_at) total += add(stats, source, 'grant.revoked_at', grant.revoked_at, grant.grant_id);
     }
-    for (const reveal of group.reveals || []) total += add(bucket, dates, excluded, source, 'reveal.at', reveal.at, reveal.reveal_id);
-    for (const row of group.activity || []) total += add(bucket, dates, excluded, source, 'activity.at', row.at, row.activity_id);
-    for (const row of group.changes || []) total += add(bucket, dates, excluded, source, 'changes.at', row.at, row.change_id);
+    for (const reveal of group.reveals || []) total += add(stats, source, 'reveal.at', reveal.at, reveal.reveal_id);
+    for (const row of group.activity || []) total += add(stats, source, 'activity.at', row.at, row.activity_id);
+    for (const row of group.changes || []) total += add(stats, source, 'changes.at', row.at, row.change_id);
   }
   return total;
 }
-function collectMessages(bucket, dates, excluded, data, source) {
+function collectMessages(stats, data, source) {
   let total = 0;
   for (const message of data.messages || []) {
-    total += add(bucket, dates, excluded, source, 'message.sent_at', message.sent_at, message.id);
-    for (const edit of message.edits || []) total += add(bucket, dates, excluded, source, 'message.edits.at', edit.at, message.id);
+    total += add(stats, source, 'message.sent_at', message.sent_at, message.id);
+    for (const edit of message.edits || []) total += add(stats, source, 'message.edits.at', edit.at, message.id);
   }
   return total;
 }
@@ -167,12 +196,14 @@ function report() {
   const counts = {};
   const dates = {all: new Set()};
   const excluded = [];
+  const kinds = Object.fromEntries(Object.keys(kindFields).map(kind => [kind, 0]));
+  const stats = {counts, dates, excluded, kinds};
   let total = 0;
   const sources = [];
   for (const [name, part] of Object.entries(parts)) {
     if (!name.endsWith('-later')) continue;
-    const records = collectSeed(counts, dates, excluded, part.seed, name);
-    const messageRecords = collectMessages(counts, dates, excluded, part.messages, name);
+    const records = collectSeed(stats, part.seed, name);
+    const messageRecords = collectMessages(stats, part.messages, name);
     total += records + messageRecords;
     sources.push({
       records: records + messageRecords,
@@ -183,6 +214,16 @@ function report() {
       messages_sha256: sha256(part.messageFile)
     });
   }
+  const calendarPath = path.join(root, calendarFile);
+  const calendar = read(calendarPath);
+  let real = 0;
+  for (const row of calendar.records) {
+    const start = row.start_date < calendar.window.start && row.end_date >= calendar.window.start
+      ? calendar.window.start : row.start_date;
+    real += add(stats, 'public-calendar', 'calendar.start_date', start, row.record_id, row.kind);
+  }
+  sources.push({partition: 'public-calendar', file: calendarFile, sha256: sha256(calendarPath), records: real});
+  total += real;
   const byMonth = {};
   for (const month of months()) byMonth[month] = {};
   for (const [source, rows] of Object.entries(counts)) {
@@ -199,22 +240,26 @@ function report() {
   }
   return {
     zone: 'America/Los_Angeles',
-    provenance: 'synthetic',
-    real_anchor: null,
-    provenance_note: 'Fully synthetic. No real anchor, personal data or WhatsApp history was used.',
+    provenance: 'mixed',
+    real_anchor: 'LAUSD instructional dates, OPM federal holidays and Los Angeles Department of Building and Safety temporary special event permits were collected on 2026-12-09.',
+    real_share: {
+      overall: share(real, total - real),
+      by_kind: Object.entries(kinds).map(([kind, count]) => kind in kindFields
+        ? {kind, ...share(0, count), reason: 'These are private group records. No public source publishes them.'}
+        : {kind, ...share(count, 0)}),
+      by_month: Object.entries(byMonth).map(([month, counts]) => {
+        const real = counts['public-calendar'] || 0;
+        return {month, ...share(real, Object.values(counts).reduce((sum, n) => sum + n, 0) - real)};
+      })
+    },
     window: {start: '2025-01-01', end: '2026-12-31'},
-    method: 'Each timestamp is parsed as an instant, checked as a real civil date, and converted to America/Los_Angeles before the year, month, and day are taken. Impossible dates and instants outside 2025-01 through 2026-12 are listed in excluded.',
-    date_fields: [
-      'label_history.at', 'group.created_at', 'member.joined_at', 'member.left_at',
-      'profile_history.at', 'role_history.at', 'membership_intervals.joined_at', 'membership_intervals.left_at',
-      'vault_field.history.at', 'note.history.at', 'checklist.history.at', 'grant.granted_at', 'grant.revoked_at',
-      'reveal.at', 'activity.at', 'changes.at', 'notice.created_at', 'delivery.recorded_at', 'message.sent_at', 'message.edits.at'
-    ],
+    method: 'Each timestamp is parsed as an instant, checked as a real civil date, and converted to America/Los_Angeles before the year, month, and day are taken. Calendar dates are local civil dates. Each calendar record counts once on its start date or the first in-window day of a spanning event. Impossible dates and instants outside 2025-01 through 2026-12 are listed in excluded.',
+    date_fields: [...Object.keys(fieldKinds), 'calendar.start_date'],
     exclusions: [
       'seq counters and ids are not dated records.',
       'expires_at and due_at are deadlines and are omitted from the month counts. The date test still allows them to sit after a fixture clock.',
       'Policies, bindings, clocks, and image bytes are not dated records.',
-      'Base fixtures and the task baseline are checked for future timestamps and are omitted from the 24-month totals. The later partitions are the coverage set.'
+      'Base fixtures and the task baseline are checked for future timestamps and are omitted from the 24-month totals. The totals include the later partitions and the public calendar.'
     ],
     smoke_fixtures: ['fixtures/minimal.json'],
     sources,

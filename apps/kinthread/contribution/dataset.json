@@ -2,11 +2,12 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kinthread-evaluation",
   "version": "1.0.0",
-  "description": "Fully synthetic evaluation history with no real anchor. Records are the dated entries in the three later partitions counted by contribution/coverage-report.json. The smoke seed and the task views are excluded.",
+  "description": "Coverage combines three synthetic group histories with public calendar records from LAUSD, OPM and LADBS. The smoke seed and the task views are excluded.",
   "record_source_ids": [
     "a-family-care-later",
     "b-school-parents-later",
-    "c-friends-later"
+    "c-friends-later",
+    "public-calendar"
   ],
   "sources": [
     {
@@ -20,7 +21,7 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/kinthread/scripts/build-fixtures.cjs",
-        "tool_version": "a16d26ec154b88a5bf00b5261288d1d4aca0da0d9b03225e9d2506a8728cbf20",
+        "tool_version": "b781f48921093172930fa047337b54649e192e13add0bf9ddbcf515df4840952",
         "seed": "kinthread-review-4",
         "parameters": {
           "window": {
@@ -50,7 +51,7 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/kinthread/scripts/build-fixtures.cjs",
-        "tool_version": "a16d26ec154b88a5bf00b5261288d1d4aca0da0d9b03225e9d2506a8728cbf20",
+        "tool_version": "b781f48921093172930fa047337b54649e192e13add0bf9ddbcf515df4840952",
         "seed": "kinthread-review-4",
         "parameters": {
           "window": {
@@ -80,7 +81,7 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/kinthread/scripts/build-fixtures.cjs",
-        "tool_version": "a16d26ec154b88a5bf00b5261288d1d4aca0da0d9b03225e9d2506a8728cbf20",
+        "tool_version": "b781f48921093172930fa047337b54649e192e13add0bf9ddbcf515df4840952",
         "seed": "kinthread-review-4",
         "parameters": {
           "window": {
@@ -98,13 +99,26 @@
           "corpus_sha256": "8d2afda7bf45661ec79f9011785de4a719b13536293bee3d13eda65d3278a68f"
         }
       }
+    },
+    {
+      "source_id": "public-calendar",
+      "kind": "collected",
+      "uri": "contribution/public-calendar.json",
+      "description": "Public school dates, federal holidays and permitted Los Angeles events.",
+      "license": "LAUSD calendar dates are facts, with no license stated on the PDFs. OPM federal works are public domain. LADBS permits use CC0 1.0.",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. The source file records original URLs, licenses and permit IDs.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      }
     }
   ],
   "transformations": [
     "Normalized timestamps and account ids."
   ],
   "expected_counts": {
-    "records": 1424,
+    "records": 1738,
     "assets": 0
   },
   "quality_policy": {
