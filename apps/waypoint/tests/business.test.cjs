@@ -287,3 +287,24 @@ test('every seeded Skyline and Harbor credit has a funded Waypoint transfer', {s
   }
   assert.equal(credits, 2);
 });
+
+test('every seed of the 2025-2026 dataset (data/corpus) loads, matches its provenance hash and record count, and the descriptor is valid', () => {
+  const crypto = require('node:crypto');
+  const dir = path.join(__dirname, '../data'), prov = require('../data/provenance.json'), descriptor = require('../data/dataset.json');
+  assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(descriptor), 'data/dataset.json matches the dataset schema');
+  const files = fs.readdirSync(path.join(dir, 'corpus')).filter(f => f.endsWith('.json')).sort();
+  assert.deepEqual(files, prov.seeds.map(s => s.file.slice('data/corpus/'.length)).sort());
+  let records = 0;
+  for (const file of files) {
+    const bytes = fs.readFileSync(path.join(dir, 'corpus', file)), {seed, binding} = JSON.parse(bytes), listed = prov.seeds.find(s => s.file === 'data/corpus/' + file);
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), listed.sha256, file);
+    const f = fixture({logging:false});
+    f.ctx.binding = binding;
+    f.ctx.virtual_now = '2026-12-31T23:59:59-06:00';
+    f.load(seed);
+    assert.equal(plugin.records(seed).length, listed.records, file);
+    assert.equal(prov.rows.filter(r => r.seed === listed.seed && !r.reference).length > 0, true, file + ' has provenance rows');
+    records += listed.records;
+  }
+  assert.equal(descriptor.expected_counts.records, records);
+});

@@ -1,0 +1,1127 @@
+{
+  "scope": "Environment dataset coverage of Waypoint, Skyline and Harbor (proposal #193), counted over the records Core holds after env.load_seed of every corpus seed",
+  "timezone": "America/Chicago",
+  "window": [
+    "2025-01-01",
+    "2026-12-31"
+  ],
+  "date_fields": {
+    "waypoint.ledger_opening": "ledger[].at",
+    "waypoint.ledger_earn": "ledger[].at",
+    "waypoint.ledger_transfer_out": "ledger[].at",
+    "waypoint.partner_transfer": "transfers[].created_at (when it was requested)",
+    "waypoint.bonus": "bonuses[].created_at (when it was announced)",
+    "waypoint.ledger_combine_in": "ledger[].at",
+    "waypoint.ledger_combine_out": "ledger[].at",
+    "waypoint.household_combine": "transfers[].created_at (when it was requested)",
+    "skyline.booking": "bookings[].created_at (when it was ticketed)",
+    "skyline.notice_booking_confirmed": "notices[].created_at",
+    "skyline.notice_schedule_change": "notices[].created_at",
+    "skyline.ledger_opening": "ledger[].at",
+    "skyline.ledger_transfer_in": "ledger[].at",
+    "skyline.ledger_redeem": "ledger[].at",
+    "skyline.ledger_refund": "ledger[].at",
+    "harbor.reservation": "reservations[].created_at (when it was booked)",
+    "harbor.notice_category_change": "notices[].created_at",
+    "harbor.notice_booking_confirmed": "notices[].created_at",
+    "harbor.ledger_opening": "ledger[].at",
+    "harbor.ledger_transfer_in": "ledger[].at",
+    "harbor.ledger_redeem": "ledger[].at",
+    "harbor.certificate": "certificates[].created_at (when it was issued)",
+    "harbor.notice_expiry_warning": "notices[].created_at",
+    "harbor.ledger_expire": "ledger[].at",
+    "harbor.ledger_refund": "ledger[].at"
+  },
+  "undated": {
+    "waypoint": "partners and household (account settings)",
+    "skyline": "airports, award chart rows and flights (the airline's schedule the member searched; flights are dated by departure, not by when they were published)",
+    "harbor": "hotels (20 fictional hotels per account; 3 have real holiday blackout dates) and the award chart"
+  },
+  "corpus": [
+    {
+      "app": "waypoint",
+      "seeds": 7,
+      "records": 10120,
+      "files": [
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-ada.json",
+          "sha256": "51b67651040719f9005b261a2dd8e08041376eb9beb1ca9f221ff300c600eaa9",
+          "records": 1232
+        },
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-anjali.json",
+          "sha256": "84782f7ae9f4f3e967b9da5085ca7482deeb348392b23cd69c3408e4697ca5cd",
+          "records": 1711
+        },
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-grace.json",
+          "sha256": "3cbc708dfa6d8333d06151ecc3cce8e1443e3898a42689d6db771bf66cb80312",
+          "records": 1427
+        },
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-hannah.json",
+          "sha256": "acb7a270aacd7f30893f25c3e60608da9c3e292effd63cb4988897b2061ecc85",
+          "records": 696
+        },
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-marcus.json",
+          "sha256": "3ad7d40001ce794797f77b436237679817f36af6d9c0c7aa15a334c32820ceda",
+          "records": 2212
+        },
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-owen.json",
+          "sha256": "c0b478696350019c9d68def28350622e9a10a492d10877ac77dc4ab9db121458",
+          "records": 1001
+        },
+        {
+          "file": "apps/waypoint/data/corpus/waypoint-tomas.json",
+          "sha256": "70233b098eb6b88adc7316a54d2c6baea17a721d101cb19bb40fcc7306990675",
+          "records": 1841
+        }
+      ]
+    },
+    {
+      "app": "skyline",
+      "seeds": 6,
+      "records": 133,
+      "files": [
+        {
+          "file": "apps/skyline/data/corpus/skyline-ada.json",
+          "sha256": "1535b40ed45d1e8a90254035d88b6a02f1d580dd4a5a52780871ecbabc0f0076",
+          "records": 31
+        },
+        {
+          "file": "apps/skyline/data/corpus/skyline-anjali.json",
+          "sha256": "6a29e4821593741fea170504af705ab833517321261bc066fcc7b0497959d9e8",
+          "records": 36
+        },
+        {
+          "file": "apps/skyline/data/corpus/skyline-grace.json",
+          "sha256": "2d57b90ccfbe206b5cd519fc134f169177f9d3f07cd35ed10104d9f9bd6b8a74",
+          "records": 25
+        },
+        {
+          "file": "apps/skyline/data/corpus/skyline-hannah.json",
+          "sha256": "bb624ab61e8e6f46855da9f9dfa7105c9c6f169dae0b4d388ec75b0b34768412",
+          "records": 8
+        },
+        {
+          "file": "apps/skyline/data/corpus/skyline-marcus.json",
+          "sha256": "c2f94c402808035a8cfb89b2a3b7a8455297d4dbf9713bc8a87e69ae1a623fe5",
+          "records": 21
+        },
+        {
+          "file": "apps/skyline/data/corpus/skyline-tomas.json",
+          "sha256": "bb1a8a3411eb3ae56f944a00ce702dce8e13ecb2c4208bde82adfd88ad899744",
+          "records": 12
+        }
+      ]
+    },
+    {
+      "app": "harbor",
+      "seeds": 6,
+      "records": 341,
+      "files": [
+        {
+          "file": "apps/harbor/data/corpus/harbor-ada.json",
+          "sha256": "533e1ce3744061eab6377085feac2d9b66fccab976d1742e77371e6a389a7457",
+          "records": 35
+        },
+        {
+          "file": "apps/harbor/data/corpus/harbor-anjali.json",
+          "sha256": "d9c48eb07fe8e0c915f3ca4081a43de455da31e84e58a67d7488a1f4f23da154",
+          "records": 47
+        },
+        {
+          "file": "apps/harbor/data/corpus/harbor-grace.json",
+          "sha256": "b83d5c6615eda1ff64f535c9553d2976126e06d6e0e490501026a02ac1c56075",
+          "records": 41
+        },
+        {
+          "file": "apps/harbor/data/corpus/harbor-hannah.json",
+          "sha256": "6ecc0dea419e4444aa4aeaa3e36b0de42dbcfe06864bd586316a64b167a522c4",
+          "records": 32
+        },
+        {
+          "file": "apps/harbor/data/corpus/harbor-marcus.json",
+          "sha256": "cd6b882ce305fb1de67839ff7c3d8230af45bcfa3ec92bb494c1a638be46c5bb",
+          "records": 151
+        },
+        {
+          "file": "apps/harbor/data/corpus/harbor-tomas.json",
+          "sha256": "14762fa59db60bf4f71c1862398ec6e4d0e3fa711ea7d7c0bc132e192e9f603c",
+          "records": 35
+        }
+      ]
+    }
+  ],
+  "dated_rows": 10657,
+  "in_window": 10265,
+  "before_window": 392,
+  "after_window": 0,
+  "distinct_dates": {
+    "global": 730,
+    "waypoint": 730,
+    "skyline": 43,
+    "harbor": 88
+  },
+  "earliest": "2025-01-01",
+  "latest": "2026-12-31",
+  "by_type": {
+    "harbor.certificate": {
+      "total": 6,
+      "in_window": 6,
+      "distinct_dates": 6
+    },
+    "harbor.ledger_expire": {
+      "total": 1,
+      "in_window": 1,
+      "distinct_dates": 1
+    },
+    "harbor.ledger_opening": {
+      "total": 6,
+      "in_window": 0,
+      "distinct_dates": 0
+    },
+    "harbor.ledger_redeem": {
+      "total": 25,
+      "in_window": 23,
+      "distinct_dates": 23
+    },
+    "harbor.ledger_refund": {
+      "total": 1,
+      "in_window": 1,
+      "distinct_dates": 1
+    },
+    "harbor.ledger_transfer_in": {
+      "total": 27,
+      "in_window": 26,
+      "distinct_dates": 24
+    },
+    "harbor.notice_booking_confirmed": {
+      "total": 80,
+      "in_window": 76,
+      "distinct_dates": 68
+    },
+    "harbor.notice_category_change": {
+      "total": 54,
+      "in_window": 54,
+      "distinct_dates": 2
+    },
+    "harbor.notice_expiry_warning": {
+      "total": 1,
+      "in_window": 1,
+      "distinct_dates": 1
+    },
+    "harbor.reservation": {
+      "total": 80,
+      "in_window": 76,
+      "distinct_dates": 68
+    },
+    "skyline.booking": {
+      "total": 63,
+      "in_window": 60,
+      "distinct_dates": 30
+    },
+    "skyline.ledger_opening": {
+      "total": 6,
+      "in_window": 0,
+      "distinct_dates": 0
+    },
+    "skyline.ledger_redeem": {
+      "total": 63,
+      "in_window": 60,
+      "distinct_dates": 30
+    },
+    "skyline.ledger_refund": {
+      "total": 4,
+      "in_window": 4,
+      "distinct_dates": 2
+    },
+    "skyline.ledger_transfer_in": {
+      "total": 50,
+      "in_window": 47,
+      "distinct_dates": 28
+    },
+    "skyline.notice_booking_confirmed": {
+      "total": 63,
+      "in_window": 60,
+      "distinct_dates": 30
+    },
+    "skyline.notice_schedule_change": {
+      "total": 7,
+      "in_window": 7,
+      "distinct_dates": 6
+    },
+    "waypoint.bonus": {
+      "total": 36,
+      "in_window": 36,
+      "distinct_dates": 6
+    },
+    "waypoint.household_combine": {
+      "total": 6,
+      "in_window": 6,
+      "distinct_dates": 6
+    },
+    "waypoint.ledger_combine_in": {
+      "total": 6,
+      "in_window": 6,
+      "distinct_dates": 6
+    },
+    "waypoint.ledger_combine_out": {
+      "total": 6,
+      "in_window": 6,
+      "distinct_dates": 6
+    },
+    "waypoint.ledger_earn": {
+      "total": 9905,
+      "in_window": 9563,
+      "distinct_dates": 730
+    },
+    "waypoint.ledger_opening": {
+      "total": 7,
+      "in_window": 0,
+      "distinct_dates": 0
+    },
+    "waypoint.ledger_transfer_out": {
+      "total": 77,
+      "in_window": 73,
+      "distinct_dates": 51
+    },
+    "waypoint.partner_transfer": {
+      "total": 77,
+      "in_window": 73,
+      "distinct_dates": 51
+    }
+  },
+  "by_seed": {
+    "harbor-ada": {
+      "rows": 19,
+      "distinct_dates": 8
+    },
+    "harbor-anjali": {
+      "rows": 32,
+      "distinct_dates": 12
+    },
+    "harbor-grace": {
+      "rows": 25,
+      "distinct_dates": 10
+    },
+    "harbor-hannah": {
+      "rows": 13,
+      "distinct_dates": 5
+    },
+    "harbor-marcus": {
+      "rows": 155,
+      "distinct_dates": 60
+    },
+    "harbor-tomas": {
+      "rows": 20,
+      "distinct_dates": 8
+    },
+    "skyline-ada": {
+      "rows": 59,
+      "distinct_dates": 10
+    },
+    "skyline-anjali": {
+      "rows": 59,
+      "distinct_dates": 12
+    },
+    "skyline-grace": {
+      "rows": 42,
+      "distinct_dates": 10
+    },
+    "skyline-hannah": {
+      "rows": 17,
+      "distinct_dates": 3
+    },
+    "skyline-marcus": {
+      "rows": 37,
+      "distinct_dates": 8
+    },
+    "skyline-tomas": {
+      "rows": 24,
+      "distinct_dates": 5
+    },
+    "waypoint-ada": {
+      "rows": 1196,
+      "distinct_dates": 590
+    },
+    "waypoint-anjali": {
+      "rows": 1638,
+      "distinct_dates": 646
+    },
+    "waypoint-grace": {
+      "rows": 1372,
+      "distinct_dates": 597
+    },
+    "waypoint-hannah": {
+      "rows": 676,
+      "distinct_dates": 426
+    },
+    "waypoint-marcus": {
+      "rows": 2134,
+      "distinct_dates": 688
+    },
+    "waypoint-owen": {
+      "rows": 962,
+      "distinct_dates": 525
+    },
+    "waypoint-tomas": {
+      "rows": 1785,
+      "distinct_dates": 661
+    }
+  },
+  "by_kind": {
+    "synthetic": 10203,
+    "mixed": 62
+  },
+  "by_source": {
+    "opm-federal-holidays": 62,
+    "points-generator": 10265
+  },
+  "monthly": [
+    {
+      "month": "2025-01",
+      "rows": 426,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 406,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 7,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 13,
+        "distinct_dates": 5
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 426
+    },
+    {
+      "month": "2025-02",
+      "rows": 409,
+      "distinct_dates": 28,
+      "waypoint": {
+        "rows": 371,
+        "distinct_dates": 28
+      },
+      "skyline": {
+        "rows": 9,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 29,
+        "distinct_dates": 2
+      },
+      "real": 0,
+      "mixed": 2,
+      "synthetic": 407
+    },
+    {
+      "month": "2025-03",
+      "rows": 450,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 435,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 3,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 12,
+        "distinct_dates": 2
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 450
+    },
+    {
+      "month": "2025-04",
+      "rows": 405,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 386,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 6,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 13,
+        "distinct_dates": 6
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 405
+    },
+    {
+      "month": "2025-05",
+      "rows": 490,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 462,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 15,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 13,
+        "distinct_dates": 5
+      },
+      "real": 0,
+      "mixed": 9,
+      "synthetic": 481
+    },
+    {
+      "month": "2025-06",
+      "rows": 391,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 376,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 8,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 7,
+        "distinct_dates": 3
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 391
+    },
+    {
+      "month": "2025-07",
+      "rows": 403,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 386,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 8,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 9,
+        "distinct_dates": 4
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 403
+    },
+    {
+      "month": "2025-08",
+      "rows": 435,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 426,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 7,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 2,
+        "distinct_dates": 1
+      },
+      "real": 0,
+      "mixed": 6,
+      "synthetic": 429
+    },
+    {
+      "month": "2025-09",
+      "rows": 440,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 396,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 28,
+        "distinct_dates": 6
+      },
+      "harbor": {
+        "rows": 16,
+        "distinct_dates": 7
+      },
+      "real": 0,
+      "mixed": 14,
+      "synthetic": 426
+    },
+    {
+      "month": "2025-10",
+      "rows": 486,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 455,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 15,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 16,
+        "distinct_dates": 6
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 486
+    },
+    {
+      "month": "2025-11",
+      "rows": 409,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 397,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 10,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 2,
+        "distinct_dates": 1
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 409
+    },
+    {
+      "month": "2025-12",
+      "rows": 426,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 409,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 8,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 9,
+        "distinct_dates": 4
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 426
+    },
+    {
+      "month": "2026-01",
+      "rows": 410,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 394,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 9,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 7,
+        "distinct_dates": 3
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 410
+    },
+    {
+      "month": "2026-02",
+      "rows": 391,
+      "distinct_dates": 28,
+      "waypoint": {
+        "rows": 356,
+        "distinct_dates": 28
+      },
+      "skyline": {
+        "rows": 1,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 34,
+        "distinct_dates": 3
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 391
+    },
+    {
+      "month": "2026-03",
+      "rows": 408,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 395,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 8,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 5,
+        "distinct_dates": 2
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 408
+    },
+    {
+      "month": "2026-04",
+      "rows": 436,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 423,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 8,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 5,
+        "distinct_dates": 3
+      },
+      "real": 0,
+      "mixed": 8,
+      "synthetic": 428
+    },
+    {
+      "month": "2026-05",
+      "rows": 497,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 465,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 16,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 16,
+        "distinct_dates": 7
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 497
+    },
+    {
+      "month": "2026-06",
+      "rows": 394,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 383,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 6,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 5,
+        "distinct_dates": 2
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 394
+    },
+    {
+      "month": "2026-07",
+      "rows": 426,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 418,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 2,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 6,
+        "distinct_dates": 3
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 426
+    },
+    {
+      "month": "2026-08",
+      "rows": 409,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 389,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 12,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 8,
+        "distinct_dates": 4
+      },
+      "real": 0,
+      "mixed": 8,
+      "synthetic": 401
+    },
+    {
+      "month": "2026-09",
+      "rows": 468,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 419,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 32,
+        "distinct_dates": 6
+      },
+      "harbor": {
+        "rows": 17,
+        "distinct_dates": 7
+      },
+      "real": 0,
+      "mixed": 14,
+      "synthetic": 454
+    },
+    {
+      "month": "2026-10",
+      "rows": 414,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 398,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 8,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 8,
+        "distinct_dates": 4
+      },
+      "real": 0,
+      "mixed": 1,
+      "synthetic": 413
+    },
+    {
+      "month": "2026-11",
+      "rows": 408,
+      "distinct_dates": 30,
+      "waypoint": {
+        "rows": 400,
+        "distinct_dates": 30
+      },
+      "skyline": {
+        "rows": 6,
+        "distinct_dates": 2
+      },
+      "harbor": {
+        "rows": 2,
+        "distinct_dates": 1
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 408
+    },
+    {
+      "month": "2026-12",
+      "rows": 434,
+      "distinct_dates": 31,
+      "waypoint": {
+        "rows": 418,
+        "distinct_dates": 31
+      },
+      "skyline": {
+        "rows": 6,
+        "distinct_dates": 1
+      },
+      "harbor": {
+        "rows": 10,
+        "distinct_dates": 3
+      },
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 434
+    }
+  ],
+  "gaps": {
+    "months_without_rows": {
+      "waypoint": [],
+      "skyline": [],
+      "harbor": []
+    },
+    "days_in_window": 730,
+    "days_with_rows": 730,
+    "days_with_rows_by_app": {
+      "waypoint": 730,
+      "skyline": 43,
+      "harbor": 88
+    }
+  },
+  "quality": {
+    "repeated": [
+      {
+        "type": "harbor.certificate",
+        "rows": 6,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.ledger_expire",
+        "rows": 1,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.ledger_redeem",
+        "rows": 23,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.ledger_refund",
+        "rows": 1,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.ledger_transfer_in",
+        "rows": 26,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.notice_booking_confirmed",
+        "rows": 76,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.notice_category_change",
+        "rows": 54,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.notice_expiry_warning",
+        "rows": 1,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "harbor.reservation",
+        "rows": 76,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "skyline.booking",
+        "rows": 60,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "skyline.ledger_redeem",
+        "rows": 60,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "skyline.ledger_refund",
+        "rows": 4,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "skyline.ledger_transfer_in",
+        "rows": 47,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "skyline.notice_booking_confirmed",
+        "rows": 60,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "skyline.notice_schedule_change",
+        "rows": 7,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "waypoint.bonus",
+        "rows": 36,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "waypoint.household_combine",
+        "rows": 6,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "waypoint.ledger_combine_in",
+        "rows": 6,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "waypoint.ledger_combine_out",
+        "rows": 6,
+        "repeated_rows": 0,
+        "share": 0
+      },
+      {
+        "type": "waypoint.ledger_earn",
+        "rows": 9563,
+        "repeated_rows": 194,
+        "share": 0.02
+      },
+      {
+        "type": "waypoint.ledger_transfer_out",
+        "rows": 73,
+        "repeated_rows": 16,
+        "share": 0.219
+      },
+      {
+        "type": "waypoint.partner_transfer",
+        "rows": 73,
+        "repeated_rows": 0,
+        "share": 0
+      }
+    ],
+    "intervals": [
+      {
+        "type": "harbor.ledger_redeem",
+        "seed": "harbor-marcus",
+        "gap_minutes": 5418,
+        "share": 0.067,
+        "gaps": 15,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "harbor.ledger_transfer_in",
+        "seed": "harbor-marcus",
+        "gap_minutes": 30604,
+        "share": 0.077,
+        "gaps": 13,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "harbor.notice_booking_confirmed",
+        "seed": "harbor-marcus",
+        "gap_minutes": 345,
+        "share": 0.018,
+        "gaps": 56,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "harbor.notice_category_change",
+        "seed": "harbor-ada",
+        "gap_minutes": 0,
+        "share": 0.875,
+        "gaps": 8,
+        "periodic": "the yearly category change, announced to every account at once",
+        "flagged": false
+      },
+      {
+        "type": "harbor.reservation",
+        "seed": "harbor-marcus",
+        "gap_minutes": 345,
+        "share": 0.018,
+        "gaps": 56,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "skyline.booking",
+        "seed": "skyline-anjali",
+        "gap_minutes": 117,
+        "share": 0.143,
+        "gaps": 14,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "skyline.ledger_redeem",
+        "seed": "skyline-anjali",
+        "gap_minutes": 117,
+        "share": 0.143,
+        "gaps": 14,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "skyline.ledger_transfer_in",
+        "seed": "skyline-anjali",
+        "gap_minutes": 89217,
+        "share": 0.091,
+        "gaps": 11,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "skyline.notice_booking_confirmed",
+        "seed": "skyline-anjali",
+        "gap_minutes": 117,
+        "share": 0.143,
+        "gaps": 14,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "waypoint.ledger_earn",
+        "seed": "waypoint-tomas",
+        "gap_minutes": 15,
+        "share": 0.01,
+        "gaps": 1760,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "waypoint.ledger_transfer_out",
+        "seed": "waypoint-tomas",
+        "gap_minutes": 99344,
+        "share": 0.125,
+        "gaps": 8,
+        "periodic": null,
+        "flagged": false
+      },
+      {
+        "type": "waypoint.partner_transfer",
+        "seed": "waypoint-tomas",
+        "gap_minutes": 99344,
+        "share": 0.125,
+        "gaps": 8,
+        "periodic": null,
+        "flagged": false
+      }
+    ],
+    "flagged_intervals": []
+  },
+  "errors": []
+}
