@@ -154,6 +154,7 @@ function report(results, {rows, errors, fields}) {
     gaps:{months_without_rows:Object.fromEntries(APPS.map(a => [a, months.filter(m => !inside.some(r => r.app === a && r.day.startsWith(m)))])),
       days_in_window:730, days_with_rows:distinct(inside), days_with_rows_by_app:Object.fromEntries(APPS.map(a => [a, distinct(inside.filter(r => r.app === a))]))},
     quality:{repeated, intervals, flagged_intervals:intervals.filter(x => x.flagged).map(x => x.type)},
+    trip_plans:require('./plans.json').plans,
     errors
   };
 }
@@ -183,6 +184,8 @@ function markdown(s) {
   L.push('Fixed intervals: for each type, the account whose consecutive gaps are most often the same gap (types with at least 8 rows in an account).', '');
   t(['Type', 'Account', 'Most common gap (minutes)', 'Share of gaps', 'Periodic by design', 'Flagged'], s.quality.intervals.map(x => [x.type, x.seed, x.gap_minutes, x.share, x.periodic || '', x.flagged ? 'yes' : 'no']));
   L.push('Flagged (more than half the gaps equal, not periodic by design): ' + (s.quality.flagged_intervals.length ? s.quality.flagged_intervals.join(', ') : 'none') + '.', '');
+  L.push('## Trip plans changed or not booked', '', 'A trip is booked both ways for every traveler or not at all: `build.cjs` quotes both directions first and books only when the points cover them, after the transfers the member would make (from Waypoint, the household\'s pooled points, or waiting for a transfer bonus) or after switching business to economy. These plans changed or were not booked ([`plans.json`](../../examples/workflows/points-trip/dataset/plans.json)):', '');
+  t(['Member', 'Trip', 'Depart / return', 'Travelers', 'Planned cabins', 'Outcome', 'Why'], s.trip_plans.map(x => [x.member, x.trip, x.depart + ' / ' + x.return, x.travelers, x.cabins, x.outcome, x.detail]));
   L.push('## Sources', '');
   t(['Source', 'Rows in window citing it'], Object.entries(s.by_source).map(([k, n]) => [k, n]));
   L.push('The collected source (URL, capture time, SHA-256, facts used) is in [`sources.json`](../../examples/workflows/points-trip/dataset/sources.json); `points-generator` is the scripted simulation in [`build.cjs`](../../examples/workflows/points-trip/dataset/build.cjs).', '');

@@ -178,7 +178,7 @@ function tripsOf(m, r) {
     add('JFK', '2025-10-09', '2025-10-12', 'economy', 34, 'New York');
     add('CDG', '2026-05-07', '2026-05-16', 'economy', 190, 'Paris');
     add('SFO', '2026-10-22', '2026-10-25', 'economy', 27, 'San Francisco');
-    add('HND', '2027-03-26', '2027-04-06', 'economy', 205, 'Kyoto');
+    add('HND', '2027-03-26', '2027-04-06', 'economy', 205, 'Kyoto', null, {cancel:true});
     add('DEN', '2026-07-09', '2026-07-12', 'economy', 30, null);
     add('HNL', '2025-07-12', '2025-07-19', null, 96, 'Honolulu', null, {hotelOnly:true});
   }
@@ -188,6 +188,7 @@ function tripsOf(m, r) {
     add('LHR', '2026-06-04', '2026-06-11', 'business', 140, 'London');
     add('MCO', addDays(THANKSGIVING[1], -1), addDays(THANKSGIVING[1], 3), 'economy', 70, 'Orlando', 'opm-federal-holidays');
     add('ORD', '2027-01-14', '2027-01-16', 'economy', 24, null);
+    add('ORD', '2026-08-14', '2026-08-16', 'economy', 30, null);
   }
   if (m.id === 'anjali') {
     add('HND', '2025-03-29', '2025-04-09', 'business', 176, 'Kyoto');
@@ -199,6 +200,7 @@ function tripsOf(m, r) {
     add('BOS', '2026-07-09', '2026-07-13', 'economy', 41, 'Boston');
     add('CDG', '2026-11-05', '2026-11-14', ['economy', 'business'], 160, 'Paris');
     add('SFO', '2026-12-11', '2026-12-13', 'economy', 27, null);
+    add('DEN', '2026-11-20', '2026-11-22', 'economy', 33, null);
   }
   if (m.id === 'tomas') {
     add('IAH', addDays(THANKSGIVING[0], -1), addDays(THANKSGIVING[0], 3), 'economy', 95, null, 'opm-federal-holidays');
@@ -211,14 +213,14 @@ function tripsOf(m, r) {
     add('LIS', '2025-06-12', '2025-06-20', null, 64, 'Lisbon', null, {hotelOnly:true, pay:'cash'});
     add('DEN', addDays(LABOR[1], -3), LABOR[1], 'economy', 38, null, 'opm-federal-holidays');
     add('ORD', '2025-03-07', '2025-03-09', 'economy', 25, null);
-    add('ORD', '2026-04-17', '2026-04-19', 'economy', 30, null);
+    add('ORD', '2026-04-17', '2026-04-19', 'economy', 30, null, null, {cancel:true});
   }
   if (m.id === 'ada') {
     add('ATL', addDays(THANKSGIVING[0], -1), addDays(THANKSGIVING[0], 4), 'economy', 58, null, 'opm-federal-holidays');
     add('MEX', addDays(JULY4[0], -2), addDays(JULY4[0], 3), 'economy', 49, 'Mexico City', 'opm-federal-holidays');
     add('DEN', '2025-07-24', '2025-07-27', 'economy', 33, null);
     add('DEN', '2026-11-06', '2026-11-08', 'economy', 25, null);
-    add('LHR', '2026-02-26', '2026-03-07', ['economy', 'business'], 130, 'London');
+    add('LHR', '2026-02-26', '2026-03-07', ['economy', 'business'], 130, 'London', null, {cancel:true});
     add('SEA', addDays(MEMORIAL[1], -3), MEMORIAL[1], 'economy', 36, 'Seattle', 'opm-federal-holidays');
     add('ATL', addDays(THANKSGIVING[1], -1), addDays(THANKSGIVING[1], 4), 'economy', 61, null, 'opm-federal-holidays');
     add('CDG', '2026-12-28', '2027-01-04', 'economy', 120, 'Paris');
@@ -306,6 +308,8 @@ function household(name) {
   }
   const fixtures = Object.values(F).flatMap(x => Object.values(x));
   const labels = new Map(); // app|account|record id -> {kind, sources}
+  const plans = []; // trips whose plan changed or was not booked
+  const held = {}; // Skyline points a member keeps for the return of a trip whose outbound is booked
   const label = (app, account, id, source) => labels.set(app + '|' + account + '|' + id, source ? {kind:'mixed', sources:[source, 'points-generator']} : {kind:'synthetic', sources:['points-generator']});
   // Time-ordered queue; a step may schedule later steps (deliveries, reactions).
   const queue = []; let seq = 0;
@@ -344,8 +348,9 @@ function household(name) {
     const wp = F[m.id].waypoint;
     let short = roundUp(need, 1000);
     if (wp.data.balance < short && m.combineFrom) {
-      const from = members.find(x => x.id === m.combineFrom), gap = roundUp(short - wp.data.balance, 1000) + 5000;
-      if (F[from.id].waypoint.data.balance >= gap) {
+      const from = members.find(x => x.id === m.combineFrom), has = Math.floor(F[from.id].waypoint.data.balance / 1000) * 1000;
+      const gap = Math.min(roundUp(short - wp.data.balance, 1000) + 5000, has);
+      if (gap >= roundUp(short - wp.data.balance, 1000)) {
         F[from.id].waypoint.ctx.virtual_now = wp.ctx.virtual_now;
         combine(from, m, gap);
         // The combine lands within the hour; the transfer follows after it.
@@ -469,60 +474,114 @@ function household(name) {
     }
     return req;
   }
-  function bookFlight(m, from, to, date, cabin, r, source) {
-    const sk = F[m.id].skyline, paxIds = m.pax.map(p => 'pax-' + p), pax = paxIds.length;
-    const legs = route(from, to);
-    addFlights(m, legs, date, cabin, pax, r);
-    // Sometimes other customers take the last saver seats on the first option before the member searches.
-    let options = sk.call('skyline.search', {origin:from, dest:to, date, cabin, pax}).options;
-    if (options.length > 1 && r() < 0.12) {
+  // Search one direction. The first search of a trip publishes its flights; other customers sometimes take
+  // the last saver seats of the first option just before the member searches.
+  function quote(m, from, to, date, cabin, r, first) {
+    const sk = F[m.id].skyline, pax = m.pax.length;
+    if (first) addFlights(m, route(from, to), date, cabin, pax, r);
+    const search = c => sk.call('skyline.search', {origin:from, dest:to, date, cabin:c, pax}).options;
+    let options = search(cabin);
+    if (first && options.length > 1 && r() < 0.12) {
       const flight = options[0].segments[0].flight_id;
       if (process.env.DEBUG) console.error('sold out', m.id, flight);
       sk.event({event_id:'sold-' + flight + '-' + cabin, at:sk.ctx.virtual_now, operation:'skyline.inventory.sold', payload:{flight_id:flight, cabin, seats:'all'}});
-      options = sk.call('skyline.search', {origin:from, dest:to, date, cabin, pax}).options;
+      options = search(cabin);
     }
-    if (!options.length && cabin === 'business') { cabin = 'economy'; options = sk.call('skyline.search', {origin:from, dest:to, date, cabin, pax}).options; }
+    if (!options.length && cabin === 'business') { cabin = 'economy'; options = search(cabin); }
     if (!options.length) return null;
-    const option = options.length > 1 && r() < 0.4 ? options[1] : options[0];
-    if (sk.data.balance < option.total.points) return {need:option.total.points - sk.data.balance, option, cabin};
+    return {option:options.length > 1 && r() < 0.4 ? options[1] : options[0], cabin, from, to, date};
+  }
+  // Book a quoted direction, searching again in case the inventory changed since the quote (same flights if still open).
+  function bookQuote(m, q, r, source) {
+    const sk = F[m.id].skyline, paxIds = m.pax.map(p => 'pax-' + p);
+    const ids = q.option.segments.map(x => x.flight_id).join('+');
+    const options = sk.call('skyline.search', {origin:q.from, dest:q.to, date:q.date, cabin:q.cabin, pax:paxIds.length}).options;
+    const option = options.find(o => o.segments.map(x => x.flight_id).join('+') === ids) || options[0];
+    if (!option || sk.data.balance < option.total.points) return null;
     // Couples sometimes book without choosing seats and fix them later with a seat change.
-    const seats = pax === 2 && r() < 0.45 ? undefined : seatRequest(option, paxIds);
+    const seats = paxIds.length === 2 && r() < 0.45 ? undefined : seatRequest(option, paxIds);
     const out = sk.call('skyline.book', {option_id:option.option_id, passenger_ids:paxIds, payment_label:pick(r, ['card-travel', 'card-travel', 'card-everyday']), ...(seats ? {seats} : {})});
     label('skyline', 'skyline-' + m.id, out.id, source);
     for (const n of sk.data.notices.filter(n => n.ref?.booking_id === out.id)) label('skyline', 'skyline-' + m.id, n.id, source);
-    return {booked:out.id, cabin};
+    return out.id;
   }
-  // Booking a trip: search both directions, move points from Waypoint if short, then book.
+  // Plan a round trip: quote both directions for every traveler, make sure the points cover both (moving
+  // points from Waypoint, pooling a household member's, waiting for a transfer bonus, or flying economy),
+  // then book the outbound and, a little later, the return. A trip whose points cannot be covered is not
+  // booked; every changed or skipped plan is recorded in plans.json.
   function planTrip(m, trip, r) {
     const tz = m.tz;
     // A trip planned before the history starts is booked in its first weeks.
     const day = addDays(trip.dep, -trip.lead) < addDays(START, 3) ? addDays(START, int(r, 3, 20)) : addDays(trip.dep, -trip.lead);
     const when = local(tz, day, pad(int(r, 7, 22)) + ':' + pad(int(r, 0, 59)));
     if (ms(when) > END) return;
-    const legs = [[m.home, trip.dest, trip.dep], [trip.dest, m.home, trip.ret]], cabinOf = k => Array.isArray(trip.cabin) ? trip.cabin[k] : trip.cabin;
     const state = {bookings:[]};
     if (trip.hotelOnly) { at(when, 'hotel ' + trip.city, () => stay(m, trip.city, trip.dep, trip.ret, rng(m.id + 'stay' + trip.dep), trip.source, state, trip.pay)); return; }
-    const downgraded = {};
-    const gap = int(r, 4, 140), attempt = (k, tries) => at(later(tz, when, (k ? gap : 0) + tries * int(r, 35, 70)), 'book ' + trip.dest + ' ' + k, () => {
-      if (!m.skyline) return;
-      const [a, b, date] = legs[k], rr = rng(m.id + trip.dep + k + tries);
-      const res = bookFlight(m, a, b, date, downgraded[k] || cabinOf(k), rr, trip.source);
-      if (!res) { if (process.env.DEBUG) console.error('no options', m.id, a, b, date, cabinOf(k)); return; }
-      if (res.booked) { state.bookings.push(res.booked); if (k === 0) attempt(1, 0); else afterBooking(m, trip, state, r); return; }
-      if (tries > 1) { if (process.env.DEBUG) console.error('still short', m.id, a, b, date, res.need); return; }
-      const f = fund(m, 'skyline', res.need + (r() < 0.3 ? 5000 : 0), F[m.id].skyline.ctx.virtual_now);
-      // Not enough points for business: the member settles for economy on that direction.
-      if (!f.ok && !f.wait && (downgraded[k] || cabinOf(k)) === 'business') { downgraded[k] = 'economy'; attempt(k, tries); return; }
-      if (!f.ok && !f.wait && process.env.DEBUG) console.error('cannot fund', m.id, a, b, date, res.need, F[m.id].waypoint.data.balance);
-      if (f.ok || f.wait) attempt(k, tries + 1);
+    if (!m.skyline) return;
+    const sk = F[m.id].skyline, wp = F[m.id].waypoint;
+    const planned = [0, 1].map(k => Array.isArray(trip.cabin) ? trip.cabin[k] : trip.cabin), cabins = planned.slice();
+    const note = (outcome, detail) => plans.push({member:m.id, trip:m.home + '-' + trip.dest, depart:trip.dep, return:trip.ret, travelers:m.pax.length,
+      cabins:planned.join('/'), outcome, detail, decided_at:sk.ctx.virtual_now});
+    let quoted = false, postponed = false, changes = [];
+    const step = (whenStep, tries) => at(whenStep, 'plan ' + trip.dest, () => {
+      const rr = rng(m.id + trip.dep + 'plan' + tries + postponed);
+      const q = [quote(m, m.home, trip.dest, trip.dep, cabins[0], rr, !quoted), quote(m, trip.dest, m.home, trip.ret, cabins[1], rr, !quoted)];
+      quoted = true;
+      if (!q[0] || !q[1]) { note('not booked', 'no award seats for ' + m.pax.length + ' in one direction'); return; }
+      q.forEach((x, k) => { if (x.cabin !== cabins[k]) { changes.push((k ? 'return' : 'outbound') + ' in economy: no business award seats'); cabins[k] = x.cabin; } });
+      const need = q[0].option.total.points + q[1].option.total.points, free = sk.data.balance - (held[m.id] || 0), short = need - free;
+      if (short <= 0) {
+        const out = bookQuote(m, q[0], rr, trip.source);
+        state.bookings.push(out);
+        held[m.id] = (held[m.id] || 0) + q[1].option.total.points;
+        at(later(tz, sk.ctx.virtual_now, int(r, 4, 140)), 'book return ' + trip.dest, () => {
+          held[m.id] -= q[1].option.total.points;
+          const back = bookQuote(m, q[1], rr, trip.source);
+          if (!back) {
+            // The return could not be booked after all: the outbound is cancelled and refunded, so the trip is not half-booked.
+            sk.call('skyline.manage', {booking_id:out, action:'cancel'});
+            note('cancelled', 'the return became unavailable before it was booked; the outbound was cancelled and refunded');
+            return;
+          }
+          state.bookings.push(back);
+          if (changes.length) note('changed', changes.join('; '));
+          afterBooking(m, trip, state, r);
+        });
+        return;
+      }
+      const pool = m.combineFrom ? F[m.combineFrom].waypoint.data.balance : 0;
+      if (tries < 3 && wp.data.balance + pool >= roundUp(short, 1000)) {
+        const pad_ = r() < 0.3 && wp.data.balance + pool >= roundUp(short, 1000) + 5000 ? 5000 : 0;
+        const f = fund(m, 'skyline', short + pad_, sk.ctx.virtual_now);
+        if (f.ok || f.wait) { step(later(tz, sk.ctx.virtual_now, int(r, 35, 70)), tries + 1); return; }
+      }
+      // Not enough points even with transfers: fly economy where business was planned.
+      if (cabins.includes('business')) {
+        changes.push('economy instead of business: ' + need.toLocaleString('en-US') + ' points needed, ' + (free + wp.data.balance + pool).toLocaleString('en-US') + ' available');
+        cabins.fill('economy');
+        step(later(tz, sk.ctx.virtual_now, int(r, 10, 40)), tries);
+        return;
+      }
+      // Still short: wait for the next Skyline transfer bonus if it starts well before the trip, and plan again then.
+      const bonus = BONUSES.find(x => x.partner_id === 'skyline' && ms(local('America/New_York', x.starts, '00:00')) > ms(sk.ctx.virtual_now)
+        && x.starts <= addDays(trip.dep, -21));
+      if (!postponed && bonus) {
+        postponed = true;
+        changes.push('planned again during the ' + bonus.percent + '% Skyline transfer bonus starting ' + bonus.starts + ' (on ' + dayOf(tz, sk.ctx.virtual_now) + ' it was ' + short.toLocaleString('en-US') + ' points short)');
+        step(local(tz, addDays(bonus.starts, int(r, 1, 5)), pad(int(r, 8, 21)) + ':' + pad(int(r, 0, 59))), 0);
+        return;
+      }
+      note('not booked', [...changes, need.toLocaleString('en-US') + ' points needed for ' + m.pax.length + ' traveler' + (m.pax.length > 1 ? 's' : '') + ' both ways, '
+        + (free + wp.data.balance + pool).toLocaleString('en-US') + ' available in Skyline and Waypoint' + (pool ? ' (with the household\'s pooled points)' : '')
+        + '; paid in cash outside the dataset' + (trip.city ? ', hotel not booked in Harbor' : '')].join('; '));
     });
-    attempt(0, 0);
+    step(when, 0);
   }
   function afterBooking(m, trip, state, r) {
     const sk = F[m.id].skyline, tz = m.tz, booked = state.bookings, depart = local(tz, trip.dep, '05:00');
     const now = sk.ctx.virtual_now;
     // A cancelled trip: both directions and the hotel, a few weeks later.
-    if (r() < 0.16 && !trip.source) {
+    if ((trip.cancel || r() < 0.06) && !trip.source) {
       const when = later(tz, now, int(r, 6, 35) * 1440 + int(r, 0, 600));
       if (ms(when) < ms(depart) - 3 * 86400000) {
         state.cancelAt = when;
@@ -577,13 +636,14 @@ function household(name) {
     for (const n of sk.data.notices.filter(n => n.ref?.change_id === changeId)) label('skyline', 'skyline-' + m.id, n.id, source);
     const after = sk.data.bookings.find(x => x.id === bookingId);
     if (!after.change) return;
-    if (r() < 0.65) {
+    // The member's choice comes from its own random stream, independent of how the alternatives were drawn.
+    if (rng(m.id + 'choice' + bookingId)() < 0.65) {
       const pickAlt = pick(r, alts).id;
       at(iso(m.tz, ms(now) + int(r, 2, 60) * 3600000 > ms(deadline) ? ms(now) + 3600000 : ms(now) + int(r, 2, 60) * 3600000), 'accept alternative', () => {
         const x = sk.data.bookings.find(y => y.id === bookingId);
         if (x.status === 'ticketed' && x.change?.status === 'open') {
           try { sk.call('skyline.manage', {booking_id:bookingId, action:'accept_alternative', alternative_id:pickAlt}); }
-          catch (e) { if (!['seat_unavailable', 'invalid_state'].includes(e.code)) throw e; }
+          catch (e) { if (process.env.DEBUG) console.error('accept failed', bookingId, e.code, e.message); if (!['seat_unavailable', 'invalid_state'].includes(e.code)) throw e; }
         }
       });
     }
@@ -717,6 +777,7 @@ function household(name) {
   for (const item of out) item.binding = {...bind, objects:Object.fromEntries(out.filter(x => x.member.household === name).map(x => [x.app, null]))};
   // Each corpus file carries the binding with the objects of its own App.
   for (const item of out) item.binding = {people:bind.people, accounts:bind.accounts, objects:{[item.app]:PLUGIN[item.app].objects(item.seed)}};
+  out.plans = plans;
   return out;
 }
 
@@ -753,7 +814,9 @@ function provenance(item) {
 }
 
 function build() {
-  const items = [...new Set(MEMBERS.map(m => m.household))].flatMap(household), files = new Map(), json = v => JSON.stringify(v, null, 2) + '\n';
+  const runs = [...new Set(MEMBERS.map(m => m.household))].map(household), items = runs.flat(), files = new Map(), json = v => JSON.stringify(v, null, 2) + '\n';
+  const plans = runs.flatMap(x => x.plans).sort((a, b) => a.depart.localeCompare(b.depart) || a.member.localeCompare(b.member));
+  files.set('examples/workflows/points-trip/dataset/plans.json', json({schema:'pale.points.plans/1', note:'Trips whose award plan changed before booking or that were not booked, as decided by build.cjs. A trip is booked both ways or not at all.', plans}));
   for (const app of APPS) {
     const mine = items.filter(i => i.app === app), rows = [];
     for (const item of mine) {

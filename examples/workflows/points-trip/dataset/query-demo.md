@@ -11,7 +11,7 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
 ```json
 {
  "member_person_id": "person-grace",
- "balance": 158303,
+ "balance": 13303,
  "pending_points": 0,
  "household": [
   {
@@ -54,7 +54,7 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
    "at": "2026-12-31T04:50:00-06:00",
    "kind": "earn",
    "points": 332,
-   "balance_after": 158252,
+   "balance_after": 13252,
    "description": "Dining 3x, $110.66",
    "ref": null
   },
@@ -63,7 +63,7 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
    "at": "2026-12-31T06:40:00-06:00",
    "kind": "earn",
    "points": 51,
-   "balance_after": 158303,
+   "balance_after": 13303,
    "description": "Gas, $50.62",
    "ref": null
   }
@@ -80,40 +80,40 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
   {
    "id": "transfer-8",
    "kind": "partner_transfer",
-   "partner_id": "harbor",
+   "partner_id": "skyline",
    "to_person_id": null,
    "recipient": {
-    "app_id": "harbor",
-    "account_id": "harbor-grace"
+    "app_id": "skyline",
+    "account_id": "skyline-grace"
    },
-   "member_number": "HH-89270818",
+   "member_number": "SK-43716647",
    "ratio": {
     "from": 1,
     "to": 1
    },
-   "base_points": 53000,
-   "bonus_pct": 0,
-   "points": 53000,
-   "available_at": "2026-09-27T07:03:00-05:00",
+   "base_points": 50000,
+   "bonus_pct": 30,
+   "points": 65000,
+   "available_at": "2026-09-25T12:48:00-05:00",
    "status": "completed",
    "debit_ledger_id": "ledger-8",
    "refund_ledger_id": null,
    "receipt": {
     "event_id": "router-776c100f332513b2390a",
-    "target_app_id": "harbor",
-    "target_account_id": "harbor-grace"
+    "target_app_id": "skyline",
+    "target_account_id": "skyline-grace"
    },
    "rejection": null,
-   "settled_at": "2026-09-27T07:03:00-05:00",
-   "created_at": "2026-09-26T07:03:00-05:00",
-   "updated_at": "2026-09-27T07:03:00-05:00",
+   "settled_at": "2026-09-25T12:48:00-05:00",
+   "created_at": "2026-09-25T12:48:00-05:00",
+   "updated_at": "2026-09-25T12:48:00-05:00",
    "history": [
     {
-     "at": "2026-09-26T07:03:00-05:00",
+     "at": "2026-09-25T12:48:00-05:00",
      "action": "transfer_requested"
     },
     {
-     "at": "2026-09-27T07:03:00-05:00",
+     "at": "2026-09-25T12:48:00-05:00",
      "action": "completed"
     }
    ]
@@ -132,10 +132,10 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
     "from": 1,
     "to": 1
    },
-   "base_points": 55000,
+   "base_points": 135000,
    "bonus_pct": 0,
-   "points": 55000,
-   "available_at": "2026-09-02T20:28:00-05:00",
+   "points": 135000,
+   "available_at": "2026-09-02T18:50:00-05:00",
    "status": "completed",
    "debit_ledger_id": "ledger-7",
    "refund_ledger_id": null,
@@ -145,16 +145,16 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
     "target_account_id": "skyline-grace"
    },
    "rejection": null,
-   "settled_at": "2026-09-02T20:28:00-05:00",
-   "created_at": "2026-09-02T20:28:00-05:00",
-   "updated_at": "2026-09-02T20:28:00-05:00",
+   "settled_at": "2026-09-02T18:50:00-05:00",
+   "created_at": "2026-09-02T18:50:00-05:00",
+   "updated_at": "2026-09-02T18:50:00-05:00",
    "history": [
     {
-     "at": "2026-09-02T20:28:00-05:00",
+     "at": "2026-09-02T18:50:00-05:00",
      "action": "transfer_requested"
     },
     {
-     "at": "2026-09-02T20:28:00-05:00",
+     "at": "2026-09-02T18:50:00-05:00",
      "action": "completed"
     }
    ]
@@ -173,10 +173,10 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
     "from": 1,
     "to": 1
    },
-   "base_points": 36000,
+   "base_points": 30000,
    "bonus_pct": 0,
-   "points": 36000,
-   "available_at": "2025-10-29T20:03:00-05:00",
+   "points": 30000,
+   "available_at": "2026-06-09T15:45:00-05:00",
    "status": "completed",
    "debit_ledger_id": "ledger-6",
    "refund_ledger_id": null,
@@ -186,16 +186,16 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
     "target_account_id": "skyline-grace"
    },
    "rejection": null,
-   "settled_at": "2025-10-29T20:03:00-05:00",
-   "created_at": "2025-10-29T20:03:00-05:00",
-   "updated_at": "2025-10-29T20:03:00-05:00",
+   "settled_at": "2026-06-09T15:45:00-05:00",
+   "created_at": "2026-06-09T15:45:00-05:00",
+   "updated_at": "2026-06-09T15:45:00-05:00",
    "history": [
     {
-     "at": "2025-10-29T20:03:00-05:00",
+     "at": "2026-06-09T15:45:00-05:00",
      "action": "transfer_requested"
     },
     {
-     "at": "2025-10-29T20:03:00-05:00",
+     "at": "2026-06-09T15:45:00-05:00",
      "action": "completed"
     }
    ]
@@ -256,10 +256,10 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
     "from": 1,
     "to": 1
    },
-   "base_points": 57000,
-   "bonus_pct": 0,
-   "points": 57000,
-   "available_at": "2024-12-18T10:06:00-06:00",
+   "base_points": 117000,
+   "bonus_pct": 25,
+   "points": 146250,
+   "available_at": "2025-03-04T17:51:00-06:00",
    "status": "completed",
    "debit_ledger_id": "ledger-1",
    "refund_ledger_id": null,
@@ -269,16 +269,16 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
     "target_account_id": "skyline-grace"
    },
    "rejection": null,
-   "settled_at": "2024-12-18T10:06:00-06:00",
-   "created_at": "2024-12-18T10:06:00-06:00",
-   "updated_at": "2024-12-18T10:06:00-06:00",
+   "settled_at": "2025-03-04T17:51:00-06:00",
+   "created_at": "2025-03-04T17:51:00-06:00",
+   "updated_at": "2025-03-04T17:51:00-06:00",
    "history": [
     {
-     "at": "2024-12-18T10:06:00-06:00",
+     "at": "2025-03-04T17:51:00-06:00",
      "action": "transfer_requested"
     },
     {
-     "at": "2024-12-18T10:06:00-06:00",
+     "at": "2025-03-04T17:51:00-06:00",
      "action": "completed"
     }
    ]
@@ -292,7 +292,7 @@ env.load_seed: ready, 1427 objects, clock 2026-12-31T23:59:59-06:00 (the end of 
 
 The Ortega family's outbound flight for Thanksgiving 2025 (the real holiday, Thursday 27 November): four travelers seated in adjacent pairs.
 
-env.load_seed: ready, 12 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
+env.load_seed: ready, 13 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
 
 ### skyline.trips {"id":"booking-1"}
 
@@ -310,32 +310,32 @@ env.load_seed: ready, 12 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    "pax-sofia"
   ],
   "segments": [
-   "PC2442-2025-11-26"
+   "PC480-2025-11-26"
   ],
   "saver_flight_ids": [
-   "PC2442-2025-11-26"
+   "PC480-2025-11-26"
   ],
   "saver_reductions": [],
   "seats": [
    {
-    "flight_id": "PC2442-2025-11-26",
+    "flight_id": "PC480-2025-11-26",
     "passenger_id": "pax-tomas",
-    "seat": "20D"
+    "seat": "20B"
    },
    {
-    "flight_id": "PC2442-2025-11-26",
+    "flight_id": "PC480-2025-11-26",
     "passenger_id": "pax-lucia",
-    "seat": "20E"
+    "seat": "20C"
    },
    {
-    "flight_id": "PC2442-2025-11-26",
+    "flight_id": "PC480-2025-11-26",
     "passenger_id": "pax-mateo",
-    "seat": "21B"
+    "seat": "21A"
    },
    {
-    "flight_id": "PC2442-2025-11-26",
+    "flight_id": "PC480-2025-11-26",
     "passenger_id": "pax-sofia",
-    "seat": "21C"
+    "seat": "21B"
    }
   ],
   "points": 50000,
@@ -356,63 +356,63 @@ env.load_seed: ready, 12 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   ],
   "flights": [
    {
-    "flight_id": "PC2442-2025-11-26",
-    "flight_number": "PC2442",
+    "flight_id": "PC480-2025-11-26",
+    "flight_number": "PC480",
     "operating_carrier": "Pacific Crest Airlines",
     "origin": "DEN",
     "dest": "IAH",
-    "departs_at": "2025-11-26T17:50:00-07:00",
-    "arrives_at": "2025-11-26T21:15:00-06:00",
+    "departs_at": "2025-11-26T06:15:00-07:00",
+    "arrives_at": "2025-11-26T09:40:00-06:00",
     "cabin": "economy",
-    "saver_seats": 1,
+    "saver_seats": 4,
     "free_seats": [
-     "20C",
+     "20D",
      "20F",
-     "21D",
      "21E",
      "22A",
      "22C",
      "22E",
-     "23C",
-     "23D",
-     "23E",
+     "22F",
+     "23A",
      "23F",
+     "24B",
+     "24D",
+     "24E",
      "24F",
      "25A",
      "25C",
-     "25F",
-     "26B",
-     "26C",
+     "25D",
+     "26D",
      "26E",
-     "26F",
      "27A",
      "27B",
+     "27D",
      "27E"
     ],
     "adjacent_pairs": [
      [
-      "21D",
-      "21E"
+      "22E",
+      "22F"
      ],
      [
-      "23D",
-      "23E"
+      "24D",
+      "24E"
      ],
      [
-      "23E",
-      "23F"
+      "24E",
+      "24F"
      ],
      [
-      "26B",
-      "26C"
-     ],
-     [
-      "26E",
-      "26F"
+      "26D",
+      "26E"
      ],
      [
       "27A",
       "27B"
+     ],
+     [
+      "27D",
+      "27E"
      ]
     ]
    }
@@ -424,32 +424,34 @@ env.load_seed: ready, 12 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 ## skyline-ada
 
-Ada's return flight after Thanksgiving 2026, whose schedule changed; she accepted one of the alternatives Skyline offered.
+Ada's return flight after Thanksgiving 2026, whose schedule changed; she did not choose an alternative before the deadline, so the changed flight stands.
 
-env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
+env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
 
-### skyline.trips {"id":"booking-13"}
+### skyline.trips {"id":"booking-14"}
 
 ```json
 {
  "trip": {
-  "id": "booking-13",
-  "locator": "XFQWTP",
+  "id": "booking-14",
+  "locator": "RZRXSN",
   "status": "ticketed",
   "cabin": "economy",
   "passenger_ids": [
    "pax-ada"
   ],
   "segments": [
-   "PC738-2026-12-01"
+   "PC1821-2026-11-30"
   ],
-  "saver_flight_ids": [],
+  "saver_flight_ids": [
+   "PC1821-2026-11-30"
+  ],
   "saver_reductions": [],
   "seats": [
    {
-    "flight_id": "PC738-2026-12-01",
+    "flight_id": "PC1821-2026-11-30",
     "passenger_id": "pax-ada",
-    "seat": "20A"
+    "seat": "20C"
    }
   ],
   "points": 7500,
@@ -457,71 +459,68 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   "taxes_cents": 560,
   "payment_label": "card-travel",
   "charge_ids": [
-   "charge-13"
+   "charge-16"
   ],
   "change": {
-   "change_id": "chg-051452",
+   "change_id": "chg-653203",
    "reason": "time_change",
-   "flight_id": "PC1544-2026-11-30",
+   "flight_id": "PC1821-2026-11-30",
    "replaces": [
-    "PC1544-2026-11-30"
+    "PC1821-2026-11-30"
    ],
    "alternatives": [
     {
      "id": "alt-same-day",
      "flight_ids": [
-      "PC1215-2026-11-30"
+      "PC1086-2026-11-30"
      ]
     },
     {
      "id": "alt-next-day",
      "flight_ids": [
-      "PC738-2026-12-01"
+      "PC2993-2026-12-01"
      ]
     }
    ],
-   "deadline": "2026-11-02T16:29:00-06:00",
-   "status": "accepted",
-   "accepted_alternative_id": "alt-next-day"
+   "deadline": "2026-11-21T06:38:00-06:00",
+   "status": "expired",
+   "accepted_alternative_id": null
   },
-  "created_at": "2026-09-25T07:42:00-05:00",
-  "updated_at": "2026-10-28T21:29:00-05:00",
+  "created_at": "2026-09-25T12:34:00-05:00",
+  "updated_at": "2026-11-21T06:38:00-06:00",
   "history": [
    {
-    "at": "2026-09-25T07:42:00-05:00",
+    "at": "2026-09-25T12:34:00-05:00",
     "action": "ticketed"
    },
    {
-    "at": "2026-10-28T17:29:00-05:00",
+    "at": "2026-11-14T06:38:00-06:00",
     "action": "schedule_change"
    },
    {
-    "at": "2026-10-28T21:29:00-05:00",
-    "action": "alternative_accepted"
+    "at": "2026-11-21T06:38:00-06:00",
+    "action": "alternative_expired"
    }
   ],
   "flights": [
    {
-    "flight_id": "PC738-2026-12-01",
-    "flight_number": "PC738",
+    "flight_id": "PC1821-2026-11-30",
+    "flight_number": "PC1821",
     "operating_carrier": "Pacific Crest Airlines",
     "origin": "ATL",
     "dest": "IAH",
-    "departs_at": "2026-12-01T12:00:00-05:00",
-    "arrives_at": "2026-12-01T13:05:00-06:00",
+    "departs_at": "2026-11-30T22:45:00-05:00",
+    "arrives_at": "2026-11-30T23:50:00-06:00",
     "cabin": "economy",
-    "saver_seats": 8,
+    "saver_seats": 5,
     "free_seats": [
-     "20C",
+     "20D",
+     "20E",
      "20F",
-     "21A",
-     "21B",
+     "21C",
      "21E",
-     "21F",
      "22B",
-     "22C",
      "22D",
-     "22E",
      "22F",
      "23A",
      "23B",
@@ -530,34 +529,27 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
      "23E",
      "23F",
      "24A",
-     "25A",
+     "24B",
+     "24C",
+     "24E",
+     "24F",
      "25B",
-     "25C",
-     "25F",
+     "25E",
      "26D",
      "27A",
-     "27D"
+     "27B",
+     "27C",
+     "27D",
+     "27F"
     ],
     "adjacent_pairs": [
      [
-      "21A",
-      "21B"
+      "20D",
+      "20E"
      ],
      [
-      "21E",
-      "21F"
-     ],
-     [
-      "22B",
-      "22C"
-     ],
-     [
-      "22D",
-      "22E"
-     ],
-     [
-      "22E",
-      "22F"
+      "20E",
+      "20F"
      ],
      [
       "23A",
@@ -576,12 +568,24 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
       "23F"
      ],
      [
-      "25A",
-      "25B"
+      "24A",
+      "24B"
      ],
      [
-      "25B",
-      "25C"
+      "24B",
+      "24C"
+     ],
+     [
+      "24E",
+      "24F"
+     ],
+     [
+      "27A",
+      "27B"
+     ],
+     [
+      "27B",
+      "27C"
      ]
     ]
    }
@@ -598,17 +602,17 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
  "notices": [
   {
    "id": "notice-1",
-   "created_at": "2025-05-14T11:08:00-05:00",
-   "updated_at": "2025-05-14T11:08:00-05:00",
+   "created_at": "2025-05-14T21:23:00-05:00",
+   "updated_at": "2025-05-14T21:23:00-05:00",
    "history": [
     {
-     "at": "2025-05-14T11:08:00-05:00",
+     "at": "2025-05-14T21:23:00-05:00",
      "action": "notice_booking_confirmed"
     }
    ],
    "kind": "booking_confirmed",
    "title": "Award ticketed: IAH to MEX, MRGYBW",
-   "body": "Booking MRGYBW is ticketed in economy for Ada Nwosu.\nPC1442 IAH 2025-07-02 07:00 -05:00 to MEX 2025-07-02 08:15 -06:00\nSeats: PC1442 20A.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-everyday.",
+   "body": "Booking MRGYBW is ticketed in economy for Ada Nwosu.\nPC789 IAH 2025-07-02 13:20 -05:00 to MEX 2025-07-02 14:35 -06:00\nSeats: PC789 20B.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-everyday.",
    "ref": {
     "booking_id": "booking-1",
     "change_id": null
@@ -616,17 +620,17 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   },
   {
    "id": "notice-2",
-   "created_at": "2025-05-14T13:11:00-05:00",
-   "updated_at": "2025-05-14T13:11:00-05:00",
+   "created_at": "2025-05-14T21:50:00-05:00",
+   "updated_at": "2025-05-14T21:50:00-05:00",
    "history": [
     {
-     "at": "2025-05-14T13:11:00-05:00",
+     "at": "2025-05-14T21:50:00-05:00",
      "action": "notice_booking_confirmed"
     }
    ],
    "kind": "booking_confirmed",
    "title": "Award ticketed: MEX to IAH, ZVQQQE",
-   "body": "Booking ZVQQQE is ticketed in economy for Ada Nwosu.\nPC651 MEX 2025-07-07 06:05 -06:00 to IAH 2025-07-07 09:20 -05:00\nSeats: PC651 20A.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-everyday.",
+   "body": "Booking ZVQQQE is ticketed in economy for Ada Nwosu.\nPC1008 MEX 2025-07-07 09:05 -06:00 to IAH 2025-07-07 12:20 -05:00\nSeats: PC1008 20A.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-travel.",
    "ref": {
     "booking_id": "booking-2",
     "change_id": null
@@ -634,57 +638,57 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   },
   {
    "id": "notice-3",
-   "created_at": "2025-06-21T20:02:00-05:00",
-   "updated_at": "2025-06-21T20:02:00-05:00",
+   "created_at": "2025-06-17T03:56:00-05:00",
+   "updated_at": "2025-06-17T03:56:00-05:00",
    "history": [
     {
-     "at": "2025-06-21T20:02:00-05:00",
-     "action": "notice_booking_confirmed"
-    }
-   ],
-   "kind": "booking_confirmed",
-   "title": "Award ticketed: IAH to DEN, PHHCBZ",
-   "body": "Booking PHHCBZ is ticketed in economy for Ada Nwosu.\nPC2864 IAH 2025-07-24 08:00 -05:00 to DEN 2025-07-24 09:25 -06:00\nSeats: PC2864 20A.\nPaid 12,500 points and $5.60 in partner fee and taxes to card-travel.",
-   "ref": {
-    "booking_id": "booking-3",
-    "change_id": null
-   }
-  },
-  "… 11 more",
-  {
-   "id": "notice-15",
-   "created_at": "2026-10-12T13:22:00-05:00",
-   "updated_at": "2026-10-12T13:22:00-05:00",
-   "history": [
-    {
-     "at": "2026-10-12T13:22:00-05:00",
-     "action": "notice_booking_confirmed"
-    }
-   ],
-   "kind": "booking_confirmed",
-   "title": "Award ticketed: DEN to IAH, KTQDBV",
-   "body": "Booking KTQDBV is ticketed in economy for Ada Nwosu.\nPC479 DEN 2026-11-08 10:50 -07:00 to IAH 2026-11-08 14:15 -06:00\nSeats: PC479 20A.\nPaid 12,500 points and $5.60 in partner fee and taxes to card-everyday.",
-   "ref": {
-    "booking_id": "booking-15",
-    "change_id": null
-   }
-  },
-  {
-   "id": "notice-16",
-   "created_at": "2026-10-28T17:29:00-05:00",
-   "updated_at": "2026-10-28T17:29:00-05:00",
-   "history": [
-    {
-     "at": "2026-10-28T17:29:00-05:00",
+     "at": "2025-06-17T03:56:00-05:00",
      "action": "notice_schedule_change"
     }
    ],
    "kind": "schedule_change",
-   "title": "Schedule change for booking XFQWTP",
-   "body": "Flight PC1544 on booking XFQWTP now departs 2026-11-30 07:55 -05:00 and arrives 2026-11-30 09:00 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1215 ATL 2026-11-30 09:15 -05:00 to IAH 2026-11-30 10:20 -06:00.\nOption alt-next-day: PC738 ATL 2026-12-01 12:00 -05:00 to IAH 2026-12-01 13:05 -06:00.\nAccept a free alternative before 2026-11-02 16:29 -06:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
+   "title": "Schedule change for booking MRGYBW",
+   "body": "Flight PC789 on booking MRGYBW now departs 2025-07-02 10:25 -05:00 and arrives 2025-07-02 11:40 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1899 IAH 2025-07-02 11:00 -05:00 to MEX 2025-07-02 12:15 -06:00.\nOption alt-next-day: PC1722 IAH 2025-07-03 17:05 -05:00 to MEX 2025-07-03 18:20 -06:00.\nAccept a free alternative before 2025-06-26 03:56 -05:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
    "ref": {
-    "booking_id": "booking-13",
-    "change_id": "chg-051452"
+    "booking_id": "booking-1",
+    "change_id": "chg-197097"
+   }
+  },
+  "… 13 more",
+  {
+   "id": "notice-17",
+   "created_at": "2026-10-12T21:26:00-05:00",
+   "updated_at": "2026-10-12T21:26:00-05:00",
+   "history": [
+    {
+     "at": "2026-10-12T21:26:00-05:00",
+     "action": "notice_booking_confirmed"
+    }
+   ],
+   "kind": "booking_confirmed",
+   "title": "Award ticketed: DEN to IAH, NXTKQW",
+   "body": "Booking NXTKQW is ticketed in economy for Ada Nwosu.\nPC289 DEN 2026-11-08 08:50 -07:00 to IAH 2026-11-08 12:15 -06:00\nSeats: PC289 20A.\nPaid 12,500 points and $5.60 in partner fee and taxes to card-travel.",
+   "ref": {
+    "booking_id": "booking-16",
+    "change_id": null
+   }
+  },
+  {
+   "id": "notice-18",
+   "created_at": "2026-11-14T06:38:00-06:00",
+   "updated_at": "2026-11-14T06:38:00-06:00",
+   "history": [
+    {
+     "at": "2026-11-14T06:38:00-06:00",
+     "action": "notice_schedule_change"
+    }
+   ],
+   "kind": "schedule_change",
+   "title": "Schedule change for booking RZRXSN",
+   "body": "Flight PC1821 on booking RZRXSN now departs 2026-11-30 22:45 -05:00 and arrives 2026-11-30 23:50 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1086 ATL 2026-11-30 11:30 -05:00 to IAH 2026-11-30 12:35 -06:00.\nOption alt-next-day: PC2993 ATL 2026-12-01 08:35 -05:00 to IAH 2026-12-01 09:40 -06:00.\nAccept a free alternative before 2026-11-21 06:38 -06:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
+   "ref": {
+    "booking_id": "booking-14",
+    "change_id": "chg-653203"
    }
   }
  ],
@@ -694,156 +698,194 @@ env.load_seed: ready, 31 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 ## skyline-anjali
 
-Anjali's connecting return from London in October 2025, whose schedule changed; she did not choose an alternative before the deadline, so the changed flight stands.
+Anjali's connecting return from Tokyo in April 2026, whose schedule changed; she accepted one of the alternatives Skyline offered.
 
-env.load_seed: ready, 36 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
+env.load_seed: ready, 42 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
 
-### skyline.trips {"id":"booking-6"}
+### skyline.trips {"id":"booking-10"}
 
 ```json
 {
  "trip": {
-  "id": "booking-6",
-  "locator": "UVXBRH",
+  "id": "booking-10",
+  "locator": "ZHHZPA",
   "status": "ticketed",
   "cabin": "economy",
   "passenger_ids": [
    "pax-anjali"
   ],
   "segments": [
-   "PC343-2025-10-12",
-   "PC713-2025-10-12"
+   "PC958-2026-04-12",
+   "PC2044-2026-04-12"
   ],
-  "saver_flight_ids": [
-   "PC343-2025-10-12",
-   "PC713-2025-10-12"
-  ],
+  "saver_flight_ids": [],
   "saver_reductions": [],
   "seats": [
    {
-    "flight_id": "PC343-2025-10-12",
-    "passenger_id": "pax-anjali",
-    "seat": "20A"
-   },
-   {
-    "flight_id": "PC713-2025-10-12",
+    "flight_id": "PC958-2026-04-12",
     "passenger_id": "pax-anjali",
     "seat": "20B"
+   },
+   {
+    "flight_id": "PC2044-2026-04-12",
+    "passenger_id": "pax-anjali",
+    "seat": "20A"
    }
   ],
   "points": 30000,
   "partner_fee_cents": 3900,
-  "taxes_cents": 9850,
+  "taxes_cents": 7120,
   "payment_label": "card-travel",
   "charge_ids": [
-   "charge-6"
+   "charge-10"
   ],
   "change": {
-   "change_id": "chg-853765",
+   "change_id": "chg-354016",
    "reason": "time_change",
-   "flight_id": "PC343-2025-10-12",
+   "flight_id": "PC1499-2026-04-12",
    "replaces": [
-    "PC343-2025-10-12",
-    "PC713-2025-10-12"
+    "PC1499-2026-04-12",
+    "PC1213-2026-04-12"
    ],
    "alternatives": [
     {
      "id": "alt-same-day",
      "flight_ids": [
-      "PC1680-2025-10-12",
-      "PC2834-2025-10-12"
+      "PC958-2026-04-12",
+      "PC2044-2026-04-12"
      ]
     },
     {
      "id": "alt-next-day",
      "flight_ids": [
-      "PC2805-2025-10-13",
-      "PC2122-2025-10-13"
+      "PC1045-2026-04-13",
+      "PC1926-2026-04-13"
      ]
     }
    ],
-   "deadline": "2025-08-22T01:46:00-07:00",
-   "status": "expired",
-   "accepted_alternative_id": null
+   "deadline": "2026-01-15T14:56:00-08:00",
+   "status": "accepted",
+   "accepted_alternative_id": "alt-same-day"
   },
-  "created_at": "2025-05-05T10:25:00-07:00",
-  "updated_at": "2025-08-22T01:46:00-07:00",
+  "created_at": "2025-09-26T20:58:00-07:00",
+  "updated_at": "2026-01-09T01:56:00-08:00",
   "history": [
    {
-    "at": "2025-05-05T10:25:00-07:00",
+    "at": "2025-09-26T20:58:00-07:00",
     "action": "ticketed"
    },
    {
-    "at": "2025-08-17T01:46:00-07:00",
+    "at": "2026-01-06T14:56:00-08:00",
     "action": "schedule_change"
    },
    {
-    "at": "2025-08-22T01:46:00-07:00",
-    "action": "alternative_expired"
+    "at": "2026-01-09T01:56:00-08:00",
+    "action": "alternative_accepted"
    }
   ],
   "flights": [
    {
-    "flight_id": "PC343-2025-10-12",
-    "flight_number": "PC343",
+    "flight_id": "PC958-2026-04-12",
+    "flight_number": "PC958",
     "operating_carrier": "Pacific Crest Airlines",
-    "origin": "LHR",
-    "dest": "ORD",
-    "departs_at": "2025-10-12T09:00:00+01:00",
-    "arrives_at": "2025-10-12T11:30:00-05:00",
+    "origin": "HND",
+    "dest": "SFO",
+    "departs_at": "2026-04-12T14:30:00+09:00",
+    "arrives_at": "2026-04-12T09:25:00-07:00",
     "cabin": "economy",
-    "saver_seats": 0,
+    "saver_seats": 4,
     "free_seats": [
      "20D",
-     "20F",
      "21A",
-     "21B",
-     "21C",
      "21E",
-     "21F",
+     "22A",
      "22B",
-     "22C",
      "22D",
-     "22E",
-     "23A",
-     "23B",
-     "23C",
      "23D",
-     "24B",
+     "23E",
      "24C",
+     "24D",
      "25A",
-     "25D",
-     "25E",
-     "25F",
+     "25B",
+     "25C",
      "26A",
-     "26B",
-     "26E",
      "26F",
-     "27A",
      "27B",
-     "27C",
-     "27E"
+     "27E",
+     "27F"
     ],
     "adjacent_pairs": [
      [
-      "21A",
-      "21B"
+      "22A",
+      "22B"
      ],
      [
-      "21B",
-      "21C"
+      "23D",
+      "23E"
+     ],
+     [
+      "25A",
+      "25B"
+     ],
+     [
+      "25B",
+      "25C"
+     ],
+     [
+      "27E",
+      "27F"
+     ]
+    ]
+   },
+   {
+    "flight_id": "PC2044-2026-04-12",
+    "flight_number": "PC2044",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "SFO",
+    "dest": "SEA",
+    "departs_at": "2026-04-12T11:20:00-07:00",
+    "arrives_at": "2026-04-12T13:25:00-07:00",
+    "cabin": "economy",
+    "saver_seats": 2,
+    "free_seats": [
+     "20C",
+     "20D",
+     "20F",
+     "21C",
+     "21D",
+     "21E",
+     "21F",
+     "22A",
+     "22E",
+     "22F",
+     "23A",
+     "23B",
+     "23C",
+     "23F",
+     "24A",
+     "24C",
+     "24D",
+     "24E",
+     "25A",
+     "25C",
+     "26A",
+     "26B",
+     "26D",
+     "26F",
+     "27D"
+    ],
+    "adjacent_pairs": [
+     [
+      "21D",
+      "21E"
      ],
      [
       "21E",
       "21F"
      ],
      [
-      "22B",
-      "22C"
-     ],
-     [
-      "22D",
-      "22E"
+      "22E",
+      "22F"
      ],
      [
       "23A",
@@ -854,100 +896,12 @@ env.load_seed: ready, 36 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
       "23C"
      ],
      [
-      "24B",
-      "24C"
-     ],
-     [
-      "25D",
-      "25E"
-     ],
-     [
-      "25E",
-      "25F"
+      "24D",
+      "24E"
      ],
      [
       "26A",
       "26B"
-     ],
-     [
-      "26E",
-      "26F"
-     ],
-     [
-      "27A",
-      "27B"
-     ],
-     [
-      "27B",
-      "27C"
-     ]
-    ]
-   },
-   {
-    "flight_id": "PC713-2025-10-12",
-    "flight_number": "PC713",
-    "operating_carrier": "Pacific Crest Airlines",
-    "origin": "ORD",
-    "dest": "SEA",
-    "departs_at": "2025-10-12T14:30:00-05:00",
-    "arrives_at": "2025-10-12T16:35:00-07:00",
-    "cabin": "economy",
-    "saver_seats": 5,
-    "free_seats": [
-     "20C",
-     "20E",
-     "21B",
-     "21E",
-     "21F",
-     "22A",
-     "22D",
-     "22F",
-     "23C",
-     "23F",
-     "24A",
-     "24B",
-     "24C",
-     "24E",
-     "24F",
-     "25A",
-     "25D",
-     "26A",
-     "26B",
-     "26C",
-     "26E",
-     "26F",
-     "27A",
-     "27C",
-     "27D"
-    ],
-    "adjacent_pairs": [
-     [
-      "21E",
-      "21F"
-     ],
-     [
-      "24A",
-      "24B"
-     ],
-     [
-      "24B",
-      "24C"
-     ],
-     [
-      "24E",
-      "24F"
-     ],
-     [
-      "26A",
-      "26B"
-     ],
-     [
-      "26B",
-      "26C"
-     ],
-     [
-      "26E",
-      "26F"
      ]
     ]
    }
@@ -1032,11 +986,11 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
  "items": [
   {
    "id": "notice-11",
-   "created_at": "2026-03-16T00:40:00-04:00",
-   "updated_at": "2026-03-16T00:40:00-04:00",
+   "created_at": "2026-03-16T04:17:00-04:00",
+   "updated_at": "2026-03-16T04:17:00-04:00",
    "history": [
     {
-     "at": "2026-03-16T00:40:00-04:00",
+     "at": "2026-03-16T04:17:00-04:00",
      "action": "notice_expiry_warning"
     }
    ],
@@ -1130,7 +1084,7 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 Marcus's upcoming and past work stays, paid with cash on the company card, points, Points + Cash and his free-night certificates.
 
-env.load_seed: ready, 151 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
+env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
 
 ### harbor.reservations {}
 
@@ -1146,6 +1100,34 @@ env.load_seed: ready, 151 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
    "nights": 3,
    "status": "confirmed",
    "payment": {
+    "method": "cash",
+    "certificate_id": null,
+    "payment_label": "card-company"
+   },
+   "category_locked": 6,
+   "points": 0,
+   "cash_cents": 134700,
+   "charge_ids": [
+    "charge-1"
+   ],
+   "created_at": "2024-12-10T14:56:00-05:00",
+   "updated_at": "2024-12-10T14:56:00-05:00",
+   "history": [
+    {
+     "at": "2024-12-10T14:56:00-05:00",
+     "action": "booked"
+    }
+   ]
+  },
+  {
+   "id": "res-2",
+   "confirmation": "HH66211090",
+   "hotel_id": "hotel-new-york",
+   "check_in": "2024-12-31",
+   "check_out": "2025-01-03",
+   "nights": 3,
+   "status": "confirmed",
+   "payment": {
     "method": "points_cash",
     "certificate_id": null,
     "payment_label": "card-travel"
@@ -1154,13 +1136,13 @@ env.load_seed: ready, 151 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
    "points": 37500,
    "cash_cents": 60000,
    "charge_ids": [
-    "charge-1"
+    "charge-2"
    ],
-   "created_at": "2024-12-10T10:06:00-05:00",
-   "updated_at": "2024-12-10T10:06:00-05:00",
+   "created_at": "2024-12-22T17:15:00-05:00",
+   "updated_at": "2024-12-22T17:15:00-05:00",
    "history": [
     {
-     "at": "2024-12-10T10:06:00-05:00",
+     "at": "2024-12-22T17:15:00-05:00",
      "action": "booked"
     }
    ]
@@ -1168,34 +1150,6 @@ env.load_seed: ready, 151 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
   {
    "id": "res-3",
    "confirmation": "HHA9C5EE61",
-   "hotel_id": "hotel-new-york",
-   "check_in": "2024-12-31",
-   "check_out": "2025-01-03",
-   "nights": 3,
-   "status": "confirmed",
-   "payment": {
-    "method": "cash",
-    "certificate_id": null,
-    "payment_label": "card-travel"
-   },
-   "category_locked": 6,
-   "points": 0,
-   "cash_cents": 134700,
-   "charge_ids": [
-    "charge-2"
-   ],
-   "created_at": "2024-12-23T18:47:00-05:00",
-   "updated_at": "2024-12-23T18:47:00-05:00",
-   "history": [
-    {
-     "at": "2024-12-23T18:47:00-05:00",
-     "action": "booked"
-    }
-   ]
-  },
-  {
-   "id": "res-2",
-   "confirmation": "HH66211090",
    "hotel_id": "hotel-new-york",
    "check_in": "2025-01-13",
    "check_out": "2025-01-14",
@@ -1210,51 +1164,49 @@ env.load_seed: ready, 151 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
    "points": 25000,
    "cash_cents": 0,
    "charge_ids": [],
-   "created_at": "2024-12-23T16:39:00-05:00",
-   "updated_at": "2024-12-23T16:39:00-05:00",
+   "created_at": "2024-12-24T21:16:00-05:00",
+   "updated_at": "2024-12-24T21:16:00-05:00",
    "history": [
     {
-     "at": "2024-12-23T16:39:00-05:00",
+     "at": "2024-12-24T21:16:00-05:00",
      "action": "booked"
     }
    ]
   },
-  "… 55 more",
-  {
-   "id": "res-59",
-   "confirmation": "HH14302625",
-   "hotel_id": "hotel-minneapolis",
-   "check_in": "2026-12-15",
-   "check_out": "2026-12-16",
-   "nights": 1,
-   "status": "confirmed",
-   "payment": {
-    "method": "cash",
-    "certificate_id": null,
-    "payment_label": "card-company"
-   },
-   "category_locked": 3,
-   "points": 0,
-   "cash_cents": 18900,
-   "charge_ids": [
-    "charge-44"
-   ],
-   "created_at": "2026-12-05T16:39:00-05:00",
-   "updated_at": "2026-12-05T16:39:00-05:00",
-   "history": [
-    {
-     "at": "2026-12-05T16:39:00-05:00",
-     "action": "booked"
-    }
-   ]
-  },
+  "… 56 more",
   {
    "id": "res-60",
    "confirmation": "HH0AEAA910",
    "hotel_id": "hotel-minneapolis",
    "check_in": "2026-12-28",
+   "check_out": "2026-12-29",
+   "nights": 1,
+   "status": "confirmed",
+   "payment": {
+    "method": "certificate",
+    "certificate_id": "cert-c4-2026",
+    "payment_label": null
+   },
+   "category_locked": 3,
+   "points": 0,
+   "cash_cents": 0,
+   "charge_ids": [],
+   "created_at": "2026-12-08T14:31:00-05:00",
+   "updated_at": "2026-12-08T14:31:00-05:00",
+   "history": [
+    {
+     "at": "2026-12-08T14:31:00-05:00",
+     "action": "booked"
+    }
+   ]
+  },
+  {
+   "id": "res-61",
+   "confirmation": "HH84FE7768",
+   "hotel_id": "hotel-minneapolis",
+   "check_in": "2026-12-29",
    "check_out": "2026-12-31",
-   "nights": 3,
+   "nights": 2,
    "status": "confirmed",
    "payment": {
     "method": "points",
@@ -1262,14 +1214,14 @@ env.load_seed: ready, 151 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
     "payment_label": null
    },
    "category_locked": 3,
-   "points": 36000,
+   "points": 24000,
    "cash_cents": 0,
    "charge_ids": [],
-   "created_at": "2026-12-09T20:39:00-05:00",
-   "updated_at": "2026-12-09T20:39:00-05:00",
+   "created_at": "2026-12-09T23:17:00-05:00",
+   "updated_at": "2026-12-09T23:17:00-05:00",
    "history": [
     {
-     "at": "2026-12-09T20:39:00-05:00",
+     "at": "2026-12-09T23:17:00-05:00",
      "action": "booked"
     }
    ]

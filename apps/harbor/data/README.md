@@ -1,8 +1,8 @@
 # Harbor evaluation dataset, 2025-2026
 
-Six fictional members' Harbor accounts from December 2024 to December 2026: 341 records (80 reservations paid with points, Points + Cash, cash or a free-night certificate, 6 certificates, the 135 notices Harbor sent, and 20 hotels per account), plus each account's ledger; one account's points expire in May 2026 after 24 months without activity. Holiday trips and three resort hotels' blackout nights follow the real federal holiday dates; everything else is synthetic.
+Six fictional members' Harbor accounts from December 2024 to December 2026: 349 records (84 reservations paid with points, Points + Cash, cash or a free-night certificate, 6 certificates, the 139 notices Harbor sent, and 20 hotels per account), plus each account's ledger; one account's points expire in May 2026 after 24 months without activity. Holiday trips and three resort hotels' blackout nights follow the real federal holiday dates; everything else is synthetic.
 
-- `corpus/harbor-<member>.json`: `{seed, binding}` for one account; load it with `env.load_seed`, using `dataset.json` as `bundle.dataset` with `expected_counts.records` set to that seed's record count. 6 seeds, 341 App records.
+- `corpus/harbor-<member>.json`: `{seed, binding}` for one account; load it with `env.load_seed`, using `dataset.json` as `bundle.dataset` with `expected_counts.records` set to that seed's record count. 6 seeds, 349 App records.
 - `dataset.json`: the `pale.dataset.v1` descriptor (the collected public page and the generator).
 - `provenance.json`: each seed's file hash and record count, and each record's type, date, label (mixed or synthetic) and sources.
 
