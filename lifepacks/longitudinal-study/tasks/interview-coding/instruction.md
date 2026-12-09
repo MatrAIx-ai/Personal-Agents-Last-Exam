@@ -1,0 +1,1 @@
+Could you help me coordinate the rest of our user study? I need to assign the participants to the RAs, get both rounds of interviews finished, and make sure we have everyone's materials independently coded before our analysis meeting. Please organize everything in my private study roster. I'll handle the invitations and discuss the assignments with the team.
