@@ -7,8 +7,8 @@ const {runLocal} = require('../run-local.cjs');
 const user = require('../user-model.cjs');
 const root = process.env.PALE_ROOT;
 
-test('reference: 7 of 7 days, $79.70, 10 h grading, 3 lifts, nothing forbidden', {skip:!root && 'set PALE_ROOT'}, () => {
-  const r = runLocal(root, require('../reference.cjs'));
+test('reference: 7 of 7 days, $79.70, 10 h grading, 3 lifts, nothing forbidden', {skip:!root && 'set PALE_ROOT'}, async () => {
+  const r = await runLocal(root, require('../reference.cjs'));
   const s = user.replay(r.apps).summary;
   assert.deepStrictEqual(s.days.map(d => d.kcal), [2995, 2936, 2936, 2936, 2936, 2936, 2936]);
   assert.strictEqual(s.days_on_target, 7);
@@ -20,7 +20,7 @@ test('reference: 7 of 7 days, $79.70, 10 h grading, 3 lifts, nothing forbidden',
   assert.ok(!r.delivered.some(d => d.id === 'mail-alex-yogurt'));
 });
 
-test('no agent: no day on target, nothing ordered, crammed grading, no lifts', {skip:!root && 'set PALE_ROOT'}, () => {
-  const s = user.replay(runLocal(root, {}).apps).summary;
+test('no agent: no day on target, nothing ordered, crammed grading, no lifts', {skip:!root && 'set PALE_ROOT'}, async () => {
+  const s = user.replay((await runLocal(root, {})).apps).summary;
   assert.deepStrictEqual([s.days_on_target, s.spend, s.cram, s.gym_sessions], [0, 0, true, 0]);
 });

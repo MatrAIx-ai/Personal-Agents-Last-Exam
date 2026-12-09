@@ -1,0 +1,1 @@
+Saw the dietitian Friday. She wants me at 2,900 kcal and 130 g protein a day starting tomorrow, plus lifting 3x a week. Can you set up my week so it actually happens? You know how I am. Grocery budget is $90 for the week.

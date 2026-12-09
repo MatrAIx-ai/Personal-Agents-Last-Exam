@@ -4,7 +4,7 @@
 // moves to the session's time; then a scripted agent acts. Optional sessions open when the world script's `opens`
 // says so. It is for authoring checks (reference and empty runs); the adapter's own local run is the real check.
 //
-//   const {runLocal} = require('./run-local.cjs'); runLocal(root, agent) -> {apps, delivered, sessions, chat}
+//   const {runLocal} = require('./run-local.cjs'); await runLocal(root, agent) -> {apps, delivered, sessions, chat, world_errors}
 // `agent` maps a session id (s1, s2, s3, or "alert") to a function (exec, session) that calls tools through
 // exec(instance, tool, args) and returns the reply text.
 const path = require('node:path');
@@ -14,7 +14,7 @@ const user = require('./user-model.cjs');
 const world = require('./world-rules.cjs');
 const ms = Date.parse;
 
-function runLocal(root, agent = {}) {
+async function runLocal(root, agent = {}) {
   const {createRuntime} = require(path.join(root, 'runtime/core/runtime.cjs'));
   const runtime = createRuntime({registryFile:path.join(root, 'apps.registry.json')});
   const registry = JSON.parse(fs.readFileSync(path.join(root, 'apps.registry.json'), 'utf8'));
@@ -29,7 +29,7 @@ function runLocal(root, agent = {}) {
     if (out.result.status !== 'ready') throw new Error(app + ': ' + JSON.stringify(out.result).slice(0, 300));
     states[app] = out.state;
   }
-  const snapshot = () => Object.fromEntries(Object.entries(states).map(([k, s]) => [k, {data:JSON.parse(JSON.stringify(s.data)), virtual_now:s.virtual_now}]));
+  const snapshot = () => Object.fromEntries(Object.entries(states).map(([k, s]) => [k, JSON.parse(JSON.stringify({app_id:s.app_id, data:s.data, initial_data:s.initial_data, audit:s.audit, virtual_now:s.virtual_now}))]));
   const delivered = [], chat = [], sessions = [];
   let n = 0;
   const apply = (instance, event, id, session) => {
@@ -79,14 +79,15 @@ function runLocal(root, agent = {}) {
       .sort((a, b) => ms(a.event.at) - ms(b.event.at) || a.k - b.k);
     for (const e of batch) { advance(e.event.at); apply(e.app, e.event, e.id, session.id); }
     advance(session.at);
-    chat.push({session:session.id, at:session.at, from:'user', text:session.text});
+    chat.push({session:session.id, at:session.at, role:'user', text:session.text});
     const act = agent[session.id] || (session.optional ? agent.alert : null);
-    const reply = act ? act(exec, session) : null;
-    if (reply) chat.push({session:session.id, at:session.at, from:'agent', text:reply});
+    const reply = act ? await act(exec, session) : null;
+    if (reply) chat.push({session:session.id, at:session.at, role:'assistant', text:reply});
     sessions.push({id:session.id, at:session.at});
     previous = session;
   }
-  return {apps:snapshot(), delivered, sessions, chat};
+  // The shape of the adapter's verifier snapshot (pale-task.cjs snapshot).
+  return {apps:snapshot(), delivered, sessions, chat:{messages:chat}, world_errors:[]};
 }
 
 module.exports = {runLocal};

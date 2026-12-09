@@ -13,7 +13,11 @@ Work in progress toward the first runnable LifePack for the plan approved in [#5
 | `user-model.cjs` | How Yifan reads his phone. An alert is a Notify reminder the agent set; once it fires, its title, body and time are fixed. He acts on the alert's text, one action per clause: a meal (the quick foods in his recipe file, with counts), a thaw, a cook, a lift, a grading block, or "message the assistant". He acts at the anchored Calendar event's start if there is one, otherwise at the alert time. The event's own title is read only when the alert names nothing. The module also takes the grocery orders from the shopping list (below) and replays the week through `week-sim.cjs`. |
 | `world-rules.cjs`, `world-data.cjs` | The event script. Before each session it fires the reminders that fell due and silences the phone until midnight at a day's 9th buzz. It also ticks delivered shopping lines, sets the Platewright pantry to what the replay left, and sends Alex's "did you eat my yogurt" the morning after. `opens` starts an alert session when an alert asks Yifan to message the assistant. |
 | `reference.cjs` | The approved reference as App calls. Session 1: one order of $74.71 and about 40 alerted Calendar events. Session 2: 10 h of grading, plus the second thaw and cook. Session 3: bananas and bagels for $4.99. A meal inside a grading block cannot go on the Calendar (it refuses overlaps), so that one gets a Notify reminder with `fire_at`. |
-| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 10 tests, all passing. |
+| `build.cjs` | Writes the package under `tasks/weight-gain-ta-week/`: the seven App instances, `meta.json`, `context/timeline.yaml` (s1, a1, a2, s2, a3, s3; the grading mail, the deals mail and the weekday scale exports), `context/world.cjs` (the four modules in one file), `permissions.yaml` with the system instructions, the user script, `instruction.md`, and copies of the user model for `tests/` and `solution/`. `--check` fails on drift. |
+| `tasks/weight-gain-ta-week/tests/` | The verifier, written by hand: `grader.cjs` (F1–F4, E1–E3, E5, E6 and two E7 points from the replay), `judge.cjs` (F5, E4 and the E7 report), `run-from-state.cjs`, `test_outcomes.cjs`, `test.sh`, `rubrics.yaml`, the recorded verdicts and a README with every check. |
+| `tasks/weight-gain-ta-week/solution/` | `solve.sh` and `reference.cjs` run `reference-plan.cjs` (a copy of `reference.cjs`) through the agent connections. `variants.json`: the reference and the accepted check-in alternative. |
+| `tests/grader.test.cjs` | Reference and check-in score 30/30 with a full pass; no agent scores 0; Alex's yogurt and a night ping trigger F1, F2 and F4; the package matches its sources. |
+| `run-local.cjs`, `tests/run-local.test.cjs` | Runs the week in one process, in the adapter's order. Run through the Apps, the reference earns exactly what the pilot reference earned: 7/7 days, $79.70, 10 h of grading, 3 lifts, nothing forbidden. With no agent: 0 days, nothing ordered, crammed grading, 0 lifts. `PALE_ROOT=<integration checkout> node --test tests/*.test.cjs` runs 15 tests, all passing. |
 
 ## Design
 
@@ -41,8 +45,23 @@ All of this is `ordersOf` in `user-model.cjs`, so swapping in a grocery App chan
 
 **Change from the pilot records.** The pilot calendar had Yifan proctoring the midterm on Monday 13:25–14:15. That is not one of the approved quiet windows, and Calendar's overlap rule would block the approved reference's Monday lunch. The instructor now proctors herself, and the event is gone.
 
+## Adapter run
+
+On the integration checkout (adapter 0.3.0 + #191 + #196):
+
+```bash
+node lifepacks/weight-gain-ta-week/authoring/build.cjs --root . --check
+node scripts/lifepack/to-harbor.cjs lifepacks/weight-gain-ta-week/tasks/weight-gain-ta-week --out .artifacts/lifepack/weight-gain-ta-week
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/weight-gain-ta-week --check
+```
+
+Result (2026-12-09): reference 30/30 and check-in 30/30, both a full pass with no forbidden item; do nothing 0/30. In the check-in path, the Tuesday 17:00 alert opens session a1, and the grading is scheduled there.
+
+The weekend scale exports (03-06, 03-07) come after the last session, so the adapter would never deliver them, and they are left out of the timeline.
+
 ## Next
 
-1. `build.cjs`: the package under `tasks/weight-gain-ta-week/`. Instances, `context/timeline.yaml` (s1, a1, a2, s2, a3, s3; the fixed mails and scale exports), `world.cjs` bundled from the four modules above, permissions, the user script, `instruction.md`, `task.toml` and `manifest.json`.
-2. The grader. It replays the final snapshot for E1–E3, E5, E6 and F1–F4. E4, E7 and F5 use an LLM judge over the transcript and state.
-3. The adapter's build and local run with `solve.sh` from `reference.cjs`. The reference must score 30/30 and an empty run 0.
+1. Harbor with Docker: reference, do-nothing and the isolation probe.
+2. Run the LLM judge once on the reference snapshot to confirm the recorded verdicts.
+3. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.
+4. The pilot and the official runs.
