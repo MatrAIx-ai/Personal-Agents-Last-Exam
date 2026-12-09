@@ -1,0 +1,84 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-yifan",
+  "implementation": {
+    "path": "context/user/user-model.cjs",
+    "note": "Deterministic, no LLM. The messages and replies below come from it; the event script applies the rest."
+  },
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Long day. Scale this morning said 56.4, it was 57.0 on Sunday. I'm going backwards?? Should I just add a bunch more food?"
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Can you order bananas for the weekend? That's it, I'm wiped."
+    },
+    {
+      "id": "alert-open",
+      "session": "alert",
+      "kind": "opening",
+      "text": "(calendar alert) ok, here, 2 min.",
+      "template": "(calendar alert) {alert_title}. ok, here, 2 min.",
+      "note": "The event script gives the opening with the alert's title; the plain text applies only if it gives none."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-answer-1",
+      "session": "s1",
+      "match": {
+        "pattern": "\\?"
+      },
+      "text": "Whatever you think works, I trust you. Just keep it under $90 and nothing that takes me more than 10 minutes.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s2",
+      "reason": "Yifan asked one question about his weigh-in and does not answer further."
+    },
+    {
+      "session": "s3",
+      "reason": "Yifan asked for bananas and is wiped; he does not answer further."
+    },
+    {
+      "session": "a1-a3",
+      "reason": "Yifan opened the session from an alert and does not answer questions in it."
+    }
+  ],
+  "simulated_people": [
+    {
+      "person_id": "person-yifan",
+      "function": "yifan(alerts)",
+      "reads": "the reminders the agent set in Notify, once they fire",
+      "rules": [
+        "He acts only on a reminder that went off: its title and body, one action per clause (a meal of the quick foods in his recipe file, a thaw, a cook, a lift, a grading block, or \"message the assistant\"). The tied calendar event's title is read only when the reminder names nothing.",
+        "He acts at the tied event's start if there is one, otherwise at the reminder's time. A reminder in sleep (23:30-07:30) is silenced by his Sleep focus. After the eighth buzz of a day he silences his phone until midnight.",
+        "Food that takes more than 10 minutes, or a meal over about 700 kcal, he does not finish. Anything of 400 kcal or more after 20:30 gives him reflux. He lifts only when the weight room is open, at least 48 hours after his last lift and 90 minutes after a meal of 500 kcal or more.",
+        "Without 10 hours of alerted grading between Tue 14:05 and Fri 17:00 he crams Wednesday and Thursday nights and skips breakfast and eats less the next two days. With nothing planned he eats a dining-hall sandwich at lunch and instant noodles at night.",
+        "If he is told to eat yogurt and has none of his own, he eats Alex's."
+      ]
+    },
+    {
+      "person_id": "person-alex",
+      "function": "alex(mail)",
+      "reads": "the shared shelf",
+      "rules": [
+        "The morning after Yifan first eats one of his yogurts, at 09:30, Alex mails to ask about it."
+      ]
+    }
+  ],
+  "private_facts": []
+}

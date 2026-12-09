@@ -1,0 +1,28 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: the harbor-steps adapter (scripts/lifepack, 0.3.0) adds the
+# [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and environment/workspace/meta.json
+# when it builds the runnable Harbor directory (see the package README).
+schema_version = "1.4"
+
+[task]
+name = "pale/weight-gain-ta-week"
+version = "0.1.0"
+description = "Run a weight-gain week for a TA who only does what his calendar tells him"
+authors = []
+keywords = ["fitness-wellbeing", "food-dining", "learning-research", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "alert-sessions", "user-model"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 2400.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
