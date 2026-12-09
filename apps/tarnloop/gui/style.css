@@ -136,3 +136,67 @@ body[data-app=tarnloop] .detail article.tl-activity{max-width:none;margin:0}
 .tl-people-wide{grid-template-columns:minmax(0,1fr)}.tl-people-wide article{height:auto;overflow:visible}
 .tl-people-wide article>div>h3,.tl-people-wide article>div>p{white-space:normal;overflow:visible}.tl-people-wide article>div>.actions{grid-row:1/3!important}
 body[data-app=tarnloop] .tl-people-main article{max-width:none;margin:0;width:100%;justify-self:stretch}.tl-people-main article>div{width:100%}
+/* ---- Second pass against the original: the bar, the log, the activity tools, the profile summary, the challenge page ---- */
+.tl-icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.tl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body[data-app=tarnloop] button.tl-find,body[data-app=tarnloop] #bell,body[data-app=tarnloop] button.tl-whobtn{border:0;background:none;box-shadow:none;padding:6px;color:#4b5563;display:inline-flex;align-items:center;gap:4px;border-radius:6px;position:relative}
+body[data-app=tarnloop] button.tl-find:hover,body[data-app=tarnloop] #bell:hover,body[data-app=tarnloop] button.tl-whobtn:hover{background:var(--soft);color:var(--accent)}
+.tl-bell,.tl-who{position:relative}
+.tl-bell-n{position:absolute;top:-2px;right:-6px;font-size:10px;line-height:15px;min-width:15px;padding:0 3px;border-radius:8px;background:var(--accent);color:#fff;text-align:center;box-sizing:border-box}
+body[data-app=tarnloop] button.tl-plus{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--accent);background:#fff;color:var(--accent);display:inline-grid;place-items:center;box-shadow:none}
+body[data-app=tarnloop] button.tl-plus:hover{background:var(--accent);color:#fff}
+.tl-menu-drop{width:240px;padding:6px 0}
+.tl-menu-name{margin:0;padding:8px 14px;font-weight:700;color:#1f2430;border-bottom:1px solid var(--line)}
+body[data-app=tarnloop] .tl-menu-drop button{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:0;background:#fff;box-shadow:none;padding:9px 14px;text-align:left;color:#1f2430;font-size:14px}
+body[data-app=tarnloop] .tl-menu-drop button:hover{background:var(--soft)}
+body[data-app=tarnloop] .tl-menu-drop button[aria-current=page]{font-weight:700;color:var(--accent)}
+.tl-head{margin:0 0 10px}.tl-head .section-title{font-size:30px;font-weight:700}.tl-head .section-title[hidden]{display:none}
+.tl-foot{max-width:1280px;margin:0 auto;padding:10px 32px 24px;border-top:1px solid var(--line)}
+/* Log */
+.tl-logtabs{border-bottom:1px solid var(--line);margin:0 0 14px}
+.tl-pagetitle{font-size:34px;line-height:1.15;margin:0 0 14px;font-weight:700}
+.tl-filters{grid-template-columns:minmax(0,2fr) auto minmax(0,1fr) minmax(0,1fr)}
+.tl-check{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400;margin:0}
+body[data-app=tarnloop] .tl-check input{width:auto;margin:0}
+.tl-thead,.tl-trow{grid-template-columns:80px 160px minmax(0,1fr) 84px 96px 90px 100px 176px}
+div.tl-trow{border-bottom:1px solid var(--line)}div.tl-trow:nth-child(odd){background:#f7f7fa}div.tl-trow:hover{background:var(--soft)}
+.tl-ttitle a{color:#0b6aa8;text-decoration:none}.tl-ttitle a:hover{text-decoration:underline}
+body[data-app=tarnloop] button.tl-sort{border:0;background:none;box-shadow:none;padding:0;font:inherit;font-weight:700;color:inherit;display:inline-flex;align-items:center;gap:3px;justify-self:start;border-radius:0}
+.tl-sort .tl-icon{opacity:.35}.tl-sort[aria-sort=descending] .tl-icon{opacity:1}.tl-sort[aria-sort=ascending] .tl-icon{opacity:1;transform:rotate(180deg)}
+.tl-rowacts{display:flex;gap:12px;justify-content:flex-end}
+body[data-app=tarnloop] .tl-rowacts button{border:0;background:none;box-shadow:none;padding:2px 0;color:#0b6aa8;font-size:14px;border-radius:0}
+body[data-app=tarnloop] .tl-rowacts button:hover{text-decoration:underline}
+/* Activity */
+.tl-acttools{display:flex;gap:6px;padding:10px 14px 8px}
+body[data-app=tarnloop] button.tl-iconbtn{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:1px solid var(--line);background:#fff;color:#374151;box-shadow:none;border-radius:4px}
+body[data-app=tarnloop] button.tl-iconbtn:hover{color:var(--accent);border-color:var(--accent)}
+body[data-app=tarnloop] button.tl-add{display:inline-block;margin:6px 8px 0 0;padding:3px 9px;border:0;border-radius:3px;background:#f0f0f5;color:#1f2430;font-size:12.5px;font-weight:600;box-shadow:none}
+/* People: the last four weeks in the header, one person per line */
+.tl-profile{align-items:flex-start}
+.tl-weeks{display:flex;align-items:center;gap:36px;margin-left:auto;padding-top:8px}
+.tl-weeks-n{text-align:center}.tl-weeks-n p{margin:0}.tl-weeks-big{font-size:54px;font-weight:800;line-height:1.05}
+.tl-dots{display:grid;grid-template-columns:repeat(7,24px);gap:9px 0;justify-items:center;align-items:center}
+.tl-dots-h{font-size:12px;font-weight:700}.tl-dot{width:3px;height:3px;border-radius:50%;background:#c9ccd3}.tl-dot.on{width:9px;height:9px;background:#1f2430}
+.tl-sportbars{display:flex;flex-direction:column;gap:8px;min-width:230px}
+.tl-sportbar{display:flex;align-items:center;gap:8px;font-size:13px}.tl-sportbar-fill{display:block;height:13px;background:#cfe6d5;border:1px solid #b5d6bd}
+.tl-people-main{grid-template-columns:minmax(0,1fr)}
+.tl-social{display:flex;gap:28px}.tl-social p{margin:0}
+/* Challenges: one challenge in full on top, a badge over each card */
+.tl-lead{grid-template-columns:285px minmax(0,1fr);height:380px}
+.tl-lead-text{display:flex;flex-direction:column;gap:8px;padding:24px;align-items:stretch}
+.tl-lead-name{font-size:22px;line-height:1.25;margin:8px 0 6px}
+.tl-lead .tl-banner{height:380px}
+.tl-lead .actions{margin-top:auto!important}.tl-lead .actions button{flex:1;padding:9px}
+.tl-fact{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;line-height:1.35}.tl-fact .tl-icon{margin-top:1px}
+.tl-hex{display:grid;place-items:center;width:56px;height:56px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%)}
+.tl-card-art{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;background:#fff}
+.tl-card-art .tl-hex{justify-self:center;width:50px;height:50px;font-size:11px}
+.tl-card-art .tl-banner{height:100px;border-radius:0 6px 0 0}
+.tl-card{min-height:330px}
+.tl-chips button{display:inline-flex;align-items:center;gap:8px}
+.tl-setting[data-shown]{outline:2px solid var(--accent);outline-offset:6px;border-radius:4px}
+@media(max-width:1100px){.tl-thead,.tl-trow{grid-template-columns:60px 120px minmax(0,1fr) 64px 76px 70px 84px 150px}.tl-weeks{gap:18px}.tl-sportbars{min-width:0}}
+@media(max-width:860px){.tl-lead{grid-template-columns:minmax(0,1fr);height:auto}.tl-lead .tl-banner{height:150px}.tl-profile{flex-wrap:wrap}.tl-weeks{margin-left:0;flex-wrap:wrap}.tl-trow{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding:10px 12px}.tl-rowacts{grid-column:1/-1;justify-content:flex-start}.tl-foot{padding:10px 14px 20px}.tl-pagetitle{font-size:26px}}
+@media(max-width:560px){.tl-who{display:flex}.tl-find{display:none}.tl-weeks-big{font-size:40px}}
+.tl-card{min-height:270px;gap:3px;padding:14px 16px}.tl-card-art{margin:-14px -16px 4px}.tl-card h3{margin:2px 0 0}.tl-card .tl-fact,.tl-card p{font-size:12.5px;line-height:1.3}.tl-card .actions{padding-top:6px}
+.tl-people-side .tl-sidebox{min-height:0}
