@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tripmend-minimal",
+  "version": "1.0.0",
+  "description": "Hand-written synthetic smoke fixture: one policyholder account with three travelers, two policies and three claims. It is not the evaluation dataset.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-written synthetic records of a fictional insurer. Every name, carrier, amount and document is invented, the card number is masked and starts with 9, and documents are kept as metadata with a hash. The public sites of Allianz Travel Insurance and World Nomads were read for the plausibility of the workflows only; no wording, plan terms, prices or data were copied.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Tripmend fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the America/New_York offset in force on each date; records and the empty asset catalog are declared separately."
+  ],
+  "expected_counts": {
+    "records": 5,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
