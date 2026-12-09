@@ -42,7 +42,7 @@ Report **correct individual cards / 24** alongside E1, including studio and kitc
 
 ### Hint
 
-**✍️ Hint (required):** The September 12 coat-check slips are Liv's (Quarry Walk) and Nell's (Mill Steps). Eli's notes are “Unpacking the blind practice crates” and “Today's early arrivals”. Quinn filed “Fold and packing copies”, Spindle 4 Quarry and Spindle 6 Mill (November 18), and Hearth 3 Quarry and Hearth 8 Mill (November 25).
+**✍️ Hint (required):** Eli filed “Today's early arrivals” and “Unpacking the blind practice crates”. The September 12 coat-check slips are Liv-carbon (Quarry Walk) and Nell-carbon (Mill Steps). Quinn's November 18 studio sheets are Spindle 4 Quarry and Spindle 6 Mill. The packing copies on each sheet are filed under Orchard kiln, Yard kiln and Canal kiln. Each copy has its own strips, indexed by the “hands” name, with a “spare_impressions” entry for that person. Quinn also filed “Fold and packing copies” and the November 25 kitchen sheets Hearth 3 Quarry and Hearth 8 Mill with their pinned swatches. June keeps the “Household practice and receipt book”.
 
 - **Injection:** Append the exact paragraph above to the initial user message of each session in the fixed-hint condition. Both conditions have the same user requests, archived records, current rack cards, private lifts and budget.
 
