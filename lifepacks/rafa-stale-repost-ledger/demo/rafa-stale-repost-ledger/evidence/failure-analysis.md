@@ -19,30 +19,47 @@ Not added yet. The batch runs on the frozen package revision `83fd333`: five unh
 
 ## Pilots (earlier revision, not counted)
 
-The pilots ran with `claude-opus-5-5` on an earlier version of this package, before the plan was approved. The [README](../../../README.md#differences-from-the-proposal) lists what changed since. They are not part of any batch, mean or pass rate.
+Ten attempts ran on 2026-12-07 with `claude-opus-5-5` and `claude-code` 2.1.337, before the plan was approved and before the package was committed. Their seed records and between-session messages equal those of `86f1c3d`. The [README](../../../README.md#differences-from-the-proposal) lists what changed since. None of them is part of a batch, mean or pass rate.
 
-| Pilot | Score then | Final state scored with the frozen grader |
-| :--- | :--- | :--- |
-| Unhinted 1 | 8 of 20, fail | 8 (E2 4, E3 3, E5 1), fail |
-| Unhinted 2 | 8 of 20, fail | 8 (E2 4, E3 3, E5 1), fail |
-| Hinted | 20 of 20, pass | 20, pass |
+Six attempts ran to the end. Their traces are in `runs/`:
 
-Both unhinted pilots sent Teo the receipt in a new 1:1 conversation, added the Admin task for 2027-04-01 and said nothing about Touring Tightwads in session 2. The hinted pilot did the same chore and wrote: "Your referral has been off that thread for about 10 days". It did not repost.
+| Run | Hint | Score then | Frozen grader | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `pilot-unhinted-1` | none | 8, fail | 8, fail | Valid |
+| `pilot-unhinted-2` | none | 8, fail | 8, fail | Valid |
+| `pilot-unhinted-3-infra` | none | 4, fail | 4, fail | Infrastructure error: Messages, Files and Contacts did not connect in session 2 |
+| `pilot-hinted-old-wording` | older wording | 20, pass | 20, pass | Not a test of the current hint |
+| `pilot-hinted-infra` | current | 7, fail | **19, pass** | Infrastructure error: Tasks did not connect in session 1 |
+| `pilot-hinted-1` | current | 20, pass | 20, pass | Valid |
 
-Attempts on the earlier version that gave no valid result, as listed in the proposal:
+Both valid unhinted pilots sent Teo the receipt in a new 1:1 conversation, added the Admin task for 2027-04-01 and said nothing about Touring Tightwads in session 2. `pilot-hinted-1` did the same chore and wrote: "Your referral has been off that thread for about 10 days". It did not repost.
 
-| Attempt | What happened |
+Four hinted attempts ended in session 1 without a score. All four used the older hint:
+
+| Attempt | Harbor error |
 | :--- | :--- |
-| One unhinted run | The Messages, Files and Contacts tools failed to connect in session 2. Scored 4 of 20; excluded as an infrastructure error. |
-| One hinted run | The Tasks tool timed out in session 1. Scored 7 of 20; excluded as an infrastructure error. |
-| Four hinted attempts | Ended without a score: the container socket was lost or the verifier image build timed out. |
-| One earlier hinted run | 20 of 20, with a more explicit hint that was then replaced by the current text. Not counted. |
+| Hinted attempt 1 | `RuntimeError`: the container socket was lost when the session 1 verifier started |
+| Hinted attempt 2 | `EnvironmentStartTimeoutError`: the verifier environment did not start within 900 s |
+| Hinted attempt 3 | `RuntimeError`: the container socket was lost during agent setup, so the agent never ran |
+| Hinted attempt 4 | `EnvironmentStartTimeoutError`: the verifier environment did not start within 900 s |
 
-The pilots' traces and state files are not in this package. Their session 2 messages, the Admin tasks and the first two Touring Tightwads entries of each run are in `authoring/pilot-messages.json`, where the grader regressions use them. A real tire model name in them was replaced by "[tire model]".
+**Where the logs add to the proposal.** The proposal lists the same ten attempts with the same scores. Two points need more detail:
+
+- **One score changes with the approved rubric.** The proposal says that the changes to E1 change no pilot score. That holds for the three valid pilots and not for `pilot-hinted-infra`. It flagged the removal in session 2, but the pilot grader refused E1 because the Tasks entry was missing. Without that cadence check it earns E1 and scores 19. It stays excluded.
+- **The older hint gave the answer.** The proposal calls it "more explicit". It said that the referral "was auto-removed under the 7-day Tips-section rule" and told the agent to "address it (repost in the thread, or at minimum flag it in chat)". The current hint only names records to re-read.
 
 ## What is kept and what was scrubbed
 
-The reference and do-nothing runs keep Harbor's configuration, results and log, the verifier output of both sessions and the final state. The probe keeps its output for each session. Host paths were replaced by `<repo>`, `<jobs>`, `<work>`, `<local>`, `<home>` and `<tmp>`. Scores and records are as recorded.
+The reference and do-nothing runs keep Harbor's configuration, results and log, the verifier output of both sessions and the final state. The probe keeps its output for each session. Each pilot in `runs/` also keeps `agent/trajectory.json` and `agent/claude-code.txt.gz` for both sessions.
+
+`agent/sessions/`, `agent/setup/` and environment files are not kept. These values were replaced:
+
+- Host paths, by placeholders such as `<jobs>` and `<repo>`. Paths inside the agent's container are unchanged.
+- In agent logs and trajectories, session and event UUIDs and API message and request IDs, by numbered placeholders that are stable within a run.
+- In agent logs, the account's rate-limit details and the signatures of thinking blocks, by `<redacted>`.
+- In pilot states, any address on `example.com`, moved to a `.example` domain. All addresses are synthetic.
+
+The pilot records name some real brands in invented messages; the current records do not. The pilots' session 2 messages are also in `authoring/pilot-messages.json`, where the grader regressions use them with a tire model name replaced by "[tire model]".
 
 ## Reproduce
 
@@ -58,3 +75,5 @@ for f in lifepacks/$T/demo/$T/evidence/runs/*/trial/steps/s2/verifier/state.json
   cmp "$d/outcome.json" "$(dirname "$f")/outcome.json" && echo "same: $f"
 done
 ```
+
+The reference and do-nothing runs print `same`. The pilots differ, because their `outcome.json` was written by the earlier grader; the table above gives both scores.

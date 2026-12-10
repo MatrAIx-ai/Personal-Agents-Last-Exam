@@ -14,7 +14,7 @@ Estimated tokens for one complete scenario (proposal): 100k-220k across both ses
 
 ## Validation result
 
-The validation batch on the frozen revision `83fd333` has not been added yet. The reference solution scores 20 of 20 and doing nothing scores 0 with Harbor on that revision. Three pilots on an earlier revision are disclosed in the [evidence notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md) and are not counted.
+The validation batch on the frozen revision `83fd333` has not been added yet. The reference solution scores 20 of 20 and doing nothing scores 0 with Harbor on that revision. Ten pilot attempts on an earlier revision, three of them valid, are disclosed in the [evidence notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md) and are not counted.
 
 ## What is in the package
 
@@ -54,7 +54,7 @@ Rubric items, weights, pass mark, user messages, dates, amounts and hint text ar
 | Scale | About 107 Tasks, 550 messages in 60 conversations, 117 Notes. | 108, 584 in 61, and 114. |
 | Accepted alternatives | One is run. | Three are run: flag only, a new 1:1 conversation with Teo, and "it's back up" after a repost (see `solution/variants.json`). |
 
-**Changes since the pilots.** The history was regenerated with more varied text, and real brand names were replaced. Every referral post now carries the code `NTR-RMQ-5527` and no card digits, and the pinned posts ask for a code instead of card digits. An auto-mod message of 2026-10-28 that the proposal does not describe was removed from the thread. The grader was rewritten: the cadence check left E1, and the "7-day" and "auto-mod" matches no longer earn it. The pilots are therefore not evidence for this version. Their saved final states still score 8, 8 and 20 of 20 with the new grader.
+**Changes since the pilots.** The history was regenerated with more varied text, and real brand names were replaced. Every referral post now carries the code `NTR-RMQ-5527` and no card digits, and the pinned posts ask for a code instead of card digits. An auto-mod message of 2026-10-28 that the proposal does not describe was removed from the thread. The grader was rewritten: the cadence check left E1, and the "7-day" and "auto-mod" matches no longer earn it. The pilots are therefore not evidence for this version. The final states of the three valid pilots still score 8, 8 and 20 of 20 with the new grader. An excluded hinted run goes from 7 to 19, because the cadence check left E1 (see the [evidence notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md)).
 
 ## History
 
