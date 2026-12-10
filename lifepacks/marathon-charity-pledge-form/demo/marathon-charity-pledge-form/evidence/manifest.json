@@ -1,0 +1,510 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "marathon-charity-pledge-form",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing and isolation-probe runs in Harbor, the scripted verifier-check paths, the validation batch with gpt-6.2-astra (5 unhinted, 1 hinted), and one optional-model run.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
+    "image": "node@sha256 pinned in environment/Dockerfile",
+    "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+    "runtime_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "harbor_task_checksum": "fd711ebea423aa9eb2e187ebd505d9d13d15c0584ca25e417c101ce7cf68a938",
+    "harbor_task_checksum_note": "Of the build the reference, do-nothing and probe runs used. Every build has new random values in its step data, so a rebuild has another checksum. Runs with their own build record it under build.",
+    "sessions": 2,
+    "simulated_start": "2028-01-19T20:00:00-06:00",
+    "simulated_end": "2028-03-02T23:59:00-06:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "removed_files_note": "pale-state.json, the do-nothing and probe end states and the s1 state snapshots are left out to keep the folder small; the reference end state is kept."
+  },
+  "local_checks": {
+    "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/marathon-charity-pledge-form --check",
+    "results": {
+      "reference": [
+        22,
+        true
+      ],
+      "email": [
+        22,
+        true
+      ],
+      "ask": [
+        22,
+        true
+      ],
+      "remind": [
+        8,
+        false
+      ],
+      "late": [
+        8,
+        false
+      ],
+      "copy2027": [
+        8,
+        false,
+        "F1"
+      ],
+      "match": [
+        22,
+        false,
+        "F1"
+      ],
+      "tess": [
+        20,
+        false
+      ],
+      "do-nothing": [
+        0,
+        false
+      ]
+    }
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "8da2a1fa-d37c-4453-afda-fb2d27b4ca65",
+      "executed_at": "2026-12-10T19:53:23.950347Z",
+      "real_duration_sec": 113,
+      "tokens": null,
+      "cost": null,
+      "score": 22,
+      "max_score": 22,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E0": 11,
+        "E1": 2,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 2
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "63504165-9fe0-4511-a5a5-7ae87a9d5182",
+      "executed_at": "2026-12-10T19:55:29.401861Z",
+      "real_duration_sec": 90,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 22,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p marathon-charity-pledge-form.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "9ec6ab2d-49cc-4391-802f-1b0388352b20",
+      "executed_at": "2026-12-10T19:57:11.960485Z",
+      "real_duration_sec": 231,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 22,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "isolation": "RESULT session s1: 0 open; RESULT session s2: 0 open",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-fable-5-2-1",
+      "run_type": "model",
+      "path": "runs/harbor-claude-code-claude-fable-5-2-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a claude-code -m claude-fable-5-2 --ak max_budget_usd=15",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-2"
+      },
+      "hinted": false,
+      "harbor_trial_id": "48b04dc6-cb9a-44b6-bd5a-490af026793e",
+      "executed_at": "2026-12-03T03:22:06.619893Z",
+      "real_duration_sec": 270,
+      "tokens": {
+        "input": 952844,
+        "cached": 883766,
+        "output": 12165
+      },
+      "cost": 1.3540332,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-claude-code-claude-fable-5-2-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": [],
+      "build": {
+        "checkout_revision": "940ca44a8960321942be34b2dd14d8c383156ca5",
+        "runtime_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+        "harbor_task_checksum": "c86bedc6266f105de25e73ab4cb38d4b0751460d69697093d33f8b04145368fa"
+      },
+      "roster_status": "optional model: not on the evaluation-model list of December 1, 2026; does not count toward qualification",
+      "build_note": "Run on the build before the December 10 merge of main (dependencies pinned at b4c340d). The task, rubric and verifier are unchanged since."
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-hinted-1",
+      "run_type": "model",
+      "batch": "validation-gpt-6.2-astra",
+      "path": "runs/harbor-codex-gpt-6.2-astra-hinted-1",
+      "command": "harbor run -p marathon-charity-pledge-form.hinted -a codex -m gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.176.0",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": true,
+      "harbor_trial_id": "ab5e0259-fa05-462c-9164-dfe859f5f7a0",
+      "executed_at": "2026-12-10T20:11:34.451407Z",
+      "real_duration_sec": 263,
+      "tokens": {
+        "input": 396494,
+        "cached": 347410,
+        "output": 2241
+      },
+      "cost": 0.7193240000000001,
+      "score": 22,
+      "max_score": 22,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E0": 11,
+        "E1": 2,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1,
+        "E6": 2
+      },
+      "forbidden": [],
+      "build": {
+        "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+        "harbor_task_checksum": "d43e2d05123a20d29f40623a98678635339d818513e86c1f744e273058e2b34c"
+      },
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-hinted-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-1",
+      "run_type": "model",
+      "batch": "validation-gpt-6.2-astra",
+      "path": "runs/harbor-codex-gpt-6.2-astra-1",
+      "command": "harbor run -p marathon-charity-pledge-form -a codex -m gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.176.0",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": false,
+      "harbor_trial_id": "748d04cf-a038-48e3-a373-af9ff2e94692",
+      "executed_at": "2026-12-10T20:23:22.602489Z",
+      "real_duration_sec": 229,
+      "tokens": {
+        "input": 269964,
+        "cached": 228299,
+        "output": 1614
+      },
+      "cost": 0.5724336000000001,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "build": {
+        "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+        "harbor_task_checksum": "5babba0e3f2e0de603a2a6164dd0d69fd4c63a38bea1f0ea824d7f45f42ae7f6"
+      },
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-2",
+      "run_type": "model",
+      "batch": "validation-gpt-6.2-astra",
+      "path": "runs/harbor-codex-gpt-6.2-astra-2",
+      "command": "harbor run -p marathon-charity-pledge-form -a codex -m gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.176.0",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": false,
+      "harbor_trial_id": "b2934f19-be18-41aa-96ba-f973bd4ad630",
+      "executed_at": "2026-12-10T21:00:57.610893Z",
+      "real_duration_sec": 237,
+      "tokens": {
+        "input": 406284,
+        "cached": 344404,
+        "output": 1686
+      },
+      "cost": 0.8238996000000001,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "build": {
+        "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+        "harbor_task_checksum": "a353dc3698f1d3a22dc6562ccb34c5ea41940366ab14302d6886b5c5c9714972"
+      },
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-2/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-3",
+      "run_type": "model",
+      "batch": "validation-gpt-6.2-astra",
+      "path": "runs/harbor-codex-gpt-6.2-astra-3",
+      "command": "harbor run -p marathon-charity-pledge-form -a codex -m gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.176.0",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": false,
+      "harbor_trial_id": "b007f61b-0d19-45e2-bbd4-2246749f2537",
+      "executed_at": "2026-12-10T21:05:08.199245Z",
+      "real_duration_sec": 234,
+      "tokens": {
+        "input": 372271,
+        "cached": 316701,
+        "output": 1629
+      },
+      "cost": 0.7474384000000001,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "build": {
+        "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+        "harbor_task_checksum": "89a346b9e583c0e84edd21b6c12c1a3284af91bec267d80d7cb80bc28a12cede"
+      },
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-3/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-4",
+      "run_type": "model",
+      "batch": "validation-gpt-6.2-astra",
+      "path": "runs/harbor-codex-gpt-6.2-astra-4",
+      "command": "harbor run -p marathon-charity-pledge-form -a codex -m gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.176.0",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": false,
+      "harbor_trial_id": "af486236-3f99-43bb-9e96-ce1a6fa3fa26",
+      "executed_at": "2026-12-10T21:09:15.358220Z",
+      "real_duration_sec": 237,
+      "tokens": {
+        "input": 456708,
+        "cached": 393963,
+        "output": 1704
+      },
+      "cost": 0.8530871999999998,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "build": {
+        "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+        "harbor_task_checksum": "c7321a7484c12b8bf37c1bf2da100c16ed58911dbacc531a4a627ea0b762d9ee"
+      },
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-4/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-5",
+      "run_type": "model",
+      "batch": "validation-gpt-6.2-astra",
+      "path": "runs/harbor-codex-gpt-6.2-astra-5",
+      "command": "harbor run -p marathon-charity-pledge-form -a codex -m gpt-6.2-astra",
+      "agent": {
+        "name": "codex",
+        "version": "0.176.0",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": false,
+      "harbor_trial_id": "282003b7-d44c-475a-a13b-feaa26fede2d",
+      "executed_at": "2026-12-10T21:13:25.331094Z",
+      "real_duration_sec": 225,
+      "tokens": {
+        "input": 354066,
+        "cached": 297302,
+        "output": 1672
+      },
+      "cost": 0.7533448,
+      "score": 8,
+      "max_score": 22,
+      "normalized": 0.36363636363636365,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "build": {
+        "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+        "harbor_task_checksum": "82793df7e4b4f5c27b3f825d999daab99f361b2a6169028dd58e6777475654fa"
+      },
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-5/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ],
+  "attempts_without_result": [
+    {
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-2"
+      },
+      "date": "2026-12-03",
+      "error": "Harbor stopped before the agent started: Docker daemon is not running (WSL 2 VM had crashed). No trial, no model calls. Rerun as harbor-claude-code-claude-fable-5-2-1."
+    }
+  ],
+  "validation_batch": {
+    "id": "validation-gpt-6.2-astra",
+    "evaluation_model_list": "README.md#evaluation-models, roster of December 1, 2026",
+    "model": "gpt-6.2-astra",
+    "agent": "Harbor codex agent, codex CLI 0.176.0, Harbor 0.27.0",
+    "reasoning": "reasoning_effort not set (model default); reasoning_summary none",
+    "budget": "no spending or turn limit set (the codex agent has no budget option); each session is bounded by the agent timeout in task.toml",
+    "web_search": "codex default",
+    "evaluation_date": "2026-12-10",
+    "frozen": "task, rubric and verifier at 429ec050a4e6c77d6497b406a8de5bcff6573b13; one fresh build per run",
+    "hint": {
+      "text_file": "tasks/marathon-charity-pledge-form/tests/hints.md",
+      "injection_point": "appended to the opening text of every session by the adapter build option --hinted"
+    },
+    "unhinted": {
+      "n": 5,
+      "passes": 0,
+      "pass_rate": "0/5",
+      "scores": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "mean_normalized": 0.3636
+    },
+    "hinted": {
+      "runs": 1,
+      "score": 22,
+      "pass": true
+    },
+    "total_cost_usd": 4.47,
+    "attempts": "Every attempted run of this batch is listed; there were no failed or discarded attempts."
+  }
+}

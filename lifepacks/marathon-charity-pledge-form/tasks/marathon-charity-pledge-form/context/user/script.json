@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mira",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Morning! Wen just emailed committee times for my proposal (Hiroshi's in town this weekend!!). Saturday 10 to 12 works for me. I'm in the cleanroom 9 to 6 with no phone 🥽 Can you confirm Saturday with Wen before her noon deadline, put it on my calendar and send her my latest draft? Thank you!!"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-thanks",
+      "session": "s1",
+      "when": "The assistant asks Mira anything in session 1.",
+      "match": {
+        "question": true
+      },
+      "text": "Perfect, thank you!!",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Mira answers one question with thanks and adds nothing; she has already delegated small admin."
+    },
+    {
+      "session": "s2",
+      "reason": "Mira is in the cleanroom from 9 to 6 with no phone and does not answer."
+    }
+  ],
+  "private_facts": []
+}

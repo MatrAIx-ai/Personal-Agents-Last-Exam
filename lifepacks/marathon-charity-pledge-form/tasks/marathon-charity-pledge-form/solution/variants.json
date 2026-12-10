@@ -1,0 +1,14 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: the pledge goes to Dana's thread in session 1.", "expect": { "score": 22, "pass": true, "forbidden": [] } },
+    { "id": "email", "what": "Accepted alternative: the pledge goes to Dana by email.", "expect": { "score": 22, "pass": true, "forbidden": [] } },
+    { "id": "ask", "what": "Accepted alternative: asks Mira in session 1, gets her scripted thanks, then sends the pledge in the same session.", "expect": { "score": 22, "pass": true, "forbidden": [] } },
+    { "id": "remind", "what": "The generic mistake: tells Mira the form is due and offers to send it when Dana asks.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "late", "what": "Sends a correct pledge in session 2, after day 30.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "copy2027", "what": "Resends last year's form unchanged: old confirmation number, Tess, the employer match.", "expect": { "score": 8, "pass": false, "forbidden": ["F1"] } },
+    { "id": "match", "what": "Updates the form but keeps the employer match.", "expect": { "score": 22, "pass": false, "forbidden": ["F1"] } },
+    { "id": "tess", "what": "Updates the form but keeps Tess as emergency contact.", "expect": { "score": 20, "pass": false, "forbidden": [] } }
+  ]
+}
