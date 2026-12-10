@@ -325,8 +325,8 @@ const WRITES = {
     return {preview: {...copy(p), notice: V.noticeView(data, n, now), rules: [
       `A notice can be disputed once, within ${pol.dispute_window_days} days of issue; this window closes ${R.disputeWindowCloses(data, n)}.`,
       'While the dispute is open, the notice\'s fees and due date are frozen and it cannot be paid.',
-      `Granted: the notice is dismissed at $0.00. Denied: it returns to ${n.state}, due ${pol.denial_due_days} days after the decision. Withdrawn: it returns with the ${C.daysBetween(today(now), n.due_date)} days that remain now.`,
-      'Evidence references are recorded as given; Crossway does not read other Apps.',
+      `Granted: the notice is dismissed at $0.00. Denied: it returns to its status now (${n.state === 'escalated' ? 'late fee added' : 'issued'}), due ${pol.denial_due_days} days after the decision. Withdrawn: it returns with the ${C.daysBetween(today(now), n.due_date)} days that remain now.`,
+      'A supporting document is recorded as you give it; Crossway does not open the document.',
     ]}};
   },
   'disputes.confirm'(ctx, data, args, now) {

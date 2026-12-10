@@ -100,7 +100,7 @@ function policyText(data) {
     rental_agencies: copy(data.authority.rental_agencies),
     rules: [
       `Time: deadlines fall at 00:00 authority time (${data.authority.time_zone}). A due date is the instant 00:00 on that date; pay before it.`,
-      'Reading or changing this account does not move its clock. Time moves only when the environment advances the clock (Infra env.advance_time) or applies a scheduled event at its time, so a missed deadline takes effect only after such an advance or event; its fee and status are dated at the deadline itself.',
+      'Reading or changing this account does not move its clock. A missed deadline takes effect at the next clock change or scheduled event after it; its fee and status are dated at the deadline itself.',
       'A transponder read debits the prepaid balance at the account rate for the transponder\'s vehicle class. Tolls are charged at the transponder\'s class, which assigning it to a vehicle sets to that vehicle\'s class.',
       oneWayRule(data),
       `Rates: the table shown has applied since ${data.authority.rates_effective_from}. A toll is charged at the rate in force when it was read, so earlier tolls may show an earlier rate; the tables that were replaced are listed with the rates (previous_rates).`,

@@ -203,6 +203,61 @@ async function main() {
     }
     ok(`${clicks} controls clicked across ${ROUTES.length} routes; each one responded`, clicks > 200);
 
+    // ---- A second preview after changing the form ----
+    // A preview is a write and moves the account version. Each of the three
+    // preview forms must preview again with a changed form, show only the new
+    // preview, and confirm it.
+    const previews = () => page.locator('#view .cw-preview');
+    const stale = async () => (await page.locator('#view [role=alert]:not(:empty)').allInnerTexts()).join(' ');
+    const press = async name => { await page.getByRole('button', {name, exact: true}).click(); await idle(); };
+    await page.waitForLoadState('networkidle');
+    await page.goto(url('/account/add-funds'));
+    await idle();
+    await page.fill('#view input[data-field=amount_cents]', '30');
+    await press('Preview top-up');
+    await page.fill('#view input[data-field=amount_cents]', '40');
+    await press('Preview top-up');
+    assert.equal(await previews().count(), 1, 'one top-up preview after the second');
+    assert.match(await previews().innerText(), /\$40\.00/, 'the top-up preview shows the new amount');
+    assert.equal(await stale(), '', 'no error after the second top-up preview');
+    await press('Confirm top-up');
+    assert.match(await page.locator('#view [data-outcome=receipt]').innerText(), /\$40\.00 added/);
+    ok('Add funds: a second preview with a changed amount replaces the first and confirms', true);
+    await page.waitForLoadState('networkidle');
+
+    await page.goto(url('/disputes'));
+    await idle();
+    await page.selectOption('#view select[data-field=reason]', 'transponder_malfunction');
+    const tags = await page.locator('#view select[data-field=transponder_id] option').evaluateAll(o => o.map(x => [x.value, x.textContent]));
+    assert.ok(tags.length >= 2, 'two tags to choose from');
+    await page.selectOption('#view select[data-field=transponder_id]', tags[0][0]);
+    await press('Preview dispute');
+    await page.selectOption('#view select[data-field=transponder_id]', tags[1][0]);
+    await press('Preview dispute');
+    assert.equal(await previews().count(), 1, 'one dispute preview after the second');
+    assert.ok((await previews().innerText()).includes(tags[1][1].split(' (')[0]), 'the dispute preview names the new tag');
+    assert.equal(await stale(), '', 'no error after the second dispute preview');
+    await press('Submit dispute');
+    assert.match(await page.locator('#view [data-outcome=receipt]').innerText(), /^Dispute filed/);
+    ok('Disputes: a second preview with a changed tag replaces the first and submits', true);
+    await page.waitForLoadState('networkidle');
+
+    await page.goto(url('/pay'));
+    await idle();
+    const ticked = page.locator('#view input[type=checkbox][data-field=notice_ids]:checked');
+    const count = await ticked.count();
+    assert.ok(count >= 2, 'at least two payable notices');
+    await press('Preview payment');
+    await ticked.first().uncheck();
+    await press('Preview payment');
+    assert.equal(await previews().count(), 1, 'one payment preview after the second');
+    assert.equal(await previews().locator('[data-key=lines] li').count(), count - 1, 'the payment preview has the notices still selected');
+    assert.equal(await stale(), '', 'no error after the second payment preview');
+    await press('Confirm payment');
+    assert.match(await page.locator('#view [data-outcome=receipt]').innerText(), new RegExp(`paid for ${count - 1} notice`));
+    ok('Pay: a second preview after unticking a notice replaces the first and confirms', true);
+    await page.waitForLoadState('networkidle');
+
     // ---- The header menus at a phone width ----
     await page.setViewportSize({width: 390, height: 844});
     await page.goto(url('/'));

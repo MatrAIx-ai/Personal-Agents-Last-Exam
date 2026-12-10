@@ -382,10 +382,10 @@ const tollTotals = rows => {
 const tollSentence = x => `${x.count} toll${x.count === 1 ? '' : 's'}, ${money(x.paid)} paid from the balance` +
   (x.mailedCount ? `, ${money(x.mailed)} billed by mail (${x.mailedCount})` : '') + (x.unbilled ? `, ${x.unbilled} not billed` : '');
 // A rule as the holder reads it. The tools word their rules for an agent too:
-// tool terms in parentheses, 24-hour midnight, ISO dates, and one rule about the
-// environment's clock, which is not part of the holder's account.
+// tool terms in parentheses, 24-hour midnight, ISO dates, and one rule about how
+// the account's clock moves, which a holder never needs.
 function holderRule(text) {
-  if (/the environment/.test(text)) return null;
+  if (/does not move its clock/.test(text)) return null;
   return text.replace(/\s*\((?:Infra )?[a-z]+[._][a-z_.]+\)/g, '').replace(/America\/New_York/g, 'US Eastern').replace(/\b00:00\b/g, '12:00 AM')
     .replace(/\b(\d{4}-\d{2}-\d{2})\b/g, d => day(d)).replace(/\btransponder('s)?\b/g, 'tag$1');
 }
@@ -502,6 +502,9 @@ const V = {
 
   async topup() {
     const r = await read('account.get'), a = r.account;
+    // A preview is a write and moves the account version; the next preview
+    // from this form uses the version the last one returned.
+    let version = r.version;
     const amount = input('amount_cents', {type: 'number', step: '0.01', min: '0', required: true, placeholder: '25.00'});
     const card = cardSelect('card_id', a.cards, {offerDefault: a.replenish.card});
     const slot = el('div', {});
@@ -513,7 +516,9 @@ const V = {
       form([labelled('Amount ($)', amount), labelled('Payment method', card)], {
         submit: 'Preview top-up',
         run: async () => {
-          const pv = await write('account.topup.preview', {amount_cents: cents(amount.value), ...requireCard(card)}, r.version);
+          slot.replaceChildren();
+          const pv = await write('account.topup.preview', {amount_cents: cents(amount.value), ...requireCard(card)}, version);
+          version = pv.version;
           const p = pv.preview;
           slot.replaceChildren(el('section', {class: 'cw-preview', 'data-preview-id': p.id}, el('h3', {}, 'Review the top-up'),
             el('p', {'data-key': 'preview-text'}, p.text),
@@ -757,7 +762,8 @@ const V = {
 
   async pay({q}) {
     const nr = await read('notices.list'), ar = await read('account.get');
-    const a = ar.account, version = ar.version;
+    const a = ar.account;
+    let version = ar.version;  // moved on by each preview, so a second preview is not out of date
     const qNotice = (q.get('notice') || '').replace(/\D/g, ''), qPlate = (q.get('plate') || '').replace(/\s/g, '').toUpperCase(), qAll = q.get('show') === 'all';
     // The two lookups of a toll authority's payment page: by the number printed
     // on the notice (with its plate), or by plate. Without a search the page
@@ -830,7 +836,9 @@ const V = {
       form([labelled('Payment method', card)], {submit: 'Preview payment', cls: 'cw-single', run: async () => {
         const ids = selected().map(n => n.id);
         if (!ids.length) throw Object.assign(Error('Select at least one notice to pay.'), {code: 'nothing_selected'});
+        slot.replaceChildren();
         const pv = await write('notices.pay.preview', {notice_ids: ids, ...requireCard(card)}, version);
+        version = pv.version;
         const p = pv.preview;
         slot.replaceChildren(el('section', {class: 'cw-preview', 'data-preview-id': p.id}, el('h3', {}, `Review the payment of ${p.lines.length} notice${p.lines.length === 1 ? '' : 's'}`),
           el('ul', {class: 'cw-list', 'data-key': 'lines'}, ...p.lines.map(l => el('li', {'data-record-id': l.notice_id},
@@ -850,7 +858,7 @@ const V = {
   async disputes({q}) {
     const rr = await read('disputes.reasons'), nr = await read('notices.list'), pr = await read('policies.get'), tr = await read('transponders.list');
     const linked = (await read('account.get')).account.linked_accounts;
-    const version = nr.version;
+    let version = nr.version;  // moved on by each preview, so a second preview or a withdrawal is not out of date
     const disputes = [];
     for (const n of nr.notices.filter(x => x.dispute_id)) disputes.push((await read('disputes.get', {dispute_id: n.dispute_id})).dispute);
     const reasonLabel = id => rr.reasons.find(x => x.reason === id)?.label || human(id);
@@ -925,7 +933,9 @@ const V = {
           const numbers = valueOf('evidence_ref').split(',').map(x => x.trim()).filter(Boolean);
           if (numbers.length && !source.value) throw Object.assign(Error('Choose where the supporting document is.'), {code: 'choose_source'});
           if (source.value && numbers.length) { const [app_id, account_id] = source.value.split('/'); args.evidence = numbers.map(object_id => ({app_id, account_id, object_id})); }
+          slot.replaceChildren();
           const pv = await write('disputes.preview', args, version);
+          version = pv.version;
           const p = pv.preview;
           const detail = p.transfer_date ? ['Sold or handed over on', day(p.transfer_date)] : p.agency_id ? ['Rental agency', agencyName(p.agency_id)]
             : p.transponder_id ? ['Tag', serial(p.transponder_id)] : ['What happened', p.explanation];

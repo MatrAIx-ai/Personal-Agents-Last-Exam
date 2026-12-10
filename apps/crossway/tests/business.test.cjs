@@ -34,7 +34,8 @@ test('reads are side-effect free and show cards, the replenish rule and the cloc
   assert.deepEqual(a.cards.map(c => [c.id, c.expired]), [['card-dani-visa', false], ['card-dani-mc', true], ['card-jordan-amex', false]]);
   const rules = f.call('policies.get').policies.rules.join(' ');
   assert.match(rules, /does not move its clock/);
-  assert.match(rules, /env\.advance_time/);
+  assert.match(rules, /next clock change or scheduled event/);
+  assert.doesNotMatch(rules, /environment|Infra|env\./);
   for (const op of ['account.statements', 'vehicles.list', 'transponders.list', 'tolls.list', 'notices.list', 'disputes.reasons']) f.call(op, {});
   assert.equal(f.call('tolls.list', {limit: 5}).tolls.length, 5);
   f.at('2027-01-15T09:00:00-05:00');
