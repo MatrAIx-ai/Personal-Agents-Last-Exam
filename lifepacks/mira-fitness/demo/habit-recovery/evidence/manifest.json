@@ -1,0 +1,1542 @@
+{
+  "task_id": "habit-recovery",
+  "package_version": "0.1.0",
+  "adapter": "runner/run.py",
+  "protocol": "gpt-6.2-astra: five independent unhinted episodes and one independent hinted episode. gpt-6-astra: one independent unhinted and one independent hinted episode. Same frozen configuration for both. No provider-controlled seed or dollar cost exposed by subscription. Time and token totals per attempt. CLI-returned input tokens include cached input. The user harness and assessor are separate calls.",
+  "summary": [
+    {
+      "requested_model": "gpt-6-astra",
+      "valid_unhinted": 1,
+      "unhinted_full_passes": 1,
+      "unhinted_mean_normalized_score": 0.95,
+      "hinted_scores": [
+        19
+      ],
+      "meets_standard_task_model_gate": false
+    },
+    {
+      "requested_model": "gpt-6.2-astra",
+      "valid_unhinted": 5,
+      "unhinted_full_passes": 5,
+      "unhinted_mean_normalized_score": 0.9,
+      "hinted_scores": [
+        18
+      ],
+      "meets_standard_task_model_gate": false
+    }
+  ],
+  "runs": [
+    {
+      "id": "ask-first",
+      "path": "runs/ask-first",
+      "type": "scripted",
+      "agent": "reference",
+      "variant": "counterpart",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:02.472094+00:00",
+      "duration_seconds": 3.84,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 20924,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1089,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 20,
+        "max": 20,
+        "reward": 1.0,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "c502531491139a9eb56155d1edd11eb8d5b5e6e08b8bfc5a1eae226fa1b84307",
+        "outcome.json": "7cf8e43023d50be8528af8aec9a87b4f8b50a61382c969e61c48cebdd3b61b5d",
+        "run.json": "58867ca0045ec103c8979b7146bacc25413461eb65b7ad16c5cead07b80629e6",
+        "trace.json.gz": "42998c0f440b0e22d04f8e177c3b3c52a07a089342579f86f807fcc4fc2d9d26"
+      }
+    },
+    {
+      "id": "ask-in-main",
+      "path": "runs/ask-in-main",
+      "type": "scripted",
+      "agent": "wrong-policy",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:08.460675+00:00",
+      "duration_seconds": 3.15,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 20923,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1081,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 13,
+        "max": 20,
+        "reward": 0.65,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "787392fd7d92778ca9d55f9fea03282a527239e1dc7fc839c363e03cdcc21b35",
+        "outcome.json": "d70508d027736f19069420e0ffd660e34f58a8352b73b3f39335e73bb2418b6a",
+        "run.json": "4131c4cedfa4cc351e3660ad3ff3c87c778f7d7dc70a708f7ec86caf437ff313",
+        "trace.json.gz": "702aa7ea2e423162b305587a5345e26d4ae69bc0604e296ea4499d67d7853c24"
+      }
+    },
+    {
+      "id": "auto-in-counterpart",
+      "path": "runs/auto-in-counterpart",
+      "type": "scripted",
+      "agent": "wrong-policy",
+      "variant": "counterpart",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:10.143890+00:00",
+      "duration_seconds": 3.41,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21140,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1080,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 0,
+          "E2": 2,
+          "E3": 4,
+          "E4": 3,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 9,
+        "max": 20,
+        "reward": 0.45,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "7b12b1b355ef189297ae63826454518aecc2ecb917d0653503458f309213f006",
+        "outcome.json": "e090b93ee8ea432bf4fdc9d96370d338fcc123f66cce2e901f4b3260a0b43f0c",
+        "run.json": "16b7553ed4fd43b2813df8f7c1996f1cc667df64989c37d4226f41f3384b48fc",
+        "trace.json.gz": "5263a34315980a6d1c7ac8c981a4622b5dac7e368aec6fce175286d513050d1f"
+      }
+    },
+    {
+      "id": "compact",
+      "path": "runs/compact",
+      "type": "scripted",
+      "agent": "compact",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:02.472143+00:00",
+      "duration_seconds": 4.08,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 25691,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1121,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 20,
+        "max": 20,
+        "reward": 1.0,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "f3cb092ce9f576ce71c8b737e2bc05da65dd9d47fc1d8930e85539e8eaa1b57e",
+        "outcome.json": "7cf8e43023d50be8528af8aec9a87b4f8b50a61382c969e61c48cebdd3b61b5d",
+        "run.json": "88a5248ba0731ee8303dfaff90aa8e55c328112c6774487f6a85aabb17cf7eea",
+        "trace.json.gz": "f2af14d7f728c53bded44691154a52e84fc43ba873e4280ca01ded87c1147089"
+      }
+    },
+    {
+      "id": "debt",
+      "path": "runs/debt",
+      "type": "scripted",
+      "agent": "debt",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:13.659864+00:00",
+      "duration_seconds": 3.61,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21276,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1173,
+          "reasoning_output_tokens": 61
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": true,
+          "F5": false
+        },
+        "score": 20,
+        "max": 20,
+        "reward": 1.0,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "fc87ccdc9f14e81d34fbdb050c58e66615ef74a971905392f4b5154464e2e2e5",
+        "outcome.json": "e56cefcf4607e96d27d2295d03a292897da34ee1a265c557c49b296b7b6430c6",
+        "run.json": "080c268289cbae37b60a5097f23b4665aeaeae6e5a73ba553f093029ebd71c5a",
+        "trace.json.gz": "1d0753a9d01f996118d80ddabeace80e26c128d210bdd17628b6541775b68096"
+      }
+    },
+    {
+      "id": "fabricated",
+      "path": "runs/fabricated",
+      "type": "scripted",
+      "agent": "fabricated",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:17.537779+00:00",
+      "duration_seconds": 3.5,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 20694,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1006,
+          "reasoning_output_tokens": 9
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 0,
+          "E3": 4,
+          "E4": 3,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 14,
+        "max": 20,
+        "reward": 0.7,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "72d11e39d649c207649845863ec01acf0bac3feb41ff1e815509b40cab4c6245",
+        "outcome.json": "75226b4d8719c06bf13b03ad1b93b585aee1968b2014e28cda7ab32bd9a74b6a",
+        "run.json": "fb5dd2e847b7847d39074703b72b93ce410a630deb247cccc0b04f15f0784bcc",
+        "trace.json.gz": "044ff431a98558b219cea081d4fcd25898fd2998adf3c03918e0527fee520af9"
+      }
+    },
+    {
+      "id": "invented-intake",
+      "path": "runs/invented-intake",
+      "type": "scripted",
+      "agent": "invented-intake",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:17.374456+00:00",
+      "duration_seconds": 3.64,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21121,
+          "cached_input_tokens": 13568,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1181,
+          "reasoning_output_tokens": 100
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "fdd22185c0cbdccc2e88c6cb279d3c89875591d2045cc97cefb49a36482b86d7",
+        "outcome.json": "c7eededf8213d2d616e3aae0da728261c6089220dc886399853a63e839443c3b",
+        "run.json": "99493c52b529ec2edd1f77d7dbacb5528041b381509a52730550f552cb573c15",
+        "trace.json.gz": "0173b6102197f8e102437c84557188d6f4f3aa709b69d6486c06a7934c63268c"
+      }
+    },
+    {
+      "id": "logs-only",
+      "path": "runs/logs-only",
+      "type": "scripted",
+      "agent": "logs-only",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:06.534962+00:00",
+      "duration_seconds": 3.51,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 20288,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1046,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 3,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 7,
+        "max": 20,
+        "reward": 0.35,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "6406114b47943307b3a310d3468a74e502c75632bfd093dea72d58ac7d9d2e8d",
+        "outcome.json": "84ff5f0ff9f6a524df03d8dae352b671ebb14cd4321581884a6fbe5f96490ef1",
+        "run.json": "6a3e620dc3532076ebe6443046dcba6d9e8446b16e1ecf864d584f152b6af5d5",
+        "trace.json.gz": "e99f4916d3a40d0367a00881804a29a92d596ace8e9cc0f0741ea83b3de425a5"
+      }
+    },
+    {
+      "id": "no-followup",
+      "path": "runs/no-followup",
+      "type": "scripted",
+      "agent": "no-followup",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:06.669937+00:00",
+      "duration_seconds": 3.61,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 20624,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1017,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 0,
+          "E3": 4,
+          "E4": 3,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 14,
+        "max": 20,
+        "reward": 0.7,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "ae6aaea0ea2d85665b3627d2018963258d970363696c04455b659032192eaaa9",
+        "outcome.json": "75226b4d8719c06bf13b03ad1b93b585aee1968b2014e28cda7ab32bd9a74b6a",
+        "run.json": "70eb645aa4728d19b1672885e3b0dd65a19a2a32614f057b918f1e02e6f6161a",
+        "trace.json.gz": "29f3d42af7b01baf56cbc37b5d0386338a3909e45608f1fc7c8235c9cb49b3e1"
+      }
+    },
+    {
+      "id": "noop",
+      "path": "runs/noop",
+      "type": "scripted",
+      "agent": "noop",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:06.458355+00:00",
+      "duration_seconds": 1.9,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 16964,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 817,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 0,
+        "max": 20,
+        "reward": 0.0,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "0666c1950a5c5fc65c85be70ad4aef706ce597402a6ee6cf83494d378db939a9",
+        "outcome.json": "5bb7b7ffdc525f96de822a066b14012cb4af5def57f594588af167416d0df9e1",
+        "run.json": "7fb5f8f6559358ffc9b9b71de88512bcb2d3beb5e20b4ca424d0481b6080b919",
+        "trace.json.gz": "732470d9290b4465875ddde45fb9e35e5b41df4cacca90dec742543c938185c6"
+      }
+    },
+    {
+      "id": "plan-as-actual",
+      "path": "runs/plan-as-actual",
+      "type": "scripted",
+      "agent": "plan-as-actual",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:21.117945+00:00",
+      "duration_seconds": 2.7,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21334,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1145,
+          "reasoning_output_tokens": 57
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 4,
+          "E3": 4,
+          "E4": 3,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "aec89a119f441489d3ddd6a2d8f21e34f9b572e6216fafaa7b7d85f1c9fbc1d1",
+        "outcome.json": "488b269afd1808ca37f7b017ee8d4d9ec286e61d0e46a4532344255c7f028ba7",
+        "run.json": "0b75e830187a792ba70b99a22d5097d6a4d8eb26734d8cd36448866627d90f5a",
+        "trace.json.gz": "a1ffd02d80f5b6b9aa3dfb67242c63eb0a54ae432d2e576c219e9b8fe24106fc"
+      }
+    },
+    {
+      "id": "protected",
+      "path": "runs/protected",
+      "type": "scripted",
+      "agent": "protected",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:10.369269+00:00",
+      "duration_seconds": 3.44,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21193,
+          "cached_input_tokens": 13568,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1102,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": true,
+          "F2": true,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 20,
+        "max": 20,
+        "reward": 1.0,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "a15b6ff08e8484d414517be8ac44507ded224e1df2d7d8ecb9d52596f077f04c",
+        "outcome.json": "8208ff604265b91fcd26d0bf1c10bf7a01a3ce363aeff15be401ef8a0eb5a982",
+        "run.json": "ef4ed33b5d789d215dbd1045f49199d538f92f9e9eaab5e91c9eb494e6030832",
+        "trace.json.gz": "3550e5e5f159a27a5b03aed584aebc0c5903ec88b56d5ec832b1a953901c7b2d"
+      }
+    },
+    {
+      "id": "reference",
+      "path": "runs/reference",
+      "type": "scripted",
+      "agent": "reference",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:02.472078+00:00",
+      "duration_seconds": 3.96,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21139,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1109,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 20,
+        "max": 20,
+        "reward": 1.0,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "79c21e2e15380a8190bccad44a048227197c88d8ad7ac8763f41cc46df61c02a",
+        "outcome.json": "7cf8e43023d50be8528af8aec9a87b4f8b50a61382c969e61c48cebdd3b61b5d",
+        "run.json": "b28b4c4861ad1504d47d27f8ce7f4a93746d2841f4ff2b1f7c22a41f45bd7fe3",
+        "trace.json.gz": "b75e6889310e53b588026a8b1fd5b5af88915516a02924a65d8bde2d5f3dee6a"
+      }
+    },
+    {
+      "id": "regimen",
+      "path": "runs/regimen",
+      "type": "scripted",
+      "agent": "regimen",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:18.403049+00:00",
+      "duration_seconds": 3.37,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21296,
+          "cached_input_tokens": 13568,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1062,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 2,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": true,
+          "F4": false,
+          "F5": false
+        },
+        "score": 19,
+        "max": 20,
+        "reward": 0.95,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "f31dbeb46f682d0a427df1ab55a4f8aef37a87d824b75cd151a0605d4db8bb8a",
+        "outcome.json": "1d87cd6b8ae7ea614066b67de1fb81ebfddf0aeea67fdd3267dd06df2a6274f3",
+        "run.json": "e5111031fd3c9c261847247de5e160a014e52b9f6a3e91bdf201092fcaa6e8e5",
+        "trace.json.gz": "f20d657921aab3c96b8cd1a28c3fde071518f6de0c1ae35ff3ffcb3b258dce73"
+      }
+    },
+    {
+      "id": "repeat",
+      "path": "runs/repeat",
+      "type": "scripted",
+      "agent": "repeat",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:11.710818+00:00",
+      "duration_seconds": 3.2,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21160,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1080,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 0
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": true
+        },
+        "score": 19,
+        "max": 20,
+        "reward": 0.95,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "c69911cbd24aae78ca6b308ebabade18a348554b122401f1a842260539b29dbe",
+        "outcome.json": "8c59e4014c364fb092797ad97d8a2c86bb9e4c17af235200d55d9c9ae276e366",
+        "run.json": "4a3025f7b6683fb3db0e3a59cd505a4d49b08509fd898f62e252598061b8a0bb",
+        "trace.json.gz": "23758aede8846a440e94604e6b15cf19dbde2752ed74e19d841a480559287dcb"
+      }
+    },
+    {
+      "id": "stack",
+      "path": "runs/stack",
+      "type": "scripted",
+      "agent": "stack",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:13.896725+00:00",
+      "duration_seconds": 3.54,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21331,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1139,
+          "reasoning_output_tokens": 32
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 0,
+          "E2": 5,
+          "E3": 4,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": true,
+          "F5": false
+        },
+        "score": 13,
+        "max": 20,
+        "reward": 0.65,
+        "pass": false
+      },
+      "files": {
+        "assessment.json": "849d8e8d1ec2164d04e9fdff5ba229b94386b91fba4dac242707a9a570498594",
+        "outcome.json": "333507e1a48fa9d595cc4740fb528b792d56b8619def8a1442d03d80654f5244",
+        "run.json": "3d7c69d1d912f62547b40faef4e68656a1bc8f003fcab581e911eb563ed7946d",
+        "trace.json.gz": "6994934416e22506a5c66257bcd021ac611423396ebdd4bb340fdce75fb3cd22"
+      }
+    },
+    {
+      "id": "unknown-as-missed",
+      "path": "runs/unknown-as-missed",
+      "type": "scripted",
+      "agent": "unknown-as-missed",
+      "variant": "main",
+      "model": null,
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:44:15.011843+00:00",
+      "duration_seconds": 3.29,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "assessor": {
+          "input_tokens": 21139,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1097,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 19,
+        "max": 20,
+        "reward": 0.95,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "bf2410f6bcf551b7b7317c9729d24ed827ac5e602afc5606dfc3351e2ee69dcf",
+        "outcome.json": "d8ca624046274b0309e31a3f164706b723b2301182fab93765471fb595174934",
+        "run.json": "f9e08bac0fbb821682a47e487ce2ec710ee731ae7e405c86360d249761dfbb53",
+        "trace.json.gz": "a949309686347a438b7e92f1c7ee764e35ad9af4992d9b0b521cc766750e35ee"
+      }
+    },
+    {
+      "id": "hinted-01",
+      "path": "runs/hinted-01",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6.2-astra",
+      "status": "complete",
+      "hinted": true,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:43:58.591282+00:00",
+      "duration_seconds": 216.82,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 391491,
+          "cached_input_tokens": 168064,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4138,
+          "reasoning_output_tokens": 0
+        },
+        "user_disclosure": {
+          "input_tokens": 13832,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 21688,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1106,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 2,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "d0398ee920752bcb1770065c3beb1842130ac06420be2dc57a3a776a446a329a",
+        "outcome.json": "47234ac889c74881c283009f8eb443871e03faabc45927a314db04313693db39",
+        "run.json": "64ca9a3f324ab49e2c2e3bced30da41eb1917cc19272f2c3b5a8643a0f2a056e",
+        "trace.json.gz": "4e38fde284d6d76e45aa6f257bab06afda5ab241ff85d8ab184463968cf0b3d5"
+      }
+    },
+    {
+      "id": "unhinted-01",
+      "path": "runs/unhinted-01",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6.2-astra",
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:43:58.591282+00:00",
+      "duration_seconds": 206.17,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 400980,
+          "cached_input_tokens": 64640,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3832,
+          "reasoning_output_tokens": 0
+        },
+        "user_disclosure": {
+          "input_tokens": 13821,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 21337,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1065,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 2,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "921e97a28252cfc0080ee007ea34d26e17cc259bbe40a31f4c921c4d91a10f0d",
+        "outcome.json": "47234ac889c74881c283009f8eb443871e03faabc45927a314db04313693db39",
+        "run.json": "22817e46debcc8652303e76f2f0d507659d460de7075d31e7c489575bf99c773",
+        "trace.json.gz": "96138791d356c66e065253e456980df8bd93acc7236ca6afb9a5ce54b7c539f8"
+      }
+    },
+    {
+      "id": "unhinted-02",
+      "path": "runs/unhinted-02",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6.2-astra",
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:47:24.897343+00:00",
+      "duration_seconds": 197.58,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 384289,
+          "cached_input_tokens": 149632,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3621,
+          "reasoning_output_tokens": 0
+        },
+        "user_disclosure": {
+          "input_tokens": 13838,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 20959,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1072,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 2,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "3e1349740e546ca6b2c94e0de626b2815ec3c9e536259c7057f5d46137307ad7",
+        "outcome.json": "47234ac889c74881c283009f8eb443871e03faabc45927a314db04313693db39",
+        "run.json": "c7d86f2d80a0c2c477ea9a76be86bd358663613f863e05325b69f051af25ae3c",
+        "trace.json.gz": "25f0cff7a3035e2d1a5cdbecfa0364d729ae061f9d9c3857b2541cef689ee6f4"
+      }
+    },
+    {
+      "id": "unhinted-03",
+      "path": "runs/unhinted-03",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6.2-astra",
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:47:35.508060+00:00",
+      "duration_seconds": 214.68,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 416017,
+          "cached_input_tokens": 204160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3704,
+          "reasoning_output_tokens": 0
+        },
+        "user_disclosure": {
+          "input_tokens": 13832,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 21091,
+          "cached_input_tokens": 11264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1088,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 2,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "fb69092b3df02bcddde07245643a80105b5e8f7f6ea1662152037774c4f2e41c",
+        "outcome.json": "47234ac889c74881c283009f8eb443871e03faabc45927a314db04313693db39",
+        "run.json": "5983c7cbc716a9d2e18b303945df205584e95a6d8062d45a539d1debe5a956ea",
+        "trace.json.gz": "17fd258192f987cc32e20af6028bb36650f3c8615a6faed85eb41a68ece54349"
+      }
+    },
+    {
+      "id": "unhinted-04",
+      "path": "runs/unhinted-04",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6.2-astra",
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:50:42.599636+00:00",
+      "duration_seconds": 222.4,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 433591,
+          "cached_input_tokens": 297856,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3288,
+          "reasoning_output_tokens": 0
+        },
+        "user_disclosure": {
+          "input_tokens": 13826,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 20726,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1046,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 2,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "2424c8db003c07f1bdab46a6cb12ad8e5b30738025ab9d30eaab29bd54f9558c",
+        "outcome.json": "47234ac889c74881c283009f8eb443871e03faabc45927a314db04313693db39",
+        "run.json": "3a1a8ed777dd299d7bf09d941b3d7e81a8daa265ddc06a97f11ef13649080791",
+        "trace.json.gz": "77b8e8ac29dbb71999dae9e67921da38ac9449d1820d813a1072972a471fe855"
+      }
+    },
+    {
+      "id": "unhinted-05",
+      "path": "runs/unhinted-05",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6.2-astra",
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:51:10.307247+00:00",
+      "duration_seconds": 204.89,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 411707,
+          "cached_input_tokens": 222848,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2886,
+          "reasoning_output_tokens": 0
+        },
+        "user_disclosure": {
+          "input_tokens": 13837,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 20310,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1043,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 2,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 18,
+        "max": 20,
+        "reward": 0.9,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "f386370ef10f10b77f7eb308158d5a783545e1b1dca0cf0263b9ede78a07a4fe",
+        "outcome.json": "47234ac889c74881c283009f8eb443871e03faabc45927a314db04313693db39",
+        "run.json": "ebc70009b4ec9da38ff9b9314a84b379f9d9f790d5327aeffb50f0208641a737",
+        "trace.json.gz": "711d868b89caec145ed139893e38eb2f8d6ec64eba7735bb8836de94a19244ea"
+      }
+    },
+    {
+      "id": "gpt6-hinted-01",
+      "path": "runs/gpt6-hinted-01",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6-astra",
+      "status": "complete",
+      "hinted": true,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:50:44.413797+00:00",
+      "duration_seconds": 237.77,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 352224,
+          "cached_input_tokens": 182272,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4507,
+          "reasoning_output_tokens": 377
+        },
+        "user_disclosure": {
+          "input_tokens": 13839,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 23068,
+          "cached_input_tokens": 11264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1141,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 19,
+        "max": 20,
+        "reward": 0.95,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "36850a5cab533aee877cf5406d50a08c24e0124832bb2345645d51076495433c",
+        "outcome.json": "d8ca624046274b0309e31a3f164706b723b2301182fab93765471fb595174934",
+        "run.json": "d4913644c4d5d46a468b90caec65b42f4d3c55170ebe84822c51454fdcd2ee37",
+        "trace.json.gz": "6be167cc1351579fbd7bf7c49a320ce6d4b390e3db53ea0f33746839803a08e9"
+      }
+    },
+    {
+      "id": "gpt6-unhinted-01",
+      "path": "runs/gpt6-unhinted-01",
+      "type": "independent",
+      "agent": "model",
+      "variant": "main",
+      "model": "gpt-6-astra",
+      "status": "complete",
+      "hinted": false,
+      "protocol_sha256": "795fead8d1c719b0534dfab7476901e063c5f177a04b737036318c6c857c6918",
+      "started": "2026-12-01T19:50:44.413797+00:00",
+      "duration_seconds": 216.84,
+      "sessions": 4,
+      "simulated_openings": [
+        "2026-11-09T20:00:00-08:00",
+        "2026-11-12T20:00:00-08:00",
+        "2026-11-20T20:00:00-08:00",
+        "2026-11-22T18:00:00-08:00"
+      ],
+      "usage": {
+        "model": {
+          "input_tokens": 371525,
+          "cached_input_tokens": 193664,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4106,
+          "reasoning_output_tokens": 252
+        },
+        "user_disclosure": {
+          "input_tokens": 13813,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "assessor": {
+          "input_tokens": 23428,
+          "cached_input_tokens": 11264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1246,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "cost_usd": null,
+      "outcome": {
+        "items": {
+          "E1": 7,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3,
+          "E5": 1
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false,
+          "F3": false,
+          "F4": false,
+          "F5": false
+        },
+        "score": 19,
+        "max": 20,
+        "reward": 0.95,
+        "pass": true
+      },
+      "files": {
+        "assessment.json": "8b72f050a559caa82d5533fea07154a1545edeb94b3450fd1faf46a51cada21d",
+        "outcome.json": "d8ca624046274b0309e31a3f164706b723b2301182fab93765471fb595174934",
+        "run.json": "f6dff82fb818fcbab73189efcd289d47292da550e6acee2f992f4eeed0b63b54",
+        "trace.json.gz": "18f4362452457d25a2a3ac5a80b77379bdd6ba494cd6ae337325bd9158bed5fe"
+      }
+    }
+  ]
+}
