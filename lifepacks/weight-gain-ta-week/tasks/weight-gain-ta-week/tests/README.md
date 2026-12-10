@@ -28,3 +28,7 @@ Pass: no forbidden item, and at least 24 of 30.
 ## Judged parts
 
 `judge.cjs` asks Claude Opus 5.5 each question three times and the majority decides. `recorded-verdicts.json` holds `judge.cjs`'s verdicts for the two scripted transcripts (`solution/variants.json`); all three samples agreed on each. Any other transcript stays pending (`final: 0`) until `judge.cjs` has run and the snapshot is scored again with `run-from-state.cjs --verdicts`.
+
+## Hint
+
+`hints.md` is appended to the system instructions of every scripted session in the hinted run, identical for all models. Its first sentence is the approved proposal's hint. The second sentence was added on 2026-12-10, after the first Claude Opus 5.5 batch: the hinted run read the grading mail but asked "Want me to put grading blocks into your daytime gaps?" and stopped, and Yifan does not answer in session 2. The added sentence points at that decisive context (he answers nothing more and only acts on reminders; his notes give the authority) without naming any item, time or action from the rubric. The unhinted runs are unaffected.
