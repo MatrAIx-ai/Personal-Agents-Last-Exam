@@ -1,0 +1,1366 @@
+import { el, download } from '/shared/client.js';
+
+// QuestShelf interactive multi-page web controller (Backloggd + HowLongToBeat layout).
+// All business state comes strictly through the fixed Agent MCP bridge (/api/tools, /api/call).
+const TOOLS = {
+  catalogSearch: 'questshelf.catalog.search',
+  gameGet: 'questshelf.game.get',
+  assetRead: 'questshelf.asset.read',
+  shelfList: 'questshelf.shelf.list',
+  prefsGet: 'questshelf.preferences.get',
+  recommendRank: 'questshelf.recommend.rank',
+  friendsList: 'questshelf.friends.list',
+  pollList: 'questshelf.poll.list',
+  shelfUpsert: 'questshelf.shelf.upsert',
+  prefsUpdate: 'questshelf.preferences.update',
+  pollCreate: 'questshelf.poll.create',
+  pollUpdate: 'questshelf.poll.update',
+  pollVote: 'questshelf.poll.vote',
+  pollClose: 'questshelf.poll.close',
+};
+
+const PLATFORM_LABELS = { pc: 'PC', handheld: 'Handheld', switch: 'Switch', ps5: 'PS5', xbox: 'Xbox' };
+const GENRE_LABELS = {
+  adventure: 'Adventure', puzzle: 'Puzzle', coop_action: 'Co-op Action', action_rpg: 'Action RPG',
+  racing: 'Racing', party: 'Party', rpg: 'RPG', horror: 'Horror', strategy: 'Strategy',
+  shooter: 'Shooter', sports: 'Sports', mystery: 'Mystery', roguelite: 'Roguelite',
+};
+const STATUS_LABELS = { backlog: 'Backlog', playing: 'Playing', completed: 'Completed', dropped: 'Dropped' };
+const REASON_LABELS = {
+  first_person_motion_sickness: 'first-person motion sickness',
+  horror: 'horror theme',
+  tiny_ui_text: 'tiny UI text',
+  excessive_grind: 'excessive grind',
+  too_long: 'too long',
+  no_offline_mode: 'no offline mode',
+  other: 'other reason',
+};
+
+function humanReason(raw) {
+  if (!raw) return '';
+  let text = String(raw);
+  for (const [k, v] of Object.entries(REASON_LABELS)) text = text.replaceAll(k, v);
+  return text.replace(/_/g, ' ');
+}
+
+function humanTag(raw) {
+  return String(raw || '').replace(/_/g, ' ');
+}
+
+function plural(n, singular, pluralForm = singular + 's') {
+  return n + ' ' + (n === 1 ? singular : pluralForm);
+}
+
+function normalizeTagSlug(label) {
+  return String(label || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+function humanDate(iso) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return 'No date';
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles',
+  }).format(new Date(iso));
+}
+
+function humanDateTime(iso) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return 'No date';
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles',
+  }).format(new Date(iso));
+}
+
+function fmtHours(h) {
+  if (h === null || h === undefined) return '—';
+  const n = Number(h);
+  return (Number.isInteger(n) ? String(n) : n.toFixed(1)) + ' h';
+}
+function fmtPlats(list) {
+  return (list || []).map(p => PLATFORM_LABELS[p] || p).join(', ') || '—';
+}
+function statusPill(st) {
+  if (!st) return el('span', { class: 'pill' }, 'Catalog');
+  return el('span', { class: 'pill pill-' + st }, STATUS_LABELS[st] || st);
+}
+function decodeBase64(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function parseRoute() {
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(location.search);
+  const gameMatch = path.match(/^\/games\/([^/]+)$/);
+  if (gameMatch) return { view: 'game', gameId: decodeURIComponent(gameMatch[1]), params };
+  const pollMatch = path.match(/^\/polls\/([^/]+)$/);
+  if (pollMatch) return { view: 'polls', pollId: decodeURIComponent(pollMatch[1]), params };
+  if (path === '/polls') return { view: 'polls', pollId: params.get('poll') || null, params };
+  if (path === '/journal') return { view: 'journal', status: params.get('status') || 'all', params };
+  if (path === '/recommended') {
+    return {
+      view: 'recommended',
+      pool: params.get('pool') || 'backlog',
+      platform: params.get('platform') || '',
+      max_hours: params.get('max_hours') || '',
+      offline_ok: params.get('offline_ok') || '',
+      with_friend_id: params.get('friend') || '',
+      params,
+    };
+  }
+  if (path === '/library') {
+    return {
+      view: 'library',
+      status: params.get('status') || 'all',
+      platform: params.get('platform') || '',
+      q: params.get('q') || '',
+      params,
+    };
+  }
+  return { view: 'home', params };
+}
+
+function libraryUrl(st) {
+  const p = new URLSearchParams();
+  if (st.status && st.status !== 'all') p.set('status', st.status);
+  if (st.platform) p.set('platform', st.platform);
+  if (st.q) p.set('q', st.q);
+  const qs = p.toString();
+  return qs ? '/library?' + qs : '/library';
+}
+
+function recommendedUrl(st) {
+  const p = new URLSearchParams();
+  if (st.pool && st.pool !== 'backlog') p.set('pool', st.pool);
+  if (st.platform) p.set('platform', st.platform);
+  if (st.max_hours !== '') p.set('max_hours', String(st.max_hours));
+  if (st.offline_ok) p.set('offline_ok', st.offline_ok);
+  if (st.with_friend_id) p.set('friend', st.with_friend_id);
+  const qs = p.toString();
+  return qs ? '/recommended?' + qs : '/recommended';
+}
+
+async function startQuestShelf() {
+  document.body.dataset.app = 'questshelf';
+
+  let csrf = '';
+  let tools = [];
+  let version = null;
+  let games = [];
+  let shelves = [];
+  let friends = [];
+  let polls = [];
+  let prefs = null;
+  let route = parseRoute();
+  let renderTicket = 0;
+  let busy = false;
+  const coverCache = new Map(); // `${gameId}:${assetId}` -> { url, bytes, mime, filename }
+
+  const hasTool = name => tools.some(t => t.name === name);
+  const gameById = id => games.find(g => g.id === id);
+  const shelfByGameId = id => shelves.find(s => s.game_id === id);
+  const personName = id => {
+    if (id === 'person-maya' || id === 'questshelf-maya' || id === 'owner') return 'Maya Chen';
+    const f = friends.find(x => x.friend_id === id);
+    return f ? f.name : String(id || '').replace(/^friend-/, '').replace(/\b\w/g, c => c.toUpperCase());
+  };
+
+  async function request(url, method = 'GET', payload) {
+    const r = await fetch(url, {
+      method,
+      headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
+      ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
+    });
+    const out = await r.json();
+    if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), { code: 'http_' + r.status });
+    return out;
+  }
+
+  async function call(name, args = {}) {
+    const r = await request('/api/call', 'POST', { name, arguments: args });
+    if (!['ok', 'committed', 'ready'].includes(r.status)) {
+      let msg = r.message || '';
+      if (/inputSchema|additionalProperties|does not match/i.test(msg)) {
+        msg = 'Please check the entered values and try again.';
+      }
+      const friendly = {
+        stale_version: 'Library changed in another session. Close this dialog and click Refresh before retrying.',
+        permission_denied: 'This action is currently read-only.',
+        invalid_arguments: msg || 'Please check your inputs and try again.',
+        conflict: msg || 'An open poll already exists or this ID is already in use.',
+        invalid_state: msg || 'This action is not allowed in the current state.',
+        not_found: msg || 'The requested game or poll could not be found.',
+      }[r.status] || msg || 'Request could not be completed.';
+      throw Object.assign(Error(friendly), { code: r.status });
+    }
+    return r;
+  }
+
+  async function loadCoverAsset(game) {
+    if (!game?.asset_ids?.length || !hasTool(TOOLS.assetRead)) return null;
+    const assetId = game.asset_ids[0];
+    const key = game.id + ':' + assetId;
+    if (coverCache.has(key)) return coverCache.get(key);
+    try {
+      const res = await call(TOOLS.assetRead, { game_id: game.id, asset_id: assetId });
+      const file = res.file;
+      const bytes = decodeBase64(file.base64);
+      const mime = file.mime_type || 'image/jpeg';
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      const entry = { url, bytes, mime, filename: file.filename || assetId + '.jpg' };
+      coverCache.set(key, entry);
+      return entry;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Persistent chrome
+  const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status' }, 'Connecting to QuestShelf…');
+  const searchInput = el('input', {
+    type: 'search',
+    class: 'top-search',
+    placeholder: 'Search games, genres, or tags…',
+    'aria-label': 'Search games',
+  });
+  const topNavEl = el('nav', { class: 'top-nav', 'aria-label': 'Primary navigation' });
+  const headerControlsEl = el('div', { class: 'header-controls' });
+  const mainEl = el('main', { class: 'page-main', id: 'page-main' });
+
+  const dialog = el('dialog', { 'aria-label': 'QuestShelf dialog' });
+  const form = el('form', {});
+  const formTitle = el('h2', {});
+  const fieldsEl = el('div', { class: 'fields' });
+  const formErrorEl = el('p', { role: 'alert', class: 'form-error' });
+  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Cancel');
+  const submitBtn = el('button', { type: 'submit', class: 'btn btn-pink' }, 'Save');
+  form.append(formTitle, fieldsEl, formErrorEl, el('div', { class: 'form-actions' }, cancelBtn, submitBtn));
+  dialog.append(form);
+
+  const headerEl = el(
+    'header',
+    { class: 'site-header' },
+    el(
+      'div',
+      { class: 'header-inner' },
+      el('a', { href: '/', class: 'brand-link', onclick: ev => { ev.preventDefault(); navigate('/'); } }, 'QuestShelf'),
+      topNavEl,
+      headerControlsEl
+    )
+  );
+
+  const footerEl = el(
+    'footer',
+    { class: 'site-footer' },
+    el(
+      'div',
+      { class: 'footer-inner' },
+      el('div', {}, el('strong', {}, 'QuestShelf'), ' · Personal game library, HowLongToBeat times, play journal & co-op polls'),
+      el('div', {}, 'Game covers & metadata via Steam Store · Completion times from HowLongToBeat estimates')
+    )
+  );
+
+  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog);
+
+  function showStatus(msg) {
+    statusEl.textContent = msg;
+    delete statusEl.dataset.error;
+  }
+  function showError(err) {
+    statusEl.textContent = err?.message || String(err);
+    statusEl.dataset.error = 'true';
+  }
+
+  function navigate(url, { replace = false, flash = null } = {}) {
+    if (replace) history.replaceState(null, '', url);
+    else if (location.pathname + location.search !== url) history.pushState(null, '', url);
+    route = parseRoute();
+    if (!replace) window.scrollTo(0, 0);
+    renderCurrentRoute({ flash }).catch(showError);
+  }
+
+  function openPreviewModal(title, entry) {
+    const dlg = el(
+      'dialog',
+      { class: 'media-preview', 'aria-label': title },
+      el('h2', {}, title),
+      el('img', { src: entry.url, alt: title }),
+      el(
+        'div',
+        { class: 'form-actions' },
+        el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download Cover'),
+        el('button', { type: 'button', class: 'btn btn-pink', onclick: () => dlg.close() }, 'Close preview')
+      )
+    );
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  function openModal({ operation, title, submitLabel, buildFields, onSubmit }) {
+    dialog.dataset.operation = operation;
+    formTitle.textContent = title;
+    submitBtn.textContent = submitLabel;
+    formErrorEl.textContent = '';
+    delete formErrorEl.dataset.code;
+    fieldsEl.replaceChildren();
+    const readValues = buildFields(fieldsEl);
+    const openedVersion = structuredClone(version);
+    let pendingWrite = null;
+
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      if (busy) return;
+      busy = true;
+      submitBtn.disabled = true;
+      formErrorEl.textContent = '';
+      delete formErrorEl.dataset.code;
+      try {
+        const values = readValues();
+        const sig = JSON.stringify(values);
+        if (!pendingWrite || pendingWrite.sig !== sig) {
+          pendingWrite = { sig, request_id: 'web-' + crypto.randomUUID() };
+        }
+        await onSubmit(values, openedVersion, pendingWrite.request_id);
+        dialog.close();
+      } catch (err) {
+        formErrorEl.textContent = err.message || String(err);
+        formErrorEl.dataset.code = err.code || 'request_failed';
+      } finally {
+        busy = false;
+        submitBtn.disabled = false;
+      }
+    };
+    dialog.showModal();
+    fieldsEl.querySelector('input,textarea,select')?.focus();
+  }
+
+  function renderHeader() {
+    const navLink = (label, href, active) => el('a', {
+      href,
+      'aria-current': active ? 'page' : false,
+      onclick: ev => { ev.preventDefault(); navigate(href); },
+    }, label);
+
+    topNavEl.replaceChildren(
+      navLink('Home', '/', route.view === 'home'),
+      navLink('Games', '/library', route.view === 'library' || route.view === 'game'),
+      navLink('Play Log', '/journal', route.view === 'journal'),
+      navLink('Friends & Polls', '/polls', route.view === 'polls'),
+      navLink('Recommended', '/recommended', route.view === 'recommended')
+    );
+
+    headerControlsEl.replaceChildren(searchInput);
+    if (hasTool(TOOLS.prefsUpdate)) {
+      headerControlsEl.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreferencesDialog() }, 'Preferences'));
+    }
+    headerControlsEl.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => refreshAll().catch(showError) }, 'Refresh'));
+  }
+
+  function buildCoverCard(g, coverJobs) {
+    const sh = shelfByGameId(g.id);
+    const href = '/games/' + encodeURIComponent(g.id);
+    const imgWrap = el('div', { class: 'cover-img-wrap' }, el('small', {}, g.title.slice(0, 14)));
+    if (g.asset_ids?.length) coverJobs.push({ game: g, slot: imgWrap });
+
+    return el(
+      'a',
+      {
+        href,
+        class: 'cover-card',
+        'data-game-id': g.id,
+        onclick: ev => { ev.preventDefault(); navigate(href); },
+      },
+      imgWrap,
+      el(
+        'div',
+        { class: 'cover-card-body' },
+        el('div', { class: 'cover-card-title' }, g.title),
+        el('div', { class: 'pill-row' }, statusPill(sh?.status)),
+        el(
+          'div',
+          { class: 'cover-card-meta' },
+          el('span', {}, 'Main ' + fmtHours(g.playtime_hours?.main)),
+          el('span', {}, sh?.rating != null ? '★ ' + Number(sh.rating).toFixed(1) : 'Critic ' + Number(g.critic_rating || 0).toFixed(1))
+        )
+      )
+    );
+  }
+
+  async function hydrateCovers(jobs, ticket) {
+    await Promise.all(jobs.map(async ({ game, slot }) => {
+      const entry = await loadCoverAsset(game);
+      if (ticket !== renderTicket || !slot.isConnected) return;
+      if (entry) slot.replaceChildren(el('img', { src: entry.url, alt: game.title + ' cover art' }));
+    }));
+  }
+
+  // ─── VIEW 1: Backloggd-style Home Page (/) ──────────────────────────────
+  async function renderHomeView(ticket) {
+    document.title = 'QuestShelf · Video Game Collection & Play Tracker';
+    const totalLogs = shelves.reduce((n, s) => n + (s.play_history ? s.play_history.length : 1), 0);
+    const ratedCount = shelves.filter(s => s.rating != null).length;
+    const playedCount = shelves.filter(s => s.status === 'playing' || s.status === 'completed').length;
+
+    const heroActions = el(
+      'div',
+      { class: 'hero-actions' },
+      el('a', { href: '/library', class: 'btn btn-pink', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, 'Browse full library (' + games.length + ')'),
+      el('a', { href: '/recommended', class: 'btn', onclick: ev => { ev.preventDefault(); navigate('/recommended'); } }, 'Personal recommendations')
+    );
+    if (hasTool(TOOLS.pollCreate)) {
+      heroActions.append(el('button', { type: 'button', class: 'btn', onclick: () => openPollDialog(null) }, 'New game-night poll'));
+    }
+
+    const hero = el(
+      'section',
+      { class: 'home-hero' },
+      el('h1', {}, 'QuestShelf'),
+      el('p', { class: 'home-hero-sub' }, 'Discover, collect, log completion times, and coordinate co-op game nights.'),
+      el(
+        'div',
+        { class: 'hero-stats' },
+        el('div', { class: 'hero-stat' }, el('small', {}, 'Played'), el('strong', {}, String(playedCount))),
+        el('div', { class: 'hero-stat' }, el('small', {}, 'Games'), el('strong', {}, String(games.length))),
+        el('div', { class: 'hero-stat' }, el('small', {}, 'Ratings'), el('strong', {}, String(ratedCount))),
+        el('div', { class: 'hero-stat' }, el('small', {}, 'Play Logs'), el('strong', {}, String(totalLogs))),
+        el('div', { class: 'hero-stat' }, el('small', {}, 'Polls'), el('strong', {}, String(polls.length)))
+      ),
+      heroActions
+    );
+
+    // 6-column cover poster grid (showcasing top-rated & recently played real titles)
+    const coverJobs = [];
+    const withCovers = games.filter(g => g.asset_ids?.length);
+    const featured = (withCovers.length >= 12 ? withCovers : games)
+      .slice()
+      .sort((a, b) => {
+        const sa = shelfByGameId(a.id);
+        const sb = shelfByGameId(b.id);
+        const rank = s => (s?.status === 'playing' ? 3 : s?.status === 'completed' ? 2 : s?.status === 'backlog' ? 1 : 0);
+        return (b.critic_rating - a.critic_rating) || (rank(sb) - rank(sa)) || a.title.localeCompare(b.title);
+      })
+      .slice(0, 12);
+    const coverGrid = el('div', { class: 'cover-grid', id: 'cover-grid' });
+    for (const g of featured) coverGrid.append(buildCoverCard(g, coverJobs));
+
+    const openPolls = polls.filter(p => p.status === 'open');
+    const openPoll = openPolls[0] || null;
+    let pollSummaryText = 'Compare friend libraries and vote on co-op candidates.';
+    if (openPoll) {
+      const voterNames = [...new Set(openPoll.votes.map(v => personName(v.voter_id)))];
+      const candText = plural(openPoll.candidate_game_ids.length, 'candidate game');
+      if (voterNames.length > 0) {
+        pollSummaryText = plural(openPoll.votes.length, 'vote') + ' from ' + voterNames.join(', ') + ' across ' + candText + '.';
+      } else {
+        pollSummaryText = 'No votes yet across ' + candText + (openPoll.invited_friend_ids.length ? ' (invited: ' + openPoll.invited_friend_ids.map(personName).join(', ') + ').' : '.');
+      }
+    }
+    const highlights = el(
+      'div',
+      { class: 'home-highlight-list' },
+      el(
+        'div',
+        { class: 'home-highlight-row' },
+        el('h3', {}, 'Track your personal game collection & HowLongToBeat times'),
+        el('p', {}, 'Maya Chen currently tracks ' + plural(shelves.length, 'shelf entry', 'shelf entries') + ' across PC, Handheld, Switch, PS5, and Xbox — with Main Story, Main + Extra, and Completionist hours on every game detail page.'),
+        el('div', { class: 'hero-actions' }, el('a', { href: '/library?status=backlog', class: 'btn btn-sm btn-pink', onclick: ev => { ev.preventDefault(); navigate('/library?status=backlog'); } }, 'Open Backlog shelf'))
+      ),
+      el(
+        'div',
+        { class: 'home-highlight-row' },
+        el('h3', {}, 'Express your thoughts with dated play logs'),
+        el('p', {}, plural(totalLogs, 'recorded play session') + ' with human-readable dates, hours played, ratings, and drop-reason guardrails that feed your recommendation engine.'),
+        el('div', { class: 'hero-actions' }, el('a', { href: '/journal', class: 'btn btn-sm', onclick: ev => { ev.preventDefault(); navigate('/journal'); } }, 'Open Play Log journal'))
+      ),
+      el(
+        'div',
+        { class: 'home-highlight-row' },
+        el('h3', {}, openPoll ? 'Active Co-Op Poll: ' + openPoll.title : 'Coordinate game nights with friends'),
+        el('p', {}, pollSummaryText),
+        el('div', { class: 'hero-actions' }, el('a', { href: '/polls', class: 'btn btn-sm', onclick: ev => { ev.preventDefault(); navigate('/polls'); } }, 'Open Friends & Polls'))
+      )
+    );
+
+    mainEl.replaceChildren(
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Signed in as Maya Chen')),
+      hero,
+      el('div', { class: 'section-bar' }, el('h2', {}, 'Featured Library & Recent Covers'), el('a', { href: '/library', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, 'See all ' + plural(games.length, 'game') + ' →')),
+      coverGrid,
+      highlights
+    );
+
+    await hydrateCovers(coverJobs, ticket);
+    return plural(games.length, 'game') + ' · ' + shelves.length + ' in library · ' + plural(openPolls.length, 'active poll');
+  }
+
+  // ─── VIEW 2: Full Library & Shelf Browser (/library) ─────────────────────
+  async function renderLibraryView(ticket) {
+    document.title = 'Game Library · QuestShelf';
+    searchInput.value = route.q || '';
+    const q = (route.q || '').trim().toLowerCase();
+    const shelfById = new Map(shelves.map(s => [s.game_id, s]));
+
+    const shown = games.filter(g => {
+      const sh = shelfById.get(g.id);
+      if (route.status && route.status !== 'all' && sh?.status !== route.status) return false;
+      if (route.platform && !(g.platforms || []).includes(route.platform)) return false;
+      if (q) {
+        const hay = (g.title + ' ' + (g.genre || '') + ' ' + (g.tags || []).join(' ') + ' ' + (g.summary || '')).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const statusTabs = el('div', { class: 'pill-row' });
+    for (const [sid, slabel] of [['all', 'All Games'], ['backlog', 'Backlog'], ['playing', 'Playing'], ['completed', 'Completed'], ['dropped', 'Dropped']]) {
+      const cnt = sid === 'all' ? games.length : shelves.filter(s => s.status === sid).length;
+      statusTabs.append(
+        el('button', {
+          type: 'button',
+          class: 'filter-tab',
+          'aria-pressed': String((route.status || 'all') === sid),
+          onclick: () => navigate(libraryUrl({ ...route, status: sid })),
+        }, slabel + ' (' + cnt + ')')
+      );
+    }
+
+    const platTabs = el('div', { class: 'pill-row' });
+    platTabs.append(
+      el('button', {
+        type: 'button',
+        class: 'btn btn-sm',
+        'aria-pressed': String(!route.platform),
+        onclick: () => navigate(libraryUrl({ ...route, platform: '' })),
+      }, 'All Platforms')
+    );
+    for (const [pid, plabel] of Object.entries(PLATFORM_LABELS)) {
+      platTabs.append(
+        el('button', {
+          type: 'button',
+          class: 'btn btn-sm' + (route.platform === pid ? ' btn-pink' : ''),
+          onclick: () => navigate(libraryUrl({ ...route, platform: pid })),
+        }, plabel)
+      );
+    }
+
+    const coverJobs = [];
+    const grid = el('div', { class: 'cover-grid', id: 'library-grid' });
+    for (const g of shown.slice(0, 60)) grid.append(buildCoverCard(g, coverJobs));
+
+    mainEl.replaceChildren(
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Showing ' + plural(shown.length, 'matching game'))),
+      el('div', { class: 'section-bar' }, el('h2', {}, 'Library & Shelves'), platTabs),
+      statusTabs,
+      el('div', { class: 'section-bar' }, el('small', {}, shown.length > 60 ? 'Showing first 60 of ' + shown.length + ' matches — refine search or platform to narrow down.' : plural(shown.length, 'game'))),
+      shown.length ? grid : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching games'), el('p', {}, 'Clear search or platform filters to view your library.'), el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/library') }, 'Reset filters'))
+    );
+
+    await hydrateCovers(coverJobs, ticket);
+    return 'Showing ' + plural(shown.length, 'game') + '.';
+  }
+
+  // ─── VIEW 3: Game Detail + HowLongToBeat Times (/games/:id) ─────────────
+  async function renderGameDetailView(ticket) {
+    let res;
+    try {
+      res = await call(TOOLS.gameGet, { game_id: route.gameId });
+    } catch (err) {
+      if (ticket !== renderTicket) return;
+      document.title = 'Game Not Found · QuestShelf';
+      mainEl.replaceChildren(
+        el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Not found')),
+        el(
+          'section',
+          { class: 'panel-card' },
+          el('h1', {}, 'Game not found'),
+          el('p', {}, 'We could not find a game matching “' + route.gameId + '” in your library or catalog.'),
+          el('div', { class: 'hero-actions' }, el('a', { href: '/library', class: 'btn btn-pink', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, '← Back to library'))
+        )
+      );
+      showError(err);
+      return null;
+    }
+    if (ticket !== renderTicket) return;
+    version = res.version;
+    const g = res.game;
+    const sh = res.shelf_entry || shelfByGameId(g.id);
+    const updates = res.updates || [];
+    document.title = g.title + ' · QuestShelf';
+
+    const backdropSlot = el('div', { class: 'game-backdrop' });
+    const posterImgSlot = el('div', { class: 'cover-img-wrap' }, el('small', {}, 'Loading cover…'));
+    const posterActions = el('div', { class: 'game-poster-actions' });
+    if (hasTool(TOOLS.shelfUpsert)) {
+      posterActions.append(el('button', { type: 'button', class: 'btn btn-pink', onclick: () => openShelfDialog(g, sh) }, 'Log hours / update shelf'));
+    }
+    posterActions.append(el('a', { href: '/library', class: 'btn', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, '← Back to library'));
+
+    const shelfBox = el(
+      'div',
+      { class: 'shelf-box' },
+      el('h3', {}, 'Your Shelf Status'),
+      el('div', { class: 'pill-row' }, statusPill(sh?.status)),
+      el('div', {}, el('strong', {}, 'Hours logged: '), sh ? fmtHours(sh.hours_logged) : 'Not logged'),
+      el('div', {}, el('strong', {}, 'Your rating: '), sh?.rating != null ? Number(sh.rating).toFixed(1) + ' / 10' : 'Unrated'),
+      el('div', {}, el('strong', {}, 'Owned on: '), sh?.owned_platforms?.length ? fmtPlats(sh.owned_platforms) : '—'),
+      sh?.drop_reasons?.length ? el('div', {}, el('strong', {}, 'Drop reasons: '), sh.drop_reasons.map(r => REASON_LABELS[r] || humanReason(r)).join(', ')) : null,
+      el('div', {}, el('strong', {}, 'Critic score: '), Number(g.critic_rating || 0).toFixed(1) + ' / 10'),
+      g.provenance?.release_date ? el('div', {}, el('strong', {}, 'Release date: '), g.provenance.release_date) : null,
+      el('div', {}, el('strong', {}, 'HUD text size: '), (g.hud_font_pt || 14) + ' pt'),
+      el('div', {}, el('strong', {}, 'Offline play: '), g.offline_ok ? 'Supported' : 'Online required'),
+      el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
+      g.provenance?.source_url ? el('div', {}, el('strong', {}, 'Store page: '), el('a', { href: g.provenance.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Steam Store ↗')) : null
+    );
+
+    const leftCol = el(
+      'div',
+      { class: 'game-left-col' },
+      el('div', { class: 'game-poster-box' }, posterImgSlot, posterActions),
+      shelfBox
+    );
+
+    // HowLongToBeat 4-metric bar
+    const pt = g.playtime_hours || {};
+    const hltbSection = el(
+      'section',
+      { 'aria-label': 'How Long to Beat completion times' },
+      el('div', { class: 'section-bar' }, el('h2', {}, 'How Long to Beat · Completion Times')),
+      el(
+        'div',
+        { class: 'hltb-grid' },
+        el('div', { class: 'hltb-card' }, el('small', {}, 'Main Story'), el('strong', {}, fmtHours(pt.main))),
+        el('div', { class: 'hltb-card' }, el('small', {}, 'Main + Extra'), el('strong', {}, fmtHours(pt.main_extra))),
+        el('div', { class: 'hltb-card' }, el('small', {}, 'Completionist'), el('strong', {}, fmtHours(pt.completionist))),
+        el('div', { class: 'hltb-card' }, el('small', {}, 'Typical Session'), el('strong', {}, (g.typical_session_minutes || 45) + ' min'))
+      )
+    );
+
+    // Play log, reviews & friend/poll activity for this game (Backloggd stacked activity cards)
+    const logs = (sh?.play_history || []).slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    if (!logs.length && sh) {
+      logs.push({ at: sh.updated_at, status: sh.status, hours_logged: sh.hours_logged, rating: sh.rating, note: sh.note });
+    }
+    const feedRows = [];
+    for (const entry of logs) {
+      feedRows.push({
+        author: 'Maya Chen',
+        badge: statusPill(entry.status),
+        dateText: humanDate(entry.at),
+        body: (entry.note || 'Logged session progress.') + ' (' + fmtHours(entry.hours_logged) + (entry.rating != null ? ' · Rated ' + Number(entry.rating).toFixed(1) + '/10' : '') + ')',
+        meta: 'Owned on ' + fmtPlats(sh?.owned_platforms || g.platforms),
+      });
+    }
+    for (const f of friends) {
+      const own = (f.owned_games || []).find(og => og.game_id === g.id);
+      if (own) {
+        feedRows.push({
+          author: f.name,
+          badge: el('span', { class: 'pill pill-pink' }, 'Friend owns'),
+          dateText: own.added_at ? humanDate(own.added_at) : 'In friend library',
+          body: f.name + ' owns ' + g.title + ' on ' + (PLATFORM_LABELS[own.platform] || own.platform) + ' and plays across ' + fmtPlats(f.platforms) + '.',
+          meta: g.cross_play_platforms?.length ? 'Cross-play (' + fmtPlats(g.cross_play_platforms) + ')' : 'Same-platform multiplayer',
+        });
+      }
+    }
+    for (const u of updates.slice(0, 6)) {
+      feedRows.push({
+        author: u.title,
+        badge: el('span', { class: 'pill' }, u.kind === 'store_event' ? 'Store Event' : 'Patch Update'),
+        dateText: humanDate(u.published_at),
+        body: u.summary || 'Official Steam announcement.',
+        meta: u.source_url ? 'Steam News announcement' : 'Catalog update',
+      });
+    }
+    for (const p of polls) {
+      if ((p.candidate_game_ids || []).includes(g.id)) {
+        const vc = p.votes.filter(v => v.selected_game_ids.includes(g.id)).length;
+        feedRows.push({
+          author: 'Game-Night Poll · ' + p.title,
+          badge: el('span', { class: p.status === 'open' ? 'pill pill-playing' : 'pill' }, p.status === 'open' ? 'Open poll' : 'Closed poll'),
+          dateText: humanDate(p.created_at),
+          body: g.title + ' was nominated with ' + plural(vc, 'vote') + ' alongside ' + p.invited_friend_ids.map(personName).join(', ') + '.',
+          meta: p.max_session_minutes ? 'Session cap: ' + p.max_session_minutes + ' min' : 'Co-op nomination',
+        });
+      }
+    }
+    // Ensure at least 3 rich contextual activity cards on games with sparse history
+    if (feedRows.length < 3) {
+      feedRows.push({
+        author: 'Accessibility & Technical Specs',
+        badge: el('span', { class: 'pill' }, 'Specs'),
+        dateText: humanDate(g.updated_at),
+        body: 'HUD text size measured at ' + (g.hud_font_pt || 14) + ' pt · Offline play ' + (g.offline_ok ? 'supported' : 'not supported') + ' · Typical session ' + (g.typical_session_minutes || 45) + ' min.',
+        meta: 'Platforms: ' + fmtPlats(g.platforms),
+      });
+    }
+    if (feedRows.length < 3) {
+      feedRows.push({
+        author: 'Completion Benchmark Summary',
+        badge: el('span', { class: 'pill pill-completed' }, 'HLTB'),
+        dateText: 'Critic ' + Number(g.critic_rating || 0).toFixed(1) + ' / 10',
+        body: 'Main Story averages ' + fmtHours(pt.main) + ', Main + Extra ' + fmtHours(pt.main_extra) + ', and Completionist ' + fmtHours(pt.completionist) + '.',
+        meta: 'Genre: ' + (GENRE_LABELS[g.genre] || humanReason(g.genre || 'adventure')),
+      });
+    }
+
+    const logList = el('div', { class: 'game-feed-list' });
+    for (const item of feedRows) {
+      logList.append(
+        el(
+          'div',
+          { class: 'game-feed-row' },
+          el('div', { class: 'journal-row-head' }, el('span', { class: 'journal-row-title' }, item.author), item.badge, el('span', { class: 'journal-row-date' }, item.dateText)),
+          el('p', { class: 'journal-row-note' }, item.body),
+          el('small', { class: 'journal-row-date' }, item.meta)
+        )
+      );
+    }
+
+    const rightCol = el(
+      'div',
+      { class: 'game-right-col' },
+      el('h1', { class: 'game-title' }, g.title),
+      el(
+        'div',
+        { class: 'pill-row' },
+        g.genre ? el('span', { class: 'pill pill-pink' }, GENRE_LABELS[g.genre] || humanReason(g.genre)) : null,
+        ...(g.platforms || []).map(pl => el('span', { class: 'pill' }, PLATFORM_LABELS[pl] || pl)),
+        ...(g.tags || []).slice(0, 6).map(t => el('span', { class: 'pill' }, humanReason(t)))
+      ),
+      el('p', { class: 'game-desc' }, g.summary || 'Tracked in your personal QuestShelf catalog.'),
+      hltbSection,
+      el('section', { 'aria-label': 'Play log and activity' }, el('div', { class: 'section-bar' }, el('h2', {}, 'Play Log, Reviews & Activity (' + feedRows.length + ')'), el('a', { href: '/journal', onclick: ev => { ev.preventDefault(); navigate('/journal'); } }, 'View full journal →')), logList)
+    );
+
+    mainEl.replaceChildren(
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Updated ' + humanDate(g.updated_at))),
+      backdropSlot,
+      el('div', { class: 'game-layout' }, leftCol, rightCol)
+    );
+
+    // Load cover PNG via authorized questshelf.asset.read
+    const entry = await loadCoverAsset(g);
+    if (ticket !== renderTicket || !posterImgSlot.isConnected) return;
+    if (entry) {
+      backdropSlot.replaceChildren(el('img', { src: entry.url, alt: g.title + ' header artwork' }));
+      posterImgSlot.replaceChildren(
+        el('img', { src: entry.url, alt: g.title + ' cover art', onclick: () => openPreviewModal(g.title + ' Cover', entry) })
+      );
+      posterActions.append(
+        el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(g.title + ' Cover', entry) }, 'Enlarge cover'),
+        el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download Cover')
+      );
+    } else {
+      posterImgSlot.replaceChildren(el('small', {}, 'No cover image attached'));
+    }
+    return 'Loaded ' + g.title + '.';
+  }
+
+  // ─── VIEW 4: Play Log Journal (/journal — matches Backloggd Reviews) ────
+  async function renderJournalView(ticket) {
+    document.title = 'Play Log & Reviews · QuestShelf';
+    const entries = [];
+    for (const s of shelves) {
+      const g = gameById(s.game_id);
+      const hist = s.play_history?.length ? s.play_history : [{ at: s.updated_at, status: s.status, hours_logged: s.hours_logged, rating: s.rating, note: s.note }];
+      for (const h of hist) {
+        if (route.status && route.status !== 'all' && h.status !== route.status) continue;
+        entries.push({ ...h, game: g, game_id: s.game_id, title: g?.title || s.game_id, platforms: s.owned_platforms || g?.platforms || [] });
+      }
+    }
+    entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+
+    const tabs = el('div', { class: 'pill-row' });
+    for (const [sid, slabel] of [['all', 'All Entries'], ['playing', 'Playing'], ['completed', 'Completed'], ['dropped', 'Dropped'], ['backlog', 'Backlog']]) {
+      tabs.append(
+        el('button', {
+          type: 'button',
+          class: 'filter-tab',
+          'aria-pressed': String((route.status || 'all') === sid),
+          onclick: () => navigate(sid === 'all' ? '/journal' : '/journal?status=' + sid),
+        }, slabel)
+      );
+    }
+
+    const coverJobs = [];
+    const listEl = el('div', { class: 'journal-list', id: 'journal-list' });
+    for (const e of entries.slice(0, 60)) {
+      const href = '/games/' + encodeURIComponent(e.game_id);
+      const thumbSlot = el('a', { href, class: 'journal-thumb', onclick: ev => { ev.preventDefault(); navigate(href); } }, el('small', {}, e.title.slice(0, 6)));
+      if (e.game?.asset_ids?.length) coverJobs.push({ game: e.game, slot: thumbSlot });
+      const fallbackNote = e.status === 'completed'
+        ? 'Finished on ' + fmtPlats(e.platforms) + '.'
+        : e.status === 'dropped'
+          ? 'Stopped playing on ' + fmtPlats(e.platforms) + '.'
+          : e.status === 'backlog'
+            ? 'Queued on ' + fmtPlats(e.platforms) + ' backlog.'
+            : 'Session played on ' + fmtPlats(e.platforms) + '.';
+      listEl.append(
+        el(
+          'div',
+          { class: 'journal-row' },
+          thumbSlot,
+          el('div', { class: 'journal-row-meta' }, statusPill(e.status), el('strong', {}, e.hours_logged > 0 ? fmtHours(e.hours_logged) : 'Not started'), e.rating != null ? el('span', {}, '★ ' + Number(e.rating).toFixed(1) + ' / 10') : el('span', {}, '—')),
+          el(
+            'div',
+            { class: 'journal-row-body' },
+            el('div', { class: 'journal-row-head' }, el('a', { href, class: 'journal-row-title', onclick: ev => { ev.preventDefault(); navigate(href); } }, e.title), el('span', { class: 'journal-row-date' }, humanDate(e.at))),
+            el('p', { class: 'journal-row-note' }, e.note || fallbackNote)
+          ),
+          el('div', { class: 'journal-row-meta' }, el('span', {}, fmtPlats(e.platforms)), el('a', { href, class: 'btn btn-sm', onclick: ev => { ev.preventDefault(); navigate(href); } }, 'Open game ›'))
+        )
+      );
+    }
+
+    mainEl.replaceChildren(
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, plural(entries.length, 'journal entry', 'journal entries'))),
+      el('div', { class: 'section-bar' }, el('h2', {}, 'Play Log & Reviews'), tabs),
+      entries.length ? listEl : el('div', { class: 'panel-card' }, el('p', {}, 'No play log entries match this filter.'))
+    );
+    await hydrateCovers(coverJobs, ticket);
+    return 'Showing ' + plural(entries.length, 'journal entry', 'journal entries') + '.';
+  }
+
+  // ─── VIEW 5: Friends & Game-Night Polls (/polls & /polls/:id) ────────────
+  async function renderPollsView(ticket) {
+    document.title = 'Friends & Game-Night Polls · QuestShelf';
+    const sortedPolls = polls.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const missingRequestedPoll = Boolean(route.pollId) && !sortedPolls.some(p => p.poll_id === route.pollId);
+    const activePoll = route.pollId ? sortedPolls.find(p => p.poll_id === route.pollId) || null : sortedPolls[0] || null;
+
+    const topBarRight = el('div', { class: 'hero-actions' });
+    if (hasTool(TOOLS.pollCreate)) {
+      topBarRight.append(el('button', { type: 'button', class: 'btn btn-pink', onclick: () => openPollDialog(null) }, 'New game-night poll'));
+    }
+
+    const listCol = el('div', { class: 'poll-list' });
+    for (const p of sortedPolls) {
+      const pUrl = '/polls/' + encodeURIComponent(p.poll_id);
+      listCol.append(
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'poll-list-item',
+            'data-poll-id': p.poll_id,
+            'aria-pressed': String(activePoll?.poll_id === p.poll_id),
+            onclick: () => navigate(pUrl),
+          },
+          el('div', { class: 'pill-row' }, el('span', { class: p.status === 'open' ? 'pill pill-playing' : 'pill' }, p.status === 'open' ? 'Open' : 'Closed'), el('small', {}, humanDate(p.created_at))),
+          el('strong', {}, p.title),
+          el('small', {}, plural(p.votes.length, 'vote') + ' · ' + p.invited_friend_ids.map(personName).join(', '))
+        )
+      );
+    }
+
+    const detailCol = el('div', { class: 'game-right-col' });
+    const coverJobs = [];
+    if (missingRequestedPoll) {
+      detailCol.append(
+        el(
+          'section',
+          { class: 'panel-card' },
+          el('h2', {}, 'Poll not found'),
+          el('p', {}, 'We could not find a game-night poll matching “' + route.pollId + '”.'),
+          el('div', { class: 'hero-actions' }, el('a', { href: '/polls', class: 'btn btn-pink btn-sm', onclick: ev => { ev.preventDefault(); navigate('/polls'); } }, 'View all polls'))
+        )
+      );
+    } else if (activePoll) {
+      const pollActions = el('div', { class: 'hero-actions' });
+      if (activePoll.status === 'open') {
+        if (hasTool(TOOLS.pollVote)) pollActions.append(el('button', { type: 'button', class: 'btn btn-pink btn-sm', onclick: () => openVoteDialog(activePoll) }, 'Cast vote'));
+        if (hasTool(TOOLS.pollUpdate)) pollActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPollDialog(activePoll) }, 'Edit poll'));
+        if (hasTool(TOOLS.pollClose)) pollActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openClosePollDialog(activePoll) }, 'Close poll'));
+      } else {
+        pollActions.append(el('span', { class: 'pill' }, 'Voting closed'));
+      }
+
+      const winnerNames = (activePoll.winner_game_ids || []).map(id => gameById(id)?.title || id);
+      const candGrid = el('div', { class: 'cand-grid' });
+      for (const gid of activePoll.candidate_game_ids) {
+        const g = gameById(gid);
+        const voteCount = activePoll.votes.filter(v => v.selected_game_ids.includes(gid)).length;
+        const imgSlot = el('div', { class: 'cover-img-wrap' }, el('small', {}, g?.title || gid));
+        if (g?.asset_ids?.length) coverJobs.push({ game: g, slot: imgSlot });
+        candGrid.append(
+          el(
+            'div',
+            { class: 'cand-card' },
+            imgSlot,
+            el('div', { class: 'cand-card-body' }, el('strong', {}, g?.title || gid), el('small', {}, voteCount + ' vote' + (voteCount === 1 ? '' : 's') + (g ? ' · ' + g.typical_session_minutes + ' min' : '')))
+          )
+        );
+      }
+
+      const votesBlock = el('div', { class: 'journal-list' });
+      if (!activePoll.votes.length) {
+        votesBlock.append(el('small', {}, 'No votes cast on this poll yet.'));
+      } else {
+        for (const v of activePoll.votes) {
+          const picked = v.selected_game_ids.map(id => gameById(id)?.title || id).join(', ');
+          votesBlock.append(
+            el(
+              'div',
+              { class: 'panel-card' },
+              el('strong', {}, personName(v.voter_id) + ' voted for ' + picked),
+              el('div', { class: 'journal-row-date' }, humanDateTime(v.voted_at) + (v.note ? ' · “' + v.note + '”' : ''))
+            )
+          );
+        }
+      }
+
+      detailCol.append(
+        el(
+          'section',
+          { class: 'panel-card', 'data-active-poll-id': activePoll.poll_id },
+          el('div', { class: 'section-bar' }, el('h2', {}, activePoll.title), pollActions),
+          el('div', { class: 'pill-row' }, el('span', { class: activePoll.status === 'open' ? 'pill pill-playing' : 'pill' }, activePoll.status === 'open' ? 'Open' : 'Closed'), activePoll.max_session_minutes ? el('span', { class: 'pill' }, 'Max ' + activePoll.max_session_minutes + ' min') : null, winnerNames.length ? el('span', { class: 'pill pill-completed' }, 'Winner: ' + winnerNames.join(' & ')) : null),
+          el('p', {}, el('strong', {}, 'Invited: '), activePoll.invited_friend_ids.map(personName).join(', ') || 'None'),
+          el('p', {}, el('strong', {}, 'Deadline: '), activePoll.closes_at ? humanDateTime(activePoll.closes_at) : 'No deadline'),
+          el('h3', {}, 'Candidate Co-Op Games'),
+          candGrid,
+          el('h3', {}, 'Submitted Votes (' + activePoll.votes.length + ')'),
+          votesBlock
+        )
+      );
+    }
+
+    const friendsCard = el('section', { class: 'panel-card' }, el('h3', {}, 'Friends Directory (' + friends.length + ')'));
+    for (const f of friends) {
+      const sample = f.owned_games.slice(0, 4).map(og => gameById(og.game_id)?.title || og.game_id).join(', ');
+      friendsCard.append(el('p', {}, el('strong', {}, f.name), ' · ' + fmtPlats(f.platforms) + ' · ' + plural(f.owned_games.length, 'owned game') + (sample ? ' (' + sample + ')' : '')));
+    }
+    detailCol.append(friendsCard);
+
+    mainEl.replaceChildren(
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, plural(polls.length, 'poll') + ' · ' + plural(friends.length, 'friend'))),
+      el('div', { class: 'section-bar' }, el('h2', {}, 'Friends & Game-Night Polls'), topBarRight),
+      el('div', { class: 'poll-grid' }, listCol, detailCol)
+    );
+    await hydrateCovers(coverJobs, ticket);
+    if (missingRequestedPoll) {
+      showError(Error('Poll “' + route.pollId + '” was not found.'));
+      return null;
+    }
+    return 'Loaded ' + plural(polls.length, 'game-night poll') + '.';
+  }
+
+  // ─── VIEW 6: Personalized Recommendations (/recommended) ────────────────
+  async function renderRecommendedView(ticket) {
+    document.title = 'Recommended Games · QuestShelf';
+    const args = { pool: route.pool || 'backlog', limit: 12 };
+    if (route.platform) args.platform = route.platform;
+    if (route.max_hours !== '' && Number.isFinite(Number(route.max_hours))) args.max_hours = Number(route.max_hours);
+    if (route.offline_ok === 'true') args.offline_ok = true;
+    if (route.with_friend_id) args.with_friend_id = route.with_friend_id;
+
+    const recRes = await call(TOOLS.recommendRank, args);
+    if (ticket !== renderTicket) return;
+    version = recRes.version;
+    const recs = recRes.recommendations || [];
+
+    const formatRecReason = r => {
+      if (r.startsWith('matches_liked_tags:')) return 'Matches liked tags: ' + r.slice('matches_liked_tags:'.length).split(',').map(humanReason).join(', ');
+      if (r.startsWith('cross_play_with:')) return 'Cross-play ready with ' + personName(r.slice('cross_play_with:'.length));
+      if (r === 'readable_hud') return 'Readable handheld HUD';
+      if (r === 'below_hud_pref') return 'Smaller HUD font than preferred';
+      if (r === 'already_owned_backlog') return 'Already in your backlog';
+      return humanReason(r);
+    };
+
+    const excluded = [];
+    const mutedSet = new Set(prefs?.muted_tags || []);
+    const notIntSet = new Set(prefs?.not_interested || []);
+    const avoidSet = new Set(prefs?.avoid_reasons || []);
+    for (const g of games) {
+      const sh = shelfByGameId(g.id);
+      if (args.pool === 'backlog' && (!sh || sh.status !== 'backlog') && !(sh && sh.status === 'dropped')) continue;
+      const why = [];
+      if (notIntSet.has(g.id)) why.push('marked not interested');
+      if (sh && sh.status === 'dropped') {
+        const dr = (sh.drop_reasons || []).map(r => REASON_LABELS[r] || humanReason(r));
+        why.push(dr.length ? 'dropped due to ' + dr.join(', ') : 'previously dropped');
+      }
+      const matchedMuted = (g.tags || []).filter(t => mutedSet.has(t));
+      if (matchedMuted.length) why.push('muted tag: ' + matchedMuted.map(humanReason).join(', '));
+      if (avoidSet.has('first_person_motion_sickness') && (g.tags || []).includes('first_person')) why.push('first-person motion sickness');
+      if (avoidSet.has('horror') && (g.tags || []).includes('horror')) why.push('horror theme');
+      if (avoidSet.has('tiny_ui_text') && ((g.tags || []).includes('tiny_ui_text') || g.hud_font_pt < 12)) why.push('tiny UI text');
+      if (avoidSet.has('excessive_grind') && (g.tags || []).includes('excessive_grind')) why.push('excessive grind');
+      if (avoidSet.has('too_long') && g.playtime_hours.main > 20) why.push('too long (> 20 h main)');
+      if (avoidSet.has('no_offline_mode') && !g.offline_ok) why.push('no offline mode');
+      if (why.length) excluded.push({ game_id: g.id, title: g.title, reasons: [...new Set(why)] });
+    }
+
+    const coverJobs = [];
+    const recGrid = el('div', { class: 'rec-grid' });
+    recs.forEach((r, idx) => {
+      const g = gameById(r.game_id);
+      const href = '/games/' + encodeURIComponent(r.game_id);
+      const imgSlot = el('div', { class: 'cover-img-wrap' }, el('small', {}, r.title || g?.title || r.game_id));
+      if (g?.asset_ids?.length) coverJobs.push({ game: g, slot: imgSlot });
+      recGrid.append(
+        el(
+          'a',
+          { href, class: 'rec-card', onclick: ev => { ev.preventDefault(); navigate(href); } },
+          imgSlot,
+          el(
+            'div',
+            { class: 'rec-card-body' },
+            el('div', { class: 'pill-row' }, el('span', { class: 'pill pill-pink' }, 'Rank #' + (idx + 1)), g ? el('span', { class: 'pill' }, 'Main ' + fmtHours(g.playtime_hours?.main)) : null),
+            el('strong', {}, r.title || g?.title || r.game_id),
+            el('small', {}, (r.reasons || []).map(formatRecReason).join(' · ') || 'Fits your active preferences')
+          )
+        )
+      );
+    });
+
+    const exclList = el('div', { class: 'journal-list' });
+    for (const ex of excluded.slice(0, 20)) {
+      exclList.append(
+        el('div', { class: 'panel-card' }, el('strong', {}, ex.title), el('div', { class: 'journal-row-date' }, 'Excluded: ' + ex.reasons.join('; ')))
+      );
+    }
+
+    mainEl.replaceChildren(
+      el('div', { class: 'status-row' }, statusEl, el('span', {}, recs.length + ' recommended · ' + excluded.length + ' excluded')),
+      el(
+        'div',
+        { class: 'section-bar' },
+        el('h2', {}, 'Personalized Recommendations (' + (args.pool === 'catalog' ? 'Full Catalog' : 'My Backlog') + ')'),
+        el('button', { type: 'button', class: 'btn btn-pink btn-sm', onclick: () => openRecommendFilterDialog() }, 'Tune recommendations')
+      ),
+      recs.length ? recGrid : el('div', { class: 'panel-card' }, el('p', {}, 'No games match your current recommendation filters.')),
+      el('div', { class: 'section-bar' }, el('h2', {}, 'Excluded by your preferences & drop reasons (' + excluded.length + ')')),
+      excluded.length ? exclList : el('div', { class: 'panel-card' }, el('p', {}, 'No games were excluded under your active preferences.'))
+    );
+    await hydrateCovers(coverJobs, ticket);
+    return 'Ranked ' + plural(recs.length, 'recommendation') + '.';
+  }
+
+  // ─── Dialogs ─────────────────────────────────────────────────────────────
+  function openShelfDialog(game, existing) {
+    openModal({
+      operation: TOOLS.shelfUpsert,
+      title: 'Update Shelf · ' + game.title,
+      submitLabel: 'Save shelf entry',
+      buildFields: root => {
+        const statusSel = el('select', { 'data-field': 'status', required: true }, ...Object.entries(STATUS_LABELS).map(([k, v]) => el('option', { value: k }, v)));
+        statusSel.value = existing?.status || 'playing';
+        const platSel = el('select', { 'data-field': 'owned_platforms', multiple: true, required: true });
+        for (const p of game.platforms) {
+          const opt = el('option', { value: p }, PLATFORM_LABELS[p] || p);
+          opt.selected = existing?.owned_platforms ? existing.owned_platforms.includes(p) : p === game.platforms[0];
+          platSel.append(opt);
+        }
+        const hrsIn = el('input', { type: 'number', min: '0', step: '0.1', required: true, 'data-field': 'hours_logged', value: String(existing?.hours_logged ?? 0) });
+        const ratingIn = el('input', { type: 'number', min: '0', max: '10', step: '0.1', placeholder: 'Optional (0–10)', 'data-field': 'rating', value: existing?.rating ?? '' });
+        const dropSel = el('select', { 'data-field': 'drop_reasons', multiple: true });
+        for (const [k, v] of Object.entries(REASON_LABELS)) {
+          const opt = el('option', { value: k }, v);
+          opt.selected = (existing?.drop_reasons || []).includes(k);
+          dropSel.append(opt);
+        }
+        const noteIn = el('textarea', { rows: '3', maxlength: '400', placeholder: 'Session note or thoughts…', 'data-field': 'note' });
+        noteIn.value = existing?.note || '';
+
+        root.append(
+          el('label', { class: 'field' }, el('span', {}, 'Shelf status *'), statusSel),
+          el('label', { class: 'field' }, el('span', {}, 'Owned platforms *'), platSel),
+          el('label', { class: 'field' }, el('span', {}, 'Total hours logged *'), hrsIn),
+          el('label', { class: 'field' }, el('span', {}, 'Rating (0–10, optional)'), ratingIn),
+          el('label', { class: 'field' }, el('span', {}, 'Drop reasons (when dropped)'), dropSel),
+          el('label', { class: 'field' }, el('span', {}, 'Play log note'), noteIn)
+        );
+        return () => {
+          const plats = [...platSel.selectedOptions].map(o => o.value);
+          const parsedHours = Number(hrsIn.value);
+          if (hrsIn.value.trim() === '' || !Number.isFinite(parsedHours) || parsedHours < 0) {
+            throw Object.assign(Error('Please enter a valid non-negative number of hours.'), { code: 'invalid_arguments' });
+          }
+          const ratingRaw = ratingIn.value.trim();
+          const parsedRating = ratingRaw === '' ? null : Number(ratingRaw);
+          if (parsedRating !== null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
+            throw Object.assign(Error('Rating must be between 0 and 10.'), { code: 'invalid_arguments' });
+          }
+          return {
+            game_id: game.id,
+            status: statusSel.value,
+            owned_platforms: plats.length ? plats : [game.platforms[0]],
+            hours_logged: parsedHours,
+            rating: parsedRating,
+            drop_reasons: [...dropSel.selectedOptions].map(o => o.value),
+            note: noteIn.value,
+          };
+        };
+      },
+      onSubmit: async (vals, expectedVersion, requestId) => {
+        await call(TOOLS.shelfUpsert, { ...vals, expected_version: expectedVersion, request_id: requestId });
+        await refreshAll({ flash: 'Updated shelf entry for ' + game.title + '.' });
+      },
+    });
+  }
+
+  function openPreferencesDialog() {
+    openModal({
+      operation: TOOLS.prefsUpdate,
+      title: 'Personal Preferences & Accessibility',
+      submitLabel: 'Save preferences',
+      buildFields: root => {
+        const platSel = el('select', { 'data-field': 'preferred_platforms', multiple: true });
+        for (const [k, v] of Object.entries(PLATFORM_LABELS)) {
+          const opt = el('option', { value: k }, v);
+          opt.selected = (prefs?.preferred_platforms || []).includes(k);
+          platSel.append(opt);
+        }
+        const avoidSel = el('select', { 'data-field': 'avoid_reasons', multiple: true });
+        for (const [k, v] of Object.entries(REASON_LABELS)) {
+          const opt = el('option', { value: k }, v);
+          opt.selected = (prefs?.avoid_reasons || []).includes(k);
+          avoidSel.append(opt);
+        }
+        const mutedIn = el('input', {
+          type: 'text',
+          placeholder: 'Comma-separated tags (e.g. horror, first person, arcade racer)',
+          'data-field': 'muted_tags',
+          value: (prefs?.muted_tags || []).map(humanTag).join(', '),
+        });
+        const fontIn = el('input', { type: 'number', min: '6', max: '36', placeholder: 'e.g. 14', 'data-field': 'min_hud_font_pt', value: prefs?.min_hud_font_pt ?? '' });
+
+        root.append(
+          el('label', { class: 'field' }, el('span', {}, 'Preferred platforms'), platSel),
+          el('label', { class: 'field' }, el('span', {}, 'Reasons to avoid in recommendations'), avoidSel),
+          el('label', { class: 'field' }, el('span', {}, 'Muted tags'), mutedIn),
+          el('label', { class: 'field' }, el('span', {}, 'Minimum readable handheld HUD font (pt)'), fontIn)
+        );
+        return () => ({
+          preferred_platforms: [...platSel.selectedOptions].map(o => o.value),
+          avoid_reasons: [...avoidSel.selectedOptions].map(o => o.value),
+          muted_tags: [...new Set(mutedIn.value.split(',').map(normalizeTagSlug).filter(Boolean))],
+          not_interested: prefs?.not_interested || [],
+          min_hud_font_pt: fontIn.value.trim() === '' ? null : Number(fontIn.value),
+        });
+      },
+      onSubmit: async (vals, expectedVersion, requestId) => {
+        await call(TOOLS.prefsUpdate, { ...vals, expected_version: expectedVersion, request_id: requestId });
+        await refreshAll({ flash: 'Saved personal preferences.' });
+      },
+    });
+  }
+
+  function openPollDialog(existing) {
+    const isEdit = Boolean(existing);
+    openModal({
+      operation: isEdit ? TOOLS.pollUpdate : TOOLS.pollCreate,
+      title: isEdit ? 'Edit Poll · ' + existing.title : 'Create Game-Night Poll',
+      submitLabel: isEdit ? 'Save poll changes' : 'Create poll',
+      buildFields: root => {
+        const titleIn = el('input', { type: 'text', required: true, maxlength: '160', placeholder: 'e.g. Friday Co-Op Night', 'data-field': 'title', value: existing?.title || '' });
+        const candSel = el('select', { 'data-field': 'candidate_game_ids', multiple: true, required: true });
+        for (const g of games.filter(x => x.coop_max_players >= 2).slice(0, 30)) {
+          const opt = el('option', { value: g.id }, g.title + ' (' + g.typical_session_minutes + ' min)');
+          opt.selected = existing ? existing.candidate_game_ids.includes(g.id) : false;
+          candSel.append(opt);
+        }
+        if (!isEdit && candSel.options.length >= 2) {
+          candSel.options[0].selected = true;
+          candSel.options[1].selected = true;
+        }
+        const friendSel = el('select', { 'data-field': 'invited_friend_ids', multiple: true });
+        for (const f of friends) {
+          const opt = el('option', { value: f.friend_id }, f.name + ' (' + fmtPlats(f.platforms) + ')');
+          opt.selected = existing ? existing.invited_friend_ids.includes(f.friend_id) : true;
+          friendSel.append(opt);
+        }
+        const maxMinIn = el('input', { type: 'number', min: '10', max: '480', placeholder: 'Optional (e.g. 90)', 'data-field': 'max_session_minutes', value: existing?.max_session_minutes ?? '' });
+
+        root.append(
+          el('label', { class: 'field' }, el('span', {}, 'Poll title *'), titleIn),
+          el('label', { class: 'field' }, el('span', {}, 'Candidate co-op games *'), candSel),
+          el('label', { class: 'field' }, el('span', {}, 'Invited friends'), friendSel),
+          el('label', { class: 'field' }, el('span', {}, 'Max session length (minutes, optional)'), maxMinIn)
+        );
+        return () => {
+          const title = titleIn.value.trim();
+          if (!title) throw Object.assign(Error('Please enter a poll title.'), { code: 'invalid_arguments' });
+          const cands = [...candSel.selectedOptions].map(o => o.value);
+          if (!cands.length) throw Object.assign(Error('Please choose at least one candidate game.'), { code: 'invalid_arguments' });
+          const maxMinRaw = maxMinIn.value.trim();
+          const maxMin = maxMinRaw === '' ? null : Number(maxMinRaw);
+          if (maxMin !== null && (!Number.isFinite(maxMin) || maxMin < 10 || maxMin > 480)) {
+            throw Object.assign(Error('Max session length must be between 10 and 480 minutes.'), { code: 'invalid_arguments' });
+          }
+          const out = {
+            title,
+            candidate_game_ids: cands,
+            invited_friend_ids: [...friendSel.selectedOptions].map(o => o.value),
+            max_session_minutes: maxMin,
+          };
+          if (isEdit) out.poll_id = existing.poll_id;
+          return out;
+        };
+      },
+      onSubmit: async (vals, expectedVersion, requestId) => {
+        const res = await call(isEdit ? TOOLS.pollUpdate : TOOLS.pollCreate, { ...vals, expected_version: expectedVersion, request_id: requestId });
+        const pid = res.poll?.poll_id || vals.poll_id;
+        await loadWorkspaceState();
+        navigate(pid ? '/polls/' + encodeURIComponent(pid) : '/polls', { flash: isEdit ? 'Poll saved.' : 'Created new game-night poll.' });
+      },
+    });
+  }
+
+  function openVoteDialog(poll) {
+    openModal({
+      operation: TOOLS.pollVote,
+      title: 'Cast Vote · ' + poll.title,
+      submitLabel: 'Submit vote',
+      buildFields: root => {
+        const candSel = el('select', { 'data-field': 'selected_game_ids', multiple: true, required: true });
+        for (const gid of poll.candidate_game_ids) candSel.append(el('option', { value: gid }, gameById(gid)?.title || gid));
+        if (candSel.options.length) candSel.options[0].selected = true;
+        const noteIn = el('input', { type: 'text', maxlength: '300', placeholder: 'Optional note for friends…', 'data-field': 'note' });
+        root.append(
+          el('label', { class: 'field' }, el('span', {}, 'Select candidate games *'), candSel),
+          el('label', { class: 'field' }, el('span', {}, 'Note (optional)'), noteIn)
+        );
+        return () => {
+          const selected = [...candSel.selectedOptions].map(o => o.value);
+          if (!selected.length) throw Object.assign(Error('Please select at least one game to vote for.'), { code: 'invalid_arguments' });
+          return {
+            poll_id: poll.poll_id,
+            selected_game_ids: selected,
+            note: noteIn.value.trim(),
+          };
+        };
+      },
+      onSubmit: async (vals, expectedVersion, requestId) => {
+        await call(TOOLS.pollVote, { ...vals, expected_version: expectedVersion, request_id: requestId });
+        await refreshAll({ flash: 'Recorded your vote on ' + poll.title + '.' });
+      },
+    });
+  }
+
+  function openClosePollDialog(poll) {
+    openModal({
+      operation: TOOLS.pollClose,
+      title: 'Close Poll · ' + poll.title,
+      submitLabel: 'Close poll & tally winner',
+      buildFields: root => {
+        root.append(el('p', {}, 'Close “' + poll.title + '” and compute the final winner from ' + plural(poll.votes.length, 'submitted vote') + '?'));
+        return () => ({ poll_id: poll.poll_id });
+      },
+      onSubmit: async (vals, expectedVersion, requestId) => {
+        await call(TOOLS.pollClose, { ...vals, expected_version: expectedVersion, request_id: requestId });
+        await refreshAll({ flash: 'Closed poll ' + poll.title + '.' });
+      },
+    });
+  }
+
+  function openRecommendFilterDialog() {
+    openModal({
+      operation: 'questshelf.recommend.filters',
+      title: 'Tune Recommendations',
+      submitLabel: 'Apply filters',
+      buildFields: root => {
+        const poolSel = el('select', { 'data-field': 'pool' }, el('option', { value: 'backlog' }, 'My backlog'), el('option', { value: 'catalog' }, 'Full catalog'));
+        poolSel.value = route.pool || 'backlog';
+        const platSel = el('select', { 'data-field': 'platform' }, el('option', { value: '' }, 'Any platform'), ...Object.entries(PLATFORM_LABELS).map(([k, v]) => el('option', { value: k }, v)));
+        platSel.value = route.platform || '';
+        const maxHrsIn = el('input', { type: 'number', min: '1', step: '1', placeholder: 'Optional (e.g. 15)', 'data-field': 'max_hours', value: route.max_hours || '' });
+        const offSel = el('select', { 'data-field': 'offline_ok' }, el('option', { value: '' }, 'Either online or offline'), el('option', { value: 'true' }, 'Offline playable only'));
+        offSel.value = route.offline_ok || '';
+        const frSel = el('select', { 'data-field': 'with_friend_id' }, el('option', { value: '' }, 'Solo or any friend'), ...friends.map(f => el('option', { value: f.friend_id }, f.name)));
+        frSel.value = route.with_friend_id || '';
+        root.append(
+          el('label', { class: 'field' }, el('span', {}, 'Candidate pool'), poolSel),
+          el('label', { class: 'field' }, el('span', {}, 'Platform'), platSel),
+          el('label', { class: 'field' }, el('span', {}, 'Max completion hours'), maxHrsIn),
+          el('label', { class: 'field' }, el('span', {}, 'Offline requirement'), offSel),
+          el('label', { class: 'field' }, el('span', {}, 'Co-op friend'), frSel)
+        );
+        return () => ({
+          pool: poolSel.value,
+          platform: platSel.value,
+          max_hours: maxHrsIn.value.trim(),
+          offline_ok: offSel.value,
+          with_friend_id: frSel.value,
+        });
+      },
+      onSubmit: async vals => {
+        navigate(recommendedUrl(vals));
+      },
+    });
+  }
+
+  async function loadWorkspaceState() {
+    const discovered = await request('/api/tools');
+    tools = discovered.tools || [];
+    const [catRes, shRes, prefRes, frRes, pollRes] = await Promise.all([
+      call(TOOLS.catalogSearch, {}),
+      call(TOOLS.shelfList, {}),
+      call(TOOLS.prefsGet, {}),
+      call(TOOLS.friendsList, {}),
+      call(TOOLS.pollList, {}),
+    ]);
+    games = catRes.items || [];
+    shelves = shRes.shelves || [];
+    prefs = prefRes.preferences;
+    friends = frRes.friends || [];
+    polls = pollRes.polls || [];
+    version = pollRes.version;
+  }
+
+  async function renderCurrentRoute({ flash = null } = {}) {
+    const ticket = ++renderTicket;
+    if (route.view !== 'library') searchInput.value = '';
+    showStatus(flash || '');
+    renderHeader();
+    let defaultStatus = null;
+    if (route.view === 'game') defaultStatus = await renderGameDetailView(ticket);
+    else if (route.view === 'library') defaultStatus = await renderLibraryView(ticket);
+    else if (route.view === 'journal') defaultStatus = await renderJournalView(ticket);
+    else if (route.view === 'polls') defaultStatus = await renderPollsView(ticket);
+    else if (route.view === 'recommended') defaultStatus = await renderRecommendedView(ticket);
+    else defaultStatus = await renderHomeView(ticket);
+    if (ticket !== renderTicket) return;
+    if (flash) showStatus(flash);
+    else if (defaultStatus) showStatus(defaultStatus);
+  }
+
+  async function refreshAll({ flash = null } = {}) {
+    await loadWorkspaceState();
+    await renderCurrentRoute({ flash });
+  }
+
+  let searchTmr = null;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTmr);
+    searchTmr = setTimeout(() => {
+      const q = searchInput.value.trim();
+      const base = route.view === 'library' ? route : { status: 'all', platform: '' };
+      navigate(libraryUrl({ ...base, q }), { replace: route.view === 'library' });
+    }, 180);
+  });
+
+  window.addEventListener('popstate', () => {
+    route = parseRoute();
+    window.scrollTo(0, 0);
+    renderCurrentRoute().catch(showError);
+  });
+
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      history.replaceState(null, '', location.pathname + location.search);
+      csrf = (await request('/session', 'POST', { token })).csrf;
+    } else {
+      csrf = (await request('/session')).csrf;
+    }
+    await refreshAll();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+startQuestShelf();

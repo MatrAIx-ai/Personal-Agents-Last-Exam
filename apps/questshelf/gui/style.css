@@ -1,0 +1,714 @@
+/* QuestShelf — Backloggd + HowLongToBeat-inspired dark-slate game tracker & co-op studio.
+   Served same-origin at /style.css (strict CSP: zero inline styles). */
+:root {
+  --bg: #16181c;
+  --surface: #1e222a;
+  --surface-alt: #252b36;
+  --surface-hover: #2d3442;
+  --border: #2e3544;
+  --border-strong: #414b60;
+  --ink: #e5ebf1;
+  --muted: #98a4b5;
+  --pink: #ea377a;
+  --pink-dark: #c92563;
+  --green: #34d399;
+  --green-bg: rgba(52, 211, 153, 0.14);
+  --blue: #60a5fa;
+  --blue-bg: rgba(96, 165, 250, 0.15);
+  --amber: #fbbf24;
+  --amber-bg: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.14);
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+a:hover { color: #ffffff; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* ─── Backloggd-style 54px Top Header ──────────────────────────────────── */
+.site-header {
+  width: 100%;
+  height: 54px;
+  background: #121418;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.header-inner {
+  max-width: 1140px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.brand-link {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  border-bottom: 2px solid var(--pink);
+  padding-bottom: 1px;
+  white-space: nowrap;
+}
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.top-nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.top-nav a:hover { background: var(--surface); color: #ffffff; }
+.top-nav a[aria-current="page"] { color: #ffffff; background: var(--surface-alt); }
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 360px;
+  justify-content: flex-end;
+}
+.top-search {
+  flex: 1 1 170px;
+  min-width: 110px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-hover); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-pink {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: #ffffff;
+}
+.btn-pink:hover:not(:disabled) { background: var(--pink-dark); border-color: var(--pink-dark); }
+.btn-sm { height: 29px; padding: 0 10px; font-size: 12px; }
+
+/* ─── Main Layout Container (1110px centered like Backloggd) ───────────── */
+.page-main {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 20px 20px 64px;
+}
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#status { margin: 0; font-weight: 600; }
+#status[data-error="true"] { color: var(--danger); }
+
+/* ─── Home Hero & 6-Column Cover Poster Grid (matches backloggd.com/) ──── */
+.home-hero {
+  padding: 18px 0 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+}
+.home-hero h1 {
+  margin: 0 0 6px;
+  font-size: 40px;
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+.home-hero-sub {
+  margin: 0 0 16px;
+  font-size: 17px;
+  color: var(--muted);
+}
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.hero-stat small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hero-stat strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 12px;
+}
+.section-bar h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.section-bar a {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pink);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.cover-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-height: 210px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.cover-card:hover {
+  border-color: var(--pink);
+  transform: translateY(-2px);
+}
+.cover-img-wrap {
+  width: 100%;
+  height: 196px;
+  background: #111318;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.cover-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.cover-card-body {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+}
+.cover-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+.cover-card-meta {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.home-highlight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 26px;
+}
+.home-highlight-row {
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-highlight-row h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.home-highlight-row p { margin: 0; color: var(--muted); }
+
+/* ─── Pills & Status Chips ─────────────────────────────────────────────── */
+.pill-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+}
+.pill-playing { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+.pill-completed { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+.pill-backlog { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.pill-dropped { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+.pill-pink { background: rgba(234, 55, 122, 0.18); border-color: var(--pink); color: #fda4af; }
+
+.filter-tab {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-tab:hover { color: #ffffff; }
+.filter-tab[aria-pressed="true"] {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: #ffffff;
+}
+
+/* ─── Game Detail Page (/games/:id — 2-Column Backloggd + HLTB layout) ─── */
+.game-backdrop {
+  width: 100%;
+  height: 210px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+  background: #111318;
+  position: relative;
+}
+.game-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.72) saturate(1.1);
+}
+.game-layout {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 30px;
+  align-items: start;
+}
+.game-left-col {
+  min-height: 580px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.game-poster-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.game-poster-box .cover-img-wrap {
+  height: 360px;
+}
+.game-poster-box img {
+  width: 100%;
+  height: 360px;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  cursor: pointer;
+}
+.game-poster-actions {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shelf-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.shelf-box h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.game-right-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.game-title {
+  margin: 0 0 6px;
+  font-size: 40px;
+  line-height: 1.08;
+  font-weight: 900;
+  color: #ffffff;
+}
+.game-desc {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+/* Prominent HowLongToBeat Completion Times Panel */
+.hltb-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.hltb-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--pink);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  height: 68px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.hltb-card small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.hltb-card strong {
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
+}
+.game-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.game-feed-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  min-height: 136px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.panel-card h2,
+.panel-card h3 {
+  margin: 0 0 10px;
+  color: #ffffff;
+}
+
+/* ─── Play Log & Reviews Rows (matches backloggd.com/games/.../reviews/) ── */
+.journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.journal-row {
+  display: grid;
+  grid-template-columns: 56px 112px 1fr 124px;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 116px;
+}
+.journal-thumb {
+  width: 56px;
+  height: 84px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #111318;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.journal-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.journal-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.journal-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.journal-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.journal-row-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.journal-row-date {
+  font-size: 13px;
+  color: var(--muted);
+}
+.journal-row-note {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+/* ─── Polls & Recommendations ──────────────────────────────────────────── */
+.poll-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.poll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.poll-list-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.poll-list-item:hover { background: var(--surface-alt); }
+.poll-list-item[aria-pressed="true"] { border-color: var(--pink); background: var(--surface-alt); }
+
+.cand-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+.cand-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cand-card .cover-img-wrap {
+  height: 150px;
+}
+.cand-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  object-position: center top;
+}
+.cand-card-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.rec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.rec-card img {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+}
+.rec-card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+/* ─── Dialogs & Forms ──────────────────────────────────────────────────── */
+dialog {
+  width: min(560px, calc(100vw - 24px));
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+dialog.media-preview {
+  width: min(920px, calc(100vw - 24px));
+  text-align: center;
+}
+dialog.media-preview img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  margin: 12px 0;
+}
+dialog h2 { margin: 0 0 12px; font-size: 20px; color: #ffffff; }
+.fields { display: flex; flex-direction: column; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
+.field input, .field select, .field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 400;
+}
+.form-error {
+  margin: 10px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+}
+.form-error:empty { display: none; }
+.form-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: #121418;
+  color: var(--muted);
+  padding: 20px;
+  font-size: 13px;
+}
+.footer-inner {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ─── Responsive Mobile (390×844 zero overflow) ────────────────────────── */
+@media (max-width: 900px) {
+  .site-header, .page-main, .site-footer { max-width: 100vw; overflow-x: clip; }
+  .site-header { height: auto; }
+  .header-inner { padding: 10px 12px; flex-wrap: wrap; }
+  .top-nav { flex-wrap: wrap; }
+  .header-controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .page-main { padding: 14px 12px 44px; }
+  .home-hero h1, .game-title { font-size: 28px; }
+  .game-backdrop { height: 150px; }
+  .cover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .game-layout, .poll-grid { grid-template-columns: 1fr; }
+  .game-left-col { min-height: 0; }
+  .hltb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journal-row { grid-template-columns: 1fr; gap: 8px; }
+  .cand-grid, .rec-grid { grid-template-columns: 1fr; }
+}
