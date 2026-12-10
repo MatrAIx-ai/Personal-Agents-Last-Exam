@@ -15,7 +15,7 @@ dedicated to the public domain under CC0-1.0. Saved originals intentionally reta
 identical source bytes under separate resource parents. No external collection,
 API keys, paid models or live financial service is used.
 
-New resource parent mappings in `runtime/registrations/claimline.json` and the
-optional local stylesheet route require platform review with the contribution.
+The App uses the public Host stylesheet route. Resource parent mappings in
+`runtime/registrations/claimline.json` accompany the contribution for platform review.
 Mail/Files are accessed through public tools; the connected example verifies
 actual receiver records and original-byte readbacks.

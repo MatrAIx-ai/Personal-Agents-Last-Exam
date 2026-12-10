@@ -1,5 +1,7 @@
 # Claimline first runnable implementation — PR #42
 
+See the [December 9 review evidence](../claimline-review/index.md) for the updated receipt and report walkthrough.
+
 This submits M1 of the approved employee travel-expense proposal. The original
 proposal is unchanged. It implements a complete source-to-payment conference
 scene with ten expenses, original electronic receipts and a Concur-inspired GUI.

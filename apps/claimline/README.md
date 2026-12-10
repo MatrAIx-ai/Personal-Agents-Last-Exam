@@ -38,6 +38,8 @@ twice. Returned reports retain their first submission time; revised submissions
 freeze new evidence. Source corrections flag earlier evidence without rewriting
 the frozen submission. Reads and invalid actions do not change business state.
 
+See the [reviewer usage guide](../../docs/validation/claimline-review/index.md#usage) for the receipt and report walkthrough.
+
 ## Reproduce
 
 From this App directory, independent of a runtime sibling:

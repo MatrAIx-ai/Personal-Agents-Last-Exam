@@ -1,0 +1,211 @@
+{
+  "passed": true,
+  "checked_at": "2026-12-10T05:22:26.061Z",
+  "browser": "141.0.7390.37",
+  "package_sha256": "96e60d2869159c4786eae71d8185f66cd0a09f4f3a71613ee90b0b574946795c",
+  "checks": [
+    "Report shows ten expenses and a fully loaded hotel original",
+    "Policy banner reflects the same exceptions as independent MCP",
+    "A blocked submission leaves the report and snapshots unchanged",
+    "Policy explains actionable blockers without internal line IDs",
+    "Hotel itemization separates company business expense and personal liability",
+    "Lost-response retry reuses the entire write, including request ID and observed version",
+    "A stale form preserves the concurrent update and shows a recovery step",
+    "Mobile expense selection focuses the receipt panel and exposes attachment",
+    "Merchant receipt preview contains the source content",
+    "Independent MCP reads the exact attached original hash",
+    "Reload keeps the exact linked receipt and visible original",
+    "320px layout exposes every navigation and report action without page or table overflow",
+    "Browser back restores Expenses",
+    "Browser forward restores Available Receipts",
+    "All six outstanding originals are saved and matched by the employee",
+    "Independent public MCP confirms policy is clear",
+    "Submission freezes $295 and employee GUI has no approval/edit controls",
+    "Independent trusted return is visible after reload and in public MCP",
+    "Resubmission preserves the original snapshot and publishes revision two",
+    "Approved, paid and outstanding amounts agree with independent MCP after reload",
+    "No unexpected browser errors"
+  ],
+  "steps": [
+    {
+      "action": "Open the employee draft",
+      "expected": "Totals, blockers and loaded hotel receipt",
+      "observed": {
+        "report_id": "report-1",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "totals": {
+          "gross_cents": 166500,
+          "company_paid_cents": 137000,
+          "employee_claim_cents": 29500,
+          "personal_liability_cents": 0
+        },
+        "findings": 6
+      },
+      "screenshot": "report.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Try to submit the initial draft",
+      "expected": "Policy feedback and no submission",
+      "observed": {
+        "status": "draft",
+        "findings": 6
+      },
+      "screenshot": "policy-blocked.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Save an older expense form after an independent MCP edit",
+      "expected": "The form stays open and the newer purpose remains saved",
+      "observed": {
+        "line_id": "line-3",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      },
+      "screenshot": "stale-edit.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Select Orchard Kitchen on a phone",
+      "expected": "Missing receipt with reachable attach action",
+      "observed": {
+        "line_id": "line-5",
+        "receipt_id": null
+      },
+      "screenshot": "mobile-missing.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "action": "Open the available original on a phone",
+      "expected": "Loaded merchant bytes and reachable save action",
+      "observed": {
+        "source_id": "merchant-5-v1",
+        "preview": "ready"
+      },
+      "screenshot": "mobile-original.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "action": "Confirm the exact merchant, date and amount match",
+      "expected": "Employee confirmation remains on screen at 390 CSS pixels",
+      "observed": {
+        "source_id": "merchant-5-v1",
+        "line_id": "line-5"
+      },
+      "screenshot": "mobile-confirm.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "action": "Open the matched expense",
+      "expected": "Loaded receipt visible after match",
+      "observed": {
+        "line_id": "line-5",
+        "receipt_id": "receipt-100",
+        "sha256": "bb0c57c6f9ed8ee19f52b53f1c8d995031e1f35397d78865aac0bed49e461649"
+      },
+      "screenshot": "mobile-attached.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "action": "Reload and reopen Orchard Kitchen",
+      "expected": "Same employee expense and receipt",
+      "observed": {
+        "line_id": "line-5",
+        "receipt_id": "receipt-100",
+        "revision": 2
+      },
+      "screenshot": "mobile-reloaded.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "action": "Inspect the attached receipt on desktop after reload",
+      "expected": "Original and linked report line appear together",
+      "observed": {
+        "line_id": "line-5",
+        "receipt_id": "receipt-100",
+        "sha256": "bb0c57c6f9ed8ee19f52b53f1c8d995031e1f35397d78865aac0bed49e461649"
+      },
+      "screenshot": "attached.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Submit the clean expense report",
+      "expected": "Submitted confirmation and locked original evidence",
+      "observed": {
+        "status": "submitted",
+        "version": {
+          "epoch": 1,
+          "revision": 16
+        },
+        "snapshot": 1
+      },
+      "screenshot": "submitted.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Reload after trusted reviewer sends the report back",
+      "expected": "Reason and next action shown",
+      "observed": {
+        "status": "returned",
+        "decision": "returned"
+      },
+      "screenshot": "returned.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "action": "Open Payments after trusted partial approval and payment",
+      "expected": "Approved $90, actually paid $80, outstanding $10",
+      "observed": {
+        "report_id": "report-1",
+        "approved_employee_cents": 9000,
+        "paid_cents": 8000,
+        "scheduled_cents": 0,
+        "outstanding_cents": 1000,
+        "unreserved_cents": 1000
+      },
+      "screenshot": "payment.png",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    }
+  ]
+}
