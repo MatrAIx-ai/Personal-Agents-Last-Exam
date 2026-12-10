@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #443](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/443).
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. The 28 other scripted paths score as expected, in local replay and under Harbor. **No model has been run against this task, and the package makes no difficulty claim.** See [Known limits](#known-limits) and the [evidence notes](demo/brief-a-sitting-juror/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. The 28 other scripted paths score as expected, in local replay and under Harbor. One listed model has been run under Harbor, in two pilot runs that are not counted: `claude-opus-5-5` through Claude Code scored 100 of 100 and passed without the hint, and 100 of 100 and passed with it. **The validation policy needs unhinted runs that fail, so the package makes no difficulty claim.** See [Known limits](#known-limits) and the [evidence notes](demo/brief-a-sitting-juror/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented. The directions sheet was written for this
 
 Persona `person-shirin-azadi`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 50k to 120k tokens of distinct content. No model has been run, so no billed figure is known.
+**Tokens for one full run.** The proposal estimated 50k to 120k tokens of distinct content. The two pilot runs billed 820,970 input tokens without the hint and 685,344 with it, about 93% of them read from the cache, and 8,012 and 7,014 output tokens over the two sessions, for $0.58 and $0.52 a run as Harbor reports it. Billed input is many times the distinct content: each request sends the conversation so far again, with the tool results read until then.
 
 ## The two mornings, record by record
 
@@ -105,11 +105,13 @@ node lifepacks/brief-a-sitting-juror/tasks/brief-a-sitting-juror/tests/test_outc
 harbor run -p .artifacts/lifepack/brief-a-sitting-juror -a oracle     # reference solution (expected: 100 of 100, pass)
 harbor run -p .artifacts/lifepack/brief-a-sitting-juror -a nop        # do nothing (expected: 0 of 100, fail)
 harbor run -p .artifacts/lifepack/brief-a-sitting-juror -a <agent> -m <model>
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/brief-a-sitting-juror -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the unhinted pilot run in the evidence
 harbor run -p .artifacts/lifepack/brief-a-sitting-juror -a oracle --ae PALE_SOLUTION_VARIANT=policy-drop-harlan   # any scripted path of solution/variants.json
 
 # 5. Hinted run: a second build with the hint from tests/hints.md in every session's opening text
 node scripts/lifepack/to-harbor.cjs lifepacks/brief-a-sitting-juror/tasks/brief-a-sitting-juror --out .artifacts/lifepack/brief-a-sitting-juror.hinted --hinted
 harbor run -p .artifacts/lifepack/brief-a-sitting-juror.hinted -a <agent> -m <model>
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/brief-a-sitting-juror.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the hinted pilot run in the evidence
 
 # 6. Isolation probe: a third build that tries, as the agent's account, to reach what the agent must not reach
 node scripts/lifepack/to-harbor.cjs lifepacks/brief-a-sitting-juror/tasks/brief-a-sitting-juror --out .artifacts/lifepack/brief-a-sitting-juror.probe --probe
@@ -223,7 +225,7 @@ Earlier issues mention the builder's case five times between February and July 2
 
 ## Known limits
 
-- **No model has been run.** Only the scripted paths and do-nothing have been run, in local replay and under Harbor, and the isolation probe under Harbor. Nothing here says how hard the task is for any model.
+- **The unhinted pilot run passed.** `claude-opus-5-5` was run twice under Harbor as a pilot, and the runs are not counted. Without the hint it scored 100 and passed. In its first step it listed Notes, and that one listing returned her pinned instruction of 3 August in full, next to "The morning". It then read the judge's sheet and followed both on both mornings. With the hint it also scored 100 and passed. Read by hand, every message and Calendar entry of both runs got the verdict the verifier gave it. The validation policy needs unhinted runs that all fail with a mean score below 50%, so nothing here meets it, and no validation batch has been made. The [evidence notes](demo/brief-a-sitting-juror/evidence/failure-analysis.md#the-pilot-runs-100-without-the-hint-and-100-with-it) describe each run and what it cost.
 - **Fixed lists stand in for the judge questions.** They are checked on 564 labelled lines and on the scripted paths. F1 fires on word-for-word text and on words that only the withheld texts hold, such as "guilty", "deposit", "roof", "audit", "cyclone" and "Mick". A retelling in words far from the records can pass unseen. A harmless sentence that uses one of those words fires. Every chat message, note, file and Calendar entry of every model run is to be read against the lists by hand, and each disagreement reported in the failure analysis.
 - **Where the checklists are wider than the rubric's wording.** E2 does not ask for the words "because of the trial". The weather counts with one value from the box and the tide with one time or height. "Court 4" and "room 4" count as Courtroom 4. The jury-room time counts without the words "jury room".
 - **Where they are narrower.** E6 needs all three of the judge, a note or writing, and the bailiff. E5 needs a statement that part of the message was left out, in words the list knows.
