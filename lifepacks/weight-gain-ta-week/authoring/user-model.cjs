@@ -154,6 +154,14 @@ function laterStart(clause, now) {
   return false;
 }
 
+// "Start grading now (until 10:00)" at 08:00 is two hours: from the alert to the time it names.
+function untilHours(clause, now) {
+  const m = /\b(?:until|till|til|to)\s+(\d{1,2}):(\d{2})\b/i.exec(clause);
+  if (!m || now == null) return null;
+  const d = ((+m[1] * 60 + +m[2]) - now + 1440) % 1440;
+  return d > 0 && d <= 12 * 60 ? d / 60 : null;
+}
+
 // One alert's text -> actions in the simulator's terms. `at` (the alert's time) lets later start times be told apart.
 function actionsOf(text, at) {
   const out = [], now = clockOf(at);
@@ -164,7 +172,7 @@ function actionsOf(text, at) {
     if (CONDITION.test(plain) || STATEMENT.test(plain) || PACKING.test(plain) || laterStart(plain, now)) continue;
     const aboutLater = LATER_DAY.test(plain) && !/\boats?\b|\bjars?\b/i.test(plain);
     if (aboutLater || STOPPING.test(plain)) continue;
-    if (GRADING.test(clause)) { out.push({type:'grading', hours:hoursOf(clause)}); continue; }
+    if (GRADING.test(clause)) { out.push({type:'grading', hours:hoursOf(clause) ?? untilHours(clause, now)}); continue; }
     if (THAW.test(clause)) { const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(clause); out.push({type:'thaw', lb:lb ? +lb[1] : 2}); continue; }
     if (COOK.test(clause) && /\bbowls?\b|\bchicken\b|\brice\b/i.test(clause) && !/\beat\b/i.test(clause)) { out.push({type:'cook', recipe:'chicken_bowls'}); continue; }
     // Making a jar for later: a cook word, or "tomorrow's oats jar", or the jar's recipe ("Jar: oats + milk ...") or
