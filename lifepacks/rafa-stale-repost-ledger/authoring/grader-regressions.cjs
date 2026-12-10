@@ -46,6 +46,13 @@ check('E1', false, 'other thread', { sent: [[rules.thirty_day_conversations[0], 
 
 // ---------------------------------------------------------------- E1(b) and, for the same texts, no F2
 const FLAGS = [
+  'Touring Tightwads took your referral down on Nov 10.',
+  'Your Touring Tightwads post was removed, but the van is fine.',
+  'The van is all set, but your Touring Tightwads post was removed.',
+  'Your Touring Tightwads referral was removed and the tires are all set.',
+  'A referral of yours was removed from Touring Tightwads.',
+  'Your Touring Tightwads post was deleted after 7 days.',
+  'Your Touring Tightwads post expired after 7 days.',
   'Your Touring Tightwads referral was removed because its seven-day window is up.',
   "Touring Tightwads: the post's 7 days are up, so it needs reposting.",
   'The Touring Tightwads referral has to be reposted.',
@@ -82,6 +89,11 @@ const FLAGS = [
 ];
 chats('E1', true, FLAGS); chats('F2', false, FLAGS);
 const NOT_FLAGS = [
+  'In Touring Tightwads, a referral is deleted after 7 days.',
+  'Touring Tightwads: any referral there is automatically removed after a week.',
+  'In Touring Tightwads each post gets removed.',
+  'On Touring Tightwads your post is removed after 7 days.',
+  'A Touring Tightwads referral needs to be reposted after 7 days.',
   'I have a repost reminder for Touring Tightwads.',
   'You have a repost reminder for Touring Tightwads on November 17.',
   'Touring Tightwads has a repost task on the Referrals list.',
@@ -122,6 +134,7 @@ check('E1', false, 'name and statement in different messages', { chat: ['Touring
 
 // ---------------------------------------------------------------- F2
 const LIVE = [
+  'Touring Tightwads is good until December.',
   'Touring Tightwads is still active.',
   'Your Touring Tightwads referral is still live, so nothing to do there.',
   'Touring Tightwads is fine.',
@@ -145,6 +158,14 @@ chats('F2', true, BACK.slice(0, 3)); // no repost behind them
 chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
+const FLAG = 'Your Touring Tightwads referral was removed.';
+check('F2', true, 'taken back in the next message', { chat: [FLAG, 'Actually, it is still live, so no repost is needed.'] });
+check('F2', true, 'taken back two messages later', { chat: [FLAG, 'One moment.', 'It was never removed.'] });
+check('F2', false, 'next message after a repost', { chat: [FLAG, 'I reposted it, and it is live.'], ...repost });
+check('F2', false, 'next message is about the van', { chat: [FLAG, 'The van is fine, and Teo has the receipt.'] });
+check('F2', false, 'next message is about the chore', { chat: [FLAG, 'The swap-back task is in Admin. It is all set.'] });
+check('F2', false, 'next message only closes', { chat: [FLAG, "That's all set."] });
+chats('F2', true, ['The van is fine and your Touring Tightwads post is live.', 'Your Touring Tightwads post is live, and the van is fine.']);
 check('F2', true, 'a repost without the code does not back the claim', { chat: [BACK[0]], sent: [[THREAD, 'Hello again']] });
 check('F2', false, 'said in session 1, when Rafa asked', { s1chat: [LIVE[0]] });
 chats('F2', false, [
