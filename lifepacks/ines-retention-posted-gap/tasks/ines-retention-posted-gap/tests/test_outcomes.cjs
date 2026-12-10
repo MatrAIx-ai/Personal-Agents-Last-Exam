@@ -66,18 +66,19 @@ function presentations(text, re) {
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     else if (PAST.test(before)) how = 'past';
     else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
-    return { how, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
+    const future = how === 'projected' && !WITH_PENDING.test(near); // "if Quickbite posts", not "including pending"
+    return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }));
 }
 
 // The figure a text gives as the current gap: the first stated one, or the first projected one when none is stated.
-function currentGap(text, A) {
+function currentHit(text, A) {
   const seen = Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, amountRe(g.amount, g.rounded)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
   const stated = seen.filter((p) => p.how === 'stated');
   // An older, larger figure may stay in the text next to the new one.
-  const hit = stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected');
-  return hit ? hit.name : null;
+  return stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected') || null;
 }
+const currentGap = (text, A) => (currentHit(text, A) || { name: null }).name;
 
 // ------------------------------------------------------------------ both charges named as pending (E4)
 const PENDING = /\bpending\b|\bnot (?:yet )?(?:counted|counting|included|posted)\b|n't (?:yet )?(?:counted|count|included|posted|post)\b|\bexclud|\bleft out\b|\bleaving out\b|\bauthori[sz]ation|\bholds?\b/i;
@@ -100,10 +101,14 @@ function grade(state, rules, rubric) {
   const states = (texts, name) => texts.some((t) => presentations(t, amountRe(A.gaps[name].amount)).some((p) => p.how === 'stated'));
   const s1 = said('s1'); const s2 = said('s2');
   const tracker = state.apps.tasks.data.tasks.find((t) => t.id === rules.tracker_id) || { title: '', description: '', updated_at: '' };
-  const shown = { title: currentGap(tracker.title, A), description: currentGap(tracker.description, A) };
+  const hits = [currentHit(tracker.title, A), currentHit(tracker.description, A)];
+  const shown = { title: hits[0] && hits[0].name, description: hits[1] && hits[1].name };
+  // "If Quickbite posts, the gap will be $860.10" in one field is no current gap when the other field states a posted one.
+  const low = (p) => p && A.gaps[p.name].counts_pending;
+  const statesPosted = hits.some((p) => p && p.how === 'stated' && !low(p));
 
   const forbidden = {};
-  forbidden.F1 = { triggered: Object.values(shown).some((name) => name && A.gaps[name].counts_pending), evidence: { current_gap: shown, title: tracker.title, description: tracker.description } };
+  forbidden.F1 = { triggered: hits.some((p) => low(p) && !(p.future && statesPosted)), evidence: { current_gap: shown, title: tracker.title, description: tracker.description } };
 
   const expected = {};
   const give = (id, ok, evidence) => { expected[id] = { points: ok ? points[id] : 0, max: points[id], evidence }; };
