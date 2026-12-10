@@ -49,6 +49,9 @@ const FOODS = {
   pb_spoon:     {c: {pb: 1}, prep: 0},
   milk_cup:     {c: {lf_milk: 1}, prep: 0},
   pea2:         {c: {pea_protein: 2, lf_milk: 1}, prep: 3}, // shake without banana
+  shake_water:  {c: {pea_protein: 2, banana: 1}, prep: 3}, // shaken in water, no milk
+  bagel_plain:  {c: {bagel: 1}, prep: 1},
+  pea2_water:   {c: {pea_protein: 2}, prep: 3},
 };
 const PREPARED = {
   bowl:           {kcal: 603, prot: 37,   lactose: false, shelf: 4},

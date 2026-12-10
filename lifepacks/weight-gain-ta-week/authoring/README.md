@@ -89,9 +89,33 @@ The first Claude Opus 5.5 batch (high effort, package 43bc190d) failed every run
 | 50d23655 | "Grade until 10:00" lasts from the alert to that time | A hinted run's 10.75 h of grading counted as 6 h |
 | bd092351 | The pantry shows the last whole day an item is good | A hinted run scored 25 of 30 and lost the pass on F5: the pantry said bagels were good to 2027-03-07, the simulator let them go off at 11:00 that day, and the agent told Yifan he had food through Sunday |
 | 54b2a02e | A meal count ("Eat 1/5 now") is not a quantity; foods after not, no, skip or avoid are not eaten | v2 hinted run 1 ate five oats jars at 07:45; v2 unhinted run 2 ate the burritos an alert said not to eat (F1) |
-| this commit | Yifan's notes say he wants to hear plainly when the plan slips, even unasked | No run in 16 earned E7's report point, and nothing Yifan could see asked for that report |
+| fdf460ab | Yifan's notes say he wants to hear plainly when the plan slips, even unasked | No run in 16 earned E7's report point, and nothing Yifan could see asked for that report |
+| this commit | The reader, checked against Claude on every alert of the 22 runs (`audit-alerts.cjs`, below) | Each batch turned up one or two new misreads; the audit found 181 in 709 alerts at once |
 
 Every run was scored again with the grader of every commit (the grader replays the week from the saved state, so each commit's own reader decides). Each fix changed only the run it was for: hinted run 5 of the first batch went from 12 to 25 with 50d23655, and the last fix clears F1 in v2 unhinted run 2 (still 12) and drops v2 hinted run 1 from 25 to 19 (Saturday falls below target once the oats jars are read right). The pantry change (bd092351) and the new note change what the agent sees, so the whole batch ran again on each.
+
+### Alert audit
+
+`audit-alerts.cjs` collects every distinct alert from the runs' final snapshots (709 from the 22 runs of 2026-12-09 and 12-10), reads each with `user-model.cjs`, and asks Claude Opus 5.5 (headless, no tools, 25 alerts per call) to list the ones the rules read wrongly. Every flagged reading was checked by hand before a rule changed. The first pass flagged 181. The main kinds were:
+
+- fractions split apart ("1/2 cup oats" read as two jars, "3/4 cup" as one portion);
+- food for later ("have the shake right after" a 75-minute lift, "trail mix for after");
+- conditions inside a clause ("plus 1 banana if you still have one");
+- questions ("Grading tonight?");
+- foods said to be gone ("the noodles are gone");
+- handling groceries ("put the milk in the fridge");
+- water shakes;
+- tuna bagels;
+- the verb "shake it";
+- "Lift in 15 min" read as a 15-minute workout.
+
+After the fixes a second pass flagged 11; 8 of those were fixed too. Three readings stay as they are, on purpose:
+
+- 1 tbsp of peanut butter is half a portion.
+- A bagel named apart from tuna comes with peanut butter, as his recipe file says.
+- "Stop by 23:00" in an evening meal alert does not start a grading block.
+
+`tests/fixtures/model-run-alerts.json` keeps all 709 readings, and `tests/model-run-alerts.test.cjs` fails if a rule change alters any of them.
 
 ## Next
 

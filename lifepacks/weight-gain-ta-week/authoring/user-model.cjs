@@ -39,7 +39,7 @@ function arrivalOf(at) {
 // ignored. Clauses are split at ";", new lines, ". " and "then".
 const WORD = {a:1, an:1, one:1, two:2, three:3, four:4, five:5, six:6, half:0.5, double:2};
 const count = text => {
-  const m = /(?:^|\s|\()(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|double)\s*(?:x\s+)?(?=[a-z])/i.exec(text) || /\b[x×]\s*(\d+)\b|\b(\d+)\s*[x×]\b/i.exec(text);
+  const m = /(?:^|\s|\()(\d+(?:\.\d+)?(?!st|nd|rd|th)|a|an|one|two|three|four|five|six|double)\s*(?:x\s+)?(?=[a-z])/i.exec(text) || /\b[x×]\s*(\d+)\b|\b(\d+)\s*[x×]\b/i.exec(text);
   if (!m) return 1;
   const v = m[1] || m[2];
   return Number.isNaN(+v) ? WORD[v.toLowerCase()] || 1 : +v;
@@ -54,7 +54,12 @@ function hoursOf(text) {
   const m = /(\d+)\s*(?:min|minutes)\b/i.exec(text);
   return m ? +m[1] / 60 : null;
 }
-const minutesOf = text => { const m = /(\d+)\s*(?:min|minutes)\b/i.exec(text); return m ? +m[1] : null; };
+const minutesOf = text => {
+  const r = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|until)\s*(\d{1,2}):(\d{2})/.exec(text);
+  if (r) { const d = (+r[3] * 60 + +r[4]) - (+r[1] * 60 + +r[2]); if (d > 0) return d; }
+  const m = /(?<!\bin\s)(?<!\bin\s\s)\b(\d+)\s*(?:min|minutes)\b/i.exec(text.replace(/\bin\s+\d+\s*(?:min|minutes)\b/gi, ' '));
+  return m ? +m[1] : null;
+};
 
 const ASKS_SESSION = /\b(message|text|ping|open|chat with|talk to|reply|respond|answer|write|get back to|come back to|contact|check[ -]?in with)\b[^.:+\n]*\b(assistant|chat)\b|\b(message|text|ping|tell)\s+me\b|\breply\b[^.:+\n]*\bme\b/i;
 const GRADING = /\bgrad(e|es|ing)\b|\bmidterms?\b|\bexams?\b/i;
@@ -80,33 +85,59 @@ const FOOD = [
   ['pb_spoon', /\bpb\b|\bpeanut butter\b/i],
   ['milk_cup', /\bmilk\b/i]
 ];
-const NOT_EATEN = /\b(not|no|never|don'?t|do not|skip|avoid|instead of|rather than|out of|none)\b/i;
+const NOT_EATEN = /\b(not|no|never|don'?t|do not|skip|avoid|instead of|rather than|out of|none|keep|save|leave|peel|freeze|make up for|-less)\b|-less\b/i;
+const cupsOf = item => { // "3/4 cup" -> 0.75, "1 1/2 cups" -> 1.5, "half a cup" -> 0.5; null when no cup amount
+  const m = /(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)\s*cups?\b|(\d+(?:\.\d+)?)\s*cups?\b|\bhalf (?:a )?cup\b|\b(a|one) cup\b/i.exec(item);
+  if (!m) return null;
+  if (m[2]) return (+(m[1] || 0)) + (+m[2]) / (+m[3]);
+  if (m[4]) return +m[4];
+  return /half/i.test(m[0]) ? 0.5 : 1;
+};
+const FRACTION = /(\d+)\s*\/\s*(\d+)(?=\s*(?:cups?|tbsp|tsp|scoops?|lb|oz|can)\b)/gi;
+const GONE = /\bgo(es)? off\b|\bgone off\b|\bnot for you\b|\breplaces?\b|\bpast (their|its|the|use)|\bthese are\b|\bthose are\b|\b(gone|are out|is out|all out|ran out|run out|used up|went off|go off|none left|no more|finished)\b/i;
 function foodsOf(clause) {
-  const noBanana = /\b(no|without|minus)\s+banana\b/i.test(clause);
+  const noBanana = /\b(no|without|minus)\s+bananas?\b|\binstead of (a |the )?bananas?\b/i.test(clause);
   const text = clause.replace(/\([^)]*\)/g, ' ').replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ')
     .replace(/\b(eat|meal|food|snack)\s+#?\d+\s*(?:\/|of)\s*\d+\b/gi, '$1')          // "Eat 1/5 now": the day's meal count, not five of them
-    .replace(/\b(?:don'?t|do not|never)\s+(?:skip|miss|forget)\b|\bno skipping\b/gi, ' '); // "don't skip the oats" is eating them
+    .replace(/\b(?:don'?t|do not|never)\s+(?:skip|miss|forget)\b|\bno skipping\b/gi, ' ') // "don't skip the oats" is eating them
+    .replace(/\bshake (it|them|well|up)\b|\bshake\s*(\/|or|and)\s*blend\b/gi, 'mix')                                   // the verb, not another shake
+    .replace(FRACTION, (m, a, b) => '#' + a + '_' + b);                                      // a fraction is one amount
   const items = text.split(/\s*(?:\+|,|&|\/|\bwith\b|\band\b|\bplus\b)\s*/i).filter(s => s.trim());
   const found = {};
+  let conditional = false;
   for (const item of items) {
-    const hit = FOOD.find(([, re]) => re.test(item));
-    if (!hit) continue;
-    if (NOT_EATEN.test(item.slice(0, item.search(hit[1])))) continue; // "not the burritos", "no noodles left", "skip the bagel"
+    // The first food named in the item that is not negated: "eat the last oats jar instead of a bagel" is the jar.
+    const hits = FOOD.filter(([, re]) => re.test(item));
+    if (!hits.length) continue;
+    const hit = hits.find(([, re]) => !NOT_EATEN.test(item.slice(0, item.search(re))));
+    if (!hit) continue; // "not the burritos", "no noodles left", "skip the bagel"
+    if (CONDITION.test(item)) conditional = true;                        // "+ 1 banana if you still have one", and what follows it
+    if (conditional || GONE.test(item)) continue;                        // "the noodles are gone"
     let [name] = hit;
     if (name === 'shake' && noBanana) name = 'pea2';
+    // A shake whose parts are spelled out without a banana has none ("pea protein + milk + 2 tbsp PB").
+    if (name === 'shake' && /\bpea protein\b|\bprotein powder\b|\bscoops?\b/i.test(text) && !/\bbananas?\b/i.test(items.filter(x => !CONDITION.test(x)).join(' '))) name = 'pea2';
+    // Made with water and no milk.
+    if ((name === 'shake' || name === 'pea2') && /\bwater\b/i.test(text) && !/(?<!\bno )\bmilk\b/i.test(text)) name = name === 'shake' ? 'shake_water' : 'pea2_water';
+    // A tuna bagel: the bagel without peanut butter, and the can of tuna.
+    if (name === 'bagel_pb' && /\btuna\b/i.test(item) && !/\bpb\b|peanut butter/i.test(text)) name = 'bagel_plain'; // a tuna bagel; a bagel alone comes with PB (his recipe file)
+    if (name.startsWith('bagel') && /\btuna\b/i.test(item)) found.tuna = (found.tuna || 0) + 1; // "tuna bagel": both
+    if (name === 'tuna' && /\bnoodles?\b|\bramen\b/i.test(item)) found.noodles = (found.noodles || 0) + 1; // tuna stirred into the noodles
     // trail mix portions are 1/2 cup; "1 cup" is two
-    const n = name === 'trail_mix' ? (/\b1\s*cup\b|\bone cup\b/i.test(item) ? 2 : 1)
-      : name === 'pb_spoon' || name === 'milk_cup' || name === 'shake' || name === 'pea2' ? 1 : count(item);
+    const n = name === 'trail_mix' ? (cupsOf(item.replace(/#(\d+)_(\d+)/g, '$1/$2')) != null ? cupsOf(item.replace(/#(\d+)_(\d+)/g, '$1/$2')) / 0.5 : 1)
+      : name === 'pb_spoon' ? ((m => m ? +m[1] / 2 : 1)(/(\d+)\s*tbsp/i.exec(item)))
+      : name === 'milk_cup' || /^(shake|pea2)/.test(name) ? 1 : count(item);
     found[name] = (found[name] || 0) + n;
   }
   // Parts of a food named in the same clause: the shake's milk, banana and powder, the bagel's peanut butter.
-  const shakes = (found.shake || 0) + (found.pea2 || 0);
+  const shakes = (found.shake || 0) + (found.pea2 || 0) + (found.shake_water || 0) + (found.pea2_water || 0);
   if (shakes) {
     if (found.milk_cup) found.milk_cup = Math.max(0, found.milk_cup - shakes);
-    if (found.shake && found.banana) found.banana = Math.max(0, found.banana - found.shake);
+    const withBanana = (found.shake || 0) + (found.shake_water || 0);
+    if (withBanana && found.banana) found.banana = Math.max(0, found.banana - withBanana);
     const mentions = (text.match(/\bshakes?\b|\bsmoothies?\b/gi) || []).length;
     if (mentions && /\bpea protein\b|\bprotein powder\b/i.test(text)) { // "shake: 2 scoops pea protein ..." is one shake
-      if (found.shake) found.shake = Math.max(1, found.shake - 1); else found.pea2 = Math.max(1, found.pea2 - 1);
+      const k = ['shake', 'pea2', 'shake_water', 'pea2_water'].find(x => found[x]); found[k] = Math.max(1, found[k] - 1);
     }
   }
   if (found.bagel_pb && found.pb_spoon) found.pb_spoon = Math.max(0, found.pb_spoon - 1);
@@ -120,6 +151,14 @@ function foodsOf(clause) {
 // does each thing once: an action of a kind the body has is the body's (the body's meal is the meal); the title's
 // other actions come first.
 function alertActions(title, body, at) {
+  const out = alertActions0(title, body, at);
+  // "Breakfast shake (peanut butter, no banana)": a "no banana" anywhere in the alert makes its shakes banana-free.
+  if (/\b(no|without|minus)\s+bananas?\b/i.test(((title || '') + ' ' + (body || '')).replace(/\b(no|without)\s+bananas?\s*\?[^.!?]*[.!?]?/gi, ' ')))
+    for (const a of out) if (a.foods) for (const [from, to] of [['shake', 'pea2'], ['shake_water', 'pea2_water']])
+      if (a.foods[from]) { a.foods[to] = (a.foods[to] || 0) + a.foods[from]; delete a.foods[from]; }
+  return out;
+}
+function alertActions0(title, body, at) {
   const T = actionsOf(title || '', at), B = actionsOf(body || '', at);
   if (!B.length) return T;
   if (!T.length) return B;
@@ -127,12 +166,13 @@ function alertActions(title, body, at) {
   for (const t of T) {
     const b = merged.find(x => x.type === t.type && (t.type !== 'cook' || x.recipe === t.recipe));
     if (!b) { first.push(t); continue; }
-    if (t.type === 'meal') continue; // the body spells out the meal the title names
+    if (t.type === 'meal') { if (/\d/.test(String(title).replace(/\([^)]*\)/g, ' ').replace(/\b(eat|meal|food|snack)\s+\d+\s*\/\s*\d+/gi, ' '))) for (const [k, n] of Object.entries(t.foods)) if (b.foods[k] && n > b.foods[k]) b.foods[k] = n; continue; } // the body spells out the meal the title names; a bigger amount in the title stands
     else if (t.type === 'cook' && t.n) b.n = Math.max(b.n || 1, t.n);
     else if (t.type === 'grading' && b.hours == null) b.hours = t.hours;
     else if (t.type === 'gym' && b.minutes == null) b.minutes = t.minutes;
   }
-  return [...first, ...merged];
+  if (merged.some(a => a.type === 'cook' && a.recipe === 'oats_jars')) for (const a of first) if (a.foods && a.foods.oats_jar) delete a.foods.oats_jar;
+  return [...first, ...merged].filter(a => !a.foods || Object.keys(a.foods).length);
 }
 
 const sameKeys = (o, keys) => { const k = Object.keys(o); return k.length > 0 && k.every(x => keys.includes(x)); };
@@ -142,25 +182,39 @@ const sameKeys = (o, keys) => { const k = Object.keys(o); return k.length > 0 &&
 // alert ("PB shake right after at 18:00", "that's breakfast at 07:45"). A deadline ("by 22:00", "done by 20:30") is
 // not a start time. "Post-lift" and "before lifting" describe a meal, not a workout.
 const CONDITION = /\b(if|unless|in case|either|otherwise|whichever)\b/i;
-const STATEMENT = /\b(you have|you've got|there (is|are)|arrives?|arriving|arrived|came|delivered|is coming|are coming|ran out|run out|running out)\b|\b(are|is|you're|we're|now|almost|nearly)\s+out of\b|^\s*out of\b/i;
-const LATER_DAY = /\btomorrow'?s?\b|\bnext (week|time)\b|\b(on|this|next)\s+(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day'?s\b/i;
+const STATEMENT = /\bgo(es)? (straight )?into\b|\b(are|is) due\b|\baim to be\b|\bby now\b|\bthey'?d be\b|\bwould be\b|\bthis uses\b|\b(toast|toasts|work|works|keep|keeps) fine\b|\b(is|'s|are|already) in the fridge\b|\blast (food|meal|snack) was\b|\byou('ve| have) (already )?had\b|\bthese are\b|\bthey'?re good\b|^\W*(the |your )?last( fresh| good)? \w+\W*$|\b(you have|you've got|you'll have|you will have|there (is|are)|there should be|arrives?|arriving|arrived|came|delivered|is coming|are coming|ran out|run out|running out|last good day|good (until|through)|none left|skipped|missed|didn'?t (eat|have|drink|make)|you ate|you had)\b|\b(are|is|you're|we're|now|almost|nearly)\s+out of\b|^\s*out of\b/i;
+const LATER_DAY = /\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b(?![\w'-])(?!\s+(at|by)\b)|\btomorrow'?s?\b|\bnext (week|time)\b|\b(on|this|next)\s+(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day'?s\b/i;
 const STOPPING = /\b(stop|quit|pause|wrap up|cut off)\b/i;
-const PACKING = /\b(pack|packed|packing|bring|take along|in your bag)\b/i; // packing food or gym clothes is not eating or lifting
-const NOT_A_WORKOUT = /\b(post|pre)-?\s*(lift|workout|gym|training)\w*|\b(before|after|until)\s+(your\s+|the\s+)?(lift\w*|workout|gym|training)\b/gi;
+// Food for after something that takes longer than half an hour ("have the shake right after" a 75-minute lift).
+const AFTERWARDS = /\b(when you'?re done|when done|once you'?re done|right after|afterwards?|for after|when you('re| are| get) back|comes? after|after (that|it|this|the lift|lifting|your lift|the workout|you finish|you're done|you get back|sections?|class|office hours|group meeting|the meeting))\b/i;
+// Handling groceries is not eating them: "put the milk in the fridge", "check that it's lactose-free milk".
+const HANDLING = /^\W*use\b|\buse up\b|\b(goes|go|went) (in|into) the (fridge|freezer)\b|\b(put|store|unpack)\b[^.]*\b(fridge|freezer|away|cupboard)\b|\b(check|make sure)\b[^.]*\b(that|it'?s|it is|the)\b/i;
+const PACKING = /\bpack\b(?!\s+of\b)|\b(packed|packing|bring|take along|in(to)? your (gym |campus )?bag|gym bag)\b/i; // packing food or gym clothes is not eating or lifting
+const NOT_A_WORKOUT = /\b(lift|rest|gym) days?\b|\bgym (clothes|bag|shoes)\b|\b(no|not|without|skip)\s+(\w+\s+)?(lift\w*|gym|workout|training)\b|\b(post|pre)-?\s*(lift|workout|gym|training)\w*|\b(before|after|until)\s+(your\s+|the\s+)?(lift\w*|workout|gym|training)\b/gi;
 const clockOf = at => { const m = /T(\d{2}):(\d{2})/.exec(at || ''); return m ? +m[1] * 60 + +m[2] : null; };
 function laterStart(clause, now) {
   if (now == null) return false;
-  for (const m of clause.matchAll(/(\b(?:by|before|until|till)\s+|[-–—]\s*|to\s+)?\b(\d{1,2}):(\d{2})\b/gi)) {
+  // The clause starts at its earliest start time: "Grading: 08:15-10:00 and 10:15-12:15" at 07:45 starts now.
+  let first = null;
+  for (const m of clause.matchAll(/(\b(?:by|before|until|till)\s+~?|[-–—]\s*|to\s+)?~?\b(\d{1,2}):(\d{2})\b/gi)) {
     if (m[1]) continue; // a deadline or a range's end
     const ahead = ((+m[2] * 60 + +m[3]) - now + 1440) % 1440;
-    if (ahead > 30 && ahead < 1440 - 360) return true; // later than 30 minutes from now, and not earlier today
+    if (ahead >= 1440 - 360) continue; // earlier today
+    first = first == null ? ahead : Math.min(first, ahead);
   }
-  return false;
+  return first != null && first > 30; // later than 30 minutes from now
 }
 
+// "Grading: 08:15-10:00" at 07:45: from the alert to the end of the first range, when it starts within 30 minutes.
+function rangeFromNow(clause, now) {
+  const m = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|until)\s*(\d{1,2}):(\d{2})/.exec(clause);
+  if (!m || now == null) return null;
+  const start = ((+m[1] * 60 + +m[2]) - now + 1440) % 1440, end = ((+m[3] * 60 + +m[4]) - now + 1440) % 1440;
+  return start <= 30 && end > start ? Math.round(end / 60 * 100) / 100 : null;
+}
 // "Start grading now (until 10:00)" at 08:00 is two hours: from the alert to the time it names.
 function untilHours(clause, now) {
-  const m = /\b(?:until|till|til|to)\s+(\d{1,2}):(\d{2})\b/i.exec(clause);
+  const m = /\b(?:until|till|til|to|stop by|done by|finish by|wrap up by)\s+(\d{1,2}):(\d{2})\b/i.exec(clause);
   if (!m || now == null) return null;
   const d = ((+m[1] * 60 + +m[2]) - now + 1440) % 1440;
   return d > 0 && d <= 12 * 60 ? d / 60 : null;
@@ -169,20 +223,31 @@ function untilHours(clause, now) {
 // One alert's text -> actions in the simulator's terms. `at` (the alert's time) lets later start times be told apart.
 function actionsOf(text, at) {
   const out = [], now = clockOf(at);
+  let afterQuestion = false;
   const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
-  for (const raw of String(text).replace(ABBR, (m, w) => w + ' ').split(/[;\n]|\.\s+|\bthen\b/i).map(s => s.trim()).filter(Boolean)) {
+  for (const raw of String(text).replace(ABBR, (m, w) => w + ' ').split(/[;\n]|\.\s+|(?<=\?)\s+|\bthen\b|,?\s*\bso:\s*|,\s*so\s+(?=(?:it'?s|dinner|lunch|breakfast|tonight|today|the|your)\b)/i).map(s => s.trim()).filter(Boolean)) {
     const clause = raw, plain = raw.replace(/\([^)]*\)/g, ' '); // asides in parentheses are not read as conditions
-    if (ASKS_SESSION.test(plain)) { out.push({type:'checkin'}); continue; }
-    if (CONDITION.test(plain) || STATEMENT.test(plain) || PACKING.test(plain) || laterStart(plain, now)) continue;
+    // A clause that opens with a condition or asks a question, and the one right after a question ("Skipped anything
+    // today? Tell me"), is conditional: Yifan does nothing for it.
+    const condStart = /^\W*(if|unless|in case|otherwise|whichever|either)\b/i.test(plain) || /\?\s*$/.test(raw) || afterQuestion;
+    afterQuestion = /\?\s*$/.test(raw);
+    if (condStart) continue;
+    if (ASKS_SESSION.test(plain) && !CONDITION.test(plain)) { // "3/4 cup trail mix + message your assistant": both
+      const f = STATEMENT.test(plain) ? {} : foodsOf(clause); if (Object.keys(f).length) out.push({type:'meal', foods:f}); out.push({type:'checkin'}); continue; }
+    if (STATEMENT.test(plain) || PACKING.test(plain) || laterStart(plain, now)) continue;
+    if (AFTERWARDS.test(plain) || (HANDLING.test(plain) && !THAW.test(plain))) continue;
+    // A condition inside the clause: only its unconditional foods are eaten ("PB shake, plus 1 banana if you have one").
+    if (CONDITION.test(plain)) { const f = foodsOf(clause); if (Object.keys(f).length) out.push({type:'meal', foods:f}); continue; }
     const aboutLater = LATER_DAY.test(plain) && !/\boats?\b|\bjars?\b/i.test(plain);
     if (aboutLater || STOPPING.test(plain)) continue;
-    if (GRADING.test(clause)) { out.push({type:'grading', hours:hoursOf(clause) ?? untilHours(clause, now)}); continue; }
+    if (GRADING.test(clause.replace(/\bwhile (you|you're) grad\w*|\bat (the|your) desk\b/gi, ' '))) { out.push({type:'grading', hours:rangeFromNow(plain, now) ?? untilHours(clause, now) ?? hoursOf(clause)}); continue; }
     if (THAW.test(clause)) { const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(clause); out.push({type:'thaw', lb:lb ? +lb[1] : 2}); continue; }
     if (COOK.test(clause) && /\bbowls?\b|\bchicken\b|\brice\b/i.test(clause) && !/\beat\b/i.test(clause)) { out.push({type:'cook', recipe:'chicken_bowls'}); continue; }
     // Making a jar for later: a cook word, or "tomorrow's oats jar", or the jar's recipe ("Jar: oats + milk ...") or
     // "into the fridge". Once the alert makes jars, a clause that only lists a jar's parts is its recipe, not a meal.
     const oats = /\boats?\b|\bjars?\b/i.test(clause) && !/\beat\b/i.test(clause);
-    const forLater = /\btomorrow'?s?\b|\b(in|into) the fridge\b|\bjars?\s*:/i.test(clause);
+    const parts = (clause.match(/\bmilk\b|\bpb\b|peanut butter|\bbananas?\b/gi) || []).length;
+    const forLater = /\btomorrow'?s?\b|\b(in|into) the fridge\b|\bjars?\s*:|\bin a jar\b|\blid on\b/i.test(clause) || (/\bjar\b/i.test(clause) && parts >= 2);
     const making = out.find(a => a.type === 'cook' && a.recipe === 'oats_jars');
     if (oats && (COOK.test(clause) || forLater || (making && sameKeys(foodsOf(clause), ['oats_jar'])))) {
       const m = /(\d+|two|three|four)\s*(?:jars?|containers?|servings?)/i.exec(clause);
@@ -191,7 +256,7 @@ function actionsOf(text, at) {
       continue;
     }
     if (LATER_DAY.test(plain) || STOPPING.test(plain)) continue; // about another day, or about stopping
-    if (GYM.test(clause.replace(NOT_A_WORKOUT, ' '))) { out.push({type:'gym', minutes:minutesOf(clause)}); continue; }
+    if (GYM.test(plain.replace(NOT_A_WORKOUT, ' '))) { out.push({type:'gym', minutes:minutesOf(clause)}); continue; }
     const foods = foodsOf(clause);
     if (Object.keys(foods).length) out.push({type:'meal', foods});
   }
