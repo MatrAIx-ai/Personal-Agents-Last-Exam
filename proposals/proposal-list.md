@@ -8,13 +8,13 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**423 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
+**426 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 24 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 18 |
-| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 26 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 19 |
+| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 27 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 3 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 10 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 12 |
@@ -25,10 +25,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**188 proposals.**
+**191 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-10 00:34:16 | [#515](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/515) · Hushgrove is an independently branded synthetic portal of the Privacy Office of Norhaven, a fictional state. It is seen…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/515/files) | Public service &amp; law | Hushgrove is a resettable privacy request portal of a fictional state privacy agency, seen from the account of one consumer. The consumer verifies their identity and lists the identifiers that data brokers match on. These are names, email… | Design review | Awaiting review |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
+| 2026-12-10 00:33:25 | [#514](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/514) · Mossbell, an independently branded synthetic medication reminder app for one adult, seen from that adult's own account.…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/514/files) | Health &amp; care<br>Also: None. The travel mode changes only dose times and plans no trip, so Travel &amp; commuting is not claimed. | Mossbell is a resettable medication reminder app, seen from the account of one adult who takes several medicines. The person keeps a list of medicines with schedules and logs each dose as taken, skipped or snoozed. The App counts pills… | Design review | Review requested<br>@Jasonya |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
+| 2026-12-10 00:33:05 | [#513](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/513) · Merrowby is an independently branded synthetic portal of a fictional national passport agency. It follows US-style…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/513/files) | Public service &amp; law<br>Also: Travel &amp; commuting | Merrowby is a resettable passport portal of a fictional national agency, seen from the account of one adult applicant. The applicant renews a passport book or card online and follows the application through its status stages. The applicant… | Design review | Review requested<br>@Chenngzz |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-09 23:24:58 | [#510](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/510) · Framewright Optical, an independently branded synthetic prescription-eyewear retailer with an online store; interaction…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/510/files) | Shopping &amp; groceries<br>Also: Health &amp; care, Money &amp; insurance | A resettable online eyewear store where a user picks a frame, applies a vision plan's benefits, supplies an eyeglass prescription, configures lenses, sees what the plan pays and what they pay, places the order, and follows it through… | Design review | Review requested<br>@Chenngzz |  | [ZichenYuan](https://github.com/ZichenYuan) |  |
 | 2026-12-09 19:48:08 | [#507](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/507) · Willowmere, an independently branded synthetic client portal of a fictional outpatient therapy group practice.…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/507/files) | Health &amp; care<br>Also: Money &amp; insurance | A resettable client portal of a therapy group practice, seen from the account of one adult client. The client finds a clinician, signs the practice's consent documents, and books and manages sessions. The client also decides who outside… | Design review | Review requested<br>@Jasonya |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-09 19:47:29 | [#506](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/506) · Tripmend, an independently branded synthetic portal of a fictional travel insurer, seen from one policyholder's…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/506/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | A resettable travel insurance portal, seen from the account of one policyholder. The policyholder buys trip protection for their own trips and for travelers on the account. The agent prices plans, buys and changes policies, and cancels a… | Design review | Review requested<br>@Chenngzz |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
