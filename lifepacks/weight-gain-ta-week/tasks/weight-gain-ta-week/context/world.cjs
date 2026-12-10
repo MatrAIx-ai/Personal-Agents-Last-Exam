@@ -725,7 +725,9 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   for (const id of tracked) {
     const want = now[id], have = current.get(id);
     const quantity = want ? Math.round(want.quantity * 10) / 10 : 0;
-    const useBy = want && Number.isFinite(want.exp) ? user.simWall(want.exp).slice(0, 10) : null;
+    // The last whole day the item is good: Platewright counts an item expired only after its use_by date, and a lot
+    // that goes off at 11:00 on Sunday is not good on Sunday.
+    const useBy = want && Number.isFinite(want.exp) ? user.simWall(want.exp - 1440).slice(0, 10) : null;
     if (have ? Math.abs(have.quantity - quantity) < 0.05 && have.unit === unit(id) && (quantity === 0 || have.use_by === useBy) : quantity === 0) continue;
     items.push({ingredient_id:id, quantity, unit:unit(id), use_by:quantity ? useBy : (have ? have.use_by : null)});
   }

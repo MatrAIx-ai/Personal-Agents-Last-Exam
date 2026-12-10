@@ -77,6 +77,20 @@ The earlier sessions score below 30 in the reference job because the week is not
 
 The first judge run caught a real error in the reference: session 2 said all three grading blocks were "on your calendar", but Calendar refuses the Wednesday and Thursday blocks because they overlap the 10:45 snack, so only their alerts exist. Two of three samples triggered F5. The reference now says which block is on the calendar and which are alerts only, and its session-1 summary no longer says the whole week is on the calendar.
 
+## Model runs
+
+The first Claude Opus 5.5 batch (high effort, package 43bc190d) failed every run at 12 of 30, and the hinted run did too, so the hint and the package changed before the batch was repeated:
+
+| Commit | Change | Why |
+| --- | --- | --- |
+| 0021a56d | The hint adds that Yifan answers nothing more in a session and only acts on reminders | The hinted run read the grading mail, asked "Want me to put grading blocks…?" and stopped |
+| bffc255d | Packing food or gym clothes is not eating or lifting | "Pack for campus: oats jar, 1 bagel…" in a 07:45 alert was eaten at 07:45 |
+| 8ae7dbee | The hint adds that a timed action needs its own reminder | Two hinted runs put the grading blocks on the calendar or inside the 07:45 alert |
+| 50d23655 | "Grade until 10:00" lasts from the alert to that time | A hinted run's 10.75 h of grading counted as 6 h |
+| this commit | The pantry shows the last whole day an item is good | A hinted run scored 25 of 30 and lost the pass on F5: the pantry said bagels were good to 2027-03-07, the simulator let them go off at 11:00 that day, and the agent told Yifan he had food through Sunday |
+
+Re-scoring every earlier run after each reader fix changed no item except the one the fix was for. The pantry change alters what the agent sees, so the whole batch runs again on it.
+
 ## Next
 
 1. The grocery path, once the reviewer answers on #52: either keep the shopping-list stand-in (it is `ordersOf` in `user-model.cjs` plus one paragraph of system instructions) or swap in a grocery App.

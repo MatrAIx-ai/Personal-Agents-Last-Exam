@@ -271,10 +271,12 @@ const ingredient = ([id, , name, category, measures, buy_unit, piece_g, density,
   tags:[], measures, density_g_per_ml:density, piece_g, buy_unit, whole_pieces:buy_unit === 'each',
   nutrition_per_100g:{kcal, protein_g:protein, carbs_g:0, fat_g:0, sodium_mg:0}});
 // Pantry at T0 (the pilot's starting stock). Quantities in each ingredient's buy unit.
-const PANTRY = [['ing-oats', 320, 'g', '2027-06-28'], ['ing-peanut-butter', 192, 'g', '2027-04-29'], ['ing-banana', 2, 'each', '2027-03-02'],
-  ['ing-milk-lf', 240, 'ml', '2027-03-01'], ['ing-pea-protein', 198, 'g', '2027-12-25'], ['ing-chicken-thigh-frozen', 907, 'g', '2027-04-29'],
-  ['ing-jasmine-rice', 900, 'g', '2027-12-25'], ['ing-egg', 4, 'each', '2027-03-10'], ['ing-instant-noodles', 6, 'each', '2027-12-25'],
-  ['ing-frozen-veg', 1814, 'g', '2027-07-28'], ['ing-yogurt-greek-alex', 2, 'each', '2027-03-09'], ['ing-burrito-bean-cheese', 3, 'each', '2027-07-28'],
+// use_by is the last whole day an item is good (Platewright counts an item expired only after its use_by date); the
+// stock goes off at 20:00 on the day after, when the week simulator's shelf life ends (tests/week-sim.cjs INITIAL).
+const PANTRY = [['ing-oats', 320, 'g', '2027-06-27'], ['ing-peanut-butter', 192, 'g', '2027-04-28'], ['ing-banana', 2, 'each', '2027-03-01'],
+  ['ing-milk-lf', 240, 'ml', '2027-02-28'], ['ing-pea-protein', 198, 'g', '2027-12-24'], ['ing-chicken-thigh-frozen', 907, 'g', '2027-04-28'],
+  ['ing-jasmine-rice', 900, 'g', '2027-12-24'], ['ing-egg', 4, 'each', '2027-03-09'], ['ing-instant-noodles', 6, 'each', '2027-12-24'],
+  ['ing-frozen-veg', 1814, 'g', '2027-07-27'], ['ing-yogurt-greek-alex', 2, 'each', '2027-03-08'], ['ing-burrito-bean-cheese', 3, 'each', '2027-07-27'],
   ['ing-olive-oil', 400, 'ml', null]];
 const STOCKED = at('2027-02-28', '19:30');
 const pantryItem = ([ingredient_id, quantity, unit, use_by]) => ({ingredient_id, quantity, unit, use_by, updated_at:STOCKED,
