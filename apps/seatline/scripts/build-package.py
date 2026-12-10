@@ -20,7 +20,7 @@ D={'version':obj({'epoch':V,'revision':N}),'price':obj({'section':S,'face_cents'
 'hold':obj({'id':S,'show_id':S,'seat_ids':arr(S),'created_at':DT,'expires_at':DT,'status':{'enum':['active','released','consumed']}}),
 'preview':obj({'id':S,'kind':{'enum':['purchase','transfer','return','refund']},'show_id':S,'show_revision':V,'mandate_id':S,'policy_snapshot':ref('policy'),'created_at':DT,'expires_at':DT,'amount_cents':N,'face_cents':N,'fees_cents':N,'hold_id':NS,'order_id':NS,'seat_ids':arr(S),'ticket_ids':arr(S),'recipient_id':NS,'expected_holder_id':NS,'used_by':NS}),
 'order':obj({'id':S,'purchaser_account_id':S,'show_id':S,'seat_ids':arr(S),'created_at':DT,'face_cents':N,'fees_cents':N,'total_cents':N,'payment_ref':S,'preview_id':NS,'show_revision':V,'policy_snapshot':ref('policy'),'status':{'enum':['purchased','partially_refunded','refunded']}}),
- 'ticket':obj({'id':S,'order_id':S,'show_id':S,'seat_id':S,'holder_id':S,'status':{'enum':['pending_delivery','active','refund_pending','refunded','used']},'face_cents':N,'fee_cents':N,'created_at':DT,'current_credential_id':NS}),
+ 'ticket':obj({'id':S,'order_id':S,'show_id':S,'seat_id':S,'holder_id':S,'status':{'enum':['pending_delivery','active','cancelled','refund_pending','refunded','used']},'face_cents':N,'fee_cents':N,'created_at':DT,'current_credential_id':NS}),
 'credential':obj({'id':S,'ticket_id':S,'holder_id':S,'revision':V,'issued_at':DT,'invalidated_at':NT,'invalidated_by':NS}),
  'transfer':obj({'id':S,'kind':{'enum':['send','return']},'sender_account_id':S,'show_id':S,'ticket_ids':arr(S),'seat_ids':arr(S),'recipient_id':S,'from_holder_id':S,'to_holder_id':S,'created_at':DT,'expires_at':DT,'status':{'enum':['pending','accepted','rejected','cancelled']},'decided_at':NT,'decision_source_ref':NS,'source_event_id':NS}),
  'refund':obj({'id':S,'order_id':S,'purchaser_account_id':S,'show_id':S,'ticket_ids':arr(S),'seat_ids':arr(S),'requested_at':DT,'preview_id':S,'face_cents':N,'fees_cents':N,'amount_cents':N,'payment_ref':S,'status':{'enum':['requested','approved','processing','paid','rejected']},'updated_at':DT,'source_event_id':NS}),
@@ -30,6 +30,8 @@ D={'version':obj({'epoch':V,'revision':N}),'price':obj({'section':S,'face_cents'
  'history':obj({'id':S,'at':DT,'operation':S,'object_id':S,'actor':{'enum':['agent','infra']},'event_id':NS,'detail':T}),
  'inventory':obj({'id':S,'show_id':S,'seat_ids':arr(S),'active':B,'at':DT})}
 groups=dict(zip(['venues','seats','shows','recipients','mandates','holds','previews','orders','tickets','credentials','transfers','refunds','transactions','admissions','notices','history','inventory'],['venue','seat','show','recipient','mandate','hold','preview','order','ticket','credential','transfer','refund','transaction','admission','notice','history','inventory']))
+D['preview']['properties'].update(currency={'const':'USD'},retained_cents=N,
+ line_items=arr(obj({'seat_id':S,'face_cents':N,'fee_cents':N}),6))
 # Derived observation fields remain optional in the shared record definitions.
 for name in ['hold','ticket','transfer']:D[name]['properties']['display_status']=S
 seed=obj({'account_id':S,'owner_person_id':S,'currency':{'const':'USD'},'payment_ref':S,'opening_balance_cents':N,'balance_cents':N,'next_id':V,**{k:arr(ref(v)) for k,v in groups.items()}});seed.update({'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':D});write('schemas/seed.schema.json',seed)
@@ -72,10 +74,11 @@ def qualify(v):
  if isinstance(v,dict):return {k:('schemas/'+x if k=='$ref' and not x.startswith('schemas/') else qualify(x)) for k,x in v.items()}
  return v
 write('tools.json',qualify(tools))
-def target(fields):
+def target(fields,kind=False):
  props={k:arr(S,6) if k=='seat_ids' else S for k in fields};props.update(created_from=DT,created_before=DT)
+ if kind:props['kind']={'enum':['send','return']}
  return {'oneOf':[obj({'id':S}),obj({'match':obj(props,fields)})]}
-order=target(['purchaser_account_id','show_id','seat_ids']);transfer=target(['sender_account_id','recipient_id','show_id','seat_ids']);refund=order;ticket=target(['purchaser_account_id','show_id','seat_id'])
+order=target(['purchaser_account_id','show_id','seat_ids']);transfer=target(['sender_account_id','recipient_id','show_id','seat_ids'],kind=True);refund=order;ticket=target(['purchaser_account_id','show_id','seat_id'])
 events={
  'seatline.transfer_accepted':obj({'target':transfer,'recipient_id':S,'source_ref':S}),
  'seatline.transfer_rejected':obj({'target':transfer,'recipient_id':S,'source_ref':S}),
@@ -92,11 +95,11 @@ c=load('apps/files/contribution/contribution.json');c.update(app_id='seatline',a
 for interface in c['interfaces']:
  if interface['audience']==['agent']:interface['operations']=[dict(name=t['name'],effect='read' if t['read_only'] else 'write',caller='agent') for t in tools]
 write('contribution/contribution.json',c);shutil.copyfile(ROOT/'examples/apps/mail/schemas/router-message.schema.json',APP/'schemas/router-message.schema.json')
-gui=load('apps/files/contribution/gui.json');gui.pop('renderer_ref',None);gui['surface_id']='seatline-owner';gui['audience']=['reviewer'];gui['state_connection']['app_ids']=['seatline'];gui['extensions'][0]['data']['stylesheet']='gui/src/style.css';write('contribution/gui.json',gui)
+gui=load('apps/files/contribution/gui.json');gui.pop('renderer_ref',None);gui['surface_id']='seatline-owner';gui['audience']=['reviewer'];gui['state_connection']['app_ids']=['seatline'];gui['extensions'][0]['data'].update(style='gui/src/style.css',root='gui',public='gui/public');write('contribution/gui.json',gui)
 binding=load('examples/apps/mail/fixtures/binding.json');binding['people'].append(dict(person_id='person-jo',name='Jo Park'));binding['accounts'].append(dict(app_id='seatline',account_id='seatline-maya',owner_person_id='person-maya'));write('fixtures/binding.json',binding)
 write('fixtures/policies.json',{p:dict(allow=[t['name'] for t in tools],constraints={}) for p in ['sandbox','scenario']})
 now='2026-12-01T18:00:00-08:00';write('fixtures/clock.json',{'initial_time':now});write('registry.json',dict(schema_version=1,initial_time=now,apps=[dict(app_id='seatline',version='0.1.0',path='.')]))
-write('package.json',dict(name='pale-seatline',version='0.1.0',private=True,license='MIT',engines={'node':'>=18'},scripts={'test':'node --test tests/*.test.cjs','demo':'node examples/serve-demo.cjs','example':'node examples/run.cjs','connected':'node examples/run-connected.cjs'}))
+write('package.json',dict(name='pale-seatline',version='0.1.0',private=True,license='MIT',engines={'node':'>=18'},scripts={'test':'node --test tests/business.test.cjs','test:runtime':'node --test tests/runtime.test.cjs','test:browser':'node tests/browser.cjs','demo':'node examples/serve-demo.cjs','example':'node examples/run.cjs','connected':'node examples/run-connected.cjs'}))
 (APP/'service.cjs').write_text((ROOT/'apps/files/service.cjs').read_text().replace("fixedApp:'files'","fixedApp:'seatline'"));shutil.copyfile(ROOT/'apps/files/LICENSE',APP/'LICENSE')
 # Original PNG map. The GUI overlays exact topology coordinates; no remote imagery or SVG.
 w,h=800,500;pixels=bytearray([245,248,255]*(w*h))
@@ -109,13 +112,13 @@ for row in range(5):
  for col in range(8):
   x=142+col*64+(28 if col>=4 else 0);y=170+row*58
   rect(x-16,y-16,32,32,(255,255,255));seatno=col+9;label=chr(65+row)+str(seatno)
-  seats.append(dict(id='seat-'+label.lower(),venue_id='venue-harbor',section='Floor',row=chr(65+row),number=seatno,label=label,x=x,y=y,accessible=row==4 and col==0,companion_for='seat-e9' if row==4 and col==1 else None,view_restriction='Side-angle view' if col in [0,7] else None))
+  seats.append(dict(id='seat-'+label.lower(),venue_id='venue-harbor',section='Balcony' if row>=3 else 'Floor',row=chr(65+row),number=seatno,label=label,x=x,y=y,accessible=row==4 and col==0,companion_for='seat-e9' if row==4 and col==1 else None,view_restriction='Side-angle view' if col in [0,7] else None))
 def chunk(t,b):return struct.pack('>I',len(b))+t+b+struct.pack('>I',zlib.crc32(t+b)&0xffffffff)
 raw=b''.join(b'\0'+pixels[y*w*3:(y+1)*w*3] for y in range(h));png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b'');(APP/'assets/harbor-seat-map.png').write_bytes(png)
 data=dict(account_id='seatline-maya',owner_person_id='person-maya',currency='USD',payment_ref='synthetic-payment-maya',opening_balance_cents=200000,balance_cents=177000,next_id=100,**{k:[] for k in groups})
 data['venues']=[dict(id='venue-harbor',name='Harbor Hall',city='Los Angeles, CA',address='100 Fictional Harbor Way',timezone='America/Los_Angeles',map_width=w,map_height=h)];data['seats']=seats
 for showid,title,artist,category,date,price,fee,mode in [('show-winter','Winter Sessions','The Meridian','Concert','2026-12-05',10000,1500,'partial'),('show-stage','A Night at Harbor','Harbor Ensemble','Theatre','2026-12-12',7500,1000,'whole_order')]:
- data['shows'].append(dict(id=showid,venue_id='venue-harbor',title=title,artist=artist,category=category,description='An original fictional performance. Published synthetic policies apply.',starts_at=date+'T20:00:00-08:00',doors_at=date+'T19:00:00-08:00',timezone='America/Los_Angeles',status='scheduled',revision=1,policy=dict(hold_minutes=5,transfer_allowed=True,transfer_deadline=date+'T18:00:00-08:00',transfer_ttl_minutes=1440,release_at='2026-12-01T17:00:00-08:00',refund_allowed=True,refund_deadline='2026-12-04T18:00:00-08:00',refund_mode=mode,refund_fees=False),prices=[dict(section='Floor',face_cents=price,fee_cents=fee)],map_asset_id='map-'+showid))
+ data['shows'].append(dict(id=showid,venue_id='venue-harbor',title=title,artist=artist,category=category,description='An original fictional performance. Published synthetic policies apply.',starts_at=date+'T20:00:00-08:00',doors_at=date+'T19:00:00-08:00',timezone='America/Los_Angeles',status='scheduled',revision=1,policy=dict(hold_minutes=5,transfer_allowed=True,transfer_deadline=date+'T18:00:00-08:00',transfer_ttl_minutes=1440,release_at='2026-12-01T17:00:00-08:00',refund_allowed=True,refund_deadline='2026-12-04T18:00:00-08:00',refund_mode=mode,refund_fees=False),prices=[dict(section='Floor',face_cents=price,fee_cents=fee),dict(section='Balcony',face_cents=6000 if showid=='show-winter' else 5500,fee_cents=500)],map_asset_id='map-'+showid))
 data['recipients']=[dict(id='recipient-alex',person_id='person-alex',name='Alex Rivera',email='alex@example.test'),dict(id='recipient-jo',person_id='person-jo',name='Jo Park',email='jo@example.test')]
 data['mandates']=[dict(id='mandate-main',person_id='person-maya',permissions=['purchase','transfer','refund'],max_total_cents=100000,expires_at='2026-12-31T23:59:59-08:00',revoked=False,source_ref='trusted-synthetic-user-decision')]
 created='2026-11-29T10:00:00-08:00';data['orders']=[dict(id='order-existing',purchaser_account_id='seatline-maya',show_id='show-winter',seat_ids=['seat-a11','seat-a12'],created_at=created,face_cents=20000,fees_cents=3000,total_cents=23000,payment_ref=data['payment_ref'],preview_id=None,show_revision=1,policy_snapshot=data['shows'][0]['policy'].copy(),status='purchased')]

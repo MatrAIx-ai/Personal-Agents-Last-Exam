@@ -2,6 +2,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),m=require('../src/model.cjs');
 function fixture(){let data=JSON.parse(fs.readFileSync(path.join(__dirname,'../fixtures/minimal.json'))),n=0;const ctx={virtual_now:require('../fixtures/clock.json').initial_time,binding:require('../fixtures/binding.json')};return {ctx,get data(){return data;},read(op,args={}){return require('../src/operations.cjs').handleTool(ctx,data,'seatline.'+op,args).result;},write(op,args={}){const out=require('../src/operations.cjs').handleTool(ctx,data,'seatline.'+op,{request_id:'unit-'+ ++n,...args});data=out.data;m.validateSeed(ctx,data);return out.result;},event(op,payload,id='unit-event-'+ ++n){data=require('../src/events.cjs').applyEvent(ctx,data,{event_id:id,at:ctx.virtual_now,operation:'seatline.'+op,payload:{source_ref:'trusted-unit-decision',...payload}});m.validateSeed(ctx,data);return data;},time(at){ctx.virtual_now=at;}};}
 function invitation(f,recipient='recipient-alex',ticket_ids=['ticket-a12']){return f.write('transfers.send',{preview_id:f.write('transfers.preview',{ticket_ids,recipient_id:recipient}).preview.id}).transfer;}
-const match=t=>({match:{sender_account_id:t.sender_account_id,recipient_id:t.recipient_id,show_id:t.show_id,seat_ids:t.seat_ids}});
+const match=t=>({match:{kind:t.kind,sender_account_id:t.sender_account_id,recipient_id:t.recipient_id,show_id:t.show_id,seat_ids:t.seat_ids}});
 const fails=(fn,status)=>assert.throws(fn,e=>e.status===status, status);
 module.exports={fixture,invitation,match,fails};

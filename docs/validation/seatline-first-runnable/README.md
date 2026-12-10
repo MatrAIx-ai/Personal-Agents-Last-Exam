@@ -4,7 +4,7 @@ This is the first runnable implementation for [upstream PR #45](https://github.c
 
 ## Versions and scope
 
-- Source commit: `7b9ddf572516c20e161013483ebdfb74b27a7029`. Evidence is outside `apps/seatline/`, so adding this index does not change the verified package.
+- Source commit: `7b9ddf572516c20e161013483ebdfb74b27a7029`. Submitted commit `60693f1124c80b85b0fdce96e7b7ecd331113e2e` has the same App and runtime files.
 - Exact App SHA256: `9fcba016c210b03fa762e25f7ca4eeda9ee3b8429bb022d173c58b1c7e474148`.
 - Runtime 1.6.0; Core API 1.2.0. Candidate Host SHA256: `c27a1b0c90d911cb85cdc2036432dd86e4f267bceec582c4c1f1ec44af434e65`.
 - Selected unmodified upstream base: `25d559778696dff849bb88fcca03f325185f2599`.
@@ -36,7 +36,7 @@ Use [the executable browser walkthrough](../../../apps/seatline/tests/browser.cj
 | Workflow | Start → actions → visible result | State / negative case |
 |---|---|---|
 | Discover / select | [Discover](seatline-browser/01-discover.png) → search → open Winter Sessions → [map](seatline-browser/02-seat-map.png) | PNG-backed 40 distinct seat positions and actual inventory; [mobile discovery](seatline-browser/10-mobile-discover.png), [mobile selection](seatline-browser/11-mobile-seats.png) |
-| Buy / deliver | Select available seats → hold → [priced preview](seatline-browser/03-checkout-preview.png) → confirm → [wallet](seatline-browser/04-wallet.png) → reload → separate trusted delivery | A mixed-section selection shows $160 in tickets and $20 in fees on both the map and checkout. One exact synthetic charge; pending delivery before release. Closing/reopening review reuses the same preview. [Stale-price confirmation](seatline-browser/09-stale-price-error.png) is refused without charging. |
+| Buy / deliver | Select available seats → hold → [priced preview](seatline-browser/03-checkout-preview.png) → confirm → [wallet](seatline-browser/04-wallet.png) → reload → separate trusted delivery | This archived screenshot shows B11 and B12 from the Floor tier, with $200 in tickets and $30 in fees. See the [review update](../seatline-review/README.md) for the mixed-section selection. One exact synthetic charge; pending delivery before release. Closing/reopening review reuses the same preview. [Stale-price confirmation](seatline-browser/09-stale-price-error.png) is refused without charging. |
 | Transfer / cancel / resend | Select held ticket → preview → send → [pending](seatline-browser/05-transfer-pending.png) → cancel → resend → separate recipient acceptance → [accepted](seatline-browser/06-transfer-accepted.png) | Match only the eligible live invitation by sender, recipient, show and exact seat set. Accepted holder and credential change together; old credential is invalid. |
 | Return / refund | Request return → separate current-holder decision → request eligible refund → [requested](seatline-browser/07-refund-requested.png) → approved → processing → [paid](seatline-browser/08-refund-paid.png) | Credit occurs only at paid, for the approved amount and original synthetic payment destination. Fees and whole-order rules remain explicit. |
 | Independent changes / access | Organizer update through separate MCP → refresh | Updated state is visible; direct management HTTP is denied; untrusted text renders literally. |

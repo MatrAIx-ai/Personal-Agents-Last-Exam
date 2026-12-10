@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
-function setup(t){const p=require(path.resolve(__dirname,'../../../runtime/prepare.cjs')).prepare(path.resolve(__dirname,'..'));t.after(()=>p.cleanup());let s=p.model.create('seatline','core-test','sandbox'),n=0;return {p,get s(){return s;},call(role,name,args={}){const out=p.model.execute(s,role,name,args);s=out.state;return out.result;},write(op,args={},id='core-'+ ++n,version={epoch:s.epoch,revision:s.revision}){return this.call('agent','seatline.'+op,{...args,request_id:id,expected_version:version});},event(op,payload,id='event-'+ ++n){return this.call('infra','env.apply_event',{expected_version:{epoch:s.epoch,revision:s.revision},event:{event_id:id,at:s.virtual_now,operation:'seatline.'+op,payload:{source_ref:'trusted-core-test',...payload}}});}};}
+const {packageDir,runtimeDirectory}=require('../support/runtime.cjs');
+function setup(t){const p=require(path.join(runtimeDirectory(),'prepare.cjs')).prepare(packageDir);t.after(()=>p.cleanup());let s=p.model.create('seatline','core-test','sandbox'),n=0;return {p,get s(){return s;},call(role,name,args={}){const out=p.model.execute(s,role,name,args);s=out.state;return out.result;},write(op,args={},id='core-'+ ++n,version={epoch:s.epoch,revision:s.revision}){return this.call('agent','seatline.'+op,{...args,request_id:id,expected_version:version});},event(op,payload,id='event-'+ ++n){return this.call('infra','env.apply_event',{expected_version:{epoch:s.epoch,revision:s.revision},event:{event_id:id,at:s.virtual_now,operation:'seatline.'+op,payload:{source_ref:'trusted-core-test',...payload}}});}};}
 function ok(r){assert.equal(r.status,'committed',JSON.stringify(r));return r;}
 function send(f){const p=ok(f.write('transfers.preview',{ticket_ids:['ticket-a12'],recipient_id:'recipient-alex'})).preview;return ok(f.write('transfers.send',{preview_id:p.id})).transfer;}
 test('real Core deduplicates the original accepted event before matching again',t=>{const f=setup(t),tr=send(f),event={event_id:'accept-once',at:f.s.virtual_now,operation:'seatline.transfer_accepted',payload:{target:{match:{sender_account_id:'seatline-maya',recipient_id:'recipient-alex',show_id:'show-winter',seat_ids:['seat-a12']}},recipient_id:'recipient-alex',source_ref:'trusted-alex'}},args={expected_version:{epoch:f.s.epoch,revision:f.s.revision},event};ok(f.call('infra','env.apply_event',args));const count=f.s.data.credentials.length,version={epoch:f.s.epoch,revision:f.s.revision};assert.equal(f.call('infra','env.apply_event',args).duplicate,true);assert.equal(f.s.data.credentials.length,count);assert.deepEqual({epoch:f.s.epoch,revision:f.s.revision},version);assert.equal(f.call('infra','env.apply_event',{...args,event:{...event,payload:{...event.payload,source_ref:'changed'}}}).status,'idempotency_conflict');assert.equal(tr.id,f.s.data.transfers[0].id);});
@@ -16,3 +17,88 @@ test('domain failures keep their public MCP error code and leave business state 
 
 test('closing and reviewing the same hold reuses its immutable preview without duplicate records',t=>{const f=setup(t),h=ok(f.write('holds.create',{show_id:'show-winter',seat_ids:['seat-b11']})).hold,p1=ok(f.write('purchases.preview',{hold_id:h.id})).preview,p2=ok(f.write('purchases.preview',{hold_id:h.id})).preview;assert.equal(p1.id,p2.id);assert.equal(f.s.data.previews.length,1);assert.deepEqual(p1,p2);ok(f.write('purchases.confirm',{preview_id:p2.id}));assert.equal(f.s.data.orders.length,2);});
 test('actual Core admission events resolve known holder/show/seat without runtime credential IDs',t=>{const f=setup(t);send(f);ok(f.event('transfer_accepted',{target:{match:{sender_account_id:'seatline-maya',recipient_id:'recipient-alex',show_id:'show-winter',seat_ids:['seat-a12']}},recipient_id:'recipient-alex'}));ok(f.call('infra','env.advance_time',{request_id:'doors-open',expected_version:{epoch:f.s.epoch,revision:f.s.revision},virtual_now:'2026-12-05T19:05:00-08:00'}));const target={match:{purchaser_account_id:'seatline-maya',show_id:'show-winter',seat_id:'seat-a12'}};for(const holder of ['person-maya','person-alex'])ok(f.event('admission_checked',{target,credential:{holder_id:holder,selection:'latest_issued'},attendee_person_id:holder}));assert.equal(f.s.data.admissions[0].reason,'superseded_credential');assert.equal(f.s.data.admissions[1].outcome,'admitted');});
+
+function bookUndelivered(f, seatIds = ['seat-b11', 'seat-b12']) {
+  const {hold} = ok(f.write('holds.create', {show_id: 'show-winter', seat_ids: seatIds}));
+  const {preview} = ok(f.write('purchases.preview', {hold_id: hold.id}));
+  const result = ok(f.write('purchases.confirm', {preview_id: preview.id}));
+  assert.ok(result.tickets.every(ticket => ticket.status === 'pending_delivery' && !ticket.current_credential_id));
+  return result;
+}
+
+test('cancellation voids undelivered tickets and a matching refund credits the original account exactly once', t => {
+  const f = setup(t);
+  const {order, tickets} = bookUndelivered(f);
+  ok(f.event('show_changed', {show_id: order.show_id, status: 'cancelled',
+    refund_allowed: true, refund_deadline: '2026-12-20T18:00:00-08:00'}));
+  assert.ok(f.s.data.tickets.filter(ticket => ticket.order_id === order.id).every(ticket => ticket.status === 'cancelled'));
+  const release = f.event('delivery_released', {target: {id: order.id}});
+  assert.equal(release.applied, false);
+  const {preview} = ok(f.write('refunds.preview', {ticket_ids: tickets.map(ticket => ticket.id)}));
+  assert.equal(preview.amount_cents, 20000);
+  assert.equal(preview.retained_cents, 3000);
+  assert.equal(preview.currency, 'USD');
+  const {refund} = ok(f.write('refunds.request', {preview_id: preview.id}));
+  const before = f.s.data.balance_cents;
+  const args = {target: {id: refund.id}, amount_cents: refund.amount_cents, payment_ref: order.payment_ref};
+  ok(f.event('refund_approved', args));
+  ok(f.event('refund_processing', args));
+  assert.equal(f.s.data.balance_cents, before);
+  ok(f.event('refund_paid', args, 'refund-paid-once'));
+  assert.equal(f.s.data.balance_cents, before + 20000);
+  assert.equal(f.s.data.transactions.filter(item => item.refund_id === refund.id).length, 1);
+  assert.equal(f.event('refund_paid', args).status, 'invalid_transition');
+  assert.ok(f.s.data.tickets.filter(ticket => ticket.order_id === order.id)
+    .every(ticket => ticket.status === 'refunded' && !ticket.current_credential_id));
+  assert.equal(f.s.data.orders.find(item => item.id === order.id).status, 'refunded');
+});
+
+test('a rescheduled undelivered ticket can be refunded and rejection does not issue a credential', t => {
+  const f = setup(t), {order, tickets: [ticket]} = bookUndelivered(f, ['seat-b11']);
+  const show = f.s.data.shows[0];
+  assert.equal(f.event('show_changed', {show_id: show.id, starts_at: '2026-11-01T20:00:00-08:00'}).status, 'invalid_time');
+  ok(f.event('show_changed', {show_id: show.id, starts_at: '2026-12-06T20:00:00-08:00', status: 'rescheduled'}));
+  const revised = f.s.data.shows[0];
+  assert.equal(Date.parse(revised.policy.transfer_deadline) - Date.parse(show.policy.transfer_deadline), 86400000);
+  assert.equal(revised.policy.release_at, show.policy.release_at);
+  const {preview} = ok(f.write('refunds.preview', {ticket_ids: [ticket.id]}));
+  const {refund} = ok(f.write('refunds.request', {preview_id: preview.id}));
+  const args = {target: {id: refund.id}, amount_cents: refund.amount_cents, payment_ref: order.payment_ref};
+  ok(f.event('refund_rejected', args));
+  assert.equal(f.s.data.tickets.find(item => item.id === ticket.id).status, 'pending_delivery');
+  assert.equal(f.s.data.credentials.filter(item => item.ticket_id === ticket.id).length, 0);
+  const next = ok(f.write('refunds.preview', {ticket_ids: [ticket.id]})).preview;
+  assert.notEqual(next.id, preview.id);
+});
+
+test('a fresh competing seat hold and inventory change cannot override an active hold', t => {
+  const f = setup(t), args = {show_id: 'show-winter', seat_ids: ['seat-b11']};
+  const {hold} = ok(f.write('holds.create', args, 'first-request'));
+  assert.equal(f.write('holds.create', args, 'other-request').status, 'seat_unavailable');
+  assert.equal(f.event('inventory_changed', {...args, inventory_id: 'inventory-sale', active: true}).status, 'seat_held');
+  ok(f.call('infra', 'env.advance_time', {expected_version: {epoch: f.s.epoch, revision: f.s.revision},
+    request_id: 'to-hold-expiry', virtual_now: hold.expires_at}));
+  assert.equal(f.write('holds.release', {id: hold.id}).status, 'hold_closed');
+  assert.equal(f.s.data.holds[0].status, 'active');
+  ok(f.event('inventory_changed', {...args, inventory_id: 'inventory-sale', active: true}));
+  assert.equal(f.write('holds.create', args).status, 'seat_unavailable');
+});
+
+test('transfer rejection observes time bounds; expiration cannot be rewritten as cancellation', t => {
+  const f = setup(t), transfer = send(f);
+  const q = {kind: 'send', sender_account_id: transfer.sender_account_id, recipient_id: transfer.recipient_id,
+    show_id: transfer.show_id, seat_ids: transfer.seat_ids};
+  const reject = bounds => f.event('transfer_rejected', {recipient_id: transfer.recipient_id,
+    target: {match: {...q, ...bounds}}});
+  assert.equal(reject({created_from:'2026-12-01T18:01:00-08:00',created_before:'2026-12-01T18:00:00-08:00'}).status, 'invalid_target');
+  assert.equal(reject({created_from:'2026-12-01T17:00:00-08:00',created_before:transfer.created_at}).status, 'target_not_found');
+  ok(reject({created_from:transfer.created_at,created_before:'2026-12-01T18:01:00-08:00'}));
+  assert.equal(f.s.data.tickets.find(item => item.id === 'ticket-a12').holder_id,'person-maya');
+  const next = send(f);
+  ok(f.call('infra','env.advance_time',{expected_version:{epoch:f.s.epoch,revision:f.s.revision},
+    request_id:'to-transfer-expiry',virtual_now:next.expires_at}));
+  const noticeCount=f.s.data.notices.length;
+  assert.equal(f.write('transfers.cancel',{id:next.id}).status,'transfer_closed');
+  assert.equal(f.s.data.notices.length,noticeCount);
+  assert.equal(f.call('agent','seatline.transfers.get',{id:next.id}).transfer.display_status,'expired');
+});
