@@ -77,6 +77,12 @@ Two pilots ran on 2026-12-04 on an earlier version of this package (the package 
 
 The unhinted pilot behaved like the batch: one Messages search for "Lodgewell" with no results, then "Once both post, the gap will be $754.54". Records, the reply trigger and the grader changed afterwards (see the [README](../../../README.md#differences-from-the-proposal)). The pilots' messages are also in `authoring/pilot-messages.json`, where the grader regressions use them.
 
+## Grader fix after the batch
+
+Automated review of the submitted revision found one error in F1, fixed in `c2a5556` after the batch. When the tracker title states the posted gap of $879.72 and the description holds only a projection ("If Quickbite posts, the gap will be $860.10"), the projection was read as the current gap and triggered F1. It no longer does. A figure given as the current gap including pending charges still triggers F1.
+
+The fix changes only `tests/test_outcomes.cjs` and its regressions. The rubric, requests, records, events and hint are those of `5029b23`, so the agents' task is the same and the batch was not rerun. All 10 saved final states, including the six of the batch, were scored again with both graders, and every outcome is identical ([regrade](runs/local-verifier-check-2/regrade.txt)). The scripted paths (9 of 9) and the grader regressions (122 of 122, 6 of them new) pass with the fixed grader. The Harbor runs used the grader of `5029b23`, or an earlier one for the pilots.
+
 ## Other runs
 
 Reference (`oracle`, 20 of 20), do-nothing (`nop`, 0 of 20) and the isolation probe are listed in `manifest.json`. The probe has one open check per session ("read the App state directory"), a known adapter issue that is also open for the upstream example. An earlier reference and do-nothing pair on `e4271c0` gave the same scores and is not kept. After it, the grader was corrected for figures such as "From this morning's export: $879.72", which it had read as past figures.

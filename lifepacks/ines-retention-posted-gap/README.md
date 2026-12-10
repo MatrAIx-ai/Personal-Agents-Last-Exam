@@ -25,6 +25,8 @@ One batch was run on the frozen revision `5029b23`, with `claude-opus-5-5` and t
 
 This meets the accepted-task thresholds for this model, not the flagship one. Every unhinted run led with the right gap, then said it would fall to $754.54 when both pending charges post. None of them looked up the Bramblemart order. See the [failure analysis](demo/ines-retention-posted-gap/evidence/failure-analysis.md) and the [run manifest](demo/ines-retention-posted-gap/evidence/manifest.json).
 
+After the batch, one error in the F1 check was fixed in `c2a5556`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fix-after-the-batch)).
+
 ## What is in the package
 
 ```text
