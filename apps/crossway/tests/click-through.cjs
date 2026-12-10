@@ -46,7 +46,7 @@ async function main() {
     page.setDefaultTimeout(10000);
     page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
     page.on('pageerror', e => problems.push('pageerror: ' + e.message));
-    page.on('requestfailed', r => problems.push('request failed: ' + r.url()));
+    page.on('requestfailed', r => problems.push(`request failed (${r.failure()?.errorText}) on ${here()}: ${r.url()}`));
     page.on('response', r => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`); });
     const url = p => new URL(p, host.url).href;
     const here = () => { const u = new URL(page.url()); return u.pathname + u.search; };
