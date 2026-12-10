@@ -1,0 +1,1690 @@
+[
+  {
+    "name": "seatline.workspace.get",
+    "description": "Read authorized current business state/history; no scenario schedule or other-holder credentials.",
+    "read_only": true,
+    "scope": "seatline.workspace.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "workspace": {
+          "type": "object"
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "workspace",
+        "now"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.events.search",
+    "description": "Search published shows.",
+    "read_only": true,
+    "scope": "seatline.events.search",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "shows": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/show"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "shows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.events.get",
+    "description": "Read the named events record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.events.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "show": {
+          "$ref": "schemas/seed.schema.json#/$defs/show"
+        },
+        "venue": {
+          "$ref": "schemas/seed.schema.json#/$defs/venue"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "show",
+        "venue"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.orders.get",
+    "description": "Read the named orders record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.orders.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "order": {
+          "$ref": "schemas/seed.schema.json#/$defs/order"
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/ticket"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "order",
+        "tickets"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.tickets.get",
+    "description": "Read the named tickets record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.tickets.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "ticket": {
+          "$ref": "schemas/seed.schema.json#/$defs/ticket"
+        },
+        "credentials": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/credential"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "ticket",
+        "credentials"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.transfers.get",
+    "description": "Read the named transfers record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.transfers.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "transfer": {
+          "$ref": "schemas/seed.schema.json#/$defs/transfer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "transfer"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.refunds.get",
+    "description": "Read the named refunds record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.refunds.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "refund": {
+          "$ref": "schemas/seed.schema.json#/$defs/refund"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "refund"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.holds.get",
+    "description": "Read the named holds record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.holds.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "hold": {
+          "$ref": "schemas/seed.schema.json#/$defs/hold"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "hold"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.maps.get",
+    "description": "Read the named maps record under account/parent permissions.",
+    "read_only": true,
+    "scope": "seatline.maps.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "file": {
+          "$ref": "schemas/attachment-transfer.schema.json"
+        },
+        "venue": {
+          "$ref": "schemas/seed.schema.json#/$defs/venue"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "file",
+        "venue"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.orders.list",
+    "description": "Read orders and their actual business outcomes.",
+    "read_only": true,
+    "scope": "seatline.orders.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "orders": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/order"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "orders"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.tickets.list",
+    "description": "Read tickets and their actual business outcomes.",
+    "read_only": true,
+    "scope": "seatline.tickets.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/ticket"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "tickets"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.transfers.list",
+    "description": "Read transfers and their actual business outcomes.",
+    "read_only": true,
+    "scope": "seatline.transfers.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "transfers": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/transfer"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "transfers"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.refunds.list",
+    "description": "Read refunds and their actual business outcomes.",
+    "read_only": true,
+    "scope": "seatline.refunds.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "refunds": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/refund"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "refunds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.notices.list",
+    "description": "Read notices and their actual business outcomes.",
+    "read_only": true,
+    "scope": "seatline.notices.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "notice": {
+                "$ref": "schemas/seed.schema.json#/$defs/notice"
+              },
+              "message": {
+                "$ref": "schemas/router-message.schema.json"
+              }
+            },
+            "required": [
+              "notice",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.seats.list",
+    "description": "Read live inventory, including logical hold expiry.",
+    "read_only": true,
+    "scope": "seatline.seats.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "show_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "show_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "seats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "venue_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "row": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9000000000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9000000000000
+              },
+              "accessible": {
+                "type": "boolean"
+              },
+              "companion_for": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "view_restriction": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "available",
+                  "held",
+                  "sold",
+                  "unavailable"
+                ]
+              },
+              "owned": {
+                "type": "boolean"
+              },
+              "hold_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "venue_id",
+              "section",
+              "row",
+              "number",
+              "label",
+              "x",
+              "y",
+              "accessible",
+              "companion_for",
+              "view_restriction",
+              "state",
+              "owned",
+              "hold_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "seats"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.policies.get",
+    "description": "Read current published transfer/refund/delivery policy.",
+    "read_only": true,
+    "scope": "seatline.policies.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "show_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "show_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "policy": {
+          "$ref": "schemas/seed.schema.json#/$defs/policy"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "policy",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.holds.create",
+    "description": "Hold one to six currently available seats.",
+    "read_only": false,
+    "scope": "seatline.holds.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "show_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "seat_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "maxItems": 6
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "show_id",
+        "seat_ids",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "hold": {
+          "$ref": "schemas/seed.schema.json#/$defs/hold"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "hold"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.holds.release",
+    "description": "Release a seat hold without a purchase.",
+    "read_only": false,
+    "scope": "seatline.holds.release",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "hold": {
+          "$ref": "schemas/seed.schema.json#/$defs/hold"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "hold"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.purchases.preview",
+    "description": "Review exact seats, face value, fees, current policy and authority before purchase.",
+    "read_only": false,
+    "scope": "seatline.purchases.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hold_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mandate_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "hold_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "$ref": "schemas/seed.schema.json#/$defs/preview"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.purchases.confirm",
+    "description": "Confirm a current authorized preview once; synthetic payment only.",
+    "read_only": false,
+    "scope": "seatline.purchases.confirm",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "order": {
+          "$ref": "schemas/seed.schema.json#/$defs/order"
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/seed.schema.json#/$defs/ticket"
+          },
+          "maxItems": 600
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "order",
+        "tickets"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.transfers.preview",
+    "description": "Review exact tickets and recipient without changing their holder.",
+    "read_only": false,
+    "scope": "seatline.transfers.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "maxItems": 6
+        },
+        "recipient_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "ticket_ids",
+        "recipient_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "$ref": "schemas/seed.schema.json#/$defs/preview"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.transfers.send",
+    "description": "Send an invitation; the holder changes only after a trusted recipient decision.",
+    "read_only": false,
+    "scope": "seatline.transfers.send",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "transfer": {
+          "$ref": "schemas/seed.schema.json#/$defs/transfer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "transfer"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.transfers.cancel",
+    "description": "Cancel only an unaccepted invitation.",
+    "read_only": false,
+    "scope": "seatline.transfers.cancel",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "transfer": {
+          "$ref": "schemas/seed.schema.json#/$defs/transfer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "transfer"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.returns.preview",
+    "description": "Review a request to the current holder to return a transferred ticket.",
+    "read_only": false,
+    "scope": "seatline.returns.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "ticket_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "$ref": "schemas/seed.schema.json#/$defs/preview"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.returns.request",
+    "description": "Request a return; this is not acceptance on the holder\u2019s behalf.",
+    "read_only": false,
+    "scope": "seatline.returns.request",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "transfer": {
+          "$ref": "schemas/seed.schema.json#/$defs/transfer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "transfer"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.refunds.preview",
+    "description": "Review exact eligible line amounts and original payment destination.",
+    "read_only": false,
+    "scope": "seatline.refunds.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "maxItems": 6
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "ticket_ids",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "$ref": "schemas/seed.schema.json#/$defs/preview"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "seatline.refunds.request",
+    "description": "Commit a refund request; approval, processing and paid are separate trusted events.",
+    "read_only": false,
+    "scope": "seatline.refunds.request",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "refund": {
+          "$ref": "schemas/seed.schema.json#/$defs/refund"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "refund"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

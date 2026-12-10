@@ -1,0 +1,46 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "seatline-m1",
+  "version": "0.1.0",
+  "description": "Original synthetic two-show/one-venue M1 smoke scene, not the full evaluation corpus.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "Seatline build-package.py",
+        "tool_version": "0.1.0",
+        "seed": 1,
+        "parameters": {
+          "scene": "m1"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "One original venue PNG is referenced as two show-parent-scoped assets; identical bytes are intentional, not two distinct venue maps."
+  ],
+  "expected_counts": {
+    "records": 53,
+    "assets": 2
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "allow",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
