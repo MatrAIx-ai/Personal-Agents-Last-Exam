@@ -1,0 +1,19 @@
+{
+  "name": "@pale/app-inkwell",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs",
+    "test:checkout": "node --test tests/checkout.test.cjs",
+    "example": "node examples/run.cjs",
+    "build": "node scripts/build-contracts.cjs && node scripts/build-fixture.cjs",
+    "check:fixture": "node scripts/check-fixture.cjs",
+    "web": "node ../../runtime/web/server.cjs --app inkwell --registry web.registry.json --run inkwell-web --profile sandbox",
+    "test:web": "node --test tests/web.test.cjs",
+    "test:browser": "node tests/web.browser.cjs"
+  }
+}
