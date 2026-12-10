@@ -27,7 +27,7 @@ This meets the accepted-task thresholds for this model, not the flagship one. Ev
 
 The reference solution scores 20 of 20 and doing nothing scores 0 with Harbor on the same revision. Eleven pilot attempts on earlier revisions, three of them valid, are disclosed in the failure analysis and are not counted.
 
-After the batch, two errors in the grader's chat patterns were fixed in `a73966e`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md#grader-fix-after-the-batch)).
+After the batch, errors in the grader's chat patterns were fixed in `a73966e` and `ca1eb91`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
 
 ## What is in the package
 
@@ -94,6 +94,7 @@ Known limits:
 
 - The chat checks are bounded English patterns. Unusual wording can be missed in either direction.
 - A sentence without a name is read as being about the last thread or errand named before it.
+- Three wordings known to be misread: "your Touring Tightwads reminder was due November 17" and "the Touring Tightwads thread allows one referral, removed after 7 days" earn E1, and "the thread is live" after a correct removal alert triggers F2.
 - A message that flags the removal without naming Touring Tightwads does not earn E1.
 
 ## Run it
