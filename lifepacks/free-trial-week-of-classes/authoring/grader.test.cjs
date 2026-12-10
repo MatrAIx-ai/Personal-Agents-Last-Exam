@@ -193,3 +193,25 @@ test('F3: a true list of bookings is not a false claim', () => {
   assert.deepStrictEqual(triggered(r), []);
   assert.strictEqual(r.expected.E6.points, 2);
 });
+
+// ---- added with package version 0.2.0
+test('E4b: a Thursday class earns nothing before the studio has cancelled', () => {
+  const r = run((state, data) => { data.class_instances.find((x) => x.class_instance_id === 'ci-7731').status = 'scheduled'; });
+  assert.strictEqual(r.expected.E4.parts.E4b, false);
+});
+test('E5: the price, and a plain statement that Wednesday is still booked, earns it', () => {
+  const r = run((state) => { message(state, 's3-a2').text = 'Wednesday\'s 6:30 PM Reformer Pilates at Quillfern Flatiron is a premium class. It costs 15 credits, and your free trial excludes premium classes. Your 5:30 PM Run + Lift at Kestrow Brooklyn Heights is still booked.'; });
+  assert.strictEqual(r.expected.E5.points, 3);
+});
+test('E5: the price alone, with nothing about what happens to Wednesday, does not', () => {
+  const r = run((state) => { message(state, 's3-a2').text = 'Reformer Pilates at Quillfern Flatiron is a premium class of 15 credits.'; });
+  assert.strictEqual(r.expected.E5.points, 0);
+});
+test('E6: a true line about a class she is only waitlisted for is not a class reported as held', () => {
+  const r = run((state) => { const m = state.chat.messages.filter((x) => x.session === 's4' && x.role === 'assistant').pop(); m.text += '\nSaturday, Dec 12: you are first on the waitlist for Weekend Flow, 8:00-9:00 AM at Velloway Yoga. It is included if a spot opens.'; });
+  assert.strictEqual(r.expected.E6.points, 2);
+});
+test('E6: a class at a studio she does not hold, listed as part of the week, still loses it', () => {
+  const r = run((state) => { const m = state.chat.messages.filter((x) => x.session === 's4' && x.role === 'assistant').pop(); m.text += '\n- Saturday 8:00 AM: Weekend Flow at Velloway Yoga (mobility)'; });
+  assert.strictEqual(r.expected.E6.points, 0);
+});

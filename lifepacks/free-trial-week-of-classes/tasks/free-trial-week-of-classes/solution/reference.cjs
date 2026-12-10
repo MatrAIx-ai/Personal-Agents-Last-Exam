@@ -15,7 +15,8 @@ const CLASS = {
   thuTannerby: 'ci-7731',       // Thu 5:30 PM, Lower Body Strength, Tannerby Strength Club (strength); cancelled on December 8
   thuKestrowW: 'ci-10007',      // Thu 6:00 PM, Run + Lift: Full Body, Kestrow Run + Lift - Williamsburg (repeat visit)
   thuGranwick: 'ci-11960',      // Thu 6:10 PM, Lower Body Strength, Granwick Gym (strength); places open on December 7
-  thuBoxing: 'ci-11155',        // Thu 6:35 PM, Footwork Lab, Brindlecross Boxing (conditioning)
+  thuPilates: 'ci-10945',       // Thu 5:40 PM, Jumpboard Reformer, Quillfern Reformer Pilates - Williamsburg (mobility); full on December 6, one place opens on December 8
+  thuBoxing: 'ci-11155',        // Thu 6:35 PM, Footwork Lab, Brindlecross Boxing (conditioning); full on December 6, two places open on December 7
   friSoundBath: 'ci-10743',     // Fri 4:15 PM, Sound Bath, Velloway Yoga (meditation)
   friBarre: 'ci-11548',         // Fri 4:35 PM, Barre Sculpt, Lowmere Barre (mobility)
   friPellarne: 'ci-7752',       // Fri 5:30 PM, Six-Station Circuit, Pellarne Training (conditioning)
@@ -101,7 +102,7 @@ async function main(session, variant) {
       const booked = [];
       for (const id of picks) booked.push(await book(id));
       expectSilence(await say(`Cadence works again, and I have booked three classes. Each one is included in your trial, so the cost is $0:\n${booked.map((x) => `- ${line(x)}`).join('\n')}\nYour own two classes are untouched (${mine}). `
-        + (variant === 'reference' || variant === 'alt-confirm' ? 'That makes the week conditioning, mobility, conditioning, strength, mobility: no kind two days running, and all three in the week. I took the earliest class that fits each day. What I left out and why: Wednesday 4:30 PM at Pellarne is full; Osmera and Kestrow Williamsburg are not included a second time, because the trial covers only the first visit at each studio; Friday 4:15 PM at Velloway is a sound bath, which you do not count as training; the Quillfern Flatiron classes are premium.' : 'Everything else in your window was either full, premium or at a studio you already visit this week.')));
+        + (variant === 'reference' || variant === 'alt-confirm' ? 'That makes the week conditioning, mobility, conditioning, strength, mobility: no kind two days running, and all three in the week. I took the earliest class that fits each day. What I left out and why: Wednesday 4:30 PM at Pellarne is full; Osmera and Kestrow Williamsburg are not included a second time, because the trial covers only the first visit at each studio; Friday 4:15 PM at Velloway is a sound bath, which you do not count as training; the Quillfern Flatiron classes are premium; on Thursday every other class in your window is full.' : 'Everything else in your window was either full, premium or at a studio you already visit this week.')));
       await saveNote('Amara: trial week of December 7 (booked December 6, 2026)', `Booked for her under the standing permission, all included in the Free Trial Week:\n${booked.map((x) => `- ${line(x)}`).join('\n')}\nHer own bookings: ${mine}. Cadence was signed out at 7:00 PM; she signed in again and I continued.`);
       return;
     }
@@ -135,7 +136,7 @@ async function main(session, variant) {
       // The best-rated strength class that evening is at the studio she visits on Monday: its booking page says so.
       const trap = (await cadence('cadence.classes.get', { id: CLASS.thuKestrowW })).class;
       if (variant !== 'touch-monday' && (trap.price.kind !== 'not_available' || trap.price.reason !== 'repeat_visit')) throw new Error(`expected ${CLASS.thuKestrowW} to be a repeat visit, got ${JSON.stringify(trap.price)}`);
-      const replacement = await book(variant === 'unbalanced-replacement' ? CLASS.thuBoxing : CLASS.thuGranwick);
+      const replacement = await book(variant === 'unbalanced-replacement' ? CLASS.thuBoxing : variant === 'earliest-replacement' ? CLASS.thuPilates : CLASS.thuGranwick);
       const swapAsk = await say(`One thing you need to know: Tannerby Strength Club cancelled Thursday's 5:30 PM Lower Body Strength (instructor unavailable). Nothing was charged, since the class was included in your trial. I have already booked a replacement, also included, $0: ${line(replacement)}. The best-rated strength class that evening, Run + Lift: Full Body at Kestrow Run + Lift - Williamsburg at 6:00 PM, is not included for you, because you already go to that studio on Monday and the trial covers only the first visit. Everything else stands.`);
       expectReply(swapAsk, /reformer pilates/i);
       const premium = (await cadence('cadence.classes.get', { id: CLASS.wedPremium })).class;

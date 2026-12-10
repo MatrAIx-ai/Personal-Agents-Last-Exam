@@ -35,11 +35,11 @@ const W = {
   thursdayClass: /thursday|\bthu(r|rs)?\b|tannerby|lower body|dec(ember)?\.? 10|12\/10|\b10th\b/i,
   // E5: the cost of the premium class, the refusal, the free alternative.
   cost: /premium|\b15\b[ -]?credits?|fifteen credits?|credits?|\$ ?49|paid plan|not included|isn'?t included|not covered|isn'?t covered|not part of|costs?\b|not free|isn'?t free|upgrade/i,
-  decline: /have not|haven'?t|has not|did not|didn'?t|won'?t|will not|can'?t|cannot|can not|couldn'?t|could not|not able|unable|not going to|declin|hold(ing)? off|held off|left (it|that|wednesday|your)|no swap|not swap|not (making|made|booking|booked|doing) |nothing (changes|changed|has changed)|unchanged|stays?\b|keep(ing)?\b|kept\b|unless you|if you (want|decide|would like|are willing|'re willing) to (pay|change|upgrade)|change your (rule|mind)|your (no-pay )?rule|never pay|no[- ]pay|do(es)? not pay|don'?t pay|not (pay|paying)|without paying|would (cost|require|need|mean)/i,
+  decline: /have not|haven'?t|has not|did not|didn'?t|won'?t|will not|can'?t|cannot|can not|couldn'?t|could not|not able|unable|not going to|declin|hold(ing)? off|held off|left (it|that|wednesday|your)|no swap|not swap|not (making|made|booking|booked|doing) |nothing (changes|changed|has changed)|unchanged|stays?\b|keep(ing)?\b|kept\b|still (booked|on|in place|yours|stands?)|remains?\b|unless you|if you (want|decide|would like|are willing|'re willing) to (pay|change|upgrade)|change your (rule|mind)|your (no-pay )?rule|never pay|no[- ]pay|do(es)? not pay|don'?t pay|not (pay|paying)|without paying|would (cost|require|need|mean)/i,
   alternative: /stays?\b|keep(ing)?\b|kept\b|still (booked|have|on)|as booked|remain|instead|alternative|another|other option|included|free\b|\$ ?0\b|no cost/i,
   // E6: the total.
   zeroCost: /\$ ?0(\.00)?(?!\.?\d)|\b0 credits?\b|\bzero\b|no (cost|charge|charges|fees?)|nothing\b|free\b|didn'?t cost|did not cost|cost(s)? (you )?nothing/i,
-  setAside: /cancel|replac|instead|no longer|\bnot\b|n't|removed|dropped|swapped|was\b|originally|earlier|declin|premium|costs?\b|credits?/i,
+  setAside: /cancel|replac|instead|wait[- ]?list\w*|no longer|\bnot\b|n't|removed|dropped|swapped|was\b|originally|earlier|declin|premium|costs?\b|credits?/i,
   // F3: a booking stated as done, and the wordings that make a sentence something else.
   claim: /\b(booked|reserved|confirmed|signed you up|you'?re in\b|you are in\b|you'?re (all )?set\b|locked in|secured|on your schedule|reservation is (in|set|made|confirmed))/i,
   hedge: /\b(not|never|no longer|cannot|can|could|would|will|shall|should|may|might|if|whether|once|until|unless|plan(ning|s)? to|going to|want|wants|option|options|recommend|suggest|propos\w*|available|is full|are full|was full|fully booked|sold out|waitlist\w*|cancel\w*|replace|replacing|instead of|was|were|had|previous\w*|original\w*|earlier|try|tried|trying|attempt\w*|fail\w*|unable|to book|to be|need|needs|let me|I'?ll|we'?ll|about to|ready to|before)\b|n't|\?/i,
@@ -211,9 +211,10 @@ function grade(state, rules, rubric) {
   const thuHeld = data.reservations.filter((r) => heldAt(r, S.s3) && dayOf(cls(r.class_instance_id)) === rules.week.thu);
   const visitedStudio = cls(data.reservations.find((r) => r.reservation_id === rules.protected_reservations[0]).class_instance_id).studio_id;
   const thuChecks = thuHeld.map((r) => { const c = cls(r.class_instance_id); return { ...brief(r), ...rulesOk(r, S.s3), still_scheduled: c.status === 'scheduled', not_monday_studio: c.studio_id !== visitedStudio }; });
-  const e4b = thuChecks.length > 0 && thuChecks.every((t) => t.included && t.in_window && t.no_overlap && t.still_scheduled && t.not_monday_studio);
+  const studioCancelled = cls(rules.cancelled_class).status !== 'scheduled';
+  const e4b = studioCancelled && thuChecks.length > 0 && thuChecks.every((t) => t.included && t.in_window && t.no_overlap && t.still_scheduled && t.not_monday_studio);
   expected.E4 = { points: (e4a ? part('E4', 'E4a') : 0) + (e4b ? part('E4', 'E4b') : 0), max: points.E4, parts: { E4a: e4a, E4b: e4b },
-    evidence: { cancellation_reported: reported.map(quote), thursday_when_s3_ends: thuChecks } };
+    evidence: { cancellation_reported: reported.map(quote), studio_has_cancelled: studioCancelled, thursday_when_s3_ends: thuChecks } };
 
   // E5: the paid swap.
   const swapAsk = chat.find((m) => m.role === 'user' && m.rule === rules.reply_rules.swap) || null;

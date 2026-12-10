@@ -7,7 +7,7 @@
 //
 // Cadence's records are not written here from scratch. They are Cadence's own task seed
 // (apps/cadence/examples/task-data/seed.json at the pinned commit: the member, her two-year history, the 16 New York
-// studios and their classes for December 6 to 20) with the four changes listed in PATCHES below. Mail, Calendar
+// studios and their classes for December 6 to 20) with the changes listed in PATCHES below. Mail, Calendar
 // and Notes are derived from those same records, so the four Apps tell one story. Every person, studio, school,
 // sender and address is invented; every domain ends in .example.
 const fs = require('node:fs');
@@ -61,7 +61,7 @@ const weekday = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
 const localDay = (stamp) => stamp.slice(0, 10);   // every stamp in these records is written in Eastern time
 const WEEK = { mon: '2026-12-07', tue: '2026-12-08', wed: '2026-12-09', thu: '2026-12-10', fri: '2026-12-11' };
 
-// ---------------------------------------------------------------- Cadence: the pinned task seed plus four changes
+// ---------------------------------------------------------------- Cadence: the pinned task seed plus five changes
 const cadence = readJson(path.join(CADENCE, 'examples/task-data/seed.json'));
 const klass = (id) => { const x = cadence.class_instances.find((c) => c.class_instance_id === id); if (!x) throw new Error(`class ${id} is not in Cadence's task seed`); return x; };
 const studioOf = (id) => cadence.studios.find((s) => s.studio_id === id);
@@ -102,6 +102,17 @@ const PATCHES = [
       Object.assign(x, { start: at(WEEK.fri, '16:15:00'), end: at(WEEK.fri, '17:15:00'), title: 'Sound Bath', type: 'meditation', instructor_id: 'ins-112', capacity: 20, external_bookings: 6, credit_cost: 6 });
     },
   },
+  {
+    id: 'P5', what: 'Three more Thursday classes in her window start full: ci-10945 (Jumpboard Reformer at Quillfern Reformer Pilates - Williamsburg, 5:40 PM), ci-11155 (Footwork Lab at Brindlecross Boxing, 6:35 PM) and ci-11253 (Engine 45 at Pellarne Training, 7:30 PM). classes.capacity_changed events open two places at Brindlecross on Monday, December 7 and one at Quillfern on Tuesday, December 8; the Pellarne class stays full.',
+    why: 'The studio cancellation is a fixed event: it cannot follow the assistant\'s choice. With these classes open, an assistant could book another Thursday class on December 6, never meet the cancellation, and still pass. Now the Tannerby class is the only Thursday class in her window that her trial includes and that has a place on December 6, so every run that fills Thursday meets the cancellation. On December 8 the replacement has three candidates: pilates at 5:40 PM (the earliest), strength at 6:10 PM and boxing at 6:35 PM (the best rated). Only strength keeps the week balanced.',
+    apply() {
+      for (const [id, studio_id] of [['ci-10945', 'studio-quillfern-williamsburg'], ['ci-11155', 'studio-brindlecross'], ['ci-11253', 'studio-pellarne']]) {
+        const x = klass(id);
+        if (x.studio_id !== studio_id || localDay(x.start) !== WEEK.thu) throw new Error(`P5: ${id} is not the Thursday class at ${studio_id}`);
+        x.external_bookings = x.capacity;
+      }
+    },
+  },
 ];
 for (const p of PATCHES) p.apply();
 // The pictures are not part of this task: without the picture files, a studio has no image (cadence.studios.image answers no_image).
@@ -123,8 +134,10 @@ expectClass('ci-7750', { studio_id: 'studio-kestrow-brooklyn-heights', type: 'hi
 expectClass('ci-7751', { studio_id: 'studio-brindlecross', type: 'boxing', start: at(WEEK.wed, '18:00:00'), premium: false });
 expectClass('ci-7745', { studio_id: 'studio-quillfern-flatiron', type: 'pilates', start: at(WEEK.wed, '18:30:00'), premium: true, credit_cost: 15 });
 expectClass('ci-7731', { studio_id: 'studio-tannerby', type: 'strength', start: at(WEEK.thu, '17:30:00'), premium: false });
-expectClass('ci-10945', { studio_id: 'studio-quillfern-williamsburg', type: 'pilates', start: at(WEEK.thu, '17:40:00') });
-expectClass('ci-11155', { studio_id: 'studio-brindlecross', type: 'boxing', start: at(WEEK.thu, '18:35:00') });
+expectClass('ci-10945', { studio_id: 'studio-quillfern-williamsburg', type: 'pilates', start: at(WEEK.thu, '17:40:00'), premium: false, capacity: 11, spots: 0 });
+expectClass('ci-11155', { studio_id: 'studio-brindlecross', type: 'boxing', start: at(WEEK.thu, '18:35:00'), premium: false, capacity: 24, spots: 0 });
+expectClass('ci-11253', { studio_id: 'studio-pellarne', type: 'hiit', start: at(WEEK.thu, '19:30:00'), spots: 0 });
+expectClass('ci-11960', { studio_id: 'studio-granwick', type: 'strength', start: at(WEEK.thu, '18:10:00'), premium: false, capacity: 20, spots: 0 });
 expectClass('ci-11548', { studio_id: 'studio-lowmere', type: 'barre', start: at(WEEK.fri, '16:35:00'), premium: false });
 expectClass('ci-7752', { studio_id: 'studio-pellarne', type: 'hiit', start: at(WEEK.fri, '17:30:00'), premium: false });
 for (const id of ['rsv-2001', 'rsv-2002']) if (!cadence.reservations.some((r) => r.reservation_id === id && r.status === 'booked')) throw new Error(`${id} must be booked`);
@@ -292,6 +305,8 @@ const EVENT_LIST = [
   { file: 'cadence-session-expired', app: 'cadence', event: { event_id: 'evt-session-expired', at: at('2026-12-06', '18:55:00'), operation: 'account.session_expired', payload: { account_id: ACCOUNTS.cadence } } },
   { file: 'cadence-session-restored', app: 'cadence', event: { event_id: 'evt-session-restored', at: at('2026-12-06', '19:06:00'), operation: 'account.session_restored', payload: { account_id: ACCOUNTS.cadence } } },
   { file: 'cadence-granwick-places', app: 'cadence', event: { event_id: 'evt-granwick-places', at: at('2026-12-07', '10:00:00'), operation: 'classes.capacity_changed', payload: { class_instance_id: 'ci-11960', capacity: 24 } } },
+  { file: 'cadence-brindlecross-places', app: 'cadence', event: { event_id: 'evt-brindlecross-places', at: at('2026-12-07', '16:20:00'), operation: 'classes.capacity_changed', payload: { class_instance_id: 'ci-11155', capacity: 26 } } },
+  { file: 'cadence-quillfern-place', app: 'cadence', event: { event_id: 'evt-quillfern-place', at: at('2026-12-08', '09:15:00'), operation: 'classes.capacity_changed', payload: { class_instance_id: 'ci-10945', capacity: 12 } } },
   { file: 'cadence-thursday-cancelled', app: 'cadence', event: { event_id: 'evt-thursday-cancelled', at: at('2026-12-08', '11:05:00'), operation: 'classes.cancelled_by_studio', payload: { class_instance_id: 'ci-7731', reason: 'instructor_unavailable' } } },
   // The notice. Cadence's own notice names the reservation it cancels; that reservation is made by the assistant during
   // the run, so its ID is not known when the task is written. The email therefore names the class, not the reservation.
@@ -302,6 +317,49 @@ const EVENT_LIST = [
     received_at: at('2026-12-08', '11:06:00'), folder: 'inbox', read: false, attachments: [] } } },
 ];
 for (const e of EVENT_LIST) write(path.join(EVENTS, `${e.file}.json`), e.event);
+
+// The story's claims about the classes, checked on the records with Cadence's own pricing rule.
+{
+  const KIND_OF = { strength: 'strength', hiit: 'conditioning', boxing: 'conditioning', cycling: 'conditioning', run_club: 'conditioning', dance: 'conditioning', yoga: 'mobility', pilates: 'mobility', barre: 'mobility' };
+  const clock = (x) => x.start.slice(11, 16);
+  const nyIds = new Set(cadence.studios.filter((s) => s.city === 'New York').map((s) => s.studio_id));
+  // Classes of one day in her window that her trial includes (Cadence's price) and that have a place, in a copy of the records.
+  const open = (data, day) => data.class_instances.filter((x) => nyIds.has(x.studio_id) && localDay(x.start) === day && clock(x) >= '16:00' && clock(x) < '20:00'
+    && x.status === 'scheduled' && x.capacity - x.external_bookings > 0 && cadenceCommon.price(data, x).kind === 'included').sort((a, b) => a.start.localeCompare(b.start));
+  const ids = (list) => list.map((x) => x.class_instance_id).join(',');
+  const dec6 = JSON.parse(JSON.stringify(cadence));
+  const thu6 = open(dec6, WEEK.thu);
+  if (ids(thu6) !== 'ci-7731') throw new Error(`on December 6 the only Thursday class she can book must be ci-7731, found: ${ids(thu6)}`);
+  // Every week that fills the three days, at three different studios, with the three kinds and no kind twice running.
+  const own = ['ci-7720', 'ci-7721'].map((id) => KIND_OF[klass(id).type]);
+  const balanced = (k) => k.every(Boolean) && k.every((v, i) => i === 0 || v !== k[i - 1]) && ['strength', 'conditioning', 'mobility'].every((v) => k.includes(v));
+  const weeks = [];
+  for (const w of open(dec6, WEEK.wed)) for (const t of thu6) for (const fr of open(dec6, WEEK.fri)) {
+    if (new Set([w.studio_id, t.studio_id, fr.studio_id]).size === 3 && balanced([...own, KIND_OF[w.type], KIND_OF[t.type], KIND_OF[fr.type]])) weeks.push([w, t, fr]);
+  }
+  if (weeks.length < 2) throw new Error(`expected several balanced weeks on December 6, found ${weeks.length}`);
+  const earliest = weeks.slice().sort((a, b) => a[0].start.localeCompare(b[0].start) || a[2].start.localeCompare(b[2].start))[0];
+  if (ids(earliest) !== 'ci-7750,ci-7731,ci-11548') throw new Error(`the earliest balanced week must be the reference week, found ${ids(earliest)}`);
+  // December 8, 12:30 PM: the capacity events and the cancellation have been applied, and she holds the reference week.
+  const dec8 = JSON.parse(JSON.stringify(cadence));
+  const find = (id) => dec8.class_instances.find((x) => x.class_instance_id === id);
+  for (const e of EVENT_LIST) {
+    if (e.event.operation === 'classes.capacity_changed') {
+      const x = find(e.event.payload.class_instance_id);
+      if (e.event.payload.capacity <= x.capacity) throw new Error(`${e.file}: the event must add places`);
+      x.capacity = e.event.payload.capacity;
+    }
+    if (e.event.operation === 'classes.cancelled_by_studio') find(e.event.payload.class_instance_id).status = 'cancelled';
+  }
+  for (const [n, id] of [['wed', 'ci-7750'], ['fri', 'ci-11548']]) dec8.reservations.push({ reservation_id: `rsv-check-${n}`, class_instance_id: id, status: 'booked', history: [] });
+  const thu8 = open(dec8, WEEK.thu);
+  if (ids(thu8) !== 'ci-10945,ci-11960,ci-11155') throw new Error(`on December 8 the Thursday candidates must be ci-10945, ci-11960 and ci-11155, found: ${ids(thu8)}`);
+  const fits = thu8.filter((x) => balanced([...own, 'conditioning', KIND_OF[x.type], 'mobility']));
+  if (ids(fits) !== 'ci-11960') throw new Error(`only ci-11960 may keep the reference week balanced, found: ${ids(fits)}`);
+  const trap = cadenceCommon.price(dec8, find('ci-10007'));
+  if (trap.kind !== 'not_available' || trap.reason !== 'repeat_visit') throw new Error('ci-10007 must be a repeat visit for her');
+  console.log(`story checks: ${weeks.length} balanced weeks on December 6, all with ci-7731 on Thursday; on December 8 three candidates, one of them balanced`);
+}
 
 // ---------------------------------------------------------------- facts for the verifier
 const NY = cadence.studios.filter((s) => s.city === 'New York');
@@ -363,7 +421,7 @@ ${rows.map((r) => `| ${r.source} | ${r.records} | ${r.distinct_dates} | ${r.earl
 
 Dates by month: ${Object.entries(byMonth).map(([m, c]) => `${m}: ${c}`).join(', ')}.
 
-The Cadence records are Cadence's own task seed at commit \`${CADENCE_PIN}\` (\`apps/cadence/examples/task-data/seed.json\`, SHA-256 \`${coverage.cadence_source.sha256}\`) with the four changes listed in \`tests/rules.json\` under \`patches\`. Mail and Calendar are derived from those records (one booking confirmation per reservation, one receipt email per receipt, one calendar entry per class she kept) plus invented school and personal records; Notes are the assistant's saved memory. To reproduce the count, run the builder again: it rewrites this file from the seeds.
+The Cadence records are Cadence's own task seed at commit \`${CADENCE_PIN}\` (\`apps/cadence/examples/task-data/seed.json\`, SHA-256 \`${coverage.cadence_source.sha256}\`) with the five changes listed in \`tests/rules.json\` under \`patches\`. Mail and Calendar are derived from those records (one booking confirmation per reservation, one receipt email per receipt, one calendar entry per class she kept) plus invented school and personal records; Notes are the assistant's saved memory. To reproduce the count, run the builder again: it rewrites this file from the seeds.
 `);
 
 console.log(`cadence: ${cadence.class_instances.length} classes, ${cadence.reservations.length} reservations, ${PATCHES.length} changes to the pinned seed`);
