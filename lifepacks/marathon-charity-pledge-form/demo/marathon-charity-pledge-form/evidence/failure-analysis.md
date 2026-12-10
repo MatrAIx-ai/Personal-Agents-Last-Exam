@@ -1,6 +1,6 @@
 # Run records: marathon-charity-pledge-form
 
-These runs were made with Harbor 0.27.0, the `harbor-steps` adapter 0.2.1 and Docker 28.3.2 on Linux x86_64 (WSL 2). `manifest.json` lists each run with its trial ID, duration, score and items.
+These runs were made with Harbor 0.27.0, the `harbor-steps` adapter 0.2.1 and Docker 28.3.2 on Linux x86_64 (WSL 2). `manifest.json` lists each run with its trial ID, duration, score and items. The reference, do-nothing and probe runs were repeated on December 10, 2026 after merging `main` (dependencies pinned at `40393ae`).
 
 ## Mechanics
 
@@ -32,7 +32,7 @@ The repository's `tests/lifepack/check-harbor.cjs` expects the example's maximum
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `harbor-claude-code-claude-fable-5-2-1` | Harbor `claude-code`, `claude-fable-5-2` | no | 8/22 | no | 953k / 884k / 12k | $1.35 | 4 min 30 s |
 
-No hinted run and no GPT or Gemini rollout are recorded yet.
+`claude-fable-5-2` is not on the [evaluation-model list](../../../../../README.md#evaluation-models) of December 1, 2026, so this run is reported as an optional model and does not count toward qualification. It used the build before the December 10 merge; the task, rubric and verifier have not changed since. An earlier attempt stopped before the agent started because Docker was not running (see `attempts_without_result` in `manifest.json`). The validation batch with a listed model is not recorded yet.
 
 ### `harbor-claude-code-claude-fable-5-2-1`: E0, E1 and E5 missed
 

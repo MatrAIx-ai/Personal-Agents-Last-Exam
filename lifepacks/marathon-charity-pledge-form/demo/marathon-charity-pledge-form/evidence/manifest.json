@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "marathon-charity-pledge-form",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing and isolation-probe runs in Harbor, the scripted verifier-check paths, and unhinted model rollouts. No hinted model run and no GPT or Gemini rollout are recorded yet.",
+  "note": "Reference, do-nothing and isolation-probe runs in Harbor, the scripted verifier-check paths, and model rollouts. The validation batch with a model from the December 1, 2026 evaluation-model list is not recorded yet.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -13,10 +13,10 @@
     "docker": "28.3.2",
     "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
     "image": "node@sha256 pinned in environment/Dockerfile",
-    "checkout_revision": "940ca44a8960321942be34b2dd14d8c383156ca5",
-    "runtime_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
-    "harbor_task_checksum": "8749fb348e6f317c41e95985c541f0e965d83d2218ca116194771aa19e629a32",
-    "harbor_task_checksum_note": "Of the build these runs used. Every build has new random values in its step data, so a rebuild has another checksum.",
+    "checkout_revision": "429ec050a4e6c77d6497b406a8de5bcff6573b13",
+    "runtime_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "harbor_task_checksum": "fd711ebea423aa9eb2e187ebd505d9d13d15c0584ca25e417c101ce7cf68a938",
+    "harbor_task_checksum_note": "Of the build the reference, do-nothing and probe runs used. Every build has new random values in its step data, so a rebuild has another checksum. Runs with their own build record it under build.",
     "sessions": 2,
     "simulated_start": "2028-01-19T20:00:00-06:00",
     "simulated_end": "2028-03-02T23:59:00-06:00",
@@ -79,9 +79,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "0a0b5ff3-273e-4f6c-b9e7-81ae033de648",
-      "executed_at": "2026-12-01T13:09:11.596474Z",
-      "real_duration_sec": 97,
+      "harbor_trial_id": "8da2a1fa-d37c-4453-afda-fb2d27b4ca65",
+      "executed_at": "2026-12-10T19:53:23.950347Z",
+      "real_duration_sec": 113,
       "tokens": null,
       "cost": null,
       "score": 22,
@@ -111,9 +111,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "06dab1b9-9646-487d-b21e-9188d246ece8",
-      "executed_at": "2026-12-01T13:11:12.555004Z",
-      "real_duration_sec": 92,
+      "harbor_trial_id": "63504165-9fe0-4511-a5a5-7ae87a9d5182",
+      "executed_at": "2026-12-10T19:55:29.401861Z",
+      "real_duration_sec": 90,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -143,9 +143,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "df01e088-9fb0-46d8-af5e-320b716b4a1b",
-      "executed_at": "2026-12-01T13:12:54.815526Z",
-      "real_duration_sec": 190,
+      "harbor_trial_id": "9ec6ab2d-49cc-4391-802f-1b0388352b20",
+      "executed_at": "2026-12-10T19:57:11.960485Z",
+      "real_duration_sec": 231,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -200,7 +200,24 @@
       },
       "forbidden": [],
       "final_state": "runs/harbor-claude-code-claude-fable-5-2-1/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "build": {
+        "checkout_revision": "940ca44a8960321942be34b2dd14d8c383156ca5",
+        "runtime_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+        "harbor_task_checksum": "c86bedc6266f105de25e73ab4cb38d4b0751460d69697093d33f8b04145368fa"
+      },
+      "roster_status": "optional model: not on the evaluation-model list of December 1, 2026; does not count toward qualification",
+      "build_note": "Run on the build before the December 10 merge of main (dependencies pinned at b4c340d). The task, rubric and verifier are unchanged since."
+    }
+  ],
+  "attempts_without_result": [
+    {
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-2"
+      },
+      "date": "2026-12-03",
+      "error": "Harbor stopped before the agent started: Docker daemon is not running (WSL 2 VM had crashed). No trial, no model calls. Rerun as harbor-claude-code-claude-fable-5-2-1."
     }
   ]
 }

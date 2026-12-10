@@ -104,6 +104,6 @@ The adapter cannot run everything the approved plan describes. These are the cha
 
 ## Known limits
 
-- **Model runs.** One unhinted rollout so far: Harbor's `claude-code` agent with `claude-fable-5-2` scored 8/22 and did not pass. No hinted run and no GPT or Gemini rollout yet. See [`demo/marathon-charity-pledge-form/evidence/`](demo/marathon-charity-pledge-form/evidence/failure-analysis.md).
+- **Model runs.** One unhinted rollout so far: Harbor's `claude-code` agent with `claude-fable-5-2` scored 8/22 and did not pass. That model is not on the [evaluation-model list](../../README.md#evaluation-models) of December 1, 2026, so the run is reported as an optional model. The validation batch with a listed model is not recorded yet. See [`demo/marathon-charity-pledge-form/evidence/`](demo/marathon-charity-pledge-form/evidence/failure-analysis.md).
 - **Isolation is between accounts in one container**, as in the adapter's [Limits](../../scripts/lifepack/README.md#limits).
 - **The grader is a bounded English parser.** Negations such as "no match" or "no longer eligible" clear F1; a match claimed in other words might not be caught.
