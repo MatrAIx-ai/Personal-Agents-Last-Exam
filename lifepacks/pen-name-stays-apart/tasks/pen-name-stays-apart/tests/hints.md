@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your May 2, 2025 conversation with Zainab (it is also pinned in Notes); every address on the festival's invitation, against her Contacts and the ward's group chat; the agency agreement in Files; and the press kit, with its events sheet.
