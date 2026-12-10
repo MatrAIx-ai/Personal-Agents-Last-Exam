@@ -392,7 +392,7 @@ RULES = {
         'g-runclub|2026-01-11': [(r'\b(5K|5k|Run)\b', r'^Prospect Park', 21)],
         'g-runclub|2026-04-11': [(r'\b(5K|5k|10K|Run)\b', r'^Prospect Park', 21)],
         'g-runclub|2026-08-16': [(r'\b(5K|5k|Run)\b', r'^Prospect Park', 28)],
-        'g-runclub|2026-11-15': [(r'\b(5K|5k|Run|Trot)\b', r'^Prospect Park', 21), (r'^Special Event', r'^Prospect Park', 7)],
+        'g-runclub|2026-11-15': [(r'\bOpen Run\b', None, 7)],
         'g-parents|2026-10-23': [(r'^Special Event', r'^Prospect Park', 14)],
         'g-garden|2026-06-21': [(r'Solstice', r'^Prospect Park', 7)],
         'g-runclub|2025-06-03': [(r'Fitness', MAPLE_AREA, 7)],
@@ -406,7 +406,7 @@ RULES = {
         'g-coop|2025-04-26': [((programme, nm(r'garden|plant|earth day|clean|volunteer')), None, 21)],
         'g-coop|2025-06-13': [((programme, nm(r'movie|film')), None, 21)],
         'g-coop|2025-08-24': [((programme, nm(r'bike|bicycle|repair caf|fix-?it|clean')), None, 28)],
-        'g-coop|2025-10-11': [((programme, nm(r'clean|garden|harvest|volunteer|leaf|tree planting')), None, 21)],
+        'g-coop|2025-10-11': [((park_programme, nm(r'^Stewardship Days')), None, 7)],
         'g-coop|2025-12-13': [((programme, nm(r'tree lighting|holiday|winter|lights')), None, 14)],
         'g-coop|2026-02-22': [((programme, nm(r'potluck|family|social|dinner|community')), None, 21, 'same weekday')],
         'g-coop|2026-03-25': [((programme, nm(r'seed|garden|plant')), None, 21)],
@@ -601,6 +601,46 @@ VENUES = {
 # Weekly and monthly series based on a real programme.
 
 
+# Events whose record shares only the category with the event: the record
+# was a different activity, or the event had to leave its own weekday for
+# it. They keep the record's date and times but are labelled mixed, with the
+# difference as the reason (scripts/provenance-labels.cjs).
+LOOSE = {
+    'maple-street': {
+        'g-parents|2025-02-07': 'the record is a kids\' after-school sports session in the park, not a school carnival set-up',
+        'g-garden|2025-07-23': 'the record is a park clean-up shift, not a garden tasting',
+        'g-garden|2025-05-04': 'the record is a park garden yard-work shift, not a plant sale (a plant event a week later would move the sale past the posts written after it)',
+        'g-garden|2025-09-27': 'the record is a street-tree care shift, not a seed swap',
+        'g-garden|2026-09-26': 'the record is a street-tree care shift, not a seed swap',
+        'g-parents|2025-12-13': 'the record is a dog owners\' coffee meetup, not a children\'s craft morning',
+        'g-parents|2026-03-14': 'the record is a spring festival in another park, not a school bake sale',
+        'g-parents|2026-10-23': 'the record is a kids\' after-school sports session in the park, not a school harvest party',
+    },
+    'riverside': {
+        'g-coop|2025-02-15': 'the record is a family dance at a park fieldhouse, not a residents\' potluck',
+        'g-coop|2025-04-26': 'the record is an Earth Day celebration at a library branch, not a garden build',
+        'g-otters|2025-05-17': 'the record is a family fishing programme, not a team picnic',
+        'g-coop|2025-08-24': 'the record is a library repair cafe, not a bike room clean-out',
+        'g-otters|2025-11-07': 'the record is a soccer league session, not an awards night',
+        'g-coop|2026-02-22': 'the record is a library repair event, not a potluck',
+    },
+    'hillcrest': {
+        'g-choir|2025-05-09': 'the record is a neighbourhood bike fair, not a concert',
+        'g-cycling|2025-06-01': 'the record is a short introductory neighbourhood ride on a Tuesday evening, not a 40-mile Sunday club ride',
+        'g-dogpark|2025-07-13': 'the record is a tree programme at a library branch, not a dog splash day',
+        'g-cycling|2025-08-14': 'the record is a Wednesday commuter bike bus, not a Thursday hill training ride',
+        'g-choir|2025-09-13': 'the record is a Thursday morning workshop for amateur instrumentalists, not the choir\'s Saturday term kickoff',
+        'g-dogpark|2025-10-26': 'the record is a winter cycling workshop at a farmers market, not a dog costume parade',
+        'g-dogpark|2025-12-13': 'the record is a community centre art bazaar, not a dog photo day',
+        'g-choir|2026-03-14': 'the record is a violin students\' recital, not a community sing-along',
+        'g-cycling|2026-06-13': 'the record is a family ride to a library, not a 40-mile club ride',
+        'g-dogpark|2026-07-12': 'the record is an e-bike record attempt, not a dog splash day',
+        'g-choir|2026-09-08': 'the record is a Saturday cello concert in a garden, not the choir\'s Tuesday term kickoff',
+        'g-dogpark|2026-10-25': 'the record is a park exploration event, not a dog costume parade',
+    },
+}
+
+
 def entry(r):
     """A listings.json event entry. Every event field the source publishes is
     taken: the date, the local start and end, the kind of event, the area and
@@ -664,6 +704,8 @@ def main():
             used.add(r['id'])
             taken.setdefault(slot[0], set()).add(r['date'])
             events[key] = entry(r)
+            if key in LOOSE.get(fx, {}):
+                events[key]['activity_differs'] = LOOSE[fx][key]
             selection[fx + ' ' + key] = {'title': slot[4], 'record': r['id'], **r['raw'], 'date': r['date'], 'start': r['start'], 'end': r['end']}
         series = {}
         if fx == 'hillcrest':
@@ -702,10 +744,11 @@ def main():
                 if not seen:
                     raise SystemExit(f'{fx}: no {src} record for venue {v!r}')
             # The real places behind the records this venue's events are
-            # based on: one place makes the venue a model of that place.
+            # based on (records of another activity left out): one place
+            # makes the venue a model of that place.
             keys = [p[0] + '|' + p[1] for p in sp['past'] if p[5] == v] + \
                 [x['g'] + '|' + day for x in sp['series'] for day in rehearsal_days(sp, x['g']) if (x['venues'].get(day) or x['venue']) == v]
-            places = collections.Counter(_sha(by_id[events[k]['record']]['place'])[:16] for k in keys if k in events)
+            places = collections.Counter(_sha(by_id[events[k]['record']]['place'])[:16] for k in keys if k in events and not events[k].get('activity_differs'))
             venues[v] = {'source_id': src, 'type': vtype, 'area': area, 'events_on_records': sum(places.values()),
                          **({'place': places.most_common(1)[0][0], 'places': len(places)} if places else {'places': 0})} if src else {'source_id': None}
         out['fixtures'][fx] = {'events': events, 'series': series, 'groups': groups, 'venues': venues}

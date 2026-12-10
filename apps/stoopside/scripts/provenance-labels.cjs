@@ -12,7 +12,7 @@ const ANCHOR_SOURCE = 'cambridge-open-data-2026';
 // only the name, wording, exact place and ID are invented.
 const DEFINITIONS = [
   ['real', 'real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group\'s topic and the event\'s title), the area (kept as the fixture\'s neighbourhood) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)'],
-  ['mixed', 'at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme\'s cadence on a day the listing gives no session for, a record from another city, or a group or venue that combines several real organisers or places'],
+  ['mixed', 'at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme\'s cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record from another city, or a group or venue that combines several real organisers or places'],
   ['synthetic', 'nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)'],
 ];
 const SYNTHETIC_KINDS = ['members', 'memberships', 'rsvps', 'posts', 'sheets', 'swaps', 'deliveries', 'mail.messages'];
@@ -42,6 +42,8 @@ function eventLabel(key, e, {basis, anchored, clock}) {
     const capOk = !r.capacity || r.capacity === e.capacity;
     const took = ['date', 'local start and end', r.capacity && capOk && 'capacity'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
     const base = `${capWord(took)} from one dated "${r.kind}" record (${r.area}); the kind of event and the area are kept as the group's topic and the neighbourhood.`;
+    if (r.activity_differs) return {label: 'mixed', sources: [r.source_id], record: r.record,
+      note: `Date, local start and end from one dated "${r.kind}" record (${r.area}), but only the category matches: ${r.activity_differs}. The event's activity, title, description, exact place and RSVPs are made up.`};
     if (!capOk) return {label: 'mixed', sources: [r.source_id], record: r.record,
       note: `${base} The record's capacity (${r.capacity}) is not used, so the capacity is made up. Title, description, exact place and RSVPs made up.`};
     return {label: 'real', sources: [r.source_id], record: r.record,
