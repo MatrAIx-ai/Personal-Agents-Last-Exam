@@ -210,6 +210,7 @@ const BUSY = {[P]: ['09', '05'], [G]: ['03', '04', '05'], [B]: ['04', '06'], [RU
 // expected size from the record; the rest is the fixture's own (see
 // history.cjs addAnchors). They draw from their own stream.
 const REAL = require('./fixtures/real/cambridge-events-2026.json');
+const REAL_LISTINGS = require('./real-listings.cjs');
 const ANCHOR_STREAM = 20261014, EXTRA_STREAM = 20261115;
 const ANCHORS = [
   {record: '1232156', group: B, title: 'Fall block party', venue: '200 block of Maple St', guest_limit: 2,
@@ -332,13 +333,19 @@ function build() {
   const pastEvents = [...PAST].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
   const movedEvents = [], cancelledEvents = [];
   const stopAt = e => { const c = cancelledEvents.find(x => x[0] === e); return c ? ms(c[1]) : Infinity; };
-  for (const [g, date, start, hours, title, venue, capacity, guestLimit, opts = {}] of pastEvents) {
+  // A past event is held on the day and at the times of the real record it is
+  // based on, if any (scripts/real-listings.cjs); it keeps its spec day as its key.
+  const movedBy = {}, basis = {};
+  for (const row of pastEvents) {
+    const [g, slot, , , title, venue, capacity, guestLimit, specOpts = {}] = row;
+    const where = REAL_LISTINGS.place('maple-street', row), {date, start, hours} = where, opts = REAL_LISTINGS.moveOpts(specOpts, where.delta);
+    const answer = USER_PAST.find(([ug, ud]) => ug === g && ud === slot);
+    const mineAt = answer && [...answer.slice(0, 4), REAL_LISTINGS.moveAnswer(answer[4].replace('T', ' '), where.delta).replace(' ', 'T')];
     const s = at(date, start), host = roleAt(g);
-    const mineAt = USER_PAST.find(([ug, ud]) => ug === g && ud === date);
     const floor = Math.max(ms(at(GROUPS.find(x => x.id === g).created, '12:00')) + DAY, ms(joinDay[g + '|' + host]) + HOUR);
     const w = K.eventWindow(ms(s), capacity, mineAt && ms(at(mineAt[4].slice(0, 10), mineAt[4].slice(11))), floor,
       {openBy: opts.openBy ? ms(at(opts.openBy, '12:00')) : null});
-    const description = TEXT.descriptions[g + '|' + date];
+    const description = TEXT.descriptions[g + '|' + slot];
     if (!description) throw new Error(`no description for ${g} ${date} ${title}`);
     const e = {id: 'e-' + pad(eventNo++), group_id: g, title, description, start: s,
       end: iso(ms(s) + hours * 3600000), venue, capacity, guest_limit: guestLimit, rsvp_open: iso(w.open),
@@ -346,12 +353,14 @@ function build() {
     addEvent(e, e.created_at);
     if (opts.moved) movedEvents.push([e, opts.moved]);
     if (opts.cancelled) cancelledEvents.push([e, at(...opts.cancelled.split(' '))]);
-    const mine = USER_PAST.find(([ug, ud]) => ug === g && ud === date);
+    if (where.delta) movedBy[e.id] = where.delta;
+    if (where.basis) basis[e.id] = {key: g + '|' + slot, basis: where.basis};
+    const mine = mineAt;
     const reserve = mine ? 1 + mine[2] + mine[3] : 0;
     const pool = members(g, e.rsvp_open).filter(m => m !== 'm-001');
     // Members a post names as being there, and members who claimed a slot on
     // the event's sheet, answer yes.
-    const forced = [...new Set([...(opts.yes || []), ...(SHEET_CLAIMS[g + '|' + date] || [])])].map(mid).filter(m => m !== 'm-001');
+    const forced = [...new Set([...(opts.yes || []), ...(SHEET_CLAIMS[g + '|' + slot] || [])])].map(mid).filter(m => m !== 'm-001');
     const count = H.answerCount(rand, e, pool.length);
     const others = shuffle(pool.filter(m => !forced.includes(m))).slice(0, Math.max(0, count - forced.length)).sort();
     let used = 0;
@@ -412,6 +421,8 @@ function build() {
   // ---- Sign-up sheets ---------------------------------------------------------
   const byTitle = (g, title, year) => data.events.find(e => e.group_id === g && e.title === title && e.start.startsWith(year));
   const sheet = (id, e, title, lock, slots, claimAt) => {
+    // A sheet on a past event that moved to its record's day moves with it.
+    if (movedBy[e.id]) [lock, claimAt] = [lock, claimAt].map(t => { const l = iso(ms(t)).slice(0, 16); return at(REAL_LISTINGS.shiftDay(l.slice(0, 10), movedBy[e.id]), l.slice(11, 16)); });
     // Claims start once the event is posted (and not before the given date).
     if (ms(claimAt) < ms(e.created_at) + 2 * HOUR) claimAt = iso(ms(e.created_at) + 2 * HOUR);
     const s = {id, event_id: e.id, title, lock_at: lock, slots: slots.map(([sid, label, q, claims]) => ({id: sid, label, quantity: q, claims: []})), revisions: []};
@@ -553,7 +564,7 @@ function build() {
     ],
     objects: {groups: GROUPS.map(g => g.id), events: ['e-0117', 'e-0118', 'e-0121', 'e-0125', 'e-0127', 'e-0130', 'e-0140'], sheets: ['s-0022', 's-0024', 's-0026']},
   };
-  return {data, binding, anchored};
+  return {data, binding, anchored, basis};
 }
 
 // The manifest seed: Hillcrest, whose clock is the shared apps.registry.json
@@ -582,45 +593,42 @@ function buildAll() {
   const B = require('./fixture-builder.cjs');
   return FIXTURES.map(f => {
     if (!f.spec) {
-      const {data, binding, anchored} = build();
-      return {...f, data, bindingData: binding, anchored, mailSeed: B.mailSeed({mail: require('./fixtures/maple-street-mail.cjs')}, data)};
+      const {data, binding, anchored, basis} = build();
+      const out = {...f, data, bindingData: binding, anchored, basis, mailSeed: B.mailSeed({mail: require('./fixtures/maple-street-mail.cjs')}, data)};
+      return {...out, labels: LABELS.labels(out)};
     }
     const spec = require(f.spec);
     const out = B.build(spec);
-    return {...f, data: out.data, bindingData: out.binding, mailSeed: out.mail, anchored: out.anchored, clock: spec.clock, history_from: spec.historyFrom.slice(0, 10), rng_seed: spec.rngSeed, zone: spec.zone};
+    const built = {...f, data: out.data, bindingData: out.binding, mailSeed: out.mail, anchored: out.anchored, basis: out.basis, clock: spec.clock, history_from: spec.historyFrom.slice(0, 10), rng_seed: spec.rngSeed, zone: spec.zone};
+    return {...built, labels: LABELS.labels(built)};
   });
 }
 
 // Provenance recorded for every source (docs/submission-evidence.md section 3).
 const ANCHOR_SOURCE = 'cambridge-open-data-2026';
+const LISTINGS_PROVENANCE = require('./fixtures/real/provenance.json');
 const PROVENANCE = {
-  kind: 'synthetic, with a few mixed records anchored on real open data (see record_labels)',
+  kind: 'synthetic people and activity on groups, venues and event schedules based on real public listings (mixed records; see labels)',
   real_records: 0,
+  real_listings: 'Groups, venues and past events are based on real public event listings of 2025 and 2026 in one city per fixture (Maple St: Brooklyn, New York City permitted events; Riverside: Chicago Park District permits and a Chicago Public Library programme; Hillcrest: City of Portland parks and transportation events and the community music centre class listing). The anonymised extract is scripts/fixtures/real/listings.json, built by scripts/fixtures/real/extract-listings.py from raw files kept outside the repository; scripts/fixtures/real/provenance.json lists every source with its URL, licence, collection time and SHA-256. An event based on a record takes its date and, where the record gives them, its local start and end; a weekly or monthly series takes its weekday, hours and term or monthly pattern. A group takes its topic, cadence and season from a real organiser or programme, and a venue its kind of place and area. Names, titles, descriptions, organisers, exact places, capacities, hosts and every member, RSVP, post and Mail message are made up. Each group, venue and event is labelled real, mixed or synthetic with its source in fixtures/provenance/<fixture>.json.',
   real_anchor: 'Real public community events held between 2026-09-12 and 2026-11-21, collected on 2026-12-06 from two City of Cambridge, Massachusetts open datasets published under ODC-PDDL-1.0 (source ' + ANCHOR_SOURCE + ', extract scripts/fixtures/real/cambridge-events-2026.json, 111 records with names, addresses and free text removed). Four events are mixed records built on one record each (record_labels lists them): the record gives the date, the local start and end time and the capacity (its expected size); the group, title wording, venue, description, RSVP window and RSVPs are synthetic. Every other record is synthetic. No data from the brand platform is used.',
   generation: 'Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).',
-  language_model_assistance: 'The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, extra posts for busy weeks, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir\'s weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs, apart from the anchored events, whose date, times and size come from the real record. A fixed-seed generator draws who else answers a past event and when, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group\'s own time zone. Hand-written extra posts for busy weeks (before and after the larger events) come on top, so a group can have up to six posts in a month; their day is written by hand and their time, author and repliers are drawn from a separate stream. Member email addresses take one of several styles at one of eight made-up mail domains, fixed by a hash of the name; dig found no A, MX or NS record for any of them, or for the outside senders\' domains, on 2026-12-05.',
+  language_model_assistance: 'The scripts, the matching rules of the listings extract and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, extra posts for busy weeks, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir\'s weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs, apart from the events based on a listing record or programme, whose date and times come from it (scripts/real-listings.cjs), and the anchored events, whose date, times and size come from the real record. A fixed-seed generator draws who else answers a past event and when, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group\'s own time zone. Hand-written extra posts for busy weeks (before and after the larger events) come on top, so a group can have up to six posts in a month; their day is written by hand and their time, author and repliers are drawn from a separate stream. Member email addresses take one of several styles at one of eight made-up mail domains, fixed by a hash of the name; dig found no A, MX or NS record for any of them, or for the outside senders\' domains, on 2026-12-05.',
 };
 // What a person has read. The 2026-11-28/29 read-through by the author covered
 // Riverside and Hillcrest as they stood at commit 69ea3d8. The third-review
 // changes regenerated every fixture after that (see READ_STATUS), so no fixture
 // in its present form has been read by anyone.
-const READ_STATUS = 'pending: the data was regenerated for the third and fifth reviews after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Added for the fifth review and not read by anyone yet: fuller bios, reworded stock replies, the anchored events and the extra posts for busy weeks.';
+const READ_STATUS = 'pending: the data was regenerated for the third, fifth and eighth reviews after the last read-through. Changed for the eighth review and not read by anyone yet: past event days and times now follow real listings (scripts/fixtures/real/listings.json), the choir rehearses 18:30 to 20:30 and the book circle meets on second Thursdays 18:30 to 19:30, every generated RSVP after the first moved event, and about 40 post texts and event descriptions reworded to follow a moved event. Earlier changes: Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event. Added for the fifth review and not read by anyone yet: fuller bios, reworded stock replies, the anchored events and the extra posts for busy weeks.';
 const HUMAN_REVIEW = {
   riverside: READ_STATUS + ' Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from the time of one post on a clock-change day. New since then: seven monthly book nights.',
   hillcrest: READ_STATUS + ' Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from two reworded choir posts and the time of one post on a clock-change day. New since then: 90 weekly Tuesday rehearsals.',
   'maple-street': READ_STATUS + ' Maple St has never had a human read-through. For this version its 53 replies were rewritten to answer their posts and 11 misdated post texts were reworded, with AI assistance; a person still has to read all of it.',
 };
 
-// Which records of a fixture are mixed (anchored on a real record); every
-// other record is synthetic.
-function recordLabels(f) {
-  return {default: 'synthetic', real: [], mixed: f.anchored.map(({event_id, record: r, kept}) => ({record: 'events/' + event_id, source_id: ANCHOR_SOURCE,
-    source_dataset: r.source, source_record_id: r.source_record_id, source_title: r.title,
-    real_fields: {date: r.date, ...(kept.start ? {start: `${r.start} (local)`} : {}), ...(kept.end ? {end: `${r.end} (local)`} : {}),
-      ...(kept.capacity ? {capacity: r.size, capacity_from: r.size_meaning} : {})},
-    synthetic_fields: ['group_id', 'title (worded for the group from the record title)', 'venue', 'description', 'guest_limit', 'host_member_ids', 'created_at', 'rsvp_open', 'rsvp_close', 'RSVPs to the event',
-      ...(kept.start ? [] : ['start time']), ...(kept.end ? [] : ['end time']), ...(kept.capacity ? [] : ['capacity'])]}))};
-}
+// Labels of a fixture's groups, venues and events (scripts/provenance-labels.cjs).
+const LABELS = require('./provenance-labels.cjs');
+const labelsFile = f => 'fixtures/provenance/' + f.key + '.json';
 // The real-data anchor as a collected source.
 function anchorSource() {
   const file = 'scripts/fixtures/real/cambridge-events-2026.json';
@@ -646,6 +654,28 @@ function anchorSource() {
   };
 }
 
+// One line on the real share of groups, venues and events in each fixture.
+function shareText(all) {
+  const part = (c, k) => `${c[k].real + c[k].mixed} of ${c[k].real + c[k].mixed + c[k].synthetic} ${k}`;
+  return 'Real or mixed (based on a real listing): ' + all.map(f => { const c = LABELS.summary(f.labels); return `${f.key} ${part(c, 'groups')}, ${part(c, 'venues')}, ${part(c, 'events')}`; }).join('; ') + '.';
+}
+
+function listingSources(all) {
+  const used = new Set(all.flatMap(f => Object.keys(LABELS.summary(f.labels).by_source)));
+  return LISTINGS_PROVENANCE.sources.map(x => ({
+    source_id: x.source_id,
+    kind: 'collected',
+    description: `${x.title}, ${x.city}. ${x.gave}${used.has(x.source_id) ? '' : ' Read but no fixture record is based on it.'} Only the date, local start and end, the kind of event, the kind of place and the area reach the extract; names of people, organisers, businesses and exact places do not.`,
+    uri: x.uri,
+    license: x.license,
+    usage: 'permitted',
+    collection: {method: (x.query || []).join('; ') || 'public listing pages', collected_at: x.raw_files.map(r => r.collected_at).sort()[0]},
+    generation: {method: 'extract', tool: 'apps/stoopside/scripts/fixtures/real/extract-listings.py', tool_version: '1', seed: null,
+      parameters: {extract: 'scripts/fixtures/real/listings.json', provenance: 'scripts/fixtures/real/provenance.json', raw_files: x.raw_files.length,
+        raw_bytes: x.raw_files.reduce((a, r) => a + r.bytes, 0), used_by: all.filter(f => LABELS.summary(f.labels).by_source[x.source_id]).map(f => f.key)}},
+  }));
+}
+
 function dataset(all, sha, scenarioSha) {
   const counts = f => ({groups: f.data.groups.length, members: f.data.members.length, events: f.data.events.length, rsvps: f.data.rsvps.length,
     posts: f.data.posts.length, sheets: f.data.sheets.length, mail_threads: new Set(f.mailSeed.messages.map(m => m.thread_id)).size,
@@ -653,32 +683,33 @@ function dataset(all, sha, scenarioSha) {
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'stoopside-community-groups',
-    version: '0.7.0',
-    description: 'Three community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir\'s weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. The records are synthetic apart from four mixed events anchored on real public events of autumn 2026 (City of Cambridge open data, ODC-PDDL-1.0, collected 2026-12-06; source ' + ANCHOR_SOURCE + '): their date, local times and size are real and the rest is synthetic. No real group, person, post or message is used. Coverage of 2025-01-01 to 2026-12-31 by month, source and provenance (real, mixed, synthetic) is in evidence/coverage.md (scripts/coverage-report.cjs).',
-    record_source_ids: [MANIFEST, ANCHOR_SOURCE],
+    version: '0.8.0',
+    description: shareText(all) + ' Three community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir\'s weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. Groups, venues and past event schedules are based on real public listings of 2025 and 2026 (one city per fixture; sources in scripts/fixtures/real/provenance.json), and four events are anchored on real public events of autumn 2026 (City of Cambridge open data, ODC-PDDL-1.0; source ' + ANCHOR_SOURCE + '). Members, RSVPs, posts, sheets, swaps, notifications and Mail are synthetic: they are private account activity, which no public source has. fixtures/provenance/<fixture>.json labels every group, venue and event real, mixed or synthetic with its source. No real group name, person, post or message is used. Coverage of 2025-01-01 to 2026-12-31 by month, source and provenance (real, mixed, synthetic) is in evidence/coverage.md (scripts/coverage-report.cjs).',
+    record_source_ids: [MANIFEST, ANCHOR_SOURCE, ...Object.keys(LABELS.summary(all.find(f => f.key === MANIFEST).labels).by_source).filter(x => x !== ANCHOR_SOURCE).sort()],
     sources: [...all.map(f => ({
       source_id: f.key,
       kind: 'synthetic',
-      description: f.description + ' People, groups, events (titles, venues and descriptions), sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup\'s public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside\'s own rules.',
+      description: f.description + ' Groups, venues and past event days and times are based on real public listings (labels per record: ' + labelsFile(f) + '). People, names, titles, descriptions, sheets, key posts, background post texts, replies, post edits and Mail threads are written by hand; a fixed-seed generator draws past RSVPs, join dates, event lead times, post dates and authors, reply threads and later changes to past records at waking hours. Workflow structure (groups, roles, events, RSVPs, waitlists) follows Meetup\'s public help pages; the claim window, post audiences, child counts, sign-up sheets, member export and view-as are Stoopside\'s own rules.',
       uri: null,
       license: 'CC0-1.0',
       usage: 'permitted',
       collection: null,
-      generation: {method: 'scripted', tool: f.tool, tool_version: '0.7.0', seed: f.rng_seed,
-        parameters: {provenance: {...PROVENANCE, mixed_records: f.anchored.length, record_labels: recordLabels(f), human_review: HUMAN_REVIEW[f.key]}, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
+      generation: {method: 'scripted', tool: f.tool, tool_version: '0.8.0', seed: f.rng_seed,
+        parameters: {provenance: {...PROVENANCE, labels: labelsFile(f), labels_sha256: sha(f.labels), label_counts: LABELS.summary(f.labels), human_review: HUMAN_REVIEW[f.key]}, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
           mail_seed_sha256: sha(f.mailSeed), scenario: f.scenario, scenario_sha256: scenarioSha(f.scenario), history_from: f.history_from, clock: f.clock,
           counts: counts(f)}},
-    })), anchorSource()],
+    })), anchorSource(), ...listingSources(all)],
     transformations: [
       'Each fixture has one IANA time zone (America/New_York, America/Chicago, America/Los_Angeles); every timestamp carries the UTC offset the zone has on that date, daylight saving time included. IDs are stable across resets.',
       'Retention: each fixture keeps delivery records (who was notified of which post) from the first day of the month before its clock month, about seven weeks: Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01. Older delivery records are not in the seed; posts, RSVPs, memberships and their revisions are kept for the whole history. The companion Mail seed is the user\'s mailbox as it stands at the clock: recent weeks in full and a few older threads that were kept.',
       'Anchored events: four events take their date, local start and end time and capacity from one real record each in scripts/fixtures/real/cambridge-events-2026.json (Maple St e-0111, e-0112, e-0113 in America/New_York, the records\' own zone; Hillcrest e-0290, whose local times are kept as Pacific time). The extract keeps public event fields only; it is built from the raw API responses by scripts/fixtures/real/extract.py, and the raw responses are not committed because they name applicants.',
       'A weekly series is written as plain events, one per week, each with its own RSVPs (the approved plan has no recurrence feature). Riverside\'s book circle meets monthly.',
+      'Real listings (eighth review): a past event based on a listing record keeps its ID, text and sheet and takes the record\'s date and, where given, local start and end (race permits give the start only, because their window covers set-up; Chicago park permits give the date only). Answers, the "RSVPs open by" day and sheet deadlines move with it. The choir\'s rehearsals take the chorus class hours (Tuesday 18:30 to 20:30) and the book circle the library discussion cadence (second Thursday, 18:30 to 19:30). Post texts and descriptions that named the old day or time were reworded. Matching rules are in scripts/fixtures/real/extract-listings.py; which raw record each event is based on is kept in a local selection file outside the repository (its SHA-256 is in provenance.json), because raw records carry organiser and place names.',
       'The manifest seed is fixtures/hillcrest.json (clock 2026-11-18 09:00 PST, the shared registry time); Maple St and Riverside load with env.load_seed, their own binding and their own clock (see README). scripts/generate-fixture.cjs --cutoff builds any fixture as a coherent prefix at an earlier clock.',
     ],
     expected_counts: {records: all.find(f => f.key === MANIFEST).data.events.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'Pending. The data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance) and again for the fifth (fuller bios, made-up mail domains, reworded stock replies, four events anchored on real open data, extra posts for busy weeks), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read.'},
+    review: {status: 'pending', reviewer: null, notes: 'Pending. For the eighth review (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/26#issuecomment-7549792150) groups, venues and past event days and times were rebased on real public listings and every fixture was regenerated; nobody has read that version yet. Earlier: the data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance) and again for the fifth (fuller bios, made-up mail domains, reworded stock replies, four events anchored on real open data, extra posts for busy weeks), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read.'},
   };
 }
 
@@ -692,7 +723,7 @@ function write({check = false} = {}) {
   const files = {'fixtures/clock.json': {initial_time: manifest.clock}, 'contribution/dataset.json': dataset(all, sha, scenarioSha),
     'fixtures/index.json': {about: 'Generated by scripts/generate-fixture.cjs. One entry per fixture; the manifest seed (app.json) is ' + manifest.seed + ', whose clock is fixtures/clock.json.',
       fixtures: all.map(f => ({key: f.key, seed: f.seed, binding: f.binding, mail_seed: f.mail, scenario: f.scenario, clock: f.clock}))}};
-  for (const f of all) Object.assign(files, {[f.seed]: f.data, [f.binding]: f.bindingData, [f.mail]: f.mailSeed});
+  for (const f of all) Object.assign(files, {[f.seed]: f.data, [f.binding]: f.bindingData, [f.mail]: f.mailSeed, [labelsFile(f)]: f.labels});
   for (const [file, value] of Object.entries(files)) {
     const text = json(value), target = path.join(root, file);
     if (check) {
@@ -704,7 +735,7 @@ function write({check = false} = {}) {
   }
   return {data: all[0].data, binding: all[0].bindingData, all};
 }
-module.exports = {build, buildAll, write, FIXTURES};
+module.exports = {build, buildAll, write, FIXTURES, PAST, USER_PAST, SHEET_CLAIMS};
 if (require.main === module && process.env.STOOPSIDE_TEXT_NEEDS) {
   buildAll();
   const counts = {};

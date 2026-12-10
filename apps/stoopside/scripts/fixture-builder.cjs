@@ -1,4 +1,5 @@
 'use strict';
+const REAL = require('./real-listings.cjs');
 // Deterministic fixture builder shared by the Riverside and Hillcrest fixtures
 // (scripts/fixtures/*.cjs). A spec lists people, groups, events, sheets, swaps,
 // key posts and the companion Mail threads by hand, and scripts/fixtures/text/
@@ -219,7 +220,8 @@ function build(spec) {
   // A weekly series (spec.series) is written out as plain events, one a week:
   // the proposal has no recurrence feature, so each is its own event with its
   // own RSVPs, posted about a week ahead. `skip` lists the weeks it did not
-  // meet, `venues` a different room for a date, `cancelled` a week called off.
+  // meet, `venues` a different room for a date, `cancelled` a week called off
+  // (open by the day before it was called off, so some answers came first).
   const seriesEvents = [];
   for (const sr of spec.series || []) {
     for (let day = ms(sr.from + 'T12:00:00Z'); day <= ms(sr.to + 'T12:00:00Z'); day += 7 * DAY) {
@@ -227,7 +229,7 @@ function build(spec) {
       if ((sr.skip || []).includes(date) || ms(at(date, sr.start)) >= clock) continue;
       const text = [...sr.descriptions].reverse().find(([from]) => from <= date);
       seriesEvents.push([sr.g, date, sr.start, sr.hours, sr.title, sr.venues?.[date] || sr.venue, sr.capacity, sr.guest_limit,
-        {series: true, description: text[1], ...(sr.cancelled?.[date] ? {cancelled: sr.cancelled[date]} : {})}]);
+        {series: true, description: text[1], ...(sr.cancelled?.[date] ? {cancelled: sr.cancelled[date], openBy: REAL.shiftDay(sr.cancelled[date].slice(0, 10), -1)} : {})}]);
     }
   }
   const isSeries = new Set(), movedEvents = [], cancelledEvents = [];
@@ -236,21 +238,33 @@ function build(spec) {
   const claimers = (g, date, title) => (spec.sheets || []).filter(([, ref]) => Array.isArray(ref) && ref[0] === g && ref[1] === title && date.startsWith(ref[2]))
     .flatMap(sheet => sheet[4].flatMap(slot => slot[3]));
   const past = [...spec.past, ...seriesEvents].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
-  for (const [g, date, start, hours, title, venue, capacity, guestLimit, opts = {}] of past) {
+  // A past event is held on the day and at the times of the real record it is
+  // based on, if any (scripts/real-listings.cjs); it keeps its spec day as its key.
+  const moved = {}, basis = {};
+  for (const row of past) {
+    const [g, slot, , , title, venue, capacity, guestLimit, specOpts = {}] = row;
+    const where = REAL.place(spec.key, row, {series: Boolean(specOpts.series)});
+    const {date, start, hours} = where, opts = REAL.moveOpts(specOpts, where.delta);
     const s = at(date, start), host = opts.host ? mid(opts.host) : organizer(g);
-    const mine = (spec.userPast || []).find(([ug, ud]) => ug === g && ud === date);
+    const answer = (spec.userPast || []).find(([ug, ud]) => ug === g && ud === slot);
+    const mine = answer && [...answer.slice(0, 4), REAL.moveAnswer(answer[4], where.delta)];
     const floor = Math.max(groupCreated(g) + DAY, ms(joinedAt[g + '|' + host]) + HOUR);
     const w = K.eventWindow(ms(s), capacity, mine && ms(at(...mine[4].split(' '))), floor,
       {series: Boolean(opts.series), openBy: opts.openBy ? ms(at(opts.openBy, '12:00')) : null});
-    const e = addEvent({id: 'e-' + pad(eventNo++), group_id: g, title, description: opts.description || description(g, date, title), start: s,
+    const e = addEvent({id: 'e-' + pad(eventNo++), group_id: g, title, description: opts.description || description(g, slot, title), start: s,
       end: iso(ms(s) + hours * HOUR), venue, capacity, guest_limit: guestLimit, rsvp_open: iso(w.open),
       rsvp_close: iso(w.close), host_member_ids: [host], state: 'published', created_by: host, created_at: iso(w.created), revisions: []});
     if (opts.series) isSeries.add(e.id);
+    if (where.delta) moved[e.id] = where.delta;
+    if (where.basis) basis[e.id] = {key: g + '|' + slot, basis: where.basis};
     if (opts.moved) movedEvents.push([e, opts.moved]);
     if (opts.cancelled) cancelledEvents.push([e, at(...opts.cancelled.split(' '))]);
     const reserve = mine ? 1 + mine[2] + mine[3] : 0;
-    const pool = members(g, e.rsvp_open).filter(m => m !== 'm-001');
-    const forced = [...new Set([...(opts.yes || []), ...claimers(g, date, title)])].map(mid).filter(m => m !== 'm-001');
+    // A big event (120 places or more) is answered by members who joined
+    // while it was open too, each after joining; others by who was in at the open.
+    const big = capacity >= 120;
+    const pool = members(g, big ? e.rsvp_close : e.rsvp_open).filter(m => m !== 'm-001');
+    const forced = [...new Set([...(opts.yes || []), ...claimers(g, slot, title)])].map(mid).filter(m => m !== 'm-001');
     const count = H.answerCount(rand, e, pool.length, Boolean(opts.series));
     const others = shuffle(pool.filter(m => !forced.includes(m))).slice(0, Math.max(0, count - forced.length)).sort();
     let used = 0;
@@ -258,7 +272,12 @@ function build(spec) {
       const a = H.answerOf(rand, e, {family: spec.childGroups.includes(g), series: Boolean(opts.series), forced: forced.includes(m)});
       const size = a.answer === 'yes' ? 1 + a.guests + a.children : 0;
       if (size && used + size > capacity - reserve) continue;
-      const when = iso(K.answerTime(w, clock, stopAt(e) - HOUR));
+      let when = iso(K.answerTime(w, clock, stopAt(e) - HOUR));
+      const joined = Math.max(ms(joinedAt[g + '|' + m]), w.open) + HOUR, last = Math.min(w.close, clock, stopAt(e) - HOUR);
+      if (big && ms(when) < joined) {
+        if (last - joined < 2 * HOUR) continue;
+        when = iso(K.between(joined, last));
+      }
       if (ended[g + '|' + m] <= ms(when)) continue;   // left the group before answering
       used += size;
       addRsvp(e, m, a.answer, a.guests, a.children, when);
@@ -294,8 +313,16 @@ function build(spec) {
 
   // ---- Sign-up sheets and swaps -------------------------------------------------
   const eventRef = ref => typeof ref === 'string' ? ref : data.events.find(e => e.group_id === ref[0] && e.title === ref[1] && e.start.startsWith(ref[2])).id;
-  for (const [id, ref, title, lock, slots, claimAt] of spec.sheets) {
-    const s = {id, event_id: eventRef(ref), title, lock_at: lock, slots: slots.map(([sid, label, q]) => ({id: sid, label, quantity: q, claims: []})), revisions: []};
+  // A sheet on a past event that moved to its record's day moves with it.
+  const withEvent = (stamp, eventId) => {
+    const d = moved[eventId];
+    if (!d || !stamp) return stamp;
+    const local = iso(ms(stamp)).slice(0, 16);
+    return at(REAL.shiftDay(local.slice(0, 10), d), local.slice(11, 16));
+  };
+  for (const [id, ref, title, specLock, slots, specClaimAt] of spec.sheets) {
+    const eventId = eventRef(ref), lock = withEvent(specLock, eventId), claimAt = withEvent(specClaimAt, eventId);
+    const s = {id, event_id: eventId, title, lock_at: lock, slots: slots.map(([sid, label, q]) => ({id: sid, label, quantity: q, claims: []})), revisions: []};
     data.sheets.push(s);
     const total = slots.reduce((a, x) => a + x[3].length, 0);
     // Claims start once the event is posted (and not before the spec's date).
@@ -445,7 +472,7 @@ function build(spec) {
       return ms(s.lock_at) > clock;
     })},
   };
-  return {data, binding, mail: mailSeed(spec, data), anchored};
+  return {data, binding, mail: mailSeed(spec, data), anchored, basis};
 }
 
 // Background text for a group in a month: spec.texts[group] lists, for each

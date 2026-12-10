@@ -229,24 +229,43 @@ test('the committed coverage report (evidence/coverage.json and .md) matches a f
   assert.deepEqual(maple.empty_months, [], 'Maple St is the full-window source: every month of 2025 and 2026 has history');
   assert.deepEqual(fresh.global.empty_months, []);
   for (const s of fresh.sources) {
-    // Every record is synthetic apart from the mixed events anchored on real
-    // records; the split adds up to the history in the window.
-    const labels = require('../contribution/dataset.json').sources.find(x => x.source_id === s.source_id).generation.parameters.provenance.record_labels;
-    assert.equal(s.kind, labels.mixed.length ? 'synthetic with mixed records' : 'synthetic');
+    // Groups, venues and events carry per-record labels; the rest is synthetic.
+    // The split adds up to the history in the window, and real or mixed is the
+    // majority of groups, venues and events in every fixture.
+    const ds = require('../contribution/dataset.json').sources.find(x => x.source_id === s.source_id).generation.parameters;
+    const labels = JSON.parse(fs.readFileSync(path.join(__dirname, '..', ds.provenance.labels), 'utf8'));
+    assert.equal(s.labels.file, ds.provenance.labels);
+    assert.equal(s.kind, 'synthetic with mixed records');
     assert.equal(s.provenance.real.records, 0);
-    assert.deepEqual(s.provenance.mixed.list.map(x => x.record).sort(), labels.mixed.map(x => x.record).sort());
+    const mixed = [...labels.events.filter(([, v]) => v.label === 'mixed').map(([id]) => 'events/' + id), ...labels.groups.filter(([, v]) => v.label === 'mixed').map(([id]) => 'groups/' + id)];
+    for (const x of s.provenance.mixed.list) assert.ok(mixed.includes(x.record), `${s.source_id}: ${x.record} is counted mixed but not labelled so`);
     assert.equal(s.provenance.synthetic.records + s.provenance.mixed.records, s.history_records_in_window);
+    for (const kind of ['groups', 'venues', 'events']) {
+      const k = s.by_kind[kind];
+      assert.ok(k.real + k.mixed > k.synthetic, `${s.source_id}: real or mixed ${kind} are not the majority`);
+      for (const [id, v] of labels[kind]) {
+        assert.ok(['real', 'mixed', 'synthetic'].includes(v.label), `${s.source_id} ${kind} ${id}`);
+        if (v.label !== 'synthetic') assert.ok(v.sources.length && v.note, `${s.source_id} ${kind} ${id}: a mixed record names its source and says what it takes`);
+        else assert.ok(v.note, `${s.source_id} ${kind} ${id}: a synthetic record says why`);
+      }
+    }
     // A source's history ends at its clock: every empty month is after it.
     for (const m of s.empty_months) assert.ok(m > s.clock.slice(0, 7), `${s.source_id}: ${m} is empty before the clock`);
     // The hashes are those of the files on disk, and match contribution/dataset.json.
-    const ds = require('../contribution/dataset.json').sources.find(x => x.source_id === s.source_id).generation.parameters;
     assert.equal(s.files.seed_sha256, ds.fixture_sha256);
     assert.equal(s.files.mail_seed_sha256, ds.mail_seed_sha256);
     assert.match(ds.provenance.kind, /^synthetic/);
   }
+  // Every listing source named by a label is a collected source in
+  // contribution/dataset.json with a licence and a collection time.
+  const collected = require('../contribution/dataset.json').sources.filter(x => x.kind === 'collected');
+  for (const s of fresh.real_listings.sources) {
+    const c = collected.find(x => x.source_id === s.source_id);
+    assert.ok(c && c.license && Date.parse(c.collection.collected_at), s.source_id);
+  }
   // The real-data anchor: a collected source with a licence, a collection date
   // and the hash of the committed extract.
-  const anchor = require('../contribution/dataset.json').sources.find(x => x.kind === 'collected');
+  const anchor = require('../contribution/dataset.json').sources.find(x => x.source_id === fresh.real_anchor.source_id);
   assert.equal(fresh.real_anchor.source_id, anchor.source_id);
   assert.equal(fresh.real_anchor.sha256, anchor.generation.parameters.extract_sha256);
   assert.equal(anchor.license, 'ODC-PDDL-1.0');

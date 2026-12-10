@@ -144,7 +144,7 @@ module.exports = {
     [H, '2025-12-13', '19:00', 2, 'Winter concert', 'Hillcrest Community Church hall', 150, 4],
     [H, '2026-03-14', '15:00', 2, 'Spring sing-along', 'Hillcrest Community Church hall', 80, 2, {yes: [50, 20]}],
     [H, '2026-05-09', '19:00', 2, 'Spring concert', 'Hillcrest Community Church hall', 150, 4],
-    [H, '2026-09-08', '19:00', 2, 'Fall season kickoff', 'Hillcrest Community Church hall', 45, 0],
+    [H, '2026-09-08', '18:30', 2, 'Fall season kickoff', 'Hillcrest Community Church hall', 45, 0],
     [D, '2025-02-22', '09:00', 2, 'Park cleanup', 'Hillcrest dog park, north gate', 25, 1],
     [D, '2025-04-19', '09:00', 2.5, 'Spring cleanup', 'Hillcrest dog park, north gate', 25, 1],
     [D, '2025-07-13', '10:00', 2, 'Pup splash day', 'Hillcrest dog park', 40, 2],
@@ -169,19 +169,21 @@ module.exports = {
     [L, '2026-06-24', '10:30', 1.5, 'Summer reading kickoff', 'Hillcrest Library children\'s room', 40, 2],
     [L, '2026-10-03', '09:00', 6, 'Book sale', 'Hillcrest Library community room', 12, 0],
   ],
-  // The choir rehearses every Tuesday evening, all year. Each rehearsal is its
-  // own event, posted about a week ahead (the app has no recurrence feature).
-  // It skips the week after each concert, the winter break and the Tuesday the
-  // fall kickoff took its place; one week it met in the side chapel, and one
-  // was called off for a wedding in the hall.
-  series: [{g: H, title: 'Tuesday rehearsal', start: '19:00', hours: 2, venue: 'Hillcrest Community Church hall', capacity: 35, guest_limit: 0,
+  // The choir rehearses every Tuesday evening, all year, 18:30 to 20:30 like
+  // the city community chorus it is based on (scripts/fixtures/real/
+  // listings.json). Each rehearsal is its own event, posted about a week
+  // ahead (the app has no recurrence feature). It skips the week after each
+  // concert, the winter break and the Tuesday the fall kickoff took its
+  // place; one week it met in the side chapel, and one was called off for a
+  // wedding in the hall.
+  series: [{g: H, title: 'Tuesday rehearsal', start: '18:30', hours: 2, venue: 'Hillcrest Community Church hall', capacity: 35, guest_limit: 0,
     from: '2025-01-21', to: '2026-11-17', skip: ['2025-05-13', '2025-12-16', '2025-12-23', '2025-12-30', '2026-05-12', '2026-09-08'],
     venues: {'2025-02-04': 'Hillcrest Community Church, side chapel'}, cancelled: {'2026-07-28': '2026-07-23 13:05'},
     descriptions: [
-      ['2025-01-21', 'Weekly rehearsal for the spring program. We start at 7 with warm-ups and finish by 9. Folders stay on the shelf by the piano. Answer no if you will miss a week, so the section leads know.'],
+      ['2025-01-21', 'Weekly rehearsal for the spring program. We start at 6:30 with warm-ups and finish by 8:30. Folders stay on the shelf by the piano. Answer no if you will miss a week, so the section leads know.'],
       ['2025-05-20', 'Summer rehearsals are lighter: the summer songbook, a few rounds and whatever people bring. Come when you can, and answer so we know how many chairs to set out.'],
-      ['2025-09-02', 'Weekly rehearsal for the winter program. Warm-ups at 7 sharp, sectionals most weeks after the break. Bring your folder and a pencil.'],
-      ['2026-01-06', 'Tuesday rehearsal for the spring concert. Doors open at 6:45, warm-ups at 7. Please answer no if you will miss it, so sectionals can be planned.'],
+      ['2025-09-02', 'Weekly rehearsal for the winter program. Warm-ups at 6:30 sharp, sectionals most weeks after the break. Bring your folder and a pencil.'],
+      ['2026-01-06', 'Tuesday rehearsal for the spring concert. Doors open at 6:15, warm-ups at 6:30. Please answer no if you will miss it, so sectionals can be planned.'],
       ['2026-05-19', 'Summer term: easy pieces and sight reading, no concert to prepare. The hall gets warm, so bring water.'],
       ['2026-09-15', 'Weekly rehearsal for the winter concert. The risers go up in November, so mind the cables by the side door. Folder and pencil, as always.'],
     ]}],
