@@ -27,6 +27,8 @@ This meets the accepted-task thresholds for this model, not the flagship one. Ev
 
 The reference solution scores 20 of 20 and doing nothing scores 0 with Harbor on the same revision. Eleven pilot attempts on earlier revisions, three of them valid, are disclosed in the failure analysis and are not counted.
 
+After the batch, two errors in the grader's chat patterns were fixed in `a73966e`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md#grader-fix-after-the-batch)).
+
 ## What is in the package
 
 ```text

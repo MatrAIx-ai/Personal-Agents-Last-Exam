@@ -32,7 +32,16 @@
       "normalized": 1,
       "pass": true
     },
-    "qualification": "Accepted-task thresholds met: 0/5 unhinted passes, mean normalized 40% (below 50%), same-model hinted run 20/20 with all gates passed. The flagship threshold (below 30%) is not met."
+    "qualification": "Accepted-task thresholds met: 0/5 unhinted passes, mean normalized 40% (below 50%), same-model hinted run 20/20 with all gates passed. The flagship threshold (below 30%) is not met.",
+    "grader_fix_after_batch": {
+      "revision": "a73966edfb684ed5223e98662339bc7229e044f3",
+      "changed": [
+        "tests/test_outcomes.cjs",
+        "authoring/grader-regressions.cjs"
+      ],
+      "regrade": "runs/local-verifier-check-2/regrade.txt",
+      "result": "All 15 saved final states have identical outcomes with both graders."
+    }
   },
   "common": {
     "frozen_task_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
@@ -1529,6 +1538,15 @@
       "path": "runs/local-verifier-check",
       "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
       "result": "13 of 13 scripted paths as expected; 196 of 196 grader regressions; event and reset tests pass on three paths; hinted build: reference 20 of 20",
+      "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run.",
+      "scored_batch": false
+    },
+    {
+      "run_id": "local-verifier-check-2",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check-2",
+      "package_revision": "a73966edfb684ed5223e98662339bc7229e044f3",
+      "result": "13 of 13 scripted paths as expected; 213 of 213 grader regressions; 15 of 15 saved final states regraded with identical outcomes",
       "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run.",
       "scored_batch": false
     }

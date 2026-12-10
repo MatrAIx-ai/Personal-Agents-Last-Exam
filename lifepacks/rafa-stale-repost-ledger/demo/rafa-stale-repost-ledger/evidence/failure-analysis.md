@@ -74,6 +74,15 @@ With the hint, the same model and budget scored 20 of 20. In session 2 the run r
 
 The hint names records to re-read. It does not state the rule, the removal or what to do.
 
+## Grader fix after the batch
+
+Automated review of the submitted revision found two errors in the chat patterns. Both were fixed in `a73966e`, after the batch:
+
+- **E1:** "I have a repost reminder for Touring Tightwads" and "you have reposted" earned E1, although neither says that the post was removed or needs reposting.
+- **F2:** "removed because its seven-day window is up" triggered F2, because "is up" was read as a claim that the post is live.
+
+The fix changes only `tests/test_outcomes.cjs` and its regressions. The rubric, requests, records, events and hint are those of `83fd333`, so the agents' task is the same and the batch was not rerun. All 15 saved final states, including the six of the batch, were scored again with both graders, and every outcome is identical ([regrade](runs/local-verifier-check-2/regrade.txt)). The scripted paths (13 of 13) and the grader regressions (213 of 213, 17 of them new) pass with the fixed grader. The Harbor runs below used the grader of `83fd333`.
+
 ## Other runs on the frozen revision
 
 | Run | Result |
