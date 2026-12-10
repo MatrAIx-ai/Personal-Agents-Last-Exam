@@ -1,0 +1,64 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "skyline-2025-2026",
+  "version": "1.0.0",
+  "description": "Seven fictional members in five households, December 2024 to December 2026: award bookings for one to four travelers with per-segment seats, bookings funded by Waypoint transfers, seat changes, cancellations with refunds, schedule changes with alternatives accepted or expired, and the notices Skyline sent; each account carries the flights and award chart rows of the itineraries its member searched. Holiday trips and resort blackout dates follow the real federal holiday dates; everything else is synthetic.",
+  "record_source_ids": [
+    "opm-federal-holidays",
+    "points-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "opm-federal-holidays",
+      "kind": "collected",
+      "description": "Public page read with curl; only the facts in examples/workflows/points-trip/dataset/sources.json are used (sha256 d1b08173e028983252e3cb0c09154b1236767448606b99cb62da01e987ec01b0).",
+      "uri": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
+      "license": "Facts only; no text, images or code copied",
+      "usage": "review_required",
+      "collection": {
+        "method": "curl -L, one GET, 2026-11-30 (captured for the Notify dataset, #191)",
+        "collected_at": "2026-11-30T17:03:21-06:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "points-generator",
+      "kind": "synthetic",
+      "description": "Fictional members, card purchases, transfers, award bookings, hotel stays and program events, played through Waypoint, Skyline and Harbor's own tools and events.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted simulation through the three Apps' test harnesses (tools, events, validateSeed after every step)",
+        "tool": "examples/workflows/points-trip/dataset/build.cjs",
+        "tool_version": "1.0.0",
+        "seed": "pale-points-2025-2026",
+        "parameters": {
+          "window": "2025-01-01..2026-12-31",
+          "members": 7,
+          "households": 6,
+          "timezone_database": "2026a"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Each account is a separate seed loaded with env.load_seed; records are the App's own state after the played history.",
+    "Times carry the member's or the airport's or hotel's local offset."
+  ],
+  "expected_counts": {
+    "records": 149,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "2025-2026 evaluation dataset for proposal #193; see data/README.md. Automated checks do not replace human review of realism and reuse permissions."
+  }
+}
