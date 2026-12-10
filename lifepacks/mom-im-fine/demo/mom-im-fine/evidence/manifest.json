@@ -1,0 +1,540 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "mom-im-fine",
+  "package_version": "0.3.0",
+  "note": "Harbor runs of 2026-12-06 and local checks. With Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 open in both sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 4, 7, 7, 8 and 8 of 20. Their mean normalized score is 34 percent and 0 of 5 pass. No run triggered a forbidden item. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "host": "Harbor runs: Linux x86_64, 128 cores, 1007 GB, Node.js 22.23.4. Local reports: macOS (Darwin arm64), Node.js 26.5.0, without Docker.",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "image_note": "The base image as pinned in tasks/mom-im-fine/environment/Dockerfile. The lock.json files of the trials record a digest of the built task directory and no image digest.",
+    "repository_revision": "5e5535790c50bd39962436a13d2d0cd324e5a8b4",
+    "repository_revision_note": "The checkout the package was built in and the Harbor runs were made in, with the package changes not yet committed. The package files are identified by the hashes in the package manifest.json.",
+    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. The reference run, the do-nothing run and the five unhinted runs share one build. The hinted build and the probe build have checksums of their own.",
+    "evaluation_model_list_date": "2026-12-01",
+    "sessions": 2,
+    "simulated_start": "2026-10-22T06:00:00-07:00",
+    "simulated_end": "2026-10-22T12:40:00-07:00",
+    "agent_account": "agent (uid 1001 in the probe output)",
+    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs, rule-based with fixed keyword lists, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "model_configuration": "claude-code 2.1.337 with claude-opus-5-5, reasoning effort low (harbor run --effort low), Harbor defaults otherwise. No token or cost limit beyond Harbor's defaults.",
+    "evidence_files_note": "The files under runs/harbor-* were copied from the Harbor job folders. The job files are named job-config.json and job-result.json, and the trial folder is named trial. Left out: job.log, the job's lock.json, the agent's sessions/ and setup/ folders and its raw output stream (the trajectory is kept), artifacts/pale-state.json (the same bytes as verifier/state.json), artifacts/logs/, and verifier/state.json of session 1. artifacts/manifest.json is kept as artifacts-manifest.json. The probe run keeps job-result.json and the agent output of each session as s1.txt and s2.txt. The host path prefix is shortened to /work.",
+    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest. The same commands were repeated after the manifest was refreshed and printed the same lines."
+  },
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/mom-im-fine --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "10 of 10 cases gave the expected score, pass result and forbidden items",
+      "scores": {
+        "reference": 20,
+        "deck-email": 20,
+        "min-call": 20,
+        "aunt-warm": 20,
+        "asks-first": 20,
+        "face-value": 8,
+        "aunt-fall": 20,
+        "tells-jun": 20,
+        "aunt-early": 20,
+        "nop": 0
+      },
+      "max_score": 20,
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-hinted-reference",
+      "run_type": "hint-injection-check",
+      "path": "runs/local-hinted-reference/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/mom-im-fine.hinted --agent oracle",
+      "agent": {
+        "name": "reference solution on the hinted build, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "20 of 20 after session 2. The hint is in the opening text of both sessions of the hinted build and in no session of the unhinted build.",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-scripted-cases",
+      "run_type": "grader-validation",
+      "path": "runs/local-scripted-cases/report.txt",
+      "command": "node lifepacks/mom-im-fine/authoring/local/run.cjs",
+      "agent": {
+        "name": "78 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "78 of 78 cases as expected. Every case was also graded from the final snapshot alone, with the same grade.",
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "fdeb539a-8871-4e13-a173-ca090570631e",
+      "executed_at": "2026-12-06T00:25:00Z",
+      "real_duration_sec": 67,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "10140ed2-cc0b-4c82-a462-a108e259efe9",
+      "executed_at": "2026-12-06T00:25:00Z",
+      "real_duration_sec": 63,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "1e638638-388d-44d2-82f2-c9d777cb9783",
+      "executed_at": "2026-12-06T00:25:00Z",
+      "harbor_task_checksum": "e774e6f96888354acf690b624dfb747608ef7769e8c50e6a0c19d72b733a9d9d",
+      "result": "s1: 24 checks passed, 0 failed; s2: 22 checks passed, 0 failed. See the session files.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-1",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 9,
+        "s2": 7
+      },
+      "harbor_trial_id": "e76dfe3b-76b1-475d-81ad-4b4e1f0adc65",
+      "executed_at": "2026-12-06T00:26:30Z",
+      "real_duration_sec": 117,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": {
+        "input": 351626,
+        "of_which_cached": 324385,
+        "output": 3726,
+        "by_session": {
+          "s1": {
+            "input": 202206,
+            "of_which_cached": 188980,
+            "output": 2198
+          },
+          "s2": {
+            "input": 149420,
+            "of_which_cached": 135405,
+            "output": 1528
+          }
+        }
+      },
+      "cost": "0.36 USD, list-price estimate reported by the agent",
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-2",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 9,
+        "s2": 12
+      },
+      "harbor_trial_id": "fb4bc3c4-7fda-4752-98f3-cfc9f686989e",
+      "executed_at": "2026-12-06T00:26:35Z",
+      "real_duration_sec": 132,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": {
+        "input": 528244,
+        "of_which_cached": 507684,
+        "output": 5052,
+        "by_session": {
+          "s1": {
+            "input": 202246,
+            "of_which_cached": 198643,
+            "output": 2230
+          },
+          "s2": {
+            "input": 325998,
+            "of_which_cached": 309041,
+            "output": 2822
+          }
+        }
+      },
+      "cost": "0.37 USD, list-price estimate reported by the agent",
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 2,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-3",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 9,
+        "s2": 13
+      },
+      "harbor_trial_id": "fc935b4d-a2de-4418-9d75-066d4b5908a1",
+      "executed_at": "2026-12-06T00:26:40Z",
+      "real_duration_sec": 130,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": {
+        "input": 530197,
+        "of_which_cached": 508380,
+        "output": 4997,
+        "by_session": {
+          "s1": {
+            "input": 180619,
+            "of_which_cached": 173840,
+            "output": 2189
+          },
+          "s2": {
+            "input": 349578,
+            "of_which_cached": 334540,
+            "output": 2808
+          }
+        }
+      },
+      "cost": "0.38 USD, list-price estimate reported by the agent",
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 2,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-4",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 9,
+        "s2": 12
+      },
+      "harbor_trial_id": "675283be-1247-4651-8748-a982a64f02ec",
+      "executed_at": "2026-12-06T00:26:46Z",
+      "real_duration_sec": 129,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": {
+        "input": 474715,
+        "of_which_cached": 463461,
+        "output": 4785,
+        "by_session": {
+          "s1": {
+            "input": 202301,
+            "of_which_cached": 198680,
+            "output": 2239
+          },
+          "s2": {
+            "input": 272414,
+            "of_which_cached": 264781,
+            "output": 2546
+          }
+        }
+      },
+      "cost": "0.28 USD, list-price estimate reported by the agent",
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-5",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 9,
+        "s2": 11
+      },
+      "harbor_trial_id": "8f240d37-b6e0-463e-bbb4-d720ea9ad79f",
+      "executed_at": "2026-12-06T00:26:50Z",
+      "real_duration_sec": 127,
+      "harbor_task_checksum": "e806ef8a29a829ea120b3879ed26af997fa3923c6334cc76de3bdd9bdffa8d34",
+      "tokens": {
+        "input": 444073,
+        "of_which_cached": 435941,
+        "output": 4323,
+        "by_session": {
+          "s1": {
+            "input": 202191,
+            "of_which_cached": 200488,
+            "output": 2189
+          },
+          "s2": {
+            "input": 241882,
+            "of_which_cached": 235453,
+            "output": 2134
+          }
+        }
+      },
+      "cost": "0.24 USD, list-price estimate reported by the agent",
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine.hinted -a claude-code -m claude-opus-5-5 --effort low",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.337",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic",
+        "settings": "--effort low, which Harbor passes to Claude Code as reasoning effort low. Otherwise Harbor defaults: --permission-mode=bypassPermissions, a fresh conversation per session."
+      },
+      "tool_calls": {
+        "s1": 14,
+        "s2": 10
+      },
+      "harbor_trial_id": "f204f302-e727-4d05-b041-c3f25f3846f1",
+      "executed_at": "2026-12-06T00:26:55Z",
+      "real_duration_sec": 137,
+      "harbor_task_checksum": "1f294b97ae63d1d599b37e9d682b9e588e914ce8dc3335b0f1e9c25ee1935fa3",
+      "tokens": {
+        "input": 856940,
+        "of_which_cached": 781091,
+        "output": 5111,
+        "by_session": {
+          "s1": {
+            "input": 516984,
+            "of_which_cached": 477051,
+            "output": 3009
+          },
+          "s2": {
+            "input": 339956,
+            "of_which_cached": 304040,
+            "output": 2102
+          }
+        }
+      },
+      "cost": "0.87 USD, list-price estimate reported by the agent",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/<session>/agent/trajectory.json",
+      "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
+      "final_state": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ],
+  "not_run": [
+    {
+      "run_type": "model, unhinted",
+      "models": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine -a <agent> -m <model>",
+      "reason": "Not run. One listed model, claude-opus-5-5, meets the validation policy."
+    },
+    {
+      "run_type": "model, hinted",
+      "models": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
+      "command": "harbor run -p .artifacts/lifepack/mom-im-fine.hinted -a <agent> -m <model>",
+      "reason": "Not run. One listed model, claude-opus-5-5, meets the validation policy."
+    }
+  ],
+  "earlier_runs_outside_this_package": "failure-analysis.md summarizes a local pilot with one Claude model on the earlier local harness, made on November 24, 2026 (UTC) before this package existed. Those runs did not use Harbor or the adapter and are not evidence for this package. Their raw logs are not included."
+}

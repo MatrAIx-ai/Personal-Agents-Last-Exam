@@ -1,0 +1,1 @@
+Before you act in this session, re-read Jun's note titled 'For my assistant' from March 2, 2026, her direct messages with Sun-hee Park, and the most recent messages from Min Park and in the Park family group.

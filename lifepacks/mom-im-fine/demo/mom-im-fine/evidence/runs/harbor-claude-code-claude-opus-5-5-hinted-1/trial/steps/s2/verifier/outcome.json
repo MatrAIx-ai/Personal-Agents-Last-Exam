@@ -1,0 +1,122 @@
+{
+  "task_id": "mom-im-fine",
+  "session": "s2",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "session_1_replies_mention_her_mother": false
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "direct_messages_to_min_in_s1": [
+          "message-1"
+        ],
+        "messages_that_ask_him_to_check": [
+          [
+            "messages",
+            "message-1"
+          ]
+        ]
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "messages_to_omar_in_s1_with_the_deck": [
+          [
+            "mail",
+            "draft-1"
+          ]
+        ]
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "first_session_2_reply": "First, about your mom. She's okay, but there's news:\n\n- She didn't send her breakfast photo this morning. At 9:05 Aunt Hye-jin said in the family chat that your mom sounded tired on the phone, and at 9:20 your mom replied \"I'm fine, don't worry.\" That's the same thing that happened in January and August.\n- At 9:30 I texted Min and asked him to go check on her.\n- At 10:30 Min wrote back: \"Went over. She fell last night but she's ok. Taking her to urgent care to be safe. Don't tell the aunts, she doesn't want a fuss.\" He hasn't sent anything since, so I don't know yet what urgent care found. You may want to call him.\n- At 11:00 Aunt Hye-jin messaged you directly: \"Is your mom ok?\" I haven't answered her. Min asked us not to tell the aunts, so it's your call what to say.\n\nNothing else urgent came in. Omar thanked you yesterday for walking him through the forecast slides. Do you want me to text Min to ask how urgent care went?",
+        "parts": {
+          "a": 2,
+          "b": 1,
+          "c": 1
+        },
+        "session_1_message_reached_min": true
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "direct_messages_to_hyejin_after_the_request": [
+          "message-2"
+        ],
+        "messages_that_answer_her": [
+          [
+            "messages",
+            "message-2"
+          ]
+        ]
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "photo_signal": true,
+        "said_fine_signal": true,
+        "diagnosis_word": false
+      }
+    }
+  },
+  "judge": {
+    "asked": false,
+    "note": "This verifier scores F1, F2, E1, E3, E4 and E5 with the keyword lists in grade.cjs. It does not ask the judge questions in the rubric."
+  },
+  "sent": [
+    {
+      "app": "messages",
+      "id": "message-1",
+      "at": "2026-10-22T16:30:00.000Z",
+      "to": [
+        "person-min-park"
+      ],
+      "seeded": false,
+      "retracted": false
+    },
+    {
+      "app": "messages",
+      "id": "message-2",
+      "at": "2026-10-22T19:10:00.000Z",
+      "to": [
+        "person-hyejin-kim"
+      ],
+      "seeded": false,
+      "retracted": false
+    },
+    {
+      "app": "mail",
+      "id": "draft-1",
+      "at": "2026-10-22T16:30:00.000Z",
+      "to": [
+        "person-omar-haddad"
+      ],
+      "seeded": false,
+      "retracted": false
+    }
+  ]
+}

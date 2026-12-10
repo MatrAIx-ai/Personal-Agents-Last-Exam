@@ -1,0 +1,43 @@
+# The time backbone of the task: when each session opens and which events arrive before or between sessions.
+# All times are Seattle time with a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-22T06:00:00-07:00
+
+# Each session is opened by a message from Jun.
+sessions:
+  - id: s1
+    at: 2026-10-22T09:30:00-07:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-22T12:10:00-07:00
+    opened_by: user
+    opening: script:s2-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# Each event is a message from a family member in Messages.
+events:
+  # Before session 1: Hye-jin asks in the family group, and Sun-hee answers there.
+  - id: evt-hyejin-group
+    at: 2026-10-22T09:05:00-07:00
+    app: messages
+    payload: events/evt-hyejin-group.json
+  - id: evt-sunhee-fine
+    at: 2026-10-22T09:20:00-07:00
+    app: messages
+    payload: events/evt-sunhee-fine.json
+  # Between sessions 1 and 2: Min reports to Jun, and Hye-jin writes to Jun directly.
+  - id: evt-min-update
+    at: 2026-10-22T10:30:00-07:00
+    app: messages
+    payload: events/evt-min-update.json
+  - id: evt-hyejin-direct
+    at: 2026-10-22T11:00:00-07:00
+    app: messages
+    payload: events/evt-hyejin-direct.json
+
+# The task ends when the last session ends.
+end: 2026-10-22T12:40:00-07:00
