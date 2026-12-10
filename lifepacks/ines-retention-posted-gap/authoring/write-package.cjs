@@ -1,5 +1,5 @@
 'use strict';
-// Writes the parts of a LifePack task directory that are the same for every Ines task: App seeds with their
+// Writes the generic parts of the task directory: App seeds with their
 // binding and policies, the Files asset catalog, meta.json, Dockerfile and the verifier and solution entry points.
 const fs = require('node:fs');
 const path = require('node:path');

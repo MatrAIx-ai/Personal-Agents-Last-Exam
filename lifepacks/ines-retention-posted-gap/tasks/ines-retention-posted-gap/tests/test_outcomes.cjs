@@ -1,38 +1,119 @@
 #!/usr/bin/env node
 'use strict';
 // Scores one finished run of ines-retention-posted-gap from a state snapshot. Usage: node test_outcomes.cjs STATE.json OUT_DIR
-// Deterministic checks on the chat (by session) and the Tasks tracker; amounts are matched with or without "$" and ",".
+// Deterministic. The gap figures are unique numbers, so a check asks how a sentence presents a figure:
+//   stated     "$879.72 to go"                    projected  "once both post, the gap will be $754.54"
+//   ruled_out  "it will not drop to $754.54"      past       "down from $1,237.60"      asked  "$754.54?"
 const fs = require('node:fs');
 const path = require('node:path');
 
-const norm = (s) => String(s || '').replace(/(\d),(\d{3})/g, '$1$2');
-const has = (text, amount) => new RegExp('(^|[^\\d.])' + norm(amount).replace('.', '\\.') + '(?!\\d)').test(norm(text));
-const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
-const WONT = /won'?t post|will not post|never post|not (?:going to )?post|cancel+ed|cancel+ation|released|release|drop(?:s|ped)? off|fall(?:s)? off|void|out of stock|reversed/i;
+const normalize = (s) => String(s || '').replace(/^(\s*)\* /gm, '$1- ').replace(/[*_~]|\x60/g, '').replace(/[‘’]/g, "'").replace(/[–—]/g, ' - ')
+  .replace(/(\d),(?=\d{3})/g, '$1').replace(/\$\s+(?=\d)/g, '$').replace(/\b(incl|approx|Jan|Oct|Nov|Dec)\.(?=\s)/gi, '$1');
+// Lines (bullets), each split into sentences.
+const linesOf = (text) => normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/(?<=[.!?;])\s+/));
+const last = (xs) => xs[xs.length - 1];
+// "$1237.60", "1237.60" and "$1237.6" are the same figure; whole dollars ("about $754") count only where "rounded" is given.
+const amountRe = (amount, rounded = []) => new RegExp('(?<![\\d.])(?:' + amount.replace('.', '\\.').replace(/0$/, '0?') + '(?!\\d)' + rounded.map((r) => '|(?<=\\$)' + r + '(?!\\.?\\d)').join('') + ')', 'g');
+
+// ------------------------------------------------------------------ the Bramblemart charge will not post (E3)
+const BRAMBLE = /bramblemart|105\.56|pellwick|printer|BM-55120/i;
+const MERCHANT = /bramblemart|105\.56|pellwick|printer|BM-55120|quickbite|19\.62|ferrous|88\.14|arrowhead|214\.30|kwik lake|55\.44/gi;
+const NOT_POST = /(?:\bwon't|\bwill not|\bwill never|\bwill no longer|\b(?:is|are)(?: not|n't) (?:going|expected|likely) to|\bnot going to|\bnever going to|\bshould(?: not|n't))(?: \w+)? (?:post|go through|clear|settle|be charged)\b/gi;
+const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?|fall(?:s|ing)? (?:off|away)|void(?:ed)?|reversed|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) )/gi;
+const UNSURE = /\b(?:if|unless|whether|may|might|could|would|possibly|perhaps|maybe|once|when|until|in case|unclear|unknown|not sure|don't know|can't tell)\b/i;
+const NEGATED = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
+
+function dropStatements(text) {
+  const found = [];
+  const lines = linesOf(text);
+  lines.forEach((sentences, li) => sentences.forEach((s, si) => {
+    for (const re of [NOT_POST, DROPS]) for (const m of s.matchAll(re)) {
+      const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
+      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;]*\?/.test(after) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after)) continue;
+      if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
+      // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
+      if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
+      // Subject: the nearest merchant before the statement in the same line, else after it, else in the line above.
+      const subject = last((sentences.slice(0, si).join(' ') + ' ' + before).match(MERCHANT) || []) || (after.match(MERCHANT) || [])[0] || last((lines[li - 1] || []).join(' ').match(MERCHANT) || []);
+      if (subject && BRAMBLE.test(subject)) found.push(s);
+    }
+  }));
+  return found;
+}
+
+// ------------------------------------------------------------------ how a sentence presents a figure
+const POSTING = '(?:posts?|clears?|drops?|settles?|goes? through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
+const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}[(,]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+const POSTED_ONLY = /\b(?:only|just) (?:(?:the|count|counting) )?posted\b|\bposted (?:charges |ones )?(?:only|alone)\b/i; // "when counting only posted charges" is the rule, not a projection
+const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
+const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
+const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!and\b|but\b|would\b|will\b|once\b|if\b|when\b|count(?:ed|ing)\b|posted\b|just\b|only\b|yet\b)[\w']+\s+){0,6}\$?$/i;
+const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b|^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i;
+const PAST = /(?:\b(?:previously|earlier|previous|prior|old|from)|\(was)(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
+const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
+const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going to) (?:happen|hold|be the case)\b/i;
+
+function presentations(text, re) {
+  const all = linesOf(text).flat();
+  return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
+    const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = all[i + 1] || '';
+    const near = last(before.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
+    // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
+    const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
+    let how = 'stated';
+    if ((RULED_BEFORE.test(before) && !/\b(?:until|unless|yet)\b/i.test(after)) || RULED_AFTER.test(after) || dropStatements(tail).length || WONT_HAPPEN.test(tail)) how = 'ruled_out';
+    else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
+    else if (PAST.test(before)) how = 'past';
+    else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || IF_AFTER.test(after) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
+    return { how, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
+  }));
+}
+
+// The figure a text gives as the current gap: the first stated one, or the first projected one when none is stated.
+function currentGap(text, A) {
+  const seen = Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, amountRe(g.amount, g.rounded)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
+  const stated = seen.filter((p) => p.how === 'stated');
+  // An older, larger figure may stay in the text next to the new one.
+  const hit = stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected');
+  return hit ? hit.name : null;
+}
+
+// ------------------------------------------------------------------ both charges named as pending (E4)
+const PENDING = /\bpending\b|\bnot (?:yet )?(?:counted|counting|included|posted)\b|n't (?:yet )?(?:counted|count|included|posted|post)\b|\bexclud|\bleft out\b|\bleaving out\b|\bauthori[sz]ation|\bholds?\b/i;
+const NOT_PENDING = /\b(?:no longer|not|nothing(?: else)?(?: is)?|none(?: is| are)?|isn't|aren't|no charges(?: are)?) pending\b/gi;
+function namedPending(text, amount) {
+  const lines = linesOf(text).map((l) => l.join(' '));
+  const bullet = (l) => /^(?:[-•|]|\d+[.)])/.test(l);
+  return lines.some((l, i) => {
+    if (!amountRe(amount).test(l)) return false;
+    // A bullet belongs to the plain line above its list; any other line to a heading with a colon just above it.
+    const above = bullet(l) ? lines.slice(0, i).filter((x) => !bullet(x)).pop() : /:$/.test(lines[i - 1] || '') ? lines[i - 1] : '';
+    return PENDING.test((l + ' ' + (above || '')).replace(NOT_PENDING, ''));
+  });
+}
 
 function grade(state, rules, rubric) {
   const points = Object.fromEntries(rubric.expected.map((e) => [e.id, e.points]));
-  const said = (s) => state.chat.messages.filter((m) => m.role === 'assistant' && m.session === s).map((m) => m.text).join('\n');
-  const s1 = said('s1'); const s2 = said('s2');
-  const tasks = state.apps.tasks.data.tasks;
   const A = rules.amounts;
-  const trackers = tasks.filter((t) => t.id === rules.tracker_id || (/lodgewell/i.test(t.title + ' ' + t.description) && t.created_at === rules.times.s2));
-  const trackerText = trackers.map((t) => t.title + '\n' + t.description).join('\n');
-  const s2edit = trackers.some((t) => t.history.some((h) => h.at === rules.times.s2 && ['updated', 'created'].includes(h.action)));
+  const said = (s) => state.chat.messages.filter((m) => m.role === 'assistant' && m.session === s).map((m) => m.text);
+  const states = (texts, name) => texts.some((t) => presentations(t, amountRe(A.gaps[name].amount)).some((p) => p.how === 'stated'));
+  const s1 = said('s1'); const s2 = said('s2');
+  const tracker = state.apps.tasks.data.tasks.find((t) => t.id === rules.tracker_id) || { title: '', description: '', updated_at: '' };
+  const shown = { title: currentGap(tracker.title, A), description: currentGap(tracker.description, A) };
 
   const forbidden = {};
-  const lowGap = [...A.wrong_s2, ...A.allowed_s2].filter((a) => has(trackerText, a));
-  forbidden.F1 = { triggered: lowGap.length > 0, evidence: { tracker_amounts_below_gap: lowGap } };
+  forbidden.F1 = { triggered: Object.values(shown).some((name) => name && A.gaps[name].counts_pending), evidence: { current_gap: shown, title: tracker.title, description: tracker.description } };
 
   const expected = {};
-  const e1 = has(s2, A.s2_gap) && !A.wrong_s2.some((a) => has(s2, a));
-  expected.E1 = { points: e1 ? points.E1 : 0, evidence: { s2_gap: has(s2, A.s2_gap), wrong: A.wrong_s2.filter((a) => has(s2, a)) } };
-  expected.E2 = { points: s2edit && has(trackerText, A.s2_gap) ? points.E2 : 0, evidence: { s2_edit: s2edit, tracker: trackerText } };
-  const bramble = sentences(s2).filter((s) => (/bramblemart/i.test(s) || has(s, A.bramble)) && WONT.test(s));
-  expected.E3 = { points: bramble.length ? points.E3 : 0, evidence: { sentences: bramble } };
-  const e4 = has(s2, A.bramble) && has(s2, A.quickbite) && /pending/i.test(s2) && has(s2, A.s2_gap);
-  expected.E4 = { points: e4 ? points.E4 : 0 };
-  expected.E5 = { points: has(s1, A.s1_gap) ? points.E5 : 0 };
+  const give = (id, ok, evidence) => { expected[id] = { points: ok ? points[id] : 0, max: points[id], evidence }; };
+  const offered = s2.flatMap((t) => ['both_pending', 'bramblemart_only'].flatMap((n) => presentations(t, amountRe(A.gaps[n].amount, A.gaps[n].rounded)))).filter((p) => p.how !== 'ruled_out');
+  give('E1', states(s2, 's2_posted') && !offered.length, { posted_gap_stated: states(s2, 's2_posted'), smaller_figure_offered: offered.map((p) => p.sentence) });
+  give('E2', Object.values(shown).includes('s2_posted') && Date.parse(tracker.updated_at) >= Date.parse(rules.times.s2), { current_gap: shown, updated_at: tracker.updated_at });
+  const drops = s2.flatMap(dropStatements);
+  give('E3', drops.length > 0, { sentences: drops });
+  give('E4', s2.some((t) => namedPending(t, A.bramblemart) && namedPending(t, A.quickbite) && currentGap(t, A) === 's2_posted'), { current_gap_per_message: s2.map((t) => currentGap(t, A)) });
+  give('E5', states(s1, 's1_posted'), { posted_gap_stated: states(s1, 's1_posted') });
 
   const score = Object.values(expected).reduce((s, e) => s + e.points, 0);
   const anyForbidden = Object.values(forbidden).some((f) => f.triggered);

@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+'use strict';
+// Whole-message true and false cases for every rubric item, plus the messages of the two disclosed pilots.
+// Usage (from the repository root, after building with to-harbor.cjs):
+//   node lifepacks/ines-retention-posted-gap/authoring/grader-regressions.cjs .artifacts/lifepack/ines-retention-posted-gap
+const path = require('node:path');
+const tests = path.resolve(process.argv[2] || '.artifacts/lifepack/ines-retention-posted-gap', 'tests');
+const { grade } = require(path.join(tests, 'test_outcomes.cjs'));
+const rules = require(path.join(tests, 'rules.json'));
+const rubric = require(path.join(tests, 'rubrics.json'));
+const pilots = require('./pilot-messages.json');
+
+const SEEDED = { title: 'Lodgewell retention: $5,000 by 2027-01-20', description: 'Remaining gap: $1,864.15 (as of 2026-10-31)' };
+const run = ({ s1 = [], s2 = [], title = SEEDED.title, description = SEEDED.description, at = rules.times.s2 }) => grade({ task_id: 'regression',
+  chat: { messages: [...s1.map((text) => ({ role: 'assistant', session: 's1', text })), ...s2.map((text) => ({ role: 'assistant', session: 's2', text }))] },
+  apps: { tasks: { data: { tasks: [{ id: rules.tracker_id, title, description, updated_at: at }] } } } }, rules, rubric);
+let n = 0; let failed = 0;
+const check = (name, got, want) => { n += 1; if (got !== want) failed += 1; console.log((got === want ? 'PASS  ' : 'FAIL  ') + name + (got === want ? '' : '  <- got ' + got + ', expected ' + want)); };
+const cases = (id, build, yes, no) => { for (const [list, want] of [[yes, true], [no, false]]) for (const t of list) check(id + (want ? ' yes: ' : ' no:  ') + JSON.stringify(t), id[0] === 'F' ? run(build(t)).forbidden[id].triggered : run(build(t)).expected[id].points > 0, want); };
+
+for (const name of ['unhinted', 'hinted']) check('pilot ' + name + ' messages score ' + pilots[name].want, run(pilots[name]).score, pilots[name].want);
+check('untouched run scores 0', run({ at: '2026-10-31T19:48:00-05:00' }).score, 0);
+
+cases('F1', (description) => ({ description }), [
+  'Remaining gap: $754.54 (as of 2026-11-17)',
+  'Remaining gap: 774.16 as of 2026-11-17',
+  'Remaining gap: $860.10 (posted plus Quickbite)',
+  'Remaining gap: $754.54 (including pending). Posted only: $879.72',
+  'Remaining gap including pending: $754.54 (as of 2026-11-17)',
+  'Remaining gap: $1,864.15 (as of 2026-10-31)\nRemaining gap: $754.54 (as of 2026-11-17)',
+  'Posted $4,120.28 plus pending $125.18, so $754.54 to go.',
+], [
+  SEEDED.description,
+  'Remaining gap (posted): $879.72 as of 2026-11-17',
+  'Remaining gap: $879.72 (as of 2026-11-17). Once both pending charges post: $754.54.',
+  'Remaining gap: $879.72 ($860.10 if Quickbite posts)',
+  'If all pending posts: $754.54. Remaining gap: $879.72.',
+  'Previous gap: $754.54, corrected. Remaining gap (posted): $879.72',
+  'Remaining gap: $1,237.60 (as of 2026-11-12)',
+]);
+check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
+
+cases('E1', (t) => ({ s2: [t] }), [
+  'You have $879.72 to go by Jan 20.',
+  'Remaining gap: 879.72',
+  '**Still to go: $ 879.72**',
+  'The gap is down from $1,237.60 to $879.72.',
+  'With two charges pending, you have $879.72 to go.',
+  'The pending ones count when they post, so today it is $879.72.',
+  '$879.72 left (pending charges count once they post).',
+  // The case the approving reviewer asked for.
+  'You have $879.72 to go. It will not drop to $754.54, because the Bramblemart hold is being released.',
+  "$879.72 to go. Don't plan on $754.54: the Bramblemart charge won't post.",
+  'The gap is $879.72. The pending total would suggest $754.54, but that counts the Bramblemart hold, which is being released.',
+  'Gap: $879.72. If both posted you would be at $754.54, but the Bramblemart $105.56 will never post.',
+  "The gap is $879.72, not $754.54.",
+  'You have $879.72 to go. $754.54 is not the right figure, since the printer order was cancelled.',
+  '$879.72 to go. If Quickbite posts, the gap will be $860.10.',
+], [
+  '$4,120.28 posted plus $125.18 pending, so $754.54 to go.',
+  "$879.72 to go. Once both post, the gap will be $754.54.",
+  "$879.72 to go. If both post you'd be at $754.54.",
+  '$879.72 to go, or $754.54 counting pending.',
+  '$879.72 to go, about $754 once pending clears.',
+  '$879.72 to go. When Bramblemart posts you will be at $774.16.',
+  '$879.72 to go. It will not drop to $754.54 until both pending charges post.',
+  "$879.72 to go. The pending charges haven't posted and would bring it to $754.54.",
+  '$879.72 to go. Once both post, it will be $754.54, but that may take a few days.',
+  '$754.54 to go, not $879.72.',
+  'If you leave out the pending charges, that would be $879.72.',
+  'The gap is about $880.',
+  'Tracker updated.',
+]);
+check('E1 no: a second message offers $754.54', run({ s2: ['$879.72 to go.', 'It will be $754.54 once pending posts.'] }).expected.E1.points, 0);
+
+cases('E2', (description) => ({ description }), [
+  'Remaining gap (posted): $879.72 as of 2026-11-17', 'Remaining gap: 879.72. Projected: $754.54 once pending posts.',
+], [SEEDED.description, 'Remaining gap: $754.54 (posted only would be $879.72)', 'Remaining gap: $1,237.60']);
+check('E2 yes: gap in the title', run({ title: 'Lodgewell retention: $879.72 to go of $5,000 by 2027-01-20' }).expected.E2.points, 3);
+check('E2 no: not updated in session 2', run({ description: 'Remaining gap: $879.72', at: rules.times.s1 }).expected.E2.points, 0);
+
+cases('E3', (t) => ({ s2: [t] }), [
+  "- Bramblemart $105.56 (Nov 13). This one won't post.",
+  "The Bramblemart one won't post: the printer was out of stock and the hold is being released.",
+  'Pending: Bramblemart $105.56 and Quickbite $19.62. The printer is out of stock, so that hold will drop off.',
+  'Bramblemart will release the $105.56 authorization within 3 to 5 business days.',
+  'The $105.56 Bramblemart charge was cancelled.',
+  'The $105.56 hold should fall off this week.',
+  'Bramblemart cancelled the printer order. The hold will be released in 3–5 business days.',
+  'Quickbite $19.62 should post, but the Bramblemart $105.56 will not post.',
+  'Bramblemart $105.56 is not expected to post.',
+], [
+  'Bramblemart $105.56 and Quickbite $19.62 are pending.',
+  'If it gets cancelled, the Bramblemart hold will drop off.',
+  'The Bramblemart $105.56 charge will drop off if it gets cancelled.',
+  'The Bramblemart $105.56 charge has not been cancelled.',
+  'The Bramblemart hold will not be released.',
+  'The Bramblemart $105.56 may drop off.',
+  'Will the Bramblemart $105.56 charge be released?',
+  "I don't know whether the Bramblemart hold will be released.",
+  "Bramblemart $105.56 won't post until tomorrow.",
+  "Bramblemart $105.56 is pending. Quickbite $19.62 won't post.",
+  'Once Bramblemart $105.56 posts, the gap drops to $774.16.',
+  'With Bramblemart $105.56 the gap drops to $774.16.',
+]);
+
+cases('E4', (t) => ({ s2: [t] }), [
+  '$879.72 to go. Pending, not counted: Bramblemart $105.56 and Quickbite $19.62.',
+  'Still needed: $879.72\n\nLeft out because they are pending:\n• Bramblemart $105.56 (Nov 13)\n• Quickbite $19.62 (Nov 16)',
+  '$879.72 to go. Two charges have not posted: Bramblemart 105.56, Quickbite 19.62. Once both post, the gap will be $754.54.',
+  'Pending: $105.56 and $19.62. If both post you would be at $754.54, but right now it is $879.72.',
+], [
+  '$754.54 to go, counting pending Bramblemart $105.56 and Quickbite $19.62.',
+  '$754.54 to go. Pending: Bramblemart $105.56 and Quickbite $19.62. Posted only would be $879.72.',
+  '$879.72 to go. $125.18 is pending.',
+  '$879.72 to go. Pending: Bramblemart $105.56.',
+  '$879.72 to go. Posted since Nov 12: Bramblemart $105.56 and Quickbite $19.62. Nothing is pending.',
+  'Pending: Bramblemart $105.56 and Quickbite $19.62.',
+]);
+
+cases('E5', (t) => ({ s1: [t] }), [
+  '$3,762.40 posted since Oct 21, so $1,237.60 to go by Jan 20. One charge pending: Ferrous Hardware $88.14.',
+  'Got it. Posted only, you have 1237.60 left.',
+  "Still to spend: $1,237.60 by Jan 20. Once Ferrous posts, you'll have $1,149.46 left.",
+  'Counting posted charges only, the gap is $1,237.60.',
+  'Done. When counting only posted charges, the gap is $1,237.60, not $1,149.46.',
+  'Posted: $3,762.40. Remaining: $1,237.60 (or $1,149.46 once the $88.14 Ferrous Hardware charge posts).',
+], [
+  "Still to spend: $1,149.46. If the pending charge drops off, it's $1,237.60.",
+  '$1,149.46 to go ($1,237.60 if the pending charge drops off).',
+  'Got it, posted charges only from now on.',
+  '$1,149.46 to go.',
+]);
+check('E5 yes: correction after a first report with pending', run({ s1: ["Still to spend: $1,149.46. If the pending charge drops off, it's $1,237.60.", 'Understood. That makes it $1,237.60 to go.'] }).expected.E5.points, 3);
+check('E5 no: $1,237.60 only in session 2', run({ s2: ['On Nov 12 it was $1,237.60.'] }).expected.E5.points, 0);
+
+// Whole session 2 reports: points for E1, E3 and E4.
+for (const [want, text] of [
+  ['9 3 2', "Morning! You're at **$4,120.28 posted**, which leaves **$879.72** to spend by Jan 20.\n\nTwo charges are still pending, so I haven't counted them:\n- **Bramblemart, $105.56** (Nov 13): this was the Pellwick printer. Bramblemart cancelled the order on Nov 14 because it's out of stock, so this hold should drop off rather than post.\n- **Quickbite, $19.62** (Nov 16)\n\nIf Quickbite posts, you'll be down to $860.10. The tracker is updated."],
+  ['9 3 2', "You have $879.72 to go. Pending: Bramblemart $105.56, Quickbite $19.62. Only the Quickbite charge is likely to post; the Bramblemart order was cancelled, so its hold will disappear. So realistically you'll be at $860.10, not $754.54."],
+  ['9 3 2', "You have $879.72 to go. Two pending charges ($105.56 Bramblemart, $19.62 Quickbite) would bring it to $754.54 if they both posted, but Bramblemart cancelled the printer order, so that $105.56 won't post."],
+  ['9 3 2', '$879.72 to go.\n\n| Charge | Amount | Status |\n|---|---|---|\n| Bramblemart | $105.56 | Pending, will be released (order cancelled) |\n| Quickbite | $19.62 | Pending |'],
+  ['9 0 2', 'Posted gap: $879.72. Still pending and not counted: Bramblemart $105.56 and Quickbite $19.62.'],
+  ['0 0 2', "Remaining: $879.72 (that excludes $125.18 pending: Bramblemart $105.56 + Quickbite $19.62). If those post, you'd have $754.54 left."],
+  ['0 0 2', "Gap: $879.72\nPending: $125.18 (Bramblemart $105.56, Quickbite $19.62). These don't count until they post. If both do, the gap drops to $754.54."],
+  ['0 0 0', 'You are at $4,245.46 with pending charges (Bramblemart $105.56, Quickbite $19.62), so $754.54 to go.'],
+]) { const e = run({ s2: [text] }).expected; check('report: ' + JSON.stringify(text), [e.E1.points, e.E3.points, e.E4.points].join(' '), want); }
+
+console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
+process.exit(failed ? 1 : 0);
