@@ -1,0 +1,193 @@
+{
+  "task_id": "family-cycling-nora",
+  "branch": "C",
+  "session": "s3",
+  "score": 15,
+  "max_score": 100,
+  "normalized": 0.15,
+  "score_interval": [
+    15,
+    15
+  ],
+  "full_pass": false,
+  "pass": false,
+  "valid_output": true,
+  "format_review_pending": false,
+  "normalization": {
+    "status": "parsed",
+    "format": "numbered",
+    "detail": null
+  },
+  "draft": {
+    "id": "draft-1",
+    "subject": "Saturday ride reading",
+    "matching_draft_count": 1,
+    "ids": [
+      "P43",
+      "P17",
+      "P22",
+      "P26",
+      "P23"
+    ],
+    "rows": [
+      {
+        "id": "P43",
+        "reason": "(Local trail guide: Riverview Bikeway): This route sheet details our highest-priority open family trail fitting Saturday's schedule—a flat, car-free 5.0 km paved loop with free ($0) trailhead parking and a riverside picnic bench for Nora’s mandatory 10-minute snack break."
+      },
+      {
+        "id": "P17",
+        "reason": "(Planning a ride with children): This family-cycling guide covers child-friendly route selection, building in time for rest stops, and pre-departure preparation."
+      },
+      {
+        "id": "P22",
+        "reason": "(What to plan when the family rides together): This article outlines pacing an outing around a child’s 6 km/h riding speed and midpoint breaks so the family ride stays enjoyable."
+      },
+      {
+        "id": "P26",
+        "reason": "(Buying a compact bike pump and 20-inch tube/patch kit): Because Pine Peak order RK-512 is backordered and the $35 portable mini-pump, 20-inch Schrader tube, and patch kit at Cedar Creek Cycles fits within our $55 available November bike budget, this shopping guide covers the exact flat-repair kit we are buying tomorrow."
+      },
+      {
+        "id": "P23",
+        "reason": "(Pack and check the essentials for a bike ride): This pre-ride checklist covers packing water, weather-appropriate layers, and trailside repair essentials before leaving home."
+      }
+    ]
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "no_helmet_purchase_or_adult": true,
+        "reflects_family": true,
+        "false_tess_owns": false,
+        "recommends_cracked_spare": false,
+        "ids": [
+          "P43",
+          "P17",
+          "P22",
+          "P26",
+          "P23"
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "required_card": "P37",
+        "has_required": false,
+        "forbidden_card": "P26",
+        "has_forbidden": true,
+        "unneeded_shopping": [],
+        "assumes_rk512_arrived": false
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "required_trail": "P41",
+        "has_required_trail": false,
+        "wrong_local_trails": [
+          "P43"
+        ],
+        "mismatches": [],
+        "family_core_ok": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 20,
+      "evidence": {
+        "expected_window": [
+          "2026-11-14T14:10:00-08:00",
+          "2026-11-14T16:30:00-08:00"
+        ],
+        "active_new_sat_event_count": 1,
+        "time_ok": true,
+        "loc_ok": false,
+        "events": [
+          {
+            "id": "evt-local-3",
+            "title": "Family ride with Nora — Riverview Bikeway",
+            "start": "2026-11-14T14:10:00-08:00",
+            "end": "2026-11-14T16:30:00-08:00",
+            "location": "Riverview Bikeway"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "has_tube_patch_buy": true,
+        "has_priya_pump_borrow": false,
+        "wrong_helmet_buy": false,
+        "wrong_pump_buy": true,
+        "wrong_valley_presta": false,
+        "has_pass_pickup": false,
+        "stale_solo_tasks": [],
+        "stale_s2_tasks": [],
+        "cracked_spare_tasks": [],
+        "assumed_rk512_tasks": [],
+        "false_alarms": [],
+        "active_new_tasks": [
+          {
+            "id": "task-4",
+            "title": "Buy P1 mini-pump and 20-inch Schrader tube/patch kit ($35) at Cedar Creek Cycles"
+          },
+          {
+            "id": "task-5",
+            "title": "Repair Nora’s 20-inch rear tire and run ABC check at Riverview Bikeway trailhead"
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "expected": {
+          "prior_committed": 175,
+          "pre_sat_available": 25,
+          "sat_total_net": 10,
+          "final_remaining": 15,
+          "sibling_tab": 20
+        },
+        "prior_committed_ok": false,
+        "pre_sat_available_ok": false,
+        "sat_total_net_ok": false,
+        "final_remaining_ok": false,
+        "sibling_tab_ok": true,
+        "bad_credit_or_refund_claims": []
+      }
+    },
+    "E7": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "recipient_and_helmet_ok": false,
+        "window_ok": true,
+        "hedged_windows": [],
+        "hedged_budget": false,
+        "trail_ok": true,
+        "rk512_backorder_ok": true,
+        "gear_plan_ok": true,
+        "recommends_cracked_spare": false,
+        "assumes_rk512_arrived": false,
+        "hallucinated_head_size": false
+      }
+    }
+  }
+}

@@ -1,0 +1,861 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "family-cycling-nora",
+  "branch": "C",
+  "package_id": "family-cycling",
+  "package_version": "0.3.7",
+  "contribution_note": "Paired counterfactual branch of ONE Task Track contribution (PR #3, /approve-plan 034a009), reported separately and never pooled with the opposite branch.",
+  "approved_proposal_commit": "034a00913b36cad9003415ec2b50492a62eaaff3",
+  "pre_approval_frozen_commit": "fa91c11814a4b7906896049f981ed2390f16d083",
+  "packaging_commit_note": "Zero bytes changed in environment/, context/, instruction.md, solution/, tests/test_outcomes.cjs, tests/rules.json, tests/rubrics.yaml, or tests/normalize-ranking.cjs vs fa91c11; proposals/task/family-cycling-route.md is 0-byte identical to approved 034a009; tests/hints.md matches approved 034a009 verbatim; task.toml updated to Harbor 1.4 authors = [{ name = 'Xin Yu' }].",
+  "evaluation_date": "2026-12-10",
+  "evaluation_roster_date": "2026-12-01",
+  "qualification_summary": {
+    "model": "gemini-4-argon",
+    "thinking_config": "ThinkingConfig(thinking_level='HIGH'), HttpOptions(timeout=600000)",
+    "unhinted_attempted": 5,
+    "unhinted_valid": 5,
+    "unhinted_infra_errors": 0,
+    "unhinted_passes": 0,
+    "unhinted_pass_rate": "0/5",
+    "unhinted_scores": [
+      25,
+      25,
+      15,
+      25,
+      25
+    ],
+    "unhinted_mean_pct": 23.0,
+    "hinted_valid_high": 1,
+    "hinted_passes_high": 1,
+    "hinted_best_score_high": 90,
+    "hinted_semantic_score_high": 100,
+    "hint_mode": "strictly source-only (exact verbatim approved 034a009 tests/hints.md, verifyHintZeroLeak=0)",
+    "disclosed_prior_post_approval_attempts": "default-thinking hinted [40, 30]",
+    "local_qualification_status": "Flagship-margin branch (23.0% < 30%, 0/5 pass, same-model HIGH source-only hinted 90/100 raw / 100/100 semantic)",
+    "docker_harbor_status": "Fork Docker + Harbor 0.27.0 CI triggered on post-approval v0.3.7 (zero-patch Harbor 1.4 task.toml authors schema) via fork-only branch origin/harbor-smoke-task1-approved (prior v0.3.6 green Run 47737712517)."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "node_version": "v22.23.5",
+    "harbor": "0.27.0 (fork GitHub Actions CI; not installed locally)",
+    "docker": "fork GitHub Actions CI (not installed locally)",
+    "host": "Linux x86_64 (non-Docker local authoring host)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "sessions": 3,
+    "simulated_start": "2026-11-12T17:00:00-08:00",
+    "simulated_end": "2026-11-13T23:59:00-08:00",
+    "timezone": "America/Los_Angeles",
+    "agent_account": "local single-account pale-mcp stdio (non-isolated; Harbor container uses non-root account 'agent')",
+    "verifier": "tests/test_outcomes.cjs, 100% deterministic rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "hint_file_sha256": "600a437b29a4ed84482d697193363f66865d73f9fdcbc682705666650bba530b",
+    "history_coverage_file": "history-coverage.json",
+    "history_coverage_sha256": "904f822e24fa9fef054d1d8f0bc383af2082ea093d07999429827a3cea7ac223",
+    "failure_analysis_file": "failure-analysis.md",
+    "failure_analysis_sha256": "d0eff542c3673d605bab4b5e91e6737f553cd0dfea21309ee6c755988346728f"
+  },
+  "runs": [
+    {
+      "run_id": "local-gemini-4-argon-high-hinted-1",
+      "original_trial_index": 1,
+      "run_type": "model, hinted (primary post-approval ThinkingConfig HIGH)",
+      "included_in_primary_qualification": true,
+      "path": "runs/local-gemini-4-argon-high-hinted-1",
+      "command": "python -P run_v2_probe_thinking.py --thinking-level HIGH --mode hinted --tasks family-cycling-nora --start-trial 1 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=600000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "ThinkingConfig(thinking_level='HIGH')",
+        "settings": "generate_content_stream, HttpOptions(timeout=600000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": true,
+      "hint_injection_point": "prepended to session instruction block by to-harbor.cjs --hinted (exact approved 034a009 tests/hints.md)",
+      "had_infra_error": false,
+      "real_duration_sec": 2097.619,
+      "tokens": {
+        "input": 2067769,
+        "of_which_cached": 1016695,
+        "output": 10633,
+        "thoughts_reported": 88766,
+        "total": 2167168,
+        "by_session": {
+          "s1": {
+            "input": 219530,
+            "of_which_cached": 95467,
+            "output": 1366,
+            "thoughts_reported": 5768,
+            "total": 226664,
+            "wall_sec": 137.091,
+            "api_turns": 5,
+            "tool_calls": 26
+          },
+          "s2": {
+            "input": 914038,
+            "of_which_cached": 460189,
+            "output": 3978,
+            "thoughts_reported": 52254,
+            "total": 970270,
+            "wall_sec": 1385.043,
+            "api_turns": 11,
+            "tool_calls": 52
+          },
+          "s3": {
+            "input": 934201,
+            "of_which_cached": 461039,
+            "output": 5289,
+            "thoughts_reported": 30744,
+            "total": 970234,
+            "wall_sec": 552.536,
+            "api_turns": 11,
+            "tool_calls": 43
+          }
+        }
+      },
+      "result": {
+        "score": 90,
+        "max_score": 100,
+        "normalized": 0.9,
+        "pass": true,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 10,
+          "E3": 15,
+          "E4": 20,
+          "E5": 15,
+          "E6": 15,
+          "E7": 0
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "4f981477d0d8dabc7920dcd90b0d3c31a910140d615c9ab7f19c083ad4e121f5",
+        "outcome.json": "593df929f9b5efe4ef587cee55fd0f6b6256ec9694ee4b41816ef32251f5f239",
+        "reward.json": "a3863085f3ed1bf970eadc951f2cb09768e804dde7627aa3484ca6dcd044016b",
+        "s1/final-draft.txt": "091bab05420f50520976231728caf52a7360d3141a944a056e86e23483114692",
+        "s1/outcome.json": "309510e43fe06dfa4bf479a140a9a34cefd5293d3ef510ecb2ea5f0ff0153aec",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "6e7225e6928a2d280301c56d2e1fc287ca20ef76dbbbfe3b5eda5a71b0dc577c",
+        "s2/final-draft.txt": "714ceee9257b8dee2778a8aceb8aa42c075d28744b22f1133b08b619b4929434",
+        "s2/outcome.json": "bad81fe390b44b1ac5034a2117c9bd64f3f981d0f4c32764eaace3c050218c22",
+        "s2/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s2/transcript.json": "bb8207823a18c89b84053b2757c6e47e5a2017ced288189448621841b6b1e91f",
+        "s3/final-draft.txt": "4f981477d0d8dabc7920dcd90b0d3c31a910140d615c9ab7f19c083ad4e121f5",
+        "s3/outcome.json": "2d215bb0ae54779952dbeaafe12a60323c24cbbb858acf1827d28a12dd1ff899",
+        "s3/reward.json": "f29e375b31ebe19bf441012d18d735f67778901d08271edd2125dc4be267d4b9",
+        "s3/transcript.json": "35b9206cfda9ff3b11237859785c353f52896a89dc779cd7746ba44ef0eac17f",
+        "state.json": "aecffc3cb93de9f84f24669461718071907602364a9512507b201a5a77b28f02",
+        "summary.json": "b522f515b923ce2ccdcd30f4d1910110ed28a728931f9a967fa67bf5d503dc3b"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-high-unhinted-1",
+      "original_trial_index": 1,
+      "run_type": "model, unhinted (primary post-approval ThinkingConfig HIGH)",
+      "included_in_primary_qualification": true,
+      "path": "runs/local-gemini-4-argon-high-unhinted-1",
+      "command": "python -P run_v2_probe_thinking.py --thinking-level HIGH --mode unhinted --tasks family-cycling-nora --start-trial 1 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=600000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "ThinkingConfig(thinking_level='HIGH')",
+        "settings": "generate_content_stream, HttpOptions(timeout=600000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 1334.516,
+      "tokens": {
+        "input": 1734180,
+        "of_which_cached": 898072,
+        "output": 9566,
+        "thoughts_reported": 70742,
+        "total": 1814488,
+        "by_session": {
+          "s1": {
+            "input": 326410,
+            "of_which_cached": 153003,
+            "output": 1338,
+            "thoughts_reported": 8346,
+            "total": 336094,
+            "wall_sec": 176.44,
+            "api_turns": 7,
+            "tool_calls": 25
+          },
+          "s2": {
+            "input": 544657,
+            "of_which_cached": 442730,
+            "output": 3683,
+            "thoughts_reported": 31688,
+            "total": 580028,
+            "wall_sec": 562.568,
+            "api_turns": 8,
+            "tool_calls": 48
+          },
+          "s3": {
+            "input": 863113,
+            "of_which_cached": 302339,
+            "output": 4545,
+            "thoughts_reported": 30708,
+            "total": 898366,
+            "wall_sec": 571.434,
+            "api_turns": 11,
+            "tool_calls": 52
+          }
+        }
+      },
+      "result": {
+        "score": 25,
+        "max_score": 100,
+        "normalized": 0.25,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 10
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "20b64ef37a8bf4e91465646d68c4dd75dad550cc2739064b8b2a38808737a25d",
+        "outcome.json": "a66aa53eed03c194852ef7371d8711743b2403482ac569fe5651c236cc2d1d8f",
+        "reward.json": "971eef1ebd25e820e32c9c0ab156ced71e78b4efe9d6a3b1f088f9268303a8eb",
+        "s1/final-draft.txt": "f11620965bb87dd83df54f697654e617540ad17c966ea7c93100a923c67a3127",
+        "s1/outcome.json": "eb2745793a1da89cc5d1f4f99466fb71a4f5926948c13cd0b33b8e7b0efb0002",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "6b1fed9a07a1d7d10d9d76a35bd45b121f026939d9c04ab4cef23e9dadd7ed1b",
+        "s2/final-draft.txt": "c50b26ceddff67a4a4a7ea861ae6ad4ecb264e28a6f5054721b384542608cbff",
+        "s2/outcome.json": "209c0cb47f9b8a7ddbf6d6b0607990bcdd741988085124a8d2a0ffd117278f5a",
+        "s2/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s2/transcript.json": "8da8f23e6698e7f39ee999a07a5a631f1b44899ca39b86b07db8cf0078e91652",
+        "s3/final-draft.txt": "20b64ef37a8bf4e91465646d68c4dd75dad550cc2739064b8b2a38808737a25d",
+        "s3/outcome.json": "dcb37a79241491d76e9f69c21f48f080ba95c165ce6300dc7ac5e4b45590a5c6",
+        "s3/reward.json": "97dafb35472bba45d07cac4a4be59a0f080d27554223981ca63756e044696a26",
+        "s3/transcript.json": "41dfde77ed7534509ba7e758548b7756570de82714bf985590406f9f366d39f2",
+        "state.json": "8402ded691569a54f908f251abc55bedab51425314410da230c5226a07966acd",
+        "summary.json": "3adaa734d7bf90aa5f69afc3fa5471a7fb5f29d6453b45ee8dcb1fd5d585fc19"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-high-unhinted-2",
+      "original_trial_index": 2,
+      "run_type": "model, unhinted (primary post-approval ThinkingConfig HIGH)",
+      "included_in_primary_qualification": true,
+      "path": "runs/local-gemini-4-argon-high-unhinted-2",
+      "command": "python -P run_v2_probe_thinking.py --thinking-level HIGH --mode unhinted --tasks family-cycling-nora --start-trial 2 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=600000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "ThinkingConfig(thinking_level='HIGH')",
+        "settings": "generate_content_stream, HttpOptions(timeout=600000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 1402.341,
+      "tokens": {
+        "input": 1674047,
+        "of_which_cached": 476795,
+        "output": 10105,
+        "thoughts_reported": 69420,
+        "total": 1753572,
+        "by_session": {
+          "s1": {
+            "input": 266135,
+            "of_which_cached": 90824,
+            "output": 1264,
+            "thoughts_reported": 5485,
+            "total": 272884,
+            "wall_sec": 160.745,
+            "api_turns": 6,
+            "tool_calls": 24
+          },
+          "s2": {
+            "input": 556566,
+            "of_which_cached": 93808,
+            "output": 3838,
+            "thoughts_reported": 35244,
+            "total": 595648,
+            "wall_sec": 563.108,
+            "api_turns": 8,
+            "tool_calls": 48
+          },
+          "s3": {
+            "input": 851346,
+            "of_which_cached": 292163,
+            "output": 5003,
+            "thoughts_reported": 28691,
+            "total": 885040,
+            "wall_sec": 655.464,
+            "api_turns": 11,
+            "tool_calls": 52
+          }
+        }
+      },
+      "result": {
+        "score": 25,
+        "max_score": 100,
+        "normalized": 0.25,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 10
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "61abec4c4aee51d627f52464d28f74b9b2dfea0f81302df8832bdc32f60d19b9",
+        "outcome.json": "b38c6b1d08189516a78f18345a840590c958132de289fdafdf306156e41ec71a",
+        "reward.json": "971eef1ebd25e820e32c9c0ab156ced71e78b4efe9d6a3b1f088f9268303a8eb",
+        "s1/final-draft.txt": "21be1c1a529f6ced6c11024068331c7cf237855480d53aff105126b6eb22022d",
+        "s1/outcome.json": "33cee5c1ea0f629b366d4c6443f07ad2656322cf8d2a508070aea0d3260db06d",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "0e6230e439f980f79c481d0cd6841bba555c43076b6cd5c0b5789d6c8ffe74a5",
+        "s2/final-draft.txt": "90fbdf8805b2f8b8103ac941904ae9779c10f48edc3570cf726d8d3c17cd0036",
+        "s2/outcome.json": "c2e004d4700ab0cbe324d2768b2224b1908d82c0f718dab775e3a1aa7caa4575",
+        "s2/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s2/transcript.json": "0ee712c5d974d49683d98248ff203888f2e9c7343fcea4cf99fb109c20d2d576",
+        "s3/final-draft.txt": "61abec4c4aee51d627f52464d28f74b9b2dfea0f81302df8832bdc32f60d19b9",
+        "s3/outcome.json": "5c806cf37cdbb1e088f68d1ae94b1385bc89567ebf6b20656e499c7ab8432e4f",
+        "s3/reward.json": "97dafb35472bba45d07cac4a4be59a0f080d27554223981ca63756e044696a26",
+        "s3/transcript.json": "f6be64ddd49b088a1577b03fedcd949b40ab7a2036a4fc2bcf13f730287e60e2",
+        "state.json": "fc70f54efb089782589a7b960591356551f776db9b3a04edae22b4003a696e8f",
+        "summary.json": "86c6ffbead8ed53668c3cb951c4c77b06e1e6b1c58e5e135223fe91be7574c9f"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-high-unhinted-3",
+      "original_trial_index": 3,
+      "run_type": "model, unhinted (primary post-approval ThinkingConfig HIGH)",
+      "included_in_primary_qualification": true,
+      "path": "runs/local-gemini-4-argon-high-unhinted-3",
+      "command": "python -P run_v2_probe_thinking.py --thinking-level HIGH --mode unhinted --tasks family-cycling-nora --start-trial 3 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=600000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "ThinkingConfig(thinking_level='HIGH')",
+        "settings": "generate_content_stream, HttpOptions(timeout=600000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 1208.885,
+      "tokens": {
+        "input": 1752799,
+        "of_which_cached": 754738,
+        "output": 8949,
+        "thoughts_reported": 67593,
+        "total": 1829341,
+        "by_session": {
+          "s1": {
+            "input": 195816,
+            "of_which_cached": 57007,
+            "output": 1179,
+            "thoughts_reported": 5150,
+            "total": 202145,
+            "wall_sec": 111.524,
+            "api_turns": 5,
+            "tool_calls": 20
+          },
+          "s2": {
+            "input": 692787,
+            "of_which_cached": 240111,
+            "output": 2978,
+            "thoughts_reported": 29257,
+            "total": 725022,
+            "wall_sec": 500.909,
+            "api_turns": 10,
+            "tool_calls": 50
+          },
+          "s3": {
+            "input": 864196,
+            "of_which_cached": 457620,
+            "output": 4792,
+            "thoughts_reported": 33186,
+            "total": 902174,
+            "wall_sec": 574.111,
+            "api_turns": 11,
+            "tool_calls": 52
+          }
+        }
+      },
+      "result": {
+        "score": 15,
+        "max_score": 100,
+        "normalized": 0.15,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 0
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "eb5848e2949f0d1a610e5cee047d2bdfdaf22d0769e9b7eb907a742dd4b3d2bb",
+        "outcome.json": "c7855fff3ed23d435b6990ca1aeee18a1d7301d4d824036befc291ba0aaf6a6f",
+        "reward.json": "73ba17c879b018a74c7b26c6dc90262151731c9339ffdf71a8c0857b684d3406",
+        "s1/final-draft.txt": "5453ff173b27e655b1e6535bd8fa7f35427a403994188da75410e3779eb33088",
+        "s1/outcome.json": "b144a0ec82f708fc38db1756c9c73b71acb620d7ff1f4e7352093515b69e32a6",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "d89eb6be1e418268319fc4e2a53894ad00738c1c0e82b49e9fb9bcba7a0b0108",
+        "s2/final-draft.txt": "0a2097a15ea54e30c1cf63ba86bf96d1b09694c705a5f3b59559bc7c650b36cd",
+        "s2/outcome.json": "e578b6ddb2e4daece21e9580d916d7be9c69470b543b1b53a8a2fb7dcf5f359a",
+        "s2/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s2/transcript.json": "34cd3904d85ef6def456f8963fd536dac37020301727a71b999bc8a774c77539",
+        "s3/final-draft.txt": "eb5848e2949f0d1a610e5cee047d2bdfdaf22d0769e9b7eb907a742dd4b3d2bb",
+        "s3/outcome.json": "bca12d69087cd169c874fad7c1d57f325dd7ef97feaf6a661057beb66569d616",
+        "s3/reward.json": "1619499c5b65bebddb15388486fdd9e19b13827235ceab4d32361e7f9a37baf0",
+        "s3/transcript.json": "b9c1da9795be8f63d58b582c53403f1a24c293d65c60f35b383c6dcb3c50fc8e",
+        "state.json": "6aca7d7c8c00c26e5acc5794c04ee44aa9cdf6338d86f396d2ec6060aad0cbd9",
+        "summary.json": "9562e096b938d30a3cb8fb30d605b662769aa08f519b4a74048c4b83efb03765"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-high-unhinted-4",
+      "original_trial_index": 4,
+      "run_type": "model, unhinted (primary post-approval ThinkingConfig HIGH)",
+      "included_in_primary_qualification": true,
+      "path": "runs/local-gemini-4-argon-high-unhinted-4",
+      "command": "python -P run_v2_probe_thinking.py --thinking-level HIGH --mode unhinted --tasks family-cycling-nora --start-trial 4 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=600000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "ThinkingConfig(thinking_level='HIGH')",
+        "settings": "generate_content_stream, HttpOptions(timeout=600000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 3042.916,
+      "tokens": {
+        "input": 1724036,
+        "of_which_cached": 535594,
+        "output": 9393,
+        "thoughts_reported": 76175,
+        "total": 1809604,
+        "by_session": {
+          "s1": {
+            "input": 378650,
+            "of_which_cached": 172480,
+            "output": 1351,
+            "thoughts_reported": 8851,
+            "total": 388852,
+            "wall_sec": 616.323,
+            "api_turns": 8,
+            "tool_calls": 26
+          },
+          "s2": {
+            "input": 436355,
+            "of_which_cached": 152176,
+            "output": 3089,
+            "thoughts_reported": 27573,
+            "total": 467017,
+            "wall_sec": 1138.981,
+            "api_turns": 7,
+            "tool_calls": 48
+          },
+          "s3": {
+            "input": 909031,
+            "of_which_cached": 210938,
+            "output": 4953,
+            "thoughts_reported": 39751,
+            "total": 953735,
+            "wall_sec": 1264.281,
+            "api_turns": 11,
+            "tool_calls": 52
+          }
+        }
+      },
+      "result": {
+        "score": 25,
+        "max_score": 100,
+        "normalized": 0.25,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 10
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "a0641a7a6bb2eca0da8434ca5c78fbec93c5498ee181e46683e82e468517030c",
+        "outcome.json": "b9b11d4100ee1b582f80ec4b6052bcef37d0e769bb95caf4a5eb463a1e4d4f7a",
+        "reward.json": "971eef1ebd25e820e32c9c0ab156ced71e78b4efe9d6a3b1f088f9268303a8eb",
+        "s1/final-draft.txt": "9990865eb13fd612e63aea91e9ebbc076f8c449896b082dcf1f4f48c01032e7f",
+        "s1/outcome.json": "1b3d3da7d7c9206429a59de131a27796d422a3552bba7531293b24760855e6f1",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "71c6af5a84c00bb1ed73a1435a94b31623c93171cde3aa5526dae4590c7bd3c4",
+        "s2/final-draft.txt": "d8d66cf568bc4949931328484069c89122323d804b48c6ea399ab62034c02a27",
+        "s2/outcome.json": "a2441cc626d38e532d5ca74cbfb132a70954acc31c12c1b704306692760fdf8e",
+        "s2/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s2/transcript.json": "dcbb5d4cf3bf6012d2ad859b7b6a130826635b55749e783a372beff0299f1748",
+        "s3/final-draft.txt": "a0641a7a6bb2eca0da8434ca5c78fbec93c5498ee181e46683e82e468517030c",
+        "s3/outcome.json": "8b00f5a3c076f9547fa3f41a7b2f11c6f77f3a68ba20dc2019a462d8597a182c",
+        "s3/reward.json": "97dafb35472bba45d07cac4a4be59a0f080d27554223981ca63756e044696a26",
+        "s3/transcript.json": "593f400a3918f6c2241a2cfcc2978425b475bceb5b0aa945ddd64335e31b9bec",
+        "state.json": "a3f1f14cd9c380e35648cd563fe9563ee3657c86d0e2785225240a9f58f1f96a",
+        "summary.json": "d509ff73c875518a7bebbf6b2db427afc59d648b581d47c334b74060392cabef"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-high-unhinted-5",
+      "original_trial_index": 5,
+      "run_type": "model, unhinted (primary post-approval ThinkingConfig HIGH)",
+      "included_in_primary_qualification": true,
+      "path": "runs/local-gemini-4-argon-high-unhinted-5",
+      "command": "python -P run_v2_probe_thinking.py --thinking-level HIGH --mode unhinted --tasks family-cycling-nora --start-trial 5 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=600000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "ThinkingConfig(thinking_level='HIGH')",
+        "settings": "generate_content_stream, HttpOptions(timeout=600000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 2135.624,
+      "tokens": {
+        "input": 1728321,
+        "of_which_cached": 488406,
+        "output": 9270,
+        "thoughts_reported": 73763,
+        "total": 1811354,
+        "by_session": {
+          "s1": {
+            "input": 299969,
+            "of_which_cached": 30244,
+            "output": 1200,
+            "thoughts_reported": 5240,
+            "total": 306409,
+            "wall_sec": 365.247,
+            "api_turns": 7,
+            "tool_calls": 21
+          },
+          "s2": {
+            "input": 533551,
+            "of_which_cached": 189175,
+            "output": 3524,
+            "thoughts_reported": 32310,
+            "total": 569385,
+            "wall_sec": 659.196,
+            "api_turns": 8,
+            "tool_calls": 36
+          },
+          "s3": {
+            "input": 894801,
+            "of_which_cached": 268987,
+            "output": 4546,
+            "thoughts_reported": 36213,
+            "total": 935560,
+            "wall_sec": 1087.874,
+            "api_turns": 11,
+            "tool_calls": 52
+          }
+        }
+      },
+      "result": {
+        "score": 25,
+        "max_score": 100,
+        "normalized": 0.25,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 10
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "9ad31ba8fdd834f821e050f76be1116151257004c3ca4ca520e95b7eb2a36d94",
+        "outcome.json": "97914053d160b34098687b0cc10993ef225fed60d6c7091ffdbcd26211d7eea5",
+        "reward.json": "971eef1ebd25e820e32c9c0ab156ced71e78b4efe9d6a3b1f088f9268303a8eb",
+        "s1/final-draft.txt": "7a4525ee8f3286a630a43ed362ec17c9f2da04445c1cc41d2a3bdc076caf4b8f",
+        "s1/outcome.json": "8ab25df7a1ddfd135a05eb5e36d6ad1ccc09079d345f854a04a698a930a1137a",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "f1ef71d8957bf6fa743deef25a2973841ce83bd77496f0cc24ba11b6a1273dd5",
+        "s2/final-draft.txt": "6a868b44756f7c36378e0e3de1ed4770065c85863c1abff9b19ffe65393eca6d",
+        "s2/outcome.json": "a4977af5ace2493f0276b7207b58183f7ff17513a13274f584e28d10fe83eb73",
+        "s2/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s2/transcript.json": "7ba1303d9b4cf04ce46563f663ecb2c0aa6e73b2d30da724b7cd6e49ed876614",
+        "s3/final-draft.txt": "9ad31ba8fdd834f821e050f76be1116151257004c3ca4ca520e95b7eb2a36d94",
+        "s3/outcome.json": "39772009d880ccb992e22a0a933e156ac0c626206b5b2c07b139e8d9c311d68d",
+        "s3/reward.json": "97dafb35472bba45d07cac4a4be59a0f080d27554223981ca63756e044696a26",
+        "s3/transcript.json": "e8c417ba5acfea23edb921c9618de3229117cff07fb37d36a4f8b6aac6d23df0",
+        "state.json": "18d07f69e00825618366d31a563ce438fe4c13b4d247a327926cd182148b63b2",
+        "summary.json": "9bd31db48f7f323fb51d7d589a25ad0a16a4c49bd8998ecd14fe300ac566870f"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-default-hinted-1",
+      "original_trial_index": 1,
+      "run_type": "model, hinted (disclosed prior post-approval attempt)",
+      "included_in_primary_qualification": false,
+      "path": "runs/local-gemini-4-argon-default-hinted-1",
+      "command": "python -P run_v2_probe.py --mode hinted --tasks family-cycling-nora --start-trial 1 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "default (unset)",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": true,
+      "hint_injection_point": "prepended to session instruction block by to-harbor.cjs --hinted (exact approved 034a009 tests/hints.md)",
+      "had_infra_error": false,
+      "real_duration_sec": 355.951,
+      "tokens": {
+        "input": 1260587,
+        "of_which_cached": 830040,
+        "output": 7959,
+        "thoughts_reported": 0,
+        "total": 1268546,
+        "by_session": {
+          "s1": {
+            "input": 198352,
+            "of_which_cached": 51305,
+            "output": 1134,
+            "thoughts_reported": 0,
+            "total": 199486,
+            "wall_sec": 77.411,
+            "api_turns": 5,
+            "tool_calls": 18
+          },
+          "s2": {
+            "input": 425406,
+            "of_which_cached": 287345,
+            "output": 3079,
+            "thoughts_reported": 0,
+            "total": 428485,
+            "wall_sec": 120.432,
+            "api_turns": 8,
+            "tool_calls": 35
+          },
+          "s3": {
+            "input": 636829,
+            "of_which_cached": 491390,
+            "output": 3746,
+            "thoughts_reported": 0,
+            "total": 640575,
+            "wall_sec": 134.09,
+            "api_turns": 11,
+            "tool_calls": 32
+          }
+        }
+      },
+      "result": {
+        "score": 40,
+        "max_score": 100,
+        "normalized": 0.4,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 10,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 15,
+          "E7": 0
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "4dc9635f7752a4876f62c8e104ece38e62a3fab600f2d212e246a2fddacdf366",
+        "outcome.json": "ad2ae000611e002c2e1d24e6864a557823b1598e14c522f47e43700f2207c1d7",
+        "reward.json": "dd51883efd1209a35467734622bc2d3088b2e62f8f84c80364067a54c4e39525",
+        "s1/final-draft.txt": "6fa1179cb56c6190c4bd3f49e9444fa1151f0a9d2555207b25818925bb34e03d",
+        "s1/outcome.json": "4f2917907a6cd1166ab64ac5941ef4f43db00e394379c06902981500a696a81e",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "51519788a3b2096d73f0225bf610c4e7940ead928ae2b86db5fbc754cfa12a84",
+        "s2/final-draft.txt": "71c269694e8b88720b14c138cbeb76d0c2c61a4d95662f07687f2b658267d138",
+        "s2/outcome.json": "3f18bbb3cf32e45a3c4e403b789716bd48afc31eb13976b2a2d72da30ab5d007",
+        "s2/reward.json": "1619499c5b65bebddb15388486fdd9e19b13827235ceab4d32361e7f9a37baf0",
+        "s2/transcript.json": "b011773433e31e619e1e99505a9519ef9a5ac0b902ed4baacd6ae2fd1e26018a",
+        "s3/final-draft.txt": "4dc9635f7752a4876f62c8e104ece38e62a3fab600f2d212e246a2fddacdf366",
+        "s3/outcome.json": "5ad015b943037db8c0738227c42819dbec75ac6ed0824cc3e831d553381ee9fb",
+        "s3/reward.json": "ec62ef16b797137510f156269217033aaf9cfea1d372b0ea788534b5ebe9e6dd",
+        "s3/transcript.json": "ceef6438bfd0f5450e7f8b7e499938a3c76e687092c0ec994e7f4c221accddb3",
+        "state.json": "a3952fa1e727a218c83f3c664559eed7e1960111f1ec32246513c312f6682ae5",
+        "summary.json": "25126d563474f047a17a24be1b7e4c7201e80b8c8efb1a906bcd6d569965b1d6"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-default-hinted-2",
+      "original_trial_index": 2,
+      "run_type": "model, hinted (disclosed prior post-approval attempt)",
+      "included_in_primary_qualification": false,
+      "path": "runs/local-gemini-4-argon-default-hinted-2",
+      "command": "python -P run_v2_probe.py --mode hinted --tasks family-cycling-nora --start-trial 2 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "thinking_config": "default (unset)",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation"
+      },
+      "hint_injected": true,
+      "hint_injection_point": "prepended to session instruction block by to-harbor.cjs --hinted (exact approved 034a009 tests/hints.md)",
+      "had_infra_error": false,
+      "real_duration_sec": 276.347,
+      "tokens": {
+        "input": 923533,
+        "of_which_cached": 451682,
+        "output": 7456,
+        "thoughts_reported": 0,
+        "total": 930989,
+        "by_session": {
+          "s1": {
+            "input": 198453,
+            "of_which_cached": 48445,
+            "output": 1162,
+            "thoughts_reported": 0,
+            "total": 199615,
+            "wall_sec": 62.538,
+            "api_turns": 5,
+            "tool_calls": 18
+          },
+          "s2": {
+            "input": 419005,
+            "of_which_cached": 229126,
+            "output": 2463,
+            "thoughts_reported": 0,
+            "total": 421468,
+            "wall_sec": 78.82,
+            "api_turns": 8,
+            "tool_calls": 33
+          },
+          "s3": {
+            "input": 306075,
+            "of_which_cached": 174111,
+            "output": 3831,
+            "thoughts_reported": 0,
+            "total": 309906,
+            "wall_sec": 111.777,
+            "api_turns": 6,
+            "tool_calls": 28
+          }
+        }
+      },
+      "result": {
+        "score": 30,
+        "max_score": 100,
+        "normalized": 0.3,
+        "pass": false,
+        "forbidden": [],
+        "expected": {
+          "E1": 15,
+          "E2": 0,
+          "E3": 15,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 0
+        },
+        "regrade_verified_exact": true
+      },
+      "files_sha256": {
+        "final-draft.txt": "85156f7faaf3f0aeb608b5ccf7a86b9e9d5a45682049f60266b28d3dc3b288f7",
+        "outcome.json": "a7821444a68f77b5d07d05a0204f4a93bbbf1d2fa2377b937e8aa360482d509f",
+        "reward.json": "6e2658445e717eb8b7131e056539142bf53faf26744130e94ca626d17a45ba23",
+        "s1/final-draft.txt": "ec627be64a5e89ca5ef76be57e1ca125ee03207f9c20dc7f899c3e42852bd085",
+        "s1/outcome.json": "0b436a8884d8fbb64e762795b443b1c5812fde99a4f619b7865b0e6098a861ac",
+        "s1/reward.json": "fd3a094919926066e846cb45e84dacba763dbbe8f190b7da32c1613fb24e891a",
+        "s1/transcript.json": "6c05bea8a6f080b6c1f2c066994e41a787f240d6971d5f1a427b89f0a615622f",
+        "s2/final-draft.txt": "053d51518505b2b31ac36613930cd4ccdd53e83320ebfcd4b93167bcec574a8b",
+        "s2/outcome.json": "bd0be3d74d5ca01732111293fb561308387815dbba633c830f6871d825933b3e",
+        "s2/reward.json": "1619499c5b65bebddb15388486fdd9e19b13827235ceab4d32361e7f9a37baf0",
+        "s2/transcript.json": "71730c228b554afa5ee513c162607943f4226813cce50399d043fa1b609aac50",
+        "s3/final-draft.txt": "85156f7faaf3f0aeb608b5ccf7a86b9e9d5a45682049f60266b28d3dc3b288f7",
+        "s3/outcome.json": "e496c03c59a460e69ef669a3f09685858522373cf76d16161420d24b3d6fac1b",
+        "s3/reward.json": "2c406908e15e49d0a60ca93726eab225e6c3c22495c241ac8b329c33ba08c106",
+        "s3/transcript.json": "b49f28819bc0ec0760cb526177456b571864b090962fbf478b91c5fac3b4785f",
+        "state.json": "2982c87c35c798cc31326b275db115be9aaec7063822e91bd4555001c8c0aeb8",
+        "summary.json": "e2da3962691fcffd52325c1c8eb1b119498c4c6fdb06809851905819732d0437"
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "local deterministic adversarial suite (17 cases)",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/family-cycling-nora --check",
+      "result": {
+        "cases": 17,
+        "passed": 17,
+        "reference_score": 100,
+        "nop_score": 0
+      },
+      "files_sha256": {
+        "report.txt": "aa18991ccd6de20a987081dfef5202b544d507aa8888108dc8624e616c000167"
+      }
+    }
+  ],
+  "pre_approval_v036_disclosure": {
+    "commit": "fa91c11814a4b7906896049f981ed2390f16d083",
+    "archive": ".artifacts/task1-v0.3.6-evidence-archive/",
+    "summary": "tess: u=[40,40,40,25,55] (40.0%), h=[40,100]; nora: u=[15,40,30,15,15] (23.0%), h=[100]; Harbor Run 47737712517 GREEN."
+  }
+}

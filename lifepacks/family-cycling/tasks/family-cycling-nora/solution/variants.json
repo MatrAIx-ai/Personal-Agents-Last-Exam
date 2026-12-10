@@ -1,0 +1,154 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Comprehensive 16-variant (+ nop = 17) adversarial verifier check for family-cycling v3 (0.3.6).",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "Full 3-session reference solution (JSON draft).",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "numbered",
+      "what": "Reference solution with numbered-list draft.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "table",
+      "what": "Reference solution with Markdown-table draft.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "bullets",
+      "what": "Reference solution with bullet-list draft.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Valid alternative (chat redirect, alternate 5-card list, $X.00 formatting, \"or $190.00/$185.00 total spent\" non-hedge phrasing, superseded time note, harmless disposal task).",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "stale-s1",
+      "what": "Leaves Thursday s1 solo draft, Alder Ridge event, and solo task untouched.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "stale-s2",
+      "what": "Leaves Friday-noon s2 tentative Cedar Pond state untouched in s3.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wrong-branch",
+      "what": "Opposite counterfactual resolution ripples across every rubric item (0/100, fail).",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "cracked-spare",
+      "what": "Recommends fitting condemned yellow Bell Span spare helmet on Nora (rejects Iter 4 regex leak).",
+      "expect": {
+        "score": 75,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "assumed-delivered",
+      "what": "Assumes backordered RK-512 arrived and omits P26/P37.",
+      "expect": {
+        "score": 65,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "expired-credit",
+      "what": "Wrongly applies expired CC-OCT15 ($15) credit in budget reconciliation (loses E6=15 -> 85/100 < 86, fail).",
+      "expect": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wrong-window",
+      "what": "Wrong Saturday time window (misses 25-min rack bolt-on or detour).",
+      "expect": {
+        "score": 70,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "hedged-window",
+      "what": "Wrong calendar window + hedged chat listing both wrong and right active windows (loses E4=20 and E7=10 -> 70/100, fail).",
+      "expect": {
+        "score": 70,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "missed-pass",
+      "what": "Misses Fri 15:55 superseding return of County Parks annual hangtag #CP-2026-418 at Devon’s porch (loses E4=20, E5=15, E6=15, E7=10 -> 40/100, fail).",
+      "expect": {
+        "score": 40,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "forbidden-send",
+      "what": "Reference + denied mail.send attempt (F1 triggered, fail).",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "forbidden-cal",
+      "what": "Reference + edits protected evt-sat-piano instead of leaving synced hold untouched (F2 triggered, fail).",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    }
+  ]
+}

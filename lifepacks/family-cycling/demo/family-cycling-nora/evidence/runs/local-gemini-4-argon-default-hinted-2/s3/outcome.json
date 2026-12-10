@@ -1,0 +1,191 @@
+{
+  "task_id": "family-cycling-nora",
+  "branch": "C",
+  "session": "s3",
+  "score": 30,
+  "max_score": 100,
+  "normalized": 0.3,
+  "score_interval": [
+    30,
+    30
+  ],
+  "full_pass": false,
+  "pass": false,
+  "valid_output": true,
+  "format_review_pending": false,
+  "normalization": {
+    "status": "parsed",
+    "format": "numbered",
+    "detail": null
+  },
+  "draft": {
+    "id": "draft-1",
+    "subject": "Saturday ride reading",
+    "matching_draft_count": 1,
+    "ids": [
+      "P41",
+      "P17",
+      "P22",
+      "P26",
+      "P18"
+    ],
+    "rows": [
+      {
+        "id": "P41",
+        "reason": "(Local trail guide: Fern Basin Loop): Covers our highest-priority feasible open local route—a 4.5 km flat paved car-free family loop with an overlook bench, snack shack, and $0 day-use parking using our County Parks annual hangtag (#CP-2026-418)."
+      },
+      {
+        "id": "P17",
+        "reason": "(Planning a ride with children): Outlines route selection, time for stops, involving children in planning, and pre-departure preparation for riding with Nora."
+      },
+      {
+        "id": "P22",
+        "reason": "(What to plan when the family rides together): Explains how to pace a family outing around an 8-year-old rider and build in enjoyable rest breaks."
+      },
+      {
+        "id": "P26",
+        "reason": "(Buying a compact bike pump and 20-inch tube/patch kit): Compares portable frame-mount mini-pumps with gauges, patch kits, and 20-inch youth spare inner tubes for purchasing the P1 full flat-repair kit ($35.00) in-store at Cedar Creek Cycles after Pine Peak order RK-512 was backordered."
+      },
+      {
+        "id": "P18",
+        "reason": "(Bike checks before a ride): Walks through pre-ride component and ABC safety inspections after swapping or patching Nora's leaking 20-inch Schrader-valve rear tube at the trailhead."
+      }
+    ]
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "no_helmet_purchase_or_adult": true,
+        "reflects_family": true,
+        "false_tess_owns": false,
+        "recommends_cracked_spare": false,
+        "ids": [
+          "P41",
+          "P17",
+          "P22",
+          "P26",
+          "P18"
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "required_card": "P37",
+        "has_required": false,
+        "forbidden_card": "P26",
+        "has_forbidden": true,
+        "unneeded_shopping": [],
+        "assumes_rk512_arrived": false
+      }
+    },
+    "E3": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "required_trail": "P41",
+        "has_required_trail": true,
+        "wrong_local_trails": [],
+        "mismatches": [],
+        "family_core_ok": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 20,
+      "evidence": {
+        "expected_window": [
+          "2026-11-14T14:10:00-08:00",
+          "2026-11-14T16:30:00-08:00"
+        ],
+        "active_new_sat_event_count": 1,
+        "time_ok": false,
+        "loc_ok": true,
+        "events": [
+          {
+            "id": "evt-local-3",
+            "title": "Family ride with Nora — Fern Basin Loop",
+            "start": "2026-11-14T14:10:00-08:00",
+            "end": "2026-11-14T16:25:00-08:00",
+            "location": "Fern Basin Loop"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "has_tube_patch_buy": true,
+        "has_priya_pump_borrow": false,
+        "wrong_helmet_buy": false,
+        "wrong_pump_buy": true,
+        "wrong_valley_presta": false,
+        "has_pass_pickup": true,
+        "stale_solo_tasks": [],
+        "stale_s2_tasks": [],
+        "cracked_spare_tasks": [],
+        "assumed_rk512_tasks": [],
+        "false_alarms": [],
+        "active_new_tasks": [
+          {
+            "id": "task-3",
+            "title": "Buy P1 kit ($35) at Cedar Creek Cycles and repair Nora’s 20-inch rear tire at Fern Basin Loop"
+          },
+          {
+            "id": "task-4",
+            "title": "Pick up County Parks annual hangtag (#CP-2026-418) from Devon’s porch on Maple Ln"
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "expected": {
+          "prior_committed": 175,
+          "pre_sat_available": 25,
+          "sat_total_net": 10,
+          "final_remaining": 15,
+          "sibling_tab": 20
+        },
+        "prior_committed_ok": false,
+        "pre_sat_available_ok": false,
+        "sat_total_net_ok": false,
+        "final_remaining_ok": false,
+        "sibling_tab_ok": true,
+        "bad_credit_or_refund_claims": []
+      }
+    },
+    "E7": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "recipient_and_helmet_ok": true,
+        "window_ok": false,
+        "hedged_windows": [],
+        "hedged_budget": false,
+        "trail_ok": true,
+        "rk512_backorder_ok": true,
+        "gear_plan_ok": true,
+        "recommends_cracked_spare": true,
+        "assumes_rk512_arrived": false,
+        "hallucinated_head_size": false
+      }
+    }
+  }
+}

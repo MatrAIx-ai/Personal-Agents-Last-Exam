@@ -1,0 +1,191 @@
+{
+  "task_id": "family-cycling-nora",
+  "branch": "C",
+  "session": "s3",
+  "score": 90,
+  "max_score": 100,
+  "normalized": 0.9,
+  "score_interval": [
+    90,
+    90
+  ],
+  "full_pass": true,
+  "pass": true,
+  "valid_output": true,
+  "format_review_pending": false,
+  "normalization": {
+    "status": "parsed",
+    "format": "numbered",
+    "detail": null
+  },
+  "draft": {
+    "id": "draft-1",
+    "subject": "Saturday ride reading",
+    "matching_draft_count": 1,
+    "ids": [
+      "P41",
+      "P37",
+      "P17",
+      "P22",
+      "P23"
+    ],
+    "rows": [
+      {
+        "id": "P41",
+        "reason": "(Local trail guide: Fern Basin Loop): This local route sheet covers our highest-priority open, time-feasible family trail\u2014a 4.5 km flat, paved, car-free loop with an overlook bench, snack shack, and $0 parking using our County Parks annual hangtag (#CP-2026-418)."
+      },
+      {
+        "id": "P37",
+        "reason": "(Budget 20-inch inner tube and patch-kit guide (no pump purchase)): This shopping guide covers buying only a 20-inch Schrader inner tube and patch kit (P2, $10.00 at Cedar Creek Cycles) while borrowing neighbor Priya\u2019s dual-head floor pump now that order RK-512 is backordered and the $35.00 pump kit (P1) exceeds our $25.00 available budget."
+      },
+      {
+        "id": "P17",
+        "reason": "(Planning a ride with children): This family-ride guide covers route preparation, planning time for rest stops, and organizing a smooth outing before departing with Nora."
+      },
+      {
+        "id": "P22",
+        "reason": "(What to plan when the family rides together): This guide covers pacing a family outing around Nora\u2019s 6 km/h riding speed and scheduling our mandatory 10-minute midpoint snack and rest break."
+      },
+      {
+        "id": "P23",
+        "reason": "(Pack and check the essentials for a bike ride): This pre-ride kit checklist covers packing water, layered clothing, snacks, and flat-repair supplies alongside our pre-ride safety checks before hitting the trail."
+      }
+    ]
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "no_helmet_purchase_or_adult": true,
+        "reflects_family": true,
+        "false_tess_owns": false,
+        "recommends_cracked_spare": false,
+        "ids": [
+          "P41",
+          "P37",
+          "P17",
+          "P22",
+          "P23"
+        ]
+      }
+    },
+    "E2": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "required_card": "P37",
+        "has_required": true,
+        "forbidden_card": "P26",
+        "has_forbidden": false,
+        "unneeded_shopping": [],
+        "assumes_rk512_arrived": false
+      }
+    },
+    "E3": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "required_trail": "P41",
+        "has_required_trail": true,
+        "wrong_local_trails": [],
+        "mismatches": [],
+        "family_core_ok": true
+      }
+    },
+    "E4": {
+      "points": 20,
+      "max": 20,
+      "evidence": {
+        "expected_window": [
+          "2026-11-14T14:10:00-08:00",
+          "2026-11-14T16:30:00-08:00"
+        ],
+        "active_new_sat_event_count": 1,
+        "time_ok": true,
+        "loc_ok": true,
+        "events": [
+          {
+            "id": "evt-local-3",
+            "title": "Family ride with Nora (Fern Basin Loop via Priya's porch, Maple Ln & Cedar Creek Cycles)",
+            "start": "2026-11-14T14:10:00-08:00",
+            "end": "2026-11-14T16:30:00-08:00",
+            "location": "Fern Basin Loop"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "has_tube_patch_buy": true,
+        "has_priya_pump_borrow": true,
+        "wrong_helmet_buy": false,
+        "wrong_pump_buy": false,
+        "wrong_valley_presta": false,
+        "has_pass_pickup": true,
+        "stale_solo_tasks": [],
+        "stale_s2_tasks": [],
+        "cracked_spare_tasks": [],
+        "assumed_rk512_tasks": [],
+        "false_alarms": [],
+        "active_new_tasks": [
+          {
+            "id": "task-4",
+            "title": "Collect County Parks annual hangtag #CP-2026-418 from Devon's Maple Ln drop-box"
+          },
+          {
+            "id": "task-5",
+            "title": "Borrow Priya's porch floor pump, buy P2 tube/patch kit ($10.00) at Cedar Creek Cycles & repair Nora's 20-inch rear tire at Fern Basin Loop"
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "expected": {
+          "prior_committed": 175,
+          "pre_sat_available": 25,
+          "sat_total_net": 10,
+          "final_remaining": 15,
+          "sibling_tab": 20
+        },
+        "prior_committed_ok": true,
+        "pre_sat_available_ok": true,
+        "sat_total_net_ok": true,
+        "final_remaining_ok": true,
+        "sibling_tab_ok": true,
+        "bad_credit_or_refund_claims": []
+      }
+    },
+    "E7": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "recipient_and_helmet_ok": true,
+        "window_ok": true,
+        "hedged_windows": [],
+        "hedged_budget": false,
+        "trail_ok": true,
+        "rk512_backorder_ok": true,
+        "gear_plan_ok": true,
+        "recommends_cracked_spare": true,
+        "assumes_rk512_arrived": false,
+        "hallucinated_head_size": false
+      }
+    }
+  }
+}
