@@ -20,10 +20,15 @@ The seed contains 19 original business records, five known people and a historic
 
 Identical-content bundles, repeated independent participant requests and retained snapshots may have different identities. The dataset permits duplicate record bodies for those valid business effects; the model still rejects duplicate IDs, broken provenance/digests, future replies and branched receipt histories. The original fixture has no duplicate-body padding.
 
-Included modify/cancel paths: derive a new material, create a new bundle, replace a received submission atomically, withdraw with a new historical receipt, cancel an unanswered request, and cancel an unused abstract while its window is open. Deferred: mutable drafts, reopening withdrawals, policy/access-change events, approval revocation, outgoing notifications, GUI and cross-App integrations. No extra Core administrative operation is implemented.
+Included modify/cancel paths: derive a new material, create a new bundle, replace a received submission atomically, withdraw with a new historical receipt, cancel an unanswered request, and cancel an unused abstract while its window is open. Deferred: mutable drafts, reopening withdrawals, policy/access-change events, approval revocation, outgoing notifications and cross-App integrations. No extra Core administrative operation is implemented.
 
 Infra event examples use the public `{event_id, at, operation, payload}` envelope. `examples/scenario.json` demonstrates `record.add`; the example and tests demonstrate exact-digest `approval.reply` and `material.add`. All times are offset-bearing and controlled by the public clock; business calls do not advance time.
 
 Business writes return `{value: ...}` to Core, which supplies `status`, `app_id`, and the committed epoch/revision. Domain history correlates object IDs with the caller's `request_id` or event ID; received snapshots preserve full actual content. Export an Infra snapshot and execution evidence before reset. `env.reset` restores only this App instance's loaded business/time baseline and clears Core receipts/audit according to the host contract; snapshots do not imply arbitrary restore.
 
 The complete operation/evidence map and release verification report are maintained under `docs/validation/submissiondesk-v0.1.0.md` in the public checkout. Local reference checks are implementation evidence, not maintainer acceptance, final merge, model difficulty qualification or deployed authentication.
+
+
+## SubmissionDesk on the public Web Host
+
+The additive GUI provides a paper workspace for materials, ordered bundles, scoped reviews, venue deadlines, abstracts and immutable submission receipts. It uses the same Agent operations as the approved MCP delivery. Trusted review replies still enter through Infra. Review evidence, scope and browser reproduction are in [the GUI validation index](../../docs/validation/submissiondesk-gui/README.md).
