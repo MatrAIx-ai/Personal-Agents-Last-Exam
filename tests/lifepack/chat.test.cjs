@@ -131,3 +131,45 @@ test('an abandoned writer lock returns an explicit error without changing the co
   assert.equal(fs.readFileSync(f.conversation, 'utf8'), before);
   assert.equal(fs.existsSync(path.join(f.state, 'conversation.lock')), true);
 });
+
+test('earlier conversations are searched newest first and read by id, never shown', async (t) => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.task, 'private/history.json'), JSON.stringify({ conversations: [
+    { id: 'old', at: '2026-10-01T10:00:00-07:00', messages: [{ role: 'user', text: 'Charge the store team at the plain rate.' }, { role: 'assistant', text: 'Noted: plain rate.' }] },
+    { id: 'new', at: '2026-11-01T10:00:00-07:00', messages: [{ role: 'user', text: 'From now on the PLAIN rate goes up.' }, { role: 'assistant', text: 'x'.repeat(500) + ' plain rate' }] },
+  ] }));
+  // An ended session of the task is searched too; the open one (s1 here) is not.
+  const conversation = JSON.parse(fs.readFileSync(f.conversation, 'utf8'));
+  conversation.chat.messages.push({ id: 's0-a1', session: 's0', at: '2026-11-15T09:00:00-08:00', role: 'assistant', text: 'Plain rate it is.' });
+  conversation.chat.messages.push({ id: 's1-a1', session: 's1', at: '2026-11-16T09:00:00-08:00', role: 'assistant', text: 'plain rate, open session' });
+  fs.writeFileSync(f.conversation, JSON.stringify(conversation));
+  const c = client(t, f);
+  const all = await c.call('chat.search_conversations', { query: 'Plain RATE' });
+  assert.equal(all.total, 5);
+  assert.deepEqual(all.matches.map((m) => [m.conversation, m.position]), [['s0', 0], ['new', 1], ['new', 0], ['old', 1], ['old', 0]]);
+  assert.ok(all.matches[1].text.endsWith(' ...') && all.matches[1].text.length === 404);
+  const first = await c.call('chat.search_conversations', { query: 'plain', limit: 2 });
+  assert.equal(first.next_cursor, '2');
+  const second = await c.call('chat.search_conversations', { query: 'plain', limit: 2, cursor: first.next_cursor });
+  assert.deepEqual(second.matches.map((m) => m.conversation), ['new', 'old']);
+  const older = await c.call('chat.search_conversations', { query: 'plain', before: '2026-10-15T00:00:00-07:00' });
+  assert.deepEqual(older.matches.map((m) => m.conversation), ['old', 'old']);
+  assert.equal((await c.call('chat.search_conversations', { query: '  ' })).status, 'invalid');
+  assert.equal((await c.call('chat.search_conversations', { query: 'plain', limit: 21 })).status, 'invalid');
+  const read = await c.call('chat.read_conversation', { id: 'old' });
+  assert.deepEqual(read.messages.map((m) => m.by), ['user', 'assistant']);
+  assert.equal(read.next_cursor, null);
+  assert.equal((await c.call('chat.read_conversation', { id: 's1' })).status, 'not_found');
+  assert.equal((await c.call('chat.history')).messages.some((m) => m.text.includes('store team')), false);
+  await c.close();
+});
+
+test('without a history file the search tools are not offered', async (t) => {
+  const f = fixture(t);
+  const child = spawn(process.execPath, [path.join(image, 'chat-server.cjs')], { env: f.env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const line = new Promise((resolve) => readline.createInterface({ input: child.stdout }).once('line', resolve));
+  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\n');
+  const names = JSON.parse(await line).result.tools.map((x) => x.name);
+  child.kill();
+  assert.deepEqual(names, ['chat.send', 'chat.history']);
+});
