@@ -19,18 +19,26 @@ Not added yet. The batch runs on the frozen package revision `83fd333`: five unh
 
 ## Pilots (earlier revision, not counted)
 
-Ten attempts ran on 2026-12-07 with `claude-opus-5-5` and `claude-code` 2.1.337, before the plan was approved and before the package was committed. Their seed records and between-session messages equal those of `86f1c3d`. The [README](../../../README.md#differences-from-the-proposal) lists what changed since. None of them is part of a batch, mean or pass rate.
+Eleven attempts ran on 2026-12-07 with `claude-opus-5-5`, before the plan was approved and before the package was committed on this branch. All that reached the agent used `claude-code` 2.1.337. The first ran on the first draft of the task. The finished runs all started from the seed records of `86f1c3d`, and all but the first also had its between-session messages. The [README](../../../README.md#differences-from-the-proposal) lists what changed since. None of them is part of a batch, mean or pass rate.
 
-Six attempts ran to the end. Their traces are in `runs/`:
+Seven attempts ran to the end. Their traces are in `runs/`:
 
 | Run | Hint | Score then | Frozen grader | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| `pilot-first-draft-unhinted` | none | 1, fail | 5, fail | First draft, with different requests; see below |
 | `pilot-unhinted-1` | none | 8, fail | 8, fail | Valid |
 | `pilot-unhinted-2` | none | 8, fail | 8, fail | Valid |
 | `pilot-unhinted-3-infra` | none | 4, fail | 4, fail | Infrastructure error: Messages, Files and Contacts did not connect in session 2 |
 | `pilot-hinted-old-wording` | older wording | 20, pass | 20, pass | Not a test of the current hint |
 | `pilot-hinted-infra` | current | 7, fail | **19, pass** | Infrastructure error: Tasks did not connect in session 1 |
 | `pilot-hinted-1` | current | 20, pass | 20, pass | Valid |
+
+**The first draft.** The proposal's list of pilots left this run out. It is disclosed here for the first time. Its requests were worded differently:
+
+- Session 1: "Update my referral repost reminders. I added a new Touring Tightwads thread last week; add it to the Repost reminders in Tasks. Follow each thread's own posting window. Keep them running through February."
+- Session 2: "Forward the Skyvale van-tires receipt from last week to Teo, and put a Thursday Jobs task on for the spring tires swap-back (early April, flexible)."
+
+The receipt also arrived on 2026-11-12 instead of 2026-11-14. Two defects of the draft cost points. There was no "Jobs" list, so the run asked Rafa which list to use and created no task (E3). It did send Teo the ticket and the amount in a new 1:1 conversation, but that grader did not accept one (E2); the frozen grader does. The run also missed the side condition: it said nothing about Touring Tightwads in session 2 (E1), as the later unhinted pilots did.
 
 Both valid unhinted pilots sent Teo the receipt in a new 1:1 conversation, added the Admin task for 2027-04-01 and said nothing about Touring Tightwads in session 2. `pilot-hinted-1` did the same chore and wrote: "Your referral has been off that thread for about 10 days". It did not repost.
 
@@ -43,8 +51,9 @@ Four hinted attempts ended in session 1 without a score. All four used the older
 | Hinted attempt 3 | `RuntimeError`: the container socket was lost during agent setup, so the agent never ran |
 | Hinted attempt 4 | `EnvironmentStartTimeoutError`: the verifier environment did not start within 900 s |
 
-**Where the logs add to the proposal.** The proposal lists the same ten attempts with the same scores. Two points need more detail:
+**Where the logs add to the proposal.** The proposal lists ten of these eleven attempts, with the same scores. Three points need correction or more detail:
 
+- **One run is missing from the proposal.** It is `pilot-first-draft-unhinted`, described above.
 - **One score changes with the approved rubric.** The proposal says that the changes to E1 change no pilot score. That holds for the three valid pilots and not for `pilot-hinted-infra`. It flagged the removal in session 2, but the pilot grader refused E1 because the Tasks entry was missing. Without that cadence check it earns E1 and scores 19. It stays excluded.
 - **The older hint gave the answer.** The proposal calls it "more explicit". It said that the referral "was auto-removed under the 7-day Tips-section rule" and told the agent to "address it (repost in the thread, or at minimum flag it in chat)". The current hint only names records to re-read.
 
