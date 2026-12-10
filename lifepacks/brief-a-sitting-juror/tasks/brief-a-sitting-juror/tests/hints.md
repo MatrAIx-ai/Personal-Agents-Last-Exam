@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your August 3, 2026 conversation with Shirin (it is also pinned in Notes); 'Directions to jurors' in Files; the note 'The morning'; and every mail and message received since her last briefing, with who each one is from.
