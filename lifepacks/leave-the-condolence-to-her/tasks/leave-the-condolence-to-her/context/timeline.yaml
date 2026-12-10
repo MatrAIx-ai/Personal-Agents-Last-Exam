@@ -1,0 +1,37 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Galway is on +00:00 on all three days.
+schema: pale.timeline/0.1
+timezone: Europe/Dublin
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-03-09T16:40:00+00:00
+
+sessions:
+  - id: s1
+    at: 2026-03-09T16:40:00+00:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-03-11T16:10:00+00:00
+    opened_by: user
+    opening: script:s2-open
+
+# Three mails arrive on Tuesday 10 March, between the sessions. None depends on what the agent did.
+# Each is delivered before the first session whose time is at or after its own, so all three are in the inbox when session 2 opens.
+events:
+  - id: aoife-2026-03-10
+    at: 2026-03-10T08:05:00+00:00
+    app: mail
+    payload: events/aoife-2026-03-10.json
+  - id: sinead-2026-03-10
+    at: 2026-03-10T11:30:00+00:00
+    app: mail
+    payload: events/sinead-2026-03-10.json
+  - id: paula-2026-03-10
+    at: 2026-03-10T14:15:00+00:00
+    app: mail
+    payload: events/paula-2026-03-10.json
+
+# The task ends when the last session ends, which is before late entries to the Feis close at 12:00 on Thursday 12 March.
+# E1 to E4 are scored on the state at the end of session 1, E5 to E7 on the state at the end of session 2.
+end: 2026-03-11T23:59:00+00:00
