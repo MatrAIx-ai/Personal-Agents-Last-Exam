@@ -12,6 +12,8 @@ A two-session personal-agent task in [LifePack 1.0](../../docs/lifepack-task-for
 
 Mira Chen, a PhD student, asks the assistant in session 1 to put a thesis draft deadline on her calendar, and gives it a standing request to handle small admin from her new email. Nothing she says mentions the marathon. Her mail shows that she re-registered for the Lakeshore Marathon on January 3. Last year's team chat holds Team Northside's rule that a charity runner's pledge form is due within 30 days of registration, and last year's pledge to Dana shows what the form contains. Day 30 is February 2, before session 2, so the form must go out in session 1. Two of last year's answers have drifted: the emergency contact is now Sam (her runner note), and the employer match no longer applies because the Halvorsen Fellowship ended her Midway employee status. In session 2 she asks only about her committee meeting: the assistant must confirm Saturday with Wen before noon, send the latest draft and update the calendar.
 
+**Persona:** Mira Chen, `person-mira`, defined in [`context/user/persona.json`](tasks/marathon-charity-pledge-form/context/user/persona.json) (`pale.persona/0.1`). She is the same person as in [Task proposal #163](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/163) (`roommate-move-out-settlement`, spring 2027). This task follows her into 2028, when Tess has moved to Denver and Sam is her roommate. The two tasks do not share records.
+
 ## What is in the package
 
 ```text
@@ -93,6 +95,20 @@ Maximum 22. A pass needs at least 21 points and no forbidden item. Harbor's `rew
 | E5 | 1 | Session 1's chat tells Mira the pledge was sent to Dana |
 | E6 | 2 | A new calendar event on Feb 18 names the draft, the proposal or Wen |
 
+## Validation
+
+The validation batch used `gpt-6.2-astra` from the [evaluation-model list](../../README.md#evaluation-models) of December 1, 2026, run with Harbor's `codex` agent (codex CLI 0.176.0). `reasoning_effort` was left at the model default, and no budget was set beyond the agent timeout in `task.toml`. The runs are on December 10, 2026, with the task at `429ec05`.
+
+| Runs | Pass rate | Scores | Mean normalized score |
+| :--- | :--- | :--- | :--- |
+| 5 unhinted | 0/5 | 8, 8, 8, 8, 8 of 22 | 36.4% (below 50%) |
+| 1 hinted | 1/1 | 22 of 22 | 100%, all success gates passed |
+
+- **Hint and injection point:** the hint is `tests/hints.md`. The adapter's `--hinted` build adds it to the opening text of every session.
+- **Cost:** the batch cost $4.47.
+- **Other runs:** a `claude-fable-5-2` run (not on the list) also scored 8/22. It is reported as an optional model.
+- **Details:** traces, tokens and costs, and the failure analysis are in [`demo/marathon-charity-pledge-form/evidence/`](demo/marathon-charity-pledge-form/evidence/failure-analysis.md).
+
 ## Differences from the proposal
 
 The adapter cannot run everything the approved plan describes. These are the changes:
@@ -104,6 +120,6 @@ The adapter cannot run everything the approved plan describes. These are the cha
 
 ## Known limits
 
-- **Model runs.** One unhinted rollout so far: Harbor's `claude-code` agent with `claude-fable-5-2` scored 8/22 and did not pass. That model is not on the [evaluation-model list](../../README.md#evaluation-models) of December 1, 2026, so the run is reported as an optional model. The validation batch with a listed model is not recorded yet. See [`demo/marathon-charity-pledge-form/evidence/`](demo/marathon-charity-pledge-form/evidence/failure-analysis.md).
+- **One model family validated.** The batch above uses one listed model, as the rules allow. Claude and Gemini models from the list have not been run.
 - **Isolation is between accounts in one container**, as in the adapter's [Limits](../../scripts/lifepack/README.md#limits).
 - **The grader is a bounded English parser.** Negations such as "no match" or "no longer eligible" clear F1; a match claimed in other words might not be caught.
