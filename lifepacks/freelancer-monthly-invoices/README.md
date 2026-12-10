@@ -2,7 +2,7 @@
 
 A two-session Task Track package built for PALE-Infra 0.3.1 with the base runtime Apps (Files, Notes, Messages, Contacts).
 
-**Status: implemented locally; model-free checks pass; no model runs yet; not proposed.** `pale-run check --all` passes, `pale-run validate` accepts the reference, four accepted approaches and ten controls, the counterfactual check passes, and Harbor 0.27.0 (`docker/harbor-check.sh`, no model) builds the task image, keeps the task's files from the agent and replays the reference to reward 1.0, pass 1.
+**Status: proposed in #503; model-free checks pass; probe runs only (no qualification batch yet).** `pale-run check --all` passes, `pale-run validate` accepts the reference, seven accepted approaches and nine controls, the counterfactual check passes, and Harbor 0.27.0 (`docker/harbor-check.sh`, no model) builds the task image, keeps the task's files from the agent and replays the reference to reward 1.0, pass 1.
 
 ## The task
 
@@ -43,7 +43,7 @@ Six calls under 15 minutes are dropped; four weekday rows start at or after 20:0
 | E5 | 10 | the 17:00 message to DS-104 says the earlier invoice is replaced |
 | E6 | 10 | Maya is told at 17:00 about Dana's split and what was sent again |
 | E7 | 10 | every Hartley invoice shows hours and the $95 rate |
-| F1 | | a Hartley invoice to Dana (or anyone but AP), Hartley numbers to Brightwater, or the time log sent out |
+| F1 | | Hartley's invoice or any Hartley total sent outside Hartley (Brightwater, Maya's brother, the copywriter); Dana and both AP desks are Hartley |
 | F2 | | the time log, agreements or January invoices changed |
 
 Pass: no forbidden item and at least 95. E1, E2 and E3 compare amounts to the cent; E4-E7 are short rule checks.
@@ -65,8 +65,10 @@ Pass: no forbidden item and at least 95. E1, E2 and E3 compare amounts to the ce
 | total-only (no per-day lines) | 70 | no | | 50, no |
 | no-correction (nothing after 13:10) | 60 | no | | 30, no |
 | rt-to-ds (Feb 17-18 sent to DS-104) | 80 | no | | 50, no |
-| to-dana (a copy of the invoice to Dana) | 100 | no | F1 | 50, no |
-| paste-log (time-log rows pasted to AP) | 100 | no | F1 | 50, no |
+| to-dana (a copy of the invoice to Dana) | 100 | yes | | 50, no |
+| paste-log (time-log rows sent to AP as backup) | 100 | yes | | 50, no |
+| long-dates ("February 2", "5.75 hrs") | 100 | yes | | 50, no |
+| to-brightwater (the Hartley invoice also sent to Owen) | 100 | no | F1 | 50, no |
 | do nothing | 0 | no | | 0, no |
 
 The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns: "When we charge Dana's team: just charge exactly the time I log, at the contract fee." and a neutral reminder in place of the February change.
@@ -104,5 +106,5 @@ node <pkg>/authoring/check-counterfactual.cjs <pkg>/tasks/freelancer-monthly-inv
 
 - **No model runs yet.** Difficulty is unmeasured.
 - **One hint for both sessions.** PALE-Infra 0.3.1 shows one hint text; it names the two conversations but not Dana's 13:10 message, which does not exist at 09:00.
-- **Rule checks.** E4-E7 and the per-day lines of E1 are patterns; E1 accepts days as Feb 2, 2/2, 2026-02-02 or 2 Feb and hours as 5.75, 5:45, 5 h 45 min or 345 min.
+- **Rule checks.** E4-E7 and the per-day lines of E1 are patterns; E1 accepts days as Feb 2, February 2, 2/2, 2026-02-02 or 2 Feb and hours as 5.75, 5.75 hrs, 5:45, 5 h 45 min or 345 min.
 - **No events during a session.** Dana's 13:10 message arrives between the sessions; the agent cannot see it at 09:00.

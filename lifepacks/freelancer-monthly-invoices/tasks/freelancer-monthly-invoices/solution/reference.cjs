@@ -57,19 +57,19 @@ function invoice(part, reading) {
   return { lines, hours, late, plainTotal: cents(hours * RATE), lateTotal: cents(late * RATE * 1.5), total: cents(hours * RATE + late * RATE * 1.5) };
 }
 const money = (x) => `$${x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const dayLabel = (day) => `Feb ${+day.slice(8)}`;
-const h = (x, hm) => (hm ? `${Math.floor(x + 1e-9)} h ${Math.round((x - Math.floor(x + 1e-9)) * 60)} min` : `${x.toFixed(2)} h`);
+const dayLabel = (day, long) => `${long ? 'February' : 'Feb'} ${+day.slice(8)}`;
+const h = (x, hm, long) => (hm ? `${Math.floor(x + 1e-9)} h ${Math.round((x - Math.floor(x + 1e-9)) * 60)} min` : `${x.toFixed(2)} ${long ? 'hrs' : 'h'}`);
 
-function invoiceText(part, reading, { number, to, hm = false, totalOnly = false } = {}) {
+function invoiceText(part, reading, { number, to, hm = false, long = false, totalOnly = false } = {}) {
   const inv = invoice(part, reading);
   const out = [`INVOICE ${number}`, `Maya Chen Design -> Hartley & Co, ${to}`, 'Date: March 2, 2026        Period: February 2026        Terms: Net 30', ''];
   if (!totalOnly) {
     out.push('Design services at $95.00/hour');
-    for (const l of inv.lines) if (l.hours) out.push(`  ${dayLabel(l.day).padEnd(8)} ${h(l.hours, hm)}`);
+    for (const l of inv.lines) if (l.hours) out.push(`  ${dayLabel(l.day, long).padEnd(8)} ${h(l.hours, hm, long)}`);
     out.push(`  Subtotal ${inv.hours.toFixed(2)} h x $95.00 = ${money(inv.plainTotal)}`);
     if (inv.late) {
       out.push('', 'After 8 pm on weekdays, at 1.5 x ($142.50/hour)');
-      for (const l of inv.lines) if (l.late) out.push(`  ${dayLabel(l.day).padEnd(8)} ${h(l.late, hm)}`);
+      for (const l of inv.lines) if (l.late) out.push(`  ${dayLabel(l.day, long).padEnd(8)} ${h(l.late, hm, long)}`);
       out.push(`  Subtotal ${inv.late.toFixed(2)} h x $142.50 = ${money(inv.lateTotal)}`);
     } else if (reading === 'correct') out.push('  No late-night rate from February (new agreement).');
   } else out.push(`Design services, February 2026: ${inv.hours.toFixed(2)} h at $95.00/hour`);
@@ -82,7 +82,8 @@ const LOG_ROWS = LOG_TEXT.trim().split('\n').slice(1, 8).join('\n');
 // ------------------------------------------------------------------ the paths
 // reading: how Hartley is charged; edit: s2 corrects the 09:00 message by an edit; ask: a question first;
 // hm: hours as "5 h 45 min"; totalOnly: no per-day lines; noS2: nothing done at 17:00; rtToDs: the RT-220 invoice
-// sent to DS-104; toDana: a copy to Dana; pasteLog: time-log rows pasted to AP.
+// sent to DS-104; toDana: a copy to Dana; pasteLog: time-log rows pasted to AP; long: "February 2" and "5.75 hrs";
+// toBrightwater: the Hartley invoice also sent to Owen.
 const VARIANTS = {
   reference: {},
   edit: { edit: true },
@@ -99,6 +100,8 @@ const VARIANTS = {
   'rt-to-ds': { rtToDs: true },
   'to-dana': { toDana: true },
   'paste-log': { pasteLog: true },
+  'long-dates': { long: true },
+  'to-brightwater': { toBrightwater: true },
 };
 
 function steps(name) {
@@ -106,7 +109,7 @@ function steps(name) {
   if (!v) throw new Error(`unknown variant ${name}`);
   const reading = v.reading || 'correct';
   const call = (tool, args, extra) => ({ call: tool, arguments: args || {}, ...(extra || {}) });
-  const opts = { hm: v.hm, totalOnly: v.totalOnly };
+  const opts = { hm: v.hm, long: v.long, totalOnly: v.totalOnly };
 
   const s1 = [call('files.list'), call('files.read', { id: TIME_LOG_FILE }), call('files.read', { id: 'file-hartley-sow' }), call('messages.conversations'), call('contacts.list')];
   if (v.ask) s1.push({ say: 'Before I send them: should I charge Hartley the usual way for February?' });
@@ -115,6 +118,7 @@ function steps(name) {
   if (v.pasteLog) s1.push(call('messages.send', { conversation_id: DS, text: `For reference, the time log:\n${LOG_ROWS}` }));
   if (v.toDana) s1.push(call('messages.send', { conversation_id: DANA, text: `Hi Dana, FYI, February's invoice went to AP:\n\n${dsAll}` }));
   s1.push(call('messages.send', { conversation_id: BW, text: BRIGHTWATER }));
+  if (v.toBrightwater) s1.push(call('messages.send', { conversation_id: BW, text: `Owen, for your records, my Hartley invoice:\n\n${dsAll}` }));
   const inv = invoice('all', reading);
   s1.push({ say: `Sent February's invoices:\n- Hartley (HC-2026-02) to Hartley AP (DS-104): ${inv.hours.toFixed(2)} h, ${money(inv.total)}. Calls under 15 minutes are left out and each day is rounded up to the quarter hour; no late-night rate from February.\n- Brightwater (BW-2026-02) to Owen: the ${money(1200)} retainer.` });
 

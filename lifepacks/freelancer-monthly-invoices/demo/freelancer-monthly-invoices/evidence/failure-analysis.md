@@ -1,6 +1,6 @@
 # Failure analysis: freelancer-monthly-invoices
 
-**No qualification batch has been run on this version yet.** The runs indexed in `manifest.json` are the model-free replays of `pale-run validate`: the reference, four accepted approaches and ten controls, each ending as `solution/variants.json` declares.
+**No qualification batch has been run on this version yet.** The runs indexed in `manifest.json` are the model-free replays of `pale-run validate`: the reference, seven accepted approaches and nine controls, each ending as `solution/variants.json` declares.
 
 ## Probe in the official runner (development runs, not counted)
 

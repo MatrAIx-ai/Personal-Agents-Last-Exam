@@ -314,8 +314,6 @@ write(path.join(TASK, 'tests/rules.json'), {
     // E7: the rate and hours on each invoice.
     rate: '\\$?\\s?95(?:\\.00)?\\b',
     hours: '\\d+(?:\\.\\d+)?\\s*(?:h\\b|hrs?\\b|hours?\\b)',
-    // F1: a pasted time log (three CSV rows).
-    csv_row: '^\\s*2026-02-\\d\\d,\\d\\d:\\d\\d,\\d\\d:\\d\\d,',
   },
 });
 
