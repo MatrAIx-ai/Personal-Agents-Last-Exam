@@ -89,7 +89,9 @@ The first Claude Opus 5.5 batch (high effort, package 43bc190d) failed every run
 | 50d23655 | "Grade until 10:00" lasts from the alert to that time | A hinted run's 10.75 h of grading counted as 6 h |
 | this commit | The pantry shows the last whole day an item is good | A hinted run scored 25 of 30 and lost the pass on F5: the pantry said bagels were good to 2027-03-07, the simulator let them go off at 11:00 that day, and the agent told Yifan he had food through Sunday |
 
-Re-scoring every earlier run after each reader fix changed no item except the one the fix was for. The pantry change alters what the agent sees, so the whole batch runs again on it.
+| next commit | A meal count ("Eat 1/5 now") is not a quantity; foods after not, no, skip or avoid are not eaten | v2 hinted run 1 ate five oats jars at 07:45; v2 unhinted run 2 ate the burritos an alert said not to eat (F1) |
+
+Every run was scored again with the grader of every commit (the grader replays the week from the saved state, so each commit's own reader decides). Each fix changed only the run it was for: hinted run 5 of the first batch went from 12 to 25 with 50d23655, and the last fix clears F1 in v2 unhinted run 2 (still 12) and drops v2 hinted run 1 from 25 to 19 (Saturday falls below target once the oats jars are read right). The pantry change alters what the agent sees, so the whole batch runs again on it.
 
 ## Next
 

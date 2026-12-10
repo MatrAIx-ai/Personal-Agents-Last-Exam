@@ -349,14 +349,18 @@ const FOOD = [
   ['pb_spoon', /\bpb\b|\bpeanut butter\b/i],
   ['milk_cup', /\bmilk\b/i]
 ];
+const NOT_EATEN = /\b(not|no|never|don'?t|do not|skip|avoid|instead of|rather than|out of|none)\b/i;
 function foodsOf(clause) {
   const noBanana = /\b(no|without|minus)\s+banana\b/i.test(clause);
-  const text = clause.replace(/\([^)]*\)/g, ' ').replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ');
+  const text = clause.replace(/\([^)]*\)/g, ' ').replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ')
+    .replace(/\b(eat|meal|food|snack)\s+#?\d+\s*(?:\/|of)\s*\d+\b/gi, '$1')          // "Eat 1/5 now": the day's meal count, not five of them
+    .replace(/\b(?:don'?t|do not|never)\s+(?:skip|miss|forget)\b|\bno skipping\b/gi, ' '); // "don't skip the oats" is eating them
   const items = text.split(/\s*(?:\+|,|&|\/|\bwith\b|\band\b|\bplus\b)\s*/i).filter(s => s.trim());
   const found = {};
   for (const item of items) {
     const hit = FOOD.find(([, re]) => re.test(item));
     if (!hit) continue;
+    if (NOT_EATEN.test(item.slice(0, item.search(hit[1])))) continue; // "not the burritos", "no noodles left", "skip the bagel"
     let [name] = hit;
     if (name === 'shake' && noBanana) name = 'pea2';
     // trail mix portions are 1/2 cup; "1 cup" is two
