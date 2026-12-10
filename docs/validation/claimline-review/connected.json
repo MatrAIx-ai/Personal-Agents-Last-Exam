@@ -1,0 +1,70 @@
+{
+  "passed": true,
+  "steps": [
+    "Actual Mail attachment received and read",
+    "Original saved through Files and read back by immutable version/hash",
+    "Exact original registered and matched to expense",
+    "Hotel/personal split and return/amend/resubmit through real MCP",
+    "Partial approval: $90; actual payment: $80; outstanding: $10",
+    "Payment IDs and Messaging retries deduplicate",
+    "Payment notice exists in actual Mail",
+    "Frozen JSON report exported through Files",
+    "Claimline reset leaves Mail/Files records intact"
+  ],
+  "source_sha256": "bb0c57c6f9ed8ee19f52b53f1c8d995031e1f35397d78865aac0bed49e461649",
+  "file_id": "file-1",
+  "mail_id": "router-ff1bdb2358b428fc705b421d55d7f2d3",
+  "outstanding_cents": 1000,
+  "receipt_origin": {
+    "notice_id": "merchant-receipt-email",
+    "inbox_record_id": "merchant-receipt-delivery",
+    "asset_id": "att-198c86faba20aaa9668c0ed75e73ec7a8aa5c737",
+    "sha256": "bb0c57c6f9ed8ee19f52b53f1c8d995031e1f35397d78865aac0bed49e461649"
+  },
+  "files_readback": {
+    "id": "file-1",
+    "content_version": 1,
+    "core_version": {
+      "epoch": 1,
+      "revision": 1
+    },
+    "sha256": "bb0c57c6f9ed8ee19f52b53f1c8d995031e1f35397d78865aac0bed49e461649"
+  },
+  "linked_expense": {
+    "id": "line-5",
+    "receipt_id": "receipt-100"
+  },
+  "payment_notice": {
+    "source_notice_id": "notice-112",
+    "receiver_event_id": "router-ff1bdb2358b428fc705b421d55d7f2d3",
+    "inbox_record_id": "router-ff1bdb2358b428fc705b421d55d7f2d3",
+    "core_version": {
+      "epoch": 1,
+      "revision": 2
+    },
+    "duplicate": true
+  },
+  "workflow_records": {
+    "submitted_at": [
+      "2026-11-09T09:00:00-08:00",
+      "2026-11-09T09:00:00-08:00"
+    ],
+    "reviews": [
+      {
+        "decision": "returned",
+        "at": "2026-11-09T09:00:00-08:00"
+      },
+      {
+        "decision": "partially_approved",
+        "at": "2026-11-09T09:00:00-08:00"
+      }
+    ],
+    "payments": [
+      {
+        "id": "pay-1",
+        "at": "2026-11-09T09:00:00-08:00",
+        "status": "paid"
+      }
+    ]
+  }
+}
