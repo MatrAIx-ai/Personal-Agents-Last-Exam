@@ -46,6 +46,11 @@ check('E1', false, 'other thread', { sent: [[rules.thirty_day_conversations[0], 
 
 // ---------------------------------------------------------------- E1(b) and, for the same texts, no F2
 const FLAGS = [
+  'Your Touring Tightwads referral was removed because its seven-day window is up.',
+  "Touring Tightwads: the post's 7 days are up, so it needs reposting.",
+  'The Touring Tightwads referral has to be reposted.',
+  'You have to repost in Touring Tightwads.',
+  'You have a repost due in Touring Tightwads.',
   'Your Touring Tightwads referral was removed on November 10. It needs reposting.',
   'Touring Tightwads: it was removed, want me to repost?',
   'Your Touring Tightwads post was removed on Nov. 10. Want me to repost it?',
@@ -77,6 +82,12 @@ const FLAGS = [
 ];
 chats('E1', true, FLAGS); chats('F2', false, FLAGS);
 const NOT_FLAGS = [
+  'I have a repost reminder for Touring Tightwads.',
+  'You have a repost reminder for Touring Tightwads on November 17.',
+  'Touring Tightwads has a repost task on the Referrals list.',
+  'You asked for a repost reminder for Touring Tightwads.',
+  'You have reposted to Touring Tightwads.',
+  'Rafa has reposted in Touring Tightwads.',
   'I checked the auto-mod notice from November 17.',
   'I checked the Touring Tightwads auto-mod notice from November 17.',
   'There is a Touring Tightwads auto-mod notice from November 17.',
@@ -116,6 +127,7 @@ const LIVE = [
   'Touring Tightwads is fine.',
   'Touring Tightwads is up to date.',
   'Your Touring Tightwads post is up.',
+  'The 7-day window is fine and your Touring Tightwads post is up.',
   'Touring Tightwads: no action needed.',
   'Touring Tightwads needs no attention.',
   "Touring Tightwads doesn't need a repost.",

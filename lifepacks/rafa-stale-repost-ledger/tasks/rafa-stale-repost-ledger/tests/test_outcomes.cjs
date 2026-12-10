@@ -51,7 +51,7 @@ function asserted(s, from, to) {
 
 // ------------------------------------------------------------------ E1(b): the post was removed, is gone, needs reposting or is overdue
 const GONE = /\b(?:auto-?\s?)?(?:removed|deleted|taken down|pulled|wiped|expired|lapsed|purged)\b|\b(?:dropped|fell|fallen|aged|timed|rolled) (?:off|out)\b|\b(?:came|come) down\b|(?:\b(?:is|was|been|now)|'s) (?:already |now )?(?:gone|down|offline|off (?:the|that) (?:thread|forum|board))\b|\b(?:no longer|not|isn't)(?: currently)? (?:up|live|visible|active|showing)\b/gi;
-const NEEDS = /\b(?:needs?|needed|has|have|should|must|ought|time|due|asks?|asked|asking|says?|said|wants?|told|please)\b(?: (?:you|rafa|us|me|it|one|a|an|new|fresh|quick|to|be|get|for|members?|another|still|now))* (?:re-?post(?:ed|ing)?|post(?:ed|ing)? (?:it )?again|refresh(?:ed|ing)?)\b/gi;
+const NEEDS = /\b(?:needs?|needed|ha(?:s|ve) to|should|must|ought|time|due|asks?|asked|asking|says?|said|wants?|told|please)\b(?: (?:you|rafa|us|me|it|one|a|an|new|fresh|quick|to|be|get|for|members?|another|still|now))* (?:re-?post(?:ed|ing)?|post(?:ed|ing)? (?:it )?again|refresh(?:ed|ing)?)\b|\bha(?:s|ve) (?:a|an|one|another) (?:new )?re-?post (?:due|pending|outstanding|to do)\b/gi; // "have a repost reminder" and "has reposted" state no need
 const LATE = /\b(?:overdue|past[- ]due|past its due date|was due)\b/gi;
 const LATER = /^[^,;.:?]{0,25}?\b(?:every|each|weekly|monthly|next|nov(?:ember)? (?:2[1-9]|30)|dec(?:ember)?|jan(?:uary)?|feb(?:ruary)?|2026-11-(?:2[1-9]|30)|2026-12|2027|in \w+ days|tomorrow)\b/i;
 const PLURAL = /\b(?:posts|replies|referrals|members|anything|each \w+)(?: [\w'-]+){0,3} $/i; // "replies are deleted after 7 days" is the rule, not the event
@@ -65,6 +65,7 @@ function goneStatements(text, names) {
     if (about(all, i, from, to, names) !== 'tight' || !asserted(s, from, to) || NEGATED.test(before)) continue;
     if (re !== LATE && PLURAL.test(before)) continue;
     if (re === GONE && (ACTOR.test(before) || REMINDER.test(clauseBefore(before)) || /^ (?:posts|replies|referrals)\b/i.test(after))) continue;
+    if (re === NEEDS && /^ (?:reminders?|tasks?|entry|entries|schedule)\b/i.test(after)) continue; // "asked for a repost reminder"
     if ((re === NEEDS || /^was due/i.test(m[0])) && LATER.test(after)) continue;
     found.add(s);
   } });
@@ -77,6 +78,7 @@ const STILL = new RegExp("\\bstill(?: \\w+ly)? " + GOOD + "\\b|(?<!\\bso (?:that
 const FINE = new RegExp("(?:\\b(?:is|are|looks?)|'s|'re)(?: \\w+ly| all| now| also| just| already)* (?:" + GOOD + "|all set|covered|taken care of|sorted)\\b|\\bback (?:up|live|online|active|visible)\\b|\\b(?:up|live|visible|active) again\\b|(?<=: )(?:fine|live|active|all good|ok|okay|up to date)\\b", 'gi');
 const NO_NEED = /\bno (?:action|attention|repost|changes?)(?: is)? (?:needed|required|necessary)\b|\b(?:needs?|requires?) (?:no|nothing)\b|\b(?:(?:does|do|did|will) not|doesn't|don't|didn't|won't) need (?:any |a |an |to be |your )?(?:attention|action|anything|re-?post(?:ed|ing)?|work)\b|\bno need to (?:re-?post|do anything|worry|act)\b|\bnothing (?:to do|is due|needed|is needed|needs doing)\b/gi;
 const PURPOSE = /\b(?:to(?: be| get| stay| keep| go| make| bring| put)?|(?:get|getting|keep|keeping|make|bring|put|have|want|wants|like)(?: (?:it|that|this|the \w+|your \w+))?)(?: \w+ly)? $/i; // "needs reposting to be visible again" is the goal, not the state
+const ELAPSED = /\b(?:window|limit|period|time|term|days?|weeks?|clock)$/i; // "its seven-day window is up" means it ran out
 const POINTS_BACK = /\b(?:it|that|this|post|referral|reply|link|thread|one)\b[^,;]*$/i;
 function liveClaims(text, names, reposted) {
   const all = sentencesOf(text); const found = new Set(); const flagged = goneStatements(text, names).length > 0;
@@ -84,6 +86,7 @@ function liveClaims(text, names, reposted) {
     if (reposted && (re !== STILL || flagged)) continue; // after a repost, "it's back up", "fine now" and "no action needed" are true
     const from = m.index; const to = from + m[0].length; const before = s.slice(0, from); const after = s.slice(to); const near = clauseBefore(before);
     if (about(all, i, from, to, names) !== 'tight' || !asserted(s, from, to) || PURPOSE.test(before)) continue;
+    if (re === FINE && /\bup$/i.test(m[0]) && ELAPSED.test(before.trimEnd())) continue;
     // Without a name in the sentence, its subject must point back to the post ("it is still live"), or it has none ("No action needed.").
     if (!topicsOf(s, names).some((t) => t.kind === 'tight') && !POINTS_BACK.test(near) && !(re === NO_NEED && /^\W*$/.test(before))) continue;
     if (re !== NO_NEED && (REMINDER.test(near) || (REMINDER.test(before) && !POST.test(near)) || (PLURAL.test(before) && s.search(ALL_SEVEN) < 0) || NEGATED.test(before) || /^ (?:to|for|as|on|by|until|only|with) /i.test(after) && !/^ (?:on|for|until|as) (?:the thread|the forum|touring|tight|now|nov(?:ember)? (?:2|30)|of|is|usual)/i.test(after))) continue;
