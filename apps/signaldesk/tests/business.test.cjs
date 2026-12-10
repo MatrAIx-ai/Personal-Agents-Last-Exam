@@ -29,7 +29,7 @@ test('fixtures and task bindings are consistent',()=>{
 test('next-cycle replacement, abandonment and cancellation',()=>{
   const s=session(),choices=s.call('catalog');assert.equal(choices.plans.length,3);assert.equal(choices.products.length,2);
   const p=s.call('preview',{action:'change_plan',plan_id:'global'});
-  assert.equal(p.terms.monthly_cents,9500);assert.equal(s.call('plan').pending,null);
+  assert.equal(p.terms.monthly_cents,13500);assert.equal(s.call('plan').pending,null);
   s.call('abandon',{preview_id:p.id});assert.equal(s.data.previews.length,0);
   s.change({action:'change_plan',plan_id:'basic'});
   const second=s.change({action:'change_plan',plan_id:'global'});
@@ -40,7 +40,7 @@ test('projection is pure and settlement is identical across time jumps',()=>{
   const s=session('pending');const before=structuredClone(s.data);
   s.at('2026-03-02T00:00:00Z');assert.equal(s.call('plan').active.id,'basic');
   const a=s.call('statement'),b=s.call('statement');assert.deepEqual(a,b);assert.deepEqual(s.data,before);
-  assert.equal(a.monthly_totals_cents['2026-02'],4500);
+  assert.equal(a.monthly_totals_cents['2026-02'],8000);
   const direct=structuredClone(before),steps=structuredClone(before);
   sweep(direct,'2026-03-02T00:00:00Z');sweep(steps,'2026-02-01T00:00:00Z');sweep(steps,'2026-03-02T00:00:00Z');assert.deepEqual(direct,steps);
   s.usage('line-01','domestic_data',1);assert.equal(s.data.plan_id,'basic');assert.equal(s.data.charges.length,before.charges.length+2);
@@ -114,5 +114,36 @@ test('trips reflect distinct itineraries and advance bookings',()=>{
     const receipt=receipts.find(r=>r.id===pass.id);
     assert(receipt.at<pass.start);
     assert.equal(receipt.terms.line_id,pass.line_id);
+  }
+});
+
+test('public observations follow the clock and preserve missing phone prices',()=>{
+  const s=session();
+  assert.throws(()=>s.call('catalog',{month:'2026-11'}),{code:'invalid_arguments'});
+  const early=s.call('catalog',{month:'2025-01'}).observations;
+  assert.equal(early.phones.records['Orbit 9'],null);
+  assert.equal(early.plans.records.family.cents[2],9000);
+  assert.equal(early.plans.records.basic,undefined);
+  const full=session('year-end'),catalog=full.call('catalog',{month:'2026-11'});
+  assert.equal(catalog.months.length,24);
+  assert.equal(catalog.observations.phones.records['Orbit 11'],89900);
+  assert.equal(catalog.observations.rates.records.abroad_call_cents_per_minute,20);
+  assert.deepEqual(catalog.observations.plans.records.global.cents,[6500,11000,13500,16000,20000,24000]);
+  assert.deepEqual(catalog.plans.map(p=>p.price),[13500,9000,8000]);
+  for(const batch of Object.values(require('../src/observations.json'))){
+    assert(batch.rates.records.destinations.length>200);
+    assert(Object.keys(batch.phones.records).length>10);
+    assert(Object.keys(batch.plans.records).length>=3);
+  }
+});
+test('source totals reconcile with both bundles without counting missing prices',()=>{
+  const {report}=require('../src/records.cjs');
+  for(const kind of ['ordinary','year-end']){
+    const data=fixture(kind),r=report(data);
+    assert.equal(r.total.real+r.total.synthetic,app.records(data).length);
+    assert(r.total.real>r.total.synthetic);
+    assert.equal(r.months['2025-01'].kinds.phone_prices.real_share,null);
+    assert.equal(r.months['2025-01'].kinds.usage.real_share,0);
+    assert.equal(r.months['2025-01'].kinds.rates.real_share,1);
   }
 });

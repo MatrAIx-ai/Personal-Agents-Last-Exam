@@ -1,33 +1,27 @@
 # SignalDesk review evidence
 
-The captures use implementation `e5827c65855dc95f47812f77da722f82c5c5821b`, the shared Web Host from `a53babc328865678d04ca6d971ae7e4e0a3273ca` (runtime 1.6.0, Core API 1.2.0), and Chrome 158.0.8127.37. The contributor's Playwright scripts captured the pages on December 6, 2026 UTC in isolated browser contexts. The implementation runs use the synthetic owner of `carrier-household`, run ID `acceptance`. Desktop is 1366 × 900 and mobile is 390 × 844, device scale factor 1. Workflow captures show the full document at each width.
+The review reply links to this index at the exact implementation commit. Captures were taken on December 8, 2026 from the revision built on `10e8144`. The contributor's browser checks used the shared PALE Web Host at `a53babc` (runtime 1.6.0, Core API 1.2.0), Chrome 158.0.8127.37, a synthetic household owner and run `acceptance`. Full-page captures use 1366 × 900 or 390 × 844 at scale 1. [Catalogue sources, assumptions and photo credits](data.md) · [Monthly source counts](date-coverage.json) · [Google Fi layout report](layout/README.md)
 
 ## Reference comparison
 
-| Workflow | Public source · desktop and phone | SignalDesk · desktop and phone | Layout · desktop / phone |
+| Workflow | Public source · desktop and phone | SignalDesk · desktop and phone | Layout and control differences |
 | --- | --- | --- | --- |
-| Household roles | [Google Fi group plan guide](references/roles.jpg) · [Phone](references/roles-mobile.jpg) | [Desktop](workflows/account-smoke.jpg) · [Phone](workflows/account-smoke-mobile.jpg) | N/A · subscriber access |
-| Usage by line | [Google Fi usage guide](references/usage.jpg) · [Phone](references/usage-mobile.jpg) | [Desktop](workflows/account-detail.jpg) · [Phone](workflows/account-detail-mobile.jpg) | N/A · subscriber access |
-| Compare plans | [Google Fi plans](references/plans.jpg) · [Phone](references/plans-mobile.jpg) | [Desktop](workflows/catalog.jpg) · [Phone](workflows/catalog-mobile.jpg) | 0.66 / 0.84 |
-| Manage a plan | [Google Fi change-plan guide](references/changes.jpg) · [Phone](references/changes-mobile.jpg) | [Desktop](workflows/plan-02-review.jpg) · [Phone](workflows/plan-02-review-mobile.jpg) | N/A · subscriber access |
-| International coverage | [T-Mobile international plans](references/roaming.jpg) · [Phone](references/roaming-mobile.jpg) | [Desktop](workflows/pass-01-empty.jpg) · [Phone](workflows/pass-01-empty-mobile.jpg) | 0.68 / 0.66 |
-| Buy an add-on | [T-Mobile data pass guide](references/passes.jpg) · [Phone](references/passes-mobile.jpg) | [Desktop](workflows/pass-06-review.jpg) · [Phone](workflows/pass-06-review-mobile.jpg) | N/A · subscriber access |
-| Statement | [Google Fi billing guide](references/statement.jpg) · [Phone](references/statement-mobile.jpg) | [Desktop](workflows/statement.jpg) · [Phone](workflows/statement-mobile.jpg) | N/A · subscriber access |
+| Household | [Fi group guide](references/roles.jpg) · [Phone](references/roles-mobile.jpg) | [Desktop](workflows/account-smoke.jpg) · [Phone](workflows/account-smoke-mobile.jpg) | N/A. Private account. Each row has a synthetic device, masked non-dialable line label and balances. Actions follow the list. |
+| Usage by line | [Fi Android tutorial](references/usage.jpg) · [Phone](references/usage-mobile.jpg) | [Desktop](workflows/account-detail.jpg) · [Phone](workflows/account-detail-mobile.jpg) | N/A. The tutorial illustrates the private view. The local ledger also supports usage month selection. |
+| Compare plans | [Fi plans](references/plans.jpg) · [Phone](references/plans-mobile.jpg) | [Desktop](workflows/catalog.jpg) · [Phone](workflows/catalog-mobile.jpg) | 0.76 desktop and 0.50 phone. The 1–6 selector reprices every card. Only three lines can order because household membership is fixed. Two selectors compare allowances. Phone cards stack. |
+| Change plan | [Fi guide](references/changes.jpg) · [Phone](references/changes-mobile.jpg) | [Desktop](workflows/plan-02-review.jpg) · [Phone](workflows/plan-02-review-mobile.jpg) | N/A. Private checkout. A summary shows plan, effective date and monthly price before confirmation. |
+| Travel passes | [T-Mobile pass guide](references/passes.jpg) · [Phone](references/passes-mobile.jpg) | [Desktop](workflows/pass-01-empty.jpg) · [Phone](workflows/pass-01-empty-mobile.jpg) | N/A. Fi sells no corresponding pass. The guide is only a workflow reference. Six supported destinations and fixed device eligibility let one selector return coverage immediately, without a typed search, device selector or submit button. |
+| Billing | [Fi billing guide](references/statement.jpg) · [Phone](references/statement-mobile.jpg) | [Desktop](workflows/statement.jpg) · [Phone](workflows/statement-mobile.jpg) | N/A. Private statements. Months appear newest first with their amounts. Expand a month to inspect charges. Receipts show formatted confirmation numbers. |
 
-QYechang's automated capture scripts used signed-out, isolated sessions on December 6, 2026 UTC. Optional cookies were rejected when prompted. No private data appeared and no masking was needed. The [source manifest](references/sources.json) identifies each URL, page title and viewport. [Layout report and measurement scope](layout/README.md) · [Four scores](layout/layout-compare.txt)
+The [source manifest](references/sources.json) records dates, viewports and URLs for signed-out captures. The December 6 plans, group, plan-change and pass guide captures remain unchanged. On December 8 the usage article's embedded `latest` link still returned an error. The replacement shows the working [versioned tutorial](https://fi.sds.modeaondemand.com/en-us/tutorial/app-googlefi-android-smartphone/v171/feature_data_usage-checking-an-account-member-s-data-usage/) linked by Fi's Android tutorial index, opened directly. Both billing captures scroll to the live tutorial before capture. The script checks that a full-size tutorial image has loaded. No reference screenshot was retouched. Browser reload refreshes the local view.
 
-### Four subscriber-only gaps
+### Subscriber access gaps
 
-The public support captures document each workflow. The private product states below remain unscored. An authorized contributor with the corresponding service could supply redacted screenshots, the URL or app screen, date, viewport, capture author and masking details.
-
-- A Google Fi group owner can capture group and line usage, including a new cycle with no activity. A member can capture their own line.
-- A Google Fi owner with permission to change plans can capture the selection, review, refusal and scheduled-change confirmation.
-- A Google Fi billing account holder can capture current and earlier itemized statements, account notices and receipts.
-- An authorized T-Mobile subscriber with an eligible line can capture the private add-on selector, empty and refused states, review, and an existing order confirmation. The public international options page covers the pre-order comparison only.
+The public tutorials cannot establish pixel fidelity for Fi account usage, plan checkout or bill history. A signed-in comparison would require authorised, redacted captures of those screens. The pass checkout has no Fi equivalent. An authorised T-Mobile order screen could inform its interaction only. No subscriber credentials or personal records were collected.
 
 ### Direct visits and reloads
 
-These are authenticated direct visits after loading the year-end snapshot. The test reloads each URL, checks the page heading and illustrations, and traverses back and forward between a chosen usage month and a different statement month.
+These are authenticated direct visits after loading the year-end snapshot. The test reloads each URL, checks the page heading and photographs, and traverses back and forward between a chosen usage month and a different statement month.
 
 | Route | Desktop | Phone |
 | --- | --- | --- |
@@ -53,7 +47,8 @@ Each sequence below was executed separately at both widths. The plan order start
 
 | Step | Desktop | Mobile |
 | --- | --- | --- |
-| 1. Three plans and the side-by-side allowance comparison | [View](workflows/catalog.jpg) | [View](workflows/catalog-mobile.jpg) |
+| 1. Three plans and the selectable allowance comparison | [View](workflows/catalog.jpg) | [View](workflows/catalog-mobile.jpg) |
+| 2. November 2026 archive, expanded phone prices | [View](workflows/november-prices.jpg) | [View](workflows/november-prices-mobile.jpg) |
 
 ### Schedule a plan change
 
@@ -96,5 +91,3 @@ node apps/signaldesk/fixtures/date-coverage.cjs
 ```
 
 [Browser assertions](../tests/browser.cjs) compare the browser with MCP reads, check a projected charge before and after settlement, repeat reset and traffic replay, race two writes, restrict the member session and restore the December evaluation baseline. [Business tests](../tests/business.test.cjs) cover independent pending previews, stale terms, entitlements, ledger boundaries and seed reproduction. Integrations use only the public PALE Host and Core. [Delivered records by collection](../fixtures/inventory.json) · [UTC dates and monthly distribution](date-coverage.json)
-
-All household, price and traffic records are synthetic. The evaluation snapshot covers 425 distinct UTC dates and 725 records in 24 months. The twelve passes reflect separately authored bookings, including two travelers on one July trip. Carrier captures are review references with rights held by their respective publishers. The production GUI uses its own identity, a fixed three-line household and three synthetic plan tiers.

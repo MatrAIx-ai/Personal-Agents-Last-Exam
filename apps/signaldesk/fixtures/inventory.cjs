@@ -1,5 +1,5 @@
 'use strict';
-const {records}=require('../plugin.cjs');
+const {report}=require('../src/records.cjs');
 function inventory(data){
   const counts={};
   for(const key of ['lines','usage','passes','charges','notices','receipts','previews','pending']){
@@ -7,7 +7,8 @@ function inventory(data){
     const dates=new Set(rows.map(r=>(r.occurred_at||r.at||r.start||r.effective||'').slice(0,10)).filter(Boolean));
     counts[key]={rows:rows.length,distinct_dates:dates.size,months:new Set([...dates].map(s=>s.slice(0,7))).size};
   }
-  return {as_of:data.settled_at,synthetic_records:records(data).length,real_records:0,by_collection:counts};
+  const {total,kinds}=report(data);
+  return {as_of:data.settled_at,synthetic_records:total.synthetic,real_records:total.real,real_share:total.real_share,kinds,by_collection:counts};
 }
 module.exports={inventory};
 if(require.main===module){

@@ -22,6 +22,7 @@ async function main(){
     async function shot(name){
       await page.evaluate(()=>Promise.all([...document.images].map(img=>img.decode())));
       assert(await page.locator('main img').count()>0,'Missing illustration: '+name);
+      if(mobile)assert.deepEqual(await page.locator('main *').evaluateAll(nodes=>nodes.filter(n=>!n.closest('thead')&&n.clientWidth&&n.scrollWidth>n.clientWidth+2&&n.tagName!=='SELECT'&&n.tagName!=='INPUT').map(n=>n.className||n.tagName)),[],name);
       if(!process.env.SIGNALDESK_SHOTS)return;
       await page.evaluate(()=>document.fonts.ready);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Viewport overflow: '+name);
@@ -48,7 +49,14 @@ async function main(){
     const admin=async(name,args)=>{const r=await infra.call(name,{expected_version:(await snapshot()).version,...args});assert.ok(['ready','committed'].includes(r.status),JSON.stringify(r));return r;};
     await page.goto(host.accessUrl);await visible('Lee');
     assert.equal((await read('account')).usage.length,require('../fixtures/minimal.json').usage.length);
-    await shot('account-smoke');await view('Compare plans');await visible('Global');await shot('catalog');assert.equal((await read('catalog')).plans.length,3);
+    await shot('account-smoke');await view('Compare plans');await visible('Global');await shot('catalog');
+    await click('2');await visible('$110.00');await click('3');
+    await page.getByLabel('Compare plan 1').selectOption('basic');
+    await page.getByLabel('International destination').selectOption('France');
+    await visible('France · $0.20/min · Texts included');
+    await page.getByLabel('Observation month').selectOption('2025-01');
+    await page.getByText('View 27 phones',{exact:true}).click();await visible('Price unavailable');
+    assert.equal((await read('catalog')).plans.length,3);
     await view('Manage plan');await page.getByLabel('New plan').selectOption('global');await shot('plan-01-select');await click('Preview plan change');await shot('plan-02-review');
     await page.reload();await ready('Manage plan');await visible('Review change');assert.equal((await read('plan')).pending,null);await click('Confirm change');
     await page.getByRole('status').filter({hasText:'Confirmed'}).waitFor();await shot('plan-03-confirmed');
@@ -76,7 +84,7 @@ async function main(){
     await page.getByLabel('Pass product').selectOption('world');await page.getByLabel('Start (UTC)').fill('2026-01-03T01:00');
     await click('Preview new pass');await visible('This line already has a pass in that interval.');await shot('pass-08-overlap');
     await admin('env.advance_time',{request_id:'start-pass',virtual_now:'2026-01-03T00:00:00Z'});
-    await click('Refresh');await visible('Active');await shot('pass-09-active');
+    await page.reload();await page.locator('.app-shell[aria-busy="false"]').waitFor();await visible('Active');await shot('pass-09-active');
     const ledgerLength=(await snapshot()).snapshot.data.charges.length;
     await view('Statements & notices');await visible('Travel pass · Sam');assert.equal((await read('statement')).charges.length,ledgerLength+1);
     assert.equal((await snapshot()).snapshot.data.charges.length,ledgerLength);
@@ -84,7 +92,7 @@ async function main(){
     event.payload={...event.payload,occurred_at:event.at};
     await admin('env.apply_event',{event});
     assert.equal((await snapshot()).snapshot.data.charges.length,ledgerLength+1);
-    await click('Refresh');await visible('Pass activated');await shot('statement');
+    await page.reload();await page.locator('.app-shell[aria-busy="false"]').waitFor();await visible('Pass activated');await shot('statement');
     assert.equal((await host.client.call('env.snapshot',{})).status,'permission_denied');
     // Replay the same traffic and change requests from the loaded baseline twice.
     await admin('env.reset',{});
@@ -119,13 +127,13 @@ async function main(){
     await page.reload();await ready('Account & usage');
     assert.equal(await page.getByLabel('Usage month').inputValue(),'2026-06');
     await view('Statements & notices');
-    await page.getByLabel('Statement month').selectOption('2026-08');
+    await page.locator('[data-month="2026-08"] summary').click();
     await page.reload();await ready('Statements & notices');
-    assert.equal(await page.getByLabel('Statement month').inputValue(),'2026-08');
+    assert.equal(await page.locator('.bill[open]').getAttribute('data-month'),'2026-08');
     await page.goBack();await ready('Account & usage');
     assert.equal(await page.getByLabel('Usage month').inputValue(),'2026-06');
     await page.goForward();await ready('Statements & notices');
-    assert.equal(await page.getByLabel('Statement month').inputValue(),'2026-08');
+    assert.equal(await page.locator('.bill[open]').getAttribute('data-month'),'2026-08');
     for(const [route,name] of Object.entries({'/':'Account & usage','/catalog':'Compare plans','/plan':'Manage plan','/passes':'Roaming passes','/statement':'Statements & notices'})){
       const response=await page.goto(host.url+route);
       assert.equal(response.status(),200);await ready(name);
@@ -134,6 +142,9 @@ async function main(){
       await shot('direct-'+(route.slice(1)||'account'));
     }
     await view('Compare plans');
+    await page.getByLabel('Observation month').selectOption('2026-11');
+    await page.getByText('View 27 phones',{exact:true}).click();await visible('Orbit 11');await visible('$899.00');
+    await shot('november-prices');
     await page.getByRole('link',{name:'Choose Global'}).click();
     await ready('Manage plan');
     assert.equal(await page.getByLabel('New plan').inputValue(),'global');

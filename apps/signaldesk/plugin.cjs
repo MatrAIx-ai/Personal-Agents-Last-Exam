@@ -1,5 +1,5 @@
 'use strict';
-const {plans,products}=require('./src/catalog.cjs');
+const {plansAt,catalog,products}=require('./src/catalog.cjs');
 const {sweep,find,iso,month,nextCycle,fail,stateOf,allocation,postUsage}=require('./src/billing.cjs');
 const {changeTerms,commitChange}=require('./src/changes.cjs');
 
@@ -9,6 +9,7 @@ function validateSeed(ctx,d) {
   if((d.role==='owner')!==(d.actor_id===d.owner_person_id)) fail('invalid_seed','Invalid actor role.');
   if(!d.lines.some(l=>l.person_id===d.actor_id) || d.lines.some(l=>!ctx.binding.people.some(p=>p.person_id===l.person_id))) fail('invalid_seed','Unbound line owner.');
   if(ctx.virtual_now && Date.parse(d.settled_at)>Date.parse(ctx.virtual_now)) fail('invalid_seed','Ledger settlement is ahead of the task clock.');
+  const plans=plansAt(d.settled_at);
   find(plans,d.plan_id);
   if(d.pending) {
     find(plans,d.pending.plan_id);
@@ -29,13 +30,14 @@ function validateSeed(ctx,d) {
     if(!pass.cancelled && d.passes.some(p=>p.id!==pass.id && !p.cancelled && p.line_id===pass.line_id && Date.parse(p.start)<Date.parse(pass.end) && Date.parse(pass.start)<Date.parse(p.end))) fail('invalid_seed','Pass intervals overlap.');
   }
 }
-function view(d,name,now){
+function view(d,name,now,args){
+  const plans=plansAt(now);
   const owner=d.role==='owner';
   const lines=d.lines.filter(l=>owner||l.person_id===d.actor_id);
   const visible=r=>owner||lines.some(l=>l.id===r.line_id);
   switch(name){
-    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,lines:lines.map(l=>({...l,...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
-    case 'catalog': return {plans,products,effective:nextCycle(now)};
+    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,lines:lines.map(l=>({...l,label:'••• ••• ••'+l.id.slice(-2),device:({'line-01':'Orbit 9','line-02':'Orbit 9 Pro','line-03':'Nova A16 5G'})[l.id]||'Personal phone',...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
+    case 'catalog': return {...catalog(now,args.month),effective:nextCycle(now)};
     case 'plan': return {active:find(plans,d.plan_id),pending:owner?d.pending:null,effective:nextCycle(now),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_plan')):null};
     case 'passes': return {passes:d.passes.filter(visible).map(p=>({...p,status:stateOf(p,now),coverage:find(products,p.product_id).coverage})),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_pass')):null};
     case 'statement': {
@@ -51,7 +53,7 @@ function handleTool(ctx,data,name,args){
   if(['account','catalog','plan','passes','statement'].includes(action)){
     const projected=structuredClone(data); sweep(projected,now);
     projected.notices=data.notices;
-    return {data,result:{details:view(projected,action,now)}};
+    return {data,result:{details:view(projected,action,now,args)}};
   }
   if(data.role!=='owner') fail('permission_denied','Only the account owner can change service.');
   sweep(data,now);
@@ -101,4 +103,4 @@ function applyEvent(ctx,d,e){
   }else fail('invalid_event','Unknown carrier event.');
   return d;
 }
-module.exports={validateSeed,handleTool,applyEvent,records:d=>[...d.lines,...d.usage,...d.passes,...d.charges,...d.notices,...d.receipts,...d.previews,...(d.pending?[d.pending]:[])],objects:d=>d.lines.map(l=>l.id),references:()=>[]};
+module.exports={validateSeed,handleTool,applyEvent,records:require('./src/records.cjs').records,objects:d=>d.lines.map(l=>l.id),references:()=>[]};

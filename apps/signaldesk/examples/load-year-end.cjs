@@ -7,7 +7,7 @@ async function load(infra){
   const {snapshot,version}=await infra.call('env.snapshot');
   const bundle=structuredClone(snapshot.resources.bundle);
   bundle.dataset.dataset_id='signaldesk-year-end';
-  bundle.dataset.description='Year-end synthetic account snapshot. Counts by collection are in fixtures/inventory.json.';
+  bundle.dataset.description='Year-end synthetic household and observed public catalog. Counts by collection are in fixtures/inventory.json.';
   bundle.dataset.sources[0].generation.parameters.clock=data.settled_at;
   bundle.dataset.expected_counts.records=records(data).length;
   const result=await infra.call('env.load_seed',{request_id:'load-year-end-'+version.epoch+'-'+version.revision,expected_version:version,

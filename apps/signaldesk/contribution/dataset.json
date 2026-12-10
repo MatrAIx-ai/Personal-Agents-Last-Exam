@@ -2,15 +2,16 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "signaldesk-minimal",
   "version": "1.0.0",
-  "description": "Smoke snapshot. All 380 rows are synthetic. See fixtures/inventory.json for source counts, dates, months and the 725-row year-end snapshot.",
+  "description": "Observed monthly public catalogue plus a simulated household. See evidence/date-coverage.json for both snapshot populations.",
   "record_source_ids": [
-    "authored"
+    "authored",
+    "public-catalog"
   ],
   "sources": [
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Hand-authored synthetic records; no external collection.",
+      "description": "Fictional household, pass products, usage, service history and billing.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -25,13 +26,27 @@
           "clock": "2026-01-01T00:00:00Z"
         }
       }
+    },
+    {
+      "source_id": "public-catalog",
+      "kind": "collected",
+      "description": "Monthly Google Fi plan, destination and phone observations. Dated URLs and hashes are in evidence/public-sources.json.",
+      "uri": "https://fi.google.com/about/plans",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [
-    "Normalized timestamps and account IDs; records and assets declared separately."
+    "Remove manufacturer and carrier names from records. Normalize group prices and device list prices to USD cents. Retain unavailable prices as null.",
+    "Keep monthly observations separate from synthetic account activity."
   ],
   "expected_counts": {
-    "records": 380,
+    "records": 3260,
     "assets": 0
   },
   "quality_policy": {

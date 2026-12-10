@@ -53,13 +53,18 @@
   },
   {
     "name": "signaldesk.catalog",
-    "description": "Compare plans, pass coverage, duration and prices in USD cents.",
+    "description": "Compare current plans and travel passes. Browse observed plan prices, mobile roaming and phone prices by available month. Amounts in USD cents.",
     "read_only": true,
     "scope": "signaldesk.catalog",
     "resource_target": "bound household",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        }
+      },
       "required": [],
       "additionalProperties": false
     },

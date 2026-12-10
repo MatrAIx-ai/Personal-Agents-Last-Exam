@@ -17,14 +17,13 @@ LAYOUT = APP / "evidence/layout"
 REF = APP / "evidence/references"
 PAGES = {
     "plans": "https://fi.google.com/about/plans/",
-    "roaming": "https://www.t-mobile.com/coverage/international-roaming-plans",
     "roles": "https://support.google.com/fi/answer/7131470?co=GENIE.Platform%3DAndroid&hl=en",
-    "usage": "https://support.google.com/fi/answer/6061922?hl=en",
+    "usage": "https://fi.sds.modeaondemand.com/en-us/tutorial/app-googlefi-android-smartphone/v171/feature_data_usage-checking-an-account-member-s-data-usage/",
     "changes": "https://support.google.com/fi/answer/9462005?hl=en",
     "statement": "https://support.google.com/fi/answer/6079367?hl=en",
     "passes": "https://www.t-mobile.com/support/plans-features/data-passes",
 }
-ROUTES = {"plans": "/catalog", "roaming": "/passes"}
+ROUTES = {"plans": "/catalog"}
 SIZES = [(1366, 900), (390, 844)]
 
 
@@ -95,6 +94,19 @@ async def capture(browser, key, width, height):
                 await reject.first.click()
                 await reject.first.wait_for(state="hidden")
                 source["cookie_dialog"] = "Rejected optional cookies in isolated browser"
+        if key in ("usage", "statement"):
+            # The Help article's old "latest" usage embed returns an error.
+            # Use the working tutorial linked by Fi's public Android tutorial index.
+            frame = page
+            if key == "statement":
+                iframe = page.locator('iframe[src*="modeaondemand"]').first
+                await iframe.scroll_into_view_if_needed()
+                frame = await (await iframe.element_handle()).content_frame()
+            await frame.wait_for_function("""() => [...document.images].some(i =>
+                i.complete && i.naturalWidth > 100 && i.getBoundingClientRect().width > 100)""")
+            if "Please try again later" in await frame.locator("body").inner_text():
+                raise ValueError("Tutorial unavailable")
+            source["tutorial"] = frame.url
         title = await page.title()
         text = await page.locator("body").inner_text()
         if not response.ok or CHALLENGE.search(title + text[:1800]) or len(text) < 400:
@@ -139,6 +151,12 @@ async def capture(browser, key, width, height):
             raise ValueError("Consent panel still covers the product")
         source.update(measured_viewport=[width,height], shot=name+".jpg",
                       document_height=await page.evaluate("document.documentElement.scrollHeight"))
+        if key == "statement":
+            # This embed unmounts its contents outside the viewport.
+            await iframe.scroll_into_view_if_needed()
+            await frame.wait_for_function("""() => [...document.images].some(i =>
+                i.complete && i.naturalWidth > 100 && i.getBoundingClientRect().width > 100)""")
+            await page.wait_for_timeout(1100)
         if key != "plans":
             await page.screenshot(path=REF / source["shot"], full_page=True, quality=65, timeout=60000)
         result = await facts(page,name,"ref-shots") if key in ROUTES else None

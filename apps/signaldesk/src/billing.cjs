@@ -1,5 +1,5 @@
 'use strict';
-const {plans, products} = require('./catalog.cjs');
+const {plansAt, products} = require('./catalog.cjs');
 const iso = time => new Date(time).toISOString();
 const month = time => iso(time).slice(0,7);
 function nextCycle(time) {
@@ -35,7 +35,7 @@ function sweep(d, time) {
     if (order===0 && d.pending && iso(d.pending.effective)===at) {d.plan_id=d.pending.plan_id; d.pending=null;}
     if (order===1) {notice(d,'expiry-'+pass.id,at,pass.id,'Pass expired',pass.line_id);continue;}
     const source=pass?.id || d.plan_id, id=pass?'activation-'+pass.id:'monthly-'+month(at);
-    const amount=pass?find(products,pass.product_id).price:find(plans,d.plan_id).price;
+    const amount=pass?find(products,pass.product_id).price:find(plansAt(at),d.plan_id).price;
     d.charges.push({id,at,source,line_id:pass?.line_id||null,cents:amount});
     notice(d,'notice-'+id,at,id,pass?'Pass activated':'New billing cycle',pass?.line_id||null);
   }
@@ -44,7 +44,7 @@ function sweep(d, time) {
 function allocation(d, at, line) {
   const rows=d.usage.filter(u=>month(u.occurred_at)===month(at));
   const sum=rs=>rs.reduce((n,u)=>n+u.amount_mb-(u.uncovered_mb||0),0);
-  const plan=find(plans,d.plan_id);
+  const plan=find(plansAt(at),d.plan_id);
   return {
     domestic_remaining_mb: Math.max(0,plan.domestic_mb-sum(rows.filter(u=>u.kind!=='roaming'))),
     hotspot_remaining_mb: Math.max(0,plan.hotspot_mb-sum(rows.filter(u=>u.line_id===line && u.kind==='hotspot'))),
@@ -54,7 +54,7 @@ function allocation(d, at, line) {
 function postUsage(d,p,at,eventId) {
   find(d.lines,p.line_id);
   if (iso(p.occurred_at)!==at) fail('invalid_time','Post usage at its occurrence time.');
-  const plan=find(plans,d.plan_id), b=allocation(d,at,p.line_id);
+  const plan=find(plansAt(at),d.plan_id), b=allocation(d,at,p.line_id);
   const row={...p,occurred_at:at,id:eventId};
   let available=b.domestic_remaining_mb;
   if (p.kind==='hotspot') available=Math.min(available,b.hotspot_remaining_mb);

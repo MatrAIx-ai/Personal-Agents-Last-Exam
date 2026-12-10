@@ -28,7 +28,7 @@ function historicalAccount(cutoff){
     return low+Math.floor(randomState/2**32*(high-low+1));
   }
   const d={account_id:'carrier-household',owner_person_id:'person-owner',role:'owner',actor_id:'person-owner',
-    sequence:1,settled_at:'2024-12-31T23:59:59.999Z',plan_id:'basic',pending:null,lines:structuredClone(lines),
+    sequence:1,settled_at:'2024-12-31T23:59:59.999Z',plan_id:'family',pending:null,lines:structuredClone(lines),
     usage:[],passes:[],charges:[],notices:[],previews:[],receipts:[]};
   const events=[];
   function add(at,body){if(at<=stop)events.push({at,body});}
@@ -48,10 +48,10 @@ function historicalAccount(cutoff){
     if([5,11,12,17,23].includes(m)){
       for(let n=11;n<=17;n++){
         const at=day(n,22);
-        add(at,{kind:'domestic_data',line_id:lines[n%3].id,amount_mb:between(1950,2850),occurred_at:iso(at)});
+        add(at,{kind:'domestic_data',line_id:lines[n%3].id,amount_mb:between(1950,2850)+(m===12?2500:0),occurred_at:iso(at)});
       }
     }
-    const newPlan=({2:'family',7:'global',10:'family',14:'global',19:'family'})[m];
+    const newPlan=({4:'basic',7:'global',10:'family',14:'global',19:'family'})[m];
     if(newPlan)add(day(17+(m*7)%10,8+(m*3)%13),{action:'change_plan',plan_id:newPlan});
   }
   for(const [departure,line,destination,lead] of trips){

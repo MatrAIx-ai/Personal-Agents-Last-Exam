@@ -35,7 +35,7 @@ function restoreChoice(select,key){
 }
 function banner(...children){
   return el('section',{class:'hero'},el('div',{class:'intro'},el('h1',{},pages[page]),...children),
-    el('img',{src:'/art/'+page+'.svg',alt:'',class:'illustration'}));
+    el('img',{src:'/art/'+page+'.jpg',alt:'',class:'illustration'}));
 }
 async function request(url,body){
   const response=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf||''},body:JSON.stringify(body)}:{});
@@ -96,7 +96,7 @@ const note=text=>el('p',{},text);
 function table(headers,rows,empty){
   if(!rows.length)return note(empty);
   return el('div',{class:'scroll'},el('table',{},el('thead',{},el('tr',{},...headers.map(h=>el('th',{scope:'col'},h)))),
-    el('tbody',{},...rows.map(r=>el('tr',{},...r.map(v=>el('td',{},v??'—')))))));
+    el('tbody',{},...rows.map(r=>el('tr',{},...r.map((v,i)=>el('td',{'data-label':headers[i]},v??'—')))))));
 }
 function pick(parent,label,values,format=title){
   const input=el('select',{'aria-label':label},...values.map(v=>el('option',{value:v},format(v))));
@@ -116,46 +116,120 @@ function accountView(d){
   const max=Math.max(1,...months.map(([,mb])=>mb));
   for(const [m,mb] of months)chart.append(el('div',{},el('small',{},monthName(m)),el('meter',{min:0,max,value:mb,'aria-label':monthName(m)+' traffic'}),el('b',{},volume(mb))));
   content.append(panel(d.role==='owner'?'Household traffic · last six months':'Your traffic · last six months',chart));
-  content.append(panel('Mobile lines',el('div',{class:'grid'},...d.lines.map(l=>el('article',{class:'card'},el('h3',{},lineName(l.id)),note(volume(l.hotspot_remaining_mb)+' hotspot left'),note(volume(l.roaming_remaining_mb)+' included roaming left'))))));
+  const members=panel('Mobile lines');
+  for(const l of d.lines){
+    const line=el('article',{class:'member'},
+      el('span',{class:'avatar','aria-hidden':'true'},lineName(l.id)[0]),
+      el('div',{},el('h3',{},lineName(l.id)),note(l.device+' · '+l.label)),
+      el('div',{},note(volume(l.hotspot_remaining_mb)+' hotspot left'),note(volume(l.roaming_remaining_mb)+' included roaming left')));
+    members.append(line);
+  }
+  members.append(el('div',{class:'actions'},routeLink('plan','View plan'),routeLink('passes','View travel passes')));
+  content.append(members);
   const history=el('div',{}),cycles=[...new Set([d.cycle,...d.usage.map(u=>u.occurred_at.slice(0,7))])].sort().reverse();
   const select=pick(history,'Usage month',cycles,monthName),list=el('div',{});
   function render(){list.replaceChildren(table(['When (UTC)','Line','Activity','Traffic','Outside allowance'],d.usage.filter(u=>u.occurred_at.startsWith(select.value)).slice().reverse().map(u=>
     [stamp(u.occurred_at),lineName(u.line_id),kinds[u.kind]+(u.destination?' · '+places.of(u.destination):''),volume(u.amount_mb),volume(u.uncovered_mb||0)]),'No usage posted in this cycle.'));}
   restoreChoice(select,"usageMonth");select.onchange=render;render();history.append(list);content.append(fold('Itemized usage',history));
 }
+function observationsView(d){
+  const box=panel('Monthly price archive');
+  const choice=pick(box,'Observation month',d.months.slice().reverse(),monthName);
+  const rows=el('div',{class:'archive'});
+  function render(data){
+    const {phones,plans,rates}=data.observations;
+    const date=x=>stamp(x.observed_at).split(', ').slice(0,2).join(', ');
+    rows.replaceChildren();
+    if(plans){
+      rows.append(el('h3',{},'Monthly service · '+date(plans)),
+        table(['Plan','Three lines','High-speed data per person'],Object.entries(plans.records).map(([id,p])=>
+          [title(id),money(p.cents[2])+(p.per_gb_cents?' + '+money(p.per_gb_cents)+'/GB':''),p.data_gb+' GB'])));
+    }
+    if(rates){
+      const r=rates.records;
+      const field=el('div',{}),answer=el('p',{'aria-live':'polite'});
+      const place=pick(field,'International destination',r.destinations,v=>v);
+      place.value='Japan';
+      function showRate(){
+        const cents=r.included_calls.includes(place.value)?0:r.abroad_call_cents_per_minute;
+        answer.textContent=place.value+' · '+(cents?money(cents)+'/min':'Calls included')+' · Texts included';
+      }
+      place.onchange=showRate;showRate();
+      rows.append(el('h3',{},'Roaming rates · '+date(rates)),field,answer,
+        el('small',{},'Cellular calls while abroad on Global and Metered. Scheduled passes cover six destinations only.'));
+    }
+    if(phones){
+      const devices=Object.entries(phones.records);
+      rows.append(el('h3',{},'Phones · '+date(phones)),
+        el('details',{},el('summary',{},'View '+devices.length+' phones'),
+          table(['Model','List price'],devices.map(([model,cents])=>[model,cents==null?'Price unavailable':money(cents)]))));
+    }
+  }
+  choice.value=d.selected;
+  choice.onchange=()=>run(async()=>{const data=await call('catalog',{month:choice.value});render(data);remember('observedMonth',choice.value);});
+  render(d);
+  box.append(note('Public list prices before tax and promotions. Archived quotes do not change your service.'),rows);
+  return box;
+}
 function catalogView(d,active,canEdit){
-  const cards=d.plans.map(p=>{
-    const selected=p.id===active;
-    const card=el('article',{class:'card tier'},el('h3',{},title(p.id)),
-      el('strong',{},money(p.price)),el('small',{},'per month for three lines'),
-      el('ul',{},el('li',{},volume(p.domestic_mb)+' of shared mobile data'),
-        el('li',{},volume(p.hotspot_mb)+' of hotspot data per line'),
-        el('li',{},p.roaming_mb?volume(p.roaming_mb)+' of roaming per line':'Domestic service only'),
-        el('li',{},coverage(p.coverage))));
-    if(selected)card.append(el('b',{class:'active-plan'},'Your current plan'));
-    else if(canEdit)card.append(routeLink('plan','Choose '+title(p.id),'?choice='+p.id));
-    return card;
+  const people=el('div',{class:'people',role:'group','aria-label':'Number of people'});
+  const tiers=el('div',{class:'grid tiers'});
+  const comparison=panel('Which plan is right for you?');
+  const compare=el('div',{class:'comparison'});
+  const choices=['left','right'].map((key,i)=>{
+    const col=el('div',{class:'compare-plan'});
+    const input=pick(col,'Compare plan '+(i+1),d.plans.map(p=>p.id));
+    input.value=i?'family':'global';restoreChoice(input,'compare-'+key);
+    const values=el('div',{});
+    input.onchange=()=>redraw();
+    col.append(values);compare.append(col);return {input,values};
   });
-  content.append(banner(el('h2',{},'One plan for all three lines'),
-    el('ul',{},el('li',{},'Share mobile data across the household.'),
-      el('li',{},'Each line has its own hotspot allowance.'),
-      el('li',{},'Choose international coverage or add a travel pass.'),
-      el('li',{},'Your next cycle starts '+stamp(d.effective)+'.'))),
-    el('h2',{class:'section-title'},'Plans for three lines'),
-    el('div',{class:'plan-context'},el('strong',{},title(active)+' is your current plan'),
-      note('A confirmed change starts on '+stamp(d.effective)+'. Your household keeps its current allowances until then.')),
-    el('div',{class:'grid tiers'},...cards),
-    panel('Compare allowances',el('div',{class:'comparison'},...[
-      ['Plan',p=>title(p.id)],['Shared mobile data',p=>volume(p.domestic_mb)],
-      ['Hotspot per line',p=>volume(p.hotspot_mb)],['Roaming per line',p=>volume(p.roaming_mb)],
-      ['Included destinations',p=>coverage(p.coverage)]
-    ].map(([label,value])=>el('div',{class:'comparison-row'},el('b',{},label),...d.plans.map(p=>el('span',{},value(p))))))),
-    panel('Travel passes',table(['Pass','Price','Duration','Data','Where it works'],d.products.map(p=>[title(p.id),money(p.price),p.days+' days',volume(p.data_mb),coverage(p.coverage)]))),
-    routeLink('passes','Explore roaming passes'));
+  comparison.append(compare);
+  let count=history.state?.people||3;
+  function redraw(){
+    for(const b of people.children)b.setAttribute('aria-pressed',Number(b.textContent)===count);
+    const unit=count===1?'line':'lines';
+    tiers.replaceChildren(...d.plans.map(p=>{
+      const selected=p.id===active;
+      const action=count!==3?el('small',{class:'active-plan'},'Estimate only'):
+        selected?el('b',{class:'active-plan'},'Your current plan'):
+        canEdit?routeLink('plan','Select this plan','?choice='+p.id):el('small',{},'Owner access required');
+      if(action.tagName==='A')action.setAttribute('aria-label','Choose '+title(p.id));
+      return el('article',{class:'card tier'},el('h3',{},title(p.id)),
+        el('strong',{},money(p.prices[count-1])),el('small',{},'per month for '+count+' '+unit),action,
+        el('ul',{},el('li',{},volume(p.domestic_mb)+' of shared mobile data'),
+          el('li',{},p.hotspot_mb?volume(p.hotspot_mb)+' of hotspot data per line':'No hotspot data'),
+          el('li',{},p.roaming_mb?volume(p.roaming_mb)+' of roaming per line':'Domestic service only')),
+        el('details',{},el('summary',{},'See full plan details'),note(coverage(p.coverage)),
+          note('Your three-line monthly price is '+money(p.price)+'. Changes start next billing cycle.')));
+    }));
+    for(const {input,values} of choices){
+      const p=d.plans.find(p=>p.id===input.value);
+      values.replaceChildren(...[['Monthly price',money(p.prices[count-1])],['Shared mobile data',volume(p.domestic_mb)],
+        ['Hotspot per line',volume(p.hotspot_mb)],['Roaming per line',volume(p.roaming_mb)],['Included destinations',coverage(p.coverage)]]
+        .map(([key,value])=>el('div',{},el('small',{},key),note(value))));
+    }
+  }
+  for(let i=1;i<=6;i++)people.append(button(String(i),()=>{count=i;remember('people',i);redraw();}));
+  redraw();
+  content.append(el('p',{class:'cycle-info'},title(active)+' · 3 lines · Next cycle begins '+stamp(d.effective)),banner(el('h2',{},'One plan for your household'),
+    el('ul',{},el('li',{},'Share high-speed data across your lines.'),
+      el('li',{},'Stay connected in Canada and Mexico on Family and Global.'),
+      el('li',{},'Use your phone as a hotspot on eligible plans.'),
+      el('li',{},'Add a travel pass for one line at a time.'),
+      el('li',{},'Switch plans at your next billing cycle.'))),
+    el('h2',{class:'section-title'},'How many people are on your plan?'),people,
+    el('h2',{class:'section-title'},'Select a plan'),
+    el('p',{class:'plan-context'},'Compare monthly rates for any group size. Select 3 people to change your household plan.'),
+    tiers,comparison,
+    panel('Travel passes',el('div',{class:'grid'},...d.products.map(p=>el('article',{class:'card'},el('h3',{},title(p.id)),
+      note(money(p.price)+' · '+volume(p.data_mb)+' for '+p.days+' days'),note(coverage(p.coverage))))),routeLink('passes','Explore roaming passes')),
+    observationsView(d));
 }
 function review(p){
-  const t=p.terms,items=[['Service',names[t.action]]];
-  if(t.plan_id)items.push(['New plan',title(t.plan_id)]);
+  const t=p.terms,items=[];
+  if(!t.plan_id)items.push(['Service',({cancel_plan:'Keep current plan',buy_pass:'Schedule pass',cancel_pass:'Cancel pass',reschedule_pass:'Reschedule pass'})[t.action]]);
+  if(t.plan_id)items.push(['New plan',title(t.plan_id)+' · 3 lines']);
   if(t.product_id)items.push(['Pass',title(t.product_id)]);
   if(t.line_id)items.push(['Line',lineName(t.line_id)]);
   if(t.destination)items.push(['Destination',places.of(t.destination)]);
@@ -164,14 +238,14 @@ function review(p){
   if(t.replaces)items.push(['Pending change','Replaces your scheduled plan change']);
   if(t.monthly_cents!=null)items.push(['Monthly price',money(t.monthly_cents)]);
   if(t.charge_cents!=null)items.push(['Charge at activation',money(t.charge_cents)]);
-  content.append(panel('Review change',table(['Term','Details'],items),button('Confirm change',async()=>{
+  content.append(panel('Review change',el('div',{class:'review'},...items.map(([key,value])=>el('div',{},el('small',{},key),el('p',{},value)))),button('Confirm change',async()=>{
     const r=await write('confirm',{preview_id:p.id});history.replaceState(null,'',pathFor(page));await show();status.textContent='Confirmed · '+names[r.terms.action]+'. See your service receipt in Statements & notices.';
   }),button('Discard preview',async()=>{await write('abandon',{preview_id:p.id});await show();status.textContent='Preview discarded.';})));
 }
 async function propose(args){await write('preview',args);await show();}
 async function show(){
   const account=await call('account');
-  const d=page==='account'?account:await call(page);
+  const d=page==='account'?account:await call(page,page==='catalog'&&history.state?.observedMonth?{month:history.state.observedMonth}:{});
   const canEdit=account.role==='owner'&&allowed.includes('signaldesk.preview');
   lineNames=new Map(account.lines.map(l=>[l.id,l.person_id==='person-owner'?'Account owner':title(l.person_id.replace(/^person-/,''))]));
   document.title=pages[page]+' · SignalDesk';
@@ -205,9 +279,6 @@ async function show(){
     restoreChoice(country,'coverage');
     const result=el('p',{'aria-live':'polite'});
     lookup.append(result);
-    const benefits=el('section',{class:'benefits'},el('div',{},el('h2',{},'Use your included data first'),
-      note('Your monthly roaming allowance applies before a travel pass. Each pass covers one mobile line.'),
-      routeLink('catalog','Compare plan allowances')),el('img',{src:'/art/coast.svg',alt:''}));
     const offers=el('div',{class:'grid offers'});
     const editor=el('div',{class:'pass-editor'});
     const scheduled=d.passes.filter(p=>p.status==='scheduled');
@@ -228,19 +299,21 @@ async function show(){
     function coverageResult(){
       const eligible=catalog.products.filter(p=>p.coverage.includes(country.value));
       result.textContent=places.of(country.value)+' is covered by '+eligible.map(p=>title(p.id)).join(' and ')+'.';
-      offers.replaceChildren(...catalog.products.map(p=>el('article',{class:'card'},
+      offers.replaceChildren(...catalog.products.map(p=>el('article',{class:'card tier'},
         el('h3',{},title(p.id)+' pass'),el('strong',{},money(p.price)),
-        note(volume(p.data_mb)+' for '+p.days+' days'),note(coverage(p.coverage)),
-        el('b',{},places.of(country.value)+(eligible.includes(p)?' included':' outside coverage')),
+        el('small',{},'one-time charge at activation'),
         canEdit&&!d.preview&&eligible.includes(p)
-          ?button('Choose '+title(p.id),()=>openEditor(p.id)):null)));
+          ?button('Choose '+title(p.id),()=>openEditor(p.id)):el('b',{class:'active-plan'},eligible.includes(p)?'Covered':'Outside coverage'),
+        el('ul',{},el('li',{},volume(p.data_mb)+' for '+p.days+' days'),el('li',{},coverage(p.coverage)),
+          el('li',{},places.of(country.value)+(eligible.includes(p)?' included':' outside coverage'))))));
     }
     country.onchange=coverageResult;
     coverageResult();
     content.append(banner(el('h2',{},'Stay connected abroad'),
-      note('Schedule a pass before you travel. You pay once, when the pass activates.')),
-      lookup,benefits,el('section',{class:'travel-offers'},
-        el('h2',{class:'section-title'},'International data passes'),offers));
+      el('ul',{},el('li',{},'Schedule a pass for one mobile line.'),
+        el('li',{},'Use your monthly roaming allowance first.'),
+        el('li',{},'Pay once, when your pass activates.')),routeLink('catalog','Compare plan allowances')),
+      el('h2',{class:'section-title'},'International data passes'),lookup,offers);
     const past=d.passes.filter(p=>['expired','cancelled'].includes(p.status));
     content.append(panel('Active and upcoming',rows(d.passes.filter(p=>!past.includes(p)))));
     function buildOrderForm(){
@@ -274,14 +347,24 @@ async function show(){
     const cycles=Object.keys(d.monthly_totals_cents).sort().reverse();
     content.append(banner(el('h2',{},'Billing activity'),note('Review monthly charges, travel pass activations and service changes for your account.')));
     const ledger=panel('Monthly statement');
-    if(cycles.length){const select=pick(ledger,'Statement month',cycles,monthName),body=el('div',{});
-      function render(){const rows=d.charges.filter(c=>c.at.startsWith(select.value));
-        body.replaceChildren(el('strong',{class:'metric'},money(d.monthly_totals_cents[select.value])),table(['Date','Service','Amount'],rows.map(c=>[stamp(c.at),c.line_id?'Travel pass · '+lineName(c.line_id):title(c.source)+' monthly plan',money(c.cents)])));}
-      restoreChoice(select,"statementMonth");select.onchange=render;render();ledger.append(body);
+    if(cycles.length){
+      const selected=history.state?.statementMonth||cycles[0];
+      for(const m of cycles){
+        const month=el('details',{class:'bill','data-month':m,open:m===selected},
+          el('summary',{},monthName(m),el('strong',{},money(d.monthly_totals_cents[m]))),
+          table(['Date','Service','Amount'],d.charges.filter(c=>c.at.startsWith(m)).map(c=>
+            [stamp(c.at),c.line_id?'Travel pass · '+lineName(c.line_id):title(c.source)+' monthly plan',money(c.cents)])));
+        month.ontoggle=()=>{
+          if(!month.isConnected||!month.open)return;
+          for(const other of ledger.querySelectorAll('details[open]'))if(other!==month)other.open=false;
+          remember('statementMonth',m);
+        };
+        ledger.append(month);
+      }
     }else ledger.append(note('No charges on this account view.'));
     const recent=(list,headers,map,empty)=>table(headers,list.slice().reverse().slice(0,8).map(map),empty);
     const notices=['When','Notice'],receiptHeaders=['When','Service','Receipt'];
-    const noticeRow=n=>[stamp(n.at),names[n.text]||n.text],receiptRow=r=>[stamp(r.at),names[r.terms.action],r.id];
+    const noticeRow=n=>[stamp(n.at),names[n.text]||n.text],receiptRow=r=>[stamp(r.at),names[r.terms.action],'SD '+r.at.slice(2,10).replaceAll('-','')+' '+r.id.split('-').at(-1).padStart(5,'0')];
     content.append(ledger,panel('Recent notices',recent(d.notices,notices,noticeRow,'No service notices yet.')),
       panel('Service receipts',recent(d.receipts,receiptHeaders,receiptRow,'No changes to show.')));
     if(d.notices.length>8)content.append(fold('Earlier notices',table(notices,d.notices.slice(0,-8).reverse().map(noticeRow))));
@@ -292,7 +375,6 @@ async function show(){
     content.lastElementChild.scrollIntoView({block:'center'});
   }
 }
-document.querySelector('#refresh').onclick=()=>run(show);
 run(async()=>{
   const token=new URLSearchParams(location.hash.slice(1)).get('access');
   if(token)history.replaceState(null,'',location.pathname+location.search);

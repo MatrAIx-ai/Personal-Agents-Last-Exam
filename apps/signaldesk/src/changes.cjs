@@ -1,16 +1,16 @@
 'use strict';
-const {plans,products}=require('./catalog.cjs');
+const {plansAt,products}=require('./catalog.cjs');
 const {find,iso,nextCycle,fail,stateOf,notice}=require('./billing.cjs');
 function changeTerms(d, input, now) {
   const {action}=input;
   if(action==='change_plan') {
-    const plan=find(plans,input.plan_id);
+    const plan=find(plansAt(now),input.plan_id);
     if(plan.id===d.plan_id) fail('invalid_state','This plan is already active.');
     return {action,plan_id:plan.id,effective:nextCycle(now),replaces:d.pending?.id||null,monthly_cents:plan.price};
   }
   if(action==='cancel_plan') {
     if(!d.pending || input.target_id!==d.pending.id) fail('invalid_state','Select the current pending change.');
-    return {action,target_id:d.pending.id,monthly_cents:find(plans,d.plan_id).price};
+    return {action,target_id:d.pending.id,monthly_cents:find(plansAt(now),d.plan_id).price};
   }
   const old=action==='buy_pass'?null:find(d.passes,input.target_id);
   if(old && stateOf(old,now)!=='scheduled') fail('invalid_state','Only scheduled passes can change.');

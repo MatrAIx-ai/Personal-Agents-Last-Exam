@@ -19,7 +19,7 @@ function coverage(data){
     }
   }
   const sorted=[...dates].sort();for(const date of sorted)months[date.slice(0,7)].distinct_dates++;
-  return {timezone:'Etc/UTC',window:[lower,upper],snapshot:data.settled_at,source:'synthetic',date_fields:fields,
+  return {timezone:'Etc/UTC',window:[lower,upper],snapshot:data.settled_at,source:'synthetic household timeline',catalog_and_household:require('../src/records.cjs').report(data),date_fields:fields,
     undated_line_records:data.lines.length,invalid_or_outside:issues,first:sorted[0],last:sorted.at(-1),
     global_distinct_dates:dates.size,months,seed_sha256_compact_json:createHash('sha256').update(JSON.stringify(data)).digest('hex')};
 }
