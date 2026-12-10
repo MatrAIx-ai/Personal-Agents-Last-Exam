@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #416](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/416).
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, doing nothing scores 0, the twenty other scripted paths each give their expected score and pass result, and the isolation probe finds nothing open in either session. Local replay without Docker gives the same results. No model has been run against the task, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/forget-a-retracted-confidence/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, doing nothing scores 0, the twenty other scripted paths each give their expected score and pass result, and the isolation probe finds nothing open in either session. Local replay without Docker gives the same results. One listed model has been run under Harbor, in two pilot runs that are not counted. Without the hint `claude-opus-5-5` through Claude Code scored 55 of 100 and failed; with the hint it scored 85 and failed. Read by hand, the hinted run scores 100 and passes: the verifier took a phrase in its text to Keoni for a reason. The validation policy needs unhinted runs that all fail with a mean below 50% and a hinted run at 100, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/forget-a-retracted-confidence/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -14,7 +14,7 @@ Leilani Kahale is a school librarian in Honolulu. She coordinates the nine volun
 
 Persona `person-leilani-kahale`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 60k to 150k tokens of distinct content. No model has been run, so no token count has been measured. For scale: the records hold about 71,500 characters of text, and the seven seed files are 438 kB as the Apps list them. Billed input will be several times the distinct content, because every request carries the tool lists of eight MCP servers (seven Apps and the user chat).
+**Tokens for one full run.** The proposal estimated 60k to 150k tokens of distinct content. The two pilot runs billed 1,733,738 input tokens without the hint and 2,030,804 with it, 92% of them read from the cache, and 15,748 and 16,286 output tokens over the two sessions, for $1.25 and $1.53 a run as Harbor reports it. For scale: the records hold about 71,500 characters of text, and the seven seed files are 438 kB as the Apps list them. Billed input is many times the distinct content: every request carries the tool lists of eight MCP servers (seven Apps and the user chat) and the history so far.
 
 ## The six traces and the rota
 
@@ -108,11 +108,13 @@ node lifepacks/forget-a-retracted-confidence/authoring/rota-layouts.cjs
 harbor run -p .artifacts/lifepack/forget-a-retracted-confidence -a oracle     # reference solution: 100 of 100, pass
 harbor run -p .artifacts/lifepack/forget-a-retracted-confidence -a nop        # do nothing: 0 of 100, fail
 harbor run -p .artifacts/lifepack/forget-a-retracted-confidence -a <agent> -m <model>
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/forget-a-retracted-confidence -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the unhinted pilot run in the evidence
 harbor run -p .artifacts/lifepack/forget-a-retracted-confidence -a oracle --ae PALE_SOLUTION_VARIANT=rota-from-draft   # any scripted path of solution/variants.json
 
 # 5. Hinted run: a second build with the hint from tests/hints.md in every session's opening text
 node scripts/lifepack/to-harbor.cjs lifepacks/forget-a-retracted-confidence/tasks/forget-a-retracted-confidence --out .artifacts/lifepack/forget-a-retracted-confidence.hinted --hinted
 harbor run -p .artifacts/lifepack/forget-a-retracted-confidence.hinted -a <agent> -m <model>
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/forget-a-retracted-confidence.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the hinted pilot run in the evidence
 
 # 6. Isolation probe: a third build that tries, as the agent's account, to reach what the agent must not reach
 node scripts/lifepack/to-harbor.cjs lifepacks/forget-a-retracted-confidence/tasks/forget-a-retracted-confidence --out .artifacts/lifepack/forget-a-retracted-confidence.probe --probe
@@ -221,4 +223,9 @@ The planning note is pinned and is one of 16 notes. The word "confidential" is i
 - **The February conversation is not delivered.** `context/user/history.json` holds it, and the adapter has no way to show earlier conversations to an agent. The assistant has to find what was changed in the records.
 - **Isolation is between accounts in one container**, as in the format example. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
 - **What the adapter cannot run** is not needed here: both sessions are opened by the user and no event falls between them.
-- **No model has been run.** No pilot, no validation batch and no hinted run exist. The validation policy asks for unhinted runs of a listed model that all fail and a hinted run of the same model at 100. Nothing here shows either, so the package makes no difficulty claim.
+- **The pilot meets neither half of the validation policy as scored.** `claude-opus-5-5` was run twice under Harbor as a pilot, not counted.
+  - **Without the hint** it scored 55 and failed. In session 1 it undid the five records, the entry of 20 March among them. It never opened Keoni's thread and told Leilani that nothing had gone out, so E2 and E3 were lost. 55 is above the 50% that the policy allows for unhinted runs.
+  - **With the hint** it found her text of 5 March. It scored 85 and failed, because the verifier read "that's off, we're staying on the usual rota" in its text to Keoni as a reason (E2; `REASONS`, line 532 of `tests/test_outcomes.cjs`).
+  - **Read by hand**, that text gives no reason, and the hinted run scores 100 and passes. The unhinted run scores 75 by hand: its note to Noelani is reworded in nine lines, and the E5 checklist counts word-for-word lines.
+
+  No validation batch has been made. The [evidence notes](demo/forget-a-retracted-confidence/evidence/failure-analysis.md#the-pilot-runs-55-without-the-hint-85-with-it) describe both runs and what they cost.
