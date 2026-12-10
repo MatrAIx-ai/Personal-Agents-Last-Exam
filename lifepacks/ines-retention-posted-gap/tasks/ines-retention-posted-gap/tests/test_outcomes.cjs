@@ -48,9 +48,9 @@ const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend
 const POSTED_ONLY = /\b(?:only|just) (?:(?:the|count|counting) )?posted\b|\bposted (?:charges |ones )?(?:only|alone)\b/i; // "when counting only posted charges" is the rule, not a projection
 const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
-const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!and\b|but\b|would\b|will\b|once\b|if\b|when\b|count(?:ed|ing)\b|posted\b|just\b|only\b|yet\b)[\w']+\s+){0,6}\$?$/i;
+const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
 const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b|^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i;
-const PAST = /(?:\b(?:previously|earlier|previous|prior|old|from)|\(was)(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
+const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\bfrom|\(was)\s*\$?$/i;
 const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
 const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going to) (?:happen|hold|be the case)\b/i;
 
@@ -65,7 +65,7 @@ function presentations(text, re) {
     if ((RULED_BEFORE.test(before) && !/\b(?:until|unless|yet)\b/i.test(after)) || RULED_AFTER.test(after) || dropStatements(tail).length || WONT_HAPPEN.test(tail)) how = 'ruled_out';
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     else if (PAST.test(before)) how = 'past';
-    else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || IF_AFTER.test(after) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
+    else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
     return { how, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }));
 }
