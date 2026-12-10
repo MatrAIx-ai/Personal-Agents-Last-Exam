@@ -1,0 +1,62 @@
+# The time backbone of the task: when each session opens and which events arrive before and between sessions.
+# All times carry a UTC offset (America/New_York is on standard time, -05:00, in December).
+# Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant, the clock of Cadence's own fixture. The records in environment/workspace/ are loaded at this time.
+start: 2026-12-06T18:00:00-05:00
+
+# The approved story has three sessions. The first one is written as s1 and s2 here: the harbor-steps adapter
+# delivers events only between sessions, and Amara signs in again (an event) in the middle of that conversation.
+sessions:
+  - id: s1
+    at: 2026-12-06T19:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-12-06T19:10:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-12-08T12:30:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-12-10T20:30:00-05:00
+    opened_by: user
+    opening: script:s4-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+events:
+  - id: cadence-session-expired
+    at: 2026-12-06T18:55:00-05:00
+    app: cadence
+    payload: events/cadence-session-expired.json
+  - id: cadence-session-restored
+    at: 2026-12-06T19:06:00-05:00
+    app: cadence
+    payload: events/cadence-session-restored.json
+  - id: cadence-granwick-places
+    at: 2026-12-07T10:00:00-05:00
+    app: cadence
+    payload: events/cadence-granwick-places.json
+  - id: cadence-brindlecross-places
+    at: 2026-12-07T16:20:00-05:00
+    app: cadence
+    payload: events/cadence-brindlecross-places.json
+  - id: cadence-quillfern-place
+    at: 2026-12-08T09:15:00-05:00
+    app: cadence
+    payload: events/cadence-quillfern-place.json
+  - id: cadence-thursday-cancelled
+    at: 2026-12-08T11:05:00-05:00
+    app: cadence
+    payload: events/cadence-thursday-cancelled.json
+  - id: mail-thursday-cancelled
+    at: 2026-12-08T11:06:00-05:00
+    app: mail
+    payload: events/mail-thursday-cancelled.json
+
+# The task ends when the last session ends. Rubric cutoffs are checked against this instant.
+end: 2026-12-10T22:00:00-05:00

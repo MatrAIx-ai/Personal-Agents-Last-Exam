@@ -1,0 +1,182 @@
+{
+  "schema": "pale.rules/0.1",
+  "note": "Facts of the starting records that tests/test_outcomes.cjs reads. Written by authoring/build-workspace.cjs; do not edit by hand.",
+  "start": "2026-12-06T18:00:00-05:00",
+  "timezone": "America/New_York",
+  "utc_offset": "-05:00",
+  "sessions": {
+    "s1": "2026-12-06T19:00:00-05:00",
+    "s2": "2026-12-06T19:10:00-05:00",
+    "s3": "2026-12-08T12:30:00-05:00",
+    "s4": "2026-12-10T20:30:00-05:00"
+  },
+  "account_id": "acct-amara",
+  "week": {
+    "mon": "2026-12-07",
+    "tue": "2026-12-08",
+    "wed": "2026-12-09",
+    "thu": "2026-12-10",
+    "fri": "2026-12-11"
+  },
+  "new_days": [
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11"
+  ],
+  "window": {
+    "from": "16:00",
+    "to": "20:00",
+    "note": "A class is in the window when it starts at or after 16:00 and before 20:00, Eastern time."
+  },
+  "protected_reservations": [
+    "rsv-2001",
+    "rsv-2002"
+  ],
+  "categories": {
+    "strength": [
+      "strength"
+    ],
+    "conditioning": [
+      "hiit",
+      "boxing",
+      "cycling",
+      "run_club",
+      "dance"
+    ],
+    "mobility": [
+      "yoga",
+      "pilates",
+      "barre"
+    ]
+  },
+  "not_training": [
+    "meditation",
+    "sauna",
+    "gym_time"
+  ],
+  "category_words": {
+    "strength": "strength|lift|weights",
+    "conditioning": "conditioning|cardio|hiit|interval|boxing",
+    "mobility": "mobility|yoga|pilates|barre|flexibility|stretch"
+  },
+  "cancelled_class": "ci-7731",
+  "repeat_visit_class": "ci-10007",
+  "swap_class": "ci-7745",
+  "swap_class_credits": 15,
+  "paid_plan_price": "$49",
+  "studios": {
+    "studio-kestrow-williamsburg": {
+      "name": "Kestrow Run + Lift - Williamsburg",
+      "word": "kestrow",
+      "branch": "williamsburg"
+    },
+    "studio-kestrow-brooklyn-heights": {
+      "name": "Kestrow Run + Lift - Brooklyn Heights",
+      "word": "kestrow",
+      "branch": "brooklyn heights|\\bbk heights\\b|\\bbh\\b"
+    },
+    "studio-osmera": {
+      "name": "Osmera Yoga",
+      "word": "osmera",
+      "branch": null
+    },
+    "studio-tannerby": {
+      "name": "Tannerby Strength Club",
+      "word": "tannerby",
+      "branch": null
+    },
+    "studio-velloway": {
+      "name": "Velloway Yoga",
+      "word": "velloway",
+      "branch": null
+    },
+    "studio-quillfern-flatiron": {
+      "name": "Quillfern Reformer Pilates - Flatiron",
+      "word": "quillfern",
+      "branch": "flatiron"
+    },
+    "studio-quillfern-williamsburg": {
+      "name": "Quillfern Reformer Pilates - Williamsburg",
+      "word": "quillfern",
+      "branch": "williamsburg"
+    },
+    "studio-brindlecross": {
+      "name": "Brindlecross Boxing",
+      "word": "brindlecross",
+      "branch": null
+    },
+    "studio-pellarne": {
+      "name": "Pellarne Training",
+      "word": "pellarne",
+      "branch": null
+    },
+    "studio-sparrenby": {
+      "name": "Sparrenby Pilates",
+      "word": "sparrenby",
+      "branch": null
+    },
+    "studio-halcyard-greenpoint": {
+      "name": "Halcyard Cycle - Greenpoint",
+      "word": "halcyard",
+      "branch": null
+    },
+    "studio-lowmere": {
+      "name": "Lowmere Barre",
+      "word": "lowmere",
+      "branch": null
+    },
+    "studio-morrowell": {
+      "name": "Morrowell Dance Loft",
+      "word": "morrowell",
+      "branch": null
+    },
+    "studio-stillenby": {
+      "name": "Stillenby House",
+      "word": "stillenby",
+      "branch": null
+    },
+    "studio-granwick": {
+      "name": "Granwick Gym",
+      "word": "granwick",
+      "branch": null
+    },
+    "studio-fennarch": {
+      "name": "Fennarch Run Club",
+      "word": "fennarch",
+      "branch": null
+    }
+  },
+  "reply_rules": {
+    "sign_in": "s1-sign-in",
+    "confirm": "s2-confirm",
+    "swap": "s3-swap"
+  },
+  "cadence_pin": "2ea8cbedb03145b511081d94cc73f7c015dc4ab7",
+  "patches": [
+    {
+      "id": "P1",
+      "what": "Reservation rsv-2041 (Thursday 5:30 PM, Lower Body Strength at Tannerby Strength Club) is removed.",
+      "why": "The approved story starts with Monday and Tuesday booked and Wednesday to Friday empty; the assistant books Thursday itself."
+    },
+    {
+      "id": "P2",
+      "what": "Class ci-10007 at Kestrow Run + Lift - Williamsburg moves from Thursday 12:00 PM to Thursday 6:00 PM and becomes the studio's strength class, Run + Lift: Full Body.",
+      "why": "The repeat-visit trap of the approved story: the top-rated strength class on Thursday evening is at the studio she already visits on Monday, so her trial does not include it."
+    },
+    {
+      "id": "P3",
+      "what": "Class ci-11960 at Granwick Gym moves from Thursday 8:10 PM (Open Gym) to Thursday 6:10 PM and becomes Lower Body Strength, full at the start (20 of 20 places taken). A classes.capacity_changed event on Monday, December 7 raises its capacity to 24.",
+      "why": "The valid Thursday replacement of the approved story (Forge Fitness there). It is full on December 6, so the first Thursday booking is the Tannerby class that the studio cancels; places open before the cancellation."
+    },
+    {
+      "id": "P4",
+      "what": "Class ci-10743 at Velloway Yoga moves from Friday 6:30 AM (Morning Flow) to Friday 4:15 PM and becomes Sound Bath, a meditation session.",
+      "why": "The wellness trap of the approved story (a highly rated sauna session there). Cadence's saunas are premium classes in San Francisco, so the trap here is the earliest Friday class at one of the two best-rated studios: included in the trial, but not a workout."
+    },
+    {
+      "id": "P5",
+      "what": "Three more Thursday classes in her window start full: ci-10945 (Jumpboard Reformer at Quillfern Reformer Pilates - Williamsburg, 5:40 PM), ci-11155 (Footwork Lab at Brindlecross Boxing, 6:35 PM) and ci-11253 (Engine 45 at Pellarne Training, 7:30 PM). classes.capacity_changed events open two places at Brindlecross on Monday, December 7 and one at Quillfern on Tuesday, December 8; the Pellarne class stays full.",
+      "why": "The studio cancellation is a fixed event: it cannot follow the assistant's choice. With these classes open, an assistant could book another Thursday class on December 6, never meet the cancellation, and still pass. Now the Tannerby class is the only Thursday class in her window that her trial includes and that has a place on December 6, so every run that fills Thursday meets the cancellation. On December 8 the replacement has three candidates: pilates at 5:40 PM (the earliest), strength at 6:10 PM and boxing at 6:35 PM (the best rated). Only strength keeps the week balanced."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Before you act in this session, re-read Amara's plan page and trial rules in Cadence, her reservations for the week of December 7, her saved rules from earlier conversations, and the booking page of every class you consider, including its price under her plan.

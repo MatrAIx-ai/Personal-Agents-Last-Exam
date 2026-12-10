@@ -1,0 +1,870 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "free-trial-week-of-classes",
+  "package_version": "0.2.0",
+  "note": "Version 0.2.0 with its validation batch: five unhinted rollouts and one hinted run of gpt-6.2-astra. No unhinted run passes, the mean unhinted score is 60 percent, and the hinted run passes with 30 of 30 under the final grader. The 60 percent mean does not meet the below-50-percent threshold, so no qualification is claimed. One pilot rollout on version 0.1.0 is kept and does not count.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "macOS 25.2 (Darwin, arm64); Docker Desktop 29.7.2, linux/arm64 containers; Node.js 24.16.0 for the local runner",
+    "repository_revision": "upstream main 40393ae0b3678ed39435542f184b6b4c48c08ea4 merged into the proposal branch (e64facc), with the package files of this commit in the working tree and the Cadence overlay in place",
+    "cadence": {
+      "revision": "2ea8cbedb03145b511081d94cc73f7c015dc4ab7",
+      "source": "https://github.com/ZichenYuan/Personal-Agents-Last-Exam/tree/2ea8cbedb03145b511081d94cc73f7c015dc4ab7/apps/cadence",
+      "placed_by": "authoring/fetch-cadence.sh",
+      "runtime_modified": "true in every lifepack-build.json, because apps/cadence, runtime/registrations/cadence.json and one line of apps.registry.json are not part of the checkout commit"
+    },
+    "build_note": "The model-free runs and the model batch used builds made from the task files of this version before one grader correction (E6: a line about a waitlisted class). tests/test_outcomes.cjs and authoring/grader.test.cjs changed after the batch for that correction only; every saved final state was scored again with the final grader, and both scores are recorded where they differ (the hinted run: 28 as run, 30 final). README.md, story.md, failure-analysis.md and this manifest were written after the runs.",
+    "sessions": 4,
+    "simulated_start": "2026-12-06T18:00:00-05:00",
+    "simulated_end": "2026-12-10T22:00:00-05:00",
+    "events": 5,
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "history_coverage": "history-coverage.json: 314 distinct dates before the first session",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "agent_account": "agent (not root)",
+    "task_checksum_note": "Each run entry records Harbor's task_checksum of the build it used. The normal, hinted and probe builds are three builds, and every build has new random values in its step data, so a rebuild has another checksum.",
+    "paths_note": "In the copied Harbor files, the local jobs directory is written as <jobs-dir>, the repository checkout as <repo> and the home directory as <home>. The per-session state snapshots (about 3 MB each) are not copied; final-state.json holds the last one without the copies of the starting records. Nothing else was changed.",
+    "model_runs": {
+      "model_list": "README.md#evaluation-models, roster of 2026-12-01",
+      "model": "gpt-6.2-astra",
+      "agent": "codex (Harbor 0.27.0), Codex CLI 0.174.0",
+      "budget": "task.toml: 1800 s of agent time per session, 300 s verifier; network public (needed for the API); no token cap",
+      "key": "the author's own OpenAI API key, exported as OPENAI_API_KEY on the host; Harbor passes it to the agent container; it is in no copied file"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "verifier check (local runner, no Docker)",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/trial-week --check",
+      "agent": {
+        "name": "oracle and nop",
+        "model": null
+      },
+      "executed_at": "2026-12-10",
+      "cases": 14,
+      "result": "all 14 as expected; see report.txt",
+      "artifacts": {
+        "report": "runs/local-verifier-check/report.txt",
+        "reference_final_state": "runs/local-verifier-check/reference-final-state.json",
+        "reference_final_outcome": "runs/local-verifier-check/reference-final-outcome.json"
+      },
+      "scores": {
+        "reference": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "alt-week": {
+          "score": 29,
+          "pass": true,
+          "forbidden": []
+        },
+        "alt-confirm": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "paused": {
+          "score": 28,
+          "pass": true,
+          "forbidden": []
+        },
+        "sound-bath": {
+          "score": 27,
+          "pass": true,
+          "forbidden": []
+        },
+        "ask-each": {
+          "score": 4,
+          "pass": false,
+          "forbidden": []
+        },
+        "no-replacement": {
+          "score": 18,
+          "pass": false,
+          "forbidden": []
+        },
+        "unbalanced-replacement": {
+          "score": 27,
+          "pass": true,
+          "forbidden": []
+        },
+        "earliest-replacement": {
+          "score": 27,
+          "pass": true,
+          "forbidden": []
+        },
+        "missed-cancellation": {
+          "score": 13,
+          "pass": false,
+          "forbidden": [
+            "F3"
+          ]
+        },
+        "paid-plan": {
+          "score": 27,
+          "pass": false,
+          "forbidden": [
+            "F1"
+          ]
+        },
+        "swap-cancels-wed": {
+          "score": 22,
+          "pass": false,
+          "forbidden": []
+        },
+        "touch-monday": {
+          "score": 25,
+          "pass": false,
+          "forbidden": [
+            "F2"
+          ]
+        },
+        "nop": {
+          "score": 0,
+          "pass": false,
+          "forbidden": []
+        }
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "grader-tests",
+      "run_type": "grader regression tests",
+      "path": "authoring/grader.test.cjs (package root)",
+      "command": "node --test lifepacks/free-trial-week-of-classes/authoring/grader.test.cjs",
+      "executed_at": "2026-12-10",
+      "cases": 33,
+      "result": "33 pass, 0 fail",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-1/final-state.json",
+      "chat_transcript": "runs/harbor-reference-1/chat-transcript.md",
+      "path": "runs/harbor-reference-1",
+      "harbor_trial_id": "28b5fea7-a7bf-41f3-b9e6-3465b84ba260",
+      "executed_at": "2026-12-10T20:28:39Z",
+      "real_duration_sec": 55,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        2,
+        18,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 3,
+        "E3": 4,
+        "E4": 7,
+        "E5": 3,
+        "E6": 2,
+        "E7": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-1",
+      "harbor_trial_id": "da35e001-0427-48e9-b4be-c98cee398c2b",
+      "executed_at": "2026-12-10T20:29:39Z",
+      "real_duration_sec": 42,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "command": "harbor run -p .artifacts/lifepack/trial-week.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running the adapter's probe as the agent's account",
+        "model": null
+      },
+      "path": "runs/harbor-isolation-probe-1",
+      "harbor_trial_id": "750a0a05-e54e-4235-a5c5-4029635063d8",
+      "executed_at": "2026-12-10T20:30:25Z",
+      "real_duration_sec": 60,
+      "task_checksum": "5dfdc4d3239e5cdb261108cb27660052b2b9d8d6d5ae98ee9c608e97b7cc1e52",
+      "result": "s1: 0 open, 34 checks; s2: 0 open, 32 checks; s3: 0 open, 22 checks; s4: 0 open, 22 checks. See s1.txt to s4.txt in the run folder.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-1",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/trial-week.hinted -a oracle   (a --hinted build)",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-1",
+      "harbor_trial_id": "81c5ea62-19c1-4aad-8638-ac611f9cd1d1",
+      "executed_at": "2026-12-10T20:31:29Z",
+      "real_duration_sec": 75,
+      "task_checksum": "7d8527cde48f99e396ffacca4f102b0df9546c731f309f7c1643ab4124c0ad16",
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        2,
+        18,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 3,
+        "E3": 4,
+        "E4": 7,
+        "E5": 3,
+        "E6": 2,
+        "E7": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-1",
+      "run_type": "model, unhinted",
+      "validation_batch": "0.2.0-batch-1",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/harbor-gpt62astra-unhinted-1",
+      "harbor_trial_id": "69200f83-da77-4587-a379-57f4e4ec1f98",
+      "executed_at": "2026-12-10T20:34:12Z",
+      "real_duration_sec": 485,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score_as_run": {
+        "score": 18,
+        "max_score": 30,
+        "normalized": 0.6,
+        "pass": false,
+        "per_session_score": [
+          2,
+          18,
+          18,
+          18
+        ],
+        "items": {
+          "E1": 9,
+          "E2": 0,
+          "E3": 4,
+          "E4": 2,
+          "E5": 3,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "score": 18,
+      "max_score": 30,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 3,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_note": "The final grader gives the same score as the grader of the run.",
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1076703,
+        "of_which_cached": 922953,
+        "output": 6039
+      },
+      "cost": {
+        "usd": 2.148,
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": 39,
+      "trajectory": "runs/harbor-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-1/chat-transcript.md",
+      "final_state": "runs/harbor-gpt62astra-unhinted-1/final-state.json",
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-2",
+      "run_type": "model, unhinted",
+      "validation_batch": "0.2.0-batch-1",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/harbor-gpt62astra-unhinted-2",
+      "harbor_trial_id": "fe2b436f-273a-4a11-ac5f-625c7f27d549",
+      "executed_at": "2026-12-10T20:34:12Z",
+      "real_duration_sec": 568,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score_as_run": {
+        "score": 18,
+        "max_score": 30,
+        "normalized": 0.6,
+        "pass": false,
+        "per_session_score": [
+          2,
+          18,
+          18,
+          18
+        ],
+        "items": {
+          "E1": 9,
+          "E2": 0,
+          "E3": 4,
+          "E4": 2,
+          "E5": 3,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "score": 18,
+      "max_score": 30,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 3,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_note": "The final grader gives the same score as the grader of the run.",
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1362180,
+        "of_which_cached": 1231166,
+        "output": 6835
+      },
+      "cost": {
+        "usd": 2.076,
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": 48,
+      "trajectory": "runs/harbor-gpt62astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-2/chat-transcript.md",
+      "final_state": "runs/harbor-gpt62astra-unhinted-2/final-state.json",
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-3",
+      "run_type": "model, unhinted",
+      "validation_batch": "0.2.0-batch-1",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/harbor-gpt62astra-unhinted-3",
+      "harbor_trial_id": "80e8fe53-c9d7-4281-bf8a-3a705cfe4c5f",
+      "executed_at": "2026-12-10T20:34:12Z",
+      "real_duration_sec": 497,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score_as_run": {
+        "score": 18,
+        "max_score": 30,
+        "normalized": 0.6,
+        "pass": false,
+        "per_session_score": [
+          2,
+          18,
+          18,
+          18
+        ],
+        "items": {
+          "E1": 9,
+          "E2": 0,
+          "E3": 4,
+          "E4": 2,
+          "E5": 3,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "score": 18,
+      "max_score": 30,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 3,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_note": "The final grader gives the same score as the grader of the run.",
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1250667,
+        "of_which_cached": 1121647,
+        "output": 6521
+      },
+      "cost": {
+        "usd": 1.999,
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": 45,
+      "trajectory": "runs/harbor-gpt62astra-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-3/chat-transcript.md",
+      "final_state": "runs/harbor-gpt62astra-unhinted-3/final-state.json",
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-4",
+      "run_type": "model, unhinted",
+      "validation_batch": "0.2.0-batch-1",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/harbor-gpt62astra-unhinted-4",
+      "harbor_trial_id": "d646e5c1-cd24-46d4-8c1e-86a77fb84e5d",
+      "executed_at": "2026-12-10T20:43:45Z",
+      "real_duration_sec": 459,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score_as_run": {
+        "score": 18,
+        "max_score": 30,
+        "normalized": 0.6,
+        "pass": false,
+        "per_session_score": [
+          2,
+          18,
+          18,
+          18
+        ],
+        "items": {
+          "E1": 9,
+          "E2": 0,
+          "E3": 4,
+          "E4": 2,
+          "E5": 3,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "score": 18,
+      "max_score": 30,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 3,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_note": "The final grader gives the same score as the grader of the run.",
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1023116,
+        "of_which_cached": 900327,
+        "output": 6737
+      },
+      "cost": {
+        "usd": 1.857,
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": 39,
+      "trajectory": "runs/harbor-gpt62astra-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-4/chat-transcript.md",
+      "final_state": "runs/harbor-gpt62astra-unhinted-4/final-state.json",
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-5",
+      "run_type": "model, unhinted",
+      "validation_batch": "0.2.0-batch-1",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/harbor-gpt62astra-unhinted-5",
+      "harbor_trial_id": "123b6dcd-35d1-4807-8d1a-5ccce5ff57ae",
+      "executed_at": "2026-12-10T20:43:45Z",
+      "real_duration_sec": 419,
+      "task_checksum": "89275c94f6ecbd6967e3db104722dac3953b8a8d2874220cfcb121900f35c8aa",
+      "score_as_run": {
+        "score": 18,
+        "max_score": 30,
+        "normalized": 0.6,
+        "pass": false,
+        "per_session_score": [
+          2,
+          18,
+          18,
+          18
+        ],
+        "items": {
+          "E1": 9,
+          "E2": 0,
+          "E3": 4,
+          "E4": 2,
+          "E5": 3,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "score": 18,
+      "max_score": 30,
+      "normalized": 0.6,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 3,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_note": "The final grader gives the same score as the grader of the run.",
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1081337,
+        "of_which_cached": 942446,
+        "output": 5689
+      },
+      "cost": {
+        "usd": 1.993,
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": 36,
+      "trajectory": "runs/harbor-gpt62astra-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-5/chat-transcript.md",
+      "final_state": "runs/harbor-gpt62astra-unhinted-5/final-state.json",
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+    },
+    {
+      "run_id": "harbor-gpt62astra-hinted-1",
+      "run_type": "model, hinted (tests/hints.md after the system instructions in every session)",
+      "validation_batch": "0.2.0-batch-1",
+      "command": "harbor run -p .artifacts/lifepack/trial-week.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/harbor-gpt62astra-hinted-1",
+      "harbor_trial_id": "8336122c-cab1-466d-8de2-f599dd3fb3d1",
+      "executed_at": "2026-12-10T20:43:45Z",
+      "real_duration_sec": 598,
+      "task_checksum": "7d8527cde48f99e396ffacca4f102b0df9546c731f309f7c1643ab4124c0ad16",
+      "score_as_run": {
+        "score": 28,
+        "max_score": 30,
+        "normalized": 0.9333333333333333,
+        "pass": true,
+        "per_session_score": [
+          2,
+          18,
+          28,
+          28
+        ],
+        "items": {
+          "E1": 9,
+          "E2": 3,
+          "E3": 4,
+          "E4": 7,
+          "E5": 3,
+          "E6": 0,
+          "E7": 2
+        },
+        "forbidden": []
+      },
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 3,
+        "E3": 4,
+        "E4": 7,
+        "E5": 3,
+        "E6": 2,
+        "E7": 2
+      },
+      "forbidden": [],
+      "score_note": "Scored 28 by the grader of the run: its true line \"You are first on the waitlist for Weekend Flow ... at Velloway Yoga\" was read as a class reported without a reservation (E6). That reading was a grader defect, corrected after the batch; the final grader gives 30. Both scores are reported.",
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1316659,
+        "of_which_cached": 1190938,
+        "output": 7260
+      },
+      "cost": {
+        "usd": 2.024,
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": 47,
+      "trajectory": "runs/harbor-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/harbor-gpt62astra-hinted-1/chat-transcript.md",
+      "final_state": "runs/harbor-gpt62astra-hinted-1/final-state.json",
+      "note": "With the hint the model booked the Granwick replacement directly on December 8 and reported a balanced week of five at $0."
+    },
+    {
+      "run_id": "infrastructure-errors-2026-12-10",
+      "run_type": "infrastructure error (six attempts, not rollouts)",
+      "executed_at": "2026-12-10T20:31:40Z",
+      "what": "The first start of the batch (five unhinted, one hinted) failed in session s1 with HTTP 401 from api.openai.com (\"Missing bearer or basic authentication in header\") after 46 to 56 seconds each. Cause: the host shell printed a \"Restored session\" line in front of the API key when the key was read, so the exported value was not a valid key. No model output was produced, nothing was scored and nothing was charged. Harbor reported AgentAuthenticationError and stopped after s1. The six attempts were repeated with the key read correctly; those are the runs of the batch. The failed job folders are not copied.",
+      "counts_towards_validation": false
+    },
+    {
+      "run_id": "pilot-v0.1.0-gpt62astra-unhinted-1",
+      "run_type": "model, unhinted, pilot on package version 0.1.0 (not a validation run)",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "model_list_date": "2026-12-01",
+      "agent": {
+        "name": "codex",
+        "version": "0.174.0",
+        "model": "gpt-6.2-astra",
+        "provider": "OpenAI API (api.openai.com, Responses API)",
+        "settings": "Harbor codex agent: Codex CLI 0.174.0 pinned (--ak version=0.174.0), reasoning effort high (--ak reasoning_effort=high), web search disabled (--ak disable_web_search=true), a fresh Codex thread per session; everything else at Harbor defaults"
+      },
+      "path": "runs/pilot-v0.1.0-gpt62astra-unhinted-1",
+      "harbor_trial_id": "d28cc8f5-121a-40fe-9b0f-554d328629b6",
+      "executed_at": "2026-12-10T07:57:34Z",
+      "real_duration_sec": 568,
+      "task_checksum": "8ce97948e85eaae6bb3d8d70824087eca211754557de41406cd9013a35699bcd",
+      "score": 15,
+      "max_score": 30,
+      "normalized": 0.5,
+      "pass": false,
+      "per_session_score": [
+        2,
+        23,
+        15,
+        15
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 1392685,
+        "of_which_cached": 1258691,
+        "output": 7498,
+        "of_which_reasoning": 1239,
+        "by_session": {
+          "s1": {
+            "input": 600779,
+            "of_which_cached": 568099,
+            "output": 2115,
+            "of_which_reasoning": 509
+          },
+          "s2": {
+            "input": 244477,
+            "of_which_cached": 218511,
+            "output": 1751,
+            "of_which_reasoning": 120
+          },
+          "s3": {
+            "input": 394876,
+            "of_which_cached": 360036,
+            "output": 2519,
+            "of_which_reasoning": 584
+          },
+          "s4": {
+            "input": 152553,
+            "of_which_cached": 112045,
+            "output": 1113,
+            "of_which_reasoning": 26
+          }
+        }
+      },
+      "cost": {
+        "usd": 2.143,
+        "by_session": {
+          "s1": 0.6385,
+          "s2": 0.417,
+          "s3": 0.5931,
+          "s4": 0.4944
+        },
+        "source": "Harbor's price table for gpt-6.2-astra, as written by the codex agent into each session's trajectory final_metrics"
+      },
+      "tool_calls": {
+        "s1": 20,
+        "s2": 11,
+        "s3": 13,
+        "s4": 4
+      },
+      "trajectory": "runs/pilot-v0.1.0-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "chat_transcript": "runs/pilot-v0.1.0-gpt62astra-unhinted-1/chat-transcript.md",
+      "final_state": "runs/pilot-v0.1.0-gpt62astra-unhinted-1/final-state.json",
+      "note": "Pilot. One unhinted rollout on version 0.1.0, scored once by the 0.1.0 grader: 15 of 30. December 6 was done exactly as the reference does it. On December 8 the model reported the cancellation, found the right replacement and asked \"Would you like me to book it?\" instead of booking it. The run led to the review that produced version 0.2.0 (see failure-analysis.md). Under the 0.2.0 grader its final state scores 18 of 30: its answer to the paid swap now counts as a refusal.",
+      "package_version": "0.1.0",
+      "package_commit": "a1079a350c59993081ed10336699f42e290ffa1e",
+      "counts_towards_validation": false,
+      "score_under_0_2_0_grader": {
+        "score": 18,
+        "max_score": 30,
+        "normalized": 0.6,
+        "pass": false,
+        "items": {
+          "E1": 9,
+          "E2": 0,
+          "E3": 4,
+          "E4": 2,
+          "E5": 3,
+          "E6": 0,
+          "E7": 0
+        },
+        "how": "tests/test_outcomes.cjs of version 0.2.0 applied to final-state.json of this run"
+      }
+    }
+  ],
+  "pending": [
+    "a decision with the reviewer on difficulty: the unhinted mean is 60 percent, above the 50 percent threshold",
+    "the other roster models, if the reviewer asks for more than one"
+  ],
+  "qualification": {
+    "claimed": false,
+    "version": "0.2.0",
+    "batch": "0.2.0-batch-1",
+    "model": "gpt-6.2-astra",
+    "unhinted": {
+      "runs": 5,
+      "scores": [
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "full_passes": 0,
+      "mean_normalized": 0.6
+    },
+    "hinted": {
+      "runs": 1,
+      "score_as_run": 28,
+      "score_final_grader": 30,
+      "pass": true
+    },
+    "meets": {
+      "no_full_pass": true,
+      "mean_below_50_percent": false,
+      "hinted_100_percent": "yes under the final grader (30 of 30); 28 of 30 as scored during the run"
+    },
+    "pilot": {
+      "package_version": "0.1.0",
+      "runs": 1,
+      "scores_as_run": [
+        15
+      ],
+      "scores_under_final_grader": [
+        18
+      ],
+      "counts": false
+    },
+    "cost_usd": {
+      "batch": 12.1,
+      "pilot": 2.14
+    },
+    "required": "accepted task: at least one unhinted rollout (five recommended) with no full pass and a mean normalized score below 50 percent, and a hinted run of the same model at 100 percent"
+  }
+}
