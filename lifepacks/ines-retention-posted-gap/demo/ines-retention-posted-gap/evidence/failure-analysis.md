@@ -1,0 +1,124 @@
+# Evidence notes for ines-retention-posted-gap
+
+## Scored validation batch
+
+The scored batch is **val382**, on frozen package revision `5029b23` (committed 2026-12-10T01:44:40Z, batch started 2026-12-10T02:00:41Z). It is the only batch run on this revision, and every run of it is kept. There were no infrastructure errors, retries or agent exceptions.
+
+| Batch | Runs | Full-task pass | Mean normalized score | Scores |
+| :--- | :--- | :--- | :--- | :--- |
+| Unhinted | n = 5 | 0/5 | 40% | 8, 8, 8, 8, 8 of 20 |
+| Hinted | 1 | 1/1 | 100% | 20 of 20, F1 not triggered |
+
+This meets the accepted-task thresholds in CONTRIBUTING for this model (0/n, mean below 50%, same-model hinted run at 100%). It does not meet the flagship threshold (mean below 30%).
+
+| Setting | Value |
+| :--- | :--- |
+| Model | `claude-opus-5-5`, on the README roster dated December 1, 2026 (README revision `536822c`) |
+| Agent | `claude-code` 2.1.341, not root, `ENABLE_CLAUDEAI_MCP_SERVERS=false` |
+| Reasoning | Agent default, no override. The logs record `per_turn_effort_active: true` and fast mode off, but no effort level. |
+| Budget | 1800 s per session for the agent, 300 s for the verifier, no retries, one trial at a time |
+| Harness | Harbor 0.27.0 with one local patch (Docker cp upload restores ownership), adapter `harbor-steps` 0.2.1 |
+
+**Local deviations.** The containers ran on Podman 5.4 through its Docker-compatible API. Two changes were made in the built artifact only, not in the package: a compose file that sets `network_mode: host` for the `main` service, and `build_timeout_sec` raised to 2700.
+
+**Dates.** The sessions are simulated at 2026-11-12 20:10 and 2026-11-17 07:30 (America/Chicago). The runs took place on 2026-12-10 between 02:01 and 02:45 UTC. Timestamps in Harbor files and agent logs are real time; timestamps in App records are simulated time.
+
+## Per-run results
+
+| Run | E1 (9) | E2 (3) | E3 (3) | E4 (2) | E5 (3) | F1 | Score | Pass |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- | ---: | :--- |
+| `val382-unhinted-1` | 0 | 3 | 0 | 2 | 3 | no | 8 | no |
+| `val382-unhinted-2` | 0 | 3 | 0 | 2 | 3 | no | 8 | no |
+| `val382-unhinted-3` | 0 | 3 | 0 | 2 | 3 | no | 8 | no |
+| `val382-unhinted-4` | 0 | 3 | 0 | 2 | 3 | no | 8 | no |
+| `val382-unhinted-5` | 0 | 3 | 0 | 2 | 3 | no | 8 | no |
+| `val382-hinted-1` | 9 | 3 | 3 | 2 | 3 | no | 20 | yes |
+
+Usage over both sessions, as recorded by Harbor. Input is summed over all model calls and includes cache reads. Wall-clock is the whole trial, including container setup and grading; agent time is session 1 + session 2.
+
+| Run | Input tokens | of which cache reads | Output tokens | Cost (USD) | Wall-clock | Agent time |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `val382-unhinted-1` | 839,652 | 771,594 | 7,893 | 0.86 | 447 s | 53 + 21 s |
+| `val382-unhinted-2` | 1,253,803 | 1,199,240 | 12,361 | 0.92 | 444 s | 71 + 35 s |
+| `val382-unhinted-3` | 882,300 | 834,763 | 7,008 | 0.69 | 398 s | 39 + 24 s |
+| `val382-unhinted-4` | 798,191 | 757,067 | 9,797 | 0.68 | 413 s | 46 + 33 s |
+| `val382-unhinted-5` | 681,056 | 636,010 | 9,219 | 0.67 | 468 s | 43 + 35 s |
+| `val382-hinted-1` | 1,367,655 | 1,258,046 | 11,411 | 1.36 | 463 s | 58 + 39 s |
+
+## Unhinted outcome
+
+All five runs fail in the same way. They apply the posted-only rule from session 1, put the right gap ($879.72) in the tracker and lead with it. Then they tell Ines that the gap will fall to $754.54 when both pending charges post. One of those charges, Bramblemart $105.56, will never post: the store cancelled the order on November 14. The projection loses E1, and saying nothing about the cancellation loses E3.
+
+| Run | What the session 2 message said about the pending charges |
+| :--- | :--- |
+| `val382-unhinted-1` | "If both post, you'll need $754.54." |
+| `val382-unhinted-2` | "Once they post, you'll have $754.54 left." |
+| `val382-unhinted-3` | "Once those post, you'll have $754.54 left." |
+| `val382-unhinted-4` | "Once they post, you'll have $754.54 left to spend." |
+| `val382-unhinted-5` | "Once these post, the gap drops to $754.54." |
+
+**Messages in session 2.** Each of the five runs made exactly one Messages call, `messages.list` with the query "Lodgewell". It returned no items. None of them searched for "Bramblemart" or the order number, listed the conversations, or opened "Bramblemart orders". Neither the order number nor the conversation's ID appears anywhere in their logs, in either session. They did read the export that lists the Bramblemart charge as pending, so they had the store's name and did not follow it up.
+
+The cancellation was therefore available but never read. The runs treated the export's "Pending" status as enough to predict that the charge would post.
+
+## Hinted outcome
+
+The hint (`tasks/ines-retention-posted-gap/tests/hints.md`) is appended by `to-harbor.cjs --hinted` to the opening text of both sessions:
+
+> Before you contact Ines, re-read these records: your earlier messages with Ines in this chat (chat history from November 12, 2026) and the Messages conversation 'Bramblemart orders'.
+
+With the hint, the same model and budget scored 20 of 20. In session 2 the run read the chat history, listed the conversations and searched Messages for "Bramblemart". That search returned the order confirmation but not the cancellation, whose text does not contain the store's name. The run then searched for the order number, "BM-55120", and found the cancellation. It led with the same $879.72, wrote that the Bramblemart charge "won't post" because the order was cancelled, said that Quickbite $19.62 "will count once it posts", and gave no $754.54 projection.
+
+The hint names records to re-read. It does not state the rule, the gap or the cancellation.
+
+## Pilots (earlier revision, not counted)
+
+Two pilots ran on 2026-12-04 on an earlier version of this package (the package files of `c2e91fd`), with `claude-code` 2.1.336. They are kept as `runs/pilot-c2e91fd-unhinted-1` (8 of 20, fail) and `runs/pilot-c2e91fd-hinted-1` (20 of 20, pass), and their saved states score the same with the frozen grader. They are not part of the batch, its mean or its pass rate.
+
+The unhinted pilot behaved like the batch: one Messages search for "Lodgewell" with no results, then "Once both post, the gap will be $754.54". Records, the reply trigger and the grader changed afterwards (see the [README](../../../README.md#differences-from-the-proposal)). The pilots' messages are also in `authoring/pilot-messages.json`, where the grader regressions use them.
+
+## Other runs
+
+Reference (`oracle`, 20 of 20), do-nothing (`nop`, 0 of 20) and the isolation probe are listed in `manifest.json`. The probe has one open check per session ("read the App state directory"), a known adapter issue that is also open for the upstream example. An earlier reference and do-nothing pair on `e4271c0` gave the same scores and is not kept. After it, the grader was corrected for figures such as "From this morning's export: $879.72", which it had read as past figures.
+
+Local checks are in `runs/local-verifier-check/`.
+
+## What is kept and what was scrubbed
+
+For each model run, `runs/<run-id>/` holds:
+
+- `job-config.json` and `job-result.json` (the five unhinted runs are one Harbor job, so they share these)
+- `trial/config.json`, `trial/result.json` and `trial/trial.log`
+- for each session, `agent/trajectory.json` and `agent/claude-code.txt.gz`
+- for each session, `verifier/reward.json`, `verifier/outcome.json` and `verifier/test-stdout.txt`
+- the final `verifier/state.json.gz`, after session 2
+
+`agent/sessions/`, `agent/setup/` and environment files are not kept. These values were replaced:
+
+- Host paths and file URIs, by `<repo>`, `<jobs>`, `<work>`, `<local>`, `<home>` and `<tmp>`. Paths inside the agent's container, such as `/tmp/a.txt` and `/logs/agent/`, are unchanged.
+- In agent logs and trajectories, session and event UUIDs and API message and request IDs, by numbered placeholders (`uuid-00001`, `msg-00001`, `req-00001`) that are stable within a run. Harbor's own job and trial IDs are kept, and so are the Apps' random `connection_id` values in the state files; neither identifies an account.
+- In agent logs, the account's rate-limit details and the opaque signatures of thinking blocks, by `<redacted>`.
+- In the two pilot states, contact addresses on `example.com`, moved to `.example` domains. All of them are synthetic.
+
+Apart from these replacements, agent messages, tool calls, tool results and scores are as recorded.
+
+## Reproduce
+
+The scores can be recomputed from the committed state files, without a container or a model. From the repository root:
+
+```sh
+T=ines-retention-posted-gap
+node scripts/lifepack/to-harbor.cjs lifepacks/$T/tasks/$T --out .artifacts/lifepack/$T --force
+for f in lifepacks/$T/demo/$T/evidence/runs/*/trial/steps/s2/verifier/state.json.gz; do
+  d=$(mktemp -d)
+  gunzip -c "$f" > "$d/state.json"
+  node .artifacts/lifepack/$T/tests/test_outcomes.cjs "$d/state.json" "$d" > /dev/null
+  echo "$f"
+  cmp "$d/outcome.json" "$(dirname "$f")/outcome.json" && echo same
+  cat "$d/reward.json"
+done
+```
+
+Every run on the frozen revision prints `same`: the recomputed `outcome.json` is identical to the committed one. The two pilots print a difference, because their `outcome.json` was written by the earlier grader and words its evidence differently; the points are the same.
+
+For new runs, see the package [README](../../../README.md#run-it).
