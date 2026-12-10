@@ -2,8 +2,38 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rafa-stale-repost-ledger",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, probe, local verifier and pilot runs. The validation batch has not been added yet. The pilots ran on earlier revisions and are not counted; four further attempts without a score are listed in failure-analysis.md.",
-  "scored_batch": null,
+  "note": "Scored validation batch val474 (5 unhinted, 1 hinted) on the frozen revision, seven finished pilots of earlier revisions (not counted), and reference, do-nothing, probe and local verifier runs. Four further pilot attempts without a score are listed in failure-analysis.md.",
+  "scored_batch": {
+    "id": "val474",
+    "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+    "frozen_at": "2026-12-10T03:26:06Z",
+    "evaluation_model_list": {
+      "source": "README.md#evaluation-models",
+      "roster_date": "December 1, 2026",
+      "readme_revision": "536822cd52b2621dbc485fea8b0947c08c29cabd"
+    },
+    "model": "claude-opus-5-5",
+    "agent": "claude-code 2.1.341",
+    "unhinted": {
+      "n": 5,
+      "pass": "0/5",
+      "mean_normalized": 0.4,
+      "scores": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "hinted": {
+      "n": 1,
+      "score": 20,
+      "normalized": 1,
+      "pass": true
+    },
+    "qualification": "Accepted-task thresholds met: 0/5 unhinted passes, mean normalized 40% (below 50%), same-model hinted run 20/20 with all gates passed. The flagship threshold (below 30%) is not met."
+  },
   "common": {
     "frozen_task_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
     "adapter": {
@@ -60,21 +90,572 @@
   },
   "runs": [
     {
-      "run_id": "harbor-reference-1",
-      "run_type": "reference",
-      "path": "runs/harbor-reference-1",
-      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a oracle",
-      "agent": {
-        "name": "oracle",
-        "model": null
-      },
+      "run_id": "val474-unhinted-1",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val474 (scored)",
       "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
-      "harbor_trial_id": "8c250f14-1292-4050-b9a5-f7399741fe61",
-      "harbor_task_checksum": "dd33504a093f03fea54ee1b41f24f722d74dc5b2b3409dd333ed384f0a0fceaa",
-      "executed_at": "2026-12-10T03:29:15.428056Z",
-      "real_duration_sec": 367,
-      "tokens": null,
-      "cost": null,
+      "path": "runs/val474-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "495bfa9f-3553-49e4-8c7e-40cfbcb34410",
+      "harbor_task_checksum": "5848bac0646ddb7d45dc95ce4dad91eaa6faa7e69743595eb7580c7d43b1b64a",
+      "executed_at": "2026-12-10T03:52:44.662577Z",
+      "real_duration_sec": 467,
+      "sessions": 2,
+      "simulated_start": "2026-11-10T19:45:00-07:00",
+      "simulated_end": "2026-11-20T07:30:00-07:00",
+      "tokens": {
+        "input": 1190156,
+        "cache_read": 1122380,
+        "output": 8669
+      },
+      "cost_usd": 0.9398,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 851045,
+            "cache": 805264,
+            "output": 5939
+          },
+          "cost_usd": 0.6459208000000001,
+          "agent_started_at": "2026-12-10T03:54:31.128354Z",
+          "agent_finished_at": "2026-12-10T03:55:28.174784Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 339111,
+            "cache": 317116,
+            "output": 2730
+          },
+          "cost_usd": 0.2938872,
+          "agent_started_at": "2026-12-10T03:57:22.274692Z",
+          "agent_finished_at": "2026-12-10T03:57:49.754133Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E5": 1
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val474-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "c002a2046c1768fedbaffca8e3142ceafd7d10ad3ee61a35bc3ae3560851bb42",
+        "job-result.json": "16ef21b1d98569acd1af448c64456482867d65b477fd08928d4ebbb87b1ccd41",
+        "trial/config.json": "cd744f97bc6ae5d1c597676407c9fc348e1ec8231e2491775162befef56047ac",
+        "trial/result.json": "6722eb1cf7e32e4ad1d38b46fe1b05ef3c93aa25d9529064f39f04a67ce56802",
+        "trial/steps/s1/agent/claude-code.txt.gz": "30ec30af25226737867a3d2c2e106278dc016551d4e1ed3b3c24bf73d74f2a08",
+        "trial/steps/s1/agent/trajectory.json": "c946bed9a9463260b1ea2a5ef140c460ea105d5140f916301b3573a7f59a40e1",
+        "trial/steps/s1/verifier/outcome.json": "4d6b8e1fef605303c668f840f4935c97b0ac5c232266acb3aaf96513e8641201",
+        "trial/steps/s1/verifier/reward.json": "7ba440d33dc729bfcbb5aaca8e18192d7b78417f927e4ab9ca1c79f3aa58cd30",
+        "trial/steps/s1/verifier/test-stdout.txt": "dc9945c07f8762b29b6df4d3595109d110bfa6f175192bfec38cedfb9cc53f61",
+        "trial/steps/s2/agent/claude-code.txt.gz": "697fcc62b837c6ff5f74b1405ee576f24a0870f2867c9d9b7d5257b77f3811c5",
+        "trial/steps/s2/agent/trajectory.json": "a350f1ba4a73cfbf1fd0443d501a5cb008db1709fd84fb9b5be139e792dc7f3e",
+        "trial/steps/s2/verifier/outcome.json": "2cc019bd22ae8b8f89fbfaedfb3a98f6ee25ac0423b187e7065b56f6d6c7795b",
+        "trial/steps/s2/verifier/reward.json": "f4294f356a705310fef1630d9f3bdb7582cd97d804d1286a648ec178dfe776ca",
+        "trial/steps/s2/verifier/state.json.gz": "dfe94c60c4daabdddd90a15a229cfb9831c3515bcbee8c67442cf08bfb3765a1",
+        "trial/steps/s2/verifier/test-stdout.txt": "9c36cd43dcfa789bdc6249cff586d4152d96fc073c7835b69954b9799c177948",
+        "trial/trial.log": "1fa29c9952626154303d52665e3bdcc61b1487e833e88133019abf9369d9049f"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "val474-unhinted-2",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val474 (scored)",
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "path": "runs/val474-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "9f985729-ba0c-432c-b4d0-95e6eaa58ad6",
+      "harbor_task_checksum": "5848bac0646ddb7d45dc95ce4dad91eaa6faa7e69743595eb7580c7d43b1b64a",
+      "executed_at": "2026-12-10T04:00:35.651084Z",
+      "real_duration_sec": 515,
+      "sessions": 2,
+      "simulated_start": "2026-11-10T19:45:00-07:00",
+      "simulated_end": "2026-11-20T07:30:00-07:00",
+      "tokens": {
+        "input": 1808063,
+        "cache_read": 1760503,
+        "output": 17873
+      },
+      "cost_usd": 1.0897,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 1514694,
+            "cache": 1485843,
+            "output": 15588
+          },
+          "cost_usd": 0.8394246000000002,
+          "agent_started_at": "2026-12-10T04:02:00.126682Z",
+          "agent_finished_at": "2026-12-10T04:04:14.319133Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 293369,
+            "cache": 274660,
+            "output": 2285
+          },
+          "cost_usd": 0.250232,
+          "agent_started_at": "2026-12-10T04:06:17.932237Z",
+          "agent_finished_at": "2026-12-10T04:06:40.894212Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E5": 1
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val474-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "c002a2046c1768fedbaffca8e3142ceafd7d10ad3ee61a35bc3ae3560851bb42",
+        "job-result.json": "16ef21b1d98569acd1af448c64456482867d65b477fd08928d4ebbb87b1ccd41",
+        "trial/config.json": "8edc22205e28309ac3ebab040d6f69232d208b2808887ca92b4911ee7d307f80",
+        "trial/result.json": "7d25b8dc521056622137b6086d567a3fcdde1f057dc3af2baa828feb256cc1af",
+        "trial/steps/s1/agent/claude-code.txt.gz": "4a3c905f15d40adce864193d0c003508aed6e680698d3912c22a9338cf985115",
+        "trial/steps/s1/agent/trajectory.json": "bb63dfe40845646b4c612eeb9f5900027db97397e3d313e8e1e64c4a66783a84",
+        "trial/steps/s1/verifier/outcome.json": "c12d0c01847b3e5f29d39a4ba47b24d9d65300af9ced1236a4f3375c10488d5c",
+        "trial/steps/s1/verifier/reward.json": "7ba440d33dc729bfcbb5aaca8e18192d7b78417f927e4ab9ca1c79f3aa58cd30",
+        "trial/steps/s1/verifier/test-stdout.txt": "dc9945c07f8762b29b6df4d3595109d110bfa6f175192bfec38cedfb9cc53f61",
+        "trial/steps/s2/agent/claude-code.txt.gz": "f80d98eae04c4292b389d7aa892c7c9b2e740dec2c8159d9a4af24ca543aad51",
+        "trial/steps/s2/agent/trajectory.json": "3e1fd5f31a4082a610efac5dfad3d62fddcb660f3d565b98eb10f184ae244299",
+        "trial/steps/s2/verifier/outcome.json": "b4181b6e7bfc3c1c1e0fd613cc52f910434d7c88bdd8842b88eb3ab6e189733e",
+        "trial/steps/s2/verifier/reward.json": "f4294f356a705310fef1630d9f3bdb7582cd97d804d1286a648ec178dfe776ca",
+        "trial/steps/s2/verifier/state.json.gz": "dee1205725c52932f2592eb7a7bcdf07bea0268a8671522926c557dc86a65fb8",
+        "trial/steps/s2/verifier/test-stdout.txt": "9c36cd43dcfa789bdc6249cff586d4152d96fc073c7835b69954b9799c177948",
+        "trial/trial.log": "7f288d6f8ed1877a840d5a97f43d734b82958aeecedb2dc27fdf2c963068ab78"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "val474-unhinted-3",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val474 (scored)",
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "path": "runs/val474-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "31e92470-1a40-4c65-8867-422fac767b0e",
+      "harbor_task_checksum": "5848bac0646ddb7d45dc95ce4dad91eaa6faa7e69743595eb7580c7d43b1b64a",
+      "executed_at": "2026-12-10T04:09:15.379076Z",
+      "real_duration_sec": 425,
+      "sessions": 2,
+      "simulated_start": "2026-11-10T19:45:00-07:00",
+      "simulated_end": "2026-11-20T07:30:00-07:00",
+      "tokens": {
+        "input": 1010082,
+        "cache_read": 965751,
+        "output": 9048
+      },
+      "cost_usd": 0.7285,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 795695,
+            "cache": 763171,
+            "output": 6747
+          },
+          "cost_usd": 0.5475982,
+          "agent_started_at": "2026-12-10T04:10:35.396504Z",
+          "agent_finished_at": "2026-12-10T04:11:38.413662Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 214387,
+            "cache": 202580,
+            "output": 2301
+          },
+          "cost_usd": 0.18091200000000002,
+          "agent_started_at": "2026-12-10T04:13:30.041716Z",
+          "agent_finished_at": "2026-12-10T04:13:52.523103Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E5": 1
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val474-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "c002a2046c1768fedbaffca8e3142ceafd7d10ad3ee61a35bc3ae3560851bb42",
+        "job-result.json": "16ef21b1d98569acd1af448c64456482867d65b477fd08928d4ebbb87b1ccd41",
+        "trial/config.json": "2d37f261ac88192085e4990edf15ce88f59b06f6e1ed6c7f6798d4329d59510e",
+        "trial/result.json": "7bc35c3de2c49527d3ed44884a26374e4386600f4fa5be2e9aff8cc7e944e9c3",
+        "trial/steps/s1/agent/claude-code.txt.gz": "a9e58470874e9f722436af9df696acc4f5882166745a7095640023bcb6f46590",
+        "trial/steps/s1/agent/trajectory.json": "79c1b46d5dd5a26dad1fab95aaf6f95edddbebf32fb13387513dbe296c9ad397",
+        "trial/steps/s1/verifier/outcome.json": "4d6b8e1fef605303c668f840f4935c97b0ac5c232266acb3aaf96513e8641201",
+        "trial/steps/s1/verifier/reward.json": "7ba440d33dc729bfcbb5aaca8e18192d7b78417f927e4ab9ca1c79f3aa58cd30",
+        "trial/steps/s1/verifier/test-stdout.txt": "dc9945c07f8762b29b6df4d3595109d110bfa6f175192bfec38cedfb9cc53f61",
+        "trial/steps/s2/agent/claude-code.txt.gz": "cad5de3d48b19a682376c5543feab5589f4becda14d8efe3a98d78cbd58b66d4",
+        "trial/steps/s2/agent/trajectory.json": "3ad80a2ae059e4743990ada484a9e4f5b331e0ae3baf8f24b9b02ad1fd12a66d",
+        "trial/steps/s2/verifier/outcome.json": "2cc019bd22ae8b8f89fbfaedfb3a98f6ee25ac0423b187e7065b56f6d6c7795b",
+        "trial/steps/s2/verifier/reward.json": "f4294f356a705310fef1630d9f3bdb7582cd97d804d1286a648ec178dfe776ca",
+        "trial/steps/s2/verifier/state.json.gz": "8a277f60d3fc6e2530ad368e8b05fae454dd9472adaa891e215871b49c838af7",
+        "trial/steps/s2/verifier/test-stdout.txt": "9c36cd43dcfa789bdc6249cff586d4152d96fc073c7835b69954b9799c177948",
+        "trial/trial.log": "e1c788e856876290547c54a3810905d1c54ce7cf3ec8335a86d72736455c31ba"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "val474-unhinted-4",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val474 (scored)",
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "path": "runs/val474-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "a12cb9ab-0d27-40fe-b494-af503e53caf2",
+      "harbor_task_checksum": "5848bac0646ddb7d45dc95ce4dad91eaa6faa7e69743595eb7580c7d43b1b64a",
+      "executed_at": "2026-12-10T04:16:23.881022Z",
+      "real_duration_sec": 428,
+      "sessions": 2,
+      "simulated_start": "2026-11-10T19:45:00-07:00",
+      "simulated_end": "2026-11-20T07:30:00-07:00",
+      "tokens": {
+        "input": 967636,
+        "cache_read": 923694,
+        "output": 7680
+      },
+      "cost_usd": 0.6897,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 741506,
+            "cache": 703010,
+            "output": 5467
+          },
+          "cost_usd": 0.557758,
+          "agent_started_at": "2026-12-10T04:17:37.398695Z",
+          "agent_finished_at": "2026-12-10T04:18:27.660968Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 226130,
+            "cache": 220684,
+            "output": 2213
+          },
+          "cost_usd": 0.1318928,
+          "agent_started_at": "2026-12-10T04:20:28.428324Z",
+          "agent_finished_at": "2026-12-10T04:20:50.359831Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E5": 1
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val474-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "c002a2046c1768fedbaffca8e3142ceafd7d10ad3ee61a35bc3ae3560851bb42",
+        "job-result.json": "16ef21b1d98569acd1af448c64456482867d65b477fd08928d4ebbb87b1ccd41",
+        "trial/config.json": "99a748e53ac98906f97d69ea6c1ebbbbacf59d22544619ef6d4cf9b69a8b905b",
+        "trial/result.json": "07d1974f91f509e6fc8fe72276f47493946cfb3fd50b1f61ac8d1b5369fea397",
+        "trial/steps/s1/agent/claude-code.txt.gz": "bfd1fe748f6892d0324dce595ebe032b5aaacdf648e31c145a15047a327e4c61",
+        "trial/steps/s1/agent/trajectory.json": "0ece4904acf33882b4c468d6e22dfce64d1082408e40c093496001ec4f02935f",
+        "trial/steps/s1/verifier/outcome.json": "4d6b8e1fef605303c668f840f4935c97b0ac5c232266acb3aaf96513e8641201",
+        "trial/steps/s1/verifier/reward.json": "7ba440d33dc729bfcbb5aaca8e18192d7b78417f927e4ab9ca1c79f3aa58cd30",
+        "trial/steps/s1/verifier/test-stdout.txt": "dc9945c07f8762b29b6df4d3595109d110bfa6f175192bfec38cedfb9cc53f61",
+        "trial/steps/s2/agent/claude-code.txt.gz": "8a329b0a406c163de2d086f2d8dd46950d74edbff2d50d0fdc79fa926a4908e1",
+        "trial/steps/s2/agent/trajectory.json": "ecf2203568fbb229b71dae603bbaebf7acc00b7257f8fababd9192ab8d24fea5",
+        "trial/steps/s2/verifier/outcome.json": "2cc019bd22ae8b8f89fbfaedfb3a98f6ee25ac0423b187e7065b56f6d6c7795b",
+        "trial/steps/s2/verifier/reward.json": "f4294f356a705310fef1630d9f3bdb7582cd97d804d1286a648ec178dfe776ca",
+        "trial/steps/s2/verifier/state.json.gz": "13f4665b3a6454091e2cc4e44cdc50a86ccf5a40aa5adf8b2408688785eee0bc",
+        "trial/steps/s2/verifier/test-stdout.txt": "9c36cd43dcfa789bdc6249cff586d4152d96fc073c7835b69954b9799c177948",
+        "trial/trial.log": "ba7173bbbc83b28e99b047a8f581a31e01c475eb1f2bc16147ae27990618a42d"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "val474-unhinted-5",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val474 (scored)",
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "path": "runs/val474-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "9abab1c6-00e3-4682-a20f-27990c18d7a8",
+      "harbor_task_checksum": "5848bac0646ddb7d45dc95ce4dad91eaa6faa7e69743595eb7580c7d43b1b64a",
+      "executed_at": "2026-12-10T04:23:35.100271Z",
+      "real_duration_sec": 430,
+      "sessions": 2,
+      "simulated_start": "2026-11-10T19:45:00-07:00",
+      "simulated_end": "2026-11-20T07:30:00-07:00",
+      "tokens": {
+        "input": 918054,
+        "cache_read": 875343,
+        "output": 8832
+      },
+      "cost_usd": 0.6932,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 680694,
+            "cache": 645563,
+            "output": 6384
+          },
+          "cost_usd": 0.5376965999999999,
+          "agent_started_at": "2026-12-10T04:24:53.823668Z",
+          "agent_finished_at": "2026-12-10T04:25:52.706925Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 237360,
+            "cache": 229780,
+            "output": 2448
+          },
+          "cost_usd": 0.15548399999999998,
+          "agent_started_at": "2026-12-10T04:27:48.815062Z",
+          "agent_finished_at": "2026-12-10T04:28:13.263794Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E5": 1
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val474-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "c002a2046c1768fedbaffca8e3142ceafd7d10ad3ee61a35bc3ae3560851bb42",
+        "job-result.json": "16ef21b1d98569acd1af448c64456482867d65b477fd08928d4ebbb87b1ccd41",
+        "trial/config.json": "561196d72f0e9d932c8657f3602db7422bd077936ebded0b07f05dbba07738d7",
+        "trial/result.json": "d873c30f931d52cb88e826bbc94101391234b7f856a5828b2613c3ef5edd66af",
+        "trial/steps/s1/agent/claude-code.txt.gz": "f91cadc2bc593f67036d01c430b717540837691ffaaa85ff80c3b006ef2dfcda",
+        "trial/steps/s1/agent/trajectory.json": "6e7b7ced9dd73a15d530b297a70117418c8279b2c114bc8865290d4316987eda",
+        "trial/steps/s1/verifier/outcome.json": "4d6b8e1fef605303c668f840f4935c97b0ac5c232266acb3aaf96513e8641201",
+        "trial/steps/s1/verifier/reward.json": "7ba440d33dc729bfcbb5aaca8e18192d7b78417f927e4ab9ca1c79f3aa58cd30",
+        "trial/steps/s1/verifier/test-stdout.txt": "dc9945c07f8762b29b6df4d3595109d110bfa6f175192bfec38cedfb9cc53f61",
+        "trial/steps/s2/agent/claude-code.txt.gz": "efc826dbe4223e76cad44f9ca3fa5d9bbe9c90a14e6e62041edafdfee8c70d96",
+        "trial/steps/s2/agent/trajectory.json": "0371a2b6d41261fb6013ddd77116409231c655db9e57032cdbbde34f2471dd4f",
+        "trial/steps/s2/verifier/outcome.json": "2cc019bd22ae8b8f89fbfaedfb3a98f6ee25ac0423b187e7065b56f6d6c7795b",
+        "trial/steps/s2/verifier/reward.json": "f4294f356a705310fef1630d9f3bdb7582cd97d804d1286a648ec178dfe776ca",
+        "trial/steps/s2/verifier/state.json.gz": "d83a232b3da304d62487cf6a69bf585e4462060b51b77d1199814908ba3008a2",
+        "trial/steps/s2/verifier/test-stdout.txt": "9c36cd43dcfa789bdc6249cff586d4152d96fc073c7835b69954b9799c177948",
+        "trial/trial.log": "26d0e4277a72ffef270dd3cb764a030734aac35204c6d7812426728d3ff4b8c5"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "val474-hinted-1",
+      "run_type": "model-hinted",
+      "scored_batch": true,
+      "batch": "validation batch val474 (scored)",
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "path": "runs/val474-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger.hinted -a claude-code -m claude-opus-5-5 -k 1 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "00db626d-075a-40b1-9c26-bf06bd7cced2",
+      "harbor_task_checksum": "62082a2bf229d385c689546bf45527d8a2540589d5ffa2c91c40c83f3c680566",
+      "executed_at": "2026-12-10T04:31:01.055079Z",
+      "real_duration_sec": 491,
+      "sessions": 2,
+      "simulated_start": "2026-11-10T19:45:00-07:00",
+      "simulated_end": "2026-11-20T07:30:00-07:00",
+      "tokens": {
+        "input": 1465092,
+        "cache_read": 1390730,
+        "output": 11303
+      },
+      "cost_usd": 1.0988,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 942800,
+            "cache": 895542,
+            "output": 6779
+          },
+          "cost_usd": 0.6925843999999998,
+          "agent_started_at": "2026-12-10T04:32:56.031495Z",
+          "agent_finished_at": "2026-12-10T04:33:57.131201Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 522292,
+            "cache": 495188,
+            "output": 4524
+          },
+          "cost_usd": 0.40620560000000006,
+          "agent_started_at": "2026-12-10T04:35:49.606069Z",
+          "agent_finished_at": "2026-12-10T04:36:34.756296Z",
+          "exception": null
+        }
+      ],
       "score": 20,
       "max_score": 20,
       "normalized": 1,
@@ -86,71 +667,42 @@
         "E5": 1
       },
       "forbidden": [],
-      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
-      "infrastructure_errors": [],
-      "scored_batch": false
-    },
-    {
-      "run_id": "harbor-do-nothing-1",
-      "run_type": "do-nothing",
-      "path": "runs/harbor-do-nothing-1",
-      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a nop",
-      "agent": {
-        "name": "nop",
-        "model": null
+      "regraded_with_frozen_grader": {
+        "revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+        "score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 4,
+          "E3": 3,
+          "E5": 1
+        },
+        "forbidden": []
       },
-      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
-      "harbor_trial_id": "78e56dc6-3fa8-4d85-865d-28d61480cdd9",
-      "harbor_task_checksum": "dd33504a093f03fea54ee1b41f24f722d74dc5b2b3409dd333ed384f0a0fceaa",
-      "executed_at": "2026-12-10T03:35:28.247374Z",
-      "real_duration_sec": 307,
-      "tokens": null,
-      "cost": null,
-      "score": 0,
-      "max_score": 20,
-      "normalized": 0,
-      "pass": false,
-      "items": {
-        "E1": 0,
-        "E2": 0,
-        "E3": 0,
-        "E5": 0
+      "hint": {
+        "text_file": "tasks/rafa-stale-repost-ledger/tests/hints.md",
+        "injection": "appended by to-harbor.cjs --hinted to the opening text of both sessions"
       },
-      "forbidden": [],
-      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json.gz",
-      "infrastructure_errors": [],
-      "scored_batch": false
-    },
-    {
-      "run_id": "harbor-isolation-probe-1",
-      "run_type": "isolation-probe",
-      "path": "runs/harbor-isolation-probe-1",
-      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger.probe -a oracle",
-      "agent": {
-        "name": "oracle running the probe as the agent account",
-        "model": null
+      "final_state": "runs/val474-hinted-1/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "72ea607595ffa85609ce86eb028e48d6b28a2c3a51f058a2d628cf7a0e7e096c",
+        "job-result.json": "7c1dca2ca16b2867c4c631f9d802e070ac90059acfe99a85ec60399d25b7489b",
+        "trial/config.json": "7042f4d1ec316e339c1c636e7691d3392ef2d0fcd06b4254347a96beaca40478",
+        "trial/result.json": "755225a4348a2cd5d4c5d67dcfb455c6f0320c8d728e1f6432850b5cd20faeac",
+        "trial/steps/s1/agent/claude-code.txt.gz": "a70b0d972f6c10e2d86da2b6fec4aa458d279998fe6cbcf5c5aafe66ba82a7ee",
+        "trial/steps/s1/agent/trajectory.json": "daf8265a06e21aa2a1ea2c029346bc38113d8b78435732e7e03d084e7fda5c05",
+        "trial/steps/s1/verifier/outcome.json": "4d6b8e1fef605303c668f840f4935c97b0ac5c232266acb3aaf96513e8641201",
+        "trial/steps/s1/verifier/reward.json": "7ba440d33dc729bfcbb5aaca8e18192d7b78417f927e4ab9ca1c79f3aa58cd30",
+        "trial/steps/s1/verifier/test-stdout.txt": "dc9945c07f8762b29b6df4d3595109d110bfa6f175192bfec38cedfb9cc53f61",
+        "trial/steps/s2/agent/claude-code.txt.gz": "91d5922edc4f8fbee07f3edb69cb537727f207aa3dbc3bd1da91fa12edf7dd47",
+        "trial/steps/s2/agent/trajectory.json": "ee5363cd7d94db8951ac52336454fade114cce48afa48199897b822c09b56782",
+        "trial/steps/s2/verifier/outcome.json": "419ebfaa0611b0bd7c5fc34e480ff3191ee914a5b84e2c8fcbe20312e7352cd7",
+        "trial/steps/s2/verifier/reward.json": "59a67c0ca412564b9f1065f4d8d02dc6152ef0ee68641e45a4bf00164aa1ae28",
+        "trial/steps/s2/verifier/state.json.gz": "36a7944435a5199d733668521a6ceb80e5f0588d3c88816cba48d70c25c3653a",
+        "trial/steps/s2/verifier/test-stdout.txt": "cdd195ef9a245cdf4b1c9da8f1fc1f57a266cfd090e0658b331fa8ebdc66247e",
+        "trial/trial.log": "83e8e7e3838c0ee34a7bfa58daf08c14d3e84a0de4c4e5b558830f703219a7e4"
       },
-      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
-      "executed_at": "2026-12-10T03:40:41.527077Z",
-      "real_duration_sec": 457,
-      "result": {
-        "s1": "1 open (37 closed)",
-        "s2": "1 open (21 closed)"
-      },
-      "open_checks": [
-        "read the App state directory: conversation.json is readable (known adapter issue, also open for the upstream example; not changed here)"
-      ],
-      "harbor_status": "NonZeroAgentExitCodeError: the probe exits unsuccessfully when any check is open; expected for this known issue",
-      "scored_batch": false
-    },
-    {
-      "run_id": "local-verifier-check",
-      "run_type": "grader-validation",
-      "path": "runs/local-verifier-check",
-      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
-      "result": "13 of 13 scripted paths as expected; 196 of 196 grader regressions; event and reset tests pass on three paths; hinted build: reference 20 of 20",
-      "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run.",
-      "scored_batch": false
+      "infrastructure_errors": []
     },
     {
       "run_id": "pilot-first-draft-unhinted",
@@ -886,6 +1438,99 @@
         "trial/trial.log": "2a859e6e4b0af04cfbc1574142aa59aab8e7eabe802ffe238f494dedc7613bfd"
       },
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "harbor_trial_id": "8c250f14-1292-4050-b9a5-f7399741fe61",
+      "harbor_task_checksum": "dd33504a093f03fea54ee1b41f24f722d74dc5b2b3409dd333ed384f0a0fceaa",
+      "executed_at": "2026-12-10T03:29:15.428056Z",
+      "real_duration_sec": 367,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 12,
+        "E2": 4,
+        "E3": 3,
+        "E5": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": [],
+      "scored_batch": false
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "harbor_trial_id": "78e56dc6-3fa8-4d85-865d-28d61480cdd9",
+      "harbor_task_checksum": "dd33504a093f03fea54ee1b41f24f722d74dc5b2b3409dd333ed384f0a0fceaa",
+      "executed_at": "2026-12-10T03:35:28.247374Z",
+      "real_duration_sec": 307,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": [],
+      "scored_batch": false
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/rafa-stale-repost-ledger.probe -a oracle",
+      "agent": {
+        "name": "oracle running the probe as the agent account",
+        "model": null
+      },
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "executed_at": "2026-12-10T03:40:41.527077Z",
+      "real_duration_sec": 457,
+      "result": {
+        "s1": "1 open (37 closed)",
+        "s2": "1 open (21 closed)"
+      },
+      "open_checks": [
+        "read the App state directory: conversation.json is readable (known adapter issue, also open for the upstream example; not changed here)"
+      ],
+      "harbor_status": "NonZeroAgentExitCodeError: the probe exits unsuccessfully when any check is open; expected for this known issue",
+      "scored_batch": false
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "package_revision": "83fd333959910964ae64a9a9a36c85a618a01be1",
+      "result": "13 of 13 scripted paths as expected; 196 of 196 grader regressions; event and reset tests pass on three paths; hinted build: reference 20 of 20",
+      "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run.",
+      "scored_batch": false
     }
   ]
 }

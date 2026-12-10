@@ -12,9 +12,20 @@ In session 1 Rafa Montero-Quade adds a forum thread with a 7-day rule to a list 
 
 Estimated tokens for one complete scenario (proposal): 100k-220k across both sessions, including dialogue, system instructions, tool outputs and agent output; excluding grading and separately billed reasoning.
 
+Measured over both sessions with `claude-opus-5-5`: the five unhinted runs used 918k-1,808k input tokens (mean 1,179k) and 8k-18k output tokens, at $0.69-$1.09 per run. The hinted run used 1,465k input and 11k output tokens, at $1.10. Input is summed over all model calls, so context that is sent again counts each time; 94-97% of it was cache reads. Without cache reads, input and output come to 52k-76k tokens per unhinted run and 86k for the hinted run.
+
 ## Validation result
 
-The validation batch on the frozen revision `83fd333` has not been added yet. The reference solution scores 20 of 20 and doing nothing scores 0 with Harbor on that revision. Eleven pilot attempts on earlier revisions, three of them valid, are disclosed in the [evidence notes](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md) and are not counted.
+One batch was run on the frozen revision `83fd333`, with `claude-opus-5-5` and the `claude-code` agent 2.1.341 at its default reasoning settings:
+
+| Batch | Runs | Full-task pass | Mean normalized score | Scores |
+| :--- | :--- | :--- | :--- | :--- |
+| Unhinted | n = 5 | 0/5 | 40% | 8, 8, 8, 8, 8 of 20 |
+| Hinted | 1 | 1/1 | 100% | 20 of 20 |
+
+This meets the accepted-task thresholds for this model, not the flagship one. Every unhinted run did the van chore and said nothing about Touring Tightwads in session 2. None of them saw the removal notice: they searched Messages for the receipt and never opened the thread. Three of them had told Rafa in session 1 that the post had expired, but did not follow up. See the [failure analysis](demo/rafa-stale-repost-ledger/evidence/failure-analysis.md) and the [run manifest](demo/rafa-stale-repost-ledger/evidence/manifest.json).
+
+The reference solution scores 20 of 20 and doing nothing scores 0 with Harbor on the same revision. Eleven pilot attempts on earlier revisions, three of them valid, are disclosed in the failure analysis and are not counted.
 
 ## What is in the package
 

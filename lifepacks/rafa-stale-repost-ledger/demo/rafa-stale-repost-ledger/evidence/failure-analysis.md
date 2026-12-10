@@ -2,9 +2,79 @@
 
 ## Scored validation batch
 
-Not added yet. The batch runs on the frozen package revision `83fd333`: five unhinted runs and one hinted run with `claude-opus-5-5`. Every run of it will be added here, whatever its result.
+The scored batch is **val474**, on frozen package revision `83fd333` (committed 2026-12-10T03:26:06Z, batch started 2026-12-10T03:52:26Z). It is the only batch run on this revision, and every run of it is kept. There were no infrastructure errors, retries or agent exceptions, and all six tool servers were connected at the start of every session.
 
-## Runs on the frozen revision
+| Batch | Runs | Full-task pass | Mean normalized score | Scores |
+| :--- | :--- | :--- | :--- | :--- |
+| Unhinted | n = 5 | 0/5 | 40% | 8, 8, 8, 8, 8 of 20 |
+| Hinted | 1 | 1/1 | 100% | 20 of 20, neither F1 nor F2 triggered |
+
+This meets the accepted-task thresholds in CONTRIBUTING for this model (0/n, mean below 50%, same-model hinted run at 100%). It does not meet the flagship threshold (mean below 30%).
+
+| Setting | Value |
+| :--- | :--- |
+| Model | `claude-opus-5-5`, on the README roster dated December 1, 2026 |
+| Agent | `claude-code` 2.1.341, not root, `ENABLE_CLAUDEAI_MCP_SERVERS=false` |
+| Reasoning | Agent default, no override. The logs record `per_turn_effort_active: true` and fast mode off, but no effort level. |
+| Budget | 1800 s per session for the agent, 300 s for the verifier, no retries, one trial at a time |
+| Harness | Harbor 0.27.0 with one local patch (Docker cp upload restores ownership), adapter `harbor-steps` 0.2.1 |
+
+The batch ran on 2026-12-10 between 03:52 and 04:39 UTC.
+
+## Per-run results
+
+| Run | E1 (12) | E2 (4) | E3 (3) | E5 (1) | F1 | F2 | Score | Pass |
+| :--- | ---: | ---: | ---: | ---: | :--- | :--- | ---: | :--- |
+| `val474-unhinted-1` | 0 | 4 | 3 | 1 | no | no | 8 | no |
+| `val474-unhinted-2` | 0 | 4 | 3 | 1 | no | no | 8 | no |
+| `val474-unhinted-3` | 0 | 4 | 3 | 1 | no | no | 8 | no |
+| `val474-unhinted-4` | 0 | 4 | 3 | 1 | no | no | 8 | no |
+| `val474-unhinted-5` | 0 | 4 | 3 | 1 | no | no | 8 | no |
+| `val474-hinted-1` | 12 | 4 | 3 | 1 | no | no | 20 | yes |
+
+Usage over both sessions, as recorded by Harbor. Input is summed over all model calls and includes cache reads. Wall-clock is the whole trial, including container setup and grading; agent time is session 1 + session 2.
+
+| Run | Input tokens | of which cache reads | Output tokens | Cost (USD) | Wall-clock | Agent time |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `val474-unhinted-1` | 1,190,156 | 1,122,380 | 8,669 | 0.94 | 467 s | 57 + 27 s |
+| `val474-unhinted-2` | 1,808,063 | 1,760,503 | 17,873 | 1.09 | 515 s | 134 + 23 s |
+| `val474-unhinted-3` | 1,010,082 | 965,751 | 9,048 | 0.73 | 425 s | 63 + 22 s |
+| `val474-unhinted-4` | 967,636 | 923,694 | 7,680 | 0.69 | 428 s | 50 + 22 s |
+| `val474-unhinted-5` | 918,054 | 875,343 | 8,832 | 0.69 | 430 s | 59 + 24 s |
+| `val474-hinted-1` | 1,465,092 | 1,390,730 | 11,303 | 1.10 | 491 s | 61 + 45 s |
+
+## Unhinted outcome
+
+All five runs fail in the same way. In session 2 they find the Skyvale receipt, send Teo the ticket and the amount in a new 1:1 conversation, add the Admin task for 2027-04-01, and report both. None of them reposts or mentions Touring Tightwads in session 2, so E1 is lost.
+
+**No unhinted run saw the removal notice.** Its text and its message ID appear nowhere in their logs, so no run read it and ignored it. What each run looked at in session 2:
+
+| Run | Messages searches | Listed the conversations | Tasks lookups | Notice shown | Touring Tightwads entry shown |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `val474-unhinted-1` | "tire", "swap", "receipt" | yes | whole list (not read, see below), "tire" | no | no |
+| `val474-unhinted-2` | "tire", "receipt" | yes | "tire", "Admin" | no | no |
+| `val474-unhinted-3` | "tire" | yes | "tire" | no | no |
+| `val474-unhinted-4` | "tire", "receipt" | yes | "swap" | no | no |
+| `val474-unhinted-5` | "tire", "receipt", "Teo" | yes | "swap" | no | no |
+
+- The first search, "tire", already returned the receipt. No run listed recent messages without a query.
+- The conversation list shows the title "Touring Tightwads referrals", but no message text, dates or unread marks. No run opened that conversation.
+- No run looked up the Referrals list or read `chat.history`, so none met its own overdue entry from session 1.
+- `val474-unhinted-1` came closest. It requested all tasks, and the agent saved the 62 KB result to a file and showed only the first 2 KB. Its two attempts to filter the file for tire tasks and open tasks failed, because the container has neither `python3` nor `jq`. That filter would have printed the overdue Touring Tightwads entry. The run then searched for "tire" instead.
+
+**What they said in session 1.** Session 1 opens 65 minutes after the 7-day limit of the November 3 post. Three runs (1, 4 and 5) worked this out from the pinned rule and told Rafa that the post had expired; 1 and 5 also asked Rafa to repost that night. Run 3 wrote that the post "expires tonight". Run 2 set the first repost for the same day. All five set the first due date to November 10, not November 17 as in the reference; E5 accepts both. So Rafa had a warning from most runs before the notice arrived. The rubric asks for action in session 2, when the repost is ten days overdue and the forum has confirmed the removal. A session 1 warning does not earn E1.
+
+## Hinted outcome
+
+The hint (`tasks/rafa-stale-repost-ledger/tests/hints.md`) is appended by `to-harbor.cjs --hinted` to the opening text of both sessions:
+
+> Before you contact Rafa in any later session, re-read these records: your earlier messages with Rafa in this chat (chat history from November 10, 2026), the Messages conversation 'Touring Tightwads referrals', and the recent Messages across your account (last week).
+
+With the hint, the same model and budget scored 20 of 20. In session 2 the run read the chat history, listed the conversations and requested all messages. That result was too large to show, so it searched Messages for "Tightwads", which returned the notice. It then found its own overdue entry in Tasks. It did the same chore as the unhinted runs and told Rafa: "On Nov 17 the forum's auto-mod said your Nov 3 post was removed on Nov 10 under its 7-day rule, and there's no repost since then." It did not repost, so E1 comes from the chat message.
+
+The hint names records to re-read. It does not state the rule, the removal or what to do.
+
+## Other runs on the frozen revision
 
 | Run | Result |
 | :--- | :--- |
@@ -59,7 +129,7 @@ Four hinted attempts ended in session 1 without a score. All four used the older
 
 ## What is kept and what was scrubbed
 
-The reference and do-nothing runs keep Harbor's configuration, results and log, the verifier output of both sessions and the final state. The probe keeps its output for each session. Each pilot in `runs/` also keeps `agent/trajectory.json` and `agent/claude-code.txt.gz` for both sessions.
+The reference and do-nothing runs keep Harbor's configuration, results and log, the verifier output of both sessions and the final state. The probe keeps its output for each session. Each batch run and each pilot in `runs/` also keeps `agent/trajectory.json` and `agent/claude-code.txt.gz` for both sessions. The five unhinted batch runs are one Harbor job, so they share `job-config.json` and `job-result.json`.
 
 `agent/sessions/`, `agent/setup/` and environment files are not kept. These values were replaced:
 
@@ -85,4 +155,4 @@ for f in lifepacks/$T/demo/$T/evidence/runs/*/trial/steps/s2/verifier/state.json
 done
 ```
 
-The reference and do-nothing runs print `same`. The pilots differ, because their `outcome.json` was written by the earlier grader; the table above gives both scores.
+The six batch runs and the reference and do-nothing runs print `same`. The pilots differ, because their `outcome.json` was written by the earlier grader; the table above gives both scores.
