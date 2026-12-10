@@ -1,0 +1,30 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds the [[steps]] and
+# [[environment.mcp_servers]] entries from context/timeline.yaml and environment/workspace/meta.json when it
+# builds the runnable Harbor directory. It also sets the account the agent runs as and gives the verifier a
+# container of its own.
+schema_version = "1.4"
+
+[task]
+name = "pale/free-trial-week-of-classes"
+version = "0.1.0"
+description = "Fill the empty workdays of a free-trial week with classes that are actually free for this member, and keep the week whole when a studio cancels"
+authors = []
+keywords = ["fitness-wellbeing", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "cadence", "mail", "calendar"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+# Four sessions. One unfiltered cadence.classes.search returns about 280 classes, so a session can be long.
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
