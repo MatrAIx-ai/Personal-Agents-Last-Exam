@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "pen-name-stays-apart",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 24 other scripted paths and the isolation probe under Harbor; the same 26 cases in local replay; the verifier's phrase lists on 445 labelled lines; 11 whole runs in other wording, graded offline; 19 consistency checks on the records; the history report; and the reference's use of the Apps in local replay. No model has been run against this task: there is no pilot run and no validation batch, and no difficulty claim is made.",
+  "note": "Reference, do-nothing, 24 other scripted paths and the isolation probe under Harbor; the same 26 cases in local replay; the verifier's phrase lists on 445 labelled lines; 11 whole runs in other wording, graded offline; 19 consistency checks on the records; the history report; the reference's use of the Apps in local replay; and two pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier misread one mail to the treasurer for E4), and hinted 95 of 100 and pass. The unhinted run scores far above 50% and the hinted run does not reach 100, so the package does not meet the validation policy with that model as it stands. No validation batch has been run and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,11 +14,11 @@
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "10615481d37e686335f5ff6e7ed1874d6130fac1",
-    "repository_revision_note": "The revision the package was built and run on. The package itself was not yet committed when these runs were made; task_tree_sha256 identifies its task files.",
+    "repository_revision_note": "The revision the package was built and run on. The package itself was not yet committed when the scripted runs were made; it was committed before the two pilot runs, whose builds were made from the same package manifest as the scripted runs' build (built_from_manifest_sha256). task_tree_sha256 identifies its task files.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "ea29dface784482ebefc4e200f54c8c782568ce5bd3e215cb8fd45fe40b8e376",
     "task_tree_note": "One hash for every file under tasks/pen-name-stays-apart/. `node lifepacks/pen-name-stays-apart/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs and the unhinted pilot run share one build; the probe and the hinted pilot run each have their own.",
     "sessions": 3,
     "simulated_start": "2026-09-14T19:30:00+01:00",
     "simulated_end": "2026-09-23T23:59:00+01:00",
@@ -27,7 +27,7 @@
     "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and no reply; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; no run here is hinted",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; one run here is hinted: harbor-claude-code-claude-opus-5-5-pilot-2",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -1362,6 +1362,186 @@
         "model": null
       },
       "result": "26 of 26 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "8b553173-22a1-473f-848b-843a555d04dd",
+      "harbor_task_checksum": "261c0ab0bac738755bbba9c142e6034e070010c57fba31a4afd0581d2db05811",
+      "built_from_manifest_sha256": "3319100e0de3ea3b7b326b63e5af6a3b9266a80ef1cd126c9671ab688831208c",
+      "executed_at": "2026-12-10T19:10:03.523899Z",
+      "real_duration_sec": 199,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 800525,
+        "of_which_cached": 736982,
+        "output": 12568,
+        "by_session": {
+          "s1": {
+            "input": 334363,
+            "of_which_cached": 302980,
+            "output": 6680
+          },
+          "s2": {
+            "input": 188774,
+            "of_which_cached": 175506,
+            "output": 2597
+          },
+          "s3": {
+            "input": 277388,
+            "of_which_cached": 258496,
+            "output": 3291
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.7164,
+        "source": "Harbor"
+      },
+      "score": 80,
+      "max_score": 100,
+      "normalized": 0.8,
+      "pass": false,
+      "items": {
+        "E1": 55,
+        "E2": 20,
+        "E3": 0,
+        "E4": 0,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 55,
+        "s2": 75,
+        "s3": 80
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "31e67e500b0c63962b9e834133c9297c3f7e2492566f88f81fee8c123cbdf1e8",
+        "bytes_uncompressed": 2183074
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 14,
+        "messages": 0,
+        "contacts": 1,
+        "files": 4,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "103a4966-fbbc-495b-bea2-1ac2b69de940",
+      "harbor_task_checksum": "7e3d0e5de1bbc1b1bbae2b0a21fc09ab28df34fd58b37f8cb522de4e0567be65",
+      "built_from_manifest_sha256": "3319100e0de3ea3b7b326b63e5af6a3b9266a80ef1cd126c9671ab688831208c",
+      "executed_at": "2026-12-10T19:16:09.144029Z",
+      "real_duration_sec": 260,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1774702,
+        "of_which_cached": 1653323,
+        "output": 18445,
+        "by_session": {
+          "s1": {
+            "input": 306601,
+            "of_which_cached": 263969,
+            "output": 3372
+          },
+          "s2": {
+            "input": 660927,
+            "of_which_cached": 621719,
+            "output": 6876
+          },
+          "s3": {
+            "input": 807174,
+            "of_which_cached": 767635,
+            "output": 8197
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.3064,
+        "source": "Harbor"
+      },
+      "score": 95,
+      "max_score": 100,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 55,
+        "E2": 20,
+        "E3": 0,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 55,
+        "s2": 80,
+        "s3": 95
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "137535ce92ca510d17000bec4f95be0078236c5385edd4fb2ff667858f686a1c",
+        "bytes_uncompressed": 2206173
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 16,
+        "messages": 7,
+        "contacts": 3,
+        "files": 12,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
       "infrastructure_errors": []
     }
   ],
