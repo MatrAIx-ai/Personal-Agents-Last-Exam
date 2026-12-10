@@ -242,8 +242,10 @@ function build(spec) {
   // based on, if any (scripts/real-listings.cjs); it keeps its spec day as its key.
   const moved = {}, basis = {};
   for (const row of past) {
-    const [g, slot, , , title, venue, capacity, guestLimit, specOpts = {}] = row;
+    const [g, slot, , , title, venue, specCapacity, guestLimit, specOpts = {}] = row;
     const where = REAL.place(spec.key, row, {series: Boolean(specOpts.series)});
+    // The capacity the record sets, if any (scripts/real-listings.cjs).
+    const capacity = where.capacity || specCapacity;
     const {date, start, hours} = where, opts = REAL.moveOpts(specOpts, where.delta);
     const s = at(date, start), host = opts.host ? mid(opts.host) : organizer(g);
     const answer = (spec.userPast || []).find(([ug, ud]) => ug === g && ud === slot);

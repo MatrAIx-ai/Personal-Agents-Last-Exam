@@ -1,8 +1,8 @@
 {
   "schema": "stoopside.real-data-provenance.v1",
   "note": "Sources of scripts/fixtures/real/listings.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local, next to the raw files) names the raw record behind each choice; it is kept out of the repository so the extract carries no organiser or place name. No account was created, no API key or app token was requested and nothing was signed in to.",
-  "selection_sha256": "0d98d00d4f8fc214ac1741a246e1ea413b231e958a255b41578340f9209feb5c",
-  "listings_sha256": "3ebfd873183d4074c4b924a92967956f3585e882babed119ba93413d8562898e",
+  "selection_sha256": "6935ab0179a334bb7d2bd7a687d5d28437a91ba4802fcb81699a85f7888e97b6",
+  "listings_sha256": "4a9dea6b8ce23c9e9070a963419b7bdb9345a16d40be352d514a67f14a25ac61",
   "user_agent": "PALE-dataset-collector/1.0 (research use)",
   "robots": [
     "data.cityofnewyork.us and data.cityofchicago.org: robots.txt sets Crawl-delay 1 and disallows only /browse; the keyless /resource CSV endpoints were used, pages 1.5 seconds apart.",
@@ -37,6 +37,34 @@
           "bytes": 2808247,
           "sha256": "ab968b40470f738d450adfc3337501ce911167bf280d3971501bd22420119b36",
           "collected_at": "2026-12-10T06:33:27Z"
+        }
+      ]
+    },
+    {
+      "source_id": "nyc-permitted-events-wayback",
+      "city": "New York City (Brooklyn)",
+      "fixture": "maple-street",
+      "title": "NYC Permitted Event Information (current dataset), as archived by the Internet Archive Wayback Machine",
+      "uri": "https://data.cityofnewyork.us/d/tvpp-9vvx",
+      "api": "https://web.archive.org/web/20261005200929id_/https://data.cityofnewyork.us/resource/tvpp-9vvx.json and https://web.archive.org/web/20261114225617id_/https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$where=start_date_time between '2026-11-14T00:00:00' and '2026-11-14T23:59:59'&$limit=200",
+      "license": "NYC Open Data, as above; read through the Wayback Machine (https://web.archive.org), whose snapshots are public.",
+      "query": [
+        "the only two snapshots of the dataset's API listed by the Wayback CDX index for 2026-07 to 2026-12 that hold September to November 2026 rows (1,000 and 200 rows)"
+      ],
+      "gave": "A few Brooklyn permits of October and November 2026 (the months between the historical dataset, which ends in 2026-08, and the current one, which starts in 2026-12): date, local start and end, event type, park, community board. Used for two Maple St events.",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "wayback/nyc-tvpp-20261005.json",
+          "bytes": 388941,
+          "sha256": "6edb192a425ea7e26a2da2595900175643ea2af6fb3b116b16d56d3606efc076",
+          "collected_at": "2026-12-10T07:57:00Z"
+        },
+        {
+          "file": "wayback/nyc-tvpp-20261114.json",
+          "bytes": 79826,
+          "sha256": "ece04668fd3e00f606fded45894b35781dfa5066d1cc05d431c1168e772d188a",
+          "collected_at": "2026-12-10T07:57:05Z"
         }
       ]
     },
@@ -85,24 +113,30 @@
       ]
     },
     {
-      "source_id": "chicago-public-library-events",
+      "source_id": "chicago-programs",
       "city": "Chicago",
       "fixture": "riverside",
-      "title": "Chicago Public Library Events",
-      "uri": "https://data.cityofchicago.org/d/vsdy-d8k7",
-      "api": "https://data.cityofchicago.org/resource/vsdy-d8k7.csv",
+      "title": "My CHI. My Future. Programs (City of Chicago): Chicago Park District and Chicago Public Library programmes",
+      "uri": "https://data.cityofchicago.org/d/w22p-bfyb",
+      "api": "https://data.cityofchicago.org/resource/w22p-bfyb.json",
       "license": "City of Chicago Data Portal Terms of Use, as above.",
       "query": [
-        "all rows (3,058; the dataset lists events from 2026-12 on)"
+        "$where start_date_and_time between 2025-01-01 and 2026-04-30 and start_time is not null and start_time != 00:00 and geographic_cluster_name is null and org_name in (Chicago Park District, Chicago Public Library); $select excludes contact fields; two pages of 50,000"
       ],
-      "gave": "A branch library's monthly adult book discussion: second Thursday, 18:30 to 19:30, every month. Used for the cadence and times of Riverside's book nights (the listing covers 2026-12 on, so their dates are inferred from the cadence).",
+      "gave": "Park and library programmes in 2025 and early 2026, one row per programme: first day, local start and end, category, capacity where set, address. Used for Riverside's book nights (one branch library's monthly adult book discussion), co-op events and youth soccer events, groups and venues (names and addresses are not kept).",
       "kind": "collected",
       "raw_files": [
         {
-          "file": "cpl-events.csv",
-          "bytes": 5597884,
-          "sha256": "539c3ac599e81db9b3a39759fd7e42f6e1c8cbb4f73604749d5dcf2c14db6403",
-          "collected_at": "2026-12-10T06:35:48Z"
+          "file": "chicago-mychi-0.json",
+          "bytes": 44631699,
+          "sha256": "4ffa1545a4b765589f124d50f3b3e43fd995be3407f71e310353d659b053dc5a",
+          "collected_at": "2026-12-10T07:44:12Z"
+        },
+        {
+          "file": "chicago-mychi-50000.json",
+          "bytes": 1181989,
+          "sha256": "2d2a8e902ffc5627489be75e18784e89616dbe0767d47fca27a3a0a38e8523d9",
+          "collected_at": "2026-12-10T07:44:38Z"
         }
       ]
     },
@@ -416,13 +450,14 @@
       "source_id": "portland-parks-class-listing",
       "city": "Portland, Oregon",
       "fixture": "hillcrest",
-      "title": "Portland Parks & Recreation class listing (public ActiveNet search, Community Music Center)",
-      "uri": "https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20choir",
-      "license": "As portland-parks-events. One public search request, no account; the site's robots.txt is empty.",
+      "title": "Portland Parks & Recreation class listing (public ActiveNet activity pages, Community Music Center)",
+      "uri": "https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20chorus",
+      "api": "https://anc.apm.activecommunities.com/portlandparks/rest/activity/detail/{id}?locale=en-US and .../rest/activity/detail/meetingandregistrationdates/{id}?locale=en-US",
+      "license": "As portland-parks-events. Public activity pages, no account; the site's robots.txt is empty. Requests were sent one at a time, at least 1.5 seconds apart.",
       "query": [
-        "keyword \"community choir\", site Community Music Center"
+        "keyword \"community chorus\" (current term); past terms by activity ID: the activity number printed in the Spring 2025 activity guide (pdx-guides/spring-2025.pdf) is the ID plus 998312, and the other terms were found among the IDs next to the centre's other classes"
       ],
-      "gave": "The community chorus class: Tuesdays 18:30 to 20:30, winter term 2027-01-05 to 2027-03-09. With the concert dates above it gives the weekly rehearsal time and the term pattern used for Hillcrest's Tuesday rehearsals.",
+      "gave": "The adult community chorus class at a parks music centre, each term with its first and last day, weekday, local start and end and days off. Every Tuesday rehearsal held on a listed session is based on that session.",
       "kind": "collected",
       "raw_files": [
         {
@@ -430,6 +465,126 @@
           "bytes": 2783,
           "sha256": "3a15a575f30246f3493eada1cea3809380fa3a0013e9f1bd5b4c82d18d8d7433",
           "collected_at": "2026-12-10T06:46:14Z"
+        },
+        {
+          "file": "activenet/d174841.json",
+          "bytes": 3759,
+          "sha256": "91939da014d88dd85361a874e75b99905c4fd0c66895be13e6fc6753b67b4e01",
+          "collected_at": "2026-12-10T08:13:35Z"
+        },
+        {
+          "file": "activenet/d178198.json",
+          "bytes": 3759,
+          "sha256": "90653c944f1164fc68be0550fc6d52392f37f3d8e623ed3e7e79411b4bac5a8f",
+          "collected_at": "2026-12-10T07:47:34Z"
+        },
+        {
+          "file": "activenet/d182171.json",
+          "bytes": 3987,
+          "sha256": "5c0ca4d1adcb39835b3d7e9afb90134bd417287421e74c7f68b9db90c4a91be0",
+          "collected_at": "2026-12-10T08:09:12Z"
+        },
+        {
+          "file": "activenet/d182176.json",
+          "bytes": 3823,
+          "sha256": "1d18480c2b44cafa4862fcb84008e310796d9a8748a87e535d08dee9a23c7916",
+          "collected_at": "2026-12-10T08:09:22Z"
+        },
+        {
+          "file": "activenet/d182177.json",
+          "bytes": 3796,
+          "sha256": "0041bb2f14136188b213126088439661df98e03943a220cca02d48e67886de58",
+          "collected_at": "2026-12-10T08:09:24Z"
+        },
+        {
+          "file": "activenet/d187986.json",
+          "bytes": 3678,
+          "sha256": "164eea1a900850f22646dc9716870dca73f7d7695616845b09e03aab26c311d7",
+          "collected_at": "2026-12-10T08:09:22Z"
+        },
+        {
+          "file": "activenet/d191385.json",
+          "bytes": 3799,
+          "sha256": "94d2dddc8d3ccba66d377fd2878f538fc341ea1858a023e0bac1f17bb70b5c1a",
+          "collected_at": "2026-12-10T07:54:26Z"
+        },
+        {
+          "file": "activenet/d196079.json",
+          "bytes": 3799,
+          "sha256": "e2e7521e9bfd4ca23ea8730d387fc2f3e52dc2b917a6162f572bbb2e96528fd8",
+          "collected_at": "2026-12-10T08:01:46Z"
+        },
+        {
+          "file": "activenet/d201027.json",
+          "bytes": 3990,
+          "sha256": "9992689ca3bf35c1769992b03f406432f64b5b564880b37236990aa09aa41dad",
+          "collected_at": "2026-12-10T08:04:54Z"
+        },
+        {
+          "file": "activenet/d207876.json",
+          "bytes": 3968,
+          "sha256": "16ad25b0c4afa5d6ce4c36d7fc6873335b8b7ed419323af566ca689374901dc9",
+          "collected_at": "2026-12-10T08:19:12Z"
+        },
+        {
+          "file": "activenet/m174841.json",
+          "bytes": 1947,
+          "sha256": "26f632206f122ceac18b301faa06e3915c826b58c0286a30d76efa708c8b271f",
+          "collected_at": "2026-12-10T08:17:11Z"
+        },
+        {
+          "file": "activenet/m178198.json",
+          "bytes": 1947,
+          "sha256": "70b97f6d0f50f9c1e5956e953ea7377e4993b96f007076484c3d0c8057b0c1a1",
+          "collected_at": "2026-12-10T07:54:41Z"
+        },
+        {
+          "file": "activenet/m182171.json",
+          "bytes": 1964,
+          "sha256": "cfb5f3cff560c83303884320ad78aeed8c20fb87665aac1661dea3d6e6a0a9de",
+          "collected_at": "2026-12-10T08:09:52Z"
+        },
+        {
+          "file": "activenet/m182176.json",
+          "bytes": 1964,
+          "sha256": "d81f77f1f6c65fd92b34fa7eafe0044ce0788814c1597c55c901c6240a966dec",
+          "collected_at": "2026-12-10T08:16:27Z"
+        },
+        {
+          "file": "activenet/m182177.json",
+          "bytes": 1964,
+          "sha256": "3910795d393fa73bed6cc0bb49453d027903d41baa6b8b03a5d518cc9089e0a1",
+          "collected_at": "2026-12-10T08:16:27Z"
+        },
+        {
+          "file": "activenet/m187986.json",
+          "bytes": 1963,
+          "sha256": "c7a4649533909cb879cef6e3d876932c6a132d5046a12cd9c7d2fc5d9c730160",
+          "collected_at": "2026-12-10T08:09:54Z"
+        },
+        {
+          "file": "activenet/m191385.json",
+          "bytes": 1947,
+          "sha256": "bcb3f48b5226681d337f88b6fbb3265fc1f16083f3622feb27bda932f55a2e7b",
+          "collected_at": "2026-12-10T07:55:22Z"
+        },
+        {
+          "file": "activenet/m196079.json",
+          "bytes": 1964,
+          "sha256": "a05599db4fcce52fbae89fbcfe82e9cfedd956b942f83086dbe02026267d1ee3",
+          "collected_at": "2026-12-10T08:07:49Z"
+        },
+        {
+          "file": "activenet/m201027.json",
+          "bytes": 1947,
+          "sha256": "bd0a70e827845e7bf027148e7186d98fad44a857726d7e8e049a0888f2bac739",
+          "collected_at": "2026-12-10T08:07:51Z"
+        },
+        {
+          "file": "activenet/m207876.json",
+          "bytes": 1975,
+          "sha256": "305207fdfe27874af707178af905ec9f17958578e0ce692b06ca842bdcd60ee7",
+          "collected_at": "2026-12-10T08:23:16Z"
         }
       ]
     }

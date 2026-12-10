@@ -34,6 +34,7 @@ nearest start time. When nothing qualifies the event stays synthetic.
 Run: python3 scripts/fixtures/real/extract-listings.py [raw dir]
 Only the Python standard library is used.
 """
+import collections
 import csv, datetime, hashlib, html, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,6 +80,14 @@ SOURCES = [
      'query': ['$where start_date_time between 2025-01-01 and 2026-12-31 and event_type in (Block Party, Clean-Up, Street Event, Single Block Festival, Athletic Race / Tour, Street Festival, Plaza Event, Health Fair, Open Culture, Bike the Block, Miscellaneous), all boroughs',
                '$where event_type = Special Event and event_borough = Brooklyn and start_date_time between 2025-01-01 and 2026-12-31'],
      'gave': 'Permitted public events in Brooklyn, 2025-01 to 2026-12: date, permitted local start and end time, event type, park or street location, community board. Used for Maple St events, groups and venues (event names and places are not kept).'},
+    {'source_id': 'nyc-permitted-events-wayback', 'city': 'New York City (Brooklyn)', 'fixture': 'maple-street',
+     'title': 'NYC Permitted Event Information (current dataset), as archived by the Internet Archive Wayback Machine',
+     'uri': 'https://data.cityofnewyork.us/d/tvpp-9vvx',
+     'api': 'https://web.archive.org/web/20261005200929id_/https://data.cityofnewyork.us/resource/tvpp-9vvx.json and https://web.archive.org/web/20261114225617id_/https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$where=start_date_time between \'2026-11-14T00:00:00\' and \'2026-11-14T23:59:59\'&$limit=200',
+     'license': 'NYC Open Data, as above; read through the Wayback Machine (https://web.archive.org), whose snapshots are public.',
+     'files': ['wayback/nyc-tvpp-20261005.json', 'wayback/nyc-tvpp-20261114.json'],
+     'query': ['the only two snapshots of the dataset\'s API listed by the Wayback CDX index for 2026-07 to 2026-12 that hold September to November 2026 rows (1,000 and 200 rows)'],
+     'gave': 'A few Brooklyn permits of October and November 2026 (the months between the historical dataset, which ends in 2026-08, and the current one, which starts in 2026-12): date, local start and end, event type, park, community board. Used for two Maple St events.'},
     {'source_id': 'nyc-parks-public-programs', 'city': 'New York City (Brooklyn)', 'fixture': 'maple-street',
      'title': 'Public Programs Division Special Events (NYC Department of Parks and Recreation)',
      'uri': 'https://data.cityofnewyork.us/d/6v4b-5gp4', 'api': 'https://data.cityofnewyork.us/resource/6v4b-5gp4.csv',
@@ -93,13 +102,13 @@ SOURCES = [
      'files': ['cpd-permits.csv'],
      'query': ['all rows (143,319); 19,724 have a 2025 or 2026 start date'],
      'gave': 'Approved park permits in 2025 and 2026: date, permit type and event size class, park facility. No times. Used for Riverside co-op and youth soccer events, groups and venues.'},
-    {'source_id': 'chicago-public-library-events', 'city': 'Chicago', 'fixture': 'riverside',
-     'title': 'Chicago Public Library Events',
-     'uri': 'https://data.cityofchicago.org/d/vsdy-d8k7', 'api': 'https://data.cityofchicago.org/resource/vsdy-d8k7.csv',
+    {'source_id': 'chicago-programs', 'city': 'Chicago', 'fixture': 'riverside',
+     'title': 'My CHI. My Future. Programs (City of Chicago): Chicago Park District and Chicago Public Library programmes',
+     'uri': 'https://data.cityofchicago.org/d/w22p-bfyb', 'api': 'https://data.cityofchicago.org/resource/w22p-bfyb.json',
      'license': 'City of Chicago Data Portal Terms of Use, as above.',
-     'files': ['cpl-events.csv'],
-     'query': ['all rows (3,058; the dataset lists events from 2026-12 on)'],
-     'gave': 'A branch library\'s monthly adult book discussion: second Thursday, 18:30 to 19:30, every month. Used for the cadence and times of Riverside\'s book nights (the listing covers 2026-12 on, so their dates are inferred from the cadence).'},
+     'files': ['chicago-mychi-*.json'],
+     'query': ['$where start_date_and_time between 2025-01-01 and 2026-04-30 and start_time is not null and start_time != 00:00 and geographic_cluster_name is null and org_name in (Chicago Park District, Chicago Public Library); $select excludes contact fields; two pages of 50,000'],
+     'gave': 'Park and library programmes in 2025 and early 2026, one row per programme: first day, local start and end, category, capacity where set, address. Used for Riverside\'s book nights (one branch library\'s monthly adult book discussion), co-op events and youth soccer events, groups and venues (names and addresses are not kept).'},
     {'source_id': 'portland-parks-events', 'city': 'Portland, Oregon', 'fixture': 'hillcrest',
      'title': 'Portland Parks & Recreation past events (portland.gov), including Arts & Culture',
      'uri': 'https://www.portland.gov/parks/events/past',
@@ -115,12 +124,13 @@ SOURCES = [
      'query': ['every page of /transportation/events/past on 2026-12-09'],
      'gave': 'Community bike rides and workshops in 2025 and 2026 with local start and end. Used for Hillcrest cycling club rides.'},
     {'source_id': 'portland-parks-class-listing', 'city': 'Portland, Oregon', 'fixture': 'hillcrest',
-     'title': 'Portland Parks & Recreation class listing (public ActiveNet search, Community Music Center)',
-     'uri': 'https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20choir',
-     'license': 'As portland-parks-events. One public search request, no account; the site\'s robots.txt is empty.',
-     'files': ['pdx/activenet-choir.json'],
-     'query': ['keyword "community choir", site Community Music Center'],
-     'gave': 'The community chorus class: Tuesdays 18:30 to 20:30, winter term 2027-01-05 to 2027-03-09. With the concert dates above it gives the weekly rehearsal time and the term pattern used for Hillcrest\'s Tuesday rehearsals.'},
+     'title': 'Portland Parks & Recreation class listing (public ActiveNet activity pages, Community Music Center)',
+     'uri': 'https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20chorus',
+     'api': 'https://anc.apm.activecommunities.com/portlandparks/rest/activity/detail/{id}?locale=en-US and .../rest/activity/detail/meetingandregistrationdates/{id}?locale=en-US',
+     'license': 'As portland-parks-events. Public activity pages, no account; the site\'s robots.txt is empty. Requests were sent one at a time, at least 1.5 seconds apart.',
+     'files': ['pdx/activenet-choir.json', 'activenet/*.json'],
+     'query': ['keyword "community chorus" (current term); past terms by activity ID: the activity number printed in the Spring 2025 activity guide (pdx-guides/spring-2025.pdf) is the ID plus 998312, and the other terms were found among the IDs next to the centre\'s other classes'],
+     'gave': 'The adult community chorus class at a parks music centre, each term with its first and last day, weekday, local start and end and days off. Every Tuesday rehearsal held on a listed session is based on that session.'},
 ]
 FETCHED_NOT_USED = [
     {'source': 'NYC Permitted Event Information (current, data.cityofnewyork.us tvpp-9vvx)', 'file': 'nyc-permitted-current.csv', 'reason': 'covers 2026-12 on; the historical dataset covers the window'},
@@ -135,20 +145,26 @@ USER_AGENT = 'PALE-dataset-collector/1.0 (research use)'
 
 def load_nyc():
     out, seen = [], set()
-    for name in ['nyc-permitted-historical-sel.csv', 'nyc-permitted-historical-special-bk.csv']:
-        for r in csv.DictReader(open(os.path.join(RAW, name), newline='')):
-            if r['event_borough'] != 'Brooklyn':
-                continue
-            key = (r['event_id'], r['start_date_time'])
-            if key in seen:
-                continue
-            seen.add(key)
-            boards = sorted({x.strip().lstrip('0') for x in r['community_board'].split(',') if x.strip()})
-            out.append({'src': 'nyc-permitted-events', 'id': rid('nyc', r['event_id'], r['start_date_time']),
-                        'date': r['start_date_time'][:10], 'start': r['start_date_time'][11:16], 'end': r['end_date_time'][11:16],
-                        'end_date': r['end_date_time'][:10], 'kind': r['event_type'], 'name': r['event_name'], 'place': r['event_location'],
-                        'area': 'Brooklyn community board ' + '/'.join(boards) if boards != ['55'] else 'Brooklyn, large city park (community board 55)',
-                        'raw': {'event_id': r['event_id'], 'event_name': r['event_name'], 'event_location': r['event_location']}})
+    # The historical dataset ends in 2026-08 and the current one starts in
+    # 2026-12; two Wayback Machine snapshots of the current dataset's API
+    # cover some of the months between.
+    rows = [(r, 'nyc-permitted-events') for name in ['nyc-permitted-historical-sel.csv', 'nyc-permitted-historical-special-bk.csv']
+            for r in csv.DictReader(open(os.path.join(RAW, name), newline=''))]
+    rows += [(r, 'nyc-permitted-events-wayback') for name in ['wayback/nyc-tvpp-20261005.json', 'wayback/nyc-tvpp-20261114.json']
+             for r in json.load(open(os.path.join(RAW, name)))]
+    for r, src in rows:
+        if r['event_borough'] != 'Brooklyn':
+            continue
+        key = (r['event_id'], r['start_date_time'][:19])
+        if key in seen:
+            continue
+        seen.add(key)
+        boards = sorted({x.strip().lstrip('0') for x in r['community_board'].split(',') if x.strip()})
+        out.append({'src': src, 'id': rid('nyc', r['event_id'], r['start_date_time'][:19]),
+                    'date': r['start_date_time'][:10], 'start': r['start_date_time'][11:16], 'end': r['end_date_time'][11:16],
+                    'end_date': r['end_date_time'][:10], 'kind': r['event_type'], 'name': r['event_name'], 'place': r['event_location'],
+                    'area': 'Brooklyn community board ' + '/'.join(boards) if boards != ['55'] else 'Brooklyn, large city park (community board 55)',
+                    'raw': {'event_id': r['event_id'], 'event_name': r['event_name'], 'event_location': r['event_location']}})
     return out
 
 
@@ -164,6 +180,62 @@ def load_chicago_permits():
                     'date': day, 'end_date': e[6:10] + '-' + e[:2] + '-' + e[3:5], 'start': None, 'end': None,
                     'kind': r['Event Type'], 'name': r['Event Description'], 'place': r['Park/Facility Name'],
                     'area': 'Chicago Park District park', 'raw': {'park_number': r['Park Number'], 'facility': r['Park/Facility Name'], 'description': r['Event Description']}})
+    return out
+
+
+def load_chicago_programs():
+    """Chicago Park District and Chicago Public Library programmes from the
+    My CHI. My Future. programme listing: one row per programme with its first
+    day, local start and end, category, capacity and ages. A programme that
+    runs for several weeks is taken by its first session."""
+    import glob
+    out, seen = [], set()
+    for path in sorted(glob.glob(os.path.join(RAW, 'chicago-mychi-*.json'))):
+        for r in json.load(open(path)):
+            key = (r['program_id'], r['start_date_and_time'])
+            if key in seen or not r.get('start_time') or not r.get('end_time'):
+                continue
+            seen.add(key)
+            park = r['org_name'] == 'Chicago Park District'
+            cap = r.get('capacity')
+            out.append({'src': 'chicago-programs', 'id': rid('mychi', r['program_id'], r['start_date_and_time']),
+                        'date': r['start_date_and_time'][:10], 'end_date': None, 'start': r['start_time'][:5], 'end': r['end_time'][:5],
+                        'last_date': (r.get('end_date_and_time') or '')[:10] or None,
+                        'kind': (r.get('category_name') or '') + ' / ' + ('park programme' if park else 'library programme'),
+                        'name': r['program_name'], 'place': r.get('address') or '',
+                        'capacity': int(float(cap)) if cap and float(cap) > 0 else None,
+                        'ages': [r.get('min_age'), r.get('max_age')],
+                        'area': 'Chicago Park District park' if park else 'Chicago Public Library branch',
+                        'raw': {'program_id': r['program_id'], 'program_name': r['program_name'], 'address': r.get('address'), 'org_name': r['org_name']}})
+    return out
+
+
+# ActiveNet activity IDs (see SOURCES) of the parks music centre: every term
+# of its adult community chorus class from winter 2025 on, and its summer
+# 2025 sing-along.
+CHORUS = [174841, 178198, 182171, 187986, 191385, 196079, 201027, 207876]
+SING_ALONG = [182176, 182177]
+
+
+def load_activenet():
+    out = []
+    for i in CHORUS + SING_ALONG:
+        what = 'adult community chorus' if i in CHORUS else 'sing-along'
+        d = json.load(open(os.path.join(RAW, 'activenet', 'd%d.json' % i)))['body']['detail']
+        m = json.load(open(os.path.join(RAW, 'activenet', 'm%d.json' % i)))['body']['meeting_and_registration_dates']
+        for p in m['activity_patterns']:
+            # Days off are written "9 Feb 2027" or "11,25 Nov 2025".
+            off = {datetime.datetime.strptime(d + ' ' + x.split(' ', 1)[1], '%d %b %Y').date().isoformat() for x in p['exception_dates'] for d in x.split(' ')[0].split(',')}
+            day, last = D(p['beginning_date']), D(p['ending_date'])
+            while day <= last:
+                for pd in p['pattern_dates']:
+                    if day.strftime('%a') in pd['weekdays'].split(',') and day.isoformat() not in off:
+                        out.append({'src': 'portland-parks-class-listing', 'id': rid('activenet', str(i), day.isoformat()), 'date': day.isoformat(), 'end_date': None,
+                                    'start': pd['starting_time'][:5], 'end': pd['ending_time'][:5],
+                                    'kind': d['category'] + ' / ' + d['activity_type'] + ' (' + what + ')', 'name': d['activity_name'],
+                                    'place': d['centers'][0]['name'], 'area': 'Portland parks music centre, SE Portland',
+                                    'raw': {'activity_id': i, 'activity_number': d['activity_number'], 'season': d['season_name'], 'activity_name': d['activity_name']}})
+                day += datetime.timedelta(days=1)
     return out
 
 
@@ -212,7 +284,7 @@ def specs():
     const g = require('./scripts/generate-fixture.cjs');
     const r = require('./scripts/fixtures/riverside.cjs'), h = require('./scripts/fixtures/hillcrest.cjs');
     const up = s => (s.upcoming || []).map(u => [u.g, u.start.slice(0, 10)]);
-    const ser = s => (s.series || []).map(x => ({g: x.g, title: x.title, start: x.start, hours: x.hours, from: x.from, to: x.to, skip: x.skip || []}));
+    const ser = s => (s.series || []).map(x => ({g: x.g, title: x.title, start: x.start, hours: x.hours, from: x.from, to: x.to, skip: x.skip || [], venue: x.venue, venues: x.venues || {}}));
     console.log(JSON.stringify({
       'maple-street': {clock: '2027-03-01', past: g.PAST, userPast: g.USER_PAST, upcoming: [], series: []},
       riverside: {clock: r.clock.slice(0, 10), past: r.past, userPast: r.userPast, upcoming: up(r), series: ser(r)},
@@ -222,18 +294,15 @@ def specs():
 
 
 # ---- Rules: which kinds of record each past event may be based on -------------------
-# [regex on kind and name, regex on place or None, window in days, flags]
-# Flags: "any day" lets a weekend event take a weekday record and back;
-# "no end" takes the date and start only, for race permits whose window
-# covers set-up and clearing (the event keeps its own length); "date only"
-# takes the day alone, where the record's hours describe a different kind of
-# session (a club race night for a training night, a short city ride for a
-# long club ride) and the event keeps its own hours.
-# An event with no rule stays synthetic. Some were left without one on
-# purpose: the Maple St track night stays the only Tuesday event (the club's
-# race nights are Wednesdays, and the fixture needs its weekday spread), and
-# the Riverside annual meeting and Maple St bulb planting are fixed by Mail
-# messages written around their days.
+# [condition on kind and name, condition on place or None, window in days, flags]
+# A condition is a regex or a function of the record (see matches()). The flag
+# "any day" lets a weekend event take a weekday record and back; "same
+# weekday" keeps the event's weekday (where the fixture needs it). The event
+# takes the record's date, local start and end (and capacity, if set), so a
+# record must give both times.
+# An event with no rule, or no record that fits, stays synthetic. The
+# Riverside annual meeting and Maple St bulb planting have no rule on purpose:
+# Mail messages are written around their days.
 MAPLE_AREA = r'^Brooklyn( community board (6|7|6/7)\b|, large city park)'
 
 
@@ -255,6 +324,52 @@ def school(r):
 
 def block(r):
     return _sha(r['place']) == BLOCK
+
+
+# Riverside's book circle follows one library branch, matched the same way
+# by the SHA-256 of its street address.
+BRANCH = 'a65248794c80fa2bfa18ce8ef5991b3ee48c188f3d67fcb003d096c624466c69'
+
+
+def branch(r):
+    return r['src'] == 'chicago-programs' and _sha(r['place']) == BRANCH
+
+
+def programme(r):
+    return r['src'] == 'chicago-programs'
+
+
+def park_programme(r):
+    return r['src'] == 'chicago-programs' and r['area'].startswith('Chicago Park District')
+
+
+def library_programme(r):
+    return r['src'] == 'chicago-programs' and r['area'].startswith('Chicago Public Library')
+
+
+def nm(rx):
+    """A condition on the record's own name only (not its category)."""
+    return lambda r: re.search(rx, r['name'] or '', re.I) is not None
+
+
+def evening(r):
+    return (r['start'] or '') >= '16:00'
+
+
+def club_size(r):
+    """A programme for a whole club's turnout (capacity 30 or more)."""
+    return (r.get('capacity') or 0) >= 30
+
+
+def thursday(r):
+    return wd(r['date']) == 'Thu'
+
+
+BOOK = (branch, nm(r'^Adult Book Discussion'))
+# A month the branch lists no discussion for: another branch's adult book
+# discussion or club on a Thursday evening.
+OTHER_BOOK = (library_programme, nm(r'^Adult Book (Discussion|Club)'), thursday, evening)
+
 RULES = {
     'maple-street': {
         'g-parents|2025-05-18': [((school, r'Picnic'), None, 21, 'any day')],
@@ -272,43 +387,63 @@ RULES = {
         'g-block|2025-10-19': [(r'Street Tree|Clean', MAPLE_AREA, 14)],
         'g-block|2026-04-18': [(r'Clean', MAPLE_AREA, 28)],
         'g-block|2026-06-27': [(r'^Block Party', block, 28)],
-        'g-runclub|2025-03-02': [(r'\b(5K|10K|Run)\b', r'^Prospect Park', 14, 'no end')],
-        'g-runclub|2025-09-11': [(r'Speed Series', r'^Prospect Park', 21, 'date only')],
-        'g-runclub|2026-01-11': [(r'\b(5K|5k|Run)\b', r'^Prospect Park', 21, 'no end')],
-        'g-runclub|2026-04-11': [(r'\b(5K|5k|10K|Run)\b', r'^Prospect Park', 21, 'no end')],
-        'g-runclub|2026-08-16': [(r'\b(5K|5k|Run)\b', r'^Prospect Park', 28, 'no end')],
-        'g-runclub|2026-11-15': [(r'\b(5K|5k|Run|Trot)\b', r'^Prospect Park', 21, 'no end')],
+        'g-runclub|2025-03-02': [(r'\b(5K|10K|Run)\b', r'^Prospect Park', 14)],
+        'g-runclub|2025-09-11': [(r'Speed Series', r'^Prospect Park', 21)],
+        'g-runclub|2026-01-11': [(r'\b(5K|5k|Run)\b', r'^Prospect Park', 21)],
+        'g-runclub|2026-04-11': [(r'\b(5K|5k|10K|Run)\b', r'^Prospect Park', 21)],
+        'g-runclub|2026-08-16': [(r'\b(5K|5k|Run)\b', r'^Prospect Park', 28)],
+        'g-runclub|2026-11-15': [(r'\b(5K|5k|Run|Trot)\b', r'^Prospect Park', 21), (r'^Special Event', r'^Prospect Park', 7)],
+        'g-parents|2026-10-23': [(r'^Special Event', r'^Prospect Park', 14)],
+        'g-garden|2026-06-21': [(r'Solstice', r'^Prospect Park', 7)],
+        'g-runclub|2025-06-03': [(r'Fitness', MAPLE_AREA, 7)],
+        'g-garden|2025-07-23': [(r'Park Pitch In|Spruce Up|Garden', r'^Prospect Park', 21)],
+        'g-parents|2025-12-13': [(r'^Special Event coffee bark', r'^Prospect Park', 7)],
+        'g-parents|2026-03-14': [(r'^Special Event (Holi|Celebration)$', MAPLE_AREA, 14)],
+        'g-parents|2025-02-07': [(r'school|PS ?\d|Carnival|Winter|Mulch', MAPLE_AREA, 28, 'any day')],
     },
     'riverside': {
-        'g-coop|2025-02-15': [(r'Venue Rental - Social', None, 14)],
-        'g-coop|2025-04-26': [(r'garden|plant|earth day|clean', None, 14)],
-        'g-coop|2025-06-13': [(r'movie', None, 21)],
-        'g-coop|2025-08-24': [(r'clean', None, 21)],
-        'g-coop|2025-10-11': [(r'clean|garden|harvest|volunteer|leaf', None, 14)],
-        'g-coop|2025-12-13': [(r'tree lighting|holiday|winter wonderland|lights', None, 14)],
-        'g-coop|2026-02-22': [(r'Venue Rental - Social', None, 14)],
-        'g-coop|2026-03-25': [(r'garden club|garden cub|seed', None, 21)],
-        'g-otters|2025-03-08': [(r'soccer|futbol', None, 21)],
-        'g-otters|2025-04-19': [(r'soccer|futbol', None, 14)],
-        'g-otters|2025-05-17': [(r'soccer|futbol|picnic', None, 14)],
-        'g-otters|2025-08-30': [(r'soccer|futbol', None, 21)],
-        'g-otters|2025-10-04': [(r'pumpkin|harvest', None, 21)],
-        'g-otters|2025-11-07': [(r'award|banquet|soccer', None, 21)],
-        'g-otters|2026-02-07': [(r'soccer|futsal|futbol', None, 21)],
-        'g-otters|2026-03-14': [(r'soccer|futbol', None, 21)],
+        'g-coop|2025-02-15': [((programme, nm(r'potluck|family night|family valentine|social|dinner')), None, 21)],
+        'g-coop|2025-04-26': [((programme, nm(r'garden|plant|earth day|clean|volunteer')), None, 21)],
+        'g-coop|2025-06-13': [((programme, nm(r'movie|film')), None, 21)],
+        'g-coop|2025-08-24': [((programme, nm(r'bike|bicycle|repair caf|fix-?it|clean')), None, 28)],
+        'g-coop|2025-10-11': [((programme, nm(r'clean|garden|harvest|volunteer|leaf|tree planting')), None, 21)],
+        'g-coop|2025-12-13': [((programme, nm(r'tree lighting|holiday|winter|lights')), None, 14)],
+        'g-coop|2026-02-22': [((programme, nm(r'potluck|family|social|dinner|community')), None, 21, 'same weekday')],
+        'g-coop|2026-03-25': [((programme, nm(r'seed|garden|plant')), None, 21)],
+        'g-otters|2025-03-08': [((park_programme, nm(r'soccer'), club_size), None, 35)],
+        'g-otters|2025-04-19': [((park_programme, nm(r'soccer'), club_size), None, 21)],
+        'g-otters|2025-05-17': [((park_programme, nm(r'picnic|family day|family fishing|spring fest')), None, 21)],
+        'g-otters|2025-08-30': [((park_programme, nm(r'soccer'), club_size), None, 21)],
+        'g-otters|2025-10-04': [((programme, nm(r'pumpkin|harvest|fall fest|halloween')), None, 21)],
+        'g-otters|2025-11-07': [((park_programme, nm(r'soccer|award|banquet|family night'), evening, club_size), None, 28)],
+        'g-otters|2026-02-07': [((park_programme, nm(r'futsal|indoor soccer|soccer'), club_size), None, 35)],
+        'g-otters|2026-03-14': [((park_programme, nm(r'soccer'), club_size), None, 28)],
     },
     'hillcrest': {
         'g-choir|2025-12-13': [(r'Community Choir Concert', None, 7, 'any day')],
+        'g-choir|2025-06-20': [(r'\(sing-along\)', None, 7)],
+        'g-choir|2025-09-13': [(r'Community Music Workshop', None, 14, 'any day')],
+        'g-choir|2026-03-14': [(r'^Classes and activities .*(Recital|Concert)', None, 7)],
+        'g-choir|2026-05-09': [(r'^Classes and activities .*(Recital|Concert)', None, 7)],
+        'g-choir|2025-05-09': [(r'^Community event', None, 7, 'any day')],
+        'g-choir|2026-09-08': [(r'^Community event .*Music', None, 7, 'any day')],
         'g-dogpark|2025-02-22': [(r'^Volunteer event .*(stewardship|restoration|volunteer|work)', None, 14)],
         'g-dogpark|2025-04-19': [(r'^Volunteer event .*(stewardship|restoration|volunteer|work)', None, 14)],
         'g-dogpark|2026-04-18': [(r'^Volunteer event .*(stewardship|restoration|volunteer|work)', None, 14)],
-        'g-cycling|2025-03-23': [(r'Ride', None, 28, 'date only')],
-        'g-cycling|2025-06-01': [(r'Ride', None, 28, 'date only')],
+        # The dog park's social days take a park community event on a
+        # weekend near their day.
+        'g-dogpark|2025-07-13': [(r'^Community event', None, 14)],
+        'g-dogpark|2025-10-26': [(r'^Community event', None, 14)],
+        'g-dogpark|2025-12-13': [(r'^Community event', None, 14)],
+        'g-dogpark|2026-07-12': [(r'^Community event', None, 14)],
+        'g-dogpark|2026-10-25': [(r'^Community event', None, 14)],
+        'g-cycling|2025-03-23': [(r'Ride', None, 28)],
+        'g-cycling|2025-06-01': [(r'Ride', None, 35, 'any day')],
         'g-cycling|2025-08-14': [(r'Bike Bus|Ride', None, 21)],
         'g-cycling|2025-10-05': [(r'Ride', None, 35)],
-        'g-cycling|2026-03-22': [(r'Ride', None, 28, 'date only')],
-        'g-cycling|2026-06-13': [(r'Ride', None, 28, 'date only')],
-        'g-cycling|2026-09-19': [(r'Ride', None, 28, 'date only')],
+        'g-cycling|2026-03-22': [(r'Ride', None, 28)],
+        'g-cycling|2026-06-13': [(r'Ride', None, 35)],
+        'g-cycling|2026-09-19': [(r'Ride', None, 28)],
     },
 }
 SOURCE_OF = {'maple-street': 'nyc', 'riverside': 'chicago', 'hillcrest': 'portland'}
@@ -352,7 +487,7 @@ def pick(slot, rules, pool, lo, taken, clock, used):
     for rule in rules:
         kind_re, place_re, win = rule[:3]
         flags = set(rule[3:])
-        any_day = 'any day' in flags
+        any_day, same_weekday = 'any day' in flags, 'same weekday' in flags
         cands = []
         for r in pool:
             if r['id'] in used or EXCLUDE.search(r['kind'] + ' ' + r['name']):
@@ -368,10 +503,12 @@ def pick(slot, rules, pool, lo, taken, clock, used):
                 continue
             if (wd(r['date']) in WEEKEND) != (wd(day) in WEEKEND) and not any_day:
                 continue
+            if same_weekday and wd(r['date']) != wd(day):
+                continue
             if r.get('end_date') and r['end_date'] != r['date']:
                 continue
             if r['start']:
-                if not r['end'] or not ('06:00' <= r['start'] <= '21:00') or not (60 <= minutes(r['end']) - minutes(r['start']) <= 10 * 60):
+                if not r['end'] or not ('06:00' <= r['start'] <= '21:00') or not (45 <= minutes(r['end']) - minutes(r['start']) <= 10 * 60):
                     continue
             cands.append(((0 if wd(r['date']) == wd(day) else 1), abs(delta), abs(minutes(r['start']) - minutes(start)) if r['start'] else 0, r['id'], r))
         if cands:
@@ -388,17 +525,20 @@ GROUPS = {
         'g-runclub': ('nyc-permitted-events', 'Community 5K races and group runs permitted in the big park, the run club\'s home course.', 'Weekend mornings and weekday evenings'),
     },
     'riverside': {
-        'g-coop': ('chicago-park-district-permits', 'Neighbourhood social and volunteer events that book a park\'s rooms and grounds: room rentals for potlucks and meetings, movie nights, garden club sessions, holiday lights.', 'About monthly, spread over the year'),
-        'g-otters': ('chicago-park-district-permits', 'Youth soccer bookings of park fields in spring and fall seasons, with a fall pumpkin outing.', 'Spring and fall seasons, Saturdays'),
-        'g-bookcircle': ('chicago-public-library-events', 'A branch library\'s monthly adult book discussion: second Thursday of the month, 18:30 to 19:30.', 'Monthly, second Thursday evening, one hour'),
+        'g-coop': ('chicago-programs', 'Neighbourhood social and volunteer programmes at parks and libraries: family dances, Earth Day and volunteer days, movie nights, a repair cafe, holiday events, a seed swap.', 'About monthly, spread over the year'),
+        'g-otters': ('chicago-programs', 'Youth soccer programmes at city parks, spring and fall seasons, Saturday mornings (one south-side park\'s soccer skills classes and others), with a fall pumpkin patch.', 'Spring and fall seasons, Saturdays'),
+        'g-bookcircle': ('chicago-programs', 'One branch library\'s monthly adult book discussion: a Thursday evening each month, 18:00 to 19:00.', 'Monthly, Thursday evening, one hour'),
     },
     'hillcrest': {
-        'g-choir': ('portland-parks-class-listing', 'The city community music centre\'s community chorus class: Tuesdays 18:30 to 20:30 in winter, spring and fall terms, each term ending with a Tuesday evening concert.', 'Weekly on Tuesdays in term, no summer term'),
+        'g-choir': ('portland-parks-class-listing', 'The city community music centre\'s community chorus class: Tuesdays 18:30 to 20:30 in winter, spring, summer and fall terms of nine to twelve weeks, with two or three weeks off between terms.', 'Weekly on Tuesdays in term'),
         'g-dogpark': ('portland-parks-events', 'Park volunteer work days ("stewardship" and "restoration" events): Saturday or weekday mornings, two to three hours.', 'A few times a year, mornings'),
         'g-cycling': ('portland-transportation-events', 'The city\'s community bike rides ("New to Portland" rides, seasonal rides, bike buses), evenings and weekend mornings, spring to fall.', 'Spring to fall, about monthly'),
         'g-library': (None, None, None),
     },
 }
+# Groups modelled on one real organiser or programme (the others combine
+# several organisers of the same kind).
+ONE_ORGANISER = {'maple-street': {'g-parents', 'g-garden'}, 'riverside': {'g-bookcircle'}, 'hillcrest': {'g-choir', 'g-cycling'}}
 SYNTHETIC_GROUP_NOTE = {
     'g-library': 'No Portland library programme listing for 2025 and 2026 could be read (the county library lists upcoming events only), so the group and its programme are made up.',
 }
@@ -431,17 +571,17 @@ VENUES = {
         "Joan's porch, 14 Maple St": (None, None, None, None),
     },
     'riverside': {
-        'Community room': ('chicago-park-district-permits', 'community room (park fieldhouse room rented for social events)', 'Chicago Park District park', r'Venue Rental - Social'),
+        'Community room': ('chicago-programs', 'community room of a park fieldhouse or library branch', 'Chicago park or library branch', programme),
         'Riverside courtyard': (None, None, None, None),
         'Courtyard tables': (None, None, None, None),
         "Pippa's flat, Building C 4F": (None, None, None, None),
         'Building B bike room': (None, None, None, None),
-        'Riverside Park field 3': ('chicago-park-district-permits', 'park soccer field', 'Chicago Park District park', r'soccer'),
-        'Riverside Park pavilion 2': ('chicago-park-district-permits', 'park picnic grove', 'Chicago Park District park', r'picnic'),
-        'Riverside rec center': ('chicago-park-district-permits', 'park fieldhouse', 'Chicago Park District park', r'Venue Rental - Social'),
-        'Riverside rec center gym': ('chicago-park-district-permits', 'park fieldhouse gym', 'Chicago Park District park', r'soccer|futsal'),
-        'Riverside rec center room 2': ('chicago-park-district-permits', 'park fieldhouse meeting room', 'Chicago Park District park', r'Venue Rental - Social'),
-        'Hollins Farm': ('chicago-park-district-permits', 'park grounds used for a pumpkin patch', 'Chicago Park District park', r'pumpkin'),
+        'Riverside Park field 3': ('chicago-programs', 'park soccer field', 'Chicago Park District park', (park_programme, nm(r'soccer'))),
+        'Riverside Park pavilion 2': ('chicago-programs', 'park picnic and fishing area', 'Chicago Park District park', (park_programme, nm(r'fishing|picnic'))),
+        'Riverside rec center': ('chicago-programs', 'park fieldhouse', 'Chicago Park District park', (park_programme, nm(r'soccer'))),
+        'Riverside rec center gym': ('chicago-programs', 'park fieldhouse gym', 'Chicago Park District park', (park_programme, nm(r'soccer|futsal'))),
+        'Riverside rec center room 2': ('chicago-programs', 'park fieldhouse meeting room', 'Chicago Park District park', park_programme),
+        'Hollins Farm': ('chicago-programs', 'park grounds used for a pumpkin patch', 'Chicago Park District park', nm(r'pumpkin')),
     },
     'hillcrest': {
         'Hillcrest Community Church hall': ('portland-parks-class-listing', 'community music centre hall (city recreation building)', 'Portland, Oregon (southeast)', None),
@@ -459,8 +599,40 @@ VENUES = {
 }
 
 # Weekly and monthly series based on a real programme.
-CHOIR_TERMS = [('2025-01-07', '2025-03-11'), ('2025-03-18', '2025-06-03'), ('2025-09-02', '2025-12-16'),
-               ('2026-01-06', '2026-03-10'), ('2026-03-17', '2026-06-02'), ('2026-09-08', '2026-12-15')]
+
+
+def entry(r):
+    """A listings.json event entry. Every event field the source publishes is
+    taken: the date, the local start and end, the kind of event, the area and
+    the capacity where the source sets one."""
+    published = ['date', 'start', 'end', 'kind', 'area'] + (['capacity'] if r.get('capacity') else [])
+    return {'source_id': r['src'], 'record': r['id'], 'date': r['date'], 'start': r['start'], 'end': r['end'],
+            'kind': re.sub(r'\s+', ' ', r['kind']).strip(), 'area': r['area'],
+            **({'capacity': r['capacity']} if r.get('capacity') else {}), 'published': published}
+
+
+def choir_terms(pool):
+    """First and last listed session of each term of the chorus class."""
+    terms = {}
+    for r in pool:
+        if r['src'] == 'portland-parks-class-listing' and 'chorus' in r['kind']:
+            t = terms.setdefault(r['raw']['activity_id'], [r['date'], r['date']])
+            t[0], t[1] = min(t[0], r['date']), max(t[1], r['date'])
+    return [{'from': a, 'to': b} for a, b in sorted(terms.values())]
+
+
+def rehearsal_days(sp, g):
+    """Days of a weekly series in the spec, before the clock."""
+    out = []
+    for x in sp['series']:
+        if x['g'] != g:
+            continue
+        day = D(x['from'])
+        while day <= D(x['to']):
+            if day.isoformat() not in x['skip'] and day.isoformat() < sp['clock']:
+                out.append(day.isoformat())
+            day += datetime.timedelta(days=7)
+    return out
 
 
 def second_thursday(month):
@@ -471,7 +643,7 @@ def second_thursday(month):
 
 def main():
     spec = specs()
-    pools = {'nyc': load_nyc(), 'chicago': load_chicago_permits(), 'portland': load_portland()}
+    pools = {'nyc': load_nyc(), 'chicago': load_chicago_permits() + load_chicago_programs(), 'portland': load_portland() + load_activenet()}
     out = {'schema': 'stoopside.real-listings.v1',
            'note': 'Anonymised extract of real public event listings (see provenance.json). Built by extract-listings.py from raw files kept outside the repository. Each entry keeps only the date, local start and end, the kind of event, the kind of place and the area; names of people, organisers, businesses and exact places are not kept. "record" is the first 16 hex digits of the SHA-256 of the raw row.',
            'fixtures': {}}
@@ -480,6 +652,8 @@ def main():
         sp = spec[fx]
         lo, taken = constraints(sp)
         pool, used, events = pools[SOURCE_OF[fx]], set(), {}
+        if fx == 'riverside':
+            rules = {**rules, **{p[0] + '|' + p[1]: [(BOOK, None, 21), (OTHER_BOOK, None, 21)] for p in sp['past'] if p[0] == 'g-bookcircle'}}
         for slot in sorted(sp['past'], key=lambda p: (p[1], p[0])):
             key = slot[0] + '|' + slot[1]
             if key not in rules:
@@ -487,38 +661,53 @@ def main():
             r, flags = pick(slot, rules[key], pool, lo.get(key, '2025-01-25'), taken, sp['clock'], used)
             if not r:
                 continue
-            start = None if 'date only' in flags else r['start']
-            end = None if ('no end' in flags or 'date only' in flags) else r['end']
             used.add(r['id'])
             taken.setdefault(slot[0], set()).add(r['date'])
-            fields = ['date'] + (['start'] if start else []) + (['end'] if end else [])
-            events[key] = {'source_id': r['src'], 'record': r['id'], 'date': r['date'], 'start': start, 'end': end,
-                           'kind': re.sub(r'\s+', ' ', r['kind']).strip(), 'area': r['area'], 'real_fields': fields}
+            events[key] = entry(r)
             selection[fx + ' ' + key] = {'title': slot[4], 'record': r['id'], **r['raw'], 'date': r['date'], 'start': r['start'], 'end': r['end']}
         series = {}
         if fx == 'hillcrest':
+            # A rehearsal held on a listed session of the chorus class is
+            # based on that session.
+            sessions = {r['date']: r for r in pool if r['src'] == 'portland-parks-class-listing' and 'chorus' in r['kind']}
+            for day in rehearsal_days(sp, 'g-choir'):
+                if day in sessions:
+                    events['g-choir|' + day] = entry(sessions[day])
+                    selection[fx + ' g-choir|' + day] = {'title': 'Tuesday rehearsal', 'record': sessions[day]['id'], **sessions[day]['raw'], 'date': day}
             series['g-choir|Tuesday rehearsal'] = {'source_id': 'portland-parks-class-listing', 'start': '18:30', 'end': '20:30',
-                                                   'terms': [{'from': a, 'to': b} for a, b in CHOIR_TERMS],
-                                                   'real_fields': ['weekday', 'start', 'end', 'term pattern'],
-                                                   'note': 'Tuesdays 18:30 to 20:30 in term, from the community chorus class listing; the terms run from early January, mid March and early September to the Tuesday concerts the parks bureau listed (2025-03-11, 2025-12-16, 2026-03-10, 2026-06-02); the spring 2025 and fall 2026 term ends follow the same pattern. Weeks outside a term (June to August) are not in the programme.'}
+                                                   'terms': choir_terms(pool),
+                                                   'real_fields': ['weekday', 'start', 'end'],
+                                                   'note': 'Tuesdays 18:30 to 20:30, from the community chorus class listing: every term from winter 2025 to fall 2026 (eight terms, listed sessions with the days off removed). A rehearsal on a listed session is based on that session; a week with no session (between terms or a day off) keeps the weekday and hours only.'}
         if fx == 'riverside':
-            months = sorted({p[1][:7] for p in sp['past'] if p[0] == 'g-bookcircle'})
-            series['g-bookcircle|monthly'] = {'source_id': 'chicago-public-library-events', 'start': '18:30', 'end': '19:30', 'weekday': 'Thu', 'rule': 'second Thursday of the month',
+            # Months the branch's discussion has no dated record for (the
+            # listing has gaps) follow its cadence: second Thursday, at the
+            # hours its records give.
+            book = [r for r in pool if matches(BOOK, r, r['kind'] + ' ' + r['name'])]
+            hours = sorted({(r['start'], r['end']) for r in book}, key=lambda h: -sum(1 for r in book if (r['start'], r['end']) == h))[0]
+            months = sorted({p[1][:7] for p in sp['past'] if p[0] == 'g-bookcircle' and p[0] + '|' + p[1] not in events})
+            series['g-bookcircle|monthly'] = {'source_id': 'chicago-programs', 'start': hours[0], 'end': hours[1], 'weekday': 'Thu', 'rule': 'second Thursday of the month',
                                               'dates': {m: second_thursday(m) for m in months}, 'real_fields': ['weekday', 'start', 'end', 'monthly cadence'],
-                                              'note': 'A branch library\'s adult book discussion meets on the second Thursday of every month, 18:30 to 19:30 (Chicago Public Library listing, which covers 2026-12 on); each book night is put on that day of its month.'}
+                                              'records': len(book),
+                                              'note': 'The branch library\'s adult book discussion meets on the second Thursday of the month, %s to %s (%d dated records in 2025 and 2026); a month with no record in the listing is put on that day.' % (hours[0], hours[1], len(book))}
         groups = {}
         for g, (src, model, cadence) in GROUPS[fx].items():
             n = sum(1 for k in events if k.startswith(g + '|')) + (1 if any(k.startswith(g + '|') for k in series) else 0)
-            groups[g] = {'source_id': src, 'model': model, 'cadence': cadence, 'events_based_on_records': sum(1 for k in events if k.startswith(g + '|'))} if src else \
+            groups[g] = {'source_id': src, 'model': model, 'cadence': cadence, 'one_organiser': g in ONE_ORGANISER[fx], 'events_based_on_records': sum(1 for k in events if k.startswith(g + '|'))} if src else \
                 {'source_id': None, 'note': SYNTHETIC_GROUP_NOTE.get(g, '')}
-        venues = {}
+        venues, by_id = {}, {r['id']: r for r in pool}
         for v, (src, vtype, area, rx) in VENUES[fx].items():
             if src and rx:
                 # The kind of place must be one the source actually lists.
                 seen = sum(1 for r in pool if r['src'] == src and (matches(rx, r, r['kind'] + ' ' + r['name']) if callable(rx) or isinstance(rx, tuple) else any(re.search(rx, x or '', re.I) for x in (r['kind'], r['name'], r['place']))))
                 if not seen:
                     raise SystemExit(f'{fx}: no {src} record for venue {v!r}')
-            venues[v] = {'source_id': src, 'type': vtype, 'area': area} if src else {'source_id': None}
+            # The real places behind the records this venue's events are
+            # based on: one place makes the venue a model of that place.
+            keys = [p[0] + '|' + p[1] for p in sp['past'] if p[5] == v] + \
+                [x['g'] + '|' + day for x in sp['series'] for day in rehearsal_days(sp, x['g']) if (x['venues'].get(day) or x['venue']) == v]
+            places = collections.Counter(_sha(by_id[events[k]['record']]['place'])[:16] for k in keys if k in events)
+            venues[v] = {'source_id': src, 'type': vtype, 'area': area, 'events_on_records': sum(places.values()),
+                         **({'place': places.most_common(1)[0][0], 'places': len(places)} if places else {'places': 0})} if src else {'source_id': None}
         out['fixtures'][fx] = {'events': events, 'series': series, 'groups': groups, 'venues': venues}
     path = os.path.join(HERE, 'listings.json')
     with open(path, 'w') as f:

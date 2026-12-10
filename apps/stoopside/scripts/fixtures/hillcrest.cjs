@@ -155,7 +155,7 @@ module.exports = {
     [D, '2026-10-25', '11:00', 1.5, 'Howl-o-ween costume parade', 'Hillcrest dog park', 60, 3],
     [Y, '2025-03-23', '08:00', 3, 'Season opener ride', 'Hillcrest bike shop', 30, 0],
     [Y, '2025-06-01', '07:30', 4, 'Lakeshore 40', 'Lakeshore trailhead', 30, 0],
-    [Y, '2025-08-14', '06:30', 1.5, 'Hill climb morning', 'Ridge Road turnout', 20, 0],
+    [Y, '2025-08-14', '06:30', 1.5, 'Hill climb morning', 'Ridge Road turnout', 18, 0],
     [Y, '2025-10-05', '08:30', 3.5, 'Fall colors ride', 'Hillcrest bike shop', 30, 0, {moved: 30}],
     [Y, '2026-03-22', '08:00', 2.5, 'Season opener ride', 'Hillcrest bike shop', 30, 0],
     [Y, '2026-06-13', '07:30', 4, 'Lakeshore 40', 'Lakeshore trailhead', 30, 0, {yes: [26], openBy: '2026-05-29'}],
@@ -173,8 +173,7 @@ module.exports = {
   // the city community chorus it is based on (scripts/fixtures/real/
   // listings.json). Each rehearsal is its own event, posted about a week
   // ahead (the app has no recurrence feature). It skips the week after each
-  // concert, the winter break and the Tuesday the fall kickoff took its
-  // place; one week it met in the side chapel, and one was called off for a
+  // concert, the winter break and the Tuesday before the fall kickoff; one week it met in the side chapel, and one was called off for a
   // wedding in the hall.
   series: [{g: H, title: 'Tuesday rehearsal', start: '18:30', hours: 2, venue: 'Hillcrest Community Church hall', capacity: 35, guest_limit: 0,
     from: '2025-01-21', to: '2026-11-17', skip: ['2025-05-13', '2025-12-16', '2025-12-23', '2025-12-30', '2026-05-12', '2026-09-08'],
@@ -253,7 +252,7 @@ module.exports = {
   ],
   swaps: [
     {id: 'sw-0016', sheet_id: 's-0034', from: 17, to: 1, give_slot: 'treats', want_slot: 'towels', state: 'expired',
-      proposed_at: '2026-07-01T18:00:00-07:00', expires_at: '2026-07-03T18:00:00-07:00', decided_at: '2026-07-03T18:00:00-07:00'},
+      proposed_at: '2026-07-08T18:00:00-07:00', expires_at: '2026-07-10T18:00:00-07:00', decided_at: '2026-07-10T18:00:00-07:00'},
     {id: 'sw-0021', sheet_id: 's-0042', from: 29, to: 1, give_slot: 'mulch', want_slot: 'coffee', state: 'proposed',
       proposed_at: '2026-11-17T20:00:00-08:00', expires_at: '2026-11-19T20:00:00-08:00', decided_at: null},
   ],

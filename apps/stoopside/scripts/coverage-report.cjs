@@ -147,13 +147,14 @@ function build() {
       const rows = monthTable(rs.map(r => day(r.at)));
       for (const m of MONTHS) globalByLabel[l][m] += rows[m];
       byLabel[l] = {records: rs.length, distinct_dates: new Set(rs.map(r => day(r.at))).size, records_by_month: rows,
-        ...(l === 'mixed' ? {list: rs.map(r => ({record: `${r.collection}/${r.id}`, field: r.field, date: day(r.at)}))} : {})};
+        ...(l !== 'synthetic' ? {list: rs.map(r => ({record: `${r.collection}/${r.id}`, field: r.field, date: day(r.at)}))} : {})};
     }
     sources.push({
-      source_id: f.key, kind: byLabel.mixed.records || byLabel.real.records ? 'synthetic with mixed records' : 'synthetic',
+      source_id: f.key, kind: byLabel.real.records ? 'synthetic with real and mixed records' : byLabel.mixed.records ? 'synthetic with mixed records' : 'synthetic',
       labels: {file: labels.file, sha256: sha(labels.file)},
       by_kind: byKind(labels, seed, mail),
       events_by_month: eventsByMonth,
+      past_events_in_window: Object.fromEntries(LABELS.map(l => [l, eventStarts.filter(r => labelOf(labels, r) === l).length])),
       sources_used: sourcesUsed,
       provenance: byLabel,
       files: {seed: f.seed, seed_sha256: sha(f.seed), binding: f.binding, binding_sha256: sha(f.binding),
@@ -204,7 +205,8 @@ function build() {
     time_zone: ZONE,
     time_zone_note: 'Etc/GMT+5 is the IANA fixed-offset zone for UTC-05:00 with no daylight-saving change, used here as one counting zone so a single global deduplicated count is possible. The groups themselves use America/New_York (Maple St), America/Chicago (Riverside) and America/Los_Angeles (Hillcrest), with daylight saving time; each source\'s count in its own time zone is also given.',
     window: WINDOW,
-    provenance: 'Groups, venues and past events are labelled real, mixed or synthetic per record in fixtures/provenance/<fixture>.json. A mixed group takes its topic, cadence and season from a real organiser or programme, a mixed venue its kind of place and area, and a mixed event its date and, where the listing gives them, local start and end (or the weekday, hours and term or monthly pattern of a real programme) from real public listings of 2025 and 2026 in one city per fixture (scripts/fixtures/real/listings.json and provenance.json); four events take date, times and size from Cambridge open data (the anchor source below). Names, titles, descriptions and exact places are made up, so no record is wholly real. Members, memberships, RSVPs, posts, sheets, swaps, notifications and Mail are all synthetic: they are private account activity, which no public source has. No real group name, person, post or message is used. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.',
+    label_definitions: require('./provenance-labels.cjs').DEFINITIONS.map(([label, meaning]) => ({label, meaning})),
+    provenance: 'Groups, venues and past events are labelled real (anonymised), mixed or synthetic per record in fixtures/provenance/<fixture>.json, by the definitions below. They are based on real public listings of 2025 and 2026 in one city per fixture (scripts/fixtures/real/listings.json and provenance.json); four events take date, times and size from Cambridge open data (the anchor source below), so they are mixed. Names, titles, description wording, exact places and IDs are always made up. Members, memberships, RSVPs, posts, sheets, swaps, notifications and Mail are all synthetic: they are private account activity, which no public source has. No real group name, person, post or message is used. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.',
     authoritative_fields: FIELDS.map(([collection, field, meaning]) => ({collection, field, meaning})),
     excluded_fields: EXCLUDED.map(([collection, field, reason]) => ({collection, field, reason})),
     counting_rules: [
@@ -232,6 +234,17 @@ function markdown(r) {
   L.push(`- **Counting time zone:** \`${r.time_zone}\`. ${r.time_zone_note}`);
   L.push(`- **Provenance:** ${r.provenance}`);
   L.push(`- **Invalid or missing dates:** ${r.invalid.length ? r.invalid.length + ' (listed in coverage.json)' : 'none'}.`, '');
+  L.push('## Label definitions', '');
+  for (const d of r.label_definitions) L.push(`- **${d.label}:** ${d.meaning}.`);
+  L.push('');
+  L.push('## Past events in the window', '');
+  L.push('Event starts from 2025-01-01 up to each fixture\'s clock (the events a reader of the past sees), as real / mixed / synthetic, with the real share and the real-or-mixed share.', '');
+  L.push('| Fixture | Real / mixed / synthetic | Real | Real or mixed |', '| :--- | :--- | ---: | ---: |');
+  for (const s of r.sources) {
+    const v = s.past_events_in_window, n = v.real + v.mixed + v.synthetic;
+    L.push(`| ${s.source_id} | ${v.real} / ${v.mixed} / ${v.synthetic} | ${Math.round(100 * v.real / n)}% | ${Math.round(100 * (v.real + v.mixed) / n)}% |`);
+  }
+  L.push('');
   L.push('## Which source covers the window', '');
   L.push('Maple St is the full-window source: its history runs from January 2025 to its clock (2027-03-01), so every month of 2025 and 2026 has records. Riverside and Hillcrest are bounded by their clocks by design: each fixture is a snapshot taken at its clock (Riverside 2026-04-20, Hillcrest 2026-11-18), and a fixture has no history after its own clock (a load at an earlier clock is refused). Their months after the clock hold only upcoming events (scheduled, not history) or nothing. For an earlier start, scripts/generate-fixture.cjs --cutoff builds any fixture as it stood at that instant. Together the three sources cover every month of the window; the global row below is the deduplicated union.', '');
   L.push('## Totals', '');
@@ -240,7 +253,7 @@ function markdown(r) {
   for (const s of r.sources) {
     L.push(`| ${s.source_id} | ${s.kind} | ${s.clock} | ${s.dated_records_total} | ${s.history_records_in_window} | ${s.distinct_dates} | ${s.earliest} | ${s.latest} | ${s.distinct_dates_in_group_time_zone.count} (\`${s.distinct_dates_in_group_time_zone.zone}\`) | ${s.empty_months.length ? s.empty_months.join(', ') : 'none'} |`);
   }
-  L.push(`| **global (deduplicated)** | synthetic with mixed records | | | | **${r.global.distinct_dates}** | ${r.global.earliest} | ${r.global.latest} | | ${r.global.empty_months.length ? r.global.empty_months.join(', ') : 'none'} |`, '');
+  L.push(`| **global (deduplicated)** | synthetic with real and mixed records | | | | **${r.global.distinct_dates}** | ${r.global.earliest} | ${r.global.latest} | | ${r.global.empty_months.length ? r.global.empty_months.join(', ') : 'none'} |`, '');
   L.push('## Distinct history dates by month', '');
   L.push('Scheduled event starts after a fixture\'s clock are shown in brackets and are not part of the history count.', '');
   L.push(`| Month | ${r.sources.map(s => s.source_id).join(' | ')} | global |`);
@@ -251,15 +264,16 @@ function markdown(r) {
   }
   L.push('');
   const pct = (v, all = v.real + v.mixed + v.synthetic) => all ? Math.round(100 * (v.real + v.mixed) / all) + '%' : '-';
+  const rpct = (v, all = v.real + v.mixed + v.synthetic) => all ? Math.round(100 * v.real / all) + '%' : '-';
   const trio = v => `${v.real} / ${v.mixed} / ${v.synthetic}`;
   L.push('## Real share by record kind', '');
-  L.push('Records of each kind in each fixture, as real / mixed / synthetic, and the share that is real or mixed. Groups, venues and events are labelled one by one in `fixtures/provenance/<fixture>.json` (with the source and, for mixed and synthetic ones, what was taken, inferred or made up). The other kinds are synthetic as a whole: they are the members\' own account activity, which no public listing has.', '');
-  L.push(`| Kind | ${r.sources.map(x => x.source_id).join(' | ')} | all fixtures | real or mixed |`);
-  L.push(`| :--- | ${r.sources.map(() => ':---').join(' | ')} | :--- | ---: |`);
-  for (const k of Object.keys(r.by_kind_all_fixtures)) L.push(`| ${k} | ${r.sources.map(x => `${trio(x.by_kind[k])} (${pct(x.by_kind[k])})`).join(' | ')} | ${trio(r.by_kind_all_fixtures[k])} | ${pct(r.by_kind_all_fixtures[k])} |`);
+  L.push('Records of each kind in each fixture, as real / mixed / synthetic, with the real share and the real-or-mixed share in brackets. Groups, venues and events are labelled one by one in `fixtures/provenance/<fixture>.json` (with the source, the record and what was taken, inferred or made up). The other kinds are synthetic as a whole: they are the members\' own account activity, which no public listing has. The event counts include upcoming events after each clock, which are all synthetic (written for the tasks with pinned IDs).', '');
+  L.push(`| Kind | ${r.sources.map(x => x.source_id).join(' | ')} | all fixtures | real | real or mixed |`);
+  L.push(`| :--- | ${r.sources.map(() => ':---').join(' | ')} | :--- | ---: | ---: |`);
+  for (const k of Object.keys(r.by_kind_all_fixtures)) L.push(`| ${k} | ${r.sources.map(x => `${trio(x.by_kind[k])} (${rpct(x.by_kind[k])}, ${pct(x.by_kind[k])})`).join(' | ')} | ${trio(r.by_kind_all_fixtures[k])} | ${rpct(r.by_kind_all_fixtures[k])} | ${pct(r.by_kind_all_fixtures[k])} |`);
   L.push('');
   L.push('## Events by month and provenance', '');
-  L.push('Event starts in the window up to each fixture\'s clock, as real / mixed / synthetic. Upcoming events after a clock are not counted here (they are all synthetic, written for the tasks with pinned IDs). A month with no mixed event has no listing-based event in that fixture: either no event of that group fell in it or no listing of the kind fitted.', '');
+  L.push('Event starts in the window up to each fixture\'s clock, as real / mixed / synthetic. Upcoming events after a clock are not counted here (they are all synthetic, written for the tasks with pinned IDs). Why each mixed or synthetic event is not real is in its label note.', '');
   L.push(`| Month | ${r.sources.map(x => x.source_id).join(' | ')} | all fixtures |`);
   L.push(`| :--- | ${r.sources.map(() => '---:').join(' | ')} | ---: |`);
   const evTot = Object.fromEntries(LABELS.map(l => [l, Object.fromEntries(MONTHS.map(m => [m, r.sources.reduce((a, x) => a + x.events_by_month[l][m], 0)]))]));
@@ -277,7 +291,7 @@ function markdown(r) {
   const anchorUse = r.sources.map(x => x.sources_used[r.real_anchor.source_id] ? `${x.source_id} 0 / 0 / ${x.sources_used[r.real_anchor.source_id].events}` : null).filter(Boolean).join('; ');
   L.push(`| ${r.real_anchor.source_id} | Cambridge, Massachusetts | ${r.real_anchor.collected_at.slice(0, 10)} | ${r.real_anchor.license} | ${anchorUse} |`, '');
   L.push('## All dated records by month and provenance', '');
-  L.push(`Dated history records in the window (not distinct dates), split by provenance. Each cell is synthetic / mixed / real. A mixed record is the start of a mixed event or the founding date of a mixed group; every other dated record is member activity and synthetic. The last column is the real-data anchor itself (\`${r.real_anchor.file}\`, ${r.real_anchor.records} real public event records by event date, ${r.real_anchor.license}, collected ${r.real_anchor.collected_at}); the generator reads it and no fixture loads it as is.`, '');
+  L.push(`Dated history records in the window (not distinct dates), split by provenance. Each cell is synthetic / mixed / real. A real or mixed record is the start of a real or mixed event or the founding date of a real or mixed group; every other dated record is member activity and synthetic. The last column is the real-data anchor itself (\`${r.real_anchor.file}\`, ${r.real_anchor.records} real public event records by event date, ${r.real_anchor.license}, collected ${r.real_anchor.collected_at}); the generator reads it and no fixture loads it as is.`, '');
   L.push(`| Month | ${r.sources.map(s => s.source_id).join(' | ')} | all fixtures | ${r.real_anchor.source_id} (real) |`);
   L.push(`| :--- | ${r.sources.map(() => '---:').join(' | ')} | ---: | ---: |`);
   const cell = by => m => `${by.synthetic.records_by_month[m]} / ${by.mixed.records_by_month[m]} / ${by.real.records_by_month[m]}`;
@@ -286,7 +300,7 @@ function markdown(r) {
   const tot = by => LABELS.map(l => by[l].records).reverse().join(' / ');
   const gtot = LABELS.map(l => MONTHS.reduce((a, m) => a + r.global.records_by_provenance_and_month[l][m], 0)).reverse().join(' / ');
   L.push(`| **total** | ${r.sources.map(s => tot(s.provenance)).join(' | ')} | ${gtot} | ${r.real_anchor.records} |`, '');
-  L.push('Which record is mixed, its source and what it takes from it: ' + r.sources.map(x => `\`${x.labels.file}\``).join(', ') + '.', '');
+  L.push('Which record is real or mixed, its source and what it takes from it: ' + r.sources.map(x => `\`${x.labels.file}\``).join(', ') + '.', '');
   L.push('## Gaps and reasons', '');
   for (const s of r.sources) {
     const span = s.empty_months.length === 1 ? s.empty_months[0] : `${s.empty_months[0]} to ${s.empty_months.at(-1)} (${s.empty_months.length} months)`;

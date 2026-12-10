@@ -235,11 +235,20 @@ test('the committed coverage report (evidence/coverage.json and .md) matches a f
     const ds = require('../contribution/dataset.json').sources.find(x => x.source_id === s.source_id).generation.parameters;
     const labels = JSON.parse(fs.readFileSync(path.join(__dirname, '..', ds.provenance.labels), 'utf8'));
     assert.equal(s.labels.file, ds.provenance.labels);
-    assert.equal(s.kind, 'synthetic with mixed records');
-    assert.equal(s.provenance.real.records, 0);
-    const mixed = [...labels.events.filter(([, v]) => v.label === 'mixed').map(([id]) => 'events/' + id), ...labels.groups.filter(([, v]) => v.label === 'mixed').map(([id]) => 'groups/' + id)];
-    for (const x of s.provenance.mixed.list) assert.ok(mixed.includes(x.record), `${s.source_id}: ${x.record} is counted mixed but not labelled so`);
-    assert.equal(s.provenance.synthetic.records + s.provenance.mixed.records, s.history_records_in_window);
+    assert.equal(s.kind, 'synthetic with real and mixed records');
+    for (const l of ['real', 'mixed']) {
+      const ids = [...labels.events.filter(([, v]) => v.label === l).map(([id]) => 'events/' + id), ...labels.groups.filter(([, v]) => v.label === l).map(([id]) => 'groups/' + id)];
+      for (const x of s.provenance[l].list) assert.ok(ids.includes(x.record), `${s.source_id}: ${x.record} is counted ${l} but not labelled so`);
+    }
+    assert.equal(s.provenance.synthetic.records + s.provenance.mixed.records + s.provenance.real.records, s.history_records_in_window);
+    // Real (anonymised) events are most of the past events in the window
+    // where the listings allow it (see README, Data).
+    const past = s.past_events_in_window, n = past.real + past.mixed + past.synthetic;
+    assert.ok(past.real / n >= 0.75, `${s.source_id}: ${past.real} of ${n} past events are real`);
+    for (const m of Object.keys(s.events_by_month.real)) {
+      const v = Object.fromEntries(['real', 'mixed', 'synthetic'].map(l => [l, s.events_by_month[l][m]]));
+      if (v.real + v.mixed + v.synthetic) assert.ok(v.real + v.mixed > v.synthetic, `${s.source_id} ${m}: real or mixed events are not the majority`);
+    }
     for (const kind of ['groups', 'venues', 'events']) {
       const k = s.by_kind[kind];
       assert.ok(k.real + k.mixed > k.synthetic, `${s.source_id}: real or mixed ${kind} are not the majority`);

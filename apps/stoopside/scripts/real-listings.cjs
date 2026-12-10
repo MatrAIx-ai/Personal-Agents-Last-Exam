@@ -4,7 +4,9 @@
 // event keeps its spec key (group and the date written in the spec), so its
 // ID, description, sheet and the user's answer stay attached; the date, local
 // start and end come from the record it is based on where the record gives
-// them. Days the spec fixes relative to the event move with it: a
+// them, and the capacity where the record sets one. A week of a weekly
+// series is based on a record only when the record is on that same day (the
+// series keeps its days). Days the spec fixes relative to the event move with it: a
 // cancellation always, the user's own answer and an "RSVPs open by" day only
 // when the event moved earlier (a later event keeps them, they are still
 // before it).
@@ -24,8 +26,9 @@ function fixture(key) {
 // Where and when a past spec row is held. `row` is [group, date, start, hours, ...].
 function place(key, row, {series = false} = {}) {
   const [g, date, start, hours] = row, f = fixture(key);
-  let rec = null, out = {date, start, hours, delta: 0, basis: null};
+  let rec = f.events[g + '|' + date], out = {date, start, hours, delta: 0, basis: null};
   if (series) {
+    if (rec && rec.date === date) return {...out, start: rec.start, hours: hoursBetween(rec.start, rec.end), basis: 'record', capacity: rec.capacity || null};
     const sr = Object.entries(f.series).find(([k]) => k.startsWith(g + '|'));
     if (sr) out = {...out, start: sr[1].start, hours: hoursBetween(sr[1].start, sr[1].end), basis: 'series'};
     return out;
@@ -35,10 +38,9 @@ function place(key, row, {series = false} = {}) {
     const d = monthly.dates[date.slice(0, 7)];
     return {date: d, start: monthly.start, hours: hoursBetween(monthly.start, monthly.end), delta: daysBetween(date, d), basis: 'series'};
   }
-  rec = f.events[g + '|' + date];
   if (!rec) return out;
   return {date: rec.date, start: rec.start || start, hours: rec.start && rec.end ? hoursBetween(rec.start, rec.end) : hours,
-    delta: daysBetween(date, rec.date), basis: 'record'};
+    delta: daysBetween(date, rec.date), basis: 'record', capacity: rec.capacity || null};
 }
 
 // Options and the user's answer moved with the event (see above).
