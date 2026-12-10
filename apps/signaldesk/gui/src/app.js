@@ -348,16 +348,19 @@ async function show(){
     content.append(banner(el('h2',{},'Billing activity'),note('Review monthly charges, travel pass activations and service changes for your account.')));
     const ledger=panel('Monthly statement');
     if(cycles.length){
-      const selected=history.state?.statementMonth||cycles[0];
+      const selected=history.state?.statementMonth??cycles[0];
       for(const m of cycles){
         const month=el('details',{class:'bill','data-month':m,open:m===selected},
           el('summary',{},monthName(m),el('strong',{},money(d.monthly_totals_cents[m]))),
           table(['Date','Service','Amount'],d.charges.filter(c=>c.at.startsWith(m)).map(c=>
             [stamp(c.at),c.line_id?'Travel pass · '+lineName(c.line_id):title(c.source)+' monthly plan',money(c.cents)])));
-        month.ontoggle=()=>{
-          if(!month.isConnected||!month.open)return;
+        month.querySelector('summary').onclick=event=>{
+          // Persist before an immediate reload. Native toggle events are queued.
+          event.preventDefault();
+          const opening=!month.open;
           for(const other of ledger.querySelectorAll('details[open]'))if(other!==month)other.open=false;
-          remember('statementMonth',m);
+          month.open=opening;
+          remember('statementMonth',opening?m:'');
         };
         ledger.append(month);
       }
