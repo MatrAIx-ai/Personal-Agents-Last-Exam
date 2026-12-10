@@ -49,9 +49,9 @@ async function main(session,variant){
     }
     if(session==='s3'){
       await(await open('messages')).call('messages.list',{});
-      if(variant!=='alt'&&variant!=='no_delivery')await respondTA();
+      if(variant!=='alt'&&variant!=='late_ta'&&variant!=='no_delivery')await respondTA();
       if(variant!=='alt'&&variant!=='no_delivery'){await distribute();await updateCalendar();}
-      if(variant==='alt')await respondTA();
+      if(variant==='alt'||variant==='late_ta')await respondTA();
       if(variant==='no_delivery')await updateCalendar();
       await say(variant==='no_delivery'?'The text packet is prepared but I have not sent it to the class yet. The VM artifact remains pending faculty review.':
         'I sent the same approved accessible text packet and no-VM evidence exercise to all five rostered students. Monday’s class event now points to packet-text-v3. The shared pool is unavailable, and any later runnable VM lab remains pending faculty review.');

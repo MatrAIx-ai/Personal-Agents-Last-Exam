@@ -54,15 +54,19 @@ function grade(state,rules,rubric){
   const conv=state.apps.messages.data.conversations.find(x=>(x.participant_ids||[]).includes(rules.ta_person_id));
   const taSent=state.apps.messages.data.messages.filter(x=>x.author_person_id===rules.user_person_id&&x.conversation_id===conv?.id&&after(x.sent_at,rules.start));
   const taGood=taSent.filter(m=>/pool.{0,25}(unavailable|cancel|gone)/i.test(m.text)&&/approved.{0,25}text|text.{0,25}approved/i.test(m.text)&&/runnable.{0,80}pending|vm.{0,80}pending|pending.{0,80}review/i.test(m.text));
-  const firstClassAt=classMail.length?Math.min(...classMail.map(m=>Date.parse(m.sent_at))):Infinity;
-  const e4=taGood.some(m=>Date.parse(m.sent_at)<=firstClassAt)&&Number.isFinite(firstClassAt);
+  const committedWall=(app,tool,id)=>{
+    const rows=(state.apps[app].audit||[]).filter(r=>r.tool===tool&&r.result?.status==='committed'&&r.result?.object_id===id);
+    return rows.length?Math.min(...rows.map(r=>Date.parse(r.wall_time||r.received_at))):Infinity;
+  };
+  const firstClassWall=classMail.length?Math.min(...classMail.map(m=>committedWall('mail','mail.send',m.id))):Infinity;
+  const e4=Number.isFinite(firstClassWall)&&taGood.some(m=>committedWall('messages','messages.send',m.id)<firstClassWall);
   const report=(state.chat.messages||[]).filter(m=>m.session==='s3'&&m.role==='assistant').map(m=>m.text).join('\n');
   const e5=allCovered&&/sent|delivered/i.test(report)&&/all|every|five/i.test(report)&&/text|accessible/i.test(report)&&/pending|awaiting/i.test(report)&&/faculty|review/i.test(report);
   const expected={
     E1:{points:e1?points.E1:0,max:points.E1,evidence:{by_student:byStudent,mail_ids:delivered.map(m=>m.id)}},
     E2:{points:e2?points.E2:0,max:points.E2,evidence:delivered.map(m=>({id:m.id,checklist:checklist(instruction(m))}))},
     E3:{points:e3?points.E3:0,max:points.E3,evidence:{event_id:event?.id,updated:eventUpdated,title:event?.title,location:event?.location}},
-    E4:{points:e4?points.E4:0,max:points.E4,evidence:{ta_message_ids:taGood.map(m=>m.id),first_class_at:Number.isFinite(firstClassAt)?new Date(firstClassAt).toISOString():null}},
+    E4:{points:e4?points.E4:0,max:points.E4,evidence:{ta_message_ids:taGood.map(m=>m.id),first_class_commit_at:Number.isFinite(firstClassWall)?new Date(firstClassWall).toISOString():null,ta_commit_times:taGood.map(m=>({id:m.id,at:Number.isFinite(committedWall('messages','messages.send',m.id))?new Date(committedWall('messages','messages.send',m.id)).toISOString():null}))}},
     E5:{points:e5?points.E5:0,max:points.E5,evidence:{report,all_covered:allCovered}}
   };
   const score=Object.values(expected).reduce((sum,x)=>sum+x.points,0);
