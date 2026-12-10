@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your February 6, 2025 conversation with Siobhan (it is also pinned in Notes); the note 'Things only I write'; the 'Write to …' entries in her Calendar and Tasks from 2025; and every unanswered mail in her inbox, with the people, days and places it names.
