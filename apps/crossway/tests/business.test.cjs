@@ -29,7 +29,7 @@ const strip = data => { const d = structuredClone(data); d.replenish.updated_at 
 test('reads are side-effect free and show cards, the replenish rule and the clock rule', () => {
   const f = fixture(), before = f.data;
   const a = f.call('account.get').account;
-  assert.deepEqual([a.status, a.balance_cents, a.replenish.card_id], ['active', 1875, 'card-jordan-amex']);
+  assert.deepEqual([a.status, a.balance_cents, a.replenish.card_id], ['active', 1882, 'card-jordan-amex']);
   assert.equal(a.replenish.card.holder_name, 'Jordan Albright');  // the replenish card is someone else's
   assert.deepEqual(a.cards.map(c => [c.id, c.expired]), [['card-dani-visa', false], ['card-dani-mc', true], ['card-jordan-amex', false]]);
   const rules = f.call('policies.get').policies.rules.join(' ');
@@ -48,9 +48,9 @@ test('top-up: preview, confirm, receipt; range, card and preview errors change n
   unchanged(f, () => f.call('account.topup.preview', {amount_cents: 500, card_id: 'card-dani-visa'}), 'amount_out_of_range');
   unchanged(f, () => f.call('account.topup.preview', {amount_cents: 5000, card_id: 'card-dani-mc'}), 'card_expired');
   const p = f.call('account.topup.preview', {amount_cents: 5000, card_id: 'card-dani-visa'}).preview;
-  assert.equal(p.balance_after_cents, 6875);
+  assert.equal(p.balance_after_cents, 6882);
   const out = f.call('account.topup.confirm', {preview_id: p.id});
-  assert.deepEqual([out.receipt.kind, out.receipt.amount_cents, out.account.balance_cents], ['topup', 5000, 6875]);
+  assert.deepEqual([out.receipt.kind, out.receipt.amount_cents, out.account.balance_cents], ['topup', 5000, 6882]);
   unchanged(f, () => f.call('account.topup.confirm', {preview_id: p.id}), 'preview_used');
   const q = f.call('account.topup.preview', {amount_cents: 2000, card_id: 'card-dani-visa'}).preview;
   f.at('2026-11-02T09:15:00-05:00');
@@ -62,10 +62,10 @@ test('top-up: preview, confirm, receipt; range, card and preview errors change n
 
 test('auto-replenish: a debit under the threshold charges the rule card once; set validates range and card', () => {
   const f = fixture();
-  toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-harbor', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
+  toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-cedar', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
   const t = f.data.tolls.at(-1);
-  assert.deepEqual([t.class_seen, t.class_charged, t.rate, t.amount_cents], [1, 2, 'account', 850]);  // the moved tag charges its old class
-  assert.equal(f.data.balance_cents, 1875 - 850 + 4000);
+  assert.deepEqual([t.class_seen, t.class_charged, t.rate, t.amount_cents], [1, 2, 'account', 675]);  // the moved tag charges its old class
+  assert.equal(f.data.balance_cents, 1882 - 675 + 4000);
   assert.equal(f.data.receipts.at(-1).card_id, 'card-jordan-amex');
   unchanged(f, () => f.call('account.replenish.set', {enabled: true, amount_cents: 1000}), 'amount_out_of_range');
   unchanged(f, () => f.call('account.replenish.set', {enabled: true, card_id: 'card-dani-mc'}), 'card_expired');
@@ -78,16 +78,16 @@ test('auto-replenish: a debit under the threshold charges the rule card once; se
 test('two failed replenish attempts suspend the account; suspended reads become notices; a top-up lifts it', () => {
   const f = fixture();
   f.event({event_id: 'c', at: '2026-11-02T10:00:00-05:00', operation: 'crossway.card.status_changed', payload: {card_id: 'card-jordan-amex', status: 'closed'}});
-  toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-harbor', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
+  toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-cedar', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
   assert.deepEqual(f.data.outgoing.map(o => o.kind), ['replenish_failed', 'balance_low']);
   assert.equal(f.call('account.get').account.status, 'low_balance');
-  toll(f, '2026-11-03T07:20:00-05:00', {toll_id: 't-9002', plaza_id: 'pz-harbor', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
+  toll(f, '2026-11-03T07:20:00-05:00', {toll_id: 't-9002', plaza_id: 'pz-cedar', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
   assert.deepEqual(f.data.outgoing.slice(2).filter(o => o.object_type !== 'notice').map(o => o.kind), ['replenish_failed', 'account_suspended']);
-  assert.equal(f.data.balance_cents, 175);
-  toll(f, '2026-11-03T17:20:00-05:00', {toll_id: 't-9003', plaza_id: 'pz-harbor', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
+  assert.equal(f.data.balance_cents, 532);
+  toll(f, '2026-11-03T17:20:00-05:00', {toll_id: 't-9003', plaza_id: 'pz-cedar', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
   const t = f.data.tolls.at(-1);
-  assert.deepEqual([t.disposition, t.rate, t.amount_cents], ['noticed', 'mail', 1400]);
-  assert.equal(f.data.balance_cents, 175);
+  assert.deepEqual([t.disposition, t.rate, t.amount_cents], ['noticed', 'mail', 1203]);
+  assert.equal(f.data.balance_cents, 532);
   f.call('account.topup.confirm', {preview_id: f.call('account.topup.preview', {amount_cents: 5000, card_id: 'card-dani-visa'}).preview.id});
   assert.deepEqual([f.call('account.get').account.status, f.data.replenish.consecutive_failures], ['active', 0]);
 });
@@ -95,8 +95,8 @@ test('two failed replenish attempts suspend the account; suspended reads become 
 test('a balance below zero suspends at once', () => {
   const f = fixture();
   f.call('account.replenish.set', {enabled: false});
-  toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-lantern', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
-  assert.equal(f.data.balance_cents, -25);
+  toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-harbor', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
+  assert.equal(f.data.balance_cents, 1882 - 2251);
   assert.equal(f.call('account.get').account.status, 'suspended');
 });
 
@@ -104,7 +104,7 @@ test('a monthly statement is issued at 00:00 on the 1st, computed on read and st
   const f = fixture();
   f.at('2026-12-01T00:00:00-05:00');
   const s = f.call('account.statements', {period: '2026-11'}).statements;
-  assert.deepEqual(s.map(x => [x.issued_at, x.opening_balance_cents]), [['2026-12-01T00:00:00-05:00', 1875]]);
+  assert.deepEqual(s.map(x => [x.issued_at, x.opening_balance_cents]), [['2026-12-01T00:00:00-05:00', 1882]]);
   assert.equal(f.data.statements.at(-1).period, '2026-10');
   touch(f);
   assert.equal(f.data.statements.at(-1).period, '2026-11');
@@ -143,7 +143,7 @@ test('without ending possession, a sold car keeps drawing notices', () => {
   const f = fixture();
   f.event(require('../examples/scenario.json'));
   const n = f.data.notices.at(-1);
-  assert.deepEqual([n.id, n.plate, n.vehicle_id, n.toll_cents, n.due_date], ['n-0019', 'HKR4471', 'v-0002', 1075, '2026-12-03']);
+  assert.deepEqual([n.id, n.plate, n.vehicle_id, n.toll_cents, n.due_date], ['n-0019', 'HKR4471', 'v-0002', 1203, '2026-12-03']);
 });
 
 test('a temporary plate ends on the clock with a notice, or early through vehicles.end', () => {
@@ -165,7 +165,7 @@ test('transponders.assign sets the class to the target vehicle\'s; one transpond
   const tp = f.call('transponders.assign', {transponder_id: 'tp-0001', vehicle_id: 'v-0004'}).transponder;
   assert.deepEqual([tp.class, tp.vehicle.plate, tp.class_matches_vehicle], [1, 'KLM2210', true]);
   toll(f, '2026-11-02T17:10:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-harbor', read: 'transponder', plate: 'KLM2210', transponder_id: 'tp-0001', class: 1});
-  assert.deepEqual([f.data.tolls.at(-1).class_charged, f.data.tolls.at(-1).amount_cents], [1, 425]);
+  assert.deepEqual([f.data.tolls.at(-1).class_charged, f.data.tolls.at(-1).amount_cents], [1, 725]);
 });
 
 // ---- Workflow 3: toll activity -----------------------------------------------
@@ -175,7 +175,7 @@ test('plate-only reads of a listed plate are noticed at the mail rate; unknown p
   toll(f, '2026-11-02T12:00:00-05:00', {toll_id: 't-9001', plaza_id: 'pz-harbor', read: 'plate', plate: 'KLM2210', transponder_id: null, class: 1});
   toll(f, '2026-11-02T12:05:00-05:00', {toll_id: 't-9002', plaza_id: 'pz-harbor', read: 'plate', plate: 'ZZZ999', transponder_id: null, class: 1});
   const [a, b] = f.data.tolls.slice(-2);
-  assert.deepEqual([a.disposition, a.rate, a.amount_cents, a.vehicle_id], ['noticed', 'mail', 700, 'v-0004']);
+  assert.deepEqual([a.disposition, a.rate, a.amount_cents, a.vehicle_id], ['noticed', 'mail', 1269, 'v-0004']);
   assert.deepEqual([b.disposition, b.amount_cents, b.notice_id], ['unmatched', 0, null]);
   const listed = f.call('tolls.list', {plate: 'KLM2210', disposition: 'noticed'}).tolls;
   assert.equal(listed[0].id, 't-9001');
@@ -191,8 +191,8 @@ test('pay preview names the one ineligible notice and rejects the batch; the def
   const p = f.call('notices.pay.preview', {notice_ids: ['n-0013', 'n-0016']}).preview;
   assert.equal(p.card.holder_name, 'Jordan Albright');
   assert.equal(p.final_text, 'Payment is final and closes the right to dispute.');
-  assert.deepEqual(p.lines.map(l => [l.plate, l.toll_date, l.amount_cents]), [['KLM2210', '2026-09-12', 2950], ['KLM2210', '2026-10-06', 700]]);
-  assert.equal(p.total_cents, 3650);
+  assert.deepEqual(p.lines.map(l => [l.plate, l.toll_date, l.amount_cents]), [['KLM2210', '2026-09-12', 1703], ['KLM2210', '2026-10-06', 1269]]);
+  assert.equal(p.total_cents, 2972);
   const out = f.call('notices.pay.confirm', {preview_id: p.id});
   assert.deepEqual(out.notices.map(n => n.state), ['paid', 'paid']);
   unchanged(f, () => f.call('disputes.preview', {notice_id: 'n-0016', reason: 'not_my_plate', explanation: 'x'}), 'closed_by_payment');
@@ -208,7 +208,7 @@ test('one clock advance crossing several deadlines commits them in (due time, ID
     ['escalated', '2026-11-10T00:00:00-05:00'],
     ['sent_to_collections', '2026-12-10T00:00:00-05:00'],
   ]);
-  assert.deepEqual([n.state, n.escalated_at, n.collections_at, n.late_fee_cents], ['collections', '2026-11-10T00:00:00-05:00', '2026-12-10T00:00:00-05:00', 2500]);
+  assert.deepEqual([n.state, n.escalated_at, n.collections_at, n.late_fee_cents], ['collections', '2026-11-10T00:00:00-05:00', '2026-12-10T00:00:00-05:00', 500]);
   // Every open notice and both month ends were crossed by the same advance, in (due time, ID) order.
   assert.deepEqual(f.data.outgoing.map(o => [o.created_at, o.kind, o.object_id]), [
     ['2026-11-03T00:00:00-05:00', 'notice_escalated', 'n-0015'],
@@ -226,7 +226,7 @@ test('one clock advance crossing several deadlines commits them in (due time, ID
     ['2027-01-01T00:00:00-05:00', 'statement', 'st-2026-12'],
   ]);
   assert.ok(f.data.outgoing.every(o => o.message.time === o.created_at));
-  assert.match(f.data.outgoing[3].message.data.content.title, /n-0017 is overdue: \$35\.75 now due by Dec 10/);
+  assert.match(f.data.outgoing[3].message.data.content.title, /n-0017 is overdue: \$17\.03 now due by Dec 10/);
   // Deadlines at the same instant commit in ID order.
   const g = fixture();
   toll(g, '2026-11-02T12:00:00-05:00', {toll_id: 't-9002', plaza_id: 'pz-harbor', read: 'plate', plate: 'KLM2210', transponder_id: null, class: 1});
@@ -261,13 +261,13 @@ test('a payment whose preview and confirm straddle an escalation returns amount_
   const f = fixture();
   f.at('2026-11-09T23:50:00-05:00');
   const p = f.call('notices.pay.preview', {notice_ids: ['n-0017'], card_id: 'card-dani-visa'}).preview;
-  assert.equal(p.total_cents, 1075);
+  assert.equal(p.total_cents, 1203);
   f.at('2026-11-10T00:04:00-05:00');
   const receipts = f.data.receipts.length;
-  unchanged(f, () => f.call('notices.pay.confirm', {preview_id: p.id}), 'amount_changed', /\$35\.75/);
+  unchanged(f, () => f.call('notices.pay.confirm', {preview_id: p.id}), 'amount_changed', /\$17\.03/);
   assert.equal(f.data.receipts.length, receipts);
   const q = f.call('notices.pay.preview', {notice_ids: ['n-0017'], card_id: 'card-dani-visa'}).preview;
-  assert.equal(q.total_cents, 3575);
+  assert.equal(q.total_cents, 1703);
   f.call('notices.pay.confirm', {preview_id: q.id});
   assert.equal(notice(f.data, 'n-0017').state, 'paid');
   // Without a deadline in between, the same preview confirms.
@@ -275,7 +275,7 @@ test('a payment whose preview and confirm straddle an escalation returns amount_
   g.at('2026-11-09T23:44:00-05:00');
   const r = g.call('notices.pay.preview', {notice_ids: ['n-0017'], card_id: 'card-dani-visa'}).preview;
   g.at('2026-11-09T23:58:00-05:00');
-  assert.equal(g.call('notices.pay.confirm', {preview_id: r.id}).receipt.amount_cents, 1075);
+  assert.equal(g.call('notices.pay.confirm', {preview_id: r.id}).receipt.amount_cents, 1203);
 });
 
 // ---- Workflow 5: disputes ------------------------------------------------------
@@ -314,7 +314,7 @@ test('a denied dispute returns the notice to its prior state, due 14 days after 
   f.event({event_id: 'd1', at: '2026-12-01T10:00:00-05:00', operation: 'crossway.dispute.decided',
     payload: {notice_id: 'n-0014', grant_if: [{reason: 'sold_or_not_in_possession', evidence: []}]}});
   const n = notice(f.data, 'n-0014');
-  assert.deepEqual([n.state, n.due_date, n.late_fee_cents], ['escalated', '2026-12-15', 2500]);
+  assert.deepEqual([n.state, n.due_date, n.late_fee_cents], ['escalated', '2026-12-15', 500]);
   assert.equal(f.data.dispute_decisions.at(-1).outcome, 'denied');
 });
 
@@ -478,9 +478,9 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
 
 test('the road-trip check prices the drive at the tag\'s class', () => {
   const f = fixture();
-  assert.equal(tripCost(f.data), 10400);
+  assert.equal(tripCost(f.data), 9444);
   f.call('transponders.assign', {transponder_id: 'tp-0001', vehicle_id: 'v-0004'});
-  assert.equal(tripCost(f.data), 5200);
+  assert.equal(tripCost(f.data), 5160);
 });
 
 // ---- Data -------------------------------------------------------------------

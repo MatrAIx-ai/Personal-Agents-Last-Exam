@@ -65,39 +65,464 @@
   ],
   "provenance": {
     "labels": {
-      "real": "Observed public data, unchanged: the rows of the anchor file.",
-      "mixed": "A generated record with fields taken from the real anchor: a toll on a pleasure trip, whose month frequency follows the real weekend car traffic and whose start hour is drawn from the real hourly car traffic of that weekday. Plaza, amount, plate and the minute and second inside the hour are generated.",
-      "synthetic": "Generated from the story and the person model in scripts/generate-seed.cjs: every record of a seed not listed as mixed."
+      "real": "Published public data, as published: catalogue entries labelled real in fixtures/real/catalogue.json, and the rows of fixtures/real/mta-crossings.json.",
+      "mixed": "Published values fitted to Crossway (a catalogue entry labelled mixed, with its reason), or a generated toll on a pleasure trip whose crossing, start hour and month frequency come from the real MTA crossings (sources mta-crossings and mta-crossings-hourly). The plate, amount rule and the minute and second inside the hour are generated.",
+      "synthetic": "Generated from the story and the person model in scripts/generate-seed.cjs: every holder record not listed as mixed, and catalogue entries labelled synthetic, with the reason."
     },
     "labels_file": "apps/crossway/fixtures/seeds/provenance.json",
-    "real_anchor": "mta-car-crossings",
+    "real_crossings": [
+      "mta-crossings",
+      "mta-crossings-hourly"
+    ],
     "generator": "apps/crossway/scripts/generate-seed.cjs (deterministic; --check reproduces every seed file and the labels byte for byte)",
-    "note": "Account records cannot be retrieved from a public source, so no seed record is real: plazas, rates, plates, people, cards and notices are fictional. The real anchor is public traffic data; the tolls of pleasure trips it shaped are mixed. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through of these files: pending (contribution/dataset.json review)."
+    "extract": "apps/crossway/scripts/extract-real.cjs (reads the raw downloads, checks their SHA-256 and every quote, writes fixtures/real/)",
+    "note": "Every record kind a public source publishes comes from it: the plazas, their roads and directions, the vehicle classes, the rate tables by date and the fees and rules in each seed are copied from fixtures/real/catalogue.json, and the daily and hourly car crossings at the ten MTA plazas are fixtures/real/mta-crossings.json. A holder's own records (tolls, ledger, statements, notices, disputes, receipts, vehicles, plates, cards) are private and stay synthetic, except the tolls of pleasure trips whose crossing, hour and frequency the real crossings chose, which are mixed. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through of these files: pending (contribution/dataset.json review)."
   },
-  "anchor": {
-    "source_id": "mta-car-crossings",
-    "file": "apps/crossway/fixtures/anchor/mta-car-crossings.json",
-    "sha256": "0b2e7feedce0408cd851cbe3fcb30181a4b44001ff836f33eb60e3488c10f608",
-    "title": "MTA Bridges and Tunnels Hourly Crossings: Beginning 2019",
+  "crossings": {
+    "source_ids": [
+      "mta-crossings",
+      "mta-crossings-hourly"
+    ],
+    "file": "apps/crossway/fixtures/real/mta-crossings.json",
+    "sha256": "2f430ddc72afe21334c85e7e74d8801e2aaad3fa729d88d7f35dc5c08e7daab9",
+    "title": "MTA Bridges and Tunnels Hourly Crossings: Beginning 2019 (data.ny.gov ebfx-2m7v), passenger cars by plaza, day and payment method",
     "url": "https://data.ny.gov/Transportation/MTA-Bridges-and-Tunnels-Hourly-Crossings-Beginning/ebfx-2m7v",
     "license": "OPEN-NY Terms of Use",
     "license_url": "https://data.ny.gov/download/77gx-ii52/application/pdf",
-    "collected_at": "2026-12-06T01:52:46Z",
-    "rows": 1358,
-    "daily_rows": 686,
-    "hourly_rows": 672,
+    "collected_at": "2026-12-10T06:52:21Z",
+    "plazas": 10,
+    "rows": 8540,
+    "daily_rows": 6930,
+    "hourly_rows": 1610,
     "first_day": "2025-01-01",
-    "last_day": "2026-11-17",
-    "hourly_from": "2026-10-19",
-    "hourly_to": "2026-11-15"
+    "last_day": "2026-11-24",
+    "filled": [
+      "days after 2026-11-24: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)",
+      "months after 2026-11: the hourly profile of the same month a year earlier (synthetic)"
+    ]
   },
+  "by_kind": [
+    {
+      "kind": "plazas",
+      "scope": "catalogue, per seed",
+      "records": 48,
+      "real": 48,
+      "mixed": 0,
+      "synthetic": 0,
+      "sources": [
+        "fhwa-toll-facilities",
+        "mta-directions",
+        "thruway-fixed-tolls",
+        "thruway-toll-gantries"
+      ]
+    },
+    {
+      "kind": "vehicle_classes",
+      "scope": "catalogue, per seed",
+      "records": 12,
+      "real": 12,
+      "mixed": 0,
+      "synthetic": 0,
+      "sources": [
+        "mta-car-rates-2026",
+        "mta-truck-rates-2026"
+      ]
+    },
+    {
+      "kind": "plaza_rates",
+      "scope": "catalogue, per seed",
+      "records": 144,
+      "real": 120,
+      "mixed": 24,
+      "synthetic": 0,
+      "sources": [
+        "mta-car-rates-2023",
+        "mta-car-rates-2026",
+        "mta-truck-rates-2023",
+        "mta-truck-rates-2026",
+        "thruway-barrier-rates",
+        "thruway-classes",
+        "thruway-gmmcb-rates",
+        "thruway-toll-adjustment"
+      ]
+    },
+    {
+      "kind": "rules_and_fees",
+      "scope": "catalogue, per seed",
+      "records": 52,
+      "real": 16,
+      "mixed": 0,
+      "synthetic": 36,
+      "sources": [
+        "ezpassny-terms-2025",
+        "mta-violation-fees",
+        "thruway-cashless"
+      ]
+    },
+    {
+      "kind": "rental_agencies",
+      "scope": "catalogue, per seed",
+      "records": 8,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 8,
+      "sources": []
+    },
+    {
+      "kind": "other_accounts_plates",
+      "scope": "catalogue, per seed",
+      "records": 12,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 12,
+      "sources": []
+    },
+    {
+      "kind": "tolls",
+      "scope": "holder records",
+      "records": 2527,
+      "real": 0,
+      "mixed": 431,
+      "synthetic": 2096,
+      "sources": [
+        "mta-crossings",
+        "mta-crossings-hourly"
+      ]
+    },
+    {
+      "kind": "ledger",
+      "scope": "holder records",
+      "records": 2920,
+      "real": 0,
+      "mixed": 431,
+      "synthetic": 2489,
+      "sources": [
+        "mta-crossings",
+        "mta-crossings-hourly"
+      ]
+    },
+    {
+      "kind": "statements",
+      "scope": "holder records",
+      "records": 86,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 86,
+      "sources": []
+    },
+    {
+      "kind": "notices",
+      "scope": "holder records",
+      "records": 48,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 48,
+      "sources": []
+    },
+    {
+      "kind": "disputes",
+      "scope": "holder records",
+      "records": 9,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 9,
+      "sources": []
+    },
+    {
+      "kind": "dispute_decisions",
+      "scope": "holder records",
+      "records": 6,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 6,
+      "sources": []
+    },
+    {
+      "kind": "dispute_withdrawals",
+      "scope": "holder records",
+      "records": 1,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 1,
+      "sources": []
+    },
+    {
+      "kind": "receipts",
+      "scope": "holder records",
+      "records": 470,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 470,
+      "sources": []
+    },
+    {
+      "kind": "vehicles",
+      "scope": "holder records",
+      "records": 18,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 18,
+      "sources": []
+    },
+    {
+      "kind": "mta_crossings_daily",
+      "scope": "real extract",
+      "records": 6930,
+      "real": 6930,
+      "mixed": 0,
+      "synthetic": 0,
+      "sources": [
+        "mta-crossings"
+      ]
+    },
+    {
+      "kind": "mta_crossings_hourly",
+      "scope": "real extract",
+      "records": 1610,
+      "real": 1610,
+      "mixed": 0,
+      "synthetic": 0,
+      "sources": [
+        "mta-crossings-hourly"
+      ]
+    }
+  ],
+  "by_source": [
+    {
+      "source_id": "mta-crossings",
+      "title": "MTA Bridges and Tunnels Hourly Crossings: Beginning 2019 (data.ny.gov ebfx-2m7v), passenger cars by plaza, day and payment method",
+      "licence": "OPEN-NY Terms of Use",
+      "collected_at": "2026-12-10T06:52:21Z",
+      "sha256": "4710f579ff21aca2b90a3ce5b478a1705bae1499c5d368b5b6743a1e9ae4dd28",
+      "real_rows": 6930,
+      "catalogue_kinds": [],
+      "mixed_tolls": 431
+    },
+    {
+      "source_id": "mta-crossings-hourly",
+      "title": "MTA Bridges and Tunnels Hourly Crossings (data.ny.gov ebfx-2m7v), passenger cars by plaza, month, weekday and hour",
+      "licence": "OPEN-NY Terms of Use",
+      "collected_at": "2026-12-10T06:52:49Z",
+      "sha256": "98e144c119280f8d59ec101cbc1922488e77e3ab66ecff7f7994cc61cecaeba5",
+      "real_rows": 1610,
+      "catalogue_kinds": [],
+      "mixed_tolls": 431
+    },
+    {
+      "source_id": "mta-directions",
+      "title": "MTA Bridges and Tunnels Hourly Crossings (data.ny.gov ebfx-2m7v), all vehicles by plaza and direction, 2025-2026",
+      "licence": "OPEN-NY Terms of Use",
+      "collected_at": "2026-12-10T06:53:08Z",
+      "sha256": "777e256d8db2c330612d2d358e833492e7195acec28441eec9ac61cb360d9490",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plazas"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "fhwa-toll-facilities",
+      "title": "FHWA Toll Facilities in the United States: Bridges and Tunnels (datahub.transportation.gov j8s5-cfp2)",
+      "licence": "Public Domain (U.S. Government work)",
+      "collected_at": "2026-12-10T06:55:57Z",
+      "sha256": "cf8700c473efd5ac06a84ce005762aaef5c4caa6e92a8a808302f74b96d8a548",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plazas"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-toll-gantries",
+      "title": "NYS Thruway Authority toll gantry locations (data.ny.gov pfuu-4nqq)",
+      "licence": "OPEN-NY Terms of Use",
+      "collected_at": "2026-12-10T06:56:03Z",
+      "sha256": "ac9e086801ebeb9ae3014e12f3763bc275c25158e3b90b8b734b246684daa3fc",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plazas"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "mta-car-rates-2023",
+      "title": "MTA: Bridges and Tunnels tolls by vehicle (cars), rates effective August 6, 2023",
+      "licence": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:23:50Z",
+      "sha256": "75159776062e359b15fd77bbb1dcafa7ec3084955ae832c7dee608f1b756b6ad",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "mta-car-rates-2026",
+      "title": "MTA: Bridges and Tunnels tolls by vehicle (cars), rates effective January 4, 2026",
+      "licence": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:24:02Z",
+      "sha256": "a40d8b3680e175edb289d73dc349a66da1911024cb071b308e6e31baa8c9d357",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "vehicle_classes",
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "mta-truck-rates-2023",
+      "title": "MTA: truck toll rates (updated Mar 19, 2025; the August 6, 2023 schedule)",
+      "licence": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:22:36Z",
+      "sha256": "855b0c60017ba4e56a774467b5bec6ef910f191d6fb96ba3280889ae56263e7b",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "mta-truck-rates-2026",
+      "title": "MTA: truck toll rates (updated Jan 4, 2026)",
+      "licence": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:22:42Z",
+      "sha256": "f250f90a47b89d4f2e2b166877514e0ac8f0a288afc23a681f31cbe9da60ac59",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "vehicle_classes",
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "mta-violation-fees",
+      "title": "MTA: How to avoid toll violation fees (updated Mar 19, 2025)",
+      "licence": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:34:01Z",
+      "sha256": "01daa2c1388ce91d343c7bc5d686ad2bea498661a3b9b50efff0948c222dfd31",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "rules_and_fees"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "mta-how-to-pay",
+      "title": "MTA: How to pay tolls",
+      "licence": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:34:07Z",
+      "sha256": "d9a4e6b65cdcfd2874fb203bbaf8e8d911890ea76edea5d2e628627c760a1c4b",
+      "real_rows": 0,
+      "catalogue_kinds": [],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "ezpassny-terms-2025",
+      "title": "E-ZPass New York individual account application and terms and conditions (2025)",
+      "licence": "E-ZPass New York Customer Service Center application and terms: account rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:42:20Z",
+      "sha256": "a4b8f66e8b7cc82a7e8a2cb0c6cd881d7ada6bb5756d188c2605cb04f0ba80a4",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "rules_and_fees"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-barrier-rates",
+      "title": "NYS Thruway Authority: current and proposed rates (barrier and gantry toll charts)",
+      "licence": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:32:25Z",
+      "sha256": "d209273b521eddd42a4ebeece250794055ea8e464e2250445aabd6408a5193f6",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-gmmcb-rates",
+      "title": "NYS Thruway Authority: Gov. Mario M. Cuomo Bridge current and future toll rates",
+      "licence": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:32:28Z",
+      "sha256": "b9027aeeac4e3c6b525ea3e54f7fb8b0804b0e79dc8d86bdf6ad50fe5ed59b8b",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-fixed-tolls",
+      "title": "NYS Thruway Authority: special NY E-ZPass discount and fixed toll chart",
+      "licence": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:33:30Z",
+      "sha256": "8aeb3c1ae6dce0a3ea8527c007ea73c81231189d59fc87cf30b6037befac5dd7",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plazas"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-toll-adjustment",
+      "title": "NYS Thruway Authority: Thruway toll adjustment",
+      "licence": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:32:07Z",
+      "sha256": "25c60e2bc4699b8ce4d2d0f3c51ce3c0a875690fa103260d84aba7691ebce94e",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-cashless",
+      "title": "NYS Thruway Authority: about cashless tolling",
+      "licence": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:33:11Z",
+      "sha256": "43e6c33ce7b82266f63722439fa09fdab96ffd6827d98fcca0c214781af5531e",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "rules_and_fees"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "thruway-classes",
+      "title": "NYS Thruway Authority: vehicle classes",
+      "licence": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source",
+      "collected_at": "2026-12-10T06:33:43Z",
+      "sha256": "d7c0eae49c83442fdfafe3a108675eecde3ca2dd8ada7962934f1cdf034388ae",
+      "real_rows": 0,
+      "catalogue_kinds": [
+        "plaza_rates"
+      ],
+      "mixed_tolls": 0
+    },
+    {
+      "source_id": "opm-federal-holidays",
+      "title": "U.S. Office of Personnel Management: federal holidays",
+      "licence": "Public Domain (U.S. Government work)",
+      "collected_at": "2026-12-10T06:54:07Z",
+      "sha256": "d1b08173e028983252e3cb0c09154b1236767448606b99cb62da01e987ec01b0",
+      "real_rows": 0,
+      "catalogue_kinds": [],
+      "mixed_tolls": 0
+    }
+  ],
   "totals": {
-    "records": 6075,
+    "records": 6085,
     "distinct_dates_global": 646,
     "by_source": {
-      "real": 1358,
-      "mixed": 1000,
-      "synthetic": 5075
+      "real": 8540,
+      "mixed": 862,
+      "synthetic": 5223
+    },
+    "catalogue": {
+      "real": 196,
+      "mixed": 24,
+      "synthetic": 56
     },
     "earliest": "2025-01-06",
     "latest": "2026-12-30",
@@ -112,31 +537,219 @@
       "person": "Dani Reyes",
       "account_id": "cw-dani",
       "file": "apps/crossway/fixtures/minimal.json",
-      "sha256": "9f5e4a8a40dd555030208e06ac8e686af61db55b186d300239b0452ec95b48a8",
+      "sha256": "a35a1ea8668424a2352446effaa10843fa0cf87b593728497e7695563b02f713",
       "provenance": "mixed",
-      "real_records": 0,
-      "mixed_records": 380,
-      "synthetic_records": 1303,
+      "real_records": 49,
+      "mixed_records": 322,
+      "synthetic_records": 1447,
+      "dated_records": {
+        "mixed": 316,
+        "synthetic": 1433
+      },
+      "catalogue_records": {
+        "real": 49,
+        "mixed": 6,
+        "synthetic": 14
+      },
       "opened_on": "2025-01-06",
       "clock": "2026-11-02T09:00:00-05:00",
-      "records": 1683,
-      "distinct_dates": 382,
+      "records": 1749,
+      "distinct_dates": 384,
       "earliest": "2025-01-06",
       "latest": "2026-11-01",
+      "by_kind": [
+        {
+          "kind": "plazas",
+          "records": 12,
+          "real": 12,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "fhwa-toll-facilities",
+            "mta-directions",
+            "thruway-fixed-tolls",
+            "thruway-toll-gantries"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "vehicle_classes",
+          "records": 3,
+          "real": 3,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2026",
+            "mta-truck-rates-2026"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "plaza_rates",
+          "records": 36,
+          "real": 30,
+          "mixed": 6,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2023",
+            "mta-car-rates-2026",
+            "mta-truck-rates-2023",
+            "mta-truck-rates-2026",
+            "thruway-barrier-rates",
+            "thruway-classes",
+            "thruway-gmmcb-rates",
+            "thruway-toll-adjustment"
+          ],
+          "not_real": [
+            "2025-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2025-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-04/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-04/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)"
+          ]
+        },
+        {
+          "kind": "rules_and_fees",
+          "records": 13,
+          "real": 4,
+          "mixed": 0,
+          "synthetic": 9,
+          "sources": [
+            "ezpassny-terms-2025",
+            "mta-violation-fees",
+            "thruway-cashless"
+          ],
+          "not_real": [
+            "dispute_window_days (synthetic: The approved rules fix 45 days. E-ZPass New York allows 180 days for a toll dispute (ezpassny-terms-2025, mta-how-to-pay); the change is listed, not made.)",
+            "denial_due_days (synthetic: No published value for the time to pay after a denied dispute.)",
+            "preview_minutes (synthetic: How long an App preview stays open; not a published rule.)",
+            "temporary_plate_max_days (synthetic: No published E-ZPass New York limit for a temporary plate on an account.)",
+            "topup_min_cents (synthetic: No published minimum for a one-time payment into an account.)",
+            "topup_max_cents (synthetic: No published maximum for a one-time payment into an account.)",
+            "replenish_max_cents (synthetic: No published maximum replenishment amount.)",
+            "threshold_min_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)",
+            "threshold_max_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)"
+          ]
+        },
+        {
+          "kind": "rental_agencies",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": [],
+          "not_real": [
+            "ag-swiftrent (synthetic: Businesses are not named: two fictional rental companies.)",
+            "ag-harborline (synthetic: Businesses are not named: two fictional rental companies.)"
+          ]
+        },
+        {
+          "kind": "other_accounts_plates",
+          "records": 3,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "sources": [],
+          "not_real": [
+            "BXL3307 (synthetic: Plates are personal: invented.)",
+            "MRT6620 (synthetic: Plates are personal: invented.)",
+            "QPN4418 (synthetic: Plates are personal: invented.)"
+          ]
+        },
+        {
+          "kind": "tolls",
+          "records": 668,
+          "real": 0,
+          "mixed": 158,
+          "synthetic": 510,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "ledger",
+          "records": 836,
+          "real": 0,
+          "mixed": 158,
+          "synthetic": 678,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "statements",
+          "records": 22,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 22,
+          "sources": []
+        },
+        {
+          "kind": "notices",
+          "records": 18,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 18,
+          "sources": []
+        },
+        {
+          "kind": "disputes",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": []
+        },
+        {
+          "kind": "dispute_decisions",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": []
+        },
+        {
+          "kind": "dispute_withdrawals",
+          "records": 0,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": []
+        },
+        {
+          "kind": "receipts",
+          "records": 196,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 196,
+          "sources": []
+        },
+        {
+          "kind": "vehicles",
+          "records": 5,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 5,
+          "sources": []
+        }
+      ],
       "collections": [
         {
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 716,
-          "distinct_dates": 362
+          "records": 668,
+          "distinct_dates": 364
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 803,
-          "distinct_dates": 353
+          "records": 836,
+          "distinct_dates": 354
         },
         {
           "collection": "statements",
@@ -177,8 +790,8 @@
           "collection": "receipts",
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
-          "records": 115,
-          "distinct_dates": 113
+          "records": 196,
+          "distinct_dates": 190
         },
         {
           "collection": "vehicles",
@@ -191,157 +804,157 @@
       "monthly": [
         {
           "month": "2025-01",
-          "records": 78,
+          "records": 56,
           "distinct_dates": 15,
-          "mixed": 4,
-          "synthetic": 74
+          "mixed": 2,
+          "synthetic": 54
         },
         {
           "month": "2025-02",
-          "records": 136,
+          "records": 114,
           "distinct_dates": 22,
           "mixed": 4,
-          "synthetic": 132
+          "synthetic": 110
         },
         {
           "month": "2025-03",
-          "records": 105,
+          "records": 115,
           "distinct_dates": 23,
           "mixed": 24,
-          "synthetic": 81
+          "synthetic": 91
         },
         {
           "month": "2025-04",
-          "records": 93,
+          "records": 89,
           "distinct_dates": 20,
-          "mixed": 28,
-          "synthetic": 65
+          "mixed": 20,
+          "synthetic": 69
         },
         {
           "month": "2025-05",
-          "records": 90,
+          "records": 88,
           "distinct_dates": 17,
-          "mixed": 22,
-          "synthetic": 68
+          "mixed": 18,
+          "synthetic": 70
         },
         {
           "month": "2025-06",
-          "records": 49,
+          "records": 55,
           "distinct_dates": 12,
-          "mixed": 22,
-          "synthetic": 27
+          "mixed": 24,
+          "synthetic": 31
         },
         {
           "month": "2025-07",
-          "records": 69,
+          "records": 81,
           "distinct_dates": 20,
           "mixed": 4,
-          "synthetic": 65
+          "synthetic": 77
         },
         {
           "month": "2025-08",
-          "records": 47,
+          "records": 41,
           "distinct_dates": 11,
-          "mixed": 34,
-          "synthetic": 13
+          "mixed": 26,
+          "synthetic": 15
         },
         {
           "month": "2025-09",
-          "records": 97,
+          "records": 99,
           "distinct_dates": 20,
           "mixed": 22,
-          "synthetic": 75
+          "synthetic": 77
         },
         {
           "month": "2025-10",
-          "records": 43,
+          "records": 39,
           "distinct_dates": 10,
-          "mixed": 16,
+          "mixed": 12,
           "synthetic": 27
         },
         {
           "month": "2025-11",
-          "records": 54,
+          "records": 56,
           "distinct_dates": 12,
-          "mixed": 18,
-          "synthetic": 36
+          "mixed": 14,
+          "synthetic": 42
         },
         {
           "month": "2025-12",
-          "records": 86,
-          "distinct_dates": 18,
-          "mixed": 46,
-          "synthetic": 40
+          "records": 78,
+          "distinct_dates": 19,
+          "mixed": 34,
+          "synthetic": 44
         },
         {
           "month": "2026-01",
-          "records": 85,
+          "records": 101,
           "distinct_dates": 25,
           "mixed": 20,
-          "synthetic": 65
+          "synthetic": 81
         },
         {
           "month": "2026-02",
-          "records": 55,
+          "records": 63,
           "distinct_dates": 13,
           "mixed": 8,
-          "synthetic": 47
+          "synthetic": 55
         },
         {
           "month": "2026-03",
-          "records": 77,
+          "records": 85,
           "distinct_dates": 19,
           "mixed": 8,
-          "synthetic": 69
+          "synthetic": 77
         },
         {
           "month": "2026-04",
-          "records": 94,
+          "records": 98,
           "distinct_dates": 18,
-          "mixed": 16,
-          "synthetic": 78
+          "mixed": 12,
+          "synthetic": 86
         },
         {
           "month": "2026-05",
-          "records": 82,
+          "records": 84,
           "distinct_dates": 14,
-          "mixed": 34,
-          "synthetic": 48
+          "mixed": 30,
+          "synthetic": 54
         },
         {
           "month": "2026-06",
-          "records": 54,
+          "records": 60,
           "distinct_dates": 15,
           "mixed": 8,
-          "synthetic": 46
+          "synthetic": 52
         },
         {
           "month": "2026-07",
-          "records": 13,
+          "records": 15,
           "distinct_dates": 4,
           "mixed": 4,
-          "synthetic": 9
+          "synthetic": 11
         },
         {
           "month": "2026-08",
-          "records": 86,
+          "records": 100,
           "distinct_dates": 23,
-          "mixed": 8,
-          "synthetic": 78
+          "mixed": 4,
+          "synthetic": 96
         },
         {
           "month": "2026-09",
-          "records": 95,
+          "records": 117,
           "distinct_dates": 26,
-          "mixed": 28,
-          "synthetic": 67
+          "mixed": 12,
+          "synthetic": 105
         },
         {
           "month": "2026-10",
-          "records": 94,
-          "distinct_dates": 24,
-          "mixed": 2,
-          "synthetic": 92
+          "records": 114,
+          "distinct_dates": 25,
+          "mixed": 6,
+          "synthetic": 108
         },
         {
           "month": "2026-11",
@@ -371,30 +984,218 @@
       "person": "Marisol Ortega",
       "account_id": "cw-marisol",
       "file": "apps/crossway/fixtures/seeds/marisol/seed.json",
-      "sha256": "3dbb000bb11af8df7811099f681d44179ee0bde4f070302aa2b7af82ed24dc54",
+      "sha256": "9e306883d13f7e46dcd50ec14267ee6affdad452a78ea5cde20d0988cc6dbee0",
       "provenance": "mixed",
-      "real_records": 0,
-      "mixed_records": 120,
-      "synthetic_records": 1408,
+      "real_records": 49,
+      "mixed_records": 104,
+      "synthetic_records": 1416,
+      "dated_records": {
+        "mixed": 98,
+        "synthetic": 1402
+      },
+      "catalogue_records": {
+        "real": 49,
+        "mixed": 6,
+        "synthetic": 14
+      },
       "opened_on": "2025-02-06",
       "clock": "2026-12-28T09:00:00-05:00",
-      "records": 1528,
-      "distinct_dates": 324,
+      "records": 1500,
+      "distinct_dates": 323,
       "earliest": "2025-02-06",
       "latest": "2026-12-22",
+      "by_kind": [
+        {
+          "kind": "plazas",
+          "records": 12,
+          "real": 12,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "fhwa-toll-facilities",
+            "mta-directions",
+            "thruway-fixed-tolls",
+            "thruway-toll-gantries"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "vehicle_classes",
+          "records": 3,
+          "real": 3,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2026",
+            "mta-truck-rates-2026"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "plaza_rates",
+          "records": 36,
+          "real": 30,
+          "mixed": 6,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2023",
+            "mta-car-rates-2026",
+            "mta-truck-rates-2023",
+            "mta-truck-rates-2026",
+            "thruway-barrier-rates",
+            "thruway-classes",
+            "thruway-gmmcb-rates",
+            "thruway-toll-adjustment"
+          ],
+          "not_real": [
+            "2025-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2025-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-04/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-04/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)"
+          ]
+        },
+        {
+          "kind": "rules_and_fees",
+          "records": 13,
+          "real": 4,
+          "mixed": 0,
+          "synthetic": 9,
+          "sources": [
+            "ezpassny-terms-2025",
+            "mta-violation-fees",
+            "thruway-cashless"
+          ],
+          "not_real": [
+            "dispute_window_days (synthetic: The approved rules fix 45 days. E-ZPass New York allows 180 days for a toll dispute (ezpassny-terms-2025, mta-how-to-pay); the change is listed, not made.)",
+            "denial_due_days (synthetic: No published value for the time to pay after a denied dispute.)",
+            "preview_minutes (synthetic: How long an App preview stays open; not a published rule.)",
+            "temporary_plate_max_days (synthetic: No published E-ZPass New York limit for a temporary plate on an account.)",
+            "topup_min_cents (synthetic: No published minimum for a one-time payment into an account.)",
+            "topup_max_cents (synthetic: No published maximum for a one-time payment into an account.)",
+            "replenish_max_cents (synthetic: No published maximum replenishment amount.)",
+            "threshold_min_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)",
+            "threshold_max_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)"
+          ]
+        },
+        {
+          "kind": "rental_agencies",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": [],
+          "not_real": [
+            "ag-swiftrent (synthetic: Businesses are not named: two fictional rental companies.)",
+            "ag-harborline (synthetic: Businesses are not named: two fictional rental companies.)"
+          ]
+        },
+        {
+          "kind": "other_accounts_plates",
+          "records": 3,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "sources": [],
+          "not_real": [
+            "BXL3307 (synthetic: Plates are personal: invented.)",
+            "MRT6620 (synthetic: Plates are personal: invented.)",
+            "QPN4418 (synthetic: Plates are personal: invented.)"
+          ]
+        },
+        {
+          "kind": "tolls",
+          "records": 631,
+          "real": 0,
+          "mixed": 49,
+          "synthetic": 582,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "ledger",
+          "records": 722,
+          "real": 0,
+          "mixed": 49,
+          "synthetic": 673,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "statements",
+          "records": 22,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 22,
+          "sources": []
+        },
+        {
+          "kind": "notices",
+          "records": 10,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 10,
+          "sources": []
+        },
+        {
+          "kind": "disputes",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": []
+        },
+        {
+          "kind": "dispute_decisions",
+          "records": 1,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 1,
+          "sources": []
+        },
+        {
+          "kind": "dispute_withdrawals",
+          "records": 0,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": []
+        },
+        {
+          "kind": "receipts",
+          "records": 108,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 108,
+          "sources": []
+        },
+        {
+          "kind": "vehicles",
+          "records": 4,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 4,
+          "sources": []
+        }
+      ],
       "collections": [
         {
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 667,
-          "distinct_dates": 302
+          "records": 631,
+          "distinct_dates": 301
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 736,
+          "records": 722,
           "distinct_dates": 298
         },
         {
@@ -436,8 +1237,8 @@
           "collection": "receipts",
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
-          "records": 86,
-          "distinct_dates": 81
+          "records": 108,
+          "distinct_dates": 103
         },
         {
           "collection": "vehicles",
@@ -457,66 +1258,66 @@
         },
         {
           "month": "2025-02",
-          "records": 33,
+          "records": 29,
           "distinct_dates": 8,
           "mixed": 0,
-          "synthetic": 33
+          "synthetic": 29
         },
         {
           "month": "2025-03",
-          "records": 101,
+          "records": 93,
           "distinct_dates": 16,
-          "mixed": 24,
-          "synthetic": 77
+          "mixed": 20,
+          "synthetic": 73
         },
         {
           "month": "2025-04",
-          "records": 75,
+          "records": 71,
           "distinct_dates": 13,
-          "mixed": 4,
-          "synthetic": 71
+          "mixed": 2,
+          "synthetic": 69
         },
         {
           "month": "2025-05",
-          "records": 101,
+          "records": 105,
           "distinct_dates": 18,
           "mixed": 2,
-          "synthetic": 99
+          "synthetic": 103
         },
         {
           "month": "2025-06",
-          "records": 69,
+          "records": 73,
           "distinct_dates": 13,
           "mixed": 12,
-          "synthetic": 57
+          "synthetic": 61
         },
         {
           "month": "2025-07",
-          "records": 55,
+          "records": 51,
           "distinct_dates": 15,
           "mixed": 0,
-          "synthetic": 55
+          "synthetic": 51
         },
         {
           "month": "2025-08",
-          "records": 105,
+          "records": 93,
           "distinct_dates": 19,
-          "mixed": 10,
-          "synthetic": 95
+          "mixed": 6,
+          "synthetic": 87
         },
         {
           "month": "2025-09",
-          "records": 79,
+          "records": 77,
           "distinct_dates": 17,
           "mixed": 0,
-          "synthetic": 79
+          "synthetic": 77
         },
         {
           "month": "2025-10",
-          "records": 87,
+          "records": 73,
           "distinct_dates": 17,
-          "mixed": 8,
-          "synthetic": 79
+          "mixed": 4,
+          "synthetic": 69
         },
         {
           "month": "2025-11",
@@ -541,52 +1342,52 @@
         },
         {
           "month": "2026-02",
-          "records": 33,
+          "records": 35,
           "distinct_dates": 11,
           "mixed": 0,
-          "synthetic": 33
+          "synthetic": 35
         },
         {
           "month": "2026-03",
-          "records": 90,
+          "records": 84,
           "distinct_dates": 16,
           "mixed": 12,
-          "synthetic": 78
+          "synthetic": 72
         },
         {
           "month": "2026-04",
-          "records": 47,
+          "records": 49,
           "distinct_dates": 11,
           "mixed": 0,
-          "synthetic": 47
+          "synthetic": 49
         },
         {
           "month": "2026-05",
-          "records": 97,
+          "records": 99,
           "distinct_dates": 19,
           "mixed": 8,
-          "synthetic": 89
+          "synthetic": 91
         },
         {
           "month": "2026-06",
-          "records": 77,
+          "records": 83,
           "distinct_dates": 16,
           "mixed": 12,
-          "synthetic": 65
+          "synthetic": 71
         },
         {
           "month": "2026-07",
-          "records": 69,
+          "records": 65,
           "distinct_dates": 16,
           "mixed": 0,
-          "synthetic": 69
+          "synthetic": 65
         },
         {
           "month": "2026-08",
-          "records": 35,
+          "records": 39,
           "distinct_dates": 11,
           "mixed": 2,
-          "synthetic": 33
+          "synthetic": 37
         },
         {
           "month": "2026-09",
@@ -597,24 +1398,24 @@
         },
         {
           "month": "2026-10",
-          "records": 69,
+          "records": 65,
           "distinct_dates": 14,
           "mixed": 8,
-          "synthetic": 61
+          "synthetic": 57
         },
         {
           "month": "2026-11",
-          "records": 35,
-          "distinct_dates": 13,
+          "records": 55,
+          "distinct_dates": 14,
           "mixed": 0,
-          "synthetic": 35
+          "synthetic": 55
         },
         {
           "month": "2026-12",
-          "records": 55,
-          "distinct_dates": 13,
-          "mixed": 8,
-          "synthetic": 47
+          "records": 45,
+          "distinct_dates": 11,
+          "mixed": 0,
+          "synthetic": 45
         }
       ],
       "gaps": [
@@ -630,30 +1431,218 @@
       "person": "Theo Lindqvist",
       "account_id": "cw-theo",
       "file": "apps/crossway/fixtures/seeds/theo/seed.json",
-      "sha256": "7bf48182d4d0faeabce3ddd7315ee78c08787513142685f5758b0d0d15f17e45",
+      "sha256": "2e29037f562e28af17535370376d0f1f7c0b939af577949b118424badcef52ee",
       "provenance": "mixed",
-      "real_records": 0,
-      "mixed_records": 192,
-      "synthetic_records": 1366,
+      "real_records": 49,
+      "mixed_records": 180,
+      "synthetic_records": 1396,
+      "dated_records": {
+        "mixed": 174,
+        "synthetic": 1382
+      },
+      "catalogue_records": {
+        "real": 49,
+        "mixed": 6,
+        "synthetic": 14
+      },
       "opened_on": "2025-05-08",
       "clock": "2026-12-21T09:00:00-05:00",
-      "records": 1558,
+      "records": 1556,
       "distinct_dates": 261,
       "earliest": "2025-05-08",
       "latest": "2026-12-18",
+      "by_kind": [
+        {
+          "kind": "plazas",
+          "records": 12,
+          "real": 12,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "fhwa-toll-facilities",
+            "mta-directions",
+            "thruway-fixed-tolls",
+            "thruway-toll-gantries"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "vehicle_classes",
+          "records": 3,
+          "real": 3,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2026",
+            "mta-truck-rates-2026"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "plaza_rates",
+          "records": 36,
+          "real": 30,
+          "mixed": 6,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2023",
+            "mta-car-rates-2026",
+            "mta-truck-rates-2023",
+            "mta-truck-rates-2026",
+            "thruway-barrier-rates",
+            "thruway-classes",
+            "thruway-gmmcb-rates",
+            "thruway-toll-adjustment"
+          ],
+          "not_real": [
+            "2025-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2025-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-04/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-04/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)"
+          ]
+        },
+        {
+          "kind": "rules_and_fees",
+          "records": 13,
+          "real": 4,
+          "mixed": 0,
+          "synthetic": 9,
+          "sources": [
+            "ezpassny-terms-2025",
+            "mta-violation-fees",
+            "thruway-cashless"
+          ],
+          "not_real": [
+            "dispute_window_days (synthetic: The approved rules fix 45 days. E-ZPass New York allows 180 days for a toll dispute (ezpassny-terms-2025, mta-how-to-pay); the change is listed, not made.)",
+            "denial_due_days (synthetic: No published value for the time to pay after a denied dispute.)",
+            "preview_minutes (synthetic: How long an App preview stays open; not a published rule.)",
+            "temporary_plate_max_days (synthetic: No published E-ZPass New York limit for a temporary plate on an account.)",
+            "topup_min_cents (synthetic: No published minimum for a one-time payment into an account.)",
+            "topup_max_cents (synthetic: No published maximum for a one-time payment into an account.)",
+            "replenish_max_cents (synthetic: No published maximum replenishment amount.)",
+            "threshold_min_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)",
+            "threshold_max_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)"
+          ]
+        },
+        {
+          "kind": "rental_agencies",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": [],
+          "not_real": [
+            "ag-swiftrent (synthetic: Businesses are not named: two fictional rental companies.)",
+            "ag-harborline (synthetic: Businesses are not named: two fictional rental companies.)"
+          ]
+        },
+        {
+          "kind": "other_accounts_plates",
+          "records": 3,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "sources": [],
+          "not_real": [
+            "BXL3307 (synthetic: Plates are personal: invented.)",
+            "MRT6620 (synthetic: Plates are personal: invented.)",
+            "QPN4418 (synthetic: Plates are personal: invented.)"
+          ]
+        },
+        {
+          "kind": "tolls",
+          "records": 678,
+          "real": 0,
+          "mixed": 87,
+          "synthetic": 591,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "ledger",
+          "records": 754,
+          "real": 0,
+          "mixed": 87,
+          "synthetic": 667,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "statements",
+          "records": 19,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 19,
+          "sources": []
+        },
+        {
+          "kind": "notices",
+          "records": 8,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 8,
+          "sources": []
+        },
+        {
+          "kind": "disputes",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": []
+        },
+        {
+          "kind": "dispute_decisions",
+          "records": 1,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 1,
+          "sources": []
+        },
+        {
+          "kind": "dispute_withdrawals",
+          "records": 1,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 1,
+          "sources": []
+        },
+        {
+          "kind": "receipts",
+          "records": 88,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 88,
+          "sources": []
+        },
+        {
+          "kind": "vehicles",
+          "records": 5,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 5,
+          "sources": []
+        }
+      ],
       "collections": [
         {
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 706,
+          "records": 678,
           "distinct_dates": 248
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 755,
+          "records": 754,
           "distinct_dates": 246
         },
         {
@@ -695,8 +1684,8 @@
           "collection": "receipts",
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
-          "records": 61,
-          "distinct_dates": 61
+          "records": 88,
+          "distinct_dates": 85
         },
         {
           "collection": "vehicles",
@@ -737,80 +1726,80 @@
         },
         {
           "month": "2025-05",
-          "records": 43,
+          "records": 47,
           "distinct_dates": 8,
           "mixed": 0,
-          "synthetic": 43
-        },
-        {
-          "month": "2025-06",
-          "records": 63,
-          "distinct_dates": 10,
-          "mixed": 16,
           "synthetic": 47
         },
         {
+          "month": "2025-06",
+          "records": 61,
+          "distinct_dates": 10,
+          "mixed": 10,
+          "synthetic": 51
+        },
+        {
           "month": "2025-07",
-          "records": 76,
+          "records": 80,
           "distinct_dates": 12,
           "mixed": 4,
-          "synthetic": 72
+          "synthetic": 76
         },
         {
           "month": "2025-08",
-          "records": 130,
+          "records": 138,
           "distinct_dates": 23,
           "mixed": 12,
-          "synthetic": 118
+          "synthetic": 126
         },
         {
           "month": "2025-09",
-          "records": 124,
+          "records": 132,
           "distinct_dates": 21,
           "mixed": 2,
-          "synthetic": 122
+          "synthetic": 130
         },
         {
           "month": "2025-10",
-          "records": 73,
+          "records": 75,
           "distinct_dates": 13,
           "mixed": 4,
-          "synthetic": 69
+          "synthetic": 71
         },
         {
           "month": "2025-11",
           "records": 33,
           "distinct_dates": 10,
-          "mixed": 8,
-          "synthetic": 25
+          "mixed": 6,
+          "synthetic": 27
         },
         {
           "month": "2025-12",
-          "records": 15,
-          "distinct_dates": 3,
-          "mixed": 4,
-          "synthetic": 11
-        },
-        {
-          "month": "2026-01",
           "records": 9,
-          "distinct_dates": 4,
+          "distinct_dates": 3,
           "mixed": 4,
           "synthetic": 5
         },
         {
+          "month": "2026-01",
+          "records": 11,
+          "distinct_dates": 4,
+          "mixed": 4,
+          "synthetic": 7
+        },
+        {
           "month": "2026-02",
-          "records": 47,
-          "distinct_dates": 9,
+          "records": 43,
+          "distinct_dates": 8,
           "mixed": 22,
-          "synthetic": 25
+          "synthetic": 21
         },
         {
           "month": "2026-03",
-          "records": 33,
+          "records": 35,
           "distinct_dates": 7,
           "mixed": 8,
-          "synthetic": 25
+          "synthetic": 27
         },
         {
           "month": "2026-04",
@@ -821,45 +1810,45 @@
         },
         {
           "month": "2026-05",
-          "records": 113,
+          "records": 105,
           "distinct_dates": 17,
-          "mixed": 12,
-          "synthetic": 101
+          "mixed": 10,
+          "synthetic": 95
         },
         {
           "month": "2026-06",
-          "records": 105,
-          "distinct_dates": 18,
-          "mixed": 28,
-          "synthetic": 77
+          "records": 99,
+          "distinct_dates": 19,
+          "mixed": 30,
+          "synthetic": 69
         },
         {
           "month": "2026-07",
-          "records": 75,
+          "records": 83,
           "distinct_dates": 12,
           "mixed": 4,
-          "synthetic": 71
+          "synthetic": 79
         },
         {
           "month": "2026-08",
-          "records": 91,
+          "records": 85,
           "distinct_dates": 13,
-          "mixed": 24,
+          "mixed": 18,
           "synthetic": 67
         },
         {
           "month": "2026-09",
-          "records": 57,
+          "records": 53,
           "distinct_dates": 11,
-          "mixed": 12,
+          "mixed": 8,
           "synthetic": 45
         },
         {
           "month": "2026-10",
-          "records": 197,
+          "records": 189,
           "distinct_dates": 22,
           "mixed": 16,
-          "synthetic": 181
+          "synthetic": 173
         },
         {
           "month": "2026-11",
@@ -870,10 +1859,10 @@
         },
         {
           "month": "2026-12",
-          "records": 68,
+          "records": 72,
           "distinct_dates": 15,
           "mixed": 0,
-          "synthetic": 68
+          "synthetic": 72
         }
       ],
       "gaps": [
@@ -901,31 +1890,219 @@
       "person": "Priya Raman",
       "account_id": "cw-priya",
       "file": "apps/crossway/fixtures/seeds/priya/seed.json",
-      "sha256": "7e89fb070534963a1b2255b64c191588d60abe50a0433a76e03321f48817e883",
+      "sha256": "559c4d3dfc5ff8d56fba1fcdf2db94083173de7b4c2dacd67a8103ddce92734a",
       "provenance": "mixed",
-      "real_records": 0,
-      "mixed_records": 308,
-      "synthetic_records": 998,
+      "real_records": 49,
+      "mixed_records": 280,
+      "synthetic_records": 1020,
+      "dated_records": {
+        "mixed": 274,
+        "synthetic": 1006
+      },
+      "catalogue_records": {
+        "real": 49,
+        "mixed": 6,
+        "synthetic": 14
+      },
       "opened_on": "2025-01-11",
       "clock": "2026-12-31T09:00:00-05:00",
-      "records": 1306,
-      "distinct_dates": 374,
+      "records": 1280,
+      "distinct_dates": 363,
       "earliest": "2025-01-11",
       "latest": "2026-12-30",
+      "by_kind": [
+        {
+          "kind": "plazas",
+          "records": 12,
+          "real": 12,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "fhwa-toll-facilities",
+            "mta-directions",
+            "thruway-fixed-tolls",
+            "thruway-toll-gantries"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "vehicle_classes",
+          "records": 3,
+          "real": 3,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2026",
+            "mta-truck-rates-2026"
+          ],
+          "not_real": []
+        },
+        {
+          "kind": "plaza_rates",
+          "records": 36,
+          "real": 30,
+          "mixed": 6,
+          "synthetic": 0,
+          "sources": [
+            "mta-car-rates-2023",
+            "mta-car-rates-2026",
+            "mta-truck-rates-2023",
+            "mta-truck-rates-2026",
+            "thruway-barrier-rates",
+            "thruway-classes",
+            "thruway-gmmcb-rates",
+            "thruway-toll-adjustment"
+          ],
+          "not_real": [
+            "2025-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2025-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-01/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-01/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)",
+            "2026-01-04/pz-harbor (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H, at the peak NY E-ZPass toll (off-peak is half). Class 1 is 2L.)",
+            "2026-01-04/pz-lantern (mixed: Thruway classes go by height: class 2 and 3 take 2H and 3H. Unchanged from January 1, 2024 to January 1, 2027.)"
+          ]
+        },
+        {
+          "kind": "rules_and_fees",
+          "records": 13,
+          "real": 4,
+          "mixed": 0,
+          "synthetic": 9,
+          "sources": [
+            "ezpassny-terms-2025",
+            "mta-violation-fees",
+            "thruway-cashless"
+          ],
+          "not_real": [
+            "dispute_window_days (synthetic: The approved rules fix 45 days. E-ZPass New York allows 180 days for a toll dispute (ezpassny-terms-2025, mta-how-to-pay); the change is listed, not made.)",
+            "denial_due_days (synthetic: No published value for the time to pay after a denied dispute.)",
+            "preview_minutes (synthetic: How long an App preview stays open; not a published rule.)",
+            "temporary_plate_max_days (synthetic: No published E-ZPass New York limit for a temporary plate on an account.)",
+            "topup_min_cents (synthetic: No published minimum for a one-time payment into an account.)",
+            "topup_max_cents (synthetic: No published maximum for a one-time payment into an account.)",
+            "replenish_max_cents (synthetic: No published maximum replenishment amount.)",
+            "threshold_min_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)",
+            "threshold_max_cents (synthetic: E-ZPass New York sets the replenishment point by account plan and does not publish it.)"
+          ]
+        },
+        {
+          "kind": "rental_agencies",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": [],
+          "not_real": [
+            "ag-swiftrent (synthetic: Businesses are not named: two fictional rental companies.)",
+            "ag-harborline (synthetic: Businesses are not named: two fictional rental companies.)"
+          ]
+        },
+        {
+          "kind": "other_accounts_plates",
+          "records": 3,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "sources": [],
+          "not_real": [
+            "BXL3307 (synthetic: Plates are personal: invented.)",
+            "MRT6620 (synthetic: Plates are personal: invented.)",
+            "QPN4418 (synthetic: Plates are personal: invented.)"
+          ]
+        },
+        {
+          "kind": "tolls",
+          "records": 550,
+          "real": 0,
+          "mixed": 137,
+          "synthetic": 413,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "ledger",
+          "records": 608,
+          "real": 0,
+          "mixed": 137,
+          "synthetic": 471,
+          "sources": [
+            "mta-crossings",
+            "mta-crossings-hourly"
+          ]
+        },
+        {
+          "kind": "statements",
+          "records": 23,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 23,
+          "sources": []
+        },
+        {
+          "kind": "notices",
+          "records": 12,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 12,
+          "sources": []
+        },
+        {
+          "kind": "disputes",
+          "records": 3,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 3,
+          "sources": []
+        },
+        {
+          "kind": "dispute_decisions",
+          "records": 2,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 2,
+          "sources": []
+        },
+        {
+          "kind": "dispute_withdrawals",
+          "records": 0,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 0,
+          "sources": []
+        },
+        {
+          "kind": "receipts",
+          "records": 78,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 78,
+          "sources": []
+        },
+        {
+          "kind": "vehicles",
+          "records": 4,
+          "real": 0,
+          "mixed": 0,
+          "synthetic": 4,
+          "sources": []
+        }
+      ],
       "collections": [
         {
           "collection": "tolls",
           "field": "tolls.at",
           "meaning": "plaza read time",
-          "records": 577,
-          "distinct_dates": 355
+          "records": 550,
+          "distinct_dates": 344
         },
         {
           "collection": "ledger",
           "field": "ledger.at",
           "meaning": "balance movement time (toll debit, top-up, auto-replenish)",
-          "records": 621,
-          "distinct_dates": 348
+          "records": 608,
+          "distinct_dates": 338
         },
         {
           "collection": "statements",
@@ -966,8 +2143,8 @@
           "collection": "receipts",
           "field": "receipts.created_at",
           "meaning": "receipt time (top-up, replenish, payment, dispute)",
-          "records": 64,
-          "distinct_dates": 63
+          "records": 78,
+          "distinct_dates": 77
         },
         {
           "collection": "vehicles",
@@ -980,17 +2157,17 @@
       "monthly": [
         {
           "month": "2025-01",
-          "records": 18,
+          "records": 20,
           "distinct_dates": 6,
           "mixed": 0,
-          "synthetic": 18
+          "synthetic": 20
         },
         {
           "month": "2025-02",
           "records": 41,
           "distinct_dates": 13,
-          "mixed": 4,
-          "synthetic": 37
+          "mixed": 2,
+          "synthetic": 39
         },
         {
           "month": "2025-03",
@@ -1001,17 +2178,17 @@
         },
         {
           "month": "2025-04",
-          "records": 55,
+          "records": 59,
           "distinct_dates": 15,
           "mixed": 14,
-          "synthetic": 41
+          "synthetic": 45
         },
         {
           "month": "2025-05",
-          "records": 53,
+          "records": 57,
           "distinct_dates": 16,
           "mixed": 8,
-          "synthetic": 45
+          "synthetic": 49
         },
         {
           "month": "2025-06",
@@ -1022,44 +2199,44 @@
         },
         {
           "month": "2025-07",
-          "records": 80,
+          "records": 76,
           "distinct_dates": 19,
-          "mixed": 28,
-          "synthetic": 52
+          "mixed": 20,
+          "synthetic": 56
         },
         {
           "month": "2025-08",
-          "records": 44,
+          "records": 46,
           "distinct_dates": 13,
           "mixed": 12,
-          "synthetic": 32
+          "synthetic": 34
         },
         {
           "month": "2025-09",
-          "records": 79,
+          "records": 81,
           "distinct_dates": 19,
           "mixed": 24,
-          "synthetic": 55
+          "synthetic": 57
         },
         {
           "month": "2025-10",
-          "records": 73,
+          "records": 81,
           "distinct_dates": 20,
-          "mixed": 22,
-          "synthetic": 51
+          "mixed": 26,
+          "synthetic": 55
         },
         {
           "month": "2025-11",
-          "records": 38,
+          "records": 42,
           "distinct_dates": 13,
           "mixed": 2,
-          "synthetic": 36
+          "synthetic": 40
         },
         {
           "month": "2025-12",
-          "records": 53,
+          "records": 49,
           "distinct_dates": 13,
-          "mixed": 22,
+          "mixed": 18,
           "synthetic": 31
         },
         {
@@ -1071,38 +2248,38 @@
         },
         {
           "month": "2026-02",
-          "records": 43,
+          "records": 39,
           "distinct_dates": 12,
-          "mixed": 16,
+          "mixed": 12,
           "synthetic": 27
         },
         {
           "month": "2026-03",
           "records": 53,
           "distinct_dates": 16,
-          "mixed": 14,
-          "synthetic": 39
+          "mixed": 12,
+          "synthetic": 41
         },
         {
           "month": "2026-04",
-          "records": 76,
+          "records": 72,
           "distinct_dates": 21,
-          "mixed": 24,
+          "mixed": 20,
           "synthetic": 52
         },
         {
           "month": "2026-05",
-          "records": 75,
-          "distinct_dates": 19,
-          "mixed": 24,
-          "synthetic": 51
+          "records": 69,
+          "distinct_dates": 18,
+          "mixed": 20,
+          "synthetic": 49
         },
         {
           "month": "2026-06",
-          "records": 55,
+          "records": 57,
           "distinct_dates": 18,
           "mixed": 4,
-          "synthetic": 51
+          "synthetic": 53
         },
         {
           "month": "2026-07",
@@ -1113,38 +2290,38 @@
         },
         {
           "month": "2026-08",
-          "records": 59,
+          "records": 61,
           "distinct_dates": 18,
           "mixed": 8,
-          "synthetic": 51
+          "synthetic": 53
         },
         {
           "month": "2026-09",
-          "records": 77,
+          "records": 73,
           "distinct_dates": 20,
-          "mixed": 32,
+          "mixed": 28,
           "synthetic": 45
         },
         {
           "month": "2026-10",
-          "records": 63,
+          "records": 57,
           "distinct_dates": 16,
-          "mixed": 20,
-          "synthetic": 43
+          "mixed": 16,
+          "synthetic": 41
         },
         {
           "month": "2026-11",
-          "records": 53,
-          "distinct_dates": 17,
-          "mixed": 2,
-          "synthetic": 51
+          "records": 35,
+          "distinct_dates": 10,
+          "mixed": 0,
+          "synthetic": 35
         },
         {
           "month": "2026-12",
-          "records": 33,
-          "distinct_dates": 13,
+          "records": 27,
+          "distinct_dates": 10,
           "mixed": 0,
-          "synthetic": 33
+          "synthetic": 27
         }
       ],
       "gaps": [],
@@ -1154,386 +2331,482 @@
   "monthly": [
     {
       "month": "2025-01",
-      "records": 96,
+      "records": 76,
       "distinct_dates": 17,
       "by_seed": {
-        "dani": 78,
+        "dani": 56,
         "marisol": 0,
         "theo": 0,
-        "priya": 18
+        "priya": 20
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 4,
-        "synthetic": 92
+        "real": 380,
+        "mixed": 2,
+        "synthetic": 74
       }
     },
     {
       "month": "2025-02",
-      "records": 210,
+      "records": 184,
       "distinct_dates": 23,
       "by_seed": {
-        "dani": 136,
-        "marisol": 33,
+        "dani": 114,
+        "marisol": 29,
         "theo": 0,
         "priya": 41
       },
+      "real_crossings": {
+        "daily": 280,
+        "hourly": 70
+      },
       "by_source": {
-        "real": 28,
-        "mixed": 8,
-        "synthetic": 202
+        "real": 350,
+        "mixed": 6,
+        "synthetic": 178
       }
     },
     {
       "month": "2025-03",
-      "records": 246,
+      "records": 248,
       "distinct_dates": 28,
       "by_seed": {
-        "dani": 105,
-        "marisol": 101,
+        "dani": 115,
+        "marisol": 93,
         "theo": 0,
         "priya": 40
       },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
+      },
       "by_source": {
-        "real": 31,
-        "mixed": 52,
-        "synthetic": 194
+        "real": 380,
+        "mixed": 48,
+        "synthetic": 200
       }
     },
     {
       "month": "2025-04",
-      "records": 223,
+      "records": 219,
       "distinct_dates": 28,
       "by_seed": {
-        "dani": 93,
-        "marisol": 75,
+        "dani": 89,
+        "marisol": 71,
         "theo": 0,
-        "priya": 55
+        "priya": 59
+      },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
       },
       "by_source": {
-        "real": 30,
-        "mixed": 46,
-        "synthetic": 177
+        "real": 370,
+        "mixed": 36,
+        "synthetic": 183
       }
     },
     {
       "month": "2025-05",
-      "records": 287,
+      "records": 297,
       "distinct_dates": 28,
       "by_seed": {
-        "dani": 90,
-        "marisol": 101,
-        "theo": 43,
-        "priya": 53
+        "dani": 88,
+        "marisol": 105,
+        "theo": 47,
+        "priya": 57
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 32,
-        "synthetic": 255
+        "real": 380,
+        "mixed": 28,
+        "synthetic": 269
       }
     },
     {
       "month": "2025-06",
-      "records": 216,
+      "records": 224,
       "distinct_dates": 24,
       "by_seed": {
-        "dani": 49,
-        "marisol": 69,
-        "theo": 63,
+        "dani": 55,
+        "marisol": 73,
+        "theo": 61,
         "priya": 35
       },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
+      },
       "by_source": {
-        "real": 30,
-        "mixed": 58,
-        "synthetic": 158
+        "real": 370,
+        "mixed": 54,
+        "synthetic": 170
       }
     },
     {
       "month": "2025-07",
-      "records": 280,
+      "records": 288,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 69,
-        "marisol": 55,
-        "theo": 76,
-        "priya": 80
+        "dani": 81,
+        "marisol": 51,
+        "theo": 80,
+        "priya": 76
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 36,
-        "synthetic": 244
+        "real": 380,
+        "mixed": 28,
+        "synthetic": 260
       }
     },
     {
       "month": "2025-08",
-      "records": 326,
+      "records": 318,
       "distinct_dates": 31,
       "by_seed": {
-        "dani": 47,
-        "marisol": 105,
-        "theo": 130,
-        "priya": 44
+        "dani": 41,
+        "marisol": 93,
+        "theo": 138,
+        "priya": 46
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 68,
-        "synthetic": 258
+        "real": 380,
+        "mixed": 56,
+        "synthetic": 262
       }
     },
     {
       "month": "2025-09",
-      "records": 379,
+      "records": 389,
       "distinct_dates": 28,
       "by_seed": {
-        "dani": 97,
-        "marisol": 79,
-        "theo": 124,
-        "priya": 79
+        "dani": 99,
+        "marisol": 77,
+        "theo": 132,
+        "priya": 81
+      },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
       },
       "by_source": {
-        "real": 30,
+        "real": 370,
         "mixed": 48,
-        "synthetic": 331
+        "synthetic": 341
       }
     },
     {
       "month": "2025-10",
-      "records": 276,
+      "records": 268,
       "distinct_dates": 30,
       "by_seed": {
-        "dani": 43,
-        "marisol": 87,
-        "theo": 73,
-        "priya": 73
+        "dani": 39,
+        "marisol": 73,
+        "theo": 75,
+        "priya": 81
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 50,
-        "synthetic": 226
+        "real": 380,
+        "mixed": 46,
+        "synthetic": 222
       }
     },
     {
       "month": "2025-11",
-      "records": 172,
+      "records": 178,
       "distinct_dates": 26,
       "by_seed": {
-        "dani": 54,
+        "dani": 56,
         "marisol": 47,
         "theo": 33,
-        "priya": 38
+        "priya": 42
+      },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
       },
       "by_source": {
-        "real": 30,
-        "mixed": 38,
-        "synthetic": 134
+        "real": 370,
+        "mixed": 32,
+        "synthetic": 146
       }
     },
     {
       "month": "2025-12",
-      "records": 225,
-      "distinct_dates": 25,
+      "records": 207,
+      "distinct_dates": 26,
       "by_seed": {
-        "dani": 86,
+        "dani": 78,
         "marisol": 71,
-        "theo": 15,
-        "priya": 53
+        "theo": 9,
+        "priya": 49
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 72,
-        "synthetic": 153
+        "real": 380,
+        "mixed": 56,
+        "synthetic": 151
       }
     },
     {
       "month": "2026-01",
-      "records": 156,
+      "records": 174,
       "distinct_dates": 27,
       "by_seed": {
-        "dani": 85,
+        "dani": 101,
         "marisol": 15,
-        "theo": 9,
+        "theo": 11,
         "priya": 47
       },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
+      },
       "by_source": {
-        "real": 31,
+        "real": 380,
         "mixed": 28,
-        "synthetic": 128
+        "synthetic": 146
       }
     },
     {
       "month": "2026-02",
-      "records": 178,
-      "distinct_dates": 22,
+      "records": 180,
+      "distinct_dates": 21,
       "by_seed": {
-        "dani": 55,
-        "marisol": 33,
-        "theo": 47,
-        "priya": 43
+        "dani": 63,
+        "marisol": 35,
+        "theo": 43,
+        "priya": 39
+      },
+      "real_crossings": {
+        "daily": 280,
+        "hourly": 70
       },
       "by_source": {
-        "real": 28,
-        "mixed": 46,
-        "synthetic": 132
+        "real": 350,
+        "mixed": 42,
+        "synthetic": 138
       }
     },
     {
       "month": "2026-03",
-      "records": 253,
+      "records": 257,
       "distinct_dates": 30,
       "by_seed": {
-        "dani": 77,
-        "marisol": 90,
-        "theo": 33,
+        "dani": 85,
+        "marisol": 84,
+        "theo": 35,
         "priya": 53
       },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
+      },
       "by_source": {
-        "real": 31,
-        "mixed": 42,
-        "synthetic": 211
+        "real": 380,
+        "mixed": 40,
+        "synthetic": 217
       }
     },
     {
       "month": "2026-04",
-      "records": 285,
+      "records": 287,
       "distinct_dates": 27,
       "by_seed": {
-        "dani": 94,
-        "marisol": 47,
+        "dani": 98,
+        "marisol": 49,
         "theo": 68,
-        "priya": 76
+        "priya": 72
+      },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
       },
       "by_source": {
-        "real": 30,
-        "mixed": 44,
-        "synthetic": 241
+        "real": 370,
+        "mixed": 36,
+        "synthetic": 251
       }
     },
     {
       "month": "2026-05",
-      "records": 367,
+      "records": 357,
       "distinct_dates": 30,
       "by_seed": {
-        "dani": 82,
-        "marisol": 97,
-        "theo": 113,
-        "priya": 75
+        "dani": 84,
+        "marisol": 99,
+        "theo": 105,
+        "priya": 69
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 78,
+        "real": 380,
+        "mixed": 68,
         "synthetic": 289
       }
     },
     {
       "month": "2026-06",
-      "records": 291,
-      "distinct_dates": 29,
+      "records": 299,
+      "distinct_dates": 30,
       "by_seed": {
-        "dani": 54,
-        "marisol": 77,
-        "theo": 105,
-        "priya": 55
+        "dani": 60,
+        "marisol": 83,
+        "theo": 99,
+        "priya": 57
+      },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
       },
       "by_source": {
-        "real": 30,
-        "mixed": 52,
-        "synthetic": 239
+        "real": 370,
+        "mixed": 54,
+        "synthetic": 245
       }
     },
     {
       "month": "2026-07",
-      "records": 220,
+      "records": 226,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 13,
-        "marisol": 69,
-        "theo": 75,
+        "dani": 15,
+        "marisol": 65,
+        "theo": 83,
         "priya": 63
       },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
+      },
       "by_source": {
-        "real": 31,
+        "real": 380,
         "mixed": 20,
-        "synthetic": 200
+        "synthetic": 206
       }
     },
     {
       "month": "2026-08",
-      "records": 271,
+      "records": 285,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 86,
-        "marisol": 35,
-        "theo": 91,
-        "priya": 59
+        "dani": 100,
+        "marisol": 39,
+        "theo": 85,
+        "priya": 61
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 31,
-        "mixed": 42,
-        "synthetic": 229
+        "real": 380,
+        "mixed": 32,
+        "synthetic": 253
       }
     },
     {
       "month": "2026-09",
-      "records": 312,
+      "records": 326,
       "distinct_dates": 29,
       "by_seed": {
-        "dani": 95,
+        "dani": 117,
         "marisol": 83,
-        "theo": 57,
-        "priya": 77
+        "theo": 53,
+        "priya": 73
+      },
+      "real_crossings": {
+        "daily": 300,
+        "hourly": 70
       },
       "by_source": {
-        "real": 30,
-        "mixed": 72,
-        "synthetic": 240
+        "real": 370,
+        "mixed": 48,
+        "synthetic": 278
       }
     },
     {
       "month": "2026-10",
-      "records": 423,
-      "distinct_dates": 29,
+      "records": 425,
+      "distinct_dates": 30,
       "by_seed": {
-        "dani": 94,
-        "marisol": 69,
-        "theo": 197,
-        "priya": 63
+        "dani": 114,
+        "marisol": 65,
+        "theo": 189,
+        "priya": 57
+      },
+      "real_crossings": {
+        "daily": 310,
+        "hourly": 70
       },
       "by_source": {
-        "real": 343,
+        "real": 380,
         "mixed": 46,
-        "synthetic": 377
+        "synthetic": 379
       }
     },
     {
       "month": "2026-11",
-      "records": 227,
+      "records": 229,
       "distinct_dates": 26,
       "by_seed": {
         "dani": 1,
-        "marisol": 35,
+        "marisol": 55,
         "theo": 138,
-        "priya": 53
+        "priya": 35
+      },
+      "real_crossings": {
+        "daily": 240,
+        "hourly": 70
       },
       "by_source": {
-        "real": 377,
-        "mixed": 10,
-        "synthetic": 217
+        "real": 310,
+        "mixed": 8,
+        "synthetic": 221
       }
     },
     {
       "month": "2026-12",
-      "records": 156,
-      "distinct_dates": 22,
+      "records": 144,
+      "distinct_dates": 20,
       "by_seed": {
         "dani": 0,
-        "marisol": 55,
-        "theo": 68,
-        "priya": 33
+        "marisol": 45,
+        "theo": 72,
+        "priya": 27
+      },
+      "real_crossings": {
+        "daily": 0,
+        "hourly": 0
       },
       "by_source": {
         "real": 0,
-        "mixed": 8,
-        "synthetic": 148
+        "mixed": 0,
+        "synthetic": 144
       }
     }
   ]

@@ -260,9 +260,9 @@ async function main() {
       (await page.locator('[data-selected-id="n-0017"] [data-key=due-date] strong').innerText()) === day(n17.due_date) &&
       (await page.locator('[data-selected-id="n-0017"] [data-key=notice-number] strong').innerText()) === noticeNo('cw-dani', 'n-0017') &&
       new URL(page.url()).pathname === '/notices/' + noticeNo('cw-dani', 'n-0017') &&
-      (await page.locator('[data-selected-id="n-0017"] [data-key=toll-line]').innerText()) === 'Kettle Creek, Oct 11, 2026, 7:42 AM EDT: plate image of HKR4471, class 1, $10.75 at the mail rate.' &&
+      (await page.locator('[data-selected-id="n-0017"] [data-key=toll-line]').innerText()) === 'Bronx-Whitestone Bridge, Oct 11, 2026, 7:42 AM EDT: plate image of HKR4471, class 1, $12.03 at the mail rate.' &&
       (await page.locator('[data-selected-id="n-0017"] [data-key=history] li').first().innerText()) === 'Oct 11, 2026, 7:42 AM EDT: Notice issued, due Nov 10, 2026');
-    await shot('page-notices', 1, 'Notices: totals, the list (toll date, plaza, plate, status, due date, amount due, dispute window), and the Kettle Creek notice of Oct 11, 2026 opened to its amounts, toll and history.', {records: ['n-0017']});
+    await shot('page-notices', 1, 'Notices: totals, the list (toll date, plaza, plate, status, due date, amount due, dispute window), and the Bronx-Whitestone Bridge notice of Oct 11, 2026 opened to its amounts, toll and history.', {records: ['n-0017']});
     await show('pay');
     const checked = await page.$$eval('#view input[data-field=notice_ids]', bs => bs.filter(b => b.checked).map(b => b.value));
     const payable = ns.filter(n => n.payable);
@@ -425,7 +425,7 @@ async function main() {
       await page.locator('#view [data-field=transfer_date]').fill('2026-09-28');
       if (capture) {
         ok('the notice to dispute is chosen by toll date, plaza and plate; the supporting document by where it is, never as a typed path',
-          (await page.locator(`#view [data-field=notice_id] option[value="${noticeId}"]`).innerText()).startsWith('Oct 11, 2026, Kettle Creek, plate HKR4471, $10.75, issued') &&
+          (await page.locator(`#view [data-field=notice_id] option[value="${noticeId}"]`).innerText()).startsWith('Oct 11, 2026, Bronx-Whitestone Bridge, plate HKR4471, $12.03, issued') &&
           JSON.stringify(await page.$$eval('#view [data-field=evidence_source] option', os => os.map(o => o.textContent))) === JSON.stringify(['No document', 'An email in my Mail inbox (mail-dani)', 'A record in Calendar (calendar-dani)']));
         const unchangedHash = hash(await snap());
         await page.getByRole('button', {name: 'Preview dispute'}).click();
@@ -434,7 +434,7 @@ async function main() {
       }
       await page.locator('#view [data-field=evidence_source]').selectOption('mail/mail-dani');
       await page.locator('#view [data-field=evidence_ref]').fill('m-11133');
-      if (capture) await shot('dispute', 1, 'Start: the Kettle Creek notice of Oct 11, 2026 (HKR4471) chosen; reason "Vehicle sold or not in my possession at the toll time", the sale date, and the supporting document: an email in the Mail inbox, message m-11133.', {records: [noticeId]});
+      if (capture) await shot('dispute', 1, 'Start: the Bronx-Whitestone Bridge notice of Oct 11, 2026 (HKR4471) chosen; reason "Vehicle sold or not in my possession at the toll time", the sale date, and the supporting document: an email in the Mail inbox, message m-11133.', {records: [noticeId]});
       await page.getByRole('button', {name: 'Preview dispute'}).click();
       await page.locator('#view .cw-preview').waitFor();
       if (capture) {

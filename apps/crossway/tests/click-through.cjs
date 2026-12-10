@@ -27,7 +27,7 @@ const registry = path.join(appDir, 'web-registry.json');
 const n17 = noticeNo('cw-dani', 'n-0017'), n1 = noticeNo('cw-dani', 'n-0001');
 // Every route and every state a route keeps in its address.
 const ROUTES = [
-  '/', '/account', '/account/tolls', '/account/tolls?period=all&page=3', '/account/tolls?period=this_year&plaza=Harbor+Bridge&status=paid',
+  '/', '/account', '/account/tolls', '/account/tolls?period=all&page=3', '/account/tolls?period=this_year&plaza=Governor+Mario+M.+Cuomo+Bridge&status=paid',
   '/account/statements', '/account/statements/2026-10', '/account/vehicles', '/account/vehicles/VNT8812', '/account/vehicles?show=ended',
   '/account/add-funds', '/notices', `/notices/${n17}`, '/notices?status=paid', '/pay', '/pay?plate=HKR4471', `/pay?notice=${n1}`,
   '/disputes', `/disputes?notice=${n17}`, '/rates', '/no-such-page',

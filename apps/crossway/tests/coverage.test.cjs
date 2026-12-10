@@ -33,15 +33,19 @@ test('July to December 2026 has records from at least three accounts in every mo
   }
 });
 
-test('each seed in the report carries the SHA-256 dataset.json records, and no seed record is real', () => {
+test('each seed in the report carries the SHA-256 dataset.json records, and only catalogue records are real', () => {
   for (const s of r.seeds) {
     const source = dataset.sources.find(x => x.generation.parameters.seed_id === s.seed_id);
     assert.equal(s.sha256, source.generation.parameters.sha256, s.seed_id);
     assert.equal(source.kind, 'synthetic');
     // The read-through recorded for each seed is the one dataset.json records for the whole set.
     assert.equal(source.generation.parameters.provenance.human_read_through, dataset.review.status);
-    assert.equal(s.real_records, 0);
-    assert.equal(s.mixed_records + s.synthetic_records, s.records);
+    // Holder records are never real; the catalogue's plazas and vehicle classes are.
+    for (const k of s.by_kind.filter(x => !['plazas', 'vehicle_classes', 'plaza_rates', 'rules_and_fees', 'rental_agencies', 'other_accounts_plates'].includes(x.kind))) assert.equal(k.real, 0, k.kind);
+    for (const kind of ['plazas', 'vehicle_classes']) { const k = s.by_kind.find(x => x.kind === kind); assert.equal(k.real, k.records, kind); }
+    assert.ok(s.by_kind.find(x => x.kind === 'plaza_rates').real > s.by_kind.find(x => x.kind === 'plaza_rates').mixed);
+    assert.equal(s.real_records, s.catalogue_records.real);
+    assert.equal(s.dated_records.mixed + s.dated_records.synthetic, s.records);
     assert.equal(source.generation.parameters.provenance.mixed_records, require('../fixtures/seeds/provenance.json').seeds.find(x => x.seed_id === s.seed_id).mixed_tolls.length);
   }
   // A regenerated seed is not approved until a person has read it; an approval names who read it.
@@ -49,19 +53,26 @@ test('each seed in the report carries the SHA-256 dataset.json records, and no s
   if (dataset.review.status === 'approved') assert.ok(dataset.review.reviewer);
 });
 
-test('coverage is split by month and source, with real anchor rows in every month the portal had published', () => {
-  const anchor = dataset.sources.find(x => x.source_id === 'mta-car-crossings');
-  assert.equal(anchor.kind, 'collected');
-  assert.ok(anchor.uri && anchor.collection.collected_at && /OPEN-NY/.test(anchor.license));
-  assert.ok(dataset.record_source_ids.includes('mta-car-crossings'));
-  assert.equal(r.anchor.sha256, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'fixtures/anchor/mta-car-crossings.json'))).digest('hex'));
+test('coverage is split by kind, month and source, with real crossings rows in every month the portal had published', () => {
+  const sources = require('../fixtures/real/sources.json').sources;
+  for (const id of r.crossings.source_ids) {
+    const x = dataset.sources.find(y => y.source_id === id);
+    assert.equal(x.kind, 'collected', id);
+    assert.ok(x.uri && x.collection.collected_at && /OPEN-NY/.test(x.license), id);
+    assert.ok(dataset.record_source_ids.includes(id), id);
+  }
+  // Every source the extract used is in dataset.json, with its raw file's SHA-256.
+  for (const src of sources) assert.ok(dataset.sources.find(y => y.source_id === src.id)?.description.includes(src.sha256), src.id);
+  assert.equal(r.crossings.sha256, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'fixtures/real/mta-crossings.json'))).digest('hex'));
   for (const m of r.monthly) {
     assert.equal(m.by_source.mixed + m.by_source.synthetic, m.records, m.month);
-    if (m.month <= '2026-11') assert.ok(m.by_source.real >= 17, `${m.month} has ${m.by_source.real} real rows`);
+    assert.equal(m.real_crossings.daily + m.real_crossings.hourly, m.by_source.real, m.month);
+    if (m.month <= '2026-10') assert.ok(m.real_crossings.daily >= 280 && m.real_crossings.hourly === 70, `${m.month} has ${JSON.stringify(m.real_crossings)}`);
   }
-  assert.equal(r.totals.by_source.real, r.anchor.rows);
+  assert.equal(r.totals.by_source.real, r.crossings.rows);
   assert.ok(r.totals.by_source.mixed > 0 && r.totals.by_source.synthetic > 0);
-  // November 2026, the anchor month, has real, mixed and synthetic records.
+  // Every record kind is in the kind table, and November 2026 has real, mixed and synthetic records.
+  assert.deepEqual(r.by_kind.map(k => k.kind).slice(0, 6), ['plazas', 'vehicle_classes', 'plaza_rates', 'rules_and_fees', 'rental_agencies', 'other_accounts_plates']);
   const nov = r.monthly.find(m => m.month === '2026-11').by_source;
   assert.ok(nov.real > 0 && nov.mixed > 0 && nov.synthetic > 0, JSON.stringify(nov));
 });

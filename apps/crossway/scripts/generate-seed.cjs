@@ -24,12 +24,14 @@
 //     the evening and at the weekend. Every day draws from its own random
 //     stream (seed id, purpose, date), so changing one month leaves the others
 //     as they were.
-//   - Harbor Bridge and Lantern Point Bridge collect in one direction only, so
-//     a round trip over either is one read. Every other plaza collects in both
-//     directions, so a commute through one is a read out and a read back.
-//   - The authority raised its rates on 2026-02-01. The generator starts from
-//     the 2025 table and swaps in the current one at that instant; the old
-//     table stays in authority.rate_history.
+//   - The plazas, rates, vehicle classes, fees and holidays are the real ones
+//     in fixtures/real/catalogue.json (scripts/extract-real.cjs). The Cuomo
+//     Bridge, the New Rochelle barrier and the Manhattan plaza of the Robert F.
+//     Kennedy Bridge collect in one direction only, so a round trip over one of
+//     them is one read. Every other plaza collects in both directions.
+//   - Rates changed on 2026-01-01 (Cuomo Bridge) and 2026-01-04 (MTA). The
+//     generator starts from the 2025 table and swaps in each later table at
+//     12:00 AM on its first day; replaced tables stay in authority.rate_history.
 const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
@@ -99,100 +101,98 @@ const dayRng = (spec, d) => rng(`${spec.id}|day|${d}${spec.tuneFrom && d >= spec
 // A clock time drawn around a usual one, to the second.
 const about = (r, lo, mode, hi) => Math.round(r.tri(sod(lo), sod(mode), sod(hi)));
 
-// Days most employers close, and the wider set an office closes.
-const MAJOR_HOLIDAYS = new Set(['2025-01-01', '2025-05-26', '2025-07-04', '2025-09-01', '2025-11-27', '2025-11-28', '2025-12-25',
-  '2026-01-01', '2026-05-25', '2026-07-03', '2026-09-07', '2026-11-26', '2026-11-27', '2026-12-25']);
-const OFFICE_HOLIDAYS = new Set([...MAJOR_HOLIDAYS, '2025-01-20', '2025-02-17', '2025-06-19', '2025-10-13', '2025-11-11', '2025-12-24', '2025-12-26',
-  '2026-01-19', '2026-02-16', '2026-06-19', '2026-10-12', '2026-11-11', '2026-12-24']);
-// ---- The real anchor ----------------------------------------------------------
-// fixtures/anchor/mta-car-crossings.json holds real passenger-car crossings at
-// the MTA Bridges and Tunnels plazas (data.ny.gov, OPEN-NY Terms of Use; see
-// scripts/fetch-anchor.cjs): one row per day from 2025-01-01 and one row per
-// hour for the four weeks 2026-10-19 to 2026-11-15. Two things in the
-// histories follow it, and the tolls they produce are labelled `mixed` in
-// fixtures/seeds/provenance.json:
+const CATALOGUE = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/real/catalogue.json'), 'utf8'));
+// Days most employers close, and the wider set an office closes. The federal
+// holidays are real (OPM, in the catalogue); the day after Thanksgiving and
+// December 24 and 26 are employer closures added here (synthetic).
+const FEDERAL = new Map(CATALOGUE.holidays.federal.dates.map(h => [h.date, h.name]));
+const MAJOR_NAMES = ['New Year’s Day', 'Memorial Day', 'Independence Day', 'Labor Day', 'Thanksgiving Day', 'Christmas Day'];
+const EMPLOYER_CLOSURES = {major: ['2025-11-28', '2026-11-27'], office: ['2025-12-24', '2025-12-26', '2026-12-24']};
+const MAJOR_HOLIDAYS = new Set([...[...FEDERAL].filter(([, name]) => MAJOR_NAMES.includes(name)).map(([d]) => d), ...EMPLOYER_CLOSURES.major]);
+const OFFICE_HOLIDAYS = new Set([...MAJOR_HOLIDAYS, ...FEDERAL.keys(), ...EMPLOYER_CLOSURES.office]);
+// ---- Real crossings -----------------------------------------------------------
+// fixtures/real/mta-crossings.json holds real passenger-car crossings at the
+// ten MTA Bridges and Tunnels plazas (data.ny.gov, OPEN-NY Terms of Use; see
+// scripts/extract-real.cjs): one row per day from 2025-01-01, one count per
+// plaza, and per plaza, month and weekday the cars of each hour. Three things
+// in the histories follow it, and the tolls they produce are labelled `mixed`
+// in fixtures/seeds/provenance.json:
 //   - How much people drive for pleasure in a month is the real weekend car
-//     traffic of that month against its average over the whole anchor. A
-//     month the portal has not published yet (December 2026) takes the same
-//     month a year earlier; that value is synthetic.
+//     traffic of that month against its average over the whole extract.
+//   - Which crossing a pleasure trip takes is weighted by how busy that
+//     crossing really was that day against its own average.
 //   - The hour a pleasure trip sets out is drawn from the real hourly car
-//     traffic of that day of the week, within the trip's part of the day; the
-//     minute and second inside the hour are random.
-const ANCHOR = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/anchor/mta-car-crossings.json'), 'utf8'));
+//     traffic of that crossing, month and weekday, within the trip's part of
+//     the day; the minute and second inside the hour are random.
+// Days after the last one published take the same weekday 52 weeks earlier,
+// and months after it the same month a year earlier; those values are
+// synthetic, and fixtures/seeds/provenance.json lists them.
+const CROSSINGS = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/real/mta-crossings.json'), 'utf8'));
 const weekday0 = date => new Date(`${date}T00:00:00Z`).getUTCDay();
+const FACILITY = new Map(CROSSINGS.facilities.map((f, i) => [f.plaza_id, i]));
+const DAILY = new Map(CROSSINGS.daily.map(d => [d.date, d.ezpass.map((n, i) => n + d.tolls_by_mail[i])]));
+const published = date => { while (!DAILY.has(date)) date = C.addDays(date, -364); return date; };
 const WEEKEND_BY_MONTH = (() => {
   const sums = new Map();
-  for (const d of ANCHOR.daily) {
-    if (weekday0(d.date) !== 0 && weekday0(d.date) !== 6) continue;
-    const m = d.date.slice(0, 7), x = sums.get(m) || [0, 0];
-    x[0] += d.ezpass + d.tolls_by_mail; x[1]++;
+  for (const [date, cars] of DAILY) {
+    if (weekday0(date) !== 0 && weekday0(date) !== 6) continue;
+    const m = date.slice(0, 7), x = sums.get(m) || [0, 0];
+    x[0] += cars.reduce((a, b) => a + b, 0); x[1]++;
     sums.set(m, x);
   }
   const avg = new Map([...sums].map(([m, [cars, n]]) => [m, cars / n])), all = [...avg.values()].reduce((a, b) => a + b, 0) / avg.size;
   return new Map([...avg].map(([m, v]) => [m, v / all]));
 })();
-// A month after the last published one takes the same month a year earlier.
-const season = date => {
-  let m = date.slice(0, 7);
-  while (!WEEKEND_BY_MONTH.has(m)) m = `${Number(m.slice(0, 4)) - 1}${m.slice(4)}`;
-  return WEEKEND_BY_MONTH.get(m);
-};
-// Real car crossings by day of the week (0 Sunday) and hour.
-const HOURS_BY_DAY = (() => {
-  const grid = Array.from({length: 7}, () => Array(24).fill(0));
-  for (const h of ANCHOR.hourly) grid[weekday0(h.date)][h.hour] += h.cars;
-  return grid;
-})();
-// A start time on `date` between hours `from` and `to` (inclusive), weighted
-// by the real traffic of that hour on that day of the week.
-const realStart = (r, date, from, to) => {
-  const hour = r.weighted(HOURS_BY_DAY[weekday0(date)].slice(from, to + 1).map((cars, i) => [from + i, cars]));
+const yearEarlier = (has, m) => { while (!has(m)) m = `${Number(m.slice(0, 4)) - 1}${m.slice(4)}`; return m; };
+const season = date => WEEKEND_BY_MONTH.get(yearEarlier(m => WEEKEND_BY_MONTH.has(m), date.slice(0, 7)));
+// Each plaza's cars on a day against its average day.
+const PLAZA_MEAN = CROSSINGS.facilities.map((f, i) => [...DAILY.values()].reduce((s, cars) => s + cars[i], 0) / DAILY.size);
+const busy = (plaza, date) => (FACILITY.has(plaza) ? DAILY.get(published(date))[FACILITY.get(plaza)] / PLAZA_MEAN[FACILITY.get(plaza)] : 1);
+// Real car crossings by month, plaza (or all ten together) and weekday, per hour.
+const HOURS = new Map();
+for (const h of CROSSINGS.hourly) {
+  const plaza = CROSSINGS.facilities.find(f => f.facility_id === h.facility_id).plaza_id;
+  for (const key of [`${h.month}|${plaza}|${h.weekday}`, `${h.month}|all|${h.weekday}`]) {
+    const row = HOURS.get(key) || Array(24).fill(0);
+    h.cars.forEach((n, i) => { row[i] += n; });
+    HOURS.set(key, row);
+  }
+}
+const MONTHS_PUBLISHED = new Set(CROSSINGS.hourly.map(h => h.month));
+// A start time on `date` between hours `from` and `to` (inclusive), weighted by
+// the real traffic of that hour at `plaza` (all MTA plazas for a Thruway one)
+// in that month on that day of the week.
+const realStart = (r, date, plaza, from, to) => {
+  const m = yearEarlier(x => MONTHS_PUBLISHED.has(x), date.slice(0, 7));
+  const cars = HOURS.get(`${m}|${FACILITY.has(plaza) ? plaza : 'all'}|${weekday0(date)}`);
+  const hour = r.weighted(cars.slice(from, to + 1).map((n, i) => [from + i, n]));
   return hour * 3600 + r.int(0, 3599);
 };
 
 // ---- The authority ------------------------------------------------------------
 
-const mail = c => Math.round(c * 1.65 / 25) * 25;
-const RATES_FROM = '2026-02-01';
-// id, name, road, class 1 account rate in 2025, from 2026-02-01, where it collects.
-const PLAZA_DEFS = [
-  ['pz-harbor', 'Harbor Bridge', 'Harbor Expressway', 400, 425, 'Westbound only, toward the city'],
-  ['pz-millrace', 'Millrace', 'Millrace Parkway', 275, 300, null],
-  ['pz-kettle', 'Kettle Creek', 'Northern Turnpike', 600, 650, null],
-  ['pz-northgate', 'Northgate', 'Northern Turnpike', 525, 550, null],
-  ['pz-cedar', 'Cedar Road', 'Valley Connector', 200, 225, null],
-  ['pz-fallow', 'Fallow Hill', 'Valley Connector', 350, 375, null],
-  ['pz-stonebridge', 'Stonebridge', 'Stonebridge Crossing', 750, 800, null],
-  ['pz-ridge', 'Ridgeline', 'Ridgeline Highway', 450, 475, null],
-  ['pz-lantern', 'Lantern Point', 'Lantern Point Bridge', 900, 950, 'Eastbound only, toward Lantern Point'],
-  ['pz-ferry', 'Ferry Street', 'Harbor Expressway', 250, 275, null],
-  ['pz-ashford', 'Ashford', 'Ridgeline Highway', 325, 350, null],
-  ['pz-quarry', 'Quarry Gap', 'Northern Turnpike', 575, 600, null],
-];
-const rates = c1 => ({account_cents: [c1, 2 * c1, 3 * c1], mail_cents: [mail(c1), mail(2 * c1), mail(3 * c1)]});
-const plazas = year => PLAZA_DEFS.map(([id, name, road, c2025, c2026, toward]) =>
-  ({id, name, road, collects: toward ? 'one_direction' : 'both_directions', collects_toward: toward, ...rates(year === 2025 ? c2025 : c2026)}));
+// The rate tables in force from 2025-01-01, and the plazas with the rates of a table.
+const TABLES = CATALOGUE.rate_tables;
+const plazas = table => CATALOGUE.plazas.map(p => {
+  const r = table.plazas.find(x => x.id === p.id);
+  return {id: p.id, name: p.name, road: p.road, collects: p.collects, collects_toward: p.collects_toward, account_cents: r.account_cents, mail_cents: r.mail_cents};
+});
+const POLICY = Object.fromEntries(Object.entries(CATALOGUE.policy).map(([k, v]) => [k, v.value]));
 
 const card = (id, holder_person_id, holder_name, brand, last4, exp_month, exp_year) =>
   ({id, holder_person_id, holder_name, brand, last4, exp_month, exp_year, status: 'active', history: []});
 
-// One account at the shared fictional authority, as it stood on its opening day.
+// One account, as it stood on its opening day.
 function account({account_id, owner, name, opened, cards, transponders, replenish}) {
   const tp = ([id, serial, cls]) => ({id, serial, class: cls, vehicle_id: null, issued_on: opened.slice(0, 10), history: []});
   return {
     account_id, owner_person_id: owner, holder: {display_name: name}, opened_on: opened.slice(0, 10),
     authority: {
-      name: 'Crossway Toll Authority', time_zone: 'America/New_York', plazas: plazas(2025),
-      rates_effective_from: '2025-01-01', rate_history: [],
+      name: CATALOGUE.authority.name.value, time_zone: 'America/New_York', plazas: plazas(TABLES[0]),
+      rates_effective_from: TABLES[0].effective_from, rate_history: [],
       rental_agencies: [{id: 'ag-swiftrent', name: 'SwiftRent Car Rental'}, {id: 'ag-harborline', name: 'Harborline Rentals'}],
       plates_on_other_accounts: ['BXL3307', 'MRT6620', 'QPN4418'],
-      policy: {
-        vehicle_classes: [{class: 1, label: 'Two axles: car, SUV or pickup'}, {class: 2, label: 'Two axles: commercial or high-roof van'},
-          {class: 3, label: 'Three or more axles, or any vehicle towing a trailer'}],
-        late_fee_cents: 2500, notice_due_days: 30, escalated_due_days: 30, dispute_window_days: 45, denial_due_days: 14,
-        preview_minutes: 15, temporary_plate_max_days: 30, topup_min_cents: 1000, topup_max_cents: 50000,
-        replenish_min_cents: 2000, replenish_max_cents: 20000, threshold_min_cents: 1000, threshold_max_cents: 10000,
-      },
+      policy: {vehicle_classes: CATALOGUE.vehicle_classes.map(c => ({class: c.class, label: c.label})), ...POLICY},
     },
     cards,
     replenish: {enabled: false, ...replenish, consecutive_failures: 0, updated_at: C.stamp(T(opened))},
@@ -218,31 +218,35 @@ const withdraw = at => ({kind: 'withdraw', at});
 
 // ---- Routes -------------------------------------------------------------------
 // A route is the reads on the way out and the reads on the way back, each with
-// the minutes since the read before it. A one-direction bridge appears on one
-// side only.
+// the minutes since the read before it. A one-direction plaza appears on one
+// side only: the Cuomo Bridge southbound, the New Rochelle barrier northbound,
+// the Kennedy Bridge's Manhattan plaza leaving Manhattan (coming back into
+// Manhattan, the Bronx plaza reads the car).
 
 const ROUTES = {
   downtown: [[['pz-harbor', 0]], []],
-  docks: [[['pz-harbor', 0], ['pz-ferry', 8]], [['pz-ferry', 0]]],
+  docks: [[['pz-harbor', 0], ['pz-ferry', 52]], [['pz-ferry', 0]]],
   ferry: [[['pz-ferry', 0]], [['pz-ferry', 0]]],
   millrace: [[['pz-millrace', 0]], [['pz-millrace', 0]]],
   northgate: [[['pz-northgate', 0]], [['pz-northgate', 0]]],
-  kettle: [[['pz-northgate', 0], ['pz-kettle', 13]], [['pz-kettle', 0], ['pz-northgate', 12]]],
-  quarry: [[['pz-kettle', 0], ['pz-quarry', 21]], [['pz-quarry', 0], ['pz-kettle', 22]]],
+  kettle: [[['pz-kettle', 0]], [['pz-kettle', 0]]],
+  quarry: [[['pz-quarry', 0]], [['pz-quarry', 0]]],
   cedar: [[['pz-cedar', 0]], [['pz-cedar', 0]]],
   valley: [[['pz-cedar', 0], ['pz-fallow', 9]], [['pz-fallow', 0], ['pz-cedar', 10]]],
   fallow: [[['pz-fallow', 0]], [['pz-fallow', 0]]],
   stonebridge: [[['pz-stonebridge', 0]], [['pz-stonebridge', 0]]],
-  ridgeline: [[['pz-ashford', 0], ['pz-ridge', 16]], [['pz-ridge', 0], ['pz-ashford', 15]]],
+  ridgeline: [[['pz-stonebridge', 0], ['pz-ridge', 14]], [['pz-northgate', 0], ['pz-stonebridge', 16]]],
   ashford: [[['pz-ashford', 0]], [['pz-ashford', 0]]],
   lantern: [[['pz-lantern', 0]], []],
   lanternLoop: [[['pz-lantern', 0]], [['pz-stonebridge', 0]]],
   local: [[], []],
 };
+// Trucks may not use the Henry Hudson Bridge, a parkway crossing.
+const parkway = route => [...ROUTES[route][0], ...ROUTES[route][1]].some(([plaza]) => plaza === 'pz-stonebridge');
 
 // Reads of one vehicle along one side of a route, starting at `start` seconds
 // after 00:00 on `date`.
-// `source` is 'mixed' for reads whose timing follows the real anchor.
+// `source` is 'mixed' for reads whose crossing and timing follow the real crossings.
 function drive(out, r, date, start, reads, who, source = 'synthetic') {
   let t = local(date, start);
   for (const [i, [plaza, gap]] of reads.entries()) {
@@ -252,11 +256,13 @@ function drive(out, r, date, start, reads, who, source = 'synthetic') {
 }
 
 // A trip for its own sake: out in the day or the evening, back some hours
-// later. How often it happens follows season() and when it sets out follows
-// the real hourly traffic, so its reads are labelled mixed.
+// later. How often it happens follows season(), where it goes follows how busy
+// each crossing really was that day, and when it sets out follows the real
+// hourly traffic there, so its reads are labelled mixed.
 function outing(out, r, date, who, destinations, evening) {
-  const [there, back] = ROUTES[r.weighted(destinations)];
-  const start = evening ? realStart(r, date, 17, 21) : realStart(r, date, 8, 14);
+  const first = name => [...ROUTES[name][0], ...ROUTES[name][1]][0][0];
+  const [there, back] = ROUTES[r.weighted(destinations.map(([name, w]) => [name, w * busy(first(name), date)]))];
+  const start = evening ? realStart(r, date, (there[0] || back[0])[0], 17, 21) : realStart(r, date, (there[0] || back[0])[0], 8, 14);
   drive(out, r, date, start, there, who, 'mixed');
   if (!back.length || r.chance(0.07)) return;
   const stay = evening ? r.tri(1.6, 3.1, 4.9) : r.tri(1.9, 5.2, 9.4);
@@ -288,7 +294,7 @@ function skeleton() {
 function scripted() {
   const visa = 'card-dani-visa', mc = 'card-dani-mc';
   return [
-    call('2025-01-06 20:41:17', 'vehicles.add', {plate: 'VNT8812', class: 2, label: '2017 Ford Transit Connect', possession_start: '2025-01-06'}),
+    call('2025-01-06 20:41:17', 'vehicles.add', {plate: 'VNT8812', class: 2, label: '2017 Ford Transit 250 cargo van', possession_start: '2025-01-06'}),
     call('2025-01-06 20:44:52', 'vehicles.add', {plate: 'HKR4471', class: 1, label: '2014 Honda Fit', possession_start: '2025-01-06'}),
     topup('2025-01-06 20:47:35', 5000, mc),
     call('2025-01-06 20:50:08', 'account.replenish.set', {enabled: true, card_id: mc, amount_cents: 4000, threshold_cents: 1500}),
@@ -316,7 +322,7 @@ function scripted() {
     plate('2026-05-13 06:42:05', 'pz-kettle', 'JRD5530', [pay('2026-05-18 21:48:37', visa)]),
     call('2026-06-01 12:34:08', 'vehicles.add', {plate: 'KLM2210', class: 1, label: '2025 Kia Niro', possession_start: '2026-06-01'}),
     plate('2026-07-31 16:55:23', 'pz-stonebridge', 'JRD5530', [pay('2026-08-12 12:15:46', visa)]),
-    // The open notices at the clock. The Kettle Creek read of 2026-10-11 is the
+    // The open notices at the clock. The Bronx-Whitestone Bridge read of 2026-10-11 is the
     // proposal's example, at the minute it names.
     plate('2026-09-05 15:12:34', 'pz-quarry', 'JRD5530'),
     plate('2026-09-12 09:31:16', 'pz-ferry', 'KLM2210'),
@@ -422,7 +428,7 @@ function marisolScripted() {
     call('2025-02-09 19:22:54', 'vehicles.add', {plate: 'BRT6618', class: 1, label: '2016 Chevrolet Malibu (Leo)', possession_start: '2025-02-09'}),
     call('2025-02-13 21:08:37', 'transponders.assign', {transponder_id: 'tp-0001', vehicle_id: 'v-0001'}),
     call('2025-02-13 21:10:02', 'transponders.assign', {transponder_id: 'tp-0002', vehicle_id: 'v-0002'}),
-    // The van's tag was in the glovebox on a delivery to Lantern Point; the dispute was denied.
+    // The van's tag was in the glovebox on a delivery up I-95 through New Rochelle; the dispute was denied.
     plate('2025-06-10 10:37:25', 'pz-lantern', 'ORT5521', [
       dispute('2025-06-16 22:19:41', {reason: 'transponder_malfunction', transponder_id: 'tp-0002'}),
       decide('2025-07-03 09:48:12'),
@@ -442,8 +448,8 @@ function marisolScripted() {
     plate('2026-11-29 11:03:18', 'pz-northgate', 'BRT6618', [
       dispute('2026-12-06 21:33:27', {reason: 'sold_or_not_in_possession', transfer_date: M_SALE, evidence: [M_MAIL('m-21107')]})]),
     plate('2026-12-11 22:37:50', 'pz-millrace', 'BRT6618'),
-    // A lunch delivery past Fallow Hill. Auto-replenish failed on the way out
-    // and again on the way back, which suspended the account; the Cedar Road
+    // A lunch delivery to the Rockaways. Auto-replenish failed on the way out
+    // and again on the way back, which suspended the account; the Marine Parkway
     // read eleven minutes later was billed by notice.
     tagRead('2026-12-14 10:03:53', 'pz-cedar', 'tp-0002', 'ORT5521', 2),
     tagRead('2026-12-14 10:12:52', 'pz-fallow', 'tp-0002', 'ORT5521', 2),
@@ -543,7 +549,7 @@ function theoScripted() {
     call('2025-05-14 06:12:38', 'transponders.assign', {transponder_id: 'tp-0001', vehicle_id: 'v-0001'}),
     call('2025-05-14 06:14:05', 'transponders.assign', {transponder_id: 'tp-0002', vehicle_id: 'v-0002'}),
     call('2025-05-14 20:41:29', 'transponders.assign', {transponder_id: 'tp-0003', vehicle_id: 'v-0003'}),
-    plate('2025-07-17 15:51:22', 'pz-stonebridge', 'GRN3390', [pay('2025-07-28 12:22:35', amex)], 2),
+    plate('2025-07-17 15:51:22', 'pz-quarry', 'GRN3390', [pay('2025-07-28 12:22:35', amex)], 2),
     call('2025-08-04 09:27:56', 'vehicles.add', rental('2025-08-04', '2025-08-08')),
     // Harborline billed the rental toll to Theo's card (Mail m-30815); the dispute was granted.
     plate('2025-08-06 12:18:47', 'pz-kettle', 'HRB2261', [
@@ -596,7 +602,7 @@ function theoRandom(spec) {
           drive(out, r, d, start, there, pickup);
           if (back.length && !r.chance(0.06)) drive(out, r, d, start + Math.round(r.tri(8.1, 9.7, 11.9) * 3600), back, pickup);
           // Some days the crew's truck brings stone or mulch to the same site.
-          if (site !== 'local' && r.chance(0.17)) {
+          if (site !== 'local' && !parkway(site) && r.chance(0.17)) {
             const load = about(r, '08:25', '10:10', '13:35');
             drive(out, r, d, load, there, truck);
             if (back.length) drive(out, r, d, load + Math.round(r.tri(0.9, 1.7, 3.2) * 3600), back, truck);
@@ -609,7 +615,7 @@ function theoRandom(spec) {
       if (dow === 0 && r.chance(0.26 * season(d))) outing(out, r, d, mazda, T_OUTINGS, false);
       else if ((dow === 5 || dow === 6) && r.chance(0.09 * season(d))) outing(out, r, d, mazda, T_OUTINGS, true);
     } else if (d >= '2026-11-09') {
-      // Its next owner commutes over the Harbor Bridge with Theo's tag on the windshield.
+      // Its next owner commutes over the Cuomo Bridge with Theo's tag on the windshield.
       if (dow >= 1 && dow <= 5 && !OFFICE_HOLIDAYS.has(d) && r.chance(0.88)) {
         const start = about(r, '07:38', '08:04', '08:47');
         const route = r.chance(0.3) ? 'docks' : 'downtown';
@@ -624,7 +630,7 @@ function theoRandom(spec) {
 // ---- Priya Raman ---------------------------------------------------------------
 // The year-end seed: history through 2026-12-30 and the clock on 2026-12-31.
 // Priya works downtown, three days a week in 2025 and four since January 2026,
-// with a day most weeks at a client's office in Ashford. She sold her old
+// with a day most weeks at a client's office on Staten Island (over the Verrazzano). She sold her old
 // Corolla on 2026-11-14 (notice of transfer in Mail m-41206) after taking its
 // tag out, but the car is still listed with tp-0002 assigned to it, and the
 // buyer's drives come back as plate-only notices. Her new CR-V arrived on a
@@ -645,8 +651,7 @@ const P_OFFICE_2026 = [0, 0.8, 0.9, 0.9, 0.86, 0.1, 0];
 const P_OUTINGS = [['kettle', 7], ['quarry', 5], ['valley', 9], ['lantern', 9], ['stonebridge', 9], ['ridgeline', 8], ['millrace', 9], ['fallow', 12], ['northgate', 5], ['cedar', 6]];
 // The Forester's December, day by day: she was in the office less before the
 // break, and the airport run on the 18th is the last time the tag was read.
-const P_DECEMBER = [['2026-12-02', 'downtown'], ['2026-12-03', 'downtown'], ['2026-12-08', 'downtown'], ['2026-12-09', 'ashford'], ['2026-12-10', 'downtown'],
-  ['2026-12-15', 'downtown']];
+const P_DECEMBER = [['2026-12-02', 'downtown'], ['2026-12-09', 'ashford'], ['2026-12-15', 'downtown']];
 
 function priyaSkeleton() {
   return account({account_id: 'cw-priya', owner: 'person-priya', name: 'Priya Raman', opened: P_OPENED,
@@ -684,6 +689,8 @@ function priyaScripted() {
       pay('2025-09-19 19:27:43', visa)]),
     // A bill that went to an old address: paid once the late-fee notice reached her.
     plate('2025-09-30 07:52:09', 'pz-quarry', 'RMN5512', [pay('2025-11-12 21:14:28', visa)]),
+    // The January rate rise made the $40.00 replenishment last barely a week: she raised the rule.
+    call('2026-01-06 21:17:44', 'account.replenish.set', {enabled: true, amount_cents: 6000, threshold_cents: 2000}),
     plate('2026-04-08 21:40:56', 'pz-northgate', 'PRM2047', [pay('2026-04-11 10:05:17', visa)]),
     // The Corolla's last weeks with Priya: she took the tag out before listing it.
     plate('2026-11-07 13:18:25', 'pz-ferry', 'RMN5512'),
@@ -695,9 +702,9 @@ function priyaScripted() {
     call('2026-12-12 14:07:51', 'vehicles.add', {plate: 'TMP6120', class: 1, label: 'Temporary plate: 2026 Honda CR-V (dealer)', temporary: true,
       possession_start: '2026-12-12', possession_end: '2027-01-10'}),
     plate('2026-12-14 07:49:06', 'pz-cedar', 'TMP6120'),
-    // An airport run in the Forester: the toll leaves the balance under the
-    // threshold, and the replenish attempt on the expired Mastercard fails.
-    tagRead('2026-12-18 17:05:38', 'pz-lantern', 'tp-0001', 'PRM2047'),
+    // An airport run to LaGuardia in the Forester: the toll leaves the balance
+    // under the threshold, and the replenish attempt on the expired Mastercard fails.
+    tagRead('2026-12-18 17:05:38', 'pz-kettle', 'tp-0001', 'PRM2047'),
     plate('2026-12-21 10:33:47', 'pz-fallow', 'TMP6120'),
     // Over the holidays: the Corolla's buyer again, and a CR-V errand.
     plate('2026-12-27 15:22:10', 'pz-millrace', 'RMN5512'),
@@ -712,7 +719,7 @@ function priyaRandom(spec) {
     const start = about(r, '07:02', '07:36', '08:24');
     drive(out, r, d, start, ROUTES[route][0], forester);
     if (route === 'ashford') { if (!r.chance(0.05)) drive(out, r, d, start + Math.round(r.tri(8.6, 9.5, 11.3) * 3600), ROUTES.ashford[1], forester); }
-    // After the gym or dinner she comes back along the expressway and leaves it at Ferry Street.
+    // After the gym or dinner she comes back along the expressway and comes home through the Hugh L. Carey Tunnel.
     else if (r.chance(0.19)) drive(out, r, d, about(r, '18:35', '19:50', '21:40'), ROUTES.ferry[1], forester);
   };
   for (const d of days('2025-01-20', P_LAST_ROUTINE)) {
@@ -723,7 +730,7 @@ function priyaRandom(spec) {
     // The Corolla was the weekend car until she took the tag out to sell it.
     const car = d <= '2026-10-31' && r.chance(0.6) ? corolla : forester;
     if (dow === 0 && r.chance(0.2)) {
-      // Sunday lunch at her parents', past Fallow Hill.
+      // Sunday lunch at her parents' in the Rockaways, over the Cross Bay Bridge.
       const start = about(r, '10:20', '11:05', '12:10');
       drive(out, r, d, start, ROUTES.fallow[0], car);
       drive(out, r, d, start + Math.round(r.tri(3.6, 5.4, 7.8) * 3600), ROUTES.fallow[1], car);
@@ -738,23 +745,23 @@ function priyaRandom(spec) {
 
 // `tune` re-draws a seed's everyday driving from `tuneFrom` on. Each story
 // needs the history to land in a particular place (`expect`): Dani on the
-// $18.75 balance the business tests use; Marisol with one failed replenishment
+// $18.82 balance the business tests use; Marisol with one failed replenishment
 // answered by a top-up and the second one falling inside the delivery of
 // 2026-12-14; Priya with enough balance to reach the airport run of 2026-12-18
 // and not beyond it. `node scripts/generate-seed.cjs --tune` lists tune values
 // that give each seed its story; generate() refuses a history that does not.
 const SEEDS = {
   dani: {id: 'cw-dani', file: 'fixtures/minimal.json', binding: 'fixtures/binding.json', clock: 'fixtures/clock.json',
-    prng: PRNG_SEED, tune: 340, tuneFrom: '2026-09-01', skeleton, scripted, random,
-    expect: {notices: 18, suspensions: 0, suspended_on: null, failures: 0, balance_cents: 1875}},
+    prng: PRNG_SEED, tune: 66, tuneFrom: '2026-09-01', skeleton, scripted, random,
+    expect: {notices: 18, suspensions: 0, suspended_on: null, failures: 0, balance_cents: 1882}},
   marisol: {id: 'cw-marisol', file: 'fixtures/seeds/marisol/seed.json', binding: 'fixtures/seeds/marisol/binding.json', clock: 'fixtures/seeds/marisol/clock.json',
-    prng: 20250206, tune: 2, tuneFrom: '2026-11-16', skeleton: marisolSkeleton, scripted: marisolScripted, random: marisolRandom, onFailure: marisolOnFailure,
+    prng: 20250206, tune: 5, tuneFrom: '2026-11-16', skeleton: marisolSkeleton, scripted: marisolScripted, random: marisolRandom, onFailure: marisolOnFailure,
     expect: {notices: 10, suspensions: 1, suspended_on: '2026-12-14', failures: 2, hand_topups: 1}},
   theo: {id: 'cw-theo', file: 'fixtures/seeds/theo/seed.json', binding: 'fixtures/seeds/theo/binding.json', clock: 'fixtures/seeds/theo/clock.json',
     prng: 20250508, tune: 0, skeleton: theoSkeleton, scripted: theoScripted, random: theoRandom,
     expect: {notices: 8, suspensions: 0, suspended_on: null, failures: 0}},
   priya: {id: 'cw-priya', file: 'fixtures/seeds/priya/seed.json', binding: 'fixtures/seeds/priya/binding.json', clock: 'fixtures/seeds/priya/clock.json',
-    prng: 20250111, tune: 4, tuneFrom: '2026-11-02', skeleton: priyaSkeleton, scripted: priyaScripted, random: priyaRandom,
+    prng: 20250111, tune: 9, tuneFrom: '2026-11-02', skeleton: priyaSkeleton, scripted: priyaScripted, random: priyaRandom,
     expect: {notices: 12, suspensions: 0, suspended_on: null, failures: 1}},
 };
 
@@ -767,7 +774,7 @@ function generate(id = 'dani', overrides = {}) {
   const key = `${spec.id}|${spec.prng}`;
   let data = spec.skeleton();
   const ctx = {app_id: 'crossway', role: 'infra', virtual_now: data.replenish.updated_at, binding: read(spec.binding)};
-  const queue = [...spec.scripted(), ...spec.random({...spec, id: key}), {time: local(RATES_FROM, 0), kind: 'rates'}];
+  const queue = [...spec.scripted(), ...spec.random({...spec, id: key}), ...TABLES.slice(1).map(table => ({time: local(table.effective_from, 0), kind: 'rates', table}))];
   queue.forEach((item, i) => { item.order = i; });
   queue.sort((a, b) => a.time - b.time || a.order - b.order);
   let seq = 0, tollSeq = 0, order = queue.length;
@@ -799,10 +806,10 @@ function generate(id = 'dani', overrides = {}) {
     at(item.time);
     if (item.kind === 'rates') {
       const a = data.authority;
-      a.rate_history.push({effective_from: a.rates_effective_from, effective_to: C.addDays(RATES_FROM, -1),
+      a.rate_history.push({effective_from: a.rates_effective_from, effective_to: C.addDays(item.table.effective_from, -1),
         plazas: a.plazas.map(p => ({id: p.id, account_cents: p.account_cents, mail_cents: p.mail_cents}))});
-      a.plazas = plazas(2026);
-      a.rates_effective_from = RATES_FROM;
+      a.plazas = plazas(item.table);
+      a.rates_effective_from = item.table.effective_from;
     } else if (item.kind === 'call') tool(item.name, item.args);
     else if (item.kind === 'card') event('crossway.card.status_changed', {card_id: item.card, status: item.status});
     else if (item.kind === 'topup') {
@@ -852,30 +859,39 @@ function generate(id = 'dani', overrides = {}) {
   return data;
 }
 
-// Which records of each seed are real, mixed or synthetic. No record of a seed
-// is real: the real rows are the anchor itself. A toll is mixed when the real
-// anchor set how often and at what hour its trip happened; every other record
-// (story events, commutes, notices, payments, statements) is synthetic.
+// Which records of each seed are real, mixed or synthetic. The authority's
+// catalogue (plazas, vehicle classes, rate tables, rules and fees) is copied
+// from fixtures/real/catalogue.json, where each entry carries its own label and
+// sources. A toll is mixed when the real crossings chose its crossing and its
+// hour and set how often its trip happened; every other record of the holder
+// (story events, commutes, notices, payments, statements, vehicles, plates,
+// cards) is synthetic: an account's own records are private and no public
+// source publishes them.
 const PROVENANCE = 'fixtures/seeds/provenance.json';
 function provenance(results) {
-  const anchorFile = 'fixtures/anchor/mta-car-crossings.json';
-  const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, anchorFile))).digest('hex');
+  const sha = file => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex');
+  const last = CROSSINGS.last_day, lastMonth = [...MONTHS_PUBLISHED].sort().at(-1);
   const head = {
-    schema: 'crossway.seed-provenance.v1',
+    schema: 'crossway.seed-provenance.v2',
     labels: {
-      real: 'Observed public data, unchanged: the rows of the anchor file.',
-      mixed: 'A generated record with fields taken from the real anchor: a toll on a pleasure trip, whose month frequency follows the real weekend car traffic and whose start hour is drawn from the real hourly car traffic of that weekday. Plaza, amount, plate and the minute and second inside the hour are generated.',
-      synthetic: 'Generated from the story and the person model in scripts/generate-seed.cjs: every record of a seed not listed as mixed.',
+      real: 'Published public data, as published: catalogue entries labelled real in fixtures/real/catalogue.json, and the rows of fixtures/real/mta-crossings.json.',
+      mixed: 'Published values fitted to Crossway (a catalogue entry labelled mixed, with its reason), or a generated toll on a pleasure trip whose crossing, start hour and month frequency come from the real MTA crossings (sources mta-crossings and mta-crossings-hourly). The plate, amount rule and the minute and second inside the hour are generated.',
+      synthetic: 'Generated from the story and the person model in scripts/generate-seed.cjs: every holder record not listed as mixed, and catalogue entries labelled synthetic, with the reason.',
     },
-    anchor: {file: anchorFile, sha256: sha, title: ANCHOR.source.title, url: ANCHOR.source.dataset_url, license: ANCHOR.source.license,
-      license_url: ANCHOR.source.license_url, collected_at: ANCHOR.source.collected_at, real_rows: ANCHOR.daily.length + ANCHOR.hourly.length,
-      first_day: ANCHOR.daily[0].date, last_day: ANCHOR.daily.at(-1).date, synthesized_months: ['2026-12: pleasure-trip frequency taken from 2025-12, the portal had not published it at collection']},
+    catalogue: {file: 'fixtures/real/catalogue.json', sha256: sha('fixtures/real/catalogue.json'), sources_file: 'fixtures/real/sources.json'},
+    crossings: {file: 'fixtures/real/mta-crossings.json', sha256: sha('fixtures/real/mta-crossings.json'), source_ids: CROSSINGS.source_ids,
+      collected_at: CROSSINGS.collected_at, first_day: CROSSINGS.first_day, last_day: last,
+      daily_rows: CROSSINGS.daily.length * CROSSINGS.facilities.length, hourly_rows: CROSSINGS.hourly.length,
+      filled: [`days after ${last}: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)`,
+        `months after ${lastMonth}: the hourly profile of the same month a year earlier (synthetic)`]},
+    holder_records: {label: 'synthetic', reason: 'Tolls, ledger rows, statements, notices, disputes, receipts, vehicles, plates, tags and cards of a person\'s account are private; no public source publishes them, so the story and person model generate them.'},
+    employer_closures: {label: 'synthetic', dates: [...EMPLOYER_CLOSURES.major, ...EMPLOYER_CLOSURES.office].sort(), reason: 'Days off some employers add to the federal holidays; no source.'},
   };
-  const seeds = results.map(([id, r]) => '  ' + JSON.stringify({seed_id: id, file: SEEDS[id].file, mixed_tolls: r.mixed}));
+  const seeds = results.map(([id, r]) => '  ' + JSON.stringify({seed_id: id, file: SEEDS[id].file, mixed_source_ids: CROSSINGS.source_ids, mixed_tolls: r.mixed}));
   return JSON.stringify(head, null, 2).replace(/\n}$/, ',\n') + '  "seeds": [\n' + seeds.join(',\n') + '\n  ]\n}\n';
 }
 
-module.exports = {generate, provenance, SEEDS, PRNG_SEED, RATES_FROM, PROVENANCE};
+module.exports = {generate, provenance, SEEDS, PRNG_SEED, PROVENANCE, MAJOR_HOLIDAYS, OFFICE_HOLIDAYS, EMPLOYER_CLOSURES};
 
 if (require.main === module && process.argv.includes('--tune')) {
   for (const [id, spec] of Object.entries(SEEDS)) {
