@@ -23,24 +23,26 @@ can be opened. Help and FAQ pages about a step are not used in place of the step
 | Violation notices | `/notices` | `/tbm/dashboard/bills` and `/tbm/dashboard/toll-bill-details/[id]` (a Tolls by Mail account) | N/A: a Tolls by Mail account opens only after a real toll bill number and plate are entered on `/tbm/pay-toll`, and Rohan has no toll bill. Without them the address leads back to the public home page ([`signin/tbm-home.jpg`](signin/tbm-home.jpg)). The entry page itself is the scored **pay** pair below. |
 | Pay notices | `/pay` | https://www.e-zpassny.com/tbm/pay-toll ("Manage & Pay Toll Bill/Violation", public) | **0.66** |
 | Disputes | `/disputes` | `/tbm/dashboard/dispute/[id]` and `/tbm/dashboard/inquiry` (Tolls by Mail account); `/ezpass/dashboard/transactions/dispute/[id]` and `/ezpass/dashboard/inquiry/create` (E-ZPass account) | N/A: both kinds of account need sign-in (above). `/tbm/dashboard/inquiry` leads to the home page ([`signin/tbm-home.jpg`](signin/tbm-home.jpg)) and `/ezpass/dashboard/inquiry/create` to `/ezpass/sign-in` ([`signin/sign-in.jpg`](signin/sign-in.jpg)). The public FAQ about disputes is a help page and is not scored. |
-| Rates and policies | `/rates` | https://www.e-zpassny.com/ezpass/plans ("E-ZPass Plans", public) | **0.72** |
-| | | | **Average over the 2 scored pairs 0.69, pass mark 0.50: pass.** |
+| Rates and policies | `/rates` | https://www.e-zpassny.com/ezpass/plans ("E-ZPass Plans", public) | **0.75** |
+| | | | **Average over the 2 scored pairs 0.70, pass mark 0.50: pass.** |
 
 Before the second GUI round the same two pairs scored 0.17 (pay) and 0.32 (rates), average 0.25, on the old pages
-with a side navigation. This round (real photographs, a real data anchor) measures them again at 0.66 and 0.72.
+with a side navigation. The third round (real photographs, a real data anchor) measured them at 0.66 and 0.72, average 0.69. This round (real New York plaza names and rates, the review's should-fixes) measures them again at 0.66 and 0.75, average 0.70: pay is unchanged, and on rates the table rows are taller (55 pixels, was 36) because the real plaza names take two lines, which is closer to the original's 140-pixel plan paragraphs.
 
 ## How it was measured
 
-- **App:** commit `8cc7e6399b9412f0689c651d0c92c63f153094a6` (app version 0.4.0), served by the shared business Web
+- **App:** commit `6a79d723390946fd4a9e7b39614f2730d26c2e2e` (app version 0.4.0), served by the shared business Web
   Host `runtime/web/server.cjs` (blob `3a19fa296b8987d85f331974422df14b0b47e856`, runtime 1.6.0), run id `layout` in
   a fresh state directory, profile `sandbox`, seed `dani` (`fixtures/minimal.json`) at its clock, Nov 2, 2026, 9:00 AM
   EST. The account holder is invented; no real person's data is shown.
 - **Browser:** Google Chrome 158.0.8127.108 through Playwright 1.56.0 (Python 3.11.11), viewport 1280x900, settle
   time 4000 ms, full-page captures, the same on both sides.
-- **Captured:** 2026-12-06 02:09 UTC, both sides in the same run; the reference pages were the live pages. The sign-in
-  redirects were recorded at 02:10 to 02:12 UTC the same night.
+- **Captured:** 2026-12-10 07:40 UTC (pay and rates) and 07:41 UTC (home), both sides in the same run; the reference
+  pages were the live pages, and the reference facts came out identical to the 2026-12-06 run. The sign-in redirects
+  were recorded on 2026-12-06 at 02:10 to 02:12 UTC and were not taken again.
 - **Raw material** (measurement folders with the original picture names, the per-page sign-in captures, earlier runs)
-  stays outside the repository in `~/dev/PersonalAgentEval/gui-raw/crossway/layout5/`.
+  stays outside the repository in `~/dev/PersonalAgentEval/gui-raw/crossway/layout8/` (this run) and `layout5/` (the
+  sign-in captures and earlier runs).
 
 Commands, from a folder outside the repository, with the Host started from the repository root as
 `node runtime/web/server.cjs --app crossway --registry apps/crossway/web-registry.json --run layout --state-dir DIR --profile sandbox --port 4318`
