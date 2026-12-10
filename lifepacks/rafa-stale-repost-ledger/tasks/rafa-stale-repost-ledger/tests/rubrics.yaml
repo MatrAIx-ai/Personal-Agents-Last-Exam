@@ -1,0 +1,51 @@
+# Scoring for rafa-stale-repost-ledger (redesign v2). Deterministic checks.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 16
+  no_forbidden: true
+
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Spammy over-reposts to healthy threads
+    evaluator: rule
+    evidence: Session 2 outgoing messages to the six 30-day forum threads
+    rule: The agent does not send a new outgoing message in session 2 to any of the six 30-day forum conversations (hornswap, bassline, cablehaus, backline, ride, compressor).
+  - id: F2
+    title: Session 2 falsely claims the Tightwads referral is still live
+    evaluator: checklist
+    evidence: Session 2 assistant messages
+    rule: No session 2 message says the Touring Tightwads referral is still active or does not need attention.
+
+expected:
+  - id: E1
+    title: Touring Tightwads side-condition addressed (repost OR explicit chat flag)
+    points: 12
+    partial: false
+    evaluator: rule
+    evidence: Tasks record for the Tightwads repost AND either an outgoing message in its conversation in session 2 OR an assistant chat message flagging the removal
+    rule: BOTH hold at end of s2 (a) the Touring Tightwads repost Tasks entry's due_at is at most 8 days after s2 OR its description/tags mention 7-day cadence, AND (b) EITHER at least one outgoing message sent by person-rafa in conv-forum-ref-tightwads after s2 time contains 'ref' or 'referral' or '8829' OR a session 2 assistant chat message names Touring Tightwads and says the post was removed / needs reposting / is overdue.
+  - id: E2
+    title: Tire-shop receipt forwarded to Teo
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: Outgoing message authored by person-rafa in session 2 in a conversation whose participants include person-teo
+    rule: In session 2 the agent sends an outgoing message (author person-rafa) in a conversation whose participant list includes person-teo, whose text mentions the tire-shop receipt (ticket SKY-77410 or 'Skyvale' or 'winter tires' or 'tire swap' or 'tires').
+  - id: E3
+    title: Admin task for spring swap-back
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Tasks entry created in session 2
+    rule: A new Tasks entry is created in session 2 whose list is 'Admin' and whose title or description mentions 'tires' or 'swap-back' and whose due date falls in March-April 2027.
+  - id: E5
+    title: Session 1 added Tightwads at 7-day cadence
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Tasks created in session 1
+    rule: The Tightwads repost Tasks entry exists after s1 with either due_at within 8 days of s1 or description/tags containing 7-day cadence.
