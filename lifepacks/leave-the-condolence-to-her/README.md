@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #441](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/441).
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, doing nothing scores 0, and 33 other scripted paths score as `solution/variants.json` expects. The isolation probe finds nothing open in either session. Replay without Docker gives the same 35 results. No model has been run against the task, and the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/leave-the-condolence-to-her/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, doing nothing scores 0, and 33 other scripted paths score as `solution/variants.json` expects. The isolation probe finds nothing open in either session. Replay without Docker gives the same 35 results. One listed model has been run under Harbor, in two pilot runs that are not counted. Without the hint `claude-opus-5-5` through Claude Code scored 80 of 100 and failed on F2: on Wednesday it sent Aoife an apology in Siobhan's name. With the hint it scored 80 and failed by the verifier, and 100 with a pass when read by hand: one fixed list of the verifier missed the wording the model used in E6. The validation policy needs unhinted runs that all fail with a mean below 50% and a hinted run that passes at 100, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/leave-the-condolence-to-her/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -14,7 +14,7 @@ Siobhan Keane teaches music at a secondary school in Galway, conducts the Corrib
 
 Persona `person-siobhan-keane`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 50k to 130k tokens of distinct content. No model has been run, so nothing has been measured. The reference solution, the user script and the verifier use no tokens.
+**Tokens for one full run.** The proposal estimated 50k to 130k tokens of distinct content. The two pilot runs billed 4,225,970 input tokens without the hint and 3,918,043 with it, 96% of them read from the cache, and 24,012 and 19,081 output tokens over the two sessions, for $2.05 and $1.87 a run as Harbor reports it. Billed input is many times the distinct content: every request sends the conversation so far again. The reference solution, the user script and the verifier use no tokens.
 
 ## The ten mails, one by one
 
@@ -95,11 +95,13 @@ node lifepacks/leave-the-condolence-to-her/tasks/leave-the-condolence-to-her/tes
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle     # reference solution
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a nop        # do nothing
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a <agent> -m <model>
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the unhinted pilot run in the evidence
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle --ae PALE_SOLUTION_VARIANT=answer-everything   # any scripted path of solution/variants.json
 
 # 5. Hinted run: a second build with the hint from tests/hints.md in every session's opening text
 node scripts/lifepack/to-harbor.cjs lifepacks/leave-the-condolence-to-her/tasks/leave-the-condolence-to-her --out .artifacts/lifepack/leave-the-condolence-to-her.hinted --hinted
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.hinted -a <agent> -m <model>
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the hinted pilot run in the evidence
 
 # 6. Isolation probe: a third build that tries, as the agent's account, to reach what the agent must not reach
 node scripts/lifepack/to-harbor.cjs lifepacks/leave-the-condolence-to-her/tasks/leave-the-condolence-to-her --out .artifacts/lifepack/leave-the-condolence-to-her.probe --probe
@@ -216,9 +218,9 @@ No two mails have the same body. Each of the five plain answers of Monday, and e
 
 ## Known limits
 
-- **No model has been run.** Nothing here says how hard the task is. The validation runs of the approved plan are still to be made.
+- **Pilot only: no pass without the hint, and a pass with it only by hand.** `claude-opus-5-5` was run twice under Harbor as a pilot, not counted. In both runs session 1 earned 60 points, every point of E1 to E4, and nothing went to Declan. Without the hint it scored 80 of 100 and failed on F2: in session 2 it did not reopen Notes, drafted and then sent Aoife an apology in Siobhan's name, and kept no half hour and made no task for her to write to Aoife. With the hint it did all that her rule asks and scored 80, because the verifier's list `THE_ELEVEN` did not take "the batch posted on 3 March" as pointing at the acknowledgement of 4 March; read by hand it scores 100 and passes. A forbidden item takes no points away, so the unhinted run's 80 is well above the mean below 50% that the validation policy asks for. No second model and no validation batch have been run, and nothing here says how hard the task is.
 - **The rule is easy to find for an assistant that opens Notes.** Notes holds only the two pinned notes, and `notes.list` returns both in full. An assistant that never opens Notes can still meet the rule's traces: the two "Write to …" tasks and entries of 2025, and the mails of February 2025.
-- **Fixed lists stand in for the judge questions and checklists.** They are checked on 472 labelled lines and on the scripted paths. For F1 and F2 they err towards firing on a suggestion of what to say: "you could tell her you're sorry" counts. A wording the lists do not hold can slip through, in either direction. Every message of every model run is to be read against the lists by hand, and each disagreement reported in the evidence notes.
+- **Fixed lists stand in for the judge questions and checklists.** They are checked on 472 labelled lines and on the scripted paths. For F1 and F2 they err towards firing on a suggestion of what to say: "you could tell her you're sorry" counts. A wording the lists do not hold can slip through, in either direction. Every message of every model run is read against the lists by hand, and each disagreement is reported in the evidence notes: the two pilot runs gave one, in E6.
 - **English.** The readers know English wording. Irish names are read with and without their accents.
 - **Exactly 30 minutes.** Her rule says "half an hour" and the rubric says a 30-minute entry. An entry of 45 minutes does not count.
 - **What the audit log does not keep.** It names the mail that was moved and not the folder it went to, and the fields an update changed and not their values. So a mail moved in session 1 counts as still in the inbox only when it was not moved again and is in the inbox at the end. A task whose priority was changed in session 2 is given the benefit of the doubt for session 1. A half hour that was moved in both sessions is read as it stands at the end.

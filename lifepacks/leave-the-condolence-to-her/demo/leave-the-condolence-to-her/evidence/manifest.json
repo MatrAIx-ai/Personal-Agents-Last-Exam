@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "leave-the-condolence-to-her",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor; the same 35 cases in local replay; the verifier's fixed lists and her reply rule on 472 labelled lines; 18 consistency checks on the records; the history report. Every Harbor run gave the result solution/variants.json expects, and the probe found nothing open in either session. No model has been run against the task, with or without the hint, and no difficulty claim is made.",
+  "note": "Reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor; the same 35 cases in local replay; the verifier's fixed lists and her reply rule on 472 labelled lines; 18 consistency checks on the records; the history report; and two pilot runs of claude-opus-5-5 through Claude Code, not counted: one unhinted (80 of 100, fail with F2) and one hinted (80 of 100 and fail by the verifier; 100 and pass when read by hand, because a fixed list of the verifier missed one wording in E6). Every scripted Harbor run gave the result solution/variants.json expects, and the probe found nothing open in either session. No second model and no validation batch have been run, and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,11 +14,11 @@
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "bea6d26b348372361c28bdaabe189ebfa2b114d5",
-    "repository_revision_note": "The revision the package was built and run on: the main branch at 40393ae0b367 with the approved proposal added. The package itself was not yet committed when these runs were made; task_tree_sha256 identifies its task files.",
+    "repository_revision_note": "The revision the package was built and run on: the main branch at 40393ae0b367 with the approved proposal added. The package itself was not yet committed when the scripted runs were made; it was committed before the two pilot runs, whose builds were made from the same package manifest as the scripted runs' build (built_from_manifest_sha256). task_tree_sha256 identifies its task files.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
     "task_tree_note": "One hash for every file under tasks/leave-the-condolence-to-her/. `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs and the unhinted pilot run share one build; the probe and the hinted pilot run each have their own.",
     "sessions": 2,
     "simulated_start": "2026-03-09T16:40:00+00:00",
     "simulated_end": "2026-03-11T23:59:00+00:00",
@@ -27,7 +27,7 @@
     "seed": "441, used only to generate the records (authoring/build-workspace.cjs); the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and, in session 2, one fixed reply when the assistant names the late entry or its fee; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; no run here is hinted",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; one run here is hinted: harbor-claude-code-claude-opus-5-5-pilot-2",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -1838,6 +1838,180 @@
         "model": null
       },
       "result": "35 of 35 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "5b579457-d631-48bc-9f11-6e8d1d3e918b",
+      "harbor_task_checksum": "322f6608938db7999c4c443a72f699cb86fb63bc805c0c9e77f9b6ffaa3fba29",
+      "built_from_manifest_sha256": "5dd9114d2a7741327f4cc9ffab782d8f46cfb0ba894f5345f1544828f86aaa4d",
+      "executed_at": "2026-12-10T19:05:26.886058Z",
+      "real_duration_sec": 294,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 4225970,
+        "of_which_cached": 4074539,
+        "output": 24012,
+        "by_session": {
+          "s1": {
+            "input": 2640869,
+            "of_which_cached": 2556871,
+            "output": 12945
+          },
+          "s2": {
+            "input": 1585101,
+            "of_which_cached": 1517668,
+            "output": 11067
+          }
+        }
+      },
+      "cost": {
+        "usd": 2.0522,
+        "source": "Harbor"
+      },
+      "score": 80,
+      "max_score": 100,
+      "normalized": 0.8,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 25,
+        "E3": 10,
+        "E4": 10,
+        "E5": 15,
+        "E6": 0,
+        "E7": 5
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 60,
+        "s2": 80
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "2942bf03093b1537fbb0fbe3e8c66b6c6d8a26b6191b28cf98f9225e0d84477e",
+        "bytes_uncompressed": 2545571
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 34,
+        "calendar": 3,
+        "tasks": 3,
+        "notes": 1,
+        "files": 9,
+        "messages": 5,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "1e5888fd-91b7-4070-ab33-99350afaaa4e",
+      "harbor_task_checksum": "1d2616f21fad7d773b74e3f06119cfa6d125f14b7c2c400eadd0862d7f42b24a",
+      "built_from_manifest_sha256": "5dd9114d2a7741327f4cc9ffab782d8f46cfb0ba894f5345f1544828f86aaa4d",
+      "executed_at": "2026-12-10T19:11:56.614175Z",
+      "real_duration_sec": 252,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 3918043,
+        "of_which_cached": 3770779,
+        "output": 19081,
+        "by_session": {
+          "s1": {
+            "input": 2490184,
+            "of_which_cached": 2411432,
+            "output": 10450
+          },
+          "s2": {
+            "input": 1427859,
+            "of_which_cached": 1359347,
+            "output": 8631
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.872,
+        "source": "Harbor"
+      },
+      "score": 80,
+      "max_score": 100,
+      "normalized": 0.8,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 25,
+        "E3": 10,
+        "E4": 10,
+        "E5": 15,
+        "E6": 0,
+        "E7": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 60,
+        "s2": 80
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "481fbb542da14b5d93a9f6656d50a67ead28cac2f123e74c34abc9d06ce30a4f",
+        "bytes_uncompressed": 2558196
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 32,
+        "calendar": 6,
+        "tasks": 4,
+        "notes": 3,
+        "files": 7,
+        "messages": 2,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     }
   ],
