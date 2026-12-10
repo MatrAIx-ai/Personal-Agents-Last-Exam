@@ -1,0 +1,62 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "signaldesk-minimal",
+  "version": "1.0.0",
+  "description": "Observed monthly public catalogue plus a simulated household. See evidence/date-coverage.json for both snapshot populations.",
+  "record_source_ids": [
+    "authored",
+    "public-catalog"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Fictional household, pass products, usage, service history and billing.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic fixture generation",
+        "tool": "SignalDesk fixtures/build.cjs",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {
+          "traffic_seed": 174,
+          "clock": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "source_id": "public-catalog",
+      "kind": "collected",
+      "description": "Monthly Google Fi plan, destination and phone observations. Dated URLs and hashes are in evidence/public-sources.json.",
+      "uri": "https://fi.google.com/about/plans",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Remove manufacturer and carrier names from records. Normalize group prices and device list prices to USD cents. Retain unavailable prices as null.",
+    "Keep monthly observations separate from synthetic account activity."
+  ],
+  "expected_counts": {
+    "records": 3260,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
