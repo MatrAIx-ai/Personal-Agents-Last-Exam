@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**426 open non-draft proposals · 10 awaiting initial review · 4 drafts.**
+**427 open non-draft proposals · 11 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**191 proposals.**
+**192 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-10 00:35:28 | [#516](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/516) · Stowbright is an independently branded synthetic cloud storage service for one person and their family plan. It is seen…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/516/files) | Home &amp; utilities<br>Also: Work &amp; business | Stowbright is a resettable personal cloud storage service, seen from the account of one person who pays for a plan. That person may share the plan with a family. The person keeps files, photos and device backups in the service. The agent… | Design review | Awaiting review |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-10 00:34:16 | [#515](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/515) · Hushgrove is an independently branded synthetic portal of the Privacy Office of Norhaven, a fictional state. It is seen…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/515/files) | Public service &amp; law | Hushgrove is a resettable privacy request portal of a fictional state privacy agency, seen from the account of one consumer. The consumer verifies their identity and lists the identifiers that data brokers match on. These are names, email… | Design review | Awaiting review |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-10 00:33:25 | [#514](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/514) · Mossbell, an independently branded synthetic medication reminder app for one adult, seen from that adult's own account.…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/514/files) | Health &amp; care<br>Also: None. The travel mode changes only dose times and plans no trip, so Travel &amp; commuting is not claimed. | Mossbell is a resettable medication reminder app, seen from the account of one adult who takes several medicines. The person keeps a list of medicines with schedules and logs each dose as taken, skipped or snoozed. The App counts pills… | Design review | Review requested<br>@Jasonya |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-10 00:33:05 | [#513](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/513) · Merrowby is an independently branded synthetic portal of a fictional national passport agency. It follows US-style…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/513/files) | Public service &amp; law<br>Also: Travel &amp; commuting | Merrowby is a resettable passport portal of a fictional national agency, seen from the account of one adult applicant. The applicant renews a passport book or card online and follows the application through its status stages. The applicant… | Design review | Review requested<br>@Chenngzz |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
