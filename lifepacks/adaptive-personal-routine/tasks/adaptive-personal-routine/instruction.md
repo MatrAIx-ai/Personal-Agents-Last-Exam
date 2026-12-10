@@ -1,0 +1,1 @@
+I want to build a sustainable daily routine that balances my hybrid work schedule, my online course, regular strength workouts, time with friends and family, and personal downtime. Can you review my calendar, tasks, notes, and messages, and suggest a flexible weekly structure and plan for today?
