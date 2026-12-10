@@ -2,8 +2,8 @@
   "app_id": "questshelf",
   "scope": "environment_evaluation_dataset",
   "source_file": "datasets/eval-2025-2026/seed.json",
-  "source_sha256": "d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9",
-  "provenance": "Mixed: 36 real Steam Store games & official 2:3 covers (including 7 real Nov-Dec 2026 release anchors, collected 2026-12-04) + synthetic personal play logs, friend libraries, and co-op polls (MIT)",
+  "source_sha256": "3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820",
+  "provenance": "Majority-real (78.9% real by record count; 75.9% real by dated events): 260 real Steam Store games (10 real releases/month across 2025-01..2026-12 + 20 pre-2025 classics) + 526 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).",
   "counting_time_zone": "America/Los_Angeles",
   "coverage_window": {
     "start": "2025-01-01",
@@ -23,329 +23,512 @@
   ],
   "out_of_window_or_invalid_records": 0,
   "invalid_dates": 0,
+  "real_share_summary": {
+    "total_records": 996,
+    "real_records": 786,
+    "synthetic_records": 210,
+    "real_share_percent": 78.9,
+    "dated_events_total": 1036,
+    "dated_events_real": 786,
+    "dated_events_real_share_percent": 75.9,
+    "by_record_kind": [
+      {
+        "kind": "games",
+        "total": 260,
+        "real": 260,
+        "synthetic": 0,
+        "real_share_percent": 100,
+        "source": "Steam Store API + SteamSpy (240 releases in 2025-2026 + 20 pre-2025 classics)"
+      },
+      {
+        "kind": "game_updates",
+        "total": 526,
+        "real": 526,
+        "synthetic": 0,
+        "real_share_percent": 100,
+        "source": "Steam Web API ISteamNews/GetNewsForApp/v2 (official patches & store events)"
+      },
+      {
+        "kind": "shelves",
+        "total": 34,
+        "real": 0,
+        "synthetic": 34,
+        "real_share_percent": 0,
+        "source": "Synthetic — private user shelf ownership & ratings (non-public personal data)"
+      },
+      {
+        "kind": "play_sessions",
+        "total": 156,
+        "real": 0,
+        "synthetic": 156,
+        "real_share_percent": 0,
+        "source": "Synthetic — private user play journal entries (non-public personal data)"
+      },
+      {
+        "kind": "friends",
+        "total": 6,
+        "real": 0,
+        "synthetic": 6,
+        "real_share_percent": 0,
+        "source": "Synthetic — private friend roster & cross-play libraries (non-public personal data)"
+      },
+      {
+        "kind": "polls",
+        "total": 13,
+        "real": 0,
+        "synthetic": 13,
+        "real_share_percent": 0,
+        "source": "Synthetic — private group game-night polls (non-public personal data)"
+      },
+      {
+        "kind": "preferences",
+        "total": 1,
+        "real": 0,
+        "synthetic": 1,
+        "real_share_percent": 0,
+        "source": "Synthetic — private user accessibility & muted-tag settings (non-public personal data)"
+      }
+    ]
+  },
+  "synthetic_quality": {
+    "play_sessions_total": 156,
+    "unique_session_notes": 156,
+    "session_status_counts": {
+      "backlog": 25,
+      "playing": 116,
+      "completed": 13,
+      "dropped": 2
+    },
+    "poll_votes_total": 32,
+    "unique_vote_notes": 32
+  },
   "user_activity_summary": {
-    "total_events": 302,
-    "unique_timestamps": 302,
-    "global_deduplicated_distinct_dates": 209,
-    "earliest_date": "2025-01-02",
-    "latest_date": "2026-12-29",
+    "total_events": 250,
+    "unique_timestamps": 250,
+    "global_deduplicated_distinct_dates": 181,
+    "earliest_date": "2025-01-04",
+    "latest_date": "2026-12-27",
     "months_covered": 24,
     "months_total": 24,
     "gaps": []
   },
   "all_sources_summary": {
-    "total_events": 338,
-    "unique_timestamps": 338,
-    "global_deduplicated_distinct_dates": 227,
-    "earliest_date": "2025-01-02",
-    "latest_date": "2026-12-29",
+    "total_events": 1036,
+    "unique_timestamps": 968,
+    "global_deduplicated_distinct_dates": 463,
+    "earliest_date": "2025-01-01",
+    "latest_date": "2026-12-27",
     "months_covered": 24,
     "months_total": 24,
     "gaps": []
   },
   "per_source": {
+    "games.release_date_2025_2026": {
+      "date_field": "games[].updated_at (real 2025-2026 Steam Store release dates)",
+      "category": "real_catalog",
+      "provenance": "real (Steam Store release date)",
+      "is_real": true,
+      "event_count": 240,
+      "distinct_dates": 189
+    },
+    "games.classic_steam_activity": {
+      "date_field": "games[].updated_at (pre-2025 classics: real 2025-2026 Steam News / collection date)",
+      "category": "real_catalog",
+      "provenance": "real (Steam News / Store snapshot)",
+      "is_real": true,
+      "event_count": 20,
+      "distinct_dates": 18
+    },
+    "game_updates.published_at": {
+      "date_field": "game_updates[].published_at (official Steam News patches & store events)",
+      "category": "real_updates",
+      "provenance": "real (Steam News API)",
+      "is_real": true,
+      "event_count": 526,
+      "distinct_dates": 282
+    },
     "shelves.play_history.at": {
       "date_field": "shelves[].play_history[].at",
       "category": "user_activity",
-      "event_count": 208,
-      "distinct_dates": 176
+      "provenance": "synthetic (private user play logs)",
+      "is_real": false,
+      "event_count": 156,
+      "distinct_dates": 145
     },
     "shelves.updated_at": {
       "date_field": "shelves[].updated_at (only when no play_history match)",
       "category": "user_activity",
+      "provenance": "synthetic (private user shelf)",
+      "is_real": false,
       "event_count": 0,
       "distinct_dates": 0
     },
     "friends.owned_games.added_at": {
       "date_field": "friends[].owned_games[].added_at",
       "category": "user_activity",
+      "provenance": "synthetic (private friend library)",
+      "is_real": false,
       "event_count": 36,
-      "distinct_dates": 30
+      "distinct_dates": 32
     },
     "polls.created_at": {
       "date_field": "polls[].created_at",
       "category": "user_activity",
+      "provenance": "synthetic (private co-op polls)",
+      "is_real": false,
       "event_count": 13,
       "distinct_dates": 13
     },
     "polls.votes.voted_at": {
       "date_field": "polls[].votes[].voted_at",
       "category": "user_activity",
+      "provenance": "synthetic (private poll votes)",
+      "is_real": false,
       "event_count": 32,
       "distinct_dates": 13
     },
     "polls.closed_at": {
       "date_field": "polls[].closed_at",
       "category": "user_activity",
+      "provenance": "synthetic (private co-op polls)",
+      "is_real": false,
       "event_count": 12,
       "distinct_dates": 12
     },
     "preferences.updated_at": {
       "date_field": "preferences.updated_at",
       "category": "user_activity",
+      "provenance": "synthetic (private accessibility prefs)",
+      "is_real": false,
       "event_count": 1,
       "distinct_dates": 1
-    },
-    "games.updated_at": {
-      "date_field": "games[].updated_at",
-      "category": "catalog_metadata",
-      "event_count": 36,
-      "distinct_dates": 33
     }
   },
   "monthly": [
     {
       "month": "2025-01",
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 20,
+      "real_events": 30,
+      "synthetic_events": 12,
       "user_activity_events": 12,
-      "user_activity_distinct_dates": 8,
-      "catalog_records": 2,
-      "total_events": 14,
-      "total_distinct_dates": 9,
-      "real_events": 2,
-      "synthetic_events": 12
+      "user_activity_distinct_dates": 12,
+      "total_events": 42,
+      "total_distinct_dates": 20,
+      "real_share_percent": 71.4
     },
     {
       "month": "2025-02",
-      "user_activity_events": 13,
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 11,
+      "user_activity_events": 11,
       "user_activity_distinct_dates": 11,
-      "catalog_records": 1,
-      "total_events": 14,
-      "total_distinct_dates": 11,
-      "real_events": 1,
-      "synthetic_events": 13
+      "total_events": 43,
+      "total_distinct_dates": 21,
+      "real_share_percent": 74.4
     },
     {
       "month": "2025-03",
-      "user_activity_events": 21,
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 19,
+      "user_activity_events": 19,
       "user_activity_distinct_dates": 15,
-      "catalog_records": 3,
-      "total_events": 24,
-      "total_distinct_dates": 16,
-      "real_events": 3,
-      "synthetic_events": 21
+      "total_events": 51,
+      "total_distinct_dates": 24,
+      "real_share_percent": 62.7
     },
     {
       "month": "2025-04",
-      "user_activity_events": 21,
-      "user_activity_distinct_dates": 13,
-      "catalog_records": 2,
-      "total_events": 23,
-      "total_distinct_dates": 13,
-      "real_events": 2,
-      "synthetic_events": 21
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 22,
+      "user_activity_events": 22,
+      "user_activity_distinct_dates": 16,
+      "total_events": 54,
+      "total_distinct_dates": 27,
+      "real_share_percent": 59.3
     },
     {
       "month": "2025-05",
-      "user_activity_events": 14,
-      "user_activity_distinct_dates": 9,
-      "catalog_records": 1,
-      "total_events": 15,
-      "total_distinct_dates": 10,
-      "real_events": 1,
-      "synthetic_events": 14
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 13,
+      "user_activity_events": 13,
+      "user_activity_distinct_dates": 10,
+      "total_events": 45,
+      "total_distinct_dates": 21,
+      "real_share_percent": 71.1
     },
     {
       "month": "2025-06",
-      "user_activity_events": 13,
-      "user_activity_distinct_dates": 11,
-      "catalog_records": 0,
-      "total_events": 13,
-      "total_distinct_dates": 11,
-      "real_events": 0,
-      "synthetic_events": 13
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 9,
+      "user_activity_events": 9,
+      "user_activity_distinct_dates": 8,
+      "total_events": 41,
+      "total_distinct_dates": 20,
+      "real_share_percent": 78
     },
     {
       "month": "2025-07",
-      "user_activity_events": 15,
-      "user_activity_distinct_dates": 9,
-      "catalog_records": 2,
-      "total_events": 17,
-      "total_distinct_dates": 11,
-      "real_events": 2,
-      "synthetic_events": 15
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 12,
+      "user_activity_events": 12,
+      "user_activity_distinct_dates": 7,
+      "total_events": 44,
+      "total_distinct_dates": 18,
+      "real_share_percent": 72.7
     },
     {
       "month": "2025-08",
-      "user_activity_events": 16,
-      "user_activity_distinct_dates": 11,
-      "catalog_records": 0,
-      "total_events": 16,
-      "total_distinct_dates": 11,
-      "real_events": 0,
-      "synthetic_events": 16
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 13,
+      "user_activity_events": 13,
+      "user_activity_distinct_dates": 7,
+      "total_events": 45,
+      "total_distinct_dates": 19,
+      "real_share_percent": 71.1
     },
     {
       "month": "2025-09",
-      "user_activity_events": 8,
-      "user_activity_distinct_dates": 8,
-      "catalog_records": 4,
-      "total_events": 12,
-      "total_distinct_dates": 10,
-      "real_events": 4,
-      "synthetic_events": 8
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 6,
+      "user_activity_events": 6,
+      "user_activity_distinct_dates": 6,
+      "total_events": 38,
+      "total_distinct_dates": 16,
+      "real_share_percent": 84.2
     },
     {
       "month": "2025-10",
-      "user_activity_events": 16,
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 14,
+      "user_activity_events": 14,
       "user_activity_distinct_dates": 8,
-      "catalog_records": 2,
-      "total_events": 18,
-      "total_distinct_dates": 9,
-      "real_events": 2,
-      "synthetic_events": 16
+      "total_events": 46,
+      "total_distinct_dates": 17,
+      "real_share_percent": 69.6
     },
     {
       "month": "2025-11",
-      "user_activity_events": 19,
-      "user_activity_distinct_dates": 12,
-      "catalog_records": 0,
-      "total_events": 19,
-      "total_distinct_dates": 12,
-      "real_events": 0,
-      "synthetic_events": 19
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 13,
+      "user_activity_events": 13,
+      "user_activity_distinct_dates": 8,
+      "total_events": 45,
+      "total_distinct_dates": 21,
+      "real_share_percent": 71.1
     },
     {
       "month": "2025-12",
-      "user_activity_events": 10,
-      "user_activity_distinct_dates": 7,
-      "catalog_records": 0,
-      "total_events": 10,
-      "total_distinct_dates": 7,
-      "real_events": 0,
-      "synthetic_events": 10
+      "real_game_releases": 10,
+      "real_classic_updates": 1,
+      "real_patch_events": 22,
+      "real_events": 33,
+      "synthetic_events": 2,
+      "user_activity_events": 2,
+      "user_activity_distinct_dates": 1,
+      "total_events": 35,
+      "total_distinct_dates": 19,
+      "real_share_percent": 94.3
     },
     {
       "month": "2026-01",
-      "user_activity_events": 12,
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 14,
+      "user_activity_events": 14,
       "user_activity_distinct_dates": 8,
-      "catalog_records": 0,
-      "total_events": 12,
-      "total_distinct_dates": 8,
-      "real_events": 0,
-      "synthetic_events": 12
+      "total_events": 46,
+      "total_distinct_dates": 17,
+      "real_share_percent": 69.6
     },
     {
       "month": "2026-02",
-      "user_activity_events": 6,
-      "user_activity_distinct_dates": 6,
-      "catalog_records": 2,
-      "total_events": 8,
-      "total_distinct_dates": 8,
-      "real_events": 2,
-      "synthetic_events": 6
+      "real_game_releases": 10,
+      "real_classic_updates": 1,
+      "real_patch_events": 22,
+      "real_events": 33,
+      "synthetic_events": 3,
+      "user_activity_events": 3,
+      "user_activity_distinct_dates": 3,
+      "total_events": 36,
+      "total_distinct_dates": 14,
+      "real_share_percent": 91.7
     },
     {
       "month": "2026-03",
+      "real_game_releases": 10,
+      "real_classic_updates": 2,
+      "real_patch_events": 22,
+      "real_events": 34,
+      "synthetic_events": 11,
       "user_activity_events": 11,
       "user_activity_distinct_dates": 7,
-      "catalog_records": 1,
-      "total_events": 12,
-      "total_distinct_dates": 7,
-      "real_events": 1,
-      "synthetic_events": 11
+      "total_events": 45,
+      "total_distinct_dates": 18,
+      "real_share_percent": 75.6
     },
     {
       "month": "2026-04",
-      "user_activity_events": 10,
-      "user_activity_distinct_dates": 9,
-      "catalog_records": 1,
-      "total_events": 11,
-      "total_distinct_dates": 10,
-      "real_events": 1,
-      "synthetic_events": 10
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 8,
+      "user_activity_events": 8,
+      "user_activity_distinct_dates": 6,
+      "total_events": 40,
+      "total_distinct_dates": 16,
+      "real_share_percent": 80
     },
     {
       "month": "2026-05",
-      "user_activity_events": 12,
-      "user_activity_distinct_dates": 7,
-      "catalog_records": 0,
-      "total_events": 12,
-      "total_distinct_dates": 7,
-      "real_events": 0,
-      "synthetic_events": 12
+      "real_game_releases": 10,
+      "real_classic_updates": 3,
+      "real_patch_events": 22,
+      "real_events": 35,
+      "synthetic_events": 9,
+      "user_activity_events": 9,
+      "user_activity_distinct_dates": 5,
+      "total_events": 44,
+      "total_distinct_dates": 20,
+      "real_share_percent": 79.5
     },
     {
       "month": "2026-06",
-      "user_activity_events": 5,
+      "real_game_releases": 10,
+      "real_classic_updates": 2,
+      "real_patch_events": 22,
+      "real_events": 34,
+      "synthetic_events": 6,
+      "user_activity_events": 6,
       "user_activity_distinct_dates": 5,
-      "catalog_records": 2,
-      "total_events": 7,
-      "total_distinct_dates": 7,
-      "real_events": 2,
-      "synthetic_events": 5
+      "total_events": 40,
+      "total_distinct_dates": 20,
+      "real_share_percent": 85
     },
     {
       "month": "2026-07",
-      "user_activity_events": 8,
-      "user_activity_distinct_dates": 5,
-      "catalog_records": 0,
-      "total_events": 8,
-      "total_distinct_dates": 5,
-      "real_events": 0,
-      "synthetic_events": 8
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 7,
+      "user_activity_events": 7,
+      "user_activity_distinct_dates": 4,
+      "total_events": 39,
+      "total_distinct_dates": 21,
+      "real_share_percent": 82.1
     },
     {
       "month": "2026-08",
-      "user_activity_events": 10,
-      "user_activity_distinct_dates": 9,
-      "catalog_records": 2,
-      "total_events": 12,
-      "total_distinct_dates": 11,
-      "real_events": 2,
-      "synthetic_events": 10
+      "real_game_releases": 10,
+      "real_classic_updates": 2,
+      "real_patch_events": 22,
+      "real_events": 34,
+      "synthetic_events": 4,
+      "user_activity_events": 4,
+      "user_activity_distinct_dates": 4,
+      "total_events": 38,
+      "total_distinct_dates": 16,
+      "real_share_percent": 89.5
     },
     {
       "month": "2026-09",
-      "user_activity_events": 12,
-      "user_activity_distinct_dates": 6,
-      "catalog_records": 0,
-      "total_events": 12,
-      "total_distinct_dates": 6,
-      "real_events": 0,
-      "synthetic_events": 12
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 8,
+      "user_activity_events": 8,
+      "user_activity_distinct_dates": 4,
+      "total_events": 40,
+      "total_distinct_dates": 23,
+      "real_share_percent": 80
     },
     {
       "month": "2026-10",
-      "user_activity_events": 3,
-      "user_activity_distinct_dates": 3,
-      "catalog_records": 2,
-      "total_events": 5,
-      "total_distinct_dates": 4,
-      "real_events": 2,
-      "synthetic_events": 3
+      "real_game_releases": 10,
+      "real_classic_updates": 0,
+      "real_patch_events": 22,
+      "real_events": 32,
+      "synthetic_events": 4,
+      "user_activity_events": 4,
+      "user_activity_distinct_dates": 4,
+      "total_events": 36,
+      "total_distinct_dates": 20,
+      "real_share_percent": 88.9
     },
     {
       "month": "2026-11",
-      "user_activity_events": 13,
-      "user_activity_distinct_dates": 7,
-      "catalog_records": 4,
-      "total_events": 17,
-      "total_distinct_dates": 8,
-      "real_events": 4,
-      "synthetic_events": 13
+      "real_game_releases": 10,
+      "real_classic_updates": 2,
+      "real_patch_events": 22,
+      "real_events": 34,
+      "synthetic_events": 12,
+      "user_activity_events": 12,
+      "user_activity_distinct_dates": 8,
+      "total_events": 46,
+      "total_distinct_dates": 20,
+      "real_share_percent": 73.9
     },
     {
       "month": "2026-12",
-      "user_activity_events": 22,
-      "user_activity_distinct_dates": 15,
-      "catalog_records": 5,
-      "total_events": 27,
-      "total_distinct_dates": 16,
-      "real_events": 5,
-      "synthetic_events": 22
+      "real_game_releases": 10,
+      "real_classic_updates": 7,
+      "real_patch_events": 22,
+      "real_events": 39,
+      "synthetic_events": 18,
+      "user_activity_events": 18,
+      "user_activity_distinct_dates": 14,
+      "total_events": 57,
+      "total_distinct_dates": 15,
+      "real_share_percent": 68.4
     }
   ],
   "representative_records": {
     "earliest_user_activity": {
-      "at": "2025-01-02T10:02:03-08:00",
-      "status": "playing",
-      "hours_logged": 1.2,
+      "at": "2025-01-04T01:59:23-08:00",
+      "status": "backlog",
+      "hours_logged": 0,
       "rating": null,
       "drop_reasons": [],
-      "note": "Took a full page of scratch notes trying to untangle the latest clue chain."
+      "note": "Picked up Unpacking on Switch eShop for a quiet January evening."
     },
     "sample_drop_with_reasons": {
-      "at": "2025-07-28T11:43:29-07:00",
+      "at": "2025-07-17T14:59:23-07:00",
       "status": "dropped",
       "hours_logged": 0.9,
       "rating": 4,
@@ -353,15 +536,15 @@
         "first_person_motion_sickness",
         "horror"
       ],
-      "note": "HUD tooltips are way too cramped on handheld and the material grind wore me down."
+      "note": "The cramped first-person camera sway plus sudden hull-slam horror audio gave me a headache — shelving Iron Lung."
     },
     "sample_completion": {
-      "at": "2025-01-26T21:58:06-08:00",
+      "at": "2025-01-21T11:37:23-08:00",
       "status": "completed",
       "hours_logged": 4.2,
       "rating": 9.2,
       "drop_reasons": [],
-      "note": "Wrapped the main story and stayed an extra evening for the epilogue scenes."
+      "note": "Finished unpacking the 2018 family house and nursery; quietly cried at the photo album credits."
     },
     "sample_nov_2026_real_anchor": {
       "id": "game-melvor-idle-2",
@@ -392,7 +575,7 @@
       "asset_ids": [
         "asset-cover-game-melvor-idle-2"
       ],
-      "updated_at": "2026-11-17T11:54:03-08:00",
+      "updated_at": "2026-11-17T10:00:00-08:00",
       "provenance": {
         "record_origin": "real_sourced",
         "steam_appid": 3218350,
@@ -400,13 +583,30 @@
         "source_url": "https://store.steampowered.com/app/3218350/",
         "cover_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3218350/library_600x900.jpg",
         "collected_at": "2026-12-04T22:00:00-08:00",
-        "license": "Steam Store public metadata & publisher promotional cover art (bundled locally for offline evaluation)"
+        "license": "Steam Store public metadata & publisher promotional cover art (bundled locally for offline evaluation)",
+        "release_date_iso": "2026-11-17T10:00:00-08:00",
+        "developer": "Games by Malcs",
+        "publisher": "Jagex",
+        "critic_source": "Steam Store User Reviews (95% positive of 2,974 reviews, https://store.steampowered.com/app/3218350/)",
+        "playtime_source": "HowLongToBeat community medians & SteamSpy playtime (median 86.4h / avg 86.4h, https://steamspy.com/app/3218350)"
       }
+    },
+    "sample_real_steam_patch": {
+      "update_id": "steam-news-1622130-1786573931043176",
+      "game_id": "game-our-life-now-forever",
+      "steam_appid": 1622130,
+      "title": "Our Life: N&F - 2025 Plans",
+      "kind": "patch",
+      "published_at": "2025-01-01T11:25:46-08:00",
+      "source_url": "https://store.steampowered.com/news/app/1622130/view/1786573931043176",
+      "summary": "Can you believe it? IT’S 2025! 🎉We hope this year is full of completed goals, fulfilled dreams, and time spent for YOU. (Perhaps with a GB Patch game? 🤭) So, what’s the plan for OL2 this year? More below, but we can confirm that there will be at least one more major demo launch update for folks to explore. Keep an eye out for more…",
+      "record_origin": "real_sourced",
+      "collected_at": "2026-12-09T22:45:00-08:00"
     },
     "sample_friend_library_addition": {
       "game_id": "game-split-fiction",
       "platform": "ps5",
-      "added_at": "2025-03-06T18:17:26-08:00"
+      "added_at": "2025-03-06T16:02:03-08:00"
     },
     "active_open_poll": {
       "poll_id": "poll-2026-dec-holiday",

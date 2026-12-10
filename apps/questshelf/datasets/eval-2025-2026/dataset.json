@@ -1,31 +1,45 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "questshelf-eval-2025-2026",
-  "version": "2.0.0",
-  "description": "Mixed-provenance 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 36 real Steam games (including 7 real Nov-Dec 2026 release anchors and 9 real 2025-2026 hits) with 36 real local 2:3 vertical game covers and synthetic 24-month personal play logs, friend libraries, and co-op polls.",
+  "version": "3.0.0",
+  "description": "Majority-real (78.9% real: 786/996 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 260 real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with sourced Metacritic/Steam review ratings and SteamSpy/HLTB playtime estimates), 526 real official Steam News patch notes & store announcements across all 24 months, and 210 synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
   "record_source_ids": [
     "steam-store-real-catalog",
+    "steam-news-real-updates",
     "steam-store-real-covers",
-    "synthetic-play-activity"
+    "synthetic-private-user-activity"
   ],
   "sources": [
     {
       "source_id": "steam-store-real-catalog",
       "kind": "collected",
-      "description": "36 real video game records collected from the public Steam Store API (https://store.steampowered.com/api/appdetails), including 7 real Nov-Dec 2026 release anchors (Melvor Idle 2, Our Life: Now & Forever, Am I Nima, GrimKeep, Hela: of Mice & Magic, Aeterna Lucis, HUNGER) and 9 real 2025-2026 releases (Hades II, Hollow Knight: Silksong, Split Fiction, Blue Prince, Clair Obscur: Expedition 33, Monster Hunter Wilds, Dispatch, ARC Raiders, Slay the Spire 2). Playtime tiers reference public HowLongToBeat community medians.",
+      "description": "260 real video game records collected from the public Steam Store API (https://store.steampowered.com/api/appdetails & search) and SteamSpy playtime/review statistics (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 acclaimed pre-2025 classics). Ratings record exact Metacritic or Steam Store user-review sources; playtime tiers record SteamSpy median/average playtime or HowLongToBeat community medians.",
       "uri": "https://store.steampowered.com/",
-      "license": "Public factual game metadata & store listings (collected 2026-12-04; publisher trademarks retained by respective owners)",
+      "license": "Public factual game metadata & store listings (collected 2026-12-04 & 2026-12-09; publisher trademarks retained by respective owners)",
       "usage": "permitted",
       "collection": {
-        "method": "steam_store_api",
-        "collected_at": "2026-12-04T22:00:00-08:00"
+        "method": "steam_store_api_and_steamspy",
+        "collected_at": "2026-12-09T22:45:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "steam-news-real-updates",
+      "kind": "collected",
+      "description": "526 real dated official game patch notes, major updates, DLC releases, and store announcements collected from Steam Web API ISteamNews/GetNewsForApp/v2 (steam_community_announcements feed) across all 24 months (20-22 official announcements per month from 2025-01 through 2026-12), each retaining its original Steam News gid and source URL.",
+      "uri": "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/",
+      "license": "Public Steam Community announcements & patch notes (collected 2026-12-09; copyrights retained by respective publishers)",
+      "usage": "permitted",
+      "collection": {
+        "method": "steam_web_api_getnewsforapp",
+        "collected_at": "2026-12-09T22:45:00-08:00"
       },
       "generation": null
     },
     {
       "source_id": "steam-store-real-covers",
       "kind": "reused",
-      "description": "36 official vertical 2:3 Steam library covers (library_600x900.jpg) downloaded from Steam CDN (https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/<appid>/library_600x900.jpg), resized locally to 260x390 optimized JPEGs (753.5 KiB total < 1 MiB) and stored inside apps/questshelf/assets/.",
+      "description": "36 official vertical 2:3 Steam library covers (library_600x900.jpg) downloaded from Steam CDN for the 36 core games, resized locally to 260x390 optimized JPEGs (753.5 KiB total < 1 MiB) and stored inside apps/questshelf/assets/.",
       "uri": "https://shared.fastly.steamstatic.com/",
       "license": "Publisher promotional cover art (bundled locally for offline evaluation UI; zero remote fetches at runtime)",
       "usage": "permitted",
@@ -46,9 +60,9 @@
       }
     },
     {
-      "source_id": "synthetic-play-activity",
+      "source_id": "synthetic-private-user-activity",
       "kind": "synthetic",
-      "description": "Synthetic personal shelf entries, multi-session play logs, friend libraries, and co-op polls across 2025-01-01..2026-12-31 generated by scripts/build-eval-dataset.cjs (PRNG seed 20261204) with irregular spacing, varied session lengths, varied statuses, and non-template journal notes.",
+      "description": "Synthetic private personal records only (34 shelves, 156 play sessions with 100% unique game-specific notes, 6 friends, 13 co-op polls with 100% unique vote notes, and 1 preferences profile) across 2025-01-01..2026-12-31. Kept synthetic because personal play logs, private friend rosters, and private group polls are non-public personal user data.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -56,27 +70,31 @@
       "generation": {
         "method": "script",
         "tool": "scripts/build-eval-dataset.cjs",
-        "tool_version": "2.0.0",
-        "seed": 20261204,
+        "tool_version": "3.0.0",
+        "seed": 20261209,
         "parameters": {
           "window": "2025-01-01..2026-12-31",
           "time_zone": "America/Los_Angeles",
-          "seed_sha256": "d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9",
-          "shelves": 34,
-          "play_history_entries": 208,
-          "friends": 6,
-          "polls": 13
+          "seed_sha256": "3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820",
+          "reason_synthetic": "Private personal user records (shelves, play logs, friends, polls, preferences) cannot be scraped from public pages.",
+          "games_real": 260,
+          "game_updates_real": 526,
+          "shelves_synthetic": 34,
+          "play_history_synthetic": 156,
+          "friends_synthetic": 6,
+          "polls_synthetic": 13,
+          "real_share_percent": 78.9
         }
       }
     }
   ],
   "transformations": [
-    "Replaced all fictional games and generated Pillow tile drawings with 36 real Steam games and 36 local 260x390 vertical JPEG covers (753.5 KiB total).",
-    "Anchored Nov-Dec 2026 with 7 real Steam releases and preserved authentic 2025-2026 release timestamps.",
-    "Generated naturally spaced 24-month personal play logs (zero daily templates, zero repeated 0h Backlog spam) and verified poll/ownership chronological consistency."
+    "Expanded real Steam catalog to 260 real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12, enriched with real developers, publishers, Metacritic/Steam review rating sources, and SteamSpy/HLTB playtime sources.",
+    "Collected 526 real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).",
+    "Replaced all shared note templates with 156 unique game-specific play session notes and 32 unique poll-specific vote notes; unified owner voter_id to person-maya."
   ],
   "expected_counts": {
-    "records": 36,
+    "records": 996,
     "assets": 36
   },
   "quality_policy": {
@@ -87,6 +105,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Mixed dataset: 36 real Steam games + 36 real covers + 34 synthetic shelves (208 play sessions), 6 synthetic friends, 13 synthetic polls. Seed SHA-256: d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9."
+    "notes": "Majority-real eval dataset (78.9% real: 260 real games + 526 real Steam updates vs 210 synthetic private user records). Seed SHA-256: 3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820."
   }
 }

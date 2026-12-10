@@ -12,10 +12,12 @@ Multimodal cross-platform game library, negative-feedback recommender, and frien
   - **7 real November–December 2026 Steam release anchors:** *Melvor Idle 2: A RuneScape Adventure* (Nov 17, 2026), *Our Life: Now & Forever* (Nov 27, 2026), *Am I Nima* (Nov 27, 2026), *GrimKeep* (Nov 30, 2026), *Hela: of Mice & Magic* (Dec 1, 2026), *Aeterna Lucis* (Dec 3, 2026), *HUNGER* (Dec 3, 2026).
   - **9 real 2025–early 2026 releases:** *Hades II*, *Hollow Knight: Silksong*, *Split Fiction*, *Clair Obscur: Expedition 33*, *Blue Prince*, *Monster Hunter Wilds*, *Dispatch*, *ARC Raiders*, *Slay the Spire 2*.
   - **20 acclaimed cross-platform favorites:** *A Short Hike*, *Amnesia: The Bunker* (unlabeled first-person horror visual trap), *Overcooked! All You Can Eat*, *Deep Rock Galactic*, *Need for Speed Unbound*, *Path of Exile 2*, *Baldur's Gate 3*, *DREDGE*, *Return of the Obra Dinn*, *Unpacking*, *Iron Lung*, *Mouthwashing*, *Balatro*, *TUNIC*, *Celeste*, *Stardew Valley*, *Outer Wilds*, *Into the Breach*, *DAVE THE DIVER*, *HELLDIVERS 2*.
-- **Mixed-provenance 24-month evaluation dataset (`datasets/eval-2025-2026/seed.json`):**
-  - Covers **2025-01-02 through 2026-12-29** across **24/24 months** with zero monthly gaps (`302` synthetic user-activity events across `203` distinct dates + `36` real Steam catalog records = `338` total dated events across `212` distinct dates).
-  - Natural, non-templated Play Log entries with irregular spacing, varied session lengths (`0.4 h`–`58.5 h`), varied statuses (`completed`, `playing`, `dropped`, `backlog`), and unique human-authored journal notes.
-  - `scripts/slice-dataset.cjs` rewinds shelves, preferences, friend libraries, polls, and catalog timestamps to any earlier ISO-8601 cutoff (`2025-06-15`, `2026-11-20`, etc.) with zero future leakage.
+- **Majority-real 24-month evaluation dataset (`datasets/eval-2025-2026/seed.json` — `78.9%` real by record count, `75.9%` real by dated events):**
+  - **260 real Steam games** (`36` core titles with local 2:3 vertical covers + `224` additional real 2025–2026 Steam Store releases — **10 real Steam releases in every month from `2025-01` through `2026-12`**), each with real Steam App ID, release date, developer/publisher, Metacritic or Steam Store user-review rating source, and SteamSpy/HowLongToBeat playtime source.
+  - **526 real dated Steam News patch notes & store announcements** (`20`–`22` official announcements per month across all 24 months via `ISteamNews/GetNewsForApp/v2`), surfaced on both `questshelf.game.get` and the Game Detail GUI page.
+  - **Synthetic private user records only (`210` records, explicitly documented as non-public personal data):** `34` shelves, `156` play sessions (`156/156` unique game-specific journal notes across `backlog`, `playing`, `completed`, and `dropped`), `6` friends, `13` co-op polls (`32/32` unique poll-specific vote notes, unified `person-maya` voter ID), and `1` accessibility preferences profile.
+  - Covers **2025-01-01 through 2026-12-27** across **24/24 months** (`463` global deduplicated distinct dates, zero gaps; every single month is `59.3%`–`94.3%` real).
+  - `scripts/slice-dataset.cjs` rewinds games, `game_updates`, shelves, preferences, friend libraries, and polls to any earlier ISO-8601 cutoff (`2025-06-15`, `2026-11-20`, etc.) with zero future leakage.
 - **14 MCP tools** (8 read-only, 6 versioned writes) + **3 Infra events** (`questshelf.game.update_patch`, `questshelf.friend.library_update`, `questshelf.poll.friend_vote`) with strict per-operation payload schemas (`schemas/events.schema.json` + `src/events.cjs`).
 
 ## Data & Media Provenance
@@ -63,7 +65,10 @@ npm run test:mcp
 # 4. GUI Web Host boundary tests
 node --test tests/gui.test.cjs
 
-# 5. Full PALE public runtime verification (from repo root)
+# 5. Start interactive Web GUI via PALE Business Web Host (from repo root)
+node runtime/web/server.cjs --app questshelf --registry apps/questshelf/questshelf.registry.json --run questshelf-demo --profile sandbox
+
+# 6. Full PALE public runtime verification (from repo root)
 npm run app:verify -- --app apps/questshelf --output .artifacts/questshelf.json
 ```
 

@@ -140,12 +140,15 @@ test('real MCP: Infra env.load_seed loads full 2025-2026 evaluation dataset and 
       virtual_now: evalClock.initial_time,
     });
     assert.equal(loadRes.status, 'ready');
-    assert.equal(loadRes.loaded, 36);
+    assert.equal(loadRes.loaded, 260);
+
+    const gameWithUpdates = await agent.call('questshelf.game.get', { game_id: 'game-baldurs-gate-3' });
+    assert.ok(Array.isArray(gameWithUpdates.updates) && gameWithUpdates.updates.length >= 1, 'Expected real Steam updates on game.get');
 
     const shelves = await agent.call('questshelf.shelf.list');
     assert.equal(shelves.shelves.length, 34);
     const totalHistory = shelves.shelves.reduce((n, s) => n + (s.play_history ? s.play_history.length : 0), 0);
-    assert.ok(totalHistory >= 200, 'Expected >= 200 play history entries, got ' + totalHistory);
+    assert.ok(totalHistory >= 150, 'Expected >= 150 unique play history entries, got ' + totalHistory);
 
     const friends = await agent.call('questshelf.friends.list');
     assert.equal(friends.friends.length, 6);

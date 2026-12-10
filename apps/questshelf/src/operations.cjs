@@ -65,7 +65,13 @@ function handleTool(ctx, data, name, args) {
     const shelf = data.shelves.find(s => s.game_id === g.id) || null;
     const runId = ctx.run_id || 'demo';
     const resource_uris = (g.asset_ids || []).map(aid => `pale://${runId}/questshelf/assets/${aid}`);
-    return { data, result: { game: copy(g), shelf_entry: shelf ? copy(shelf) : null, resource_uris } };
+    const updates = (data.game_updates || [])
+      .filter(u => u.game_id === g.id)
+      .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))
+      .map(copy);
+    const result = { game: copy(g), shelf_entry: shelf ? copy(shelf) : null, resource_uris };
+    if (updates.length > 0) result.updates = updates;
+    return { data, result };
   }
 
   if (name === 'questshelf.asset.read') {
@@ -215,7 +221,7 @@ function handleTool(ctx, data, name, args) {
     }
     const dropReasons = args.drop_reasons !== undefined ? copy(args.drop_reasons) : (existing ? copy(existing.drop_reasons) : []);
     if (args.status !== 'dropped' && args.drop_reasons && args.drop_reasons.length > 0) {
-      fail('invalid_arguments', 'drop_reasons may only be supplied when status is dropped.');
+      fail('invalid_arguments', 'Drop reasons can only be saved when the shelf status is Dropped.');
     }
     const everCompleted = existing && (
       existing.status === 'completed' ||
@@ -228,7 +234,7 @@ function handleTool(ctx, data, name, args) {
       fail('invalid_arguments', 'Cannot set a rating on a backlog entry.');
     }
     if (existing && args.hours_logged !== undefined && args.hours_logged < existing.hours_logged) {
-      fail('invalid_arguments', `hours_logged (${args.hours_logged}) cannot decrease below current logged hours (${existing.hours_logged}).`);
+      fail('invalid_arguments', `Logged hours (${args.hours_logged} h) cannot be less than your current total (${existing.hours_logged} h).`);
     }
 
     const MAX_PLAY_HISTORY = 100;
@@ -384,9 +390,11 @@ function handleTool(ctx, data, name, args) {
     for (const gid of args.selected_game_ids) {
       if (!poll.candidate_game_ids.includes(gid)) fail('invalid_arguments', 'Game is not a candidate in this poll: ' + gid);
     }
-    const voterId = data.account_id;
-    const existing = poll.votes.find(v => v.voter_id === voterId);
+    const voterId = data.owner_person_id || data.account_id;
+    const ownerIds = new Set([voterId, data.owner_person_id, data.account_id].filter(Boolean));
+    const existing = poll.votes.find(v => ownerIds.has(v.voter_id));
     if (existing) {
+      existing.voter_id = voterId;
       existing.selected_game_ids = copy(args.selected_game_ids);
       existing.note = args.note !== undefined ? args.note : existing.note;
       existing.voted_at = ctx.virtual_now;

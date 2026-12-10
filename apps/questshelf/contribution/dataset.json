@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "questshelf-minimal",
-  "version": "2.0.0",
-  "description": "Mixed-provenance QuestShelf minimal catalog combining 36 real Steam games (with 36 local vertical 2:3 JPEG covers, 753.5 KiB total < 1 MiB) and synthetic personal shelf logs, friend libraries, and active co-op poll. Full 24-month 2025-01-01..2026-12-31 dataset is delivered in datasets/eval-2025-2026/seed.json.",
+  "version": "3.0.0",
+  "description": "Mixed-provenance QuestShelf minimal catalog combining 36 real Steam games (with 36 local vertical 2:3 JPEG covers, 753.5 KiB total < 1 MiB, plus sourced Metacritic/Steam review ratings and SteamSpy/HLTB playtime estimates) and synthetic private user shelf logs, friend libraries, and active co-op poll. Full majority-real (78.9% real: 260 real Steam games + 526 real Steam News updates across all 24 months) 2025-01-01..2026-12-31 dataset is delivered in datasets/eval-2025-2026/seed.json.",
   "record_source_ids": [
     "steam-store-real-catalog",
     "steam-store-real-covers",
@@ -56,16 +56,19 @@
       "generation": {
         "method": "script",
         "tool": "scripts/build-eval-dataset.cjs",
-        "tool_version": "2.0.0",
-        "seed": 20261204,
+        "tool_version": "3.0.0",
+        "seed": 20261209,
         "parameters": {
           "window": "2025-01-01..2026-12-31",
           "time_zone": "America/Los_Angeles",
-          "seed_sha256": "d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9",
+          "seed_sha256": "3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820",
+          "games_real": 260,
+          "game_updates_real": 526,
           "shelves": 34,
-          "play_history_entries": 208,
+          "play_history_entries": 156,
           "friends": 6,
-          "polls": 13
+          "polls": 13,
+          "real_share_percent": 78.9
         }
       }
     }
@@ -87,6 +90,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Mixed dataset: 36 real Steam games + 36 real covers + 34 synthetic shelves (208 play sessions), 6 synthetic friends, 13 synthetic polls. Seed SHA-256: d7882cfbf8307192a1ea82d49f6fe79f53e62f9194e35d682a81a414ee253fd9."
+    "notes": "Minimal fixture has 36 real Steam games + 36 real covers; full 2025-2026 eval dataset is 78.9% real (260 real Steam games + 526 real Steam News updates vs 210 synthetic private user records, 156/156 unique play notes, 32/32 unique poll vote notes). Eval Seed SHA-256: 3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820."
   }
 }

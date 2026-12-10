@@ -172,6 +172,61 @@
                 "type": "string",
                 "maxLength": 60
               },
+              "release_date_iso": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "developer": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "publisher": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "critic_source": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "playtime_source": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "source_url": {
                 "anyOf": [
                   {
@@ -677,6 +732,74 @@
         "additionalProperties": false
       },
       "maxItems": 100
+    },
+    "game_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "update_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "game_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "steam_appid": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "kind": {
+            "enum": [
+              "patch",
+              "major_update",
+              "store_event",
+              "dlc"
+            ]
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "record_origin": {
+            "enum": [
+              "real_sourced"
+            ]
+          },
+          "collected_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "update_id",
+          "game_id",
+          "steam_appid",
+          "title",
+          "kind",
+          "published_at",
+          "source_url",
+          "summary",
+          "record_origin",
+          "collected_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1500
     }
   },
   "required": [

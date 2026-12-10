@@ -118,7 +118,13 @@ function validateSeed(ctx, data) {
     }
     const createdMs = Date.parse(p.created_at);
     const closedMs = p.closed_at ? Date.parse(p.closed_at) : Infinity;
+    const seenVoters = new Set();
     for (const v of p.votes) {
+      const normalizedVoter = v.voter_id === data.account_id ? data.owner_person_id : v.voter_id;
+      if (seenVoters.has(normalizedVoter)) {
+        fail('invalid_seed', `Duplicate voter ${v.voter_id} in poll ${p.poll_id}`);
+      }
+      seenVoters.add(normalizedVoter);
       const vMs = Date.parse(v.voted_at);
       assertNotFuture(v.voted_at, `Poll ${p.poll_id} vote ${v.voter_id} voted_at`);
       if (vMs < createdMs || vMs > closedMs) {
@@ -133,6 +139,16 @@ function validateSeed(ctx, data) {
     }
   }
   if (openPolls > 1) fail('invalid_seed', 'At most one open poll is allowed per account.');
+
+  if (Array.isArray(data.game_updates)) {
+    const updateIds = new Set();
+    for (const u of data.game_updates) {
+      if (updateIds.has(u.update_id)) fail('invalid_seed', 'Duplicate game_update ID: ' + u.update_id);
+      updateIds.add(u.update_id);
+      if (!gameIds.has(u.game_id)) fail('invalid_seed', 'Game update references unknown game_id: ' + u.game_id);
+      assertNotFuture(u.published_at, `Game update ${u.update_id} published_at`);
+    }
+  }
 }
 
 function assetReferences(data) {

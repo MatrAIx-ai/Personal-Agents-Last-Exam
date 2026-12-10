@@ -34,11 +34,14 @@ function sliceSeed(seed, cutoffIso) {
   }
   const out = structuredClone(seed);
 
-  // 1. Keep all 20 catalog games (preserving binding/asset references), clamping future patch timestamps
+  // 1. Keep catalog games (preserving binding/asset references), clamping future timestamps
   for (const g of out.games) {
     if (Date.parse(g.updated_at) > cutoffMs) {
       g.updated_at = cutoffIso;
     }
+  }
+  if (Array.isArray(out.game_updates)) {
+    out.game_updates = out.game_updates.filter(u => Date.parse(u.published_at) <= cutoffMs);
   }
 
   // 2. Rewind shelves to their latest play_history entry <= cutoff; drop games not yet acquired
@@ -101,23 +104,23 @@ function sliceSeed(seed, cutoffIso) {
       if (ms > latestPrefMs) { latestPrefMs = ms; prefUpdatedAt = s.updated_at; }
     }
   }
-  const hasNeonShelved = out.shelves.some(
-    s => s.game_id === 'game-neon-drift-99' && s.play_history && s.play_history.length >= 3
+  const hasRacerShelved = out.shelves.some(
+    s => s.game_id === 'game-nfs-unbound' && s.play_history && s.play_history.length >= 1
   );
-  const hasFrostHold = out.shelves.some(
-    s => s.game_id === 'game-frost-protocol' && s.play_history && s.play_history.length >= 3
+  const hasTinyHudShelved = out.shelves.some(
+    s => s.game_id === 'game-path-of-exile-2' && s.play_history && s.play_history.length >= 1
   );
   const muted = [];
-  if (hasNeonShelved) muted.push('arcade_racer');
+  if (hasRacerShelved) muted.push('arcade_racer');
   if (droppedAtCutoff.has('horror')) muted.push('horror');
   if (droppedAtCutoff.has('first_person_motion_sickness')) muted.push('first_person');
 
   out.preferences = {
     preferred_platforms: structuredClone(seed.preferences.preferred_platforms),
     muted_tags: muted,
-    not_interested: hasNeonShelved ? ['game-neon-drift-99'] : [],
+    not_interested: hasRacerShelved ? ['game-nfs-unbound'] : [],
     avoid_reasons: [...droppedAtCutoff].filter(r => r === 'first_person_motion_sickness' || r === 'horror'),
-    min_hud_font_pt: hasFrostHold ? 14 : null,
+    min_hud_font_pt: hasTinyHudShelved ? 14 : null,
     updated_at: Date.parse(seed.preferences.updated_at) <= cutoffMs ? seed.preferences.updated_at : prefUpdatedAt,
   };
 

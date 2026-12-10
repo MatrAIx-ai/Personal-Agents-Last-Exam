@@ -64,6 +64,26 @@ test('acceptance: dropping Path of Exile 2 shifts unplayed Top 3 deterministical
   assert.deepEqual(afterTop3, ['game-a-short-hike', 'game-celeste', 'game-dredge']);
 });
 
+test('acceptance: re-voting on pre-seeded poll replaces owner vote without duplicate counting', () => {
+  const app = createHarness();
+  const initial = app.call('questshelf.poll.list', { status: 'open' }).polls[0];
+  assert.equal(initial.poll_id, 'poll-friday-coop');
+  assert.equal(initial.votes.length, 1);
+  assert.equal(initial.votes[0].voter_id, 'person-maya');
+
+  const revoted = app.call('questshelf.poll.vote', {
+    poll_id: 'poll-friday-coop',
+    selected_game_ids: ['game-split-fiction'],
+    note: 'Narrowed my vote to Split Fiction only.',
+  });
+  assert.equal(revoted.poll.votes.length, 1);
+  assert.equal(revoted.poll.votes[0].voter_id, 'person-maya');
+  assert.deepEqual(revoted.poll.votes[0].selected_game_ids, ['game-split-fiction']);
+
+  const closed = app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  assert.deepEqual(closed.poll.winner_game_ids, ['game-split-fiction']);
+});
+
 test('acceptance: Agent-created poll receives prewritten friend_vote omitting poll_id, with rejected no-match controls', () => {
   const app = createHarness();
   // Cannot create second open poll while poll-friday-coop is open
@@ -253,7 +273,8 @@ test('second seed fixture (seed-casual.json), 36 real cover assets, visual-cues 
   assert.equal(trap.horror_visual_cues, true);
   assert.equal(trap.visual_trap, 'unlabeled_first_person_horror');
 
-  // Full 2025-2026 evaluation dataset validates cleanly, covers all 24 months, and maintains poll/ownership consistency
+  // Full 2025-2026 evaluation dataset validates cleanly, is majority-real across all 24 months,
+  // has 100% unique play-session & vote notes, and maintains poll/ownership consistency
   const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
   assert.equal(seedValidator(evalSeed), true);
   plugin.validateSeed({ binding }, evalSeed);
@@ -262,6 +283,10 @@ test('second seed fixture (seed-casual.json), 36 real cover assets, visual-cues 
   assert.equal(cov.user_activity_summary.months_covered, 24);
   assert.equal(cov.user_activity_summary.total_events, cov.user_activity_summary.unique_timestamps);
   assert.equal(cov.out_of_window_or_invalid_records, 0);
+  assert.ok(cov.real_share_summary.real_share_percent >= 70, 'Expected >=70% real share, got ' + cov.real_share_summary.real_share_percent);
+  assert.equal(cov.synthetic_quality.unique_session_notes, cov.synthetic_quality.play_sessions_total);
+  assert.equal(cov.synthetic_quality.unique_vote_notes, cov.synthetic_quality.poll_votes_total);
+  assert.ok(cov.monthly.every(m => m.real_game_releases >= 10 && m.real_patch_events >= 20 && m.real_share_percent > 50));
 
   const mayaOwnedAt = new Map(evalSeed.shelves.map(s => [s.game_id, Date.parse(s.play_history[0].at)]));
   const friendMap = new Map(evalSeed.friends.map(f => [f.friend_id, f]));
