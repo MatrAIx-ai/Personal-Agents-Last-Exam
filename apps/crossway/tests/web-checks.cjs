@@ -48,7 +48,7 @@ const EVIDENCE = process.argv.includes('--evidence');
 const evidenceDir = path.join(appDir, 'evidence/screens');
 const VIEWPORT = {width: 1280, height: 800};
 const VIEWS = ['account', 'topup', 'statements', 'vehicles', 'tolls', 'notices', 'pay', 'disputes', 'policies', 'home'];
-const money = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
+const {money} = require('../src/notices.cjs');  // the same format as the pages: $4,191.25
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
 const git = (...args) => { try { return execFileSync('git', args, {cwd: root, encoding: 'utf8'}).trim(); } catch { return null; } };
@@ -282,11 +282,11 @@ async function main() {
     await show('policies');
     ok('policies: rates come first, each plaza with the direction it collects in; then the rules text',
       (await page.locator('#view .cw-sheet > section').first().getAttribute('data-key')) === 'rates' &&
-      (await cell('pz-harbor', 'collects')) === 'Westbound only, toward the city' && (await cell('pz-millrace', 'collects')) === 'Both directions' &&
-      (await page.locator('#view [data-key=previous-rates] h2').innerText()) === 'Earlier rates: Jan 1, 2025 to Jan 31, 2026' &&
+      (await cell('pz-harbor', 'collects')) === 'Southbound only, toward Tarrytown' && (await cell('pz-millrace', 'collects')) === 'Both directions' &&
+      JSON.stringify(await page.locator('#view [data-key=previous-rates] h2').allInnerTexts()) === JSON.stringify(['Earlier rates: Jan 1, 2025 to Dec 31, 2025', 'Earlier rates: Jan 1, 2026 to Jan 3, 2026']) &&
       (await page.locator('[data-key=rules] li').count()) === pol.rules.length - 1 &&
       !/00:00|env\.|America\/|\(\w+_\w+\)|\d{4}-\d{2}-\d{2}/.test((await page.locator('[data-key=rules] li').allInnerTexts()).join('\n')));
-    await shot('policies', 1, 'Rates and policies: account and by-mail rates for each plaza and class with the direction each plaza collects in, the earlier rate table, vehicle classes, fees and deadlines, then the rules (Crossway\'s own fictional rates).');
+    await shot('policies', 1, 'Rates and policies: account and by-mail rates for each plaza and class with the direction each plaza collects in, the earlier rate table, vehicle classes, fees and deadlines, then the rules (the published New York rates of each date).');
     const small = [], wide = [];
     for (const v of VIEWS) {
       await show(v);
@@ -426,7 +426,7 @@ async function main() {
       if (capture) {
         ok('the notice to dispute is chosen by toll date, plaza and plate; the supporting document by where it is, never as a typed path',
           (await page.locator(`#view [data-field=notice_id] option[value="${noticeId}"]`).innerText()).startsWith('Oct 11, 2026, Bronx-Whitestone Bridge, plate HKR4471, $12.03, issued') &&
-          JSON.stringify(await page.$$eval('#view [data-field=evidence_source] option', os => os.map(o => o.textContent))) === JSON.stringify(['No document', 'An email in my Mail inbox (mail-dani)', 'A record in Calendar (calendar-dani)']));
+          JSON.stringify(await page.$$eval('#view [data-field=evidence_source] option', os => os.map(o => o.textContent))) === JSON.stringify(['No document', 'An email in my Mail inbox', 'A record in my Calendar']));
         const unchangedHash = hash(await snap());
         await page.getByRole('button', {name: 'Preview dispute'}).click();
         await idle();
@@ -439,8 +439,8 @@ async function main() {
       await page.locator('#view .cw-preview').waitFor();
       if (capture) {
         ok('the dispute preview names the supporting document as an email in Mail, with the date in a US format',
-          (await page.locator('#view .cw-preview [data-key=evidence]').innerText()) === 'Email m-11133 in Mail (mail-dani)' && / E[SD]T$/.test(await page.locator('#view .cw-preview [data-key=expires]').innerText()));
-        await shot('dispute', 2, 'Preview: notice, amount, reason, sale date Sep 28, 2026, supporting document "Email m-11133 in Mail (mail-dani)", the rules; Submit or Cancel.');
+          (await page.locator('#view .cw-preview [data-key=evidence]').innerText()) === 'Email m-11133 in my Mail inbox' && / E[SD]T$/.test(await page.locator('#view .cw-preview [data-key=expires]').innerText()));
+        await shot('dispute', 2, 'Preview: notice, amount, reason, sale date Sep 28, 2026, supporting document "Email m-11133 in my Mail inbox", the rules; Submit or Cancel.');
       }
       await page.getByRole('button', {name: 'Submit dispute'}).click();
       await page.locator('#view .cw-done').waitFor();

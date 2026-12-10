@@ -6,7 +6,7 @@
 // ones produce the same records.
 const R = require('./rules.cjs');
 const C = require('./clock.cjs');
-const {notify, money} = require('./notices.cjs');
+const {notify, money, noticeNumber, lastDisputeDay} = require('./notices.cjs');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -26,7 +26,7 @@ function localTime(at) {
 
 function noticeFields(data, n) {
   const p = R.plaza(data, n.plaza_id);
-  return [['Notice', n.id], ['Plate', n.plate], ['Toll', `${p.name} plaza, ${localTime(n.toll_at)}`],
+  return [['Notice', noticeNumber(data, n.id)], ['Plate', n.plate], ['Toll', `${p.name} plaza, ${localTime(n.toll_at)}`],
     ['Vehicle class charged', n.class_charged], ['Toll amount', money(n.toll_cents)]];
 }
 
@@ -67,9 +67,9 @@ function applyEffect(data, e) {
     n.due_date = C.addDays(n.due_date, pol.escalated_due_days);
     history(n, at, 'escalated', {late_fee_cents: n.late_fee_cents, due_date: n.due_date});
     notify(data, {at, kind: 'notice_escalated', object_type: 'notice', object_id: n.id,
-      title: `Toll notice ${n.id} is overdue: ${money(R.noticeAmount(n))} now due by ${shortDate(n.due_date)}`,
+      title: `Toll notice ${noticeNumber(data, n.id)} is overdue: ${money(R.noticeAmount(n))} now due by ${shortDate(n.due_date)}`,
       fields: [...noticeFields(data, n), ['Late fee', money(n.late_fee_cents)], ['Amount due', money(R.noticeAmount(n))],
-        ['New due date', n.due_date], ['Dispute window closes', R.disputeWindowCloses(data, n)],
+        ['New due date', n.due_date], ['Last day to dispute', lastDisputeDay(R.disputeWindowCloses(data, n))],
         ['Next step', `Unpaid on ${n.due_date}, the notice goes to collections.`]]});
   } else if (e.kind === 'collections') {
     const n = e.record;
@@ -77,7 +77,7 @@ function applyEffect(data, e) {
     n.collections_at = at;
     history(n, at, 'sent_to_collections', {amount_cents: R.noticeAmount(n)});
     notify(data, {at, kind: 'notice_collections', object_type: 'notice', object_id: n.id,
-      title: `Toll notice ${n.id} was sent to collections: ${money(R.noticeAmount(n))}`,
+      title: `Toll notice ${noticeNumber(data, n.id)} was sent to collections: ${money(R.noticeAmount(n))}`,
       fields: [...noticeFields(data, n), ['Late fee', money(n.late_fee_cents)], ['Amount sent to collections', money(R.noticeAmount(n))],
         ['Status', 'Crossway can no longer accept payment or a dispute for this notice.']]});
   } else if (e.kind === 'temp_expired') {
@@ -90,7 +90,7 @@ function applyEffect(data, e) {
     }
     notify(data, {at, kind: 'temp_plate_expired', object_type: 'vehicle', object_id: v.id,
       title: `Temporary plate ${v.plate} expired on your Crossway account`,
-      fields: [['Vehicle', `${v.label} (${v.id})`], ['Plate', v.plate], ['Possession', `${v.possession_start} to ${v.possession_end}`],
+      fields: [['Vehicle', v.label], ['Plate', v.plate], ['Possession', `${v.possession_start} to ${v.possession_end}`],
         ['Effect', 'Tolls on this plate after the end date are no longer billed to this account.']]});
   } else {
     statement(data, e.period, at);
@@ -115,7 +115,7 @@ function statement(data, period, at) {
   const [y, m] = period.split('-');
   notify(data, {at, kind: 'statement', object_type: 'statement', object_id: s.id,
     title: `Crossway statement for ${MONTH_NAMES[Number(m) - 1]} ${y}: closing balance ${money(s.closing_balance_cents)}`,
-    fields: [['Statement', s.id], ['Period', `${period}-01 to ${C.addDays(`${C.nextMonth(period)}-01`, -1)}`],
+    fields: [['Period', `${period}-01 to ${C.addDays(`${C.nextMonth(period)}-01`, -1)}`],
       ['Opening balance', money(s.opening_balance_cents)], ['Tolls', `${s.toll_count}, ${money(s.toll_cents)}`],
       ['Top-ups', money(s.topup_cents)], ['Auto-replenish', money(s.replenish_cents)],
       ['Closing balance', money(s.closing_balance_cents)], ['Violation notices issued', s.notices_issued]]});

@@ -7,7 +7,7 @@ const R = require('./rules.cjs');
 const V = require('./views.cjs');
 const C = require('./clock.cjs');
 const {settle, history} = require('./settle.cjs');
-const {notify, money} = require('./notices.cjs');
+const {notify, money, noticeNumber, confirmation, lastDisputeDay, documentText} = require('./notices.cjs');
 const {ledger, receipt} = require('./account.cjs');
 const {withdraw} = require('./disputes.cjs');
 const {nextId} = require('./ids.cjs');
@@ -218,7 +218,7 @@ const WRITES = {
     data.replenish.consecutive_failures = 0;
     notify(data, {at: ctx.virtual_now, kind: 'receipt', object_type: 'receipt', object_id: r.id,
       title: `Top-up receipt: ${money(p.amount_cents)} from ${R.cardLabel(c)}`,
-      fields: [['Receipt', r.id], ['Card', `${R.cardLabel(c)}, cardholder ${c.holder_name}`], ['Amount', money(p.amount_cents)],
+      fields: [['Confirmation', confirmation(data, r.id)], ['Card', `${R.cardLabel(c)}, cardholder ${c.holder_name}`], ['Amount', money(p.amount_cents)],
         ['New balance', money(data.balance_cents)], ['Account status', R.accountStatus(data) + (wasSuspended ? ' (suspension lifted)' : '')]]});
     return {receipt: copy(r), account: V.accountView(data, now, ctx)};
   },
@@ -314,7 +314,7 @@ const WRITES = {
     }
     notify(data, {at: ctx.virtual_now, kind: 'receipt', object_type: 'receipt', object_id: r.id,
       title: `Payment receipt: ${money(p.total_cents)} for ${p.notice_ids.length} toll notice${p.notice_ids.length > 1 ? 's' : ''}`,
-      fields: [['Receipt', r.id], ...p.lines.map(l => [`Notice ${l.notice_id}`, `plate ${l.plate}, toll ${l.toll_date}, ${money(l.amount_cents)}`]),
+      fields: [['Confirmation', confirmation(data, r.id)], ...p.lines.map(l => [`Notice ${noticeNumber(data, l.notice_id)}`, `plate ${l.plate}, toll ${l.toll_date}, ${money(l.amount_cents)}`]),
         ['Total', money(p.total_cents)], ['Card', `${R.cardLabel(c)}, cardholder ${c.holder_name}`], ['Note', FINAL]]});
     return {receipt: copy(r), notices: p.notice_ids.map(id => V.noticeView(data, R.notice(data, id), now))};
   },
@@ -323,7 +323,7 @@ const WRITES = {
     const pol = R.policy(data);
     const p = previewRecord(ctx, data, now, {kind: 'dispute', ...draft});
     return {preview: {...copy(p), notice: V.noticeView(data, n, now), rules: [
-      `A notice can be disputed once, within ${pol.dispute_window_days} days of issue; this window closes ${R.disputeWindowCloses(data, n)}.`,
+      `A notice can be disputed once, within ${pol.dispute_window_days} days of issue; the last day to dispute it is ${lastDisputeDay(R.disputeWindowCloses(data, n))}.`,
       'While the dispute is open, the notice\'s fees and due date are frozen and it cannot be paid.',
       `Granted: the notice is dismissed at $0.00. Denied: it returns to its status now (${n.state === 'escalated' ? 'late fee added' : 'issued'}), due ${pol.denial_due_days} days after the decision. Withdrawn: it returns with the ${C.daysBetween(today(now), n.due_date)} days that remain now.`,
       'A supporting document is recorded as you give it; Crossway does not open the document.',
@@ -345,10 +345,10 @@ const WRITES = {
     n.dispute_id = d.id;
     history(n, ctx.virtual_now, 'disputed', {dispute_id: d.id});
     notify(data, {at: ctx.virtual_now, kind: 'dispute_received', object_type: 'dispute', object_id: d.id,
-      title: `Dispute ${d.id} received for toll notice ${n.id}`,
-      fields: [['Dispute', d.id], ['Notice', n.id], ['Plate', n.plate], ['Reason', R.REASONS[d.reason].label],
-        ['Evidence', d.evidence.map(e => `${e.app_id}/${e.account_id}/${e.object_id}`).join('; ') || 'none'],
-        ['While open', 'fees and due date are frozen'], ['Receipt', r.id]]});
+      title: `Dispute ${confirmation(data, r.id)} received for toll notice ${noticeNumber(data, n.id)}`,
+      fields: [['Dispute confirmation', confirmation(data, r.id)], ['Notice', noticeNumber(data, n.id)], ['Plate', n.plate], ['Reason', R.REASONS[d.reason].label],
+        ['Supporting document', d.evidence.map(documentText).join('; ') || 'none'],
+        ['While open', 'fees and due date are frozen']]});
     return {dispute: copy(d), receipt: copy(r), notice: V.noticeView(data, n, now)};
   },
   'disputes.withdraw'(ctx, data, args, now) {

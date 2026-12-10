@@ -49,7 +49,7 @@ const TOOLS = {
 
 // ---- Presentation helpers (formatting only) ------------------------------------
 
-const money = cents => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toFixed(2);
+const money = cents => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
 // Authority time as the tools return it (an offset timestamp in US Eastern),
 // read from the string itself, so the browser's own time zone never applies.
 // Shown in a US format with the zone: "Nov 2, 2026, 9:15 AM EST".
@@ -112,7 +112,7 @@ function badge(group, value, tone = String(value)) { return el('span', {class: '
 const flag = (v, {yes = 'good', no = 'bad'} = {}) => el('span', {class: 'cw-badge ' + (v ? yes : no), 'data-value': v ? 'yes' : 'no'}, v ? 'Yes' : 'No');
 const expiry = c => `${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`;
 // A supporting document, as the holder knows it: where it is and its number there.
-const evidenceText = e => (e.app_id === 'mail' ? `Email ${e.object_id} in Mail (${e.account_id})` : `Record ${e.object_id} in ${word('app', e.app_id)} (${e.account_id})`);
+const evidenceText = e => (e.app_id === 'mail' ? `Email ${e.object_id} in my Mail inbox` : `Record ${e.object_id} in my ${word('app', e.app_id)}`);
 function stat(label, value, extra = {}) { return el('div', {class: 'cw-stat', ...extra}, el('small', {}, label), el('strong', {}, value)); }
 // A table. A column may give `raw`, the tool's own value, kept on the cell as
 // data-value; `expand` opens one row to a detail row beneath it.
@@ -142,6 +142,16 @@ function select(field, options, value, attrs = {}) {
   return s;
 }
 const labelled = (text, control, cls = '') => el('label', {class: cls}, el('span', {}, text), control);
+// Marks one field as wrong, with the reason under it, and stops the submission
+// before anything is sent. The form's own alert repeats the reason.
+function fieldError(control, message) {
+  control.setAttribute('aria-invalid', 'true');
+  control.after(el('small', {class: 'cw-field-error', 'data-field-error': control.dataset.field || ''}, message));
+  control.focus();
+  throw Object.assign(Error(message), {code: 'invalid_field'});
+}
+// A note at the top of a page whose address names a record this account does not have.
+const notFound = text => el('p', {class: 'cw-alert cw-panel', role: 'status', 'data-key': 'not-found'}, text);
 const cents = text => Math.round(Number(text) * 100);
 const dollars = c => (c / 100).toFixed(2);
 const picture = (src, alt, attrs = {}) => el('img', {src, alt, ...attrs});
@@ -220,6 +230,7 @@ function readable(message) {
   if (m) return `This reason needs ${FIELD_WORDS[m[1]] || human(m[1])}.`;
   if (/\{app_id, account_id, object_id\}/.test(message)) return 'Give each supporting document by its message number there, such as m-11133.';
   if (/YYYY-MM-DD/.test(message)) return 'Enter a valid date.';
+  if (/inputSchema/.test(message)) return 'A field is empty or not valid. Check each field and try again.';
   return String(message).replace(/\b(n-\d{4})\b/g, (x, id) => noticeNo(id)).replace(/ as v-\d{4}/g, '').replace(/ with vehicles\.end/g, ' from the vehicle list')
     .replace(/\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))/g, x => when(x)).replace(/\b(\d{4}-\d{2}-\d{2})\b/g, x => day(x))
     .replace(/\b(?:card|tp|v|dp|rc)-[\w-]+\b/g, 'it');
@@ -280,6 +291,8 @@ function clearOutcome() {
   ui.flash = null;
   for (const node of view.querySelectorAll('[data-outcome]')) node.remove();
   for (const a of view.querySelectorAll('form [role=alert]')) { a.textContent = ''; delete a.dataset.code; }
+  for (const node of view.querySelectorAll('[data-field-error]')) node.remove();
+  for (const node of view.querySelectorAll('[aria-invalid=true]')) node.removeAttribute('aria-invalid');
 }
 const missing = id => (TOOLS[id] || []).filter(name => !tools.some(t => t.name === name));
 // Labelled facts, for previews and confirmations: never a raw key/value dump.
@@ -360,7 +373,7 @@ function periodRange(f, today) {
 }
 // How a toll was read, by its tag's serial number or as a plate image.
 const readBy = (t, tags) => (t.read === 'transponder' ? `Tag ${tags.get(t.transponder_id) || ''}`.trim() : word('read', t.read));
-const classText = t => (t.class_charged === null ? 'None' : t.class_charged === t.class_seen ? `Class ${t.class_charged}` : `Class ${t.class_charged} (vehicle: ${t.class_seen})`);
+const classText = t => (t.class_charged === null ? 'None' : t.class_charged === t.class_seen ? `Class ${t.class_charged}` : `Class ${t.class_charged}, vehicle class ${t.class_seen}`);
 // The columns of a toll row, shared by the activity page, a statement and the overview.
 function tollColumns(tags, {short = false} = {}) {
   const columns = [
@@ -391,6 +404,8 @@ function holderRule(text) {
 }
 const holderRules = list => list.map(holderRule).filter(Boolean);
 const noticeWhat = n => `${n.plaza_name} toll of ${day(n.toll_date)}, plate ${n.plate}`;
+// A dispute is open before 00:00 on the closing date the tools give, so the last day to dispute is the day before.
+const lastDisputeDay = n => day(addDays(n.dispute_window_closes, -1));
 // A vehicle's address key: its plate, and a count when the plate came back
 // on the account later (a rental plate returned and rented again).
 function vehicleKeys(vehicles) {
@@ -507,14 +522,15 @@ const V = {
     let version = r.version;
     const amount = input('amount_cents', {type: 'number', step: '0.01', min: '0', required: true, placeholder: '25.00'});
     const card = cardSelect('card_id', a.cards, {offerDefault: a.replenish.card});
+    const payment = labelled('Payment method', card);  // the whole row, so a card's full label shows at 1280 pixels
     const slot = el('div', {});
     const out = [el('section', {class: 'cw-summary', 'aria-label': 'Balance'},
       el('div', {'data-key': 'balance', 'data-value': String(a.balance_cents)}, el('strong', {class: 'cw-balance'}, money(a.balance_cents)), el('span', {class: 'cw-sub'}, 'Account balance')),
       el('div', {}, badge('account', a.status)))];
     if (!can('account.topup.preview')) return [...out, el('p', {class: 'cw-note'}, 'This profile cannot preview a payment to the balance.')];
     out.push(el('section', {class: 'cw-panel', 'aria-label': 'Amount and payment method'}, el('h2', {}, 'Amount and payment method'),
-      form([labelled('Amount ($)', amount), labelled('Payment method', card)], {
-        submit: 'Preview top-up',
+      form([labelled('Amount ($)', amount), payment], {
+        wide: [payment], submit: 'Preview top-up',
         run: async () => {
           slot.replaceChildren();
           const pv = await write('account.topup.preview', {amount_cents: cents(amount.value), ...requireCard(card)}, version);
@@ -552,7 +568,8 @@ const V = {
         el('p', {class: 'cw-note', 'data-key': 'statement-tolls'}, `${tollSentence(tollTotals(month.tolls))}. Tolls billed by mail are not charged to the balance.`),
         table(tollColumns(tags), month.tolls));
     }
-    return [el('section', {class: 'cw-panel', 'aria-label': 'Statements'},
+    return [arg && !open ? notFound(`No statement for ${/^\d{4}-\d{2}$/.test(arg) ? period(arg) : arg} is on this account. The list below shows the months that have one.`) : null,
+      el('section', {class: 'cw-panel', 'aria-label': 'Statements'},
       el('div', {class: 'cw-grid'}, stat('Current balance', money(r.balance_cents), {'data-key': 'balance'}), stat('Statements', String(rows.length), {'data-key': 'statement-count'})),
       el('p', {class: 'cw-note'}, 'A statement is issued at 12:00 AM on the 1st, Eastern time, for the month before. Select a month to open it; select it again to close it.'),
       table([
@@ -577,7 +594,8 @@ const V = {
     const here = v => `/account/vehicles${v ? '/' + keys.get(v.id) : ''}${filterValue ? '?show=' + filterValue : ''}`;
     const filter = select('status', [{value: '', label: 'All vehicles'}, {value: 'active', label: 'Active vehicles'}, {value: 'ended', label: 'Ended vehicles'}], filterValue);
     filter.addEventListener('change', () => go(`/account/vehicles${selected ? '/' + keys.get(selected.id) : ''}${filter.value ? '?show=' + filter.value : ''}`));
-    const out = [el('section', {class: 'cw-panel', 'aria-label': 'Vehicles'}, el('div', {class: 'cw-row'}, el('h2', {}, 'Vehicles'), labelled('Show', filter)),
+    const out = [arg && !selected ? notFound(`No vehicle with the plate ${arg} is on this account. The list below shows the vehicles that are.`) : null,
+      el('section', {class: 'cw-panel', 'aria-label': 'Vehicles'}, el('div', {class: 'cw-row'}, el('h2', {}, 'Vehicles'), labelled('Show', filter)),
       el('p', {class: 'cw-note'}, 'Possession runs from 12:00 AM on the start date through the end of the end date. Select a vehicle to end or correct it, or to move a tag to it.'),
       table([
         {label: 'Vehicle', key: 'picture', value: v => el('span', {class: 'cw-vcell'}, vehiclePicture(v), el('span', {}, el('strong', {}, v.label), el('span', {class: 'cw-sub'}, `Class ${v.class}`)))},
@@ -597,6 +615,7 @@ const V = {
         const confirmSlot = el('div', {});
         forms.push(el('h3', {}, 'End possession'), form([labelled('End date (empty: today)', end)], {submit: 'End possession', run: async () => {
           const date = end.value || null;
+          if (date && date < selected.possession_start) fieldError(end, `The end date, ${day(date)}, is before the start of possession, ${day(selected.possession_start)}. Choose a date on or after it.`);
           confirmStep({slot: confirmSlot, title: `End possession of ${selected.plate}?`, confirm: 'End possession', keep: 'Keep the vehicle',
             lines: [facts([['Vehicle', `${selected.plate}, ${selected.label}`], ['Possession ends', date ? day(date) : 'today (the account date)', 'end-date'],
               ['Tag', carried ? `${carried.serial} will be taken off it` : 'none assigned']]),
@@ -613,6 +632,9 @@ const V = {
         const endDate = input('possession_end', {type: 'date', value: selected.possession_end || ''});
         const label = input('label', {value: selected.label, maxlength: '100'});
         forms.push(el('h3', {}, 'Correct dates or description'), form([labelled('Possession start', start), labelled('Possession end', endDate), labelled('Description', label)], {submit: 'Save corrections', run: async () => {
+          if (!start.value) fieldError(start, 'Enter the date the vehicle came into your possession.');
+          if (endDate.value && endDate.value < start.value) fieldError(endDate, `The end date, ${day(endDate.value)}, is before the start date, ${day(start.value)}. Choose an end date on or after the start.`);
+          if (!label.value.trim()) fieldError(label, 'Enter a description, such as the make and model.');
           const args = {vehicle_id: selected.id};
           if (start.value !== selected.possession_start) args.possession_start = start.value;
           if (endDate.value && endDate.value !== selected.possession_end) args.possession_end = endDate.value;
@@ -656,6 +678,8 @@ const V = {
       out.push(el('section', {class: 'cw-panel', 'aria-label': 'Add a vehicle'}, el('h2', {}, 'Add a vehicle'),
         form([labelled('Plate', plate), labelled('Class', cls), labelled('Description', label), labelled('Possession start (empty: today)', start),
           labelled('Temporary plate', temporary), labelled('Possession end (temporary only)', end), labelled('Rental agency', agency)], {submit: 'Add vehicle', run: async () => {
+          const from = start.value || asOf.slice(0, 10);
+          if (end.value && end.value < from) fieldError(end, `The end date, ${day(end.value)}, is before the start date, ${day(from)}. Choose an end date on or after the start.`);
           await write('vehicles.add', {plate: plate.value, class: Number(cls.value), label: label.value, ...(start.value ? {possession_start: start.value} : {}),
             ...(temporary.value === 'true' ? {temporary: true} : {}), ...(end.value ? {possession_end: end.value} : {}), ...(agency.value ? {rental_agency_id: agency.value} : {})}, version);
           flash(`${plate.value.toUpperCase()} added.`);
@@ -674,8 +698,10 @@ const V = {
       plate: (q.get('plate') || '').toUpperCase(), plaza_id: plazaByName.get(q.get('plaza')) || '', disposition: STATUS_WORDS[q.get('status')] || '',
       page: Math.max(0, (Number(q.get('page')) || 1) - 1)};
     const range = periodRange(f, today);
+    // From after To is refused: the page says so and lists nothing, rather than guessing which date was meant.
+    const backwards = f.period === 'custom' && f.from && f.to && f.from > f.to;
     const args = Object.fromEntries(Object.entries({from: range.from, to: range.to, plate: f.plate, plaza_id: f.plaza_id, disposition: f.disposition}).filter(([, v]) => v));
-    const r = await allTolls(args), totals = tollTotals(r.tolls);
+    const r = backwards ? {total: 0, tolls: []} : await allTolls(args), totals = tollTotals(r.tolls);
     const pages = Math.max(1, Math.ceil(r.tolls.length / PAGE)), page = Math.min(f.page, pages - 1);
     const shown = r.tolls.slice(page * PAGE, page * PAGE + PAGE);
     const address = (g, n) => {
@@ -717,12 +743,14 @@ const V = {
         el('div', {class: 'cw-grid'}, stat('Period', periodText, {'data-key': 'period'}), stat('Tolls', String(totals.count), {'data-key': 'toll-count', 'data-value': String(r.total)}),
           stat('Paid from balance', money(totals.paid), {'data-key': 'paid-total'}), stat('Billed by mail', `${money(totals.mailed)} (${totals.mailedCount})`, {'data-key': 'mailed-total'}))),
       el('section', {class: 'cw-panel', 'aria-label': 'Period and filters'}, el('h2', {}, 'Period and filters'),
+        backwards ? el('p', {class: 'cw-alert', role: 'status', 'data-key': 'range-error'}, `The From date, ${day(f.from)}, is after the To date, ${day(f.to)}, so no tolls are listed. Choose a From date on or before the To date.`) : null,
         form([labelled('Period', choice), labelled('From', from), labelled('To', to), labelled('Plate', plate), labelled('Plaza', plaza), labelled('Status', disposition)], {submit: 'Show tolls', run: async () => {
+          if (choice.value === 'custom' && from.value && to.value && from.value > to.value) fieldError(to, `The To date, ${day(to.value)}, is before the From date, ${day(from.value)}. Choose a To date on or after the From date.`);
           await go(address({period: choice.value, from: from.value, to: to.value, plate: plate.value.trim().toUpperCase(), plaza_id: plaza.value, disposition: disposition.value}, 0));
         }})),
       el('section', {class: 'cw-panel', 'aria-label': 'Tolls'},
         el('p', {class: 'cw-note'}, 'Newest first. A tag read is paid from the balance at the account rate. A plate image, or any read while the account is suspended, is billed by mail as a violation notice at the mail rate.'),
-        el('div', {class: 'cw-table-wrap'}, el('table', {class: 'cw-table', 'data-key': 'tolls'}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {class: c.num ? 'num' : ''}, c.label)))), body)),
+        el('div', {class: 'cw-table-wrap'}, el('table', {class: 'cw-table cw-wrap', 'data-key': 'tolls'}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {class: c.num ? 'num' : ''}, c.label)))), body)),
         el('div', {class: 'cw-pager'}, newer, older,
           el('span', {'data-key': 'pager'}, r.tolls.length ? `Tolls ${page * PAGE + 1} to ${page * PAGE + shown.length} of ${r.tolls.length}, page ${page + 1} of ${pages}` : 'No tolls'))),
     ];
@@ -735,7 +763,8 @@ const V = {
     const here = id => `/notices${id ? '/' + noticeNo(id) : ''}${stateValue ? '?status=' + stateValue : ''}`;
     const state = select('state', [{value: '', label: 'Any'}, ...['issued', 'escalated', 'disputed', 'collections', 'paid', 'dismissed'].map(s => ({value: s, label: word('notice', s)}))], stateValue);
     const open = r.notices.filter(n => ['issued', 'escalated', 'disputed'].includes(n.state));
-    const out = [el('section', {class: 'cw-panel', 'aria-label': 'Notices'},
+    const out = [arg && !selectedId ? notFound(`No notice numbered ${arg} is on this account${stateValue ? ' with the status chosen below' : ''}. The list below shows the notices that are.`) : null,
+      el('section', {class: 'cw-panel', 'aria-label': 'Notices'},
       el('div', {class: 'cw-grid'}, stat('Notices shown', String(r.notices.length)), stat('Open', String(open.length)), stat('Total due', money(sum(open, n => n.amount_due_cents)), {'data-key': 'notices-due'})),
       form([labelled('Status', state)], {submit: 'Apply filter', run: async () => { await go(`/notices${state.value ? '?status=' + state.value : ''}`); }}),
       el('p', {class: 'cw-note'}, 'Select a notice for its toll, dispute and history.'),
@@ -748,7 +777,7 @@ const V = {
         el('div', {class: 'cw-row'}, el('h2', {}, `${t.plaza_name} toll of ${day(n.toll_date)}, plate ${n.plate}`), el('button', {type: 'button', 'data-action': 'close-notice', onclick: () => go(here(null))}, 'Close')),
         el('div', {class: 'cw-grid'}, stat('Status', badge('notice', n.state), {'data-key': 'state', 'data-value': n.state}), stat('Amount due', money(n.amount_due_cents), {'data-key': 'amount-due'}),
           stat('Due date', day(n.due_date), {'data-key': 'due-date'}), stat('Toll', money(n.toll_cents)), stat('Late fee', money(n.late_fee_cents)),
-          stat('Notice number', noticeNo(n.id), {'data-key': 'notice-number'}), stat('Issued', day(n.issue_date)), stat('Dispute window closes', day(n.dispute_window_closes))),
+          stat('Notice number', noticeNo(n.id), {'data-key': 'notice-number'}), stat('Issued', day(n.issue_date)), stat('Last day to dispute', lastDisputeDay(n), {'data-key': 'last-dispute-day'})),
         el('p', {'data-key': 'toll-line'}, `${t.plaza_name}, ${when(t.at)}: ${t.read === 'plate' ? 'plate image' : 'tag read'} of ${t.plate_seen}, class ${n.class_charged}, ${money(t.amount_cents)} at the ${word('rate', t.rate)}.`),
         d.dispute ? el('p', {'data-key': 'dispute-line', 'data-value': d.dispute.state}, `Dispute ${word('dispute', d.dispute.state).toLowerCase()}: ${(await reasonLabels())[d.dispute.reason] || human(d.dispute.reason)}.`) : null,
         el('h3', {}, 'History'),
@@ -893,15 +922,15 @@ const V = {
     const wanted = q.get('notice');
     const preset = open.find(n => noticeNo(n.id) === wanted && n.can_dispute) || open.find(n => n.can_dispute);
     // Notices that cannot be disputed stay listed, disabled, with the reason.
-    const why = n => (n.dispute_id ? 'already disputed' : n.state === 'paid' ? 'paid, which closes the right to dispute' : n.state === 'collections' ? 'in collections' : `the window closed ${day(n.dispute_window_closes)}`);
+    const why = n => (n.dispute_id ? 'already disputed' : n.state === 'paid' ? 'paid, which closes the right to dispute' : n.state === 'collections' ? 'in collections' : `the last day to dispute was ${lastDisputeDay(n)}`);
     const notice = el('select', {'data-field': 'notice_id'}, ...open.map(n => el('option', {value: n.id, disabled: n.can_dispute ? null : true},
-      `${day(n.toll_date)}, ${n.plaza_name}, plate ${n.plate}, ${money(n.amount_due_cents)}, ${word('notice', n.state).toLowerCase()}${n.can_dispute ? `, window closes ${day(n.dispute_window_closes)}` : ` (cannot be disputed: ${why(n)})`}`)));
+      `${day(n.toll_date)}, ${n.plaza_name}, plate ${n.plate}, ${money(n.amount_due_cents)}, ${word('notice', n.state).toLowerCase()}${n.can_dispute ? `, dispute until ${lastDisputeDay(n)}` : ` (cannot be disputed: ${why(n)})`}`)));
     notice.value = preset.id;
     const reason = select('reason', rr.reasons.map(x => ({value: x.reason, label: x.label})));
     // A supporting document lives in another of the holder's apps. The page
     // cannot open that app, so the holder says where it is and gives its number there.
     const source = select('evidence_source', [{value: '', label: 'No document'},
-      ...linked.map(l => ({value: `${l.app_id}/${l.account_id}`, label: l.app_id === 'mail' ? `An email in my Mail inbox (${l.account_id})` : `A record in ${word('app', l.app_id)} (${l.account_id})`}))], '');
+      ...linked.map(l => ({value: `${l.app_id}/${l.account_id}`, label: l.app_id === 'mail' ? 'An email in my Mail inbox' : `A record in my ${word('app', l.app_id)}`}))], '');
     const fields = {
       transfer_date: labelled('Date the vehicle was sold or handed over', input('transfer_date', {type: 'date'})),
       agency_id: labelled('Rental agency', select('agency_id', pr.policies.rental_agencies.map(g => ({value: g.id, label: g.name})))),
@@ -931,7 +960,8 @@ const V = {
           const args = {notice_id: notice.value, reason: reason.value};
           for (const k of ['transfer_date', 'agency_id', 'transponder_id', 'explanation']) if (!fields[k].hidden && valueOf(k)) args[k] = valueOf(k);
           const numbers = valueOf('evidence_ref').split(',').map(x => x.trim()).filter(Boolean);
-          if (numbers.length && !source.value) throw Object.assign(Error('Choose where the supporting document is.'), {code: 'choose_source'});
+          if (numbers.length && !source.value) fieldError(source, 'Choose where the supporting document is, or clear its number.');
+          if (source.value && !numbers.length) fieldError(fields.evidence_ref.querySelector('[data-field]'), 'Enter the document\'s number in the place you chose, such as m-11133 for an email, or choose "No document".');
           if (source.value && numbers.length) { const [app_id, account_id] = source.value.split('/'); args.evidence = numbers.map(object_id => ({app_id, account_id, object_id})); }
           slot.replaceChildren();
           const pv = await write('disputes.preview', args, version);
@@ -995,7 +1025,7 @@ function noticeColumns() {
     {label: 'Toll date', key: 'toll-date', value: n => day(n.toll_date)}, {label: 'Plaza', key: 'plaza', value: n => n.plaza_name},
     {label: 'Plate', key: 'plate', value: n => n.plate}, {label: 'Status', key: 'state', raw: n => n.state, value: n => badge('notice', n.state)},
     {label: 'Due date', key: 'due', value: n => day(n.due_date)}, {label: 'Amount due', key: 'amount', num: true, value: n => money(n.amount_due_cents)},
-    {label: 'Can be disputed', key: 'window', raw: n => (n.can_dispute ? 'yes' : 'no'), value: n => (n.can_dispute ? `Until ${day(addDays(n.dispute_window_closes, -1))}` : 'No')},
+    {label: 'Can be disputed', key: 'window', raw: n => (n.can_dispute ? 'yes' : 'no'), value: n => (n.can_dispute ? `Until ${lastDisputeDay(n)}` : 'No')},
   ];
 }
 // The latest receipt for the page where the action happened. It stays on that

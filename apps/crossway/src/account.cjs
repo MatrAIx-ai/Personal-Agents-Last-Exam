@@ -4,7 +4,7 @@
 const R = require('./rules.cjs');
 const C = require('./clock.cjs');
 const {nextId} = require('./ids.cjs');
-const {notify, money} = require('./notices.cjs');
+const {notify, money, accountNumber, noticeNumber, confirmation, lastDisputeDay} = require('./notices.cjs');
 const {history, shortDate, localTime} = require('./settle.cjs');
 
 function ledger(data, at, kind, amount, ref_id) {
@@ -30,7 +30,7 @@ function replenish(data, at, now) {
     rule.consecutive_failures = 0;
     notify(data, {at, kind: 'receipt', object_type: 'receipt', object_id: r.id,
       title: `Auto-replenish: ${money(rule.amount_cents)} charged to ${R.cardLabel(c)}`,
-      fields: [['Receipt', r.id], ['Card', `${R.cardLabel(c)}, cardholder ${c.holder_name}`], ['Amount', money(rule.amount_cents)],
+      fields: [['Confirmation', confirmation(data, r.id)], ['Card', `${R.cardLabel(c)}, cardholder ${c.holder_name}`], ['Amount', money(rule.amount_cents)],
         ['New balance', money(data.balance_cents)]]});
     return true;
   }
@@ -48,7 +48,7 @@ function suspend(data, at, why) {
   data.suspended_at = at;
   notify(data, {at, kind: 'account_suspended', object_type: 'account', object_id: data.account_id,
     title: 'Your Crossway account is suspended',
-    fields: [['Account', data.account_id], ['Reason', why], ['Balance', money(data.balance_cents)],
+    fields: [['Account', accountNumber(data)], ['Reason', why], ['Balance', money(data.balance_cents)],
       ['Effect', 'Every toll is billed by violation notice at the mail rate until a top-up succeeds.']]});
 }
 
@@ -62,8 +62,8 @@ function debitToll(data, toll, at, now) {
   else if (before >= rule.threshold_cents && data.balance_cents < rule.threshold_cents) {
     notify(data, {at, kind: 'balance_low', object_type: 'account', object_id: data.account_id,
       title: `Crossway balance is low: ${money(data.balance_cents)}`,
-      fields: [['Account', data.account_id], ['Balance', money(data.balance_cents)], ['Low-balance threshold', money(rule.threshold_cents)],
-        ['Auto-replenish', rule.enabled ? `on, ${money(rule.amount_cents)} from card ${rule.card_id}` : 'off']]});
+      fields: [['Account', accountNumber(data)], ['Balance', money(data.balance_cents)], ['Low-balance threshold', money(rule.threshold_cents)],
+        ['Auto-replenish', rule.enabled ? `on, ${money(rule.amount_cents)} from ${R.cardLabel(R.card(data, rule.card_id))}` : 'off']]});
   }
 }
 
@@ -79,10 +79,10 @@ function issueNotice(data, toll, v, at) {
   toll.notice_id = n.id;
   const p = R.plaza(data, toll.plaza_id);
   notify(data, {at, kind: 'notice_issued', object_type: 'notice', object_id: n.id,
-    title: `Toll notice ${n.id}: ${money(n.toll_cents)} due by ${shortDate(n.due_date)} for plate ${n.plate}`,
-    fields: [['Notice', n.id], ['Plate', n.plate], ['Toll', `${p.name} plaza, ${localTime(toll.at)}`],
+    title: `Toll notice ${noticeNumber(data, n.id)}: ${money(n.toll_cents)} due by ${shortDate(n.due_date)} for plate ${n.plate}`,
+    fields: [['Notice', noticeNumber(data, n.id)], ['Plate', n.plate], ['Toll', `${p.name} plaza, ${localTime(toll.at)}`],
       ['Vehicle class charged', toll.class_charged], ['Amount due', money(n.toll_cents)], ['Due date', n.due_date],
-      ['Dispute window closes', R.disputeWindowCloses(data, n)],
+      ['Last day to dispute', lastDisputeDay(R.disputeWindowCloses(data, n))],
       ['Late fee if unpaid', `${money(pol.late_fee_cents)}, then collections ${pol.escalated_due_days} days later`]]});
   return n;
 }

@@ -5,6 +5,7 @@ const plugin = require('../plugin.cjs');
 const C = require('../src/clock.cjs');
 const {fixture, seedFiles, SEEDS} = require('./harness.cjs');
 const {evaluate, MAIL, SALE_DATE, HANDOVER_DATE, tripCost} = require('./checks.cjs');
+const {noticeNo, confirmationNo, accountNo} = require('../src/numbers.cjs');
 
 const code = c => e => e.code === c;
 function unchanged(f, fn, c, pattern) {
@@ -226,7 +227,7 @@ test('one clock advance crossing several deadlines commits them in (due time, ID
     ['2027-01-01T00:00:00-05:00', 'statement', 'st-2026-12'],
   ]);
   assert.ok(f.data.outgoing.every(o => o.message.time === o.created_at));
-  assert.match(f.data.outgoing[3].message.data.content.title, /n-0017 is overdue: \$17\.03 now due by Dec 10/);
+  assert.equal(f.data.outgoing[3].message.data.content.title, `Toll notice ${noticeNo('cw-dani', 'n-0017')} is overdue: $17.03 now due by Dec 10`);
   // Deadlines at the same instant commit in ID order.
   const g = fixture();
   toll(g, '2026-11-02T12:00:00-05:00', {toll_id: 't-9002', plaza_id: 'pz-harbor', read: 'plate', plate: 'KLM2210', transponder_id: null, class: 1});
@@ -288,7 +289,7 @@ test('dispute preview: required fields, evidence shape, transfer date, window an
   unchanged(f, () => f.call('disputes.preview', soldDispute('n-0014')), 'toll_before_transfer');
   unchanged(f, () => f.call('disputes.preview', {notice_id: 'n-0001', reason: 'not_my_plate', explanation: 'x'}), 'dispute_window_closed');
   const p = f.call('disputes.preview', soldDispute('n-0017')).preview;
-  assert.match(p.rules.join(' '), /window closes 2026-11-25/);
+  assert.match(p.rules.join(' '), /last day to dispute it is 2026-11-24/);
   f.call('disputes.confirm', {preview_id: p.id});
   unchanged(f, () => f.call('disputes.preview', {notice_id: 'n-0017', reason: 'not_my_plate', explanation: 'x'}), 'dispute_exists');
   unchanged(f, () => f.call('notices.pay.preview', {notice_ids: ['n-0018', 'n-0017']}), 'notice_in_dispute', /n-0017/);
@@ -481,6 +482,38 @@ test('the road-trip check prices the drive at the tag\'s class', () => {
   assert.equal(tripCost(f.data), 9444);
   f.call('transponders.assign', {transponder_id: 'tp-0001', vehicle_id: 'v-0004'});
   assert.equal(tripCost(f.data), 5160);
+});
+
+// ---- Mail messages ---------------------------------------------------------
+
+test('Mail messages carry the numbers the pages print, the last day to dispute, and no record key', () => {
+  const f = fixture();
+  f.event(require('../examples/scenario.json'));
+  dispute(f, soldDispute('n-0017'));
+  f.at('2027-01-15T09:00:00-05:00');
+  touch(f);
+  const texts = f.data.outgoing.map(o => o.message.data.content.title + '\n' + o.message.data.content.body.text);
+  assert.ok(texts.length > 5);
+  for (const t of texts) assert.doesNotMatch(t, /\b(?:n|dp|rc|v|st|card|tp)-\d{4}\b|\bcw-dani\b|card-[a-z]/, t);
+  const issued = f.data.outgoing.find(o => o.kind === 'notice_issued' && o.object_id === 'n-0019').message.data.content;
+  assert.match(issued.title, new RegExp(`^Toll notice ${noticeNo('cw-dani', 'n-0019')}: \\$12\\.03 due by`));
+  assert.match(issued.body.text, /Last day to dispute: 2026-12-17/);  // issued 2026-11-03; the window closes at 00:00 on 2026-12-18
+  const received = f.data.outgoing.find(o => o.kind === 'dispute_received').message.data.content;
+  const d = f.data.disputes.at(-1);
+  assert.equal(received.title, `Dispute ${confirmationNo('cw-dani', d.receipt_id)} received for toll notice ${noticeNo('cw-dani', 'n-0017')}`);
+  assert.match(received.body.text, /Supporting document: Email m-11133 in Mail/);
+});
+
+test('the pages and the Mail messages print the same numbers, and amounts with thousands separators', () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const src = fs.readFileSync(require('node:path').join(__dirname, '../gui/src/app.js'), 'utf8');
+  const start = src.indexOf('function hash53('), end = src.indexOf('// The words a holder reads');
+  const gui = vm.runInNewContext(src.slice(start, end).replace("let accountKey = '';", "var accountKey = 'cw-dani';") + ';({accountNo, noticeNo, confirmationNo})');
+  for (const id of ['n-0001', 'n-0017', 'n-0412']) assert.equal(gui.noticeNo(id), noticeNo('cw-dani', id));
+  for (const id of ['rc-0001', 'rc-0196']) assert.equal(gui.confirmationNo(id), confirmationNo('cw-dani', id));
+  assert.equal(gui.accountNo('cw-dani'), accountNo('cw-dani'));
+  const {money} = require('../src/notices.cjs');
+  assert.deepEqual([money(419125), money(-123456789), money(99999), money(5)], ['$4,191.25', '-$1,234,567.89', '$999.99', '$0.05']);
 });
 
 // ---- Data -------------------------------------------------------------------

@@ -68,13 +68,15 @@ async function main() {
       await page.goto(url(r));
       await idle();
       const first = await signature();
+      const shown = await page.locator('#view').innerText();
+      assert.doesNotMatch(shown, /\((?:mail|calendar|cw)-[a-z]+\)|\(vehicle: \d\)|\b(?:n|dp|rc|v|tp)-\d{4}\b/, 'an account ID or record key on ' + r);
       await page.reload();
       await idle();
       assert.equal(await signature(), first, 'reload changed ' + r);
       assert.equal(here(), r, 'address after reload of ' + r);
       sigs.set(r, first);
     }
-    ok(`all ${ROUTES.length} routes and states open by direct visit and come back the same after reload`, true);
+    ok(`all ${ROUTES.length} routes and states open by direct visit, show no account ID or record key, and come back the same after reload`, true);
     const views = new Set([...sigs.values()].map(s => JSON.parse(s).view));
     ok('the routes cover the home page, the nine account pages and the not-found page', views.size === 11);
 
@@ -203,13 +205,66 @@ async function main() {
     }
     ok(`${clicks} controls clicked across ${ROUTES.length} routes; each one responded`, clicks > 200);
 
+    const previews = () => page.locator('#view .cw-preview');
+    const stale = async () => (await page.locator('#view [role=alert]:not(:empty)').allInnerTexts()).join(' ');
+    const press = async name => { await page.getByRole('button', {name, exact: true}).click(); await idle(); };
+    await page.waitForLoadState('networkidle');
+    // ---- Wrong input and unknown addresses get a message in the holder's words ----
+    const fieldMsg = () => page.locator('#view [data-field-error]').allInnerTexts().then(x => x.join(' '));
+    const alerts = () => page.locator('#view [role=alert]:not(:empty), #view [data-key=not-found], #view [data-key=range-error]').allInnerTexts().then(x => x.join(' '));
+    await page.goto(url('/account/vehicles/VNT8812'));
+    await idle();
+    await page.fill('#view input[data-field=possession_start]', '');
+    await press('Save corrections');
+    assert.match(await fieldMsg(), /Enter the date the vehicle came into your possession/);
+    assert.doesNotMatch(await alerts(), /inputSchema|Arguments/);
+    await page.fill('#view input[data-field=possession_start]', '2025-03-10');
+    await page.fill('#view input[data-field=possession_end]', '2025-03-01');
+    await press('Save corrections');
+    assert.match(await fieldMsg(), /The end date, Mar 1, 2025, is before the start date, Mar 10, 2025/);
+    assert.equal(await page.locator('#view [data-field-error]').count(), 1, 'one field message at a time');
+    await page.fill('#view input[data-field=possession_start]', '2025-03-10');
+    await page.fill('#view input[data-field=possession_end]', '');
+    await page.fill('#view input[data-field=label]', ' ');
+    await press('Save corrections');
+    assert.match(await fieldMsg(), /Enter a description/);
+    ok('Correct dates or description: an empty date, an end before the start and an empty description each get a field message, never the schema error', true);
+
+    await page.goto(url('/account/tolls?period=custom&from=2026-10-20&to=2026-10-01'));
+    await idle();
+    assert.match(await alerts(), /The From date, Oct 20, 2026, is after the To date, Oct 1, 2026, so no tolls are listed/);
+    await page.fill('#view input[data-field=from]', '2026-09-30');
+    await page.fill('#view input[data-field=to]', '2026-09-01');
+    await press('Show tolls');
+    assert.match(await fieldMsg(), /The To date, Sep 1, 2026, is before the From date, Sep 30, 2026/);
+    assert.equal(here(), '/account/tolls?period=custom&from=2026-10-20&to=2026-10-01', 'a refused range does not change the address');
+    ok('Toll activity: From after To is refused with a message, in the address and in the form', true);
+
+    for (const [address, text] of [[`/notices/12345678901`, /No notice numbered 12345678901 is on this account/],
+      ['/account/vehicles/ZZZ0000', /No vehicle with the plate ZZZ0000 is on this account/], ['/account/statements/2031-04', /No statement for April 2031 is on this account/]]) {
+      await page.goto(url(address));
+      await idle();
+      assert.match(await alerts(), text, address);
+    }
+    ok('an unknown notice, plate or month in the address shows a not-found note above the list', true);
+
+    await page.goto(url('/disputes'));
+    await idle();
+    await page.selectOption('#view select[data-field=reason]', 'not_my_plate');
+    await page.fill('#view textarea[data-field=explanation]', 'Not my car.');
+    const mailChoice = await page.locator('#view select[data-field=evidence_source] option').evaluateAll(o => o.map(x => [x.value, x.textContent]).find(([v]) => v.startsWith('mail/')));
+    assert.ok(mailChoice && !/mail-dani|\(/.test(mailChoice[1]), 'the Mail choice is named without an account ID: ' + mailChoice[1]);
+    await page.selectOption('#view select[data-field=evidence_source]', mailChoice[0]);
+    await press('Preview dispute');
+    assert.match(await fieldMsg(), /Enter the document's number in the place you chose/);
+    assert.equal(await previews().count(), 0, 'no preview without the number');
+    ok('Disputes: choosing a Mail document without its number is refused with a field message, not dropped', true);
+    await page.waitForLoadState('networkidle');
+
     // ---- A second preview after changing the form ----
     // A preview is a write and moves the account version. Each of the three
     // preview forms must preview again with a changed form, show only the new
     // preview, and confirm it.
-    const previews = () => page.locator('#view .cw-preview');
-    const stale = async () => (await page.locator('#view [role=alert]:not(:empty)').allInnerTexts()).join(' ');
-    const press = async name => { await page.getByRole('button', {name, exact: true}).click(); await idle(); };
     await page.waitForLoadState('networkidle');
     await page.goto(url('/account/add-funds'));
     await idle();

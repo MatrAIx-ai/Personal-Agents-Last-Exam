@@ -134,7 +134,7 @@ function disputeBlock(data, n, now) {
   if (n.state === 'paid') return ['closed_by_payment', `Notice ${n.id} was paid; payment closed the right to dispute it.`];
   if (n.dispute_id) return ['dispute_exists', `Notice ${n.id} already has dispute ${n.dispute_id}; a notice can be disputed once.`];
   if (!DISPUTABLE.has(n.state) || !disputeWindowOpen(data, n, now)) {
-    return ['dispute_window_closed', `The dispute window for ${n.id} closed on ${disputeWindowCloses(data, n)}.`];
+    return ['dispute_window_closed', `The last day to dispute ${n.id} was ${C.addDays(disputeWindowCloses(data, n), -1)}.`];
   }
   return null;
 }

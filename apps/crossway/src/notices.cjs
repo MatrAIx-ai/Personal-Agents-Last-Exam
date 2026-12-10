@@ -6,6 +6,8 @@
 // not record delivery. `at` is the time the notice is about: the deadline for a
 // time effect, otherwise the write or event time.
 const {nextId} = require('./ids.cjs');
+const N = require('./numbers.cjs');
+const C = require('./clock.cjs');
 
 function lines(fields) {
   return fields.filter(([, v]) => v !== undefined && v !== null && v !== '')
@@ -14,8 +16,17 @@ function lines(fields) {
 
 function money(cents) {
   const sign = cents < 0 ? '-' : '';
-  return sign + '$' + (Math.abs(cents) / 100).toFixed(2);
+  return sign + '$' + (Math.abs(cents) / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
 }
+
+// The numbers a holder reads, as the pages print them: never a record key.
+const accountNumber = data => N.accountNo(data.account_id);
+const noticeNumber = (data, id) => N.noticeNo(data.account_id, id);
+const confirmation = (data, receiptId) => N.confirmationNo(data.account_id, receiptId);
+// The window is open before 00:00 on its closing date, so the last day is the day before.
+const lastDisputeDay = closes => C.addDays(closes, -1);
+// A supporting document, as the pages name it.
+const documentText = e => (e.app_id === 'mail' ? `Email ${e.object_id} in Mail` : `Record ${e.object_id} in ${e.app_id === 'calendar' ? 'Calendar' : e.app_id}`);
 
 function notify(data, {at, kind, title, fields, object_type, object_id}) {
   const id = nextId(data.outgoing, 'cw-notice');
@@ -43,4 +54,4 @@ function notify(data, {at, kind, title, fields, object_type, object_id}) {
   return id;
 }
 
-module.exports = {notify, money};
+module.exports = {notify, money, accountNumber, noticeNumber, confirmation, lastDisputeDay, documentText};
