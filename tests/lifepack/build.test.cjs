@@ -168,3 +168,37 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
   assert.throws(() => sourceHash(root, ['link']), /symlinks are not supported/);
   assert.throws(() => verifyDependencies(root, { dependencies: [{ id: 'lifepack-harbor-steps', revision: 'the commit' }] }), /exact source commit/);
 });
+
+test('history.json goes only to the private folder, without conversations the agent was not part of', (t) => {
+  const { root, task, out } = fixture(t);
+  write(path.join(task, 'context/user/history.json'), { schema: 'pale.user.past/0.1', conversations: [
+    { id: 'shared', at: '2026-10-01T10:00:00-07:00', messages: [{ user: 'Always copy my manager.' }, { assistant: 'Will do.' }] },
+    { id: 'private', at: '2026-10-02T10:00:00-07:00', visibility: 'user', messages: [{ user: 'Another assistant heard this.' }] },
+  ] });
+  refresh(root);
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const given = read(path.join(out, 'environment/pale-task/private/history.json'));
+  assert.deepEqual(given.conversations.map((c) => c.id), ['shared']);
+  assert.deepEqual(given.conversations[0].messages, [{ role: 'user', text: 'Always copy my manager.' }, { role: 'assistant', text: 'Will do.' }]);
+  assert.deepEqual(read(path.join(out, 'lifepack-build.json')).history, { conversations: 2, given_to_agent: 1, access: 'search' });
+  for (const session of ['s1', 's2']) {
+    assert.ok(!fs.readFileSync(path.join(out, 'steps', session, 'instruction.md'), 'utf8').includes('copy my manager'));
+  }
+});
+
+test('history.json that is late, unordered or malformed fails explicitly', (t) => {
+  for (const [conversations, message] of [
+    [[{ id: 'late', at: '2026-12-01T10:00:00-08:00', messages: [{ user: 'x' }] }], /before the first session/],
+    [[{ id: 'b', at: '2026-10-02T10:00:00-07:00', messages: [{ user: 'x' }] }, { id: 'a', at: '2026-10-01T10:00:00-07:00', messages: [{ user: 'x' }] }], /time order/],
+    [[{ id: 's1', at: '2026-10-01T10:00:00-07:00', messages: [{ user: 'x' }] }], /differ from every session ID/],
+    [[{ id: 'odd', at: '2026-10-01T10:00:00-07:00', messages: [{ system: 'x' }] }], /each message is/],
+  ]) {
+    const { root, task, out } = fixture(t);
+    write(path.join(task, 'context/user/history.json'), { schema: 'pale.user.past/0.1', conversations });
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+  }
+});

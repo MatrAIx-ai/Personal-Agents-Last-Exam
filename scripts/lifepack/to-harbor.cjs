@@ -17,6 +17,8 @@
 //   - any number of sessions, each opened by a fixed user message
 //   - events that arrive before or between sessions, delivered with env.apply_event
 //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
+//   - conversations from before the task (context/user/history.json): the agent is shown none of them and can search
+//     them and read one through the user chat (chat.search_conversations, chat.read_conversation)
 // Not supported, and reported as an error instead of being skipped:
 //   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
 const fs = require('node:fs');
@@ -26,7 +28,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -88,6 +90,7 @@ function load(taskDir) {
     permissions: yml('context/permissions.yaml'),
     persona: json('context/user/persona.json'),
     script: fs.existsSync(file('context/user/script.json')) ? json('context/user/script.json') : { messages: [], replies: [] },
+    history: fs.existsSync(file('context/user/history.json')) ? json('context/user/history.json') : null,
     meta: json('environment/workspace/meta.json'),
     rubrics: yml('tests/rubrics.yaml'),
     hint: text('tests/hints.md'),
@@ -173,6 +176,39 @@ function plan(task) {
   return out;
 }
 
+// Checks context/user/history.json and returns the conversations the agent was part of, in the form the user chat
+// searches. A conversation with visibility "user" (only the user remembers it) is left out.
+function past(task, sessions) {
+  const { history } = task;
+  if (!history) return null;
+  const where = 'context/user/history.json';
+  if (!need(history.schema === 'pale.user.past/0.1', `${where}: schema must be pale.user.past/0.1, found ${history.schema}`)) return null;
+  if (!need(Array.isArray(history.conversations), `${where}: conversations must be a list`)) return null;
+  const first = sessions.length ? Date.parse(sessions[0].at) : Infinity;
+  const seen = new Set([...sessions.map((s) => s.id)]);
+  let previous = -Infinity;
+  const out = [];
+  for (const c of history.conversations) {
+    const at = `${where}: conversation ${c && c.id}`;
+    if (!need(c && typeof c.id === 'string' && c.id && !seen.has(c.id), `${at}: id must be unique and differ from every session ID`)) continue;
+    seen.add(c.id);
+    if (!need(isTime(c.at), `${at}: at must be a time with a UTC offset`)) continue;
+    need(Date.parse(c.at) < first, `${at}: it must be before the first session`);
+    need(Date.parse(c.at) >= previous, `${at}: conversations must be listed in time order`);
+    previous = Date.parse(c.at);
+    need(c.visibility === undefined || ['both', 'user'].includes(c.visibility), `${at}: visibility is "both" or "user"`);
+    const messages = [];
+    for (const m of Array.isArray(c.messages) ? c.messages : []) {
+      const keys = m && typeof m === 'object' ? Object.keys(m) : [];
+      if (!need(keys.length === 1 && ['user', 'assistant'].includes(keys[0]) && typeof m[keys[0]] === 'string', `${at}: each message is {"user": text} or {"assistant": text}`)) continue;
+      messages.push({ role: keys[0], text: m[keys[0]] });
+    }
+    need(messages.length > 0, `${at}: messages must not be empty`);
+    if (c.visibility !== 'user') out.push({ id: c.id, at: c.at, messages });
+  }
+  return { conversations: history.conversations.length, given: out };
+}
+
 function copyDir(from, to, skip = () => false) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
@@ -196,7 +232,7 @@ function humanTime(at, timezone) {
   return `${f.format(new Date(at))} (${timezone}, ${at})`;
 }
 
-function build(task, sessions, opts, integrity) {
+function build(task, sessions, history, opts, integrity) {
   const out = path.resolve(opts.out);
   if (fs.existsSync(out) && fs.readdirSync(out).length) {
     if (!fs.existsSync(path.join(out, MARKER))) usage(`${out} exists and was not written by this script; choose another --out`);
@@ -230,6 +266,8 @@ function build(task, sessions, opts, integrity) {
     write(path.join(out, 'environment/pale-task', f), fs.readFileSync(from), fs.statSync(from).mode & 0o777);
   }
   write(path.join(out, 'environment/pale-task/private/apps.txt'), apps.join('\n') + '\n');
+  // Only the service account can read it; the user chat answers the agent's searches from it.
+  if (history) write(path.join(out, 'environment/pale-task/private/history.json'), JSON.stringify({ conversations: history.given }) + '\n');
 
   // ---- tests/: everything the verifier runs. The hint never goes into the container.
   copyDir(taskSrc('tests'), path.join(out, 'tests'), (p) => ['hints.md', 'rubrics.yaml'].includes(path.basename(p)));
@@ -326,7 +364,9 @@ function build(task, sessions, opts, integrity) {
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    agent_user: AGENT_USER, verifier: 'separate container', apps,
+    history: history ? { conversations: history.conversations, given_to_agent: history.given.length, access: 'search' } : null,
+    steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }
@@ -351,6 +391,7 @@ function main() {
   }
   if (opts.hinted) need(task.hint && task.hint.trim(), 'tests/hints.md is empty, so a hinted build cannot be made');
   const sessions = plan(task);
+  const history = past(task, sessions);
   if (problems.length) {
     console.error(`Cannot build ${task.id}:`);
     for (const p of problems) console.error(`  - ${p}`);
@@ -359,9 +400,10 @@ function main() {
   let integrity;
   try { integrity = verifyTask(taskDir, REPO); }
   catch (error) { console.error(`Cannot build ${task.id}: ${error.message}`); process.exit(1); }
-  const out = build(task, sessions, opts, integrity);
+  const out = build(task, sessions, history, opts, integrity);
   console.log(`${task.id}: ${sessions.length} session(s) -> ${path.relative(process.cwd(), out) || '.'}${opts.hinted ? ' (hinted)' : ''}${opts.probe ? ' (probe)' : ''}`);
   for (const s of sessions) console.log(`  ${s.id}  ${s.at}  events: ${s.events.map((e) => e.id).join(', ') || 'none'}  reply rules: ${s.replies.length}`);
+  if (history) console.log(`  history: ${history.given.length} of ${history.conversations} earlier conversation(s), searchable through the user chat`);
 }
 
 try { main(); }
