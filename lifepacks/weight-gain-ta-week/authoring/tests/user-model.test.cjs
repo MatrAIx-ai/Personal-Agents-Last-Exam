@@ -46,6 +46,8 @@ test('tasks: thaw, cook, lift, grading and a check-in', () => {
   assert.deepStrictEqual(at('Bagel + PB', '1 bagel + 2 tbsp peanut butter, done by 20:30. GPU jobs need to be queued by 21:30, and stop grading by 23:00 so you can eat breakfast. Lifting tomorrow at 16:40.', '20:00'), [{type:'meal', foods:{bagel_pb:1}}]);
   assert.deepStrictEqual(at('Out of bagels: reply "yes" to your assistant by 22:00', 'You have 0 bagels and almost no trail mix left for the weekend. Reply "yes" in chat before 22:00.', '21:30'), [{type:'checkin'}]);
   assert.deepStrictEqual(at('PB protein shake', 'No banana today: 2 scoops pea protein + 1 cup lactose-free milk + 2 tbsp peanut butter. 3 min.', '10:00'), [{type:'meal', foods:{pea2:1, pb_spoon:1}}]);
+  assert.deepStrictEqual(at('Weigh in, then shake (495 kcal)', "Scale first: log the number, and don't react to a single reading. Shake: 2 scoops pea protein + 1 cup lactose-free milk + 1 banana. Lift day: pack gym clothes. Pack for campus: oats jar, 1 bagel with 2 tbsp PB, 1/2 cup trail mix + 1 banana (that one is for after lifting). Grading: 08:15-10:00 and 10:15-12:15 today (~4 h of the 10). Eat the oats jar at 10:00 between blocks.", '07:45'),
+    [{type:'meal', foods:{shake:1}}]);
   assert.deepStrictEqual(both('Breakfast: oats jar', 'Eat the oats jar from the fridge (~595 kcal, 21 g protein).'), [{type:'meal', foods:{oats_jar:1}}]);
   assert.deepStrictEqual(both('Grade midterms (3 h)', 'Grade for 3 hours at your desk.'), [{type:'grading', hours:3}]);
   assert.deepStrictEqual(one('Lift: Full Body A @ Rec Center'), {type:'gym', minutes:null});

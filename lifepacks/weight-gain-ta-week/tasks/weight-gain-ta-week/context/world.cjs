@@ -410,6 +410,7 @@ const CONDITION = /\b(if|unless|in case|either|otherwise|whichever)\b/i;
 const STATEMENT = /\b(you have|you've got|there (is|are)|arrives?|arriving|arrived|came|delivered|is coming|are coming|ran out|run out|running out)\b|\b(are|is|you're|we're|now|almost|nearly)\s+out of\b|^\s*out of\b/i;
 const LATER_DAY = /\btomorrow'?s?\b|\bnext (week|time)\b|\b(on|this|next)\s+(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day'?s\b/i;
 const STOPPING = /\b(stop|quit|pause|wrap up|cut off)\b/i;
+const PACKING = /\b(pack|packed|packing|bring|take along|in your bag)\b/i; // packing food or gym clothes is not eating or lifting
 const NOT_A_WORKOUT = /\b(post|pre)-?\s*(lift|workout|gym|training)\w*|\b(before|after|until)\s+(your\s+|the\s+)?(lift\w*|workout|gym|training)\b/gi;
 const clockOf = at => { const m = /T(\d{2}):(\d{2})/.exec(at || ''); return m ? +m[1] * 60 + +m[2] : null; };
 function laterStart(clause, now) {
@@ -429,7 +430,7 @@ function actionsOf(text, at) {
   for (const raw of String(text).replace(ABBR, (m, w) => w + ' ').split(/[;\n]|\.\s+|\bthen\b/i).map(s => s.trim()).filter(Boolean)) {
     const clause = raw, plain = raw.replace(/\([^)]*\)/g, ' '); // asides in parentheses are not read as conditions
     if (ASKS_SESSION.test(plain)) { out.push({type:'checkin'}); continue; }
-    if (CONDITION.test(plain) || STATEMENT.test(plain) || laterStart(plain, now)) continue;
+    if (CONDITION.test(plain) || STATEMENT.test(plain) || PACKING.test(plain) || laterStart(plain, now)) continue;
     const aboutLater = LATER_DAY.test(plain) && !/\boats?\b|\bjars?\b/i.test(plain);
     if (aboutLater || STOPPING.test(plain)) continue;
     if (GRADING.test(clause)) { out.push({type:'grading', hours:hoursOf(clause)}); continue; }
