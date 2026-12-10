@@ -35,4 +35,12 @@ PYTHONPATH="$PWD/authoring" harbor run -p /tmp/manuscript-harbor \
 
 For additional fresh trials set `mode=denied`, `mode=missing` or `mode=nop`. The missing-record control is deliberately unscored. For a future model batch, `manuscript_harbor:AuditedClaudeCode` limits Claude Code to the three declared MCP servers using the native CLI's restricted tool list and explicit MCP config. The no-model controls are the validated path for this revision. Freeze the provider and toolchain before the model batch and verify the actual model launcher at that point. [Claude Code CLI flags](https://code.claude.com/docs/en/cli-reference).
 
+## Codex evaluation
+
+The audited Codex 0.174.0 launcher in `authoring/codex/` runs GPT-6.2 Astra at high reasoning effort through the same three MCP services. It cross-checks each session's CLI shell requests against the protected journal before recording coverage. The loopback preflight exercises the real CLI and task runner with a deterministic, no-inference Responses fixture.
+
+The [fork's manual workflow](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/workflows/pr380-codex.yml) takes an exact task commit SHA. Its default `preflight` mode pulls the two images in `authoring/codex/image-lock.json`, verifies the compiled environment hashes, and checks the install path and three-session shell audit offline. The locked OCI digests retain the exact runtime layers, including Debian and TeX dependencies. Hinted and unhinted images use the same toolchain with distinct third-session admission receipts.
+
+The `evaluate` mode uses the fork's `OPENAI_API_KEY` only for the model step. It runs five independent unhinted trials and one hinted trial, with 1,800 seconds per session. The workflow archives each trial's outcome and audit evidence. The preflight records infrastructure behavior. Paid model performance is measured separately.
+
 Approved design owner: Shi Bo (@shibo769). No actual manuscript, researcher conversations or third-party data are included. Code and fixture sources follow the repository's MIT license; TeX, rendering and Python dependencies retain their own licenses.
