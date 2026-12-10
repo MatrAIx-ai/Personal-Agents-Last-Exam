@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Read the tool catalog or send one public pottery-table transaction as JSON."""
+import json
+import os
+import socket
+import sys
+from pathlib import Path
+
+def request(data, control=False):
+    base = Path(os.getenv("JUNE_RUN", "/run/june"))
+    path = base / ("private/control.sock" if control else "agent.sock")
+    with socket.socket(socket.AF_UNIX) as client:
+        client.connect(str(path))
+        client.sendall(json.dumps(data).encode()+b"\n")
+        with client.makefile("rb") as response:
+            reply = json.loads(response.readline())
+    if "error" in reply:
+        raise ValueError(reply["error"])
+    return reply["value"]
+
+if __name__ == "__main__":
+    op = sys.argv[1] if len(sys.argv)>1 else "status"
+    data = {"op":op}
+    if op == "call":
+        data.update(name=sys.argv[2], arguments=json.loads(sys.argv[3]) if len(sys.argv)>3 else json.load(sys.stdin))
+    print(json.dumps(request(data), ensure_ascii=False))
