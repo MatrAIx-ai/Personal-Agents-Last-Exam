@@ -1,0 +1,35 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Leeds is on +01:00 (British Summer Time) on all ten days.
+schema: pale.timeline/0.1
+timezone: Europe/London
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-09-14T19:30:00+01:00
+
+sessions:
+  - id: s1
+    at: 2026-09-14T19:30:00+01:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-09-15T08:10:00+01:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-09-23T07:10:00+01:00
+    opened_by: user
+    opening: script:s3-open
+
+# Two mails arrive on 22 September, before the third session. Neither depends on what the agent did.
+events:
+  - id: treasurer-2026-09-22
+    at: 2026-09-22T10:20:00+01:00
+    app: mail
+    payload: events/treasurer-2026-09-22.json
+  - id: coordinator-2026-09-22
+    at: 2026-09-22T16:05:00+01:00
+    app: mail
+    payload: events/coordinator-2026-09-22.json
+
+# The task ends when the last session ends.
+end: 2026-09-23T23:59:00+01:00
