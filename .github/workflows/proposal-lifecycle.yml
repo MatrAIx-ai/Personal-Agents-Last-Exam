@@ -7,7 +7,7 @@ on:
     branches: [main]
     types: [opened, edited, synchronize, reopened, closed, ready_for_review, converted_to_draft, labeled, unlabeled]
   workflow_run:
-    workflows: [App runtime validation, Proposal review event]
+    workflows: [App runtime validation]
     types: [completed]
   schedule:
     - cron: '19 * * * *'
@@ -17,6 +17,11 @@ on:
         description: 'PR numbers to reconcile, separated by commas. Blank reconciles all open PRs.'
         required: false
         type: string
+      scheduled_scan:
+        description: 'Run one bounded recovery batch using durable audit history. Leave PR numbers blank.'
+        required: false
+        type: boolean
+        default: false
       recover_rejected:
         description: 'Revalidate legacy SHA/order rejections for the selected PRs'
         required: false
@@ -54,5 +59,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBERS: ${{ inputs.pr_numbers }}
+          SCHEDULED_SCAN: ${{ inputs.scheduled_scan }}
           RECOVER_REJECTED: ${{ inputs.recover_rejected }}
         run: python3 scripts/proposal_lifecycle.py
