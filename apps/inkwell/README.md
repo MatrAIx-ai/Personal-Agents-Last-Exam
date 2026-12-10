@@ -114,13 +114,13 @@ No other App is required. Both connections are optional and use the other App's 
 
 ## Web pages
 
-`gui/` holds the account holder's pages, served by the shared Web Host through the fixed Agent connection: Envelopes, Permissions, Notifications and Account. They use all 14 tools and nothing else. The page acts as the Agent, so a signature made in it is stored as `signed_by: agent` and a permission as `created_by: agent`, as through MCP. What senders, other signers and the account holder elsewhere do stays with Infra events, and the page shows it after Refresh. [`gui/README.md`](gui/README.md) says what each page reads and writes and how it handles fields, signing, a correction that arrives while the page is open, lost answers, time and policy.
+`gui/` holds the account holder's pages, served by the shared Web Host through the fixed Agent connection: Envelopes, Permissions, Notifications and Account, laid out the way Dropbox Sign lays out its web app (its structure, not its name or marks). A list and what it opens are separate pages, each with an address of its own (`#/envelopes`, `#/envelopes/<envelope>`, `#/permissions/<permission>`, `#/permissions/new`, `#/notifications`, `#/account`), so a reload or the browser's Back keeps the page. They use all 14 tools and nothing else. The page acts as the Agent, so a signature made in it is stored as `signed_by: agent` and a permission as `created_by: agent`, as through MCP. What senders, other signers and the account holder elsewhere do stays with Infra events, and the page shows it after Refresh. [`gui/README.md`](gui/README.md) says what each page reads and writes and how it handles fields, signing, a correction that arrives while the page is open, lost answers, time and policy.
 
 ```sh
 node runtime/web/server.cjs --app inkwell --registry apps/inkwell/web.registry.json --run inkwell-web --profile sandbox
 ```
 
-Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Inkwell's state read through Infra and through a second Agent connection.
+Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Inkwell's state read through Infra and through a second Agent connection; `tests/web.controls.cjs` opens 16 pages by their addresses and uses every control on them (at most three of one kind per page, such as three rows of a list), and fails on any that does nothing. The layout was measured against Dropbox Sign's own pages with the repository's `gui-layout-compare` skill: the list and the profile score 1.00, and the signing page and the completed document, where Dropbox Sign shows the document as a picture the skill cannot score, are compared by eye ([`evidence/layout/`](evidence/layout/README.md)).
 
 The pages show a document version by version and do not compare versions or mark what a correction changed, for the reason under "Risk" above.
 
@@ -138,7 +138,7 @@ Where the implementation is more specific than the proposal text:
 
 - Web pages (`gui/`) were added after approval. They add no tool, event or state.
 - The packaged history was extended after approval to cover the data window that PR #260 set (2025-01-01 to 2026-12-31): 34 envelopes and 15 senders where the proposal has 11 and 8, with history from January 2025. The step times are written to the second. The fixture stays under 200 KB.
-- `evidence/` (screenshots of the pages and of the reference products, about 6.8 MB) was added for delivery review. It is review evidence, which `docs/submission-evidence.md` §1 (PR #260) keeps apart from runtime assets and outside the App's media-bundle budget. Without it the package is about 950 KB, inside the 1 MB in the proposal.
+- `evidence/` (screenshots of the pages and of the reference products, and the layout run against Dropbox Sign, about 8.1 MB) was added for delivery review. It is review evidence, which `docs/submission-evidence.md` §1 (PR #260) keeps apart from runtime assets and outside the App's media-bundle budget. Without it the package is about 1.05 MB, just over the 1 MB in the proposal: laying the pages out after Dropbox Sign added about 41 KB to the controller, 40 KB of browser tests and checks and 18 KB of documentation to the 950 KB of 1 December 2026.
 - The wire `id` includes the source epoch (`inkwell-<epoch>-<notification_id>`, not `inkwell-<notification_id>`), following the design review.
 - Result fields that carry a document's version number are named `document_version`, because `version` in a result is Core's state version.
 - `invalid_field` is one more refusal code than the proposal listed.
@@ -175,12 +175,15 @@ scripts/fixture-source.cjs    the hand-written documents and dated steps
 scripts/build-fixture.cjs     replays them through the App's handlers into fixtures/minimal.json
 scripts/check-fixture.cjs     counts, statuses, hashes, deadlines, synthetic identifiers, repeated text, generator traces, coverage by month
 scripts/capture-screens.cjs   the screens in evidence/gui (Playwright)
+scripts/check-private.cjs     no personal data from the author's Dropbox Sign account in the package
 scripts/seal-seed.cjs         fills version hashes into a task's seed
 tests/business.test.cjs       App-only tests
 tests/checkout.test.cjs       real-MCP tests
 tests/web.test.cjs            the pages on the real Web Host, no browser
 tests/web.browser.cjs         the pages in a real browser (Playwright)
-evidence/                     the pages beside the reference products, and the browser test's screenshots
+tests/web.controls.cjs        every control on every page, in a real browser (Playwright)
+evidence/                     the pages beside the reference products, the layout measured against Dropbox Sign
+                              (evidence/layout, evidence/tools), and the browser test's screenshots
 ```
 
 Code, schemas and fixtures are MIT. Every sender, person, document and number is invented. DocuSign, Dropbox Sign and Adobe Acrobat Sign help pages were read for workflow shape only; nothing from them is reproduced in the App. The screenshots of those products in `evidence/reference/` are there for review only and are not covered by the licence.

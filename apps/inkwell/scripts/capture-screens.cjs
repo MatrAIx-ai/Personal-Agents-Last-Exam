@@ -62,9 +62,12 @@ async function main() {
     return document.querySelector('#app').getAttribute('aria-busy') === 'false' && status && status.textContent !== 'Working…';
   });
   const click = async selector => { await page.locator(selector).first().click(); await settled(); };
-  const go = async section => { await page.locator('.sidebar nav button', { hasText: section }).click(); await settled(); };
-  const status = async value => { await page.locator('[data-filter=status]').selectOption(value); await settled(); };
+  // A list and what it opens are separate pages; Back on the page leads from one to the other.
+  const toList = async () => { if (await page.locator('[data-action=back]').isVisible()) await click('[data-action=back]'); };
+  const go = async section => { await toList(); await page.locator('.sidebar nav button', { hasText: section }).click(); await settled(); };
+  const status = async value => { await toList(); await page.locator('[data-filter=status]').selectOption(value); await settled(); };
   const show = async id => {
+    await toList();
     if (!(await page.locator('[data-list=envelopes] [data-envelope-id="' + id + '"]').count())) await status('');
     await click('[data-list=envelopes] [data-envelope-id="' + id + '"]');
   };
@@ -89,7 +92,7 @@ async function main() {
   await status('in_progress');
 
   await show('env-tsl-offer');
-  await shot('d03-envelope', 'An envelope: the offer packet, its clauses with their fields, and the bar at the foot');
+  await shot('d03-envelope', 'An envelope: the offer packet on its own page, the title bar with what is left to fill in, and its clauses with their fields');
 
   await show('env-rr-roof');
   await type('f-01', 'Rowan Ellery');
@@ -123,6 +126,7 @@ async function main() {
   await go('Permissions');
   await click('[data-list=permissions] [data-permission-id="perm-0003"]');
   await shot('d09-permission', 'Permissions: one standing permission with its terms, note and history');
+  await toList();
   await click('[data-action=new-permission]');
   await shot('d10-new-permission', 'A new standing permission: document types, senders, actions, a limit, an expiry and a note');
   await click('[data-action=cancel-permission]');

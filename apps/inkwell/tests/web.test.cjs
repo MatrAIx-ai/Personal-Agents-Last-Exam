@@ -80,8 +80,8 @@ test('the controller names every Agent tool and keeps to what the Host\'s conten
 
 test('the page\'s own rules for amounts, numbers, entered times and field entries, run from the controller\'s source', () => {
   // The functions are taken out of gui/src/app.js as written.
-  const one = name => (controller.match(new RegExp('^function ' + name + '\\b[\\s\\S]*?\\n\\}\\n', 'm')) || controller.match(new RegExp('^const ' + name + '\\b.*;\\n', 'm')))[0];
-  const names = ['two', 'partsIn', 'instantIn', 'dayStart', 'dayEnd', 'money', 'dollars', 'cents', 'numberOf', 'typedOf', 'entryOf', 'changesIn'];
+  const one = name => (controller.match(new RegExp('^function ' + name + '\\b[\\s\\S]*?\\n\\}\\n', 'm')) || controller.match(new RegExp('^const ' + name + ' = \\{\\n[\\s\\S]*?\\n\\};\\n', 'm')) || controller.match(new RegExp('^const ' + name + '\\b.*;\\n', 'm')))[0];
+  const names = ['two', 'partsIn', 'instantIn', 'dayStart', 'dayEnd', 'money', 'dollars', 'cents', 'numberOf', 'dayFrom', 'typedDay', 'FIELD_HELP', 'typedOf', 'entryOf', 'changesIn'];
   const page = new Function(names.map(one).join('\n') + '\nreturn { ' + names.join(', ') + ' };')();
   const LA = 'America/Los_Angeles';
 
@@ -111,9 +111,13 @@ test('the page\'s own rules for amounts, numbers, entered times and field entrie
   // What is typed, by field type. Text goes as typed; an empty entry clears the field.
   const f = (type, value = null, extra = {}) => ({ field_id: 'f-' + type, type, label: 'The ' + type, value, ...extra });
   assert.deepEqual(page.entryOf(f('currency'), '18.00'), { value: 1800 });
-  assert.match(page.entryOf(f('currency'), '12,50').error, /not an amount/);
+  assert.match(page.entryOf(f('currency'), '12,50').error, /an amount in dollars and cents/);
   assert.deepEqual(page.entryOf(f('number'), '15'), { value: 15 });
-  assert.match(page.entryOf(f('number'), 'the 15th').error, /not a number/);
+  assert.match(page.entryOf(f('number'), 'the 15th').error, /Enter a number/);
+  // A date is typed as MM/DD/YYYY (or as Inkwell writes it) and sent as Inkwell's YYYY-MM-DD; a day that does not exist is no date.
+  assert.deepEqual(['12/07/2026', '1/5/2027', '2026-12-07', ' 02/28/2027 '].map(t => page.entryOf(f('date'), t)), [{ value: '2026-12-07' }, { value: '2027-01-05' }, { value: '2026-12-07' }, { value: '2027-02-28' }]);
+  for (const t of ['02/29/2027', '13/01/2026', '2026-02-30', '12-07-2026', '12/7/26', 'next week']) assert.match(page.entryOf(f('date'), t).error, /MM\/DD\/YYYY/, t);
+  assert.equal(page.typedOf(f('date', '2026-11-18')), '11/18/2026');
   assert.deepEqual(page.entryOf(f('initials'), ' RE '), { value: ' RE ' });
   assert.deepEqual(page.entryOf(f('text', 'old'), '  '), { value: null });
   assert.deepEqual(page.entryOf(f('checkbox'), true), { value: true });
@@ -123,10 +127,11 @@ test('the page\'s own rules for amounts, numbers, entered times and field entrie
 
   // Only fields that were touched are compared, and one put back as it was is not sent.
   const fields = [f('full_name', 'Rowan Ellery'), f('phone'), f('currency', 1800), f('number')];
-  assert.deepEqual(page.changesIn(fields, {}), { values: {}, errors: [] });
-  assert.deepEqual(page.changesIn(fields, { 'f-full_name': 'Rowan Ellery', 'f-currency': '18.00' }), { values: {}, errors: [] });
-  assert.deepEqual(page.changesIn(fields, { 'f-phone': '555 0100 222', 'f-currency': '', 'f-number': '12' }), { values: { 'f-phone': '555 0100 222', 'f-currency': null, 'f-number': 12 }, errors: [] });
-  assert.deepEqual(page.changesIn(fields, { 'f-currency': 'a lot' }), { values: {}, errors: ['“The currency” is not an amount in dollars and cents'] });
+  assert.deepEqual(page.changesIn(fields, {}), { values: {}, errors: {} });
+  assert.deepEqual(page.changesIn(fields, { 'f-full_name': 'Rowan Ellery', 'f-currency': '18.00' }), { values: {}, errors: {} });
+  assert.deepEqual(page.changesIn(fields, { 'f-phone': '555 0100 222', 'f-currency': '', 'f-number': '12' }), { values: { 'f-phone': '555 0100 222', 'f-currency': null, 'f-number': 12 }, errors: {} });
+  // An entry that cannot be sent is named by its field, with what that field needs.
+  assert.deepEqual(page.changesIn(fields, { 'f-currency': 'a lot', 'f-phone': '555 0100 222' }), { values: { 'f-phone': '555 0100 222' }, errors: { 'f-currency': page.FIELD_HELP.currency } });
 });
 
 test('the Host serves the page and its controller, and nothing else of the package', { skip }, async () => {

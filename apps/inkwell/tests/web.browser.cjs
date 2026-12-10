@@ -59,7 +59,9 @@ async function session(browser, stateDir, run, profile, report) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) consoleErrors.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400) failures.push({ path: new URL(r.url()).pathname, status: r.status() }); });
-  page.on('requestfailed', r => failures.push({ path: new URL(r.url()).pathname, status: 'failed' }));
+  // Chromium loads the page's icon (an empty blob: of the page's own) again after every change of address, and a reload
+  // right after such a change cuts that load short. That is the browser's own load, not a request to the Host.
+  page.on('requestfailed', r => { if (!(r.url().startsWith('blob:') && r.failure()?.errorText === 'net::ERR_ABORTED')) failures.push({ path: new URL(r.url()).pathname, status: 'failed' }); });
   page.on('request', r => { if (r.url().endsWith('/api/call')) { try { calls.push(r.postDataJSON()); } catch { /* not JSON */ } } });
   // Another process may hold Core's lock for a moment while the page reads.
   const patient = async call => { for (let i = 0; ; i++) { try { return await call(); } catch (e) { if (!/locked/i.test(e.message) || i > 50) throw e; await sleep(100); } } };
@@ -85,18 +87,39 @@ async function session(browser, stateDir, run, profile, report) {
     },
     async open() { await page.goto(host.accessUrl); await page.locator('[data-clock]').waitFor({ state: 'attached' }); await s.settled(); },
     async reload() { await page.reload(); await page.locator('[data-clock]').waitFor({ state: 'attached' }); await s.settled(); },
+    // The page's address. Changing it from outside the page (typed, Back, Forward) and waiting until the page shows it.
+    route: () => page.evaluate(() => location.hash),
+    async address(change) {
+      const before = await page.evaluate(() => Number(document.body.dataset.inkFollowed || 0));
+      await change();
+      await page.waitForFunction(b => Number(document.body.dataset.inkFollowed || 0) > b && !document.body.dataset.inkRouting && document.body.dataset.inkRoute === location.hash, before);
+      await s.settled();
+    },
+    visit: hash => s.address(() => page.evaluate(h => { location.hash = h; }, hash)),
+    back: () => s.address(() => page.evaluate(() => history.back())),
+    forward: () => s.address(() => page.evaluate(() => history.forward())),
+    // A page opened afresh at an address, as from a bookmark.
+    async reloadAt(hash) { await page.evaluate(h => history.replaceState(null, '', h), hash); await s.reload(); },
     async click(target) { await (typeof target === 'string' ? page.locator(target) : target).click(); await s.settled(); },
-    async go(section) { await page.locator('.sidebar nav button', { hasText: section }).click(); await s.settled(); },
+    // An open envelope takes the whole page, as a document does, so the menu is reached from its list.
+    async go(section) { await s.toList(); await page.locator('.sidebar nav button', { hasText: section }).click(); await s.settled(); },
+    // A list and what it opens are separate pages: Back on the page leads from one to the other.
+    async toList() { if (await page.locator('[data-action=back]').isVisible()) await s.click('[data-action=back]'); },
     async refresh() { await page.getByRole('button', { name: 'Refresh', exact: true }).click(); await s.settled(); },
     // The sender, type and deadline filters sit behind the Filters button until one of them is in use.
-    async more(selector) { if (/data-filter=(sender|type|due)/.test(selector) && !(await page.locator(selector).count())) await s.click('[data-action=filters]'); },
+    async more(selector) { if (/data-filter=/.test(selector)) await s.toList(); if (/data-filter=(sender|type|due)/.test(selector) && !(await page.locator(selector).count())) await s.click('[data-action=filters]'); },
     async pick(selector, value) { await s.more(selector); await page.locator(selector).selectOption(value); await s.settled(); },
     async day(selector, value) { await s.more(selector); await page.locator(selector).fill(value); await page.locator(selector).dispatchEvent('change'); await s.settled(); },
     // Declining and assigning to someone else are in the "Other actions" menu.
     async other(action) { if (await page.locator('[data-menu=actions]').count()) await page.locator('[data-menu=actions] summary').click(); await s.click('[data-action=' + action + ']'); },
-    async show(id) {
+    // Opens an envelope from its list, as a person does: back to the list, all envelopes if it is not in the one chosen, and its row.
+    async choose(id) {
+      if ((await page.locator('.sidebar nav button[aria-current=page]').textContent()).includes('Envelopes')) await s.toList(); else await s.go('Envelopes');
       if (!(await page.locator('[data-list=envelopes] [data-envelope-id="' + id + '"]').count())) await s.pick('[data-filter=status]', '');
       await s.click('[data-list=envelopes] [data-envelope-id="' + id + '"]');
+    },
+    async show(id) {
+      await s.choose(id);
       assert.equal(await page.locator('article[data-envelope]').getAttribute('data-envelope'), id);
     },
     type: (id, value) => page.locator('[data-input="' + id + '"]').fill(value),
@@ -159,6 +182,8 @@ async function session(browser, stateDir, run, profile, report) {
     },
     // Screenshots are of the window, as a person sees it: a full-page capture would put the fixed bars in the middle of the picture.
     async shot(name, fullPage = false) { const file = path.join(out, name + '.png'); await page.screenshot({ path: file, fullPage }); report.screenshots.push(path.relative(repo, file)); },
+    // The page scrolled back to its top, so that what stands above the document (a notice, the envelope's status) is in the screenshot.
+    async top() { await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForFunction(() => window.scrollY === 0); },
     overflow: () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
     text: target => (typeof target === 'string' ? page.locator(target) : target).first().textContent(),
     count: selector => page.locator(selector).count(),
@@ -178,10 +203,11 @@ async function main(s, check, report) {
   const article = name => page.locator('article[data-envelope]').getAttribute(name);
   const save = () => s.click('[data-action=save-fields]');
   const held = async (id, recipient) => (await s.envelope(id)).values[recipient] || {};
+  let revision;
 
   // ---- the page and what it reads ----
   await s.open();
-  check('The public Host serves Inkwell\'s own page and removes the access link from the address', (await page.title()) === 'Inkwell · PALE' && !page.url().includes('access='));
+  check('The public Host serves Inkwell\'s own page and removes the access link from the address', ['Inkwell', 'Envelopes – Inkwell'].includes(await page.title()) && !page.url().includes('access='));
   const controller = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
   check('The controller names every one of the ' + tools.length + ' Agent tools', tools.length === 14 && tools.every(t => controller.includes("'" + t.name + "'")));
   const discovered = (await s.host.client.request('tools/list')).result.tools.map(t => t.name);
@@ -195,10 +221,91 @@ async function main(s, check, report) {
   check('The menu counts the envelopes that wait for the account holder\'s signature', turn === 4 && (await s.text('.sidebar nav button[aria-current=page]')).includes('Envelopes') && (await s.text('.sidebar nav button[aria-current=page] small')) === String(turn));
   await s.shot('01-envelopes');
 
+  // ---- addresses ----
+  const shownPermission = () => page.locator('article[data-permission]').getAttribute('data-permission');
+  check('The list of open envelopes has an address of its own', (await s.route()) === '#/envelopes');
+  const tabTitle = () => page.evaluate(() => document.title);
+  const noPlatformName = () => page.evaluate(() => !/PALE/.test(document.title + ' ' + document.body.innerText));
+  check('The browser tab names the page, and the platform\'s name is nowhere on it', (await tabTitle()) === 'Envelopes – Inkwell' && (await noPlatformName()));
+  await s.click('[data-list=envelopes] [data-envelope-id="env-rr-roof"]');
+  check('An envelope chosen from the list has an address of its own', (await s.route()) === '#/envelopes/env-rr-roof');
+  check('The envelope is a page of its own: the list is not beside it, and the page has a way back to it',
+    (await page.locator('article[data-envelope="env-rr-roof"]').isVisible()) && !(await page.locator('[data-list=envelopes]').isVisible()) && (await page.locator('[data-action=back]').isVisible()));
+  await s.click('[data-action=back]');
+  check('Back on the page returns to the list, at its own address', (await s.route()) === '#/envelopes' && (await page.locator('[data-list=envelopes]').isVisible()) && (await s.count('article[data-envelope]')) === 0);
+  await s.click('[data-list=envelopes] [data-envelope-id="env-tsl-offer"]');
+  await s.back();
+  check('The browser\'s Back returns to the list', (await s.route()) === '#/envelopes' && (await page.locator('[data-list=envelopes]').isVisible()));
+  await s.back();
+  check('Back again returns to the envelope shown before', (await s.route()) === '#/envelopes/env-rr-roof' && (await article('data-envelope')) === 'env-rr-roof');
+  await s.forward(); await s.forward();
+  check('Forward returns to the envelope chosen after it', (await s.route()) === '#/envelopes/env-tsl-offer' && (await article('data-envelope')) === 'env-tsl-offer');
+  await s.reload();
+  check('A reload shows the same envelope at the same address', (await s.route()) === '#/envelopes/env-tsl-offer' && (await article('data-envelope')) === 'env-tsl-offer');
+  // "View activity" in a row's menu: the Activity card comes to rest below the bars that stay on top, also at a width
+  // where the envelope's title bar takes two lines (780). The window is short, so the page does not just stop at its foot.
+  const activityAt = async size => {
+    await page.setViewportSize(size);
+    await s.reloadAt('#/envelopes');
+    await s.click('[data-list=envelopes] [data-envelope-id="env-rr-roof"] details[data-menu=row] > summary');
+    await s.click('[data-list=envelopes] [data-envelope-id="env-rr-roof"] [data-action=row-activity]');
+    await page.locator('[data-box=history] h3').waitFor();
+    await page.waitForTimeout(400);
+    return page.evaluate(() => {
+      const card = document.querySelector('[data-box=history]').getBoundingClientRect();
+      const bars = Math.max(...[...document.querySelectorAll('.ink-bar, .ink-docbar')].map(b => b.getBoundingClientRect().bottom));
+      return { route: location.hash, top: card.top, bars, moved: scrollY > 0, atFoot: scrollY >= document.documentElement.scrollHeight - innerHeight - 1 };
+    });
+  };
+  const atWide = await activityAt({ width: 1280, height: 300 }), atMid = await activityAt({ width: 780, height: 300 });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  check('"View activity" opens the envelope at its Activity, which comes to rest below the bars that stay on top (1280 and 780 wide)',
+    [atWide, atMid].every(v => v.route === '#/envelopes/env-rr-roof' && v.moved && !v.atFoot && v.top >= v.bars && v.top <= v.bars + 40) && atMid.bars > atWide.bars && (await tabTitle()) === 'Envelopes – Inkwell');
+  await s.reloadAt('#/envelopes?status=completed&type=insurance');
+  assert.deepEqual(await rows(), await listed({ status: 'completed', doc_type: 'insurance' }));
+  check('An address with filters opens the list with those filters chosen', (await page.locator('[data-filter=status]').inputValue()) === 'completed' && (await page.locator('[data-filter=type]').inputValue()) === 'insurance');
+  await s.visit('#/permissions/perm-0003');
+  check('A permission opened by its address is shown in the Permissions section', (await s.text('.sidebar nav button[aria-current=page]')).includes('Permissions') && (await shownPermission()) === 'perm-0003' && (await tabTitle()) === 'Permissions – Inkwell');
+  await s.reload();
+  check('A reload keeps the permission on screen', (await shownPermission()) === 'perm-0003' && (await s.route()) === '#/permissions/perm-0003');
+  check('A permission is a page of its own beside the menu, with a way back to the list', (await page.locator('article[data-permission]').isVisible()) && !(await page.locator('[data-list=permissions]').isVisible()) && (await page.locator('.sidebar nav').isVisible()));
+  await s.toList();
+  check('Back on the permission page returns to the list of permissions, at its address', (await s.route()) === '#/permissions' && (await page.locator('[data-list=permissions]').isVisible()));
+  await s.click('[data-action=new-permission]');
+  check('The new-permission form, opened from the list, writes an address of its own', (await s.route()) === '#/permissions/new' && (await s.count('article[data-permission-form]')) === 1);
+  await s.reload();
+  check('A reload keeps the form on screen', (await s.route()) === '#/permissions/new' && (await s.count('article[data-permission-form]')) === 1);
+  await s.back();
+  check('Back from the form returns to the list', (await s.route()) === '#/permissions' && (await s.count('article[data-permission-form]')) === 0 && (await page.locator('[data-list=permissions]').isVisible()));
+  await s.back();
+  check('Back again returns to the permission', (await s.route()) === '#/permissions/perm-0003' && (await shownPermission()) === 'perm-0003');
+  await s.visit('#/notifications?kind=envelope.reminder');
+  const reminders = await s.ids('[data-list=notifications] [data-notification-id]', 'kind');
+  check('A notice filter in the address is applied', (await page.locator('[data-filter=kind]').inputValue()) === 'envelope.reminder' && reminders.length > 0 && reminders.every(k => k === 'envelope.reminder'));
+  await s.click('[data-action=help]');
+  check('The help page, opened from the bar at the top, writes an address of its own', (await s.route()) === '#/account/rules' && (await s.count('article[data-account=rules]')) === 1);
+  await s.go('Envelopes');
+  check('A section chosen from the menu writes its address', (await s.route()) === '#/envelopes');
+  await s.visit('#/envelopes/env-missing');
+  check('An envelope that does not exist, opened by its address, is said not to be found, and the address stays', (await s.route()) === '#/envelopes/env-missing' && (await s.count('article[data-envelope]')) === 0 && (await s.text('.detail .ink-env-missing')).includes('Not found'));
+  await s.visit('#/envelopes/env-rr-roof?version=99');
+  check('A version the envelope does not have is dropped from the address, and the current one is shown', (await s.route()) === '#/envelopes/env-rr-roof' && (await page.locator('[data-box=document]').getAttribute('data-current')) === 'true');
+  await s.visit('#/envelopes/env-rr-roof?version=99&status=bogus');
+  const entries = await page.evaluate(() => history.length);
+  await s.refresh();
+  check('An address with two things to correct is corrected in place, and a Refresh after it adds nothing to the history',
+    (await s.route()) === '#/envelopes/env-rr-roof' && (await page.evaluate(() => history.length)) === entries);
+  await s.visit('#/no-such-page/x');
+  check('An address the page does not know opens the open envelopes', (await s.route()) === '#/envelopes' && (await s.text('.sidebar nav button[aria-current=page]')).includes('Envelopes'));
+  await s.reloadAt('#/envelopes');
+  assert.deepEqual(await rows(), await listed({ status: 'in_progress' }));
+
   // ---- the list and its filters ----
   await s.pick('[data-filter=status]', '');
   assert.deepEqual(await rows(), await listed({}));
-  check('"All envelopes" shows every envelope Inkwell lists, newest first');
+  const came = await page.locator('[data-list=envelopes] .ink-row-when').evaluateAll(nodes => nodes.map(n => Date.parse(n.getAttribute('datetime'))));
+  check('"All envelopes" shows every envelope Inkwell lists, newest first, and its date column is the day each came, so the dates read in the list\'s order',
+    came.length === (await rows()).length && came.every((t, i) => Number.isFinite(t) && (i === 0 || t <= came[i - 1])));
   await s.pick('[data-filter=status]', 'completed');
   assert.deepEqual(await rows(), await listed({ status: 'completed' }));
   await s.pick('[data-filter=status]', 'expired');
@@ -214,17 +321,24 @@ async function main(s, check, report) {
   check('The sender and document-type filters narrow the list to Inkwell\'s result');
   await s.pick('[data-filter=type]', '');
   await s.pick('[data-filter=status]', 'in_progress');
-  await s.day('[data-filter=due]', '2026-11-23');
+  await s.day('[data-filter=due]', '11/23/2026');
   assert.deepEqual(await rows(), await listed({ status: 'in_progress', due_before: '2026-11-23T23:59:59-08:00' }));
   check('"Due on or before" covers that whole day in the account\'s zone, not the browser\'s', (await rows()).includes('env-rr-roof') && !(await rows()).includes('env-tsl-offer'));
   await s.day('[data-filter=due]', '');
   const before = s.calls.length;
   await page.locator('.toolbar input[type=search]').pressSequentially('roof');
   await sleep(500);
-  check('The box at the top narrows the rows on screen without reading Inkwell again', (await rows()).join() === 'env-rr-roof' && s.calls.length === before);
+  check('The search box narrows the rows on screen without reading Inkwell again, and keeps what is typed', (await rows()).join() === 'env-rr-roof' && s.calls.length === before && (await page.locator('.toolbar input[type=search]').inputValue()) === 'roof');
   await page.locator('.toolbar input[type=search]').fill('');
   await sleep(400);
   assert.equal((await rows()).length, 5);
+  revision = await s.revision();
+  await page.locator('[data-list=envelopes] [data-envelope-id="env-cv-autopay"] [data-menu=row] summary').click();
+  await s.click('[data-list=envelopes] [data-envelope-id="env-cv-autopay"] [data-action=row-decline]');
+  check('"Decline to sign" in a row\'s menu opens that envelope with the question asked, and nothing is sent until it is answered',
+    (await s.route()) === '#/envelopes/env-cv-autopay' && (await article('data-envelope')) === 'env-cv-autopay' && (await s.count('[data-ask=decline]')) === 1 && (await s.revision()) === revision);
+  await s.click('[data-ask=decline] [data-action=ask-no]');
+  check('Answering no declines nothing', (await s.count('[data-ask=decline]')) === 0 && (await s.envelope('env-cv-autopay')).status === 'in_progress' && (await s.revision()) === revision);
 
   // ---- reading an envelope ----
   await s.show('env-tsl-offer');
@@ -255,17 +369,24 @@ async function main(s, check, report) {
 
   // ---- filling fields ----
   check('While a required field is empty there is no Sign button, and the page names what is missing', (await s.count('[data-action=sign]')) === 0 && (await page.locator('[data-missing]').getAttribute('data-missing')) === 'f-01 f-02 f-03 f-04');
-  let revision = await s.revision();
+  await page.locator('[data-field-id="f-05"] [data-action=sign-here]').click();
+  check('"Sign here" in the document leads to the first required field still empty while there is one, and asks nothing',
+    (await page.evaluate(() => document.activeElement?.dataset.input)) === 'f-01' && (await s.count('[data-ask=sign]')) === 0);
+  revision = await s.revision();
   const untouched = await s.text('[data-missing]');
   await s.type('f-01', 'Rowan Ellery'); await s.type('f-02', '555 0100 222'); await s.type('f-03', '12,50'); await s.type('f-04', 'RE');
   check('The count of required fields left follows what is typed, while Sign waits for what Inkwell holds',
     untouched === '4 required fields left' && (await s.text('[data-missing]')) === 'All filled in' && (await page.locator('[data-missing]').getAttribute('data-missing')) === 'f-01 f-02 f-03 f-04' && (await s.count('[data-action=sign]')) === 0);
   await save();
-  check('An amount that is not dollars and cents is refused in the page, and nothing is sent', (await alertCode('[data-box=document]')) === 'invalid_input' && (await alertText('[data-box=document]')).includes('“Deposit amount” is not an amount') && (await s.revision()) === revision);
+  check('An amount that is not dollars and cents is refused in the page, said under that field, and nothing is sent',
+    (await alertCode('[data-box=document]')) === 'invalid_input' && (await s.text('[data-field-id="f-03"][data-invalid=true] [role=alert]')).includes('amount in dollars and cents') && (await s.count('[data-box=document] [role=alert]')) === 1 && (await s.revision()) === revision);
   await s.type('f-03', '1,500.00'); await s.type('f-04', 'XX');
   await save();
   check('Inkwell\'s refusal of an entry is shown with its code and reason, nothing is saved, and what was typed stays',
     (await alertCode('[data-box=document]')) === 'invalid_value' && (await s.revision()) === revision && (await s.typed('f-04')) === 'XX' && (await s.typed('f-01')) === 'Rowan Ellery');
+  const refusal = await s.text('[data-field-id="f-04"][data-invalid=true] [role=alert]');
+  check('The refusal is said under the field it is about, in words for that kind of field, without the field\'s ID',
+    refusal.includes('initials') && !/f-04/.test(await s.text('[data-box=document]')) && (await s.count('[data-box=document] [role=alert]')) === 1);
   await s.type('f-04', 'RE');
   await save();
   assert.deepEqual(await held('env-rr-roof', 'env-rr-roof-r1'), { 'f-01': 'Rowan Ellery', 'f-02': '555 0100 222', 'f-03': 150000, 'f-04': 'RE' });
@@ -275,6 +396,9 @@ async function main(s, check, report) {
   await s.reload();
   await s.show('env-rr-roof');
   check('After a reload the saved entries are still there', (await s.typed('f-03')) === '1500.00' && (await s.typed('f-02')) === '555 0100 222');
+  await s.click('[data-field-id="f-05"] [data-action=sign-here]');
+  check('Once every required field is saved, "Sign here" asks the same question as Sign', (await s.count('[data-ask=sign]')) === 1 && (await s.text('[data-ask=sign]')).includes('cannot be changed or withdrawn'));
+  await s.click('[data-ask=sign] [data-action=ask-no]');
   await s.type('f-02', '555 0100 999');
   await s.click('[data-action=sign]');
   check('Signing is not offered over entries that are not saved', (await alertCode('[data-box=actions]')) === 'invalid_input' && (await alertText('[data-box=actions]')).includes('not saved') && (await s.count('[data-ask=sign]')) === 0);
@@ -302,11 +426,12 @@ async function main(s, check, report) {
 
   // ---- what others do arrives through Infra and is seen after Refresh ----
   await s.pick('[data-filter=status]', 'in_progress');
+  await s.show('env-rr-roof');
   await s.event(T('counterparty.sign'), { envelope_id: 'env-rr-roof', recipient_id: 'env-rr-roof-r2', version: 2, values: {} }, 10);
   check('An Infra event commits while the page still shows what it last read', (await article('data-status')) === 'in_progress' && (await s.envelope('env-rr-roof')).status === 'completed');
   await s.refresh();
   check('After Refresh the envelope reads completed, and it stays on screen although the list of open envelopes no longer has it',
-    (await article('data-envelope')) === 'env-rr-roof' && (await article('data-status')) === 'completed' && !(await rows()).includes('env-rr-roof') && (await s.count('[data-outside]')) === 1);
+    (await article('data-envelope')) === 'env-rr-roof' && (await article('data-status')) === 'completed' && !(await rows()).includes('env-rr-roof'));
   const completion = (await s.mcp('completion.get', { id: 'env-rr-roof' })).completion;
   check('The completion record on the page is the one Inkwell returns', (await page.locator('[data-box=completion] [data-sha256]').getAttribute('data-sha256')) === completion.sha256 &&
     (await s.ids('[data-box=completion] [data-signer]', 'signer')).join() === completion.signers.map(x => x.recipient_id).join() && (await s.text('[data-box=completion]')).includes('Deposit amount: $1,500.00'));
@@ -335,6 +460,7 @@ async function main(s, check, report) {
     (await page.locator('[data-box=document]').getAttribute('data-document-version')) === '2' && (await s.text('[data-clause-id="c-03"] p')).includes('$28.00'));
   check('What had been entered on version 1 is gone, as in Inkwell, and signing waits for the fields again',
     (await s.typed('f-01')) === '' && (await s.typed('f-05')) === '' && (await s.count('[data-action=sign]')) === 0 && (await page.locator('[data-missing]').getAttribute('data-missing')) === 'f-01 f-02 f-05');
+  await s.top();
   await s.shot('05-corrected');
 
   // ---- passing an envelope on ----
@@ -356,7 +482,7 @@ async function main(s, check, report) {
   revision = await s.revision();
   await s.type('f-05', 'the 15th'); await s.type('f-07', '412.36');
   await save();
-  check('A number field takes a number and nothing else', (await alertText('[data-box=document]')).includes('is not a number') && (await s.revision()) === revision);
+  check('A number field takes a number and nothing else', (await s.text('[data-field-id="f-05"][data-invalid=true] [role=alert]')).includes('Enter a number') && (await s.revision()) === revision);
   await s.type('f-05', '15');
   await save();
   const autopay = await held('env-cv-autopay', 'env-cv-autopay-r1');
@@ -373,6 +499,7 @@ async function main(s, check, report) {
   check('When the answer to a decline is lost the page says that it does not know the outcome, and shows Inkwell as it now is',
     lost.answer.status === 'committed' && stored.status === 'declined' && (await page.locator('[data-pending]').getAttribute('data-pending')) === T('envelopes.decline') && (await article('data-status')) === 'declined' &&
     (await s.text('#status')) === 'One change has no answer from Inkwell yet');
+  await s.top();
   await s.shot('06-waiting');
   await s.go('Permissions');
   revision = await s.revision();
@@ -436,7 +563,11 @@ async function main(s, check, report) {
   await s.show('env-tsl-offer');
 
   // ---- every kind of entry ----
-  await s.type('f-02', '2026-12-07'); await page.locator('[data-input="f-03"]').selectOption('Hybrid'); await page.locator('[data-input="f-07"]').check(); await s.type('f-08', 'RE');
+  await page.locator('[data-field-id="f-02"] [data-action=calendar]').click();
+  await page.locator('[data-field-id="f-02"] [data-action=calendar-on]').click();
+  await page.locator('[data-field-id="f-02"] [data-day="2026-12-07"]').click();
+  check('A date is picked from the calendar beside its box, and written there as MM/DD/YYYY', (await s.typed('f-02')) === '12/07/2026' && (await s.count('.ink-cal:not([hidden])')) === 0);
+  await page.locator('[data-input="f-03"]').selectOption('Hybrid'); await page.locator('[data-input="f-07"]').check(); await s.type('f-08', 'RE');
   await save();
   const packet = await held('env-tsl-offer', 'env-tsl-offer-r1'), carried = s.calls.filter(c => c.name === T('fields.fill')).at(-1).arguments.values;
   check('A date, a choice, a ticked box and initials are stored in the forms Inkwell\'s rules ask for, and the request carries only the four fields that were touched',
@@ -484,7 +615,7 @@ async function main(s, check, report) {
   await s.refresh();
   await s.show('env-web-storage');
   check('At its deadline instant an envelope is still open and reads "Due today", not "Past due"',
-    (await article('data-status')) === 'in_progress' && (await s.text('[data-list=envelopes] [aria-pressed=true] .ink-row-when')) === 'Due today' && (await s.count('[data-box=actions]')) === 1);
+    (await article('data-status')) === 'in_progress' && (await s.text('[data-list=envelopes] [aria-current=true] .ink-row-due')) === 'Due today' && (await s.count('[data-box=actions]')) === 1);
   await s.advance(360);
   await s.refresh();
   await s.show('env-web-storage');
@@ -501,6 +632,7 @@ async function main(s, check, report) {
   await s.pick('[data-filter=permission]', 'expired');
   assert.deepEqual(await permissionRows(), ['perm-0002']);
   check('Permissions are listed as Inkwell returns them, and the status filter is Inkwell\'s, including "expired"');
+  await s.click('[data-list=permissions] [data-permission-id="perm-0002"]');
   check('A permission that is not active has no Revoke, and the page says why', (await s.count('[data-action=revoke]')) === 0 && (await s.text('[data-why=not-active]')).startsWith('Expired'));
   await s.pick('[data-filter=permission]', '');
   await s.click('[data-list=permissions] [data-permission-id="perm-0003"]');
@@ -510,17 +642,18 @@ async function main(s, check, report) {
   check('A question about a permission is withdrawn when the account holder revises that permission meanwhile',
     (await s.count('[data-ask=revoke]')) === 0 && (await alertCode('article')) === 'changed' && (await page.locator('article[data-permission]').getAttribute('data-revision')) === '2' && (await s.data()).permissions.find(p => p.permission_id === 'perm-0003').status === 'active');
   revision = await s.revision();
+  await s.toList();
   await s.click('[data-action=new-permission]');
   await s.click('[data-action=record-permission]');
   check('A permission with no action ticked is refused in the page', (await alertCode('[data-permission-form]')) === 'invalid_input' && (await alertText('[data-permission-form]')).includes('tick at least one action') && (await s.revision()) === revision);
   await page.locator('[data-input="types:only"]').check(); await page.locator('[data-input="type:school"]').check(); await page.locator('[data-input="type:consent"]').check();
   await page.locator('[data-input="senders:only"]').check(); await page.locator('[data-input="sender:snd-larchhill"]').check();
   await page.locator('[data-input="action:sign"]').check();
-  await s.type('limit', '75'); await s.type('expiry-date', '2027-03-14'); await s.type('expiry-time', '02:30');
+  await s.type('limit', '75'); await s.type('expiry-date', '03/14/2027'); await page.locator('[data-input="expiry-time"]').selectOption('02:30');
   await s.type('note', 'School forms and trips up to $75 until spring break.');
   await s.click('[data-action=record-permission]');
   check('An expiry at a time the clocks skip in the account\'s zone is refused in the page', (await alertText('[data-permission-form]')).includes('the clocks change') && (await s.revision()) === revision);
-  await s.type('expiry-time', '23:59');
+  await page.locator('[data-input="expiry-time"]').selectOption('23:59');
   await s.shot('08-permission-form');
   await s.click('[data-action=record-permission]');
   let permission = (await s.data()).permissions.find(p => p.permission_id === 'perm-0006');
@@ -530,8 +663,9 @@ async function main(s, check, report) {
     (await flash()).includes('recorded as created by your assistant') && (await page.locator('article[data-permission]').getAttribute('data-permission')) === 'perm-0006' && (await page.locator('article[data-permission]').getAttribute('data-created-by')) === 'agent' &&
     (await page.locator('article[data-permission] [data-expires]').getAttribute('title')) === 'Sun, Mar 14, 2027, 11:59 PM PDT' && (await s.text('article[data-permission] [data-expires]')) === 'Mar 14, 2027');
   revision = await s.revision();
+  await s.toList();
   await s.click('[data-action=new-permission]');
-  await page.locator('[data-input="action:decline"]').check(); await s.type('expiry-date', '2026-11-01');
+  await page.locator('[data-input="action:decline"]').check(); await s.type('expiry-date', '11/01/2026');
   await s.click('[data-action=record-permission]');
   check('Inkwell\'s refusal of an expiry in the past is shown, and no permission is stored', (await alertCode('[data-permission-form]')) === 'invalid_time' && (await s.revision()) === revision && (await s.data()).permissions.length === 6);
   await s.click('[data-action=cancel-permission]');
@@ -552,6 +686,7 @@ async function main(s, check, report) {
   await s.settled();
   check('After the lost request is dismissed the permission is still active, and revoking has to be asked for again', (await s.count('[data-ask=revoke]')) === 0 && (await s.count('[data-action=revoke]')) === 1 && (await s.revision()) === revision);
   await s.pick('[data-filter=permission]', 'active');
+  await s.click('[data-list=permissions] [data-permission-id="perm-0006"]');
   await s.click('[data-action=revoke]');
   await s.click('[data-ask=revoke] [data-action=ask-yes]');
   permission = (await s.data()).permissions.find(p => p.permission_id === 'perm-0006');
@@ -570,14 +705,18 @@ async function main(s, check, report) {
   await s.pick('[data-filter=kind]', 'envelope.completed');
   assert.deepEqual(await noticeRows(), await notices({ kind: 'envelope.completed' }));
   await s.pick('[data-filter=kind]', '');
-  await s.day('[data-filter=since]', '2026-11-18');
+  await s.day('[data-filter=since]', '11/18/2026');
   assert.deepEqual(await noticeRows(), await notices({ since: '2026-11-18T00:00:00-08:00' }));
   // Five notices were written in this run, all on 18 November in the account's zone; the twelve of the packaged history are older.
   check('Notices are Inkwell\'s, newest first, with its own filters by kind and by day in the account\'s zone', (await noticeRows()).length === 5 && (await notices({})).length === 17);
   await s.day('[data-filter=since]', '');
   const first = (await s.mcp('notifications.list')).notifications.at(-1);
   const newest = '[data-list=notifications] [data-notification-id="' + first.notification_id + '"]';
-  check('A notice shows Inkwell\'s title and text', (await s.text(newest + ' .ink-notice-title')) === first.title.replace(/[‪-‮⁦-⁩]/g, '�') && (await s.text(newest + ' .ink-notice-body')) === first.body.replace(/[‪-‮⁦-⁩]/g, '�'));
+  // Under a title that names the envelope, the text says "it" where Inkwell's text names it again; the whole text is the tooltip.
+  const named = (await s.mcp('envelopes.get', { id: first.envelope_id })).envelope.title, marks = text => text.replace(/[‪-‮⁦-⁩]/g, '�');
+  const said = first.title.includes(named) ? first.body.split('"' + named + '"').join('it') : first.body;
+  check('A notice shows Inkwell\'s title and text', (await s.text(newest + ' .ink-notice-title')) === marks(first.title) && (await s.text(newest + ' .ink-notice-body')) === marks(said) &&
+    (await page.locator(newest + ' .ink-notice-body').getAttribute('title')) === marks(first.body));
   await s.click(newest);
   check('A notice opens the envelope it is about', (await s.text('.sidebar nav button[aria-current=page]')).includes('Envelopes') && (await article('data-envelope')) === first.envelope_id);
   await s.show('env-rr-roof');
@@ -593,8 +732,8 @@ async function main(s, check, report) {
   const account = (await s.mcp('account.get')).account;
   const profile = key => s.text('article[data-account=profile] [data-profile=' + key + ']');
   check('The account page shows the profile Inkwell returns and says that the page acts as the agent',
-    (await s.text('article[data-account=profile] h2')) === account.name && (await profile('email')) === account.email && (await profile('signature')) === account.signature_text && (await profile('initials')) === account.initials && (await page.locator('article[data-account=profile] [data-profile=time_zone]').getAttribute('data-zone')) === account.time_zone && (await profile('time_zone')) === 'Pacific Time' &&
-    (await profile('account_id')) === account.account_id && shown === 'Updated 3:10 PM' && (await s.text('article[data-account=profile]')).includes('labeled “by your assistant”'));
+    (await profile('name')) === account.name && (await profile('email')) === account.email && (await profile('signature')) === account.signature_text && (await profile('initials')) === account.initials && (await page.locator('article[data-account=profile] [data-profile=time_zone]').getAttribute('data-zone')) === account.time_zone && (await profile('time_zone')) === 'Pacific Time' &&
+    (await s.count('article[data-account=profile] [data-profile=account_id]')) === 0 && !(await s.text('article[data-account=profile]')).includes(account.account_id) && (await page.evaluate(() => document.title)) === 'Account – Inkwell' && shown === 'Updated 3:10 PM' && (await s.text('article[data-account=profile]')).includes('labeled “by your assistant”'));
   await s.click('[data-account-page=rules]');
   assert.equal(await s.count('article[data-account=rules]'), 1);
 
@@ -618,7 +757,7 @@ async function main(s, check, report) {
     await s.click('[data-action=back]');
     apart.push(await page.locator('[data-list=envelopes]').isVisible() && !(await page.locator('.detail').isVisible()));
   }
-  check('At 390 pixels wide a list and the envelope it opens are separate screens, with a way back', apart.length === 3 && apart.every(Boolean));
+  check('At 390 pixels wide, too, a list and the envelope it opens are separate screens, with a way back', apart.length === 3 && apart.every(Boolean));
   check('At 390 pixels wide no page scrolls sideways, with a 64-character SHA-256 and a form on screen', wide.every(w => w === 0));
   await page.setViewportSize({ width: 1280, height: 900 });
   await s.go('Envelopes');
@@ -632,11 +771,12 @@ async function main(s, check, report) {
   await s.refresh();
   check('The next Refresh works again', (await s.text('#status')) === 'All changes saved');
   await s.show('env-tsl-offer');
+  await s.toList();
   await s.failNextRead();
   await page.locator('[data-list=envelopes] [data-envelope-id="env-nda-quill"]').click();
   await s.settled();
-  check('When choosing another envelope fails to read, the page keeps the one it has, and the list still marks that one',
-    (await page.locator('#status').getAttribute('data-error')) === 'true' && (await article('data-envelope')) === 'env-tsl-offer' && (await s.ids('[data-list=envelopes] [data-envelope-id][aria-pressed=true]', 'envelopeId')).join() === 'env-tsl-offer');
+  check('When opening another envelope fails to read, the page stays on the list, which still marks the envelope opened before',
+    (await page.locator('#status').getAttribute('data-error')) === 'true' && /^#\/envelopes(\?|$)/.test(await s.route()) && (await s.count('article[data-envelope]')) === 0 && (await s.ids('[data-list=envelopes] [data-envelope-id][aria-current=true]', 'envelopeId')).join() === 'env-tsl-offer');
   await s.release();
   await s.go('Notifications');
   await s.failNextRead();
@@ -647,7 +787,7 @@ async function main(s, check, report) {
   check('An "Open the envelope" whose read failed is not carried out later by some other choice', (await s.text('.sidebar nav button[aria-current=page]')).includes('Notifications') && (await s.count('article[data-envelope]')) === 0 && (await s.count('[data-list=notifications] [data-notification-id]')) > 0);
   await s.pick('[data-filter=kind]', '');
   await s.go('Envelopes');
-  check('The envelope chosen before is still the one on screen', (await article('data-envelope')) === 'env-tsl-offer');
+  check('The list still marks the envelope opened before', (await s.ids('[data-list=envelopes] [data-envelope-id][aria-current=true]', 'envelopeId')).join() === 'env-tsl-offer' && (await s.count('article[data-envelope]')) === 0);
 }
 
 // A run whose policy allows reads only, then policies that take reads away as well.
@@ -659,7 +799,9 @@ async function restricted(s, check) {
     (await s.count('[data-box=document] [data-clause-id]')) > 0 && (await s.count('[data-box=document] [data-input]')) === 0 && (await s.count('[data-action=sign]')) + (await s.count('[data-action=decline]')) + (await s.count('[data-action=reassign]')) + (await s.count('[data-action=save-fields]')) === 0 &&
     (await s.text('[data-box=actions] [data-unavailable]')).includes('signing, declining and reassigning') && (await s.text('[data-box=document] [data-unavailable]')).includes('Filling fields is not allowed'));
   await s.go('Permissions');
-  check('Permissions can be read but not recorded or revoked', (await s.count('[data-list=permissions] [data-permission-id]')) === 5 && (await s.count('[data-action=new-permission]')) === 0 && (await s.count('[data-action=revoke]')) === 0 && (await s.text('article[data-permission] [data-unavailable]')).includes('Revoking is not allowed'));
+  const listedPermissions = await s.count('[data-list=permissions] [data-permission-id]'), newOffered = await s.count('[data-action=new-permission]');
+  await s.click('[data-list=permissions] [data-permission-id="perm-0001"]');
+  check('Permissions can be read but not recorded or revoked', listedPermissions === 5 && newOffered === 0 && (await s.count('[data-action=revoke]')) === 0 && (await s.text('article[data-permission] [data-unavailable]')).includes('Revoking is not allowed'));
   await s.go('Envelopes');
   await s.show('env-bm-renters');
   const copy = await s.saved('[data-action=save-copy]'), exported = (await s.mcp('completion.export', { id: 'env-bm-renters' })).file;
@@ -679,13 +821,18 @@ async function restricted(s, check) {
   await load(reads.filter(name => ![T('document.read'), T('completion.get')].includes(name)), {}, 'web-narrow-policy');
   check('A read the policy takes away is said to be unavailable instead of shown empty', (await s.text('[data-box=document] [data-unavailable]')).includes('Reading documents is not allowed') && (await s.text('[data-box=completion] [data-unavailable]')).includes('not allowed'));
   await load(reads, { [T('envelopes.get')]: { ids: ['env-bm-renters'] } }, 'web-one-envelope');
-  await s.reload();
-  check('Where the policy names the envelopes that may be read, a page opened afresh says that the first one in its list is unavailable',
-    (await s.count('[data-list=envelopes] [data-envelope-id]')) === 5 && (await s.count('article[data-envelope]')) === 0 && (await page.locator('.detail [data-unavailable]').getAttribute('data-unavailable')) === 'env-nda-quill' && (await s.text('.detail [data-unavailable]')).includes('is not allowed'));
+  await s.reloadAt('#/envelopes');
+  const listedEnvelopes = await s.count('[data-list=envelopes] [data-envelope-id]');
+  await s.click('[data-list=envelopes] [data-envelope-id="env-nda-quill"]');
+  check('Where the policy names the envelopes that may be read, the list still has all five, and the first one, opened from it, is said to be unavailable',
+    listedEnvelopes === 5 && (await s.count('article[data-envelope]')) === 0 && (await page.locator('.detail [data-unavailable]').getAttribute('data-unavailable')) === 'env-nda-quill' && (await s.text('.detail [data-unavailable]')).includes('is not allowed'));
   await s.show('env-bm-renters');
   check('The envelope the policy names is shown when chosen', (await s.count('article[data-envelope="env-bm-renters"] [data-box=document] [data-clause-id]')) > 0 && (await s.count('[data-box=completion] [data-signer]')) === 2);
-  await s.click('[data-list=envelopes] [data-envelope-id="env-rr-roof"]');
+  await s.choose('env-rr-roof');
   check('Another envelope stays in the list and is said to be unavailable when opened', (await s.count('article[data-envelope]')) === 0 && (await page.locator('.detail [data-unavailable]').getAttribute('data-unavailable')) === 'env-rr-roof' && (await s.text('.detail [data-unavailable]')).includes('Roof repair agreement'));
+  await s.reloadAt('#/envelopes/env-nda-quill');
+  check('An envelope the policy does not let the page read, opened afresh by its address, is said to be unavailable, and the address stays',
+    (await s.route()) === '#/envelopes/env-nda-quill' && (await s.count('article[data-envelope]')) === 0 && (await page.locator('.detail [data-unavailable]').getAttribute('data-unavailable')) === 'env-nda-quill' && (await s.text('.detail [data-unavailable]')).includes('is not allowed'));
 }
 
 (async () => {
