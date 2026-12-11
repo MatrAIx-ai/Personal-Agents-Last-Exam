@@ -1,5 +1,5 @@
 'use strict';
-const {copy, fold, shift, log, HOLD_DAYS} = require('./util.cjs');
+const {copy, fold, shift, log, STATE_WORDS, HOLD_DAYS} = require('./util.cjs');
 const d = require('./derive.cjs');
 const c = require('./common.cjs');
 const APP = c.APP;
@@ -46,7 +46,7 @@ function applyEvent(ctx, data, event) {
     const q = f.quantity_wanted ?? 1;
     if (!c.quantityOk(q)) reject('A quantity is a whole number from 1 to 20.');
     if (c.listedNameTaken(data, list.list_id, f.name)) reject('A listed item on this list already has that name.');
-    data.items.push({item_id: newId(f.item_id), list_id: list.list_id, name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, note: f.note ?? null,
+    data.items.push({item_id: newId(f.item_id), list_id: list.list_id, name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, url: f.url ?? null, note: f.note ?? null,
       priority: f.priority ?? 'medium', quantity_wanted: q, status: 'listed', created_at: now, updated_at: now});
     if (data.settings.notify_item_added && inMyGroups(list.group_id))
       c.notify(ctx, data, 'item.added', memberName(who) + ' added "' + f.name + '" to ' + (who === list.owner_member_id ? 'their' : memberName(list.owner_member_id) + '\'s') + ' list.', {actor_member_id: who, list_id: list.list_id, item_id: f.item_id});
@@ -100,7 +100,7 @@ function applyEvent(ctx, data, event) {
   } else if (name === 'exchange.opened') {
     const f = p.exchange, g = group(f.group_id), who = actor(g.group_id);
     if (c.exchangeNameTaken(data, g.group_id, f.name)) reject('An exchange in this group already has that name.');
-    if (!c.windowOk(f.join_by, f.exchange_date)) reject('join_by must be before exchange_date.');
+    if (!c.windowOk(f.join_by, f.exchange_date)) reject('The join-by date must be before the exchange date.');
     const exclusions = c.cleanExclusions(g, f.exclusions ?? []);
     if (!exclusions) reject('An exclusion names someone outside the group or pairs a member with themselves.');
     data.exchanges.push({exchange_id: newId(f.exchange_id), group_id: g.group_id, organizer_member_id: who, name: f.name, budget_cents: f.budget_cents ?? null, join_by: f.join_by, exchange_date: f.exchange_date,
@@ -110,13 +110,13 @@ function applyEvent(ctx, data, event) {
   } else if (name === 'exchange.member_changed') {
     const x = findExchange(), who = actor(x.group_id), status = d.exchangeStatus(x, now);
     if (p.change === 'joined') {
-      if (status !== 'open') reject('Joining is closed: the exchange reads ' + status + '.');
+      if (status !== 'open') reject('Joining is closed. This exchange ' + STATE_WORDS[status] + '.');
       if (x.participant_ids.includes(who)) reject('The member has already joined.');
       if (x.participant_ids.length >= 10) reject('An exchange has at most 10 participants.');
       x.participant_ids.push(who);
     } else {
       if (!x.participant_ids.includes(who)) reject('The member has not joined the exchange.');
-      if (!['open', 'closed'].includes(status)) reject('The exchange reads ' + status + ' and can no longer change.');
+      if (!['open', 'closed'].includes(status)) reject('This exchange ' + STATE_WORDS[status] + ' and can no longer change.');
       x.participant_ids = x.participant_ids.filter(id => id !== who);
     }
     if (x.organizer_member_id === my && data.settings.notify_exchange_activity)
@@ -125,7 +125,7 @@ function applyEvent(ctx, data, event) {
   } else if (name === 'exchange.drawn') {
     const x = findExchange(), status = d.exchangeStatus(x, now);
     if (x.organizer_member_id === my) reject('The account holder organizes this exchange; its draw is run with ribbonwell.exchanges.draw.');
-    if (!['open', 'closed'].includes(status)) reject('The exchange reads ' + status + ' and cannot be drawn.');
+    if (!['open', 'closed'].includes(status)) reject('This exchange ' + STATE_WORDS[status] + ' and cannot be drawn.');
     if (!d.validAssignments(x, p.assignments)) reject('The assignments are not valid for the participants and exclusions.');
     x.assignments = copy(p.assignments); x.drawn_at = now;
     if (x.participant_ids.includes(my)) c.notify(ctx, data, 'exchange.drawn', 'Names were drawn for "' + x.name + '".', {actor_member_id: x.organizer_member_id, exchange_id: x.exchange_id});

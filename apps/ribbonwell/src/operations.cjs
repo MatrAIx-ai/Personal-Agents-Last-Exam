@@ -1,9 +1,9 @@
 'use strict';
-const {fail, copy, ms, fold, shift, log, HOLD_DAYS, DAY_MS} = require('./util.cjs');
+const {fail, copy, ms, fold, shift, log, spoken, STATE_WORDS, HOLD_DAYS, DAY_MS} = require('./util.cjs');
 const d = require('./derive.cjs');
 const c = require('./common.cjs');
 const APP = c.APP;
-const ITEM_FIELDS = ['item_id', 'list_id', 'name', 'variant', 'price_cents', 'store', 'note', 'priority', 'quantity_wanted', 'status', 'created_at', 'updated_at'];
+const ITEM_FIELDS = ['item_id', 'list_id', 'name', 'variant', 'price_cents', 'store', 'url', 'note', 'priority', 'quantity_wanted', 'status', 'created_at', 'updated_at'];
 const HINT = {list: ' ribbonwell.lists.list returns valid list IDs.', item: ' ribbonwell.lists.get returns valid item IDs.', claim: ' ribbonwell.claims.list returns valid claim IDs.',
   exchange: ' ribbonwell.exchanges.list returns valid exchange IDs.', group: ' ribbonwell.groups.list returns valid group IDs.'};
 const byTime = key => (a, b) => ms(a.created_at) - ms(b.created_at) || String(a[key]).localeCompare(String(b[key]));
@@ -104,7 +104,7 @@ function write(ctx, s, data, name, args) {
     case 'items.add': {
       const l = s.editor(s.list(args.id)), f = args.item, q = quantity(f.quantity_wanted ?? 1);
       if (c.listedNameTaken(data, l.list_id, f.name)) fail('name_taken', 'A listed item on this list already has that name.');
-      const item = {item_id: c.nextId(data, 'item'), list_id: l.list_id, name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, note: f.note ?? null,
+      const item = {item_id: c.nextId(data, 'item'), list_id: l.list_id, name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, url: f.url ?? null, note: f.note ?? null,
         priority: f.priority ?? 'medium', quantity_wanted: q, status: 'listed', created_at: now, updated_at: now};
       data.items.push(item); done(name, {object_id: item.item_id, list_id: l.list_id}); return {id: item.item_id};
     }
@@ -136,7 +136,7 @@ function write(ctx, s, data, name, args) {
       const {item, list} = s.item(args.id);
       if (list.owner_member_id === s.my) fail('own_list', 'A member cannot claim an item on their own list.');
       if (item.status !== 'listed') fail('removed_item', 'The item was removed from its list.');
-      if (data.claims.some(x => x.item_id === item.item_id && x.member_id === s.my && d.isUnreleased(x))) fail('already_claimed', 'This member already has an unreleased claim on the item; change it with ribbonwell.claims.update.');
+      if (data.claims.some(x => x.item_id === item.item_id && x.member_id === s.my && d.isUnreleased(x))) fail('already_claimed', 'You already have a claim on this item. Change that claim instead (ribbonwell.claims.update).');
       const q = quantity(args.quantity ?? 1);
       if (q > d.remaining(data, item, now)) fail('insufficient_quantity', 'More than is left: ' + d.remaining(data, item, now) + ' remaining.');
       if (args.for_exchange_id) s.checkGiftee(args.for_exchange_id, list.owner_member_id);
@@ -153,7 +153,7 @@ function write(ctx, s, data, name, args) {
       if (p.status === 'purchased') { if ('reserved_until' in p) fail('invalid_state', 'A purchased claim has no hold to extend.'); status = 'purchased'; until = null; }
       else if (p.status === 'reserved') { status = 'reserved'; until = p.reserved_until ?? (wasActive && claim.status === 'reserved' ? claim.reserved_until : shift(now, HOLD_DAYS)); }
       else if ('reserved_until' in p) { if (claim.status !== 'reserved') fail('invalid_state', 'A purchased claim has no hold to extend.'); until = p.reserved_until; }
-      if ('reserved_until' in p && (ms(until) <= ms(now) || ms(until) > ms(now) + HOLD_DAYS * DAY_MS)) fail('invalid_window', 'A hold ends after now and at most 14 days ahead. Now is ' + now + '.');
+      if ('reserved_until' in p && (ms(until) <= ms(now) || ms(until) > ms(now) + HOLD_DAYS * DAY_MS)) fail('invalid_window', 'A hold must end later than now and no more than 14 days from now. It is now ' + spoken(now) + '.');
       const willBeActive = status === 'purchased' || ms(until) > ms(now);
       // A claim that becomes active again or grows is checked like a new reservation.
       if (willBeActive && (!wasActive || q > claim.quantity) && q > d.remaining(data, item, now, claim.claim_id)) fail('insufficient_quantity', 'More than is left: ' + d.remaining(data, item, now, claim.claim_id) + ' remaining.');
@@ -174,7 +174,7 @@ function write(ctx, s, data, name, args) {
     case 'exchanges.create': {
       const g = s.group(args.id), f = args.exchange;
       if (c.exchangeNameTaken(data, g.group_id, f.name)) fail('name_taken', 'An exchange in this group already has that name.');
-      if (!c.windowOk(f.join_by, f.exchange_date)) fail('invalid_window', 'join_by must be before exchange_date.');
+      if (!c.windowOk(f.join_by, f.exchange_date)) fail('invalid_window', 'The join-by date must be before the exchange date.');
       const exclusions = c.cleanExclusions(g, f.exclusions ?? []);
       if (!exclusions) fail('invalid_exclusion', 'An exclusion names someone outside the group or pairs a member with themselves.');
       const x = {exchange_id: c.nextId(data, 'exchange'), group_id: g.group_id, organizer_member_id: s.my, name: f.name, budget_cents: f.budget_cents ?? null, join_by: f.join_by, exchange_date: f.exchange_date,
@@ -184,9 +184,9 @@ function write(ctx, s, data, name, args) {
     case 'exchanges.update': {
       const x = s.exchange(args.id), p = patch(), g = data.groups.find(g => g.group_id === x.group_id);
       if (x.organizer_member_id !== s.my) fail('not_organizer', 'Only the organizer can change an exchange.');
-      if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'The exchange reads ' + d.exchangeStatus(x, now) + ' and can no longer change.');
+      if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + ' and can no longer change.');
       if ('name' in p && c.exchangeNameTaken(data, x.group_id, p.name, x.exchange_id)) fail('name_taken', 'An exchange in this group already has that name.');
-      if (!c.windowOk(p.join_by ?? x.join_by, p.exchange_date ?? x.exchange_date)) fail('invalid_window', 'join_by must be before exchange_date.');
+      if (!c.windowOk(p.join_by ?? x.join_by, p.exchange_date ?? x.exchange_date)) fail('invalid_window', 'The join-by date must be before the exchange date.');
       const next = copy(p);
       if ('exclusions' in p) { next.exclusions = c.cleanExclusions(g, p.exclusions); if (!next.exclusions) fail('invalid_exclusion', 'An exclusion names someone outside the group or pairs a member with themselves.'); }
       const replaced = Object.fromEntries(Object.keys(p).map(k => [k, copy(x[k])]));
@@ -194,7 +194,7 @@ function write(ctx, s, data, name, args) {
     }
     case 'exchanges.join': {
       const x = s.exchange(args.id);
-      if (d.exchangeStatus(x, now) !== 'open') fail('joining_closed', 'Joining is closed: the exchange reads ' + d.exchangeStatus(x, now) + '. Now is ' + now + '.');
+      if (d.exchangeStatus(x, now) !== 'open') fail('joining_closed', 'Joining is closed. This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + '. It is now ' + spoken(now) + '.');
       if (x.participant_ids.includes(s.my)) fail('already_joined', 'This member has already joined.');
       if (x.participant_ids.length >= 10) fail('exchange_full', 'An exchange has at most 10 participants.');
       x.participant_ids.push(s.my); done(name, {object_id: x.exchange_id, exchange_id: x.exchange_id}); return {id: x.exchange_id};
@@ -202,13 +202,13 @@ function write(ctx, s, data, name, args) {
     case 'exchanges.leave': {
       const x = s.exchange(args.id);
       if (!x.participant_ids.includes(s.my)) fail('not_participant', 'This member has not joined the exchange.');
-      if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'The exchange reads ' + d.exchangeStatus(x, now) + ' and can no longer change.');
+      if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + ' and can no longer change.');
       x.participant_ids = x.participant_ids.filter(id => id !== s.my); done(name, {object_id: x.exchange_id, exchange_id: x.exchange_id}); return {id: x.exchange_id};
     }
     case 'exchanges.draw': {
       const x = s.exchange(args.id);
       if (x.organizer_member_id !== s.my) fail('not_organizer', 'Only the organizer can run the draw.');
-      if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'The exchange reads ' + d.exchangeStatus(x, now) + ' and cannot be drawn.');
+      if (!['open', 'closed'].includes(d.exchangeStatus(x, now))) fail('invalid_state', 'This exchange ' + STATE_WORDS[d.exchangeStatus(x, now)] + ' and cannot be drawn.');
       if (x.participant_ids.length < 3) fail('too_few_participants', 'A draw needs at least three participants.');
       const assignments = d.drawAssignments(data.settings.draw_salt, x);
       if (!assignments) fail('no_valid_draw', 'The exclusions leave no valid assignment.');
