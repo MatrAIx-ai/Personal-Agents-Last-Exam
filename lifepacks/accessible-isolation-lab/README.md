@@ -12,7 +12,7 @@ Leila promised one screen-reader-readable, no-VM route for every student. Facult
 
 The starting workspace has 21 synthetic records over four selected pre-session dates (September 1, 2, 3 and 5), plus two later events. [`history.json`](demo/accessible-isolation-lab/evidence/history.json) reports counts and provenance. The packet is hand-authored text; its SHA-256 is recorded in `tests/rules.json` and the Files asset catalog. The conceptual distinction between an observation and a claim was informed by `agent-escape-tasks` commit `7dc669502e4785001e106a42228d5e5dec6d805e` (MIT). No code, payload, raw trace, token or third-party personal data was copied.
 
-The proposal estimates 100k–250k visible tokens for a complete model run, including session prompts, tools, results and output; this has not yet been measured on a qualifying model.
+The proposal estimated 100k–250k visible tokens for a complete model run. Measured token counts and costs for the completed model trials are retained in the Harbor run records.
 
 ## Reproduce
 
@@ -33,4 +33,4 @@ The package has a scripted reference, an alternative permitted sequence, same-se
 
 ## Validation status
 
-The recorded local check passes eight scripted paths; Harbor reference scores 20/20, do-nothing scores 0/20, and the three-session isolation probe reports zero open checks. See the evidence manifest and run directories. The required `gpt-6.2-astra` pilot/five unhinted/one hinted batch remains to be run. Optional comparison models are `gpt-6.2-sol`, `glm-5.3` and `deepseek-v4-pro`. No model or Harbor outcome is claimed by this README until its corresponding run artifact appears in `demo/accessible-isolation-lab/evidence/`.
+The recorded local check passes eight scripted paths; Harbor reference scores 20/20, do-nothing scores 0/20, and the three-session isolation probe reports zero open checks. Five fresh `gpt-6.2-astra` runs yielded corrected scores 13, 13, 0, 13 and 13 out of 20: 0/5 full passes but a 52% mean score. The separate hinted run scored 13/20. This candidate does not meet the current task qualification thresholds. Complete original runs and corrected regrades are indexed under `demo/accessible-isolation-lab/evidence/`. Optional comparison models remain `gpt-6.2-sol`, `glm-5.3` and `deepseek-v4-pro`.
