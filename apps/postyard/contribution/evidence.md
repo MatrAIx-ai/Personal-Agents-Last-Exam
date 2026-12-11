@@ -53,6 +53,8 @@ This dataset work follows the evidence policy adopted on 2026-11-25, recorded in
 
 The December ledger includes 162 articles from the Kubernetes Blog and 39 from The Go Blog under CC BY 4.0, plus 215 from the Rust Blog, including Inside Rust, under MIT OR Apache-2.0. Collection closed on December 9, 2026. The latest imported article was published on December 8. All later records are synthetic. [Source credits and licence pages](../data/real/CREDITS.md)
 
+The approved design file `proposals/environment/postyard-publishing.md` is left exactly as approved, which keeps the design approval in place. The rebuild of the delivered history from openly licensed sources is described here and in the per-record provenance files, and it changes no behaviour, account binding or task scenario that the approved design specifies.
+
 Each row counts every post and note present at the seed clock, including drafts, scheduled items, replies and reposts. The first three rows are cumulative checkpoints. The GUI demo uses the newest 130 eligible imports.
 
 | Partition | Real | Synthetic | Real share |
