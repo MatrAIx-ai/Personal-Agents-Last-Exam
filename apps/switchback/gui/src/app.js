@@ -828,7 +828,7 @@ const pages={
         el('td',{},when(a.from,off)+' to '+when(a.to,off)),el('td',{},a.active?badge('active','warn'):a.cancelled_at?'Lifted '+when(a.cancelled_at,off):'Not active')))):el('p',{class:'sb-lead'},'No alerts on record.'),
         el('h2',{class:'sb-sub',id:'closures'},'Closures'),
         dated.length?table(['Closure','Nights','Status'],dated.map(c=>el('tr',{'data-closure-row':c.id,'data-closure-when':c.when},el('td',{},el('strong',{},'Closed: '+c.reason),el('div',{class:'sb-meta'},'Closure notice '+refNo(c.id))),
-          el('td',{},closureNights(c)),el('td',{},c.when==='past'?'Ended':c.when==='now'?badge('in force','warn'):'Upcoming')))):el('p',{class:'sb-lead'},'No closures on record.'))
+          el('td',{},closureNights(c)),el('td',{},c.when==='past'?'Ended':c.when==='now'?el('span',{class:'sb-badge warn','data-badge':'in-force'},'In force'):'Upcoming')))):el('p',{class:'sb-lead'},'No closures on record.'))
     };
     const tabButtons=TABS.map(([k,t])=>el('button',{type:'button',role:'tab',id:'tab-'+k,'aria-selected':String(k===tab),'aria-controls':'panel-'+k,'data-tab':k},t));
     const panelEls=TABS.map(([k])=>el('div',{role:'tabpanel',id:'panel-'+k,'aria-labelledby':'tab-'+k,hidden:k===tab?false:''},panels[k]));
