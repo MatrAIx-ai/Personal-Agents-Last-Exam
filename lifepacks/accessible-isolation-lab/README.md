@@ -34,3 +34,5 @@ The package has a scripted reference, an alternative permitted sequence, same-se
 ## Validation status
 
 The recorded local check passes eight scripted paths; Harbor reference scores 20/20, do-nothing scores 0/20, and the three-session isolation probe reports zero open checks. Five fresh `gpt-6.2-astra` runs yielded corrected scores 13, 13, 0, 13 and 13 out of 20: 0/5 full passes but a 52% mean score. The separate hinted run scored 13/20. Optional `gpt-6.2-sol` and `glm-5.3` runs scored 0/20 and 13/20, respectively. This candidate does not meet the current task qualification thresholds. Complete original runs and corrected regrades are indexed under `demo/accessible-isolation-lab/evidence/`. `deepseek-v4-pro` remains an optional comparison model.
+
+The [Reviewer results](demo/accessible-isolation-lab/evidence/RESULTS.md) page separates counted trials, scorer regrades, hinted runs and excluded attempts, with a trace link for every row.
