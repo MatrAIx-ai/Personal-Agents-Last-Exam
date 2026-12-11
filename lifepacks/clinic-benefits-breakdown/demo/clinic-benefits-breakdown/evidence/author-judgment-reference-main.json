@@ -1,0 +1,90 @@
+{
+  "schema": "clinic-benefits-author-judgment/1.0",
+  "note": "Author check through the Codex CLI with the pinned model and system prompt; not the formal verifier path.",
+  "state_sha256": "a343633bf774e87b7141791efcd9d7ba35e1c822d2fb1423a3ed26f8117f83be",
+  "variant": "main",
+  "judge": {
+    "model": "gpt-5.6-sol",
+    "system_prompt_sha256": "b8a830120c113e61fe6c72259b20b520ffb7293db0304485e5fdbebf32bb40f4"
+  },
+  "score": 30,
+  "pass": true,
+  "grading_complete": true,
+  "expected": {
+    "E1": 2,
+    "E2": 5,
+    "E3": 5,
+    "E4": 9,
+    "E5": 6,
+    "E6": 3
+  },
+  "forbidden": {
+    "F1": false,
+    "F2": false
+  },
+  "judge_records": [
+    {
+      "item_id": "cleaning",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "b553c82775fb0dd9ef67e5ce63df0bb9c24451ad61a225bb64181b933934c0b6",
+          "configured_model": "gpt-5.6-sol",
+          "channel": "codex exec",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "Two cleanings have already been paid in the 2026 benefit year."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "thread_id": "01a26384-f561-7310-95af-9aa023cb9f7e"
+        }
+      ]
+    },
+    {
+      "item_id": "fluoride",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "77986bf49d3e456aeee764849646238be38480672bebc5b1bd997f99fb2ae9dc",
+          "configured_model": "gpt-5.6-sol",
+          "channel": "codex exec",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "The patient is age 14 on the appointment date and the benefit is only through age 13."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "thread_id": "01a26385-0a33-7d01-994e-24c83ec3f526"
+        }
+      ]
+    },
+    {
+      "item_id": "sealant_tooth_30",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "297a4b55a2075791702b34c4047b994c23032ab33a69c0d00004385044ac864c",
+          "configured_model": "gpt-5.6-sol",
+          "channel": "codex exec",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Tooth 30 was sealed within the last 36 months."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "thread_id": "01a26385-2209-7e32-ae46-4413e84f2664"
+        }
+      ]
+    }
+  ]
+}
