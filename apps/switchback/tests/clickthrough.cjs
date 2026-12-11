@@ -63,6 +63,11 @@ const STATES = [
     then: async page => { await page.locator('[data-action=site-filters]').click(); await page.locator('#cg-filters').waitFor(); }, scope: '#cg-filters'},
   {name: 'campground, a later start', page: 'facility', path: '/camping/campgrounds/cedar-flat?start=2027-06-20'},
   {name: 'campground, as a list', page: 'facility', path: '/camping/campgrounds/cedar-flat?view=list'},
+  {name: 'campground, expanded', page: 'facility', path: '/camping/campgrounds/cedar-flat?wide=true'},
+  // The example closure (examples/scenario.json, Cedar Flat from Jun 15, 2027) applied by Infra: an upcoming closure
+  // notice above the photos, and the closure listed under the Alerts tab.
+  {name: 'campground with an upcoming closure', page: 'facility', setup: async (agentWrite, applyEvent) => { await applyEvent(require('../examples/scenario.json')); return '/camping/campgrounds/cedar-flat'; }},
+  {name: 'campground with an upcoming closure, Alerts tab', page: 'facility', setup: async (agentWrite, applyEvent) => { await applyEvent(require('../examples/scenario.json')); return '/camping/campgrounds/cedar-flat?tab=alerts'; }},
   {name: 'campground rules tab', page: 'facility', path: '/camping/campgrounds/cedar-flat?tab=rules'},
   {name: 'campground with an alert', page: 'facility', path: '/camping/campgrounds/pine-hollow?tab=alerts'},
   {name: 'campsite', page: 'site', path: '/camping/campsites/cf-B12'},
@@ -147,6 +152,7 @@ function controlKeys(wanted, scope) {
       assert.equal(r.status, 'committed', name); return r;
     };
     const reset = async () => assert.equal((await infra.call('env.reset', {expected_version: await version(), profile: 'sandbox'})).status, 'ready');
+    const applyEvent = async e => { const r = await infra.call('env.apply_event', {expected_version: await version(), event: e}); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 200)); return r; };
 
     context = await browser.newContext({viewport: {width: 1280, height: 900}});
     page = await context.newPage();
@@ -181,7 +187,7 @@ function controlKeys(wanted, scope) {
     await page.goto(host.accessUrl); await page.locator('#page[data-page=home]').waitFor(); await idle();
     const load = async state => {
       await reset();
-      const p = state.setup ? await state.setup(agentWrite) : state.path;
+      const p = state.setup ? await state.setup(agentWrite, applyEvent) : state.path;
       where = state.name;
       await page.goto(origin + p); await page.locator(`#page[data-page=${state.page}]`).waitFor(); await idle();
       if (state.then) { await state.then(page); await idle(); }

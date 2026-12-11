@@ -22,6 +22,7 @@ const out = path.join(root, '.artifacts/web/switchback');
 const refNo = id => id.replace(/^[a-z-]+-(?=\d+$)/, '');
 // Stored IDs that must not be printed to the user (reservations, payments, holds, closures, alerts, saved records, sites).
 const RAW_ID = /\b(?:res|pay|hold|cl|al|equip|comp|card|pol|sb-notice)-[a-z0-9-]+|\bsb-dana\b|\b[a-z]{2}-[A-Z]\d{2}\b/;
+const addDaysTest = (date, n) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Every visible text node inside #app must render at 12px or more.
 async function smallText(page) {
   return page.evaluate(() => {
@@ -103,8 +104,9 @@ async function smallText(page) {
       card.tabs[0] === 'Explore All' && card.tabs.length === 4 && card.fields === 1 && card.tiles === 3 && card.columns === 3);
     const explore = await page.evaluate(() => ({chip: document.querySelector('.sb-locchip').innerText.replace(/\s+/g, ' ').trim(), count: document.querySelector('#explore-count').innerText,
       rows: [...document.querySelectorAll('.sb-exprow')].map(r => r.innerText.split('\n').filter(Boolean)), pager: [...document.querySelectorAll('.sb-exppager button')].map(b => b.innerText)}));
-    record('Explore lists name, place and distance only, under a location chip with a count, with page buttons',
-      explore.chip === 'Boise, ID All Campgrounds' && explore.count === '3 campgrounds near Boise, ID' && explore.rows.length === 3 && explore.rows.every(r => r.length === 2 && /miles away$/.test(r[1])) &&
+    record('Explore lists name, place and distance only, each photo with a small category badge, under a location chip with a count, with page buttons',
+      explore.chip === 'Boise, ID All Campgrounds' && explore.count === '3 campgrounds near Boise, ID' && explore.rows.length === 3 && explore.rows.every(r => r.length === 3 && r[0] === 'Campground' && /miles away$/.test(r[2])) &&
+      await page.locator('.sb-exprow .sb-expphoto .sb-expbadge').count() === 3 &&
       !/\$|reviews/.test(explore.rows.flat().join(' ')) && JSON.stringify(explore.pager) === JSON.stringify(['‹', '1', '›']));
     const accessibleIds = [];
     for (const x of (await agent('facilities.search')).facilities) if ((await agent('facilities.get', {facility_id: x.id})).sites.some(s => s.ada_accessible === true)) accessibleIds.push(x.id);
@@ -179,6 +181,7 @@ async function smallText(page) {
       JSON.stringify(await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('[data-availability]').dataset.availability]))) ===
       JSON.stringify(facilities.map(x => [x.id, x.id === 'cedar-flat' ? String(freeFor(x.id)) : 'outside'])));
     record('Search results print dates as readable US dates', (await page.locator('#site-results h2').innerText()).includes('Fri, Jun 25 to Sun, Jun 27, 2027'));
+    record('The search heading reads "Search Results ..." in Title Case, as the reference\'s', /^Search Results( |$)/.test(await page.locator('#page h1[data-page-title=search]').innerText()));
     // Results presentation: count, the filters in force, sorting, removing a filter.
     record('Results show the match count sites.search returned', (await page.locator('[data-result-count]').getAttribute('data-result-count')) === String(found.length));
     record('Active filters are listed as chips, one per filter set',
@@ -223,7 +226,31 @@ async function smallText(page) {
       bar: !!document.querySelector('.sb-cgbar [name=start]') && !!document.querySelector('.sb-cgbar [name=site]')}));
     record('The Campsite List has a month label over the dates, the dates and site search in a bar, Sort and Filters on the left, the paging on the right, and the letter key folded away',
       JSON.stringify(toolbar.months) === JSON.stringify(['MAY']) && toolbar.legendShut && JSON.stringify(toolbar.left) === JSON.stringify(['sort-campsites', 'site-filters']) &&
-      JSON.stringify(toolbar.right) === JSON.stringify(['days-back', 'days-available', 'days-next']) && toolbar.bar);
+      JSON.stringify(toolbar.right) === JSON.stringify(['open-key', 'refresh-availability', 'days-back', 'days-available', 'days-next']) && toolbar.bar);
+    // The (i) beside the pagers opens the letter key under the table.
+    await page.locator('[data-action=open-key]').click();
+    record('The (i) beside the pagers opens the letter key under the table', await page.locator('#cg-key').evaluate(d => d.open) && await page.locator('#cg-key').isVisible());
+    // Refresh reads the nights again: a night another session holds after the page loaded shows as held after it.
+    const freshNight = tenNights0 => tenNights0.find(x => x.nights.some(n => n.state === 'open' && !n.past));
+    const cgBefore = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-05-20', departure: '2027-05-30'})).sites;
+    const target = freshNight(cgBefore), targetNight = target.nights.find(n => n.state === 'open' && !n.past).date;
+    const cell = () => page.locator(`table.sb-campmatrix tr[data-site-id="${target.id}"] td[data-night="${targetNight}"]`).getAttribute('data-state');
+    const shownBefore = await cell();
+    const otherHold = await otherWrite('cart.hold', {site_id: target.id, arrival: targetNight, departure: addDaysTest(targetNight, 1)});
+    const shownStale = await cell();
+    await page.locator('[data-action=refresh-availability]').click(); await settled();
+    record('Refresh beside the pagers reads availability again: a night another session holds after the page loaded shows as held',
+      shownBefore === 'open' && shownStale === 'open' && await cell() === 'held' && new URL(page.url()).pathname === '/camping/campgrounds/cedar-flat' &&
+      (await page.locator('[data-next-note]').innerText()).startsWith('Availability read again'));
+    await otherWrite('cart.release', {hold_id: otherHold.hold.id});
+    // Expand at the bar's right: the list takes the whole width, without the drawing, with fourteen nights.
+    await page.locator('[data-action=expand-list]').click(); await settled();
+    const wide = await page.evaluate(() => ({nights: document.querySelectorAll('table.sb-campmatrix tbody tr:first-child td[data-night]').length, drawing: !!document.querySelector('#panel-sites .sb-mapcol'),
+      pressed: document.querySelector('[data-action=expand-list]').getAttribute('aria-pressed')}));
+    record('Expand at the bar\'s right shows fourteen nights across the whole width, without the location drawing, and is kept in the address; pressed again it collapses',
+      wide.nights === 14 && !wide.drawing && wide.pressed === 'true' && new URL(page.url()).searchParams.get('wide') === 'true');
+    await page.locator('[data-action=expand-list]').click(); await settled();
+    record('Collapsed again: ten nights beside the location drawing', await page.locator('table.sb-campmatrix tbody tr:first-child td[data-night]').count() === 10 && await page.locator('#panel-sites .sb-mapcol').count() === 1);
     const backButton = await page.evaluate(() => { const b = document.querySelector('[data-action=days-back]'); return {disabled: b.disabled, next: b.nextElementSibling?.dataset.action, alone: !b.parentElement.querySelector('.reason'),
       tied: document.getElementById(b.getAttribute('aria-describedby'))?.getAttribute('aria-label'), crumbs: !!document.querySelector('.sb-crumbs'), backLink: /Back to search/.test(document.querySelector('#page').innerText)}; });
     record('On the campground\'s today "← 5 Days" is greyed alone (no sentence), tied to the dates shown, with Next Available between the two; no back link above the chip',
@@ -280,6 +307,16 @@ async function smallText(page) {
       await page.locator('#dates-pop').isVisible() && await page.locator('[data-action=show-nights]').isDisabled() &&
       /dates shown/.test(await page.locator('#' + await page.locator('[data-action=show-nights]').getAttribute('aria-describedby')).innerText()));
     await page.locator('[aria-label=Booking] [data-action=change-dates]').click();
+    // Without dates, Enter Dates does what the reference's does (captured headless from its campsite page): it takes
+    // you up to the Site Availability calendar and puts the focus on its heading.
+    const datedUrl = page.url();
+    await visit(page, '/camping/campsites/cf-B12'); await page.locator('#page[data-page=site] [data-action=enter-dates]').waitFor(); await idle();
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.locator('[aria-label=Booking] [data-action=enter-dates]').click();
+    const entered = await page.evaluate(() => ({focus: document.activeElement === document.querySelector('#availability h2'), top: Math.round(document.querySelector('#availability h2').getBoundingClientRect().top), pop: !document.querySelector('#dates-pop') || document.querySelector('#dates-pop').hidden}));
+    record('Without dates, Enter Dates takes you up to the Site Availability calendar and focuses its heading, as the reference\'s does; no date panel opens',
+      entered.focus && entered.top >= 0 && entered.top < 200 && entered.pop);
+    await visit(page, new URL(datedUrl).pathname + new URL(datedUrl).search); await page.locator('#page[data-page=site]').waitFor(); await idle();
     const photoNow = () => page.locator('.sb-sitephoto img[data-photo]').evaluate(i => [i.dataset.photo, i.complete && i.naturalWidth > 0]);
     const firstPhoto = await photoNow();
     await page.locator('[data-action=photo-next]').click(); await page.waitForFunction(() => document.querySelector('.sb-sitephoto img').complete);
@@ -291,6 +328,13 @@ async function smallText(page) {
       firstPhoto[0] === 'cedar-flat' && firstPhoto[1] && secondPhoto[0] === 'cedar-flat-2' && secondPhoto[1] && photoCount === '2 of 3' &&
       await page.locator('.sb-sitephoto .sb-photopill').evaluate(c => getComputedStyle(c).position === 'absolute') &&
       thirdPhoto[0] === 'cedar-flat-3' && thirdPhoto[1] && (await photoNow())[0] === 'cedar-flat-2');
+    const windowBox = page.locator('#availability [data-booking-window]');
+    const shutBefore = !(await windowBox.evaluate(d => d.open));
+    await windowBox.locator('summary').click();
+    const policy0 = (await agent('policy.get', {facility_id: 'cedar-flat'})).policies[0].rules[0], days = /released (\d+) days ahead/.exec(policy0)[1];
+    record('Under the legend a closed "Booking Window" disclosure opens on the enforced booking-window rule and how to pick dates',
+      shutBefore && await windowBox.evaluate(d => d.open && d.previousElementSibling.classList.contains('sb-legend')) && (await windowBox.locator('summary').innerText()) === 'Booking Window' &&
+      (await windowBox.innerText()).includes(`up to ${days} days ahead`) && (await windowBox.innerText()).includes('Select an available night to arrive'));
     await page.waitForFunction(() => { const i = document.querySelector('#location img[data-sketch]'); return i && i.complete && i.naturalWidth > 0; });
     record('Where the reference has its campground map, the site page has a location drawing labelled as not a map',
       await page.locator('#location img[data-sketch]').evaluate(i => i.complete && i.naturalWidth > 0) && /Not a map/.test(await page.locator('#location figcaption').innerText()));

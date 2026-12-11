@@ -49,6 +49,8 @@ const REFERENCES = {
   s10: [],
   s11: ['r19-help-viewing-reservations', 'r10-rules-change-fee'],
   s12: ['r01-search-results', 'r06-help-book-camping', 'r19-help-viewing-reservations'],
+  s13: ['r01-search-results', 'r02-campground-sites', 'r03-campsite-detail', 'r10-rules-change-fee'],
+  s14: ['r15-campground-closed-alert', 'r16-help-conditions'],
 };
 const NO_REFERENCE = {s10: 'Recreation.gov has no run permission profiles; shown without a reference image.'};
 // A record number as the pages print it: the digits of the stored ID.
@@ -68,9 +70,9 @@ function sequencesMarkdown(m) {
     `- ${m.png_count} screenshots, ${(m.png_bytes / 1048576).toFixed(2)} MB (${m.compression})`, '',
     '## Reference and implementation, by workflow', '',
     'Each sequence beside the Recreation.gov captures it is compared with (`reference/sources.json` has their URLs and capture times).', '',
-    '| Sequence | Workflow | Reference captures | Implementation screens |', '| :--- | :--- | :--- | :--- |'];
+    '| Sequence | Workflow | Fixture | Reference captures | Implementation screens |', '| :--- | :--- | :--- | :--- | :--- |'];
   const refLinks = q => q.reference.length ? q.reference.map(r => `[${r.id.split('-')[0]}](${r.file})`).join(', ') : 'None: ' + q.reference_note.replace(/\.$/, '');
-  for (const q of m.sequences) L.push(`| [${q.id.toUpperCase()}](#${q.id}-${q.title.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')}) | ${q.workflow} | ${refLinks(q)} | ${q.steps.map(s => `[${s.step}](${s.file})`).join(' ')} |`);
+  for (const q of m.sequences) L.push(`| [${q.id.toUpperCase()}](#${q.id}-${q.title.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')}) | ${q.workflow} | ${q.fixture} | ${refLinks(q)} | ${q.steps.map(s => `[${s.step}](${s.file})`).join(' ')} |`);
   L.push('');
   for (const q of m.sequences) {
     L.push(`## ${q.id.toUpperCase()}. ${q.title}`, '', `Workflow: ${q.workflow}. Fixture ${q.fixture}${q.clock ? ' at ' + q.clock : ''}; run \`${q.run}\`${q.profile ? '; profile ' + q.profile : ''}.`, '',
@@ -98,6 +100,7 @@ function sequencesMarkdown(m) {
     browser: `Chromium ${browser.version()} (Playwright, headless)`, node: process.version, viewport: `${VIEWPORT.width}x${VIEWPORT.height}`,
     capture: `full page at ${VIEWPORT.width} px wide (the reference captures are ${VIEWPORT.width}x${VIEWPORT.height} viewports)`,
     fixtures: {minimal: {file: 'fixtures/minimal.json', sha256: sha(path.join(__dirname, '../fixtures/minimal.json')), clock: require('../fixtures/clock.json').initial_time},
+      'high-country': {file: 'fixtures/high-country.json', sha256: sha(path.join(__dirname, '../fixtures/high-country.json')), clock: require('../fixtures/schedules/high-country.json').initial_time},
       'desert-rivers': {file: 'fixtures/desert-rivers.json', sha256: sha(path.join(__dirname, '../fixtures/desert-rivers.json')), clock: require('../fixtures/schedules/desert-rivers.json').initial_time}},
     account: 'sb-dana (Dana Okafor, invented account)', sequences,
   };
@@ -580,6 +583,69 @@ function sequencesMarkdown(m) {
     await shot('result', 'Open Search (page 1 of the campground results), after checking that Next shows the rest.', 'The count is against the real total and the list pages: five rows a page, every campground once.',
       `"${pageOneCount}" with Previous off and Next on; page 2 reads "${pageTwoCount}".`, {p: dr, focus: 'nav.sb-pager', records: {total: drAll.length, page_1: pageOne, page_2: pageTwo}});
     await dr.close();
+
+    // ---- S13 The six layout-pair pages on high-country, the real-derived catalogue at its clock -------------------
+    sequence('s13', 'The layout-pair pages on the high-country fixture (2026-06-12)', 'Layout pairs on real-derived data', {fixture: 'high-country', run: 'evidence-high', profile: 'sandbox'});
+    const hcHost = await start({app: 'switchback', registry: prepared.registry, stateDir, run: 'evidence-high', profile: 'sandbox'});
+    closers.push(() => hcHost.close());
+    const hcClock = await prepareRun({registry: prepared.registry, run: 'evidence-high', stateDir, fixture: 'high-country', until: null, reload: true});
+    current.clock = hcClock;
+    const hcInfra = new Client('switchback', 'infra', 'evidence-high', stateDir, 'switchback-evidence-high-infra', {registry: prepared.registry});
+    await hcInfra.initialize(); closers.push(() => hcInfra.close());
+    const hcCall = (name, args = {}) => hcHost.client.call('switchback.' + name, args);
+    const hc = await context.newPage();
+    hc.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    hc.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    await hc.goto(hcHost.accessUrl); await hc.locator('#page[data-page=home]').waitFor(); await idle(hc);
+    const hcList = (await hcCall('facilities.search')).facilities;
+    const hcNear = [...hcList].sort((a, b) => a.distance_miles - b.distance_miles);
+    assert.deepEqual(await hc.locator('[data-explore-id]').evaluateAll(l => l.map(e => e.dataset.exploreId)), hcNear.slice(0, 5).map(x => x.id));
+    await shot('start', `Load fixtures/high-country.json at its clock (${hcClock}); open Home (layout pair home).`, 'Search card, nearest campgrounds as tiles, upcoming trips, the alerts and closures panel counted as the campground pages show them, Explore rows with a category badge on each photo.',
+      `Explore lists ${hcNear.slice(0, 5).map(x => x.name).join(', ')} first; the panel reads "${(await hc.locator('[data-notice-count]').innerText()).trim()}".`, {p: hc, focus: '[data-notice-count]', records: {campgrounds: hcList.length}});
+    await go('/search', 'search', hc);
+    const hcCount = await hc.locator('[data-facility-count]').innerText();
+    assert.equal(hcCount, `1 - 5 results of ${hcList.length}`);
+    const hcBadges = await hc.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId + ': ' + ([...e.querySelectorAll('[data-closure-badge]')].map(b => b.innerText).join(', ') || 'no closure badge')));
+    await shot('result', 'Open Search (layout pair search).', '"Search Results near Bozeman, MT", the count against the total, one row per campground; a closure badge counts only the closures in force and upcoming.',
+      `"${(await hc.locator('h1[data-page-title=search]').innerText()).trim()}"; "${hcCount}"; ${hcBadges.join('; ')}.`, {p: hc, focus: '[data-campgrounds]', records: {count_text: hcCount}});
+    await go('/camping/campgrounds/granite-lake', 'facility', hc);
+    const glBanners = await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureWhen + ': ' + e.querySelector('strong').innerText));
+    const gl = (await hcCall('facilities.get', {facility_id: 'granite-lake'}));
+    assert.ok(glBanners.length >= 1 && glBanners.length < gl.facility.closures.length);
+    await shot('result', 'Open Granite Lake (layout pair campground).', 'Closure notices above the photos: the one in force at the clock and the next one; the past seasons are not drawn here.',
+      `${glBanners.length} notices (${glBanners.join('; ')}) of the ${gl.facility.closures.length} closures facilities.get returns.`, {p: hc, focus: '.sb-banners', records: {closures_on_record: gl.facility.closures.map(c => c.id), shown: await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureId))}});
+    const glSite = gl.sites[0];
+    await go('/camping/campsites/' + glSite.id, 'site', hc);
+    await shot('result', `Open Site ${glSite.name} at Granite Lake (layout pair campsite).`, 'The site page with the real attributes, the two-month calendar (nights closed until the season opens), the legend and the closed Booking Window disclosure, and Enter Dates in the booking bar.',
+      `"${(await hc.locator('#availability [data-booking-window] summary').innerText()).trim()}" closed under the legend; booking bar action "${(await hc.locator('[aria-label=Booking] [data-action=enter-dates]').innerText()).trim()}".`, {p: hc, focus: '#availability', records: {site: glSite.id}});
+    await go('/camping/campgrounds/granite-lake?tab=rules', 'facility', hc);
+    const glPolicy = (await hcCall('policy.get', {facility_id: 'granite-lake'})).policies[0];
+    assert.equal(await hc.locator('.sb-ruletable tbody tr').count(), glPolicy.rules.length);
+    await shot('result', 'Open the Rules & Cancellations tab (layout pair rules).', 'The rules as a Rule name / Description / When? table, then changes and cancellations with the published refund and change terms.',
+      `${glPolicy.rules.length} rules; ladder of ${glPolicy.ladder.length} periods.`, {p: hc, focus: '#reservation-rules', records: {policy: glPolicy.id}});
+    await go('/rules-reservation-policies/granite-lake', 'policy', hc);
+    await shot('result', 'Open Rules and Reservation Policies for Granite Lake (layout pair policy).', 'The standalone rules page for the campground.', `Heading "${(await hc.locator('#page h1').first().innerText()).trim()}".`, {p: hc, records: {policy: glPolicy.id}});
+
+    // ---- S14 Closures and a real alert lifted, high-country -------------------------------------------------------------
+    sequence('s14', 'Closures at the high-country clock, and the real alert the schedule lifts', 'Alerts and closure notice', {fixture: 'high-country', run: 'evidence-high', profile: 'sandbox', clock: hcClock});
+    await go('/camping/campgrounds/granite-lake?tab=alerts', 'facility', hc);
+    const glRows = await hc.locator('[data-closure-row]').evaluateAll(l => l.map(e => e.dataset.closureRow + ':' + e.dataset.closureWhen));
+    assert.deepEqual(glRows.map(x => x.split(':')[0]), gl.facility.closures.map(c => c.id));
+    assert.ok(glRows.some(x => x.endsWith(':past')));
+    const shutoff = (await hcCall('alerts.list', {facility_id: 'granite-lake'})).alerts.find(a => a.id === 'al-0003');
+    await shot('start', 'Open the Alerts tab of Granite Lake.', 'Every alert, and every closure on record with its status (ended, in force, upcoming); the real 2026 water shut-off is listed, not yet active.',
+      `Closures: ${(await hc.locator('[data-closure-row]').evaluateAll(l => l.map(e => e.querySelector('td:last-child').innerText.trim()))).join(', ')}; the water shut-off row reads "${(await hc.locator('[data-alert-id=al-0003] td:last-child').innerText()).trim()}".`,
+      {p: hc, focus: '#closures', records: {closures: glRows, alert: shutoff.id, alert_text: shutoff.text}});
+    const lift = require('../fixtures/schedules/high-country.json').events.find(e => e.operation === 'switchback.alert.cancelled' && e.payload.alert_id === 'al-0003');
+    assert.equal((await hcInfra.call('env.apply_event', {expected_version: (await hcInfra.call('env.snapshot')).version, event: lift})).status, 'committed');
+    await hc.reload(); await hc.locator('#page[data-page=facility]').waitFor(); await idle(hc);
+    const lifted = (await hcCall('alerts.list', {facility_id: 'granite-lake'})).alerts.find(a => a.id === 'al-0003');
+    assert.ok(lifted.cancelled_at);
+    const liftedText = (await hc.locator('[data-alert-id=al-0003] td:last-child').innerText()).trim();
+    assert.ok(/^Lifted /.test(liftedText));
+    await shot('result', `Infra applies the default schedule's ${lift.event_id} (switchback.alert.cancelled for the water shut-off, ${lift.at}); reload.`, 'The real alert reads as lifted, with the campground-time of the lift.',
+      `The water shut-off row reads "${liftedText}".`, {p: hc, focus: '[data-alert-id=al-0003]', records: {event: lift.event_id, alert: lifted.id, cancelled_at: lifted.cancelled_at}});
+    await hc.close();
 
     assert.deepEqual(errors, []);
     manifest.passed = true;

@@ -345,6 +345,8 @@ async function facilityToday(siteId){
 // the run's version changes.
 const closureWhenAt=(c,today)=>c.to<=today?'past':c.from<=today?'now':'upcoming';
 let closureCache={key:null,map:new Map()};
+// Set by the campground page's refresh button and shown once by the next render of that page.
+let refreshNote=null;
 async function closureWhen(c,siteId){
   if(!siteId)return 'now';
   const key=JSON.stringify(version);
@@ -464,7 +466,8 @@ const pages={
     // Explore: as the reference's destinations list, a location chip and a count over rows of name, place and
     // distance only, five to a page with page buttons, beside the location drawing.
     const EXPLORE_PAGE=5;
-    const exploreRow=x=>el('a',{class:'sb-exprow',href:P.facility(x.id),'data-explore-id':x.id},picture(x,'',2),el('h3',{},x.name),
+    // Each photo carries a small category badge, as the reference's Explore photos do (every listing here is a campground).
+    const exploreRow=x=>el('a',{class:'sb-exprow',href:P.facility(x.id),'data-explore-id':x.id},el('span',{class:'sb-expphoto'},picture(x,'',2),el('span',{class:'sb-expbadge','data-category':'campground'},'Campground')),el('h3',{},x.name),
       el('span',{class:'sb-meta'},x.region+(x.distance_miles!=null?' • '+x.distance_miles+' miles away':'')));
     const chipKind=el('span',{}),chip=el('div',{class:'sb-locchip'},el('span',{},icon('person'),home||'Your home'),chipKind);
     const exploreCount=el('p',{class:'sb-expcount',id:'explore-count'}),exploreList=el('div',{class:'sb-explist'}),explorePager=el('nav',{class:'sb-exppager','aria-label':'Campground pages'});
@@ -664,7 +667,7 @@ const pages={
     const near=all.find(x=>x.distance_from)?.distance_from;
     return [form,el('div',{class:'sb-wrap'},el('div',{class:'sb-flash-slot'}),errors,results,
       el('div',{class:'sb-searchcols'},
-        el('div',{},title('search',f.q?'Search results for "'+f.q+'"'+(near?' near '+near:''):near?'Search results near '+near:'Search results'),
+        el('div',{},title('search',f.q?'Search Results for "'+f.q+'"'+(near?' near '+near:''):near?'Search Results near '+near:'Search Results'),
           el('div',{class:'sb-toolbar'},counter,campSort),
           el('div',{class:'sb-results','data-campgrounds':''},...shown.map(row)),
           shown.length?null:el('p',{class:'sb-lead'},'No campground matches "'+f.q+'". ',link(P.search,'Show all campgrounds')),pager),
@@ -683,7 +686,10 @@ const pages={
     const shownClosures=[...dated.filter(c=>c.when==='now'),...dated.filter(c=>c.when==='upcoming')];
     const q=Q(),TABS=[['sites','Campsite List'],['details','Site Details'],['rules','Rules & Cancellations'],['alerts','Alerts ('+(alerts.length+dated.length)+')']];
     let tab=TABS.some(t=>t[0]===q.get('tab'))?q.get('tab'):'sites';
-    const start=isDate(q.get('start'))?q.get('start'):today,DAYS=10,end=start?addDays(start,DAYS-1):null;
+    // Expanded, as the reference's expand control at the bar's right: the list takes the whole width, without the
+    // location drawing, and shows fourteen nights (the longest stay) instead of ten.
+    const wide=q.get('wide')==='true';
+    const start=isDate(q.get('start'))?q.get('start'):today,DAYS=wide?14:10,end=start?addDays(start,DAYS-1):null;
     // The list's filters are sites.search arguments; its order and the site search only arrange the rows the
     // tool returned. All of them live in the address, so a reload shows the same list.
     const CG_FILTER=[['ada','ada_accessible','Accessible sites only'],['pets','pets','Pets allowed'],['free','available_only','Free every night']];
@@ -752,7 +758,7 @@ const pages={
       el('div',{},el('dt',{},'Vehicles'),el('dd',{},longest?'RVs and trailers up to '+longest+' ft':'Tents only')),
       el('div',{},el('dt',{},'Pets'),el('dd',{},count(y=>y.pets_allowed===true)+' pet-friendly sites')));
     const tabUrl=(over={})=>withQuery(P.facility(id),{tab:tab==='sites'?'':tab,start:start===today?'':start,sort:order==='site'?'':order,view:view==='grid'?'':view,
-      electric:amps,ada:q.get('ada'),pets:q.get('pets'),free:q.get('free'),site:siteQuery.value.trim(),...over});
+      electric:amps,ada:q.get('ada'),pets:q.get('pets'),free:q.get('free'),site:siteQuery.value.trim(),wide:wide?'true':'',...over});
     // The toolbar, as the reference's: the dates and the site search in a grey bar across the tab, then Sort and
     // Filters on the left and the paging by five days on the right.
     const startInput=el('input',{type:'date',name:'start','aria-label':'Start date',value:start||''});
@@ -788,17 +794,25 @@ const pages={
     const filtersBtn=el('button',{type:'button',class:'sb-filters-btn','data-action':'site-filters','aria-controls':'cg-filters','aria-expanded':String(filtersPanelOpen)},'Filters'+(filterCount?' ('+filterCount+')':''));
     filtersBtn.addEventListener('click',()=>{const open=filterPanel.hidden;filterPanel.hidden=!open;filtersBtn.setAttribute('aria-expanded',String(open));});
     const sortMenuEl=sortMenu('campsites',Object.entries(CG_SORT).map(([k,[t]])=>[k,t,tabUrl({sort:k==='site'?'':k})]),order);
-    const legendKey=el('details',{class:'sb-key'},el('summary',{},'What the letters mean'),legend());
+    const legendKey=el('details',{class:'sb-key',id:'cg-key'},el('summary',{},'What the letters mean'),legend());
+    // Beside the pagers, as on the reference: (i) opens the letter key under the table; refresh reads the nights again.
+    const keyBtn=el('button',{type:'button',class:'sb-roundbtn','data-action':'open-key','aria-controls':'cg-key','aria-label':'What the letters mean',title:'What the letters mean'},'i');
+    keyBtn.addEventListener('click',()=>{legendKey.open=true;legendKey.scrollIntoView({block:'nearest'});legendKey.querySelector('summary').focus();});
+    const refreshBtn=el('button',{type:'button',class:'sb-roundbtn','data-action':'refresh-availability','aria-label':'Refresh availability',title:'Refresh availability'},'↻');
+    refreshBtn.addEventListener('click',()=>{refreshNote='Availability read again. The nights below are as they stand now.';navigate(tabUrl(),{replace:true});});
+    if(refreshNote){nextNote.textContent=refreshNote;refreshNote=null;}
+    const expandBtn=el('button',{type:'button',class:'sb-expand','data-action':'expand-list','aria-pressed':String(wide),'aria-label':wide?'Show the list beside the location drawing':'Expand the list to the full width',title:wide?'Collapse':'Expand'},wide?'⤡':'⤢');
+    expandBtn.addEventListener('click',()=>navigate(tabUrl({wide:wide?'':'true'}),{replace:true}));
     const panels={
-      sites:el('div',{},el('div',{class:'sb-cgbar'},viewSwitch,datesPill,el('label',{class:'sb-pill sitefind'},icon('search'),siteQuery)),
-        el('div',{class:'sb-cgcols'},el('div',{},
+      sites:el('div',{},el('div',{class:'sb-cgbar'},viewSwitch,datesPill,el('label',{class:'sb-pill sitefind'},icon('search'),siteQuery),expandBtn),
+        el('div',{class:'sb-cgcols'+(wide?' wide':'')},el('div',{},
           el('div',{class:'sb-cgtools'},el('div',{class:'sb-row'},sortMenuEl,filtersBtn),
-            el('div',{class:'sb-row sb-paging'},back,sites.length?nextAvailable:null,button('5 Days →',()=>shift(5),{'data-action':'days-next'}))),
+            el('div',{class:'sb-row sb-paging'},keyBtn,refreshBtn,back,sites.length?nextAvailable:null,button('5 Days →',()=>shift(5),{'data-action':'days-next'}))),
           filterPanel,nextNote,
           ...(rows.length?[gridWrap,listView]:[el('p',{class:'sb-lead'},sites.length?'No site matches these filters.':'This campground has no sites.')]),noMatch,
           el('p',{class:'sb-muted'},'Select an available night, then the last night of your stay, to see the site and book it.'),legendKey,pickBar),
           // Where the reference has its campground map: a drawing of where the campground lies from home.
-          el('aside',{class:'sb-mapcol','aria-label':'Campground location'},el('figure',{class:'sb-sketch'},locationSketch([f],home,420,620),
+          wide?null:el('aside',{class:'sb-mapcol','aria-label':'Campground location'},el('figure',{class:'sb-sketch'},locationSketch([f],home,420,620),
             el('figcaption',{},el('strong',{},'Where '+f.name+' is. '),'Drawn from its coordinates and your home. Not a map: Switchback has no maps, roads or directions.'))))),
       details:el('div',{},glance,table(['Site','Loop','Power','Vehicle','ADA','Walk-in','Sleeps','Pets','Per night'],sites.map(s=>el('tr',{'data-site-id':s.id},
         el('td',{},link(P.site(s.id),'Site '+s.name)),el('td',{},s.loop),...attrCells(s),el('td',{},dollars(s.nightly_cents)))))),
@@ -860,7 +874,12 @@ const pages={
       const weeks=[];for(let i=0;i<cells.length;i+=7)weeks.push(el('tr',{},...cells.slice(i,i+7)));
       return el('div',{class:'sb-month'},el('h3',{},before,el('span',nameId?{id:nameId}:{},MONTH_LONG[m]+' '+y),after),el('table',{},el('thead',{},el('tr',{},...['S','M','T','W','T','F','S'].map(w=>el('th',{},w)))),el('tbody',{},...weeks)));
     };
-    const calNote=el('p',{class:'sb-muted','aria-live':'polite'},'Select an available night to arrive, then the day you leave.');
+    const rules=(await call('switchback.policy.get',{facility_id:f.id})).policies[0].rules;
+    // Under the legend, as on the reference: a closed "Booking Window" disclosure with the campground's enforced
+    // booking-window rule and how to pick dates. calNote says what a click on the calendar did.
+    const calNote=el('p',{class:'sb-muted','aria-live':'polite','data-cal-note':''});
+    const bookingWindow=el('details',{class:'sb-key sb-window','data-booking-window':''},el('summary',{},'Booking Window'),
+      el('p',{},camperRule(0,rules[0])),el('p',{},'Select an available night to arrive, then the day you leave.'));
     function pickDay(d,k,btn){
       if(pending&&d>pending){navigate(withQuery(P.site(id),{arrival:pending,departure:d,month:month===pending.slice(0,7)?'':month}),{replace:true});return;}
       if(k!=='open'){calNote.textContent=dayLong(d)+' is not available to arrive. Pick a night marked A.';return;}
@@ -882,8 +901,9 @@ const pages={
     form.addEventListener('input',gate(showNights,nightsReason,()=>!a.value||!d.value?'Enter an arrival and a departure date first.'
       :a.value===arrival&&d.value===departure?'These are the dates shown. Change a date to see other nights.':null));
     const errors=errorSlot();if(dateError)errors.append(errorBox(dateError));
-    // Dates are entered from the booking bar, as on the reference: Enter Dates (or Change Dates once there are
-    // dates) opens the two date fields above the bar.
+    // Dates, as on the reference (captured headless from its campsite page, 2026-12-11): with no dates, Enter Dates
+    // takes you up to the Site Availability calendar and puts the focus on its heading, where two clicks pick the
+    // stay. Once there are dates, Change Dates opens the two date fields above the bar.
     const datesPop=el('div',{class:'sb-datespop',id:'dates-pop',hidden:''},form);
     const datesBtn=(label,action)=>{const b=el('button',{type:'button',class:'sb-outline','data-action':action,'aria-expanded':'false','aria-controls':'dates-pop'},label);
       b.addEventListener('click',()=>{const open=datesPop.hidden;datesPop.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open)a.focus();});return b;};
@@ -902,14 +922,15 @@ const pages={
         !has('switchback.cart.hold')?readOnly('Holding nights'):why?disabled('Hold these nights for 15 minutes',why+' Pick other dates.',{'data-action':'hold'}):hold);
     }else{
       price=el('div',{},el('div',{class:'sb-total'},dollars(s.nightly_cents)),el('small',{},'per night'));
-      action=el('div',{class:'sb-actions'},datesBtn('Enter Dates','enter-dates'));
+      const enter=button('Enter Dates',()=>{const h=document.querySelector('#availability h2');h.setAttribute('tabindex','-1');h.scrollIntoView({block:'start'});h.focus({preventScroll:true});},
+        {class:'sb-outline','data-action':'enter-dates','aria-controls':'availability'});
+      action=el('div',{class:'sb-actions'},enter);
     }
     const booking=el('section',{class:'sb-bookbar','aria-label':'Booking'},el('div',{class:'sb-wrap'},el('div',{},el('h2',{},f.name),el('div',{class:'sb-meta'},'Site '+s.name+', loop '+s.loop),chips),
       el('div',{class:'sb-buy'},price,action),errors,datesPop));
     const detail=(ic,label,value)=>el('div',{class:'sb-detail'},icon(ic,'',true),el('div',{},el('strong',{},label+': '),value));
     const card=k=>{const [name,measure]=attrCard[k](s);return el('div',{class:'sb-attr','data-attr':k},icon(k,'',true),el('div',{},el('strong',{},name),measure?el('span',{class:'sb-measure'},' '+measure):''));};
     // Need to Know: what the booking checks and what it does not, from the site record and the campground's rules.
-    const rules=(await call('switchback.policy.get',{facility_id:f.id})).policies[0].rules;
     const needs=[['policy','The booking checks equipment length, party size and pets against this site. Power, access and carry distance are listed on this page and are not checked at checkout.'],
       ['vehicle',unknown(s.max_vehicle_ft)?'No vehicle length is recorded for this site, so checkout does not check your equipment length here. Check the site before you bring a trailer.':s.max_vehicle_ft===0?'No vehicle can park at this site; tents only.':'The longest equipment this site takes is '+s.max_vehicle_ft+' ft; longer equipment is refused at checkout.'],
       ['occupancy','Up to '+s.max_occupancy+' people may stay at this site.'],
@@ -934,7 +955,7 @@ const pages={
         el('div',{class:'sb-sidecol'},el('nav',{class:'sb-sidenav','aria-label':'Site sections'},el('a',{href:'#availability'},'Site Availability'),el('a',{href:'#location'},'Campground Location'),
           el('a',{href:'#details'},'Site Details'),el('a',{href:'#equipment'},'Allowable Equipment'),el('a',{href:'#need-to-know'},'Need to Know'))),
         el('div',{},
-          el('section',{id:'availability'},el('h2',{},'Site Availability'),calendar,siteLegend(),calNote),
+          el('section',{id:'availability'},el('h2',{},'Site Availability'),calendar,siteLegend(),bookingWindow,calNote),
           // Where the reference has its campground map: a drawing of where the campground lies from home.
           el('section',{id:'location'},el('h2',{},'Campground Location'),el('figure',{class:'sb-sketch'},locationSketch([f],home,900,500),
             el('figcaption',{},el('strong',{},'Where '+f.name+' is. '),'Drawn from its coordinates and your home. Not a map: Switchback has no maps, roads or directions.'))),
