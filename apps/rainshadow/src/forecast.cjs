@@ -75,6 +75,8 @@ function hourly(ctx, data, args) {
         start: r.start, temp: shown('temperature', r.temp_c, units), apparent_temp: shown('temperature', r.apparent_temp_c, units), pop: r.pop,
         precip: shown('precipitation', r.precip_mm, units), wind: shown('wind', r.wind_kph, units), gust: shown('wind', r.gust_kph, units),
         thunder_prob: r.thunder_prob, sky: r.sky,
+        ...(r.dewpoint_c != null ? { dewpoint: shown('temperature', r.dewpoint_c, units) } : {}),
+        ...(r.humidity != null ? { humidity: r.humidity } : {}), ...(r.sky_cover != null ? { sky_cover: r.sky_cover } : {}), ...(r.wind_dir != null ? { wind_dir: r.wind_dir } : {}),
       };
     }),
     coverage: { requested_hours: hours.length, covered_hours: covered.length, missing: missing.map(h => isoAt(h, tz)), reason },
@@ -98,6 +100,7 @@ function daily(ctx, data, args) {
       return {
         date: r.date, headline: r.headline, summary: r.summary, high: shown('temperature', r.high_c, units), low: shown('temperature', r.low_c, units),
         pop_day: r.pop_day, pop_night: r.pop_night,
+        ...(r.night_headline ? { night_headline: r.night_headline } : {}), ...(r.night_summary ? { night_summary: r.night_summary } : {}),
       };
     }),
     coverage: { requested_days: dates.length, covered_days: covered.length, missing, reason },

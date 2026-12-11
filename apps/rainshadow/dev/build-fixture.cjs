@@ -15,6 +15,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const { fixture } = require('../tests/harness.cjs');
 const { HOUR, isoAt, localDate, localMinutes, localToInstant, addDays } = require('../src/util.cjs');
+const { hourExtras, periods, forSource } = require('./narrative.cjs');
 
 const MODEL_VERSION = '2';
 const A = 'America/Denver', B = 'America/Los_Angeles';
@@ -65,10 +66,11 @@ function sample(p, t, rev) {
   const cold = p === P.tamsin ? bump(t, COLD_TAMSIN, 4) : 0;
   const temp = round1(p.base + (DAY_SHIFT[localDate(t, p.tz)] ?? 0) + p.amp * day - 3 * system - 6 * cold + rev.bias);
   const sky = thunder >= 30 ? 'thunderstorm' : pop >= 70 ? 'heavy_rain' : pop >= 50 ? 'rain' : pop >= 30 ? 'mostly_cloudy' : hour >= 7 && hour < 18 ? (pop >= 15 ? 'partly_cloudy' : 'mostly_clear') : pop >= 15 ? 'partly_cloudy' : 'clear';
-  return {
+  const row = {
     start: isoAt(t, p.tz), temp_c: temp, apparent_temp_c: round1(temp - (wind > 20 ? (wind - 20) * 0.12 : 0) - (pop >= 60 ? 0.5 : 0)), pop,
     precip_mm: pop >= 30 ? round1((pop - 20) * 0.03) : 0, wind_kph: wind, gust_kph: Math.round(wind * (1.6 + 0.5 * system)), thunder_prob: thunder, sky,
   };
+  return { ...row, ...hourExtras(p, t, row, system, t < (regionA ? STORM_A : RAIN_B) + rev.shift * HOUR) };
 }
 
 function dailyRow(p, date, rev) {
@@ -76,20 +78,15 @@ function dailyRow(p, date, rev) {
   for (let h = 0; h < 30; h++) hours.push(sample(p, start + h * HOUR, rev));
   const dayHours = hours.slice(0, 24), temps = dayHours.map(r => r.temp_c);
   const popDay = Math.max(...hours.slice(6, 18).map(r => r.pop)), popNight = Math.max(...hours.slice(18, 30).map(r => r.pop));
-  const top = Math.max(popDay, popNight), storms = hours.slice(6, 30).some(r => r.thunder_prob >= 30), windy = Math.max(...dayHours.map(r => r.wind_kph)) >= 30;
   const high = Math.max(...temps), low = Math.min(...temps);
-  let headline, summary;
-  if (storms && top >= 60) { headline = popDay >= 30 ? 'Strong storms, ' + popDay + '%' : 'Storms at night, ' + popNight + '%'; summary = popNight > popDay ? 'Storms develop late in the day.' : 'Storms through the day.'; }
-  else if (top >= 50) { headline = 'Rain likely, ' + top + '%'; summary = popNight > popDay ? 'Rain arrives in the evening.' : 'Periods of rain.'; }
-  else if (top >= 30) { headline = 'Chance of showers, ' + top + '%'; summary = 'A few showers are possible.'; }
-  else if (high <= 3) { headline = 'Cold and dry'; summary = windy ? 'Dry, cold and windy.' : 'Dry and cold with light winds.'; }
-  else { headline = top >= 15 ? 'Partly cloudy' : 'Mostly sunny'; summary = windy ? 'Dry and breezy.' : 'Dry with light winds.'; }
-  return { date, headline, summary, high_c: high, low_c: low, pop_day: popDay, pop_night: popNight };
+  const wet = hours.slice(6, 30).filter(r => r.pop >= 30), snow = wet.length ? wet.reduce((sum, r) => sum + r.temp_c, 0) / wet.length <= 2.5 : high <= 2;
+  const words = periods(hours, high, low, snow);
+  return { date, headline: words.headline, summary: words.summary, high_c: high, low_c: low, pop_day: popDay, pop_night: popNight, night_headline: words.night_headline, night_summary: words.night_summary };
 }
 
 function weatherIssuance(key, sourceId, n, date, hhmm) {
   const p = P[key], rev = REV[sourceId][n - 1], t0 = at(date, hhmm, p.tz), hourly = [], daily = [];
-  for (let h = 0; h < 48; h++) hourly.push(sample(p, t0 + h * HOUR, rev));
+  for (let h = 0; h < 48; h++) hourly.push(forSource(sourceId, sample(p, t0 + h * HOUR, rev)));
   for (let d = 0; d < 7; d++) daily.push(dailyRow(p, addDays(date, d), rev));
   return { issuance_id: 'iss-' + (sourceId === 'src-pfo' ? 'pfo' : 'sky') + '-' + key + '-' + n, source_id: sourceId, place_id: p.id, issued_at: isoAt(t0, p.tz), hourly, daily };
 }

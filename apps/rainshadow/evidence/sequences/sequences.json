@@ -1,7 +1,7 @@
 {
   "schema": "rainshadow.web-evidence.v1",
   "app_version": "1.0.0",
-  "package_sha256_without_evidence": "773cbec113d39811843098a644fa67a74a1c69010f2f47f76e7b26e9bff76648",
+  "package_sha256_without_evidence": "94f559e5d487b09f6bb50028d48f84ec493cdc1e10ad1e8601e0c2ea84d4e31f",
   "runtime": "1.6.0",
   "node": "v22.23.4",
   "browser": "Chrome 153.0.8010.12, headless",
@@ -15,19 +15,19 @@
     "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
   },
   "test": "tests/web.browser.cjs",
-  "checks": 141,
+  "checks": 142,
   "steps": [
     {
       "sequence": "place",
       "title": "Saved places: the list with its map, alerts paused, renamed, a search that finds nothing, found by search and saved, removal refused and done",
       "step": 1,
-      "caption": "Your places: the hazards in effect, each place with its weather now, and the map of the two regions",
+      "caption": "Your places, as a forecast office's page: the hazards as its news, the places at the left, a headline graphic per hazard, the hazard map",
       "file": "place-01.jpg",
       "viewport": "1360x960",
       "address": "/",
       "action": "Open the access link.",
-      "expected": "The hazards in effect for the saved places in a box at the top, the 3 places in the order they were saved with the weather now, a map of each region with the places as pins and the advisory's zone tinted in its colour, then the other pages as pictures.",
-      "observed": "Hazardous Weather Conditions Coastal Flood Advisory until Sat, Nov 21, 4:00 AM · Mom's house Wind Advisory until Sat, Nov 21, 6:00 AM · Ski cabin road · 3 rows · 3 pins, 2 tinted zones",
+      "expected": "As the weather service's office page: the place search and the hazards in effect as the news across the top; the 3 saved places in the order they were saved in the coloured box at the left, each with its weather now and its hazards; the office's name and sections, a tab and a headline graphic (what, where, when, what to do, the map of its zone) for each hazard in effect; the hazard map of both regions with the places as pins, the advisory's zone tinted and the legend at the right; the text product selector; then the other pages as pictures.",
+      "observed": "Coastal Flood Advisory for Mom's house; Wind Advisory for Ski cabin road Coastal Flood Advisory from Friday 4 PM to Saturday 4 AM. Wind Advisory now lasts until Saturday 6 AM. Read more > · 3 places · tabs: Coastal Flood Advisory until 4:00 AM Sat | Wind Advisory until 6:00 AM Sat · 3 pins, 2 tinted zones",
       "state": {
         "places.list": "pl-marrowby “Mom's house”, pl-cinderhorn-pass “Ski cabin road”, pl-wren-lake “Saturday hike”",
         "alerts.list": "pl-marrowby: al-0004 Coastal Flood Advisory (z-marrow)"
@@ -43,8 +43,8 @@
       "viewport": "1360x960",
       "address": "/places/pl-wren-lake",
       "action": "Your places: open Wren Lake (saved as “Saturday hike”).",
-      "expected": "The page laid out as the weather service's point forecast: no hazards in effect, current conditions with a picture of the sky, the days of iss-pfo-wren-3 as tiles with a picture, the high and low; the detailed forecast beside the map of Quillmere County with the place marked; times in America/Denver although the browser runs in Asia/Tokyo.",
-      "observed": "Issued Fri, Nov 20, 3:00 PM by Public Forecast Office, the latest · No hazards in effect for Saturday hike. · first day: Fri, Nov 20 High: 14.5 °C Low: 2.5 °C Mostly sunny",
+      "expected": "The page laid out as the weather service's point forecast: no hazards in effect, current conditions with a picture of the sky, the periods of iss-pfo-wren-3 as tiles (Tonight, then each day and its night), each with a picture and one temperature; the detailed forecast period by period beside the map of Quillmere County, its forecast area marked; times in America/Denver although the browser runs in Asia/Tokyo.",
+      "observed": "Issued Fri, Nov 20, 3:00 PM by Public Forecast Office, the latest · No hazards in effect for Saturday hike. · first periods: Tonight Clear Low: 3 °C | Saturday 60% Rain likely High: 12 °C | Saturday Night 85% Thunderstorms likely Low: 2 °C",
       "state": {
         "forecast.daily": "iss-pfo-wren-3, issued 2026-11-20T15:00:00-07:00, 7 days",
         "conditions.get": "ob-wren-2"
@@ -77,7 +77,7 @@
       "address": "/places/pl-marrowby",
       "action": "Scroll down to the detailed forecast.",
       "expected": "As on NWS's point forecast: the detailed forecast period by period at the left; at the right the map of the Saltgrass Coast with Mom's house marked and its zone tinted for the advisory, then \"About this forecast\".",
-      "observed": "7 periods, the first: Fri, Nov 20 Dry with light winds. High 15 °C, low 9 °C. Chance of precipitation 5 % by day, 5 % at night. · map: Marrowby marked, 1 zone tinted · About this forecast",
+      "observed": "13 periods, the first: Tonight Clear, with a low around 9 °C. West wind 10 to 20 km/h. · map: Marrowby marked, 1 zone tinted · About this forecast",
       "state": {
         "forecast.daily": "iss-pfo-marrow-3"
       },
@@ -124,22 +124,22 @@
       "viewport": "1360x960",
       "address": "/places/pl-wren-lake/graph",
       "action": "Wren Lake: Additional forecasts and information, Hourly weather forecast graph; point at the sixth hour.",
-      "expected": "A page of its own: the 43 hours of iss-pfo-wren-3 from 2026-11-20T20:00:00-07:00 as five panels (temperature and feels-like; wind and gusts; the chances of precipitation and thunder; the amount; rain, snow and thunder as rows), each element with a check box; the sixth hour read out.",
-      "observed": "Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office · Hourly weather graph, 43 hours from Fri 8 PM · Sat 1 AM: 2.3 °C (feels like 2.3 °C), clear, 5 % chance of precipitation, 0 % of thunder, 0 mm, wind 7 km/h gusting 11",
+      "expected": "A page of its own: the 43 hours of iss-pfo-wren-3 from 2026-11-20T20:00:00-07:00 as the weather service's four panels (temperature, dew point and feels-like; surface wind and gusts with wind barbs; sky cover, precipitation potential and relative humidity; rain, snow and thunder as rows), night shaded, each panel with its legend, each element with a check box; the sixth hour read out.",
+      "observed": "Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office · Hourly weather graph, 43 hours from Fri 8 PM · Sat 1 AM: 2.3 °C, dew point -4 °C (feels like 2.3 °C), clear, sky cover 8 %, 5 % chance of precipitation, humidity 61 %, 0 % of thunder, wind SW 7 km/h gusting 11",
       "state": {
         "forecast.hourly": "iss-pfo-wren-3, 43 rows from 2026-11-20T20:00:00-07:00 to 2026-11-22T20:00:00-07:00"
       },
-      "check": "the hourly weather graph draws 48 hours of the latest issuance in five panels, each element with its check box"
+      "check": "the hourly weather graph draws 48 hours of the latest issuance in the weather service's four panels, each element with its check box"
     },
     {
       "sequence": "pages",
       "title": "Pages of a place: the hourly weather graph, the tabular forecast and the air-quality forecast",
       "step": 2,
-      "caption": "Gusts and thunder unchecked; the period from 12 hours later: the hours the issuance still covers",
+      "caption": "Gusts and humidity unchecked; the period from 12 hours later: the hours the issuance still covers",
       "file": "pages-02.jpg",
       "viewport": "1360x960",
       "address": "/places/pl-wren-lake/graph",
-      "action": "Uncheck Gusts and Chance of thunder; 48-hour period starting: 12 hours later.",
+      "action": "Uncheck Gusts and Relative humidity; 48-hour period starting: 12 hours later.",
       "expected": "The graph leaves out the two elements and shows the 31 hours from 2026-11-21T15:00:00.000Z that iss-pfo-wren-3 covers; it says how many of the 48 it reaches, and Forward 2 days is off.",
       "observed": "48-hour period starting Fri, Nov 20, 8:00 PM Sat, Nov 21, 8:00 AM Sat, Nov 21, 8:00 PM Sun, Nov 22, 8:00 AM Back 2 days Forward 2 days · Hourly weather graph, 31 hours from Sat 8 AM · This forecast reaches 31 of the 48 hours asked for.",
       "state": {
@@ -287,7 +287,7 @@
       "observed": "WATCH GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 12:00 PM · Clear · Clear · no condition is met in this window yet.",
       "state": {
         "watches.list": "w-0031 “GUI hike” 2026-11-22T09:00:00-07:00 → 2026-11-22T12:00:00-07:00, status clear",
-        "receipt": "request web-fc0a8c4d-5747-4e61-8620-30d7549e1835",
+        "receipt": "request web-f47b43d2-88bd-4537-93a1-5dd8a35bc46d",
         "version": "epoch 1, revision 1"
       },
       "check": "the new watch opens on its own page with its evaluation"
@@ -321,7 +321,7 @@
       "observed": "WATCH GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM · Clear · Clear · no condition is met in this window yet.",
       "state": {
         "watches.list": "w-0031 ends 2026-11-22T13:00:00-07:00",
-        "receipt": "request web-50db163f-3804-4c09-b12e-20bfe2655d4d",
+        "receipt": "request web-bd69171a-4265-48fb-a783-0b98ca231095",
         "version": "epoch 1, revision 2"
       },
       "check": "an edit sends only the edited field"
@@ -372,7 +372,7 @@
       "observed": "Watch created.",
       "state": {
         "watches.list": "“Lost response”: 1",
-        "receipt": "request web-d46e434b-3007-44ab-a190-c9a8f042e881",
+        "receipt": "request web-597e57c9-0155-4169-a644-cc929d1bcd64",
         "version": "epoch 1, revision 4"
       },
       "check": "a retry after a lost response has one effect"
@@ -421,7 +421,7 @@
       "observed": "Changed elsewhere Saturday hike (Wren Lake) Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM Cancelled",
       "state": {
         "watches.list": "w-0031 cancelled at 2026-11-20T20:00:00-07:00",
-        "receipt": "request web-c3d2c34d-ca7d-41a7-849d-0d2c0217ab40",
+        "receipt": "request web-e9e19ff4-c7e7-4597-91c0-70ece26eaf7d",
         "version": "epoch 1, revision 5"
       },
       "check": "cancelling a watch commits it as cancelled"
@@ -505,7 +505,7 @@
       "observed": "Watches, Warnings & Advisories 2 messages issued by Public Forecast Office for: Mom's house · Coastal Flood Advisory · Severe Active Expected Likely · Acknowledged: Message 2 of 2 (an update, sent Fri, Nov 20, 7:05 PM); acknowledged Fri, Nov 20, 7:05 PM",
       "state": {
         "acknowledgements": "al-0004 al-0004-m2 at 2026-11-20T20:05:00-07:00",
-        "receipt": "request web-f6442e15-9937-49c7-87b4-581a45897947",
+        "receipt": "request web-00762239-d243-42d3-9c27-f438cfbaf634",
         "version": "epoch 1, revision 7"
       },
       "check": "acknowledging records the latest message"
@@ -541,7 +541,7 @@
       "observed": "Alerts paused for this place. · POINT FORECAST Mom's house Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts paused for this place. · No hazards in effect for Mom's house.",
       "state": {
         "places.list": "pl-marrowby alert rule paused",
-        "receipt": "request web-c2cfb44d-d8a4-4baa-8603-b2a1d6a70b4d",
+        "receipt": "request web-bb152550-5194-4e00-b0ef-484d9f292d61",
         "version": "epoch 1, revision 9"
       },
       "check": "the place is paused in the App"
@@ -559,7 +559,7 @@
       "observed": "POINT FORECAST Mom and Dad Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts about Flood, Storm, Wind, Temperature, Air quality, minor or worse. · No hazards in effect for Mom and Dad.",
       "state": {
         "places.list": "pl-marrowby “Mom and Dad”, alert rule paused false",
-        "receipt": "request web-6657bb4d-5660-484b-b1e9-3e58730fb0ec",
+        "receipt": "request web-ed9f288c-03c5-4c64-8ce5-2501a24d7919",
         "version": "epoch 1, revision 11"
       },
       "check": "the place keeps its rule and gets the new label"
@@ -641,7 +641,7 @@
       "observed": "POINT FORECAST Workshop Quillmere · Quillmere County · times are Mountain Standard Time (MST) Alerts about Flood, Storm, Winter, Wind, Temperature, Fire, Air quality, Other, moderate or worse. · Hazardous Weather Conditions Dense Fog Advisory from Sat, Nov 21, 4:00 AM until Sat, Nov 21, 9:00 AM",
       "state": {
         "places.list": "pl-quillmere “Workshop”",
-        "receipt": "request web-a1cb25b3-bba0-4240-b049-93e0ee42f9a2",
+        "receipt": "request web-49d0f702-22f8-4da8-a07e-130beb8a60d2",
         "version": "epoch 1, revision 12"
       },
       "check": "a place found by search is saved with its label"
@@ -691,7 +691,7 @@
       "observed": "Place removed.",
       "state": {
         "places.list": "pl-marrowby, pl-cinderhorn-pass, pl-wren-lake",
-        "receipt": "request web-20d6ebc1-6439-43ef-acf9-db410a933725",
+        "receipt": "request web-3a1c83be-fd32-4c2a-b93f-ed8da8b4ea0c",
         "version": "epoch 1, revision 13"
       },
       "check": "removing a place takes it out of the saved places"
@@ -709,7 +709,7 @@
       "observed": "Settings saved.",
       "state": {
         "preferences.get": "units us",
-        "receipt": "request web-f3886e83-f28c-4f51-badf-4a5fe8ca07d7",
+        "receipt": "request web-c74135ac-2f3f-4a20-9ea3-04424ee7d085",
         "version": "epoch 1, revision 14"
       },
       "check": "the App now uses US units"
@@ -724,7 +724,7 @@
       "address": "/places/pl-wren-lake/table",
       "action": "Your places: open Wren Lake; Tabular forecast.",
       "expected": "The hours are shown in the units the App now returns.",
-      "observed": "Temperature (°F) · Feels like (°F) · Surface wind (mph) · Gust (mph) · Sky · Precipitation potential (%) · Precipitation (in) · Rain · Snow · Thunder",
+      "observed": "Temperature (°F) · Dew point (°F) · Feels like (°F) · Surface wind (mph) · Wind direction · Gust (mph) · Sky cover (%) · Precipitation potential (%) · Relative humidity (%) · Precipitation (in) · Rain · Snow · Thunder",
       "state": {
         "forecast.hourly": "units {\"temperature\":\"F\",\"wind\":\"mph\",\"precipitation\":\"in\"}"
       },
@@ -820,13 +820,13 @@
       "viewport": "1360x960",
       "address": "/places/pl-marrowby",
       "action": "A third run: Infra loads datasets/full-window with env.load_seed at its clock (2026-12-31T20:00:00-07:00); open the access link; open the first saved place.",
-      "expected": "The first saved place shows its latest issuance, iss-pfo-marrow-20261231-15, its days each with its own weather.",
-      "observed": "Issued Thu, Dec 31, 3:00 PM by Public Forecast Office, the latest · Thu, Dec 31 High: 13 °C Low: 7 °C Mostly sunny | Fri, Jan 1, 2027 70% High: 12.6 °C Low: 6.6 °C Rain likely, 70% | Sat, Jan 2, 2027 35% High: 13 °C Low: 5.3 °C Chance of showers, 35%",
+      "expected": "The first saved place shows its latest issuance, iss-pfo-marrow-20261231-15, its periods (Tonight, then each day and its night) each with its own weather.",
+      "observed": "Issued Thu, Dec 31, 3:00 PM by Public Forecast Office, the latest · Tonight Clear Low: 7 °C | Friday 30% Chance showers High: 13 °C | Friday Night 70% Rain likely Low: 7 °C",
       "state": {
         "env.load_seed": "ready, 692 records",
-        "forecast.daily": "pl-marrowby: iss-pfo-marrow-20261231-15, issued 2026-12-31T15:00:00-08:00: 2026-12-31 Mostly sunny, 2027-01-01 Rain likely, 70%, 2027-01-02 Chance of showers, 35%, 2027-01-03 Mostly sunny, 2027-01-04 Mostly sunny"
+        "forecast.daily": "pl-marrowby: iss-pfo-marrow-20261231-15, issued 2026-12-31T15:00:00-08:00: 2026-12-31 Mostly sunny, 2027-01-01 Chance showers, 2027-01-02 Chance showers, 2027-01-03 Mostly sunny, 2027-01-04 Mostly sunny"
       },
-      "check": "the days of the first place at the dataset clock differ from one another, as a forecast's do"
+      "check": "the periods of the first place at the dataset clock differ from one another, as a forecast's do"
     },
     {
       "sequence": "full-window",
@@ -887,8 +887,8 @@
       "viewport": "390x844",
       "address": "/",
       "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.",
-      "expected": "The banner with a menu button; the hazards in effect; the saved places in the order they were saved, each with its weather now and its alerts in effect; then the map. No place is open yet.",
-      "observed": "Hazardous Weather Conditions Coastal Flood Advisory until Sat, Nov 21, 4:00 AM · Mom's house Wind Advisory until Sat, Nov 21, 6:00 AM · Ski cabin road · Place Now Hazards Mom's house Marrowby · Saltgrass Coast 13.9 °C Coastal Flood Advisory Ski cabin road Cinderhorn Pass · Quillmere County 4.8 °C Wind Advisory Saturday hike Wren Lake · Quillmere County 12.5 °C None in effect",
+      "expected": "The banner with a menu button; the place search; the hazards in effect as the news; the saved places in the order they were saved, each with its weather now and its alerts in effect; then the office's headline graphics and the hazard map. No place is open yet.",
+      "observed": "Coastal Flood Advisory for Mom's house; Wind Advisory for Ski cabin road Coastal Flood Advisory from Friday 4 PM to Saturday 4 AM. Wind Advisory now lasts until Saturday 6 AM. Read more > · Your places Mom's house Marrowby · Saltgrass Coast 13.9 °C Clear Coastal Flood Advisory 1 open watch Ski cabin road Cinderhorn Pass · Quillmere County 4.8 °C Clear Wind Advisory Saturday hike Wren Lake · Quillmere County 12.5 °C Clear 1 open watch Add place",
       "state": {
         "places.list": "pl-marrowby “Mom's house”, pl-cinderhorn-pass “Ski cabin road”, pl-wren-lake “Saturday hike”"
       },
@@ -928,17 +928,17 @@
       "sequence": "phone",
       "title": "On a phone: the menu under a button, one page at a time",
       "step": 4,
-      "caption": "The days as tiles in a row that scrolls sideways, the advisory first",
+      "caption": "The periods as tiles in a row that scrolls sideways, the advisory first",
       "file": "phone-04.jpg",
       "viewport": "390x844",
       "address": "/places/pl-marrowby",
       "action": "Scroll to the extended forecast.",
-      "expected": "The advisory as the first tile, then the 7 days of the issuance in one row, three on the screen at a time; the row scrolls sideways, as the weather service's does on a phone.",
-      "observed": "Coastal Flood Advisory Fri, Nov 20 High: 15 °C Low: 9 °C Mostly sunny | Sat, Nov 21 45% High: 14 °C Low: 8 °C Chance of showers, 45% | Sun, Nov 22 60% High: 12.2 °C Low: 4.8 °C Rain likely, 60%",
+      "expected": "The advisory as the first tile, then the first 9 periods of the issuance (Tonight, then each day and its night) in one row, three on the screen at a time; the row scrolls sideways, as the weather service's does on a phone.",
+      "observed": "Coastal Flood Advisory Tonight Clear Low: 9 °C | Saturday Mostly sunny High: 14 °C | Saturday Night 45% Chance showers Low: 8 °C",
       "state": {
         "forecast.daily": "iss-pfo-marrow-3, 7 days"
       },
-      "check": "on a phone the days are tiles in one row that scrolls sideways, the hazard tile first, each with a picture, its high and low"
+      "check": "on a phone the periods are tiles in one row that scrolls sideways, the hazard tile first, each with a picture and its temperature"
     },
     {
       "sequence": "phone",
@@ -966,7 +966,7 @@
       "address": "/places/pl-marrowby",
       "action": "Scroll to the map.",
       "expected": "The map across the screen with Mom's house marked and the Marrowby Bay Shore zone in the advisory's colour.",
-      "observed": "Map of Saltgrass Coast Marrowby The pin marks Mom's house. Click another place on the map to open its forecast.",
+      "observed": "Map of Saltgrass Coast Basemap options Topographic Streets Light gray Click a place on the map to open its forecast. Pacific Ocean Port Brindle Tamsin Heights Marrowby + − Forecast area Basemaps drawn for Rainshadow; its places are invented. The green square is the forecast area of Mom's house; the ",
       "state": {
         "alerts.list": "al-0004 zones z-marrow"
       },
@@ -1030,7 +1030,7 @@
       "address": "/places/pl-wren-lake/graph",
       "action": "Places; tap Saturday hike (Wren Lake); Hourly weather forecast; tap the seventh hour of the graph.",
       "expected": "The graph fits the screen; the tapped hour is read out below it.",
-      "observed": "Sat 2 AM: 1.7 °C (feels like 1.7 °C), clear, 5 % chance of precipitation, 0 % of thunder, 0 mm, wind 6 km/h gusting 10",
+      "observed": "Sat 2 AM: 1.7 °C, dew point -5 °C (feels like 1.7 °C), clear, sky cover 9 %, 5 % chance of precipitation, humidity 63 %, 0 % of thunder, wind SW 6 km/h gusting 10",
       "state": {
         "forecast.hourly": "2026-11-21T02:00:00-07:00: temp 1.7, pop 5 %"
       },

@@ -3,16 +3,18 @@
 // Authoring-time script, never run by the App or the host.
 //   node dev/pictures.cjs          write the picture files of gui/www (icon.svg and img/)
 //   node dev/pictures.cjs --check  exit 1 if a committed picture differs from a fresh drawing
-// Draws Rainshadow's pictures as SVG files: the weather icons of the forecast tiles, the two region maps with a mask
-// per forecast zone (the pages tint a zone in the colour of a hazard by masking a coloured layer with it), the logo and
-// the favicon, the thumbnails of the hourly graph, the tabular forecast and the App's other pages, and the air-quality
-// category badges.
+// Draws Rainshadow's pictures: the weather pictures of the forecast tiles, the two regions' maps (a plain drawing with
+// a mask per forecast zone, which the pages use to tint a zone in the colour of a hazard; a shaded-relief basemap from
+// dev/relief.cjs, the only PNG files; layers of roads and rivers and of zone edges to lay over it), the logo, the site
+// banner and the favicon, the thumbnails of the hourly graph, the tabular forecast and the App's other pages, and the
+// air-quality category badges.
 // Everything is drawn here, by this script, for Rainshadow's fictional regions; nothing is taken from another site.
 const fs = require('node:fs'), path = require('node:path');
 const WWW = path.resolve(__dirname, '../gui/www');
 const check = process.argv.includes('--check');
 const out = new Map();
 const write = (rel, text) => out.set(rel, text.trim() + '\n');
+const writeBinary = (rel, buf) => out.set(rel, buf);
 const f1 = v => v.toFixed(1);
 const range = n => Array.from({ length: n }, (_, i) => i);
 
@@ -83,24 +85,76 @@ const ICONS = {
   cold: ['cold', '<g stroke="#ffffff" stroke-width="3" stroke-linecap="round">' + range(6).map(i => i * Math.PI / 3).map(t =>
     `<line x1="${f1(43 + Math.cos(t) * 6)}" y1="${f1(43 + Math.sin(t) * 6)}" x2="${f1(43 + Math.cos(t) * 24)}" y2="${f1(43 + Math.sin(t) * 24)}"/>`).join('') + '</g>', 'Cold'],
 };
-for (const [name, [bg, body, title]] of Object.entries(ICONS)) write('img/wx/' + name + '.svg', tile(bg, body, title));
+// The forecast tiles' pictures are photographic in look, as the weather service's are: a sky graded from the zenith
+// to the horizon, the sun's glare or the moon, clouds with soft, torn edges and light from above, rain streaks, snow,
+// fog banks. They are drawn here (fractal noise for the cloud edges and texture), not taken from photographs, so the
+// credit for each is this script; the flat drawings above stay as the titles' source.
+const PHOTO_SKY = {
+  day: ['#1f5fa8', '#5f9fdc', '#a9d0f0'], night: ['#020a1e', '#0c2147', '#24426e'], grey: ['#6c7c8c', '#98a6b3', '#c3ccd4'],
+  storm: ['#20262e', '#3c4652', '#65717c'], fog: ['#9aa5ae', '#c0c8ce', '#e1e5e8'], haze: ['#b38450', '#d8b07a', '#efd8ad'],
+  smoke: ['#6e5f52', '#9c8774', '#c8b59c'], hot: ['#d9581e', '#f2a03a', '#ffd98a'], cold: ['#5f8fbf', '#9fc3e3', '#e3f1fb'],
+};
+function photo(code, title) {
+  const [bg] = ICONS[code], [z, m, h] = PHOTO_SKY[bg], night = bg === 'night';
+  const defs = [`<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${z}"/><stop offset=".55" stop-color="${m}"/><stop offset="1" stop-color="${h}"/></linearGradient>`,
+    '<radialGradient id="glare"><stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#fffbe6"/><stop offset=".32" stop-color="#ffe9a6" stop-opacity=".85"/><stop offset="1" stop-color="#ffd76b" stop-opacity="0"/></radialGradient>',
+    '<radialGradient id="moonlit"><stop offset="0" stop-color="#fbf8ea"/><stop offset=".85" stop-color="#e8e2c6"/><stop offset="1" stop-color="#cfc8a8"/></radialGradient>',
+    '<filter id="torn" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.1"/></filter>',
+    '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .5  0 0 0 0 .52  0 0 0 0 .56  .55 0 0 0 0" result="g"/><feComposite in="g" in2="SourceGraphic" operator="in"/></filter>',
+    '<filter id="soft"><feGaussianBlur stdDeviation="1.4"/></filter><filter id="softer"><feGaussianBlur stdDeviation="3.2"/></filter>',
+    '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>',
+    '<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e4e9ee"/><stop offset="1" stop-color="#a9b4be"/></linearGradient>',
+    '<linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d98a3"/><stop offset=".55" stop-color="#5b6672"/><stop offset="1" stop-color="#39424c"/></linearGradient>',
+    '<linearGradient id="dim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5ced9"/><stop offset=".6" stop-color="#8e9cad"/><stop offset="1" stop-color="#5d6b7c"/></linearGradient>'];
+  // A cloud: overlapping puffs, torn at the edges, lit from above, with a grain of texture over it.
+  const puff = (x, y, w, fill = 'url(#lit)') => { const r = w / 5; const blobs = [[0, .55, 1], [.9, 0, 1.35], [2, -.25, 1.6], [3.15, .1, 1.3], [4, .6, .95], [2, .7, 1.5]];
+    return `<g filter="url(#torn)"><g fill="${fill}">` + blobs.map(([dx, dy, k]) => `<circle cx="${f1(x + dx * r)}" cy="${f1(y + dy * r)}" r="${f1(r * k)}"/>`).join('') + '</g></g>' +
+      `<g filter="url(#grain)" opacity=".45">` + blobs.map(([dx, dy, k]) => `<circle cx="${f1(x + dx * r)}" cy="${f1(y + dy * r)}" r="${f1(r * k * .9)}"/>`).join('') + '</g>'; };
+  const sunAt = (x, y, k = 1) => `<circle cx="${x}" cy="${y}" r="${f1(30 * k)}" fill="url(#glare)"/><circle cx="${x}" cy="${y}" r="${f1(7 * k)}" fill="#ffffff"/>`;
+  const moonAt = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${f1(r * 2.2)}" fill="#c9d6f0" opacity=".12" filter="url(#softer)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#moonlit)"/>` +
+    `<g filter="url(#grain)" opacity=".5"><circle cx="${x}" cy="${y}" r="${r}"/></g>` + `<circle cx="${f1(x + r * .55)}" cy="${f1(y - r * .25)}" r="${f1(r * .92)}" fill="${z}" opacity=".93"/>`;
+  const stars = night ? [[14, 12], [64, 10], [74, 30], [20, 40], [56, 22], [36, 8], [8, 26]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? .6 : .9}" fill="#ffffff" opacity=".85"/>`).join('') : '';
+  const streaks = (n, color = '#e9f2fb', y0 = 52, len = 20, op = .55) => `<g stroke="${color}" stroke-width="1.3" stroke-linecap="round" opacity="${op}" filter="url(#soft)">` +
+    range(n).map(i => { const x = 6 + i * (76 / n) + (i % 2) * 3; return `<line x1="${f1(x)}" y1="${y0 + (i % 3) * 4}" x2="${f1(x - 6)}" y2="${y0 + (i % 3) * 4 + len}"/>`; }).join('') + '</g>';
+  const flakes = (n, y0 = 50) => '<g fill="#ffffff">' + range(n).map(i => `<circle cx="${f1(8 + (i * 37) % 72)}" cy="${f1(y0 + ((i * 23) % 30))}" r="${f1(1 + (i % 3) * .6)}" opacity="${f1(.6 + (i % 4) * .1)}"/>`).join('') + '</g>';
+  const bands = (ys, op = .75) => `<g fill="#ffffff" opacity="${op}" filter="url(#softer)">` + ys.map((y, i) => `<rect x="-6" y="${y}" width="98" height="${7 + (i % 2) * 3}" rx="4"/>`).join('') + '</g>';
+  const bolt = `<polygon points="46,36 36,56 44,56 38,76 56,50 47,50 53,36" fill="#fff9d6" filter="url(#glow)"/>`;
+  const BODY = {
+    skc: sunAt(43, 40), nskc: moonAt(42, 40, 15),
+    few: sunAt(30, 28) + puff(30, 58, 46), nfew: moonAt(30, 28, 12) + puff(34, 60, 42, 'url(#dim)'),
+    sct: sunAt(26, 24, .9) + puff(14, 50, 52) + puff(50, 64, 32), nsct: moonAt(26, 24, 11) + puff(14, 52, 52, 'url(#dim)'),
+    bkn: sunAt(24, 20, .7) + puff(-4, 36, 56) + puff(30, 52, 56), nbkn: moonAt(24, 22, 10) + puff(-4, 38, 56, 'url(#dim)') + puff(30, 54, 56, 'url(#dim)'),
+    ovc: puff(-10, 24, 60) + puff(30, 34, 60) + puff(-6, 56, 62) + puff(34, 66, 58),
+    fg: puff(-10, 20, 60, 'url(#dim)') + bands([46, 56, 66, 76]),
+    hz: `<circle cx="44" cy="34" r="22" fill="#fff3c4" opacity=".55" filter="url(#softer)"/><circle cx="44" cy="34" r="9" fill="#fff6d8" opacity=".9"/>` + bands([52, 64, 76], .35),
+    fu: `<circle cx="58" cy="26" r="10" fill="#ff9d3b" opacity=".75" filter="url(#soft)"/>` + bands([18, 32, 46, 60, 74], .28),
+    ra: puff(-10, 18, 60, 'url(#dark)') + puff(30, 26, 58, 'url(#dark)') + streaks(14), nra: puff(-10, 18, 60, 'url(#dark)') + puff(30, 26, 58, 'url(#dark)') + streaks(14, '#b8cff0'),
+    hra: puff(-12, 14, 64, 'url(#dark)') + puff(28, 22, 62, 'url(#dark)') + streaks(22, '#dbe8f7', 44, 30, .7),
+    shra: sunAt(22, 18, .7) + puff(14, 34, 56, 'url(#dark)') + streaks(9, '#e9f2fb', 60, 16),
+    tsra: puff(-12, 12, 64, 'url(#dark)') + puff(28, 20, 62, 'url(#dark)') + bolt + streaks(8, '#dbe8f7', 56, 18, .45),
+    ntsra: puff(-12, 12, 64, 'url(#dark)') + puff(28, 20, 62, 'url(#dark)') + bolt,
+    sn: puff(-10, 16, 60) + puff(30, 24, 58) + flakes(22), nsn: puff(-10, 16, 60, 'url(#dim)') + puff(30, 24, 58, 'url(#dim)') + flakes(22),
+    ip: puff(-10, 16, 60, 'url(#dark)') + puff(30, 24, 58, 'url(#dark)') + streaks(7, '#e9f2fb', 54, 14) + flakes(10, 58),
+    wind: puff(-14, 18, 34) + puff(40, 40, 30) + `<g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".8" filter="url(#soft)"><path d="M6 56 C26 50 46 60 80 52"/><path d="M10 66 C32 60 52 70 82 62"/><path d="M4 76 C24 70 50 78 74 72"/></g>`,
+    hot: sunAt(43, 36, 1.25) + `<g opacity=".35" filter="url(#softer)"><rect x="-5" y="64" width="96" height="9" fill="#fff1c8"/><rect x="-5" y="76" width="96" height="7" fill="#fff1c8"/></g>`,
+    cold: `<g filter="url(#grain)" opacity=".6"><rect width="86" height="86"/></g>` + `<g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".9" filter="url(#glow)">` + range(6).map(i => i * Math.PI / 3).map(t =>
+      `<line x1="${f1(43 + Math.cos(t) * 5)}" y1="${f1(43 + Math.sin(t) * 5)}" x2="${f1(43 + Math.cos(t) * 22)}" y2="${f1(43 + Math.sin(t) * 22)}"/>`).join('') + '</g>',
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 86 86" width="86" height="86" role="img" aria-label="${title}">
+<title>${title}</title>
+<defs>${defs.join('')}</defs>
+<rect width="86" height="86" fill="url(#sky)"/>${stars}
+${BODY[code]}
+</svg>`;
+}
+for (const [name, [, , title]] of Object.entries(ICONS)) write('img/wx/' + name + '.svg', photo(name, title));
 
 // ---- region maps: 600x400, with a mask file per forecast zone ---------------------------------------------------
-// Quillmere County: a lake basin in the west, a river valley, high country and a pass to the east.
-const Q_ZONES = {
-  'z-wren': 'M20 20 L214 20 L236 150 L206 380 L20 380 Z',
-  'z-quill-valley': 'M214 20 L392 20 L372 196 L404 380 L206 380 L236 150 Z',
-  'z-quill-high': 'M392 20 L580 20 L580 380 L404 380 L372 196 Z',
-  'z-cinder': 'M372 172 L580 206 L580 262 L382 222 Z',
-};
-// Saltgrass Coast: the ocean to the west, Marrowby Bay, the coast, inland valleys and the heights.
-const COAST = 'M168 20 C150 80 176 130 160 180 C150 210 176 232 196 236 C214 238 226 252 214 268 C200 284 172 286 168 310 C162 342 176 360 170 380';
-const S_ZONES = {
-  'z-saltgrass-coast': COAST + ' L292 380 L284 20 Z',
-  'z-marrow': 'M188 224 C206 222 232 236 236 256 C240 276 224 300 196 304 C184 290 182 284 176 280 C196 276 212 268 214 258 C212 246 198 238 188 236 Z',
-  'z-saltgrass-inland': 'M284 20 L580 20 L580 380 L292 380 Z',
-  'z-tamsin': 'M362 40 L522 36 L546 172 L384 186 Z',
-};
+// The shapes are those of dev/geography.cjs: Quillmere County, a lake basin in the west, a river valley, high country
+// and a pass to the east; the Saltgrass Coast, the ocean to the west, Marrowby Bay, the coast, inland valleys and the
+// heights.
+const GEO = require('./geography.cjs'), RELIEF = require('./relief.cjs');
+const { Q_ZONES, COAST, S_ZONES } = GEO;
 const REGIONS = {
   quillmere: ['Quillmere County', Q_ZONES, {
     'z-wren': ['Wren Lake Basin', 100, 340], 'z-quill-valley': ['Quillmere Valley', 300, 70], 'z-quill-high': ['Quillmere High Country', 486, 70],
@@ -118,26 +172,26 @@ function baseMap(key) {
   if (key === 'quillmere') parts.push(
     '<path d="M214 20 L392 20 L372 196 L404 380 L206 380 L236 150 Z" fill="#eef1e6"/>',
     '<path d="M392 20 L580 20 L580 380 L404 380 L372 196 Z" fill="#eeeae0"/>',
-    peaks([[430, 60], [470, 100], [520, 80], [548, 140], [450, 160], [500, 300], [546, 330], [440, 330], [520, 190]]),
+    peaks(GEO.Q_PEAKS),
     trees([[60, 60], [80, 70], [150, 60], [170, 300], [60, 320], [90, 350], [280, 110], [330, 330], [250, 300]]),
-    '<path d="M64 130 C90 110 140 112 160 140 C178 166 170 214 150 250 C132 282 96 290 76 262 C58 238 70 210 62 186 C54 162 48 146 64 130 Z" fill="#9ccbea" stroke="#5d9ac7" stroke-width="2"/>',
+    `<path d="${GEO.WREN_LAKE}" fill="#9ccbea" stroke="#5d9ac7" stroke-width="2"/>`,
     '<text x="112" y="196" font-family="Arial,sans-serif" font-size="12" font-style="italic" fill="#2f6e9f" text-anchor="middle">Wren Lake</text>',
-    '<path d="M158 238 C210 250 250 246 290 232 C330 218 360 224 392 210" fill="none" stroke="#5d9ac7" stroke-width="3"/>',
+    `<path d="${GEO.QUILL_RIVER}" fill="none" stroke="#5d9ac7" stroke-width="3"/>`,
     '<text x="262" y="262" font-family="Arial,sans-serif" font-size="10" font-style="italic" fill="#2f6e9f">Quill River</text>',
-    '<path d="M150 212 C200 222 252 232 300 230 C350 228 380 206 430 212 C480 218 520 232 580 238" fill="none" stroke="#ffffff" stroke-width="6"/>',
-    '<path d="M150 212 C200 222 252 232 300 230 C350 228 380 206 430 212 C480 218 520 232 580 238" fill="none" stroke="#c0392b" stroke-width="2.4"/>',
+    `<path d="${GEO.ROUTE_9}" fill="none" stroke="#ffffff" stroke-width="6"/>`,
+    `<path d="${GEO.ROUTE_9}" fill="none" stroke="#c0392b" stroke-width="2.4"/>`,
     '<text x="560" y="230" font-family="Arial,sans-serif" font-size="10" fill="#7b2a1f" text-anchor="end">Route 9</text>');
   else parts.push(
-    '<path d="M0 0 L168 0 ' + COAST.slice(COAST.indexOf('C')) + ' L170 400 L0 400 Z" fill="#a8d0ec"/>',
+    `<path d="${GEO.OCEAN}" fill="#a8d0ec"/>`,
     '<path d="M284 20 L580 20 L580 380 L292 380 Z" fill="#eef1e6"/>',
     '<path d="M362 40 L522 36 L546 172 L384 186 Z" fill="#eeeae0"/>',
-    peaks([[410, 80], [460, 70], [500, 110], [430, 140]]),
+    peaks(GEO.S_PEAKS),
     trees([[320, 60], [340, 240], [380, 300], [520, 260], [300, 330], [560, 220]]),
     '<path d="' + COAST + '" fill="none" stroke="#5d9ac7" stroke-width="2"/>',
     '<text x="70" y="200" font-family="Arial,sans-serif" font-size="13" font-style="italic" fill="#2f6e9f" text-anchor="middle">Pacific Ocean</text>',
     '<text x="204" y="258" font-family="Arial,sans-serif" font-size="9" font-style="italic" fill="#2f6e9f" text-anchor="middle">Marrowby Bay</text>',
-    '<path d="M210 110 C230 150 236 200 230 240 M230 160 C300 150 380 130 450 112" fill="none" stroke="#ffffff" stroke-width="6"/>',
-    '<path d="M210 110 C230 150 236 200 230 240 M230 160 C300 150 380 130 450 112" fill="none" stroke="#c0392b" stroke-width="2.4"/>',
+    `<path d="${GEO.COAST_ROAD}" fill="none" stroke="#ffffff" stroke-width="6"/>`,
+    `<path d="${GEO.COAST_ROAD}" fill="none" stroke="#c0392b" stroke-width="2.4"/>`,
     '<text x="330" y="160" font-family="Arial,sans-serif" font-size="10" fill="#7b2a1f">Coast Road</text>');
   for (const d of Object.values(zones)) parts.push(`<path d="${d}" fill="none" stroke="#6f6550" stroke-width="1.3" stroke-dasharray="5 4"/>`);
   for (const [label, x, y] of Object.values(labels)) parts.push(`<text x="${x}" y="${y}" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="#4d4638" text-anchor="middle" letter-spacing=".5">${label.toUpperCase()}</text>`);
@@ -147,8 +201,24 @@ function baseMap(key) {
     '</svg>');
   return parts.join('\n');
 }
-for (const [key, [, zones]] of Object.entries(REGIONS)) {
+// The topographic basemap of each region: the shaded relief of dev/relief.cjs, with the roads, rivers and shores
+// drawn over it as a transparent layer (the pages set the names over both, at a size that does not change with the
+// map's). A second layer holds the forecast zones' edges, for the hazard maps.
+const LINES = {
+  quillmere: () => [`<path d="${GEO.WREN_LAKE}" fill="none" stroke="#6c9cc4" stroke-width="1"/>`,
+    `<path d="${GEO.QUILL_RIVER}" fill="none" stroke="#7fb0d8" stroke-width="2"/>`,
+    ...GEO.Q_LANES.map(d => `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="2.2" opacity=".9"/><path d="${d}" fill="none" stroke="#9a8f7c" stroke-width=".7" stroke-dasharray="3 2"/>`),
+    `<path d="${GEO.ROUTE_9}" fill="none" stroke="#a65d22" stroke-width="3.6" stroke-linecap="round"/>`, `<path d="${GEO.ROUTE_9}" fill="none" stroke="#f5b85f" stroke-width="2.2" stroke-linecap="round"/>`],
+  saltgrass: () => [`<path d="${COAST}" fill="none" stroke="#6c9cc4" stroke-width="1"/>`,
+    ...GEO.S_LANES.map(d => `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="2.2" opacity=".9"/><path d="${d}" fill="none" stroke="#9a8f7c" stroke-width=".7" stroke-dasharray="3 2"/>`),
+    `<path d="${GEO.COAST_ROAD}" fill="none" stroke="#a65d22" stroke-width="3.6" stroke-linecap="round"/>`, `<path d="${GEO.COAST_ROAD}" fill="none" stroke="#f5b85f" stroke-width="2.2" stroke-linecap="round"/>`],
+};
+const layer = (title, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" aria-hidden="true"><title>${title}</title>\n${body.join('\n')}\n</svg>`;
+for (const [key, [name, zones]] of Object.entries(REGIONS)) {
   write('img/map/' + key + '.svg', baseMap(key));
+  writeBinary('img/map/' + key + '-relief.png', RELIEF.png(key));
+  write('img/map/' + key + '-lines.svg', layer(name + ': roads, rivers and shores', LINES[key]()));
+  write('img/map/' + key + '-zones.svg', layer(name + ': forecast zones', Object.values(zones).map(d => `<path d="${d}" fill="none" stroke="#5a5446" stroke-width="1.1" stroke-dasharray="5 4"/>`)));
   for (const [zid, d] of Object.entries(zones)) write('img/map/' + zid + '.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400"><path d="${d}" fill="#000000"/></svg>`);
 }
 
@@ -161,6 +231,47 @@ const EMBLEM = `<circle cx="32" cy="32" r="30" fill="#0c4a7d"/><circle cx="32" c
 const DEFS = '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f97d6"/><stop offset="1" stop-color="#9fcdf0"/></linearGradient></defs>';
 write('img/logo.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Rainshadow"><title>Rainshadow</title>${DEFS}${EMBLEM}</svg>`);
 write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${DEFS}${EMBLEM}</svg>`);
+// The site banner: a picture band across the top of every page, as the weather service's site has one. A storm over
+// the windward slopes on the left, the ridge, and the dry, sunny lee on the right: a rain shadow. The emblem sits at
+// its left end and the site's name and line beside it, drawn into the picture as the service's banner carries its
+// name; the page keeps both as text for screen readers.
+const NAME = (x, y, size, y2, size2) => `<filter id="ts" x="-5%" y="-30%" width="110%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.3" flood-color="#0b2a40" flood-opacity=".75"/></filter>
+<g font-family="Arial,Helvetica,sans-serif" filter="url(#ts)"><text x="${x}" y="${y}" font-size="${size}" font-weight="700" letter-spacing=".3" fill="#ffffff">Rainshadow</text>
+<text x="${x}" y="${y2}" font-size="${size2}" letter-spacing=".2" fill="#e6f1fb">Forecasts, alerts and watches for your places</text></g>`;
+{
+  const W = 1170, H = 92;
+  const ridge = (pts, fill) => `<path d="M0 ${H} ` + pts.map(([x, y]) => `L${x} ${y}`).join(' ') + ` L${W} ${H} Z" fill="${fill}"/>`;
+  const back = [[0, 70], [90, 64], [180, 66], [260, 58], [340, 62], [430, 50], [520, 44], [600, 30], [650, 22], [700, 34], [760, 46], [840, 52], [930, 58], [1010, 54], [1090, 62], [1170, 60]];
+  const front = [[0, 80], [120, 76], [240, 78], [330, 72], [420, 66], [500, 62], [560, 52], [620, 40], [660, 36], [720, 48], [800, 64], [880, 70], [980, 74], [1080, 72], [1170, 76]];
+  const streaks = range(46).map(i => { const x = 60 + i * 11.5 + (i % 3) * 3, y = 24 + (i % 5) * 5; return `<line x1="${f1(x)}" y1="${y}" x2="${f1(x - 7)}" y2="${y + 22 + (i % 4) * 4}"/>`; }).join('');
+  const storm = [[70, 18, 44], [130, 12, 52], [200, 20, 46], [270, 14, 50], [340, 22, 44], [410, 16, 48], [480, 24, 40], [540, 20, 36]]
+    .map(([x, y, w]) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${f1(w * 0.42)}"/>`).join('');
+  write('img/banner.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMid slice" role="img" aria-label="Rainshadow">
+<title>Rainshadow</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#173f66"/><stop offset=".45" stop-color="#2c6aa5"/><stop offset=".7" stop-color="#4f93cf"/><stop offset="1" stop-color="#8cc3ea"/></linearGradient>
+<radialGradient id="sun" cx="1010" cy="26" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff3b0"/><stop offset=".18" stop-color="#ffe17a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe17a" stop-opacity="0"/></radialGradient>
+<linearGradient id="lee" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4d6b55" stop-opacity="0"/><stop offset=".55" stop-color="#a98f55"/><stop offset="1" stop-color="#c7a868"/></linearGradient>${DEFS.slice(6, -7)}</defs>
+<rect width="${W}" height="${H}" fill="url(#sky)"/>
+<rect width="${W}" height="${H}" fill="url(#sun)"/>
+<g fill="#5d6f82" opacity=".85">${storm}</g>
+<g stroke="#b9d5ee" stroke-width="1.4" stroke-linecap="round" opacity=".55">${streaks}</g>
+${ridge(back, '#40627f')}
+<path d="M620 40 L650 22 L680 30 L700 34 L686 40 L664 34 L648 42 Z" fill="#eef4f9"/>
+${ridge(front, '#1d3a55')}
+<rect x="640" y="60" width="${W - 640}" height="${H - 60}" fill="url(#lee)" opacity=".55"/>
+<g transform="translate(16 14) scale(1)">${EMBLEM}</g>
+${NAME(98, 46, 27, 68, 12.5)}
+</svg>`);
+  // On a phone the band is 64 pixels tall and as wide as the screen: the same picture, smaller, the name over it.
+  write('img/banner-phone.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 64" width="390" height="64" preserveAspectRatio="xMinYMid slice" role="img" aria-label="Rainshadow">
+<title>Rainshadow</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#173f66"/><stop offset=".45" stop-color="#2c6aa5"/><stop offset=".7" stop-color="#4f93cf"/><stop offset="1" stop-color="#8cc3ea"/></linearGradient>${DEFS.slice(6, -7)}</defs>
+<rect width="390" height="64" fill="url(#sky)"/>
+<g transform="scale(${f1(64 / H * 100 / 100)})"><g fill="#5d6f82" opacity=".85">${storm}</g><g stroke="#b9d5ee" stroke-width="1.4" stroke-linecap="round" opacity=".55">${streaks}</g>${ridge(back, '#40627f')}${ridge(front, '#1d3a55')}</g>
+<g transform="translate(10 10) scale(.69)">${EMBLEM}</g>
+${NAME(62, 32, 20, 49, 10.5)}
+</svg>`);
+}
 write('img/graph-thumb.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 100" width="190" height="100" role="img" aria-label="Hourly weather forecast graph">
 <title>Hourly weather forecast graph</title><rect width="190" height="100" fill="#ffffff" stroke="#9aa9b8"/>
 <g stroke="#e3e8ee"><line x1="8" y1="20" x2="182" y2="20"/><line x1="8" y1="34" x2="182" y2="34"/><line x1="8" y1="60" x2="182" y2="60"/><line x1="8" y1="84" x2="182" y2="84"/><line x1="64" y1="6" x2="64" y2="94"/><line x1="122" y1="6" x2="122" y2="94"/></g>
@@ -209,9 +320,10 @@ for (const [key, fill, ink, title] of AQI) write('img/aqi/' + key + '.svg', `<sv
 
 // ---- write, or compare with the committed files --------------------------------------------------------------------
 const committed = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? committed(path.join(dir, e.name)) : [path.relative(WWW, path.join(dir, e.name)).split(path.sep).join('/')]);
-const ours = [...committed(path.join(WWW, 'img')), 'icon.svg'].filter(f => f.endsWith('.svg'));
+const ours = [...committed(path.join(WWW, 'img')), 'icon.svg'].filter(f => f.endsWith('.svg') || f.endsWith('.png'));
 if (check) {
-  const differ = [...out].filter(([rel, text]) => !fs.existsSync(path.join(WWW, rel)) || fs.readFileSync(path.join(WWW, rel), 'utf8') !== text).map(([rel]) => rel);
+  const same = (rel, data) => Buffer.isBuffer(data) ? fs.readFileSync(path.join(WWW, rel)).equals(data) : fs.readFileSync(path.join(WWW, rel), 'utf8') === data;
+  const differ = [...out].filter(([rel, data]) => !fs.existsSync(path.join(WWW, rel)) || !same(rel, data)).map(([rel]) => rel);
   const extra = ours.filter(f => !out.has(f));
   if (differ.length || extra.length) { console.error('Pictures differ from a fresh drawing: ' + [...differ, ...extra.map(f => f + ' (not drawn)')].join(', ')); process.exit(1); }
   console.log('OK: ' + out.size + ' pictures match a fresh drawing.');

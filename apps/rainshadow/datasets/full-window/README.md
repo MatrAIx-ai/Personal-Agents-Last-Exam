@@ -4,7 +4,7 @@ An invented two-region world and one account's use of Rainshadow (Maya Chen, acc
 
 | File | What it is |
 | --- | --- |
-| `seed.json` | The App seed, as Infra passes it to `env.load_seed` (compact JSON, 1,319,281 bytes). |
+| `seed.json` | The App seed, as Infra passes it to `env.load_seed` (compact JSON, 1,672,824 bytes). |
 | `clock.json` | The dataset clock, `2026-12-31T20:00:00-07:00` (Denver): pass it as `virtual_now` with the seed. |
 | `dataset.json` | Provenance in the `pale.dataset.v1` contract: one synthetic source, the generators, the seed of the steady records and the resulting counts. |
 | `coverage.json`, `coverage.md` | Date coverage by record family and month, with gaps, the forecast and announced times kept apart, and states at the clock. |
@@ -13,7 +13,7 @@ An invented two-region world and one account's use of Rainshadow (Maya Chen, acc
 
 Infra loads it like any Task history: `env.load_seed` with `data` = `seed.json`, `virtual_now` = the clock above, and the account's binding (`fixtures/binding.json`, account `rainshadow-maya`).
 
-- `node tests/dataset.integration.cjs --runtime DIR` does this on the public runtime and reads the data back through the Agent's MCP tools (every place's issuances month by month, a past air-quality outlook, every alert thread, the watches, notices and saved places, the newest observation), then makes one write and resets. The whole request is 1,319,495 bytes, inside Core's 2 MiB limit for one MCP message.
+- `node tests/dataset.integration.cjs --runtime DIR` does this on the public runtime and reads the data back through the Agent's MCP tools (every place's issuances month by month, a past air-quality outlook, every alert thread, the watches, notices and saved places, the newest observation), then makes one write and resets. The whole request is 1,673,038 bytes, inside Core's 2 MiB limit for one MCP message.
 - `node examples/web.cjs --runtime DIR --dataset full-window` opens the web pages on it, at the dataset clock.
 
 ## What is in it
@@ -23,6 +23,8 @@ Three parts, replayed together in time order through the App's own handlers:
 1. **The fixture's scripted history, unchanged** (`dev/history.cjs` and the three detailed days of `dev/build-fixture.cjs`, 1 January 2025 to 20 November 2026): Friday drives over Cinderhorn Pass watched for gusts, Saturday hikes at Wren Lake watched for rain and thunder, her mother's walks at Marrowby in smoke season, 46 alert threads through two winters and two summers, the places and preferences she changes with the seasons, and 18 to 20 November 2026 in full.
 2. **Its continuation to the end of the year** (21 November to 31 December 2026): the Saturday hike and walk the fixture's last afternoon set watches for, a Thanksgiving storm on the pass and a walk with her mother, king tides, a drive moved from Friday to Saturday because of gusts, Christmas on the coast, quiet hours moved to 21:30 after late notices, and the New Year storm: a Winter Storm Warning in effect at the clock and a watch for a drive on New Year's Day, still open. The last day has both sources' issuances for the four places she follows, each with its weather (the New Year storm on the pass and over Quillmere and Wren Lake, Pacific rain reaching Marrowby late on New Year's Day), and every place's air quality.
 3. **The steady records a weather app keeps in between** (seeded): the Regional Air Board's weekly seven-day outlook for Marrowby (Mondays) and a fortnightly one for Tamsin Heights (Thursdays), with smoke weeks where the history's air-quality alerts have them; the forecast office's Quillmere issuance every other Monday; and three or four routine advisories a month (fog, cold, freeze, wind, heat, thunderstorms, coastal flooding, pass snow) through the seasons. The ones for her mother's bay shore and, in ski season, for the pass reach her as notices; as in the history, she acknowledges every flood alert for her mother's house within hours and no wind alert.
+
+Each weather issuance has hourly and daily rows as a forecast office issues them: by the hour the temperature, feels-like, dew point, relative humidity, sky cover, chance of precipitation and of thunder, amount, wind speed, gusts and direction, and the sky; by day the high and low with the chances by day and by night, and the day's and the night's words, the wind named (Skyline Weather, a commercial feed, gives the core hourly elements only: no dew point, humidity, sky cover or wind direction).
 
 At the clock: 346 issuances, 50 observations, 140 alert threads with 164 messages, 3 saved places, 35 watches, 104 notices, 35 acknowledgements and 771 activity rows. The seed schema caps issuances at 400 and alerts at 200; the dataset leaves room under both for a Task's own records.
 

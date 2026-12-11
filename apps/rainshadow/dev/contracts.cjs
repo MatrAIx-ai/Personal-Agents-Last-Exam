@@ -44,11 +44,19 @@ const describe = (schema, description) => ({ ...schema, description });
 const zone = obj({ id, name: str(1, 120) });
 const place = obj({ id, name: str(1, 120), region: str(1, 120), timezone: str(1, 64), zone_ids: arr(id, { minItems: 1, maxItems: 8, uniqueItems: true }) });
 const source = obj({ id, name: str(1, 120), kind: en('weather', 'air_quality') });
+// An hour of a forecast. Dew point, relative humidity, sky cover and wind direction (degrees from which it blows) are
+// optional: the weather service's point forecasts carry them and its hourly graph draws them; older issuances may not.
+const HOUR_REQUIRED = ['start', 'temp_c', 'apparent_temp_c', 'pop', 'precip_mm', 'wind_kph', 'gust_kph', 'thunder_prob', 'sky'];
 const hourlyRow = obj({
   start: ts, temp_c: num(-90, 60), apparent_temp_c: num(-110, 70), pop: num(0, 100), precip_mm: num(0, 500),
   wind_kph: num(0, 400), gust_kph: num(0, 500), thunder_prob: num(0, 100), sky: en(...SKY),
-});
-const dailyWeather = obj({ date, headline: str(1, 160), summary: str(1, 600), high_c: num(-90, 60), low_c: num(-90, 60), pop_day: num(0, 100), pop_night: num(0, 100) });
+  dewpoint_c: num(-90, 40), humidity: num(0, 100), sky_cover: num(0, 100), wind_dir: num(0, 360),
+}, HOUR_REQUIRED);
+// A day of a forecast: the day period's headline and words, and optionally the night's, as a forecast office writes
+// its periods (Friday, Friday Night).
+const DAY_REQUIRED = ['date', 'headline', 'summary', 'high_c', 'low_c', 'pop_day', 'pop_night'];
+const dailyWeather = obj({ date, headline: str(1, 160), summary: str(1, 600), high_c: num(-90, 60), low_c: num(-90, 60), pop_day: num(0, 100), pop_night: num(0, 100),
+  night_headline: str(1, 160), night_summary: str(1, 600) }, DAY_REQUIRED);
 const dailyAir = obj({ date, aqi: int(0, 500), pollutant: en(...POLLUTANT) }, ['date', 'aqi']);
 const issuance = obj({
   id, source_id: id, place_id: id, issued_at: ts,
@@ -156,8 +164,10 @@ const issuanceOut = obj({ id, issued_at: ts, is_latest: bool });
 const hourlyOut = obj({
   start: ts, temp: { type: 'number' }, apparent_temp: { type: 'number' }, pop: num(0, 100), precip: { type: 'number' },
   wind: { type: 'number' }, gust: { type: 'number' }, thunder_prob: num(0, 100), sky: en(...SKY),
-});
-const dailyWeatherOut = obj({ date, headline: str(1, 160), summary: str(1, 600), high: { type: 'number' }, low: { type: 'number' }, pop_day: num(0, 100), pop_night: num(0, 100) });
+  dewpoint: { type: 'number' }, humidity: num(0, 100), sky_cover: num(0, 100), wind_dir: num(0, 360),
+}, ['start', 'temp', 'apparent_temp', 'pop', 'precip', 'wind', 'gust', 'thunder_prob', 'sky']);
+const dailyWeatherOut = obj({ date, headline: str(1, 160), summary: str(1, 600), high: { type: 'number' }, low: { type: 'number' }, pop_day: num(0, 100), pop_night: num(0, 100),
+  night_headline: str(1, 160), night_summary: str(1, 600) }, ['date', 'headline', 'summary', 'high', 'low', 'pop_day', 'pop_night']);
 const dailyAirOut = obj({ date, aqi: int(0, 500), category: en(...AQI_CATEGORY), pollutant: nullable(en(...POLLUTANT)) });
 const coverageReason = nullable(en('no_issuance', 'outside_issuance', 'partial', 'no_hourly_product'));
 const alertSummary = obj({

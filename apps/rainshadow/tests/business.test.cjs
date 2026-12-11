@@ -228,7 +228,10 @@ test('T05 [W2] coverage and gaps; no issuance; pagination; no fallback to anothe
 test('T06 [W2] rows as issued; date boundaries in the place\'s time zone, for two zones', () => {
   const app = fixture(), day = { start: at(SAT, '00:00'), end: at(SUN, '00:00') };
   const wren = app.call('forecast.daily', { id: WREN, ...day });
-  assert.deepEqual(wren.rows, [{ date: SAT, headline: 'Strong storms, 60%', summary: 'Storms develop late in the day.', high: 12.3, low: 1.5, pop_day: 60, pop_night: 85 }]);
+  // A day and its night, each in the words a forecast office writes, the wind named.
+  assert.deepEqual(wren.rows, [{ date: SAT, headline: 'Rain likely', summary: 'Rain likely, with a high near 12 °C. Chance of precipitation is 60 %. Southwest wind 5 to 20 km/h, with gusts as high as 45 km/h.',
+    high: 12.3, low: 1.5, pop_day: 60, pop_night: 85, night_headline: 'Thunderstorms likely',
+    night_summary: 'Showers and thunderstorms likely, with a low around 2 °C. Chance of precipitation is 85 %. West wind 10 to 25 km/h, with gusts as high as 50 km/h.' }]);
   assert.deepEqual(wren.coverage, { requested_days: 1, covered_days: 1, missing: [], reason: null });
   const morning = app.call('forecast.hourly', { id: WREN, start: at(SAT, '09:00'), end: at(SAT, '13:00') });
   assert.ok(morning.rows.every(r => r.pop <= 15), 'the hours a morning visitor cares about differ from the daily headline');

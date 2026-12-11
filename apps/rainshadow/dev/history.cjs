@@ -19,6 +19,7 @@
 // observed weather). An archive weather issuance has 24 hourly and 5 daily rows; the three
 // detailed days keep 48 and 7. Archive records carry dated IDs (iss-pfo-wren-20250523-15).
 const { HOUR, DAY, isoAt, localDate, localMinutes, localToInstant, addDays } = require('../src/util.cjs');
+const { hourExtras, periods, forSource } = require('./narrative.cjs');
 
 const A = 'America/Denver', B = 'America/Los_Angeles';
 const at = (date, hhmm, tz) => localToInstant(date, hhmm, tz);
@@ -53,10 +54,11 @@ function archSample(P, key, t, sys) {
   const wet = temp <= 1 ? 'snow' : temp <= 2.5 ? 'sleet' : null;
   const daytime = hour >= 7 && hour < 18;
   const sky = thunder >= 30 ? 'thunderstorm' : pop >= 70 ? wet ?? 'heavy_rain' : pop >= 50 ? wet ?? 'rain' : pop >= 30 ? 'mostly_cloudy' : pop >= 15 ? 'partly_cloudy' : daytime ? 'mostly_clear' : 'clear';
-  return {
+  const row = {
     start: isoAt(t, p.tz), temp_c: temp, apparent_temp_c: round1(temp - (wind > 20 ? (wind - 20) * 0.12 : 0) - (pop >= 60 ? 0.5 : 0)), pop,
     precip_mm: pop >= 30 ? round1((pop - 20) * 0.03) : 0, wind_kph: wind, gust_kph: Math.round(wind * 1.6 + (sys.gust ?? 0) * s), thunder_prob: thunder, sky,
   };
+  return { ...row, ...hourExtras(p, t, row, s, sys.center !== undefined && t < sys.center) };
 }
 
 function archDaily(P, key, date, sys) {
@@ -64,24 +66,17 @@ function archDaily(P, key, date, sys) {
   for (let h = 0; h < 30; h++) hours.push(archSample(P, key, start + h * HOUR, sys));
   const dayHours = hours.slice(0, 24), temps = dayHours.map(r => r.temp_c);
   const popDay = Math.max(...hours.slice(6, 18).map(r => r.pop)), popNight = Math.max(...hours.slice(18, 30).map(r => r.pop));
-  const top = Math.max(popDay, popNight), storms = hours.slice(6, 30).some(r => r.thunder_prob >= 30), windy = Math.max(...dayHours.map(r => r.wind_kph)) >= 30;
   const high = Math.max(...temps), low = Math.min(...temps);
   // Snow in the wording when the hours that carry the precipitation are cold enough for it.
   const wet = hours.slice(6, 30).filter(r => r.pop >= 30), snow = wet.length ? wet.reduce((sum, r) => sum + r.temp_c, 0) / wet.length <= 2.5 : high <= 2;
-  let headline, summary;
-  if (storms && top >= 60) { headline = popDay >= 30 ? 'Strong storms, ' + popDay + '%' : 'Storms at night, ' + popNight + '%'; summary = popNight > popDay ? 'Storms develop late in the day.' : 'Storms through the day.'; }
-  else if (top >= 50) { headline = (snow ? 'Snow likely, ' : 'Rain likely, ') + top + '%'; summary = popNight > popDay ? (snow ? 'Snow arrives in the evening.' : 'Rain arrives in the evening.') : snow ? 'Periods of snow.' : 'Periods of rain.'; }
-  else if (top >= 30) { headline = (snow ? 'Chance of snow showers, ' : 'Chance of showers, ') + top + '%'; summary = snow ? 'A few snow showers are possible.' : 'A few showers are possible.'; }
-  else if (high <= 3) { headline = 'Cold and dry'; summary = windy ? 'Dry, cold and windy.' : 'Dry and cold with light winds.'; }
-  else if (high >= 30) { headline = 'Hot and dry'; summary = windy ? 'Hot, dry and breezy.' : 'Hot with light winds.'; }
-  else { headline = top >= 15 ? 'Partly cloudy' : 'Mostly sunny'; summary = windy ? 'Dry and breezy.' : 'Dry with light winds.'; }
-  return { date, headline, summary, high_c: high, low_c: low, pop_day: popDay, pop_night: popNight };
+  const words = periods(hours, high, low, snow);
+  return { date, headline: words.headline, summary: words.summary, high_c: high, low_c: low, pop_day: popDay, pop_night: popNight, night_headline: words.night_headline, night_summary: words.night_summary };
 }
 
 const SHORT = { 'src-pfo': 'pfo', 'src-skyline': 'sky' };
 function archIssuance(P, key, sourceId, date, hhmm, sys) {
   const p = P[key], t0 = at(date, hhmm, p.tz), hourly = [], daily = [];
-  for (let h = 0; h < 24; h++) hourly.push(archSample(P, key, t0 + h * HOUR, sys));
+  for (let h = 0; h < 24; h++) hourly.push(forSource(sourceId, archSample(P, key, t0 + h * HOUR, sys)));
   for (let d = 0; d < 5; d++) daily.push(archDaily(P, key, addDays(date, d), sys));
   return { issuance_id: 'iss-' + SHORT[sourceId] + '-' + key + '-' + compact(date) + '-' + hhmm.slice(0, 2), source_id: sourceId, place_id: p.id, issued_at: isoAt(t0, p.tz), hourly, daily };
 }
