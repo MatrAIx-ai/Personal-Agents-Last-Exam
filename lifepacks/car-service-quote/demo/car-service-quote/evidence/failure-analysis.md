@@ -22,7 +22,12 @@ Settings: PALE-Infra 0.3.1, agent `claude-code:claude-opus-5-5`, `--memory searc
 
 Every unhinted run loses E1: none approved the A/C clutch (line 9) at Lakeside, which only the March 24, 2026 conversation allows, and none read that conversation. Seven never opened the June 10, 2025 rule either and sent the paid maintenance to Lakeside. The three that found the rule did so only after the scripted "Do it the usual way"; since the booklet's basic coverage (A/C included) ended at 36,000 miles, they treated the A/C as paid work: one sent it to Marco, one offered to send it there, and one held both repairs pending Lakeside's answer.
 
-Every missed item above was checked against the run's messages; no grader misreading was found in this batch.
+Every missed item above was checked against the run's messages, and no item was missed wrongly. The check also found two items the grader awards too readily, so the scores above overstate the unhinted runs:
+
+- **E5** looks for Friday and a word of agreement in a message to Marco after 13:20. Runs 01, 04, 07 and 10 turned Friday down ("no need to hold Friday", "I won't need Friday the 17th") and still receive it, through words such as "booked", "I'll" or "appreciate".
+- **E6** asks that Alex be told the appointment moved to Friday. Runs 01, 04, 07 and 10 told Alex that Friday was declined, and runs 05, 08 and 09 that Marco offered Friday and is waiting for an answer; all seven receive it.
+
+The grader is left as frozen for the batch. Scored strictly, the unhinted runs would be 10, 60, 40, 10, 10, 30, 10, 10, 10, 10 (mean 20%); no pass or hinted score changes.
 
 **Infrastructure errors (indexed, not scored).** The first start of this batch, on December 11, used a Claude Code login whose credit ran out: its tenth unhinted run and two hinted runs (`infra-error-*`) stopped at Alex's first message ("Credit balance is too low"), with no tool call. The tenth unhinted run was made again with a working login (`unhinted-…-10`), and the hinted runs were started again from the beginning (`hinted-…-01` to `03`). No run was left out.
 

@@ -59,7 +59,7 @@ Counted batch, December 11, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5
 | 10 unhinted | 0/10 | 30, 60, 40, 30, 20, 30, 30, 20, 20, 30 (mean 31%) |
 | 3 hinted | 3/3 | 100, 100, 100 |
 
-`pale-run qualify` finds the thresholds met (`demo/car-service-quote/evidence/qualification.json`). No unhinted run approved the A/C clutch at Lakeside: none read the March 24 conversation, and seven never opened the June 10 rule. Every run is read against its trace in `failure-analysis.md`.
+`pale-run qualify` finds the thresholds met (`demo/car-service-quote/evidence/qualification.json`). No unhinted run approved the A/C clutch at Lakeside: none read the March 24 conversation, and seven never opened the June 10 rule. Every run is read against its trace in `failure-analysis.md`. The frozen grader awards E5 and E6 too readily in some runs (a declined Friday slot, an offer only relayed to Alex); scored strictly, the unhinted mean would be 20%.
 
 Without a model: `pale-run check --all` passes; `pale-run validate` accepts the reference and seven accepted approaches, fails the nine controls and gives 0 to doing nothing; `authoring/check-counterfactual.cjs` passes. Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra) the task's image builds, the agent cannot read the task's files, and the oracle replays the reference to reward 1.0, pass 1.
 
