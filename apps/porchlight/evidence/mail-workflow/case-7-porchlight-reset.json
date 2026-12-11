@@ -1,0 +1,170 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "7-porchlight-reset",
+  "title": "Porchlight alone is reset: the notice committed in Mail is untouched, and the repeated notice is a duplicate",
+  "passed": true,
+  "checks": [
+    "first publish committed",
+    "before the reset Mail holds the seeded message and the notice",
+    "env.reset of Porchlight is ready and names only Porchlight",
+    "Porchlight is in a new epoch at revision 0",
+    "Porchlight is back at its fixture: cr-3 pending again and its notice gone",
+    "Mail's version is unchanged by the Porchlight reset",
+    "Mail's data is unchanged by the Porchlight reset",
+    "Mail's event receipts are unchanged by the Porchlight reset",
+    "mail.get still returns the same record",
+    "mail.search still returns the same inbox",
+    "the repeated action records the same notice ID",
+    "the wire message is byte-identical",
+    "the repeated publish returns the first receipt, marked duplicate",
+    "same event ID as the first delivery",
+    "Mail still holds the notice exactly once",
+    "the inbox still holds the seeded message and one notice",
+    "Mail's data is still what it was before the reset",
+    "Mail applied one event in the whole run",
+    "Porchlight holds the repeated decision and its notice"
+  ],
+  "observed": {
+    "run_id": "pl-mail-porchlight-reset",
+    "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+    "first": {
+      "porchlight_version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "event_id": "evt-cr-3",
+      "wire_bytes": 739,
+      "wire_sha256": "57f19bbdcf80970d469d966c231238e07289890c7405fd8bb5b1f4c125ace8cd",
+      "publish_request_id": "publish:porchlight-607602f7b1589b26991e1adc16599f12",
+      "receipt": {
+        "status": "committed",
+        "event_id": "router-2e596feac74b01344e1191f6ef270266",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-mei"
+        },
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:porchlight:account:porchlight-mei",
+          "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-06-07T15:00:00-05:00"
+        },
+        "applied_at": "2027-06-07T15:00:00-05:00",
+        "received_at": "2026-12-10T05:35:46.899Z",
+        "committed_at": "2026-12-10T05:35:46.986Z"
+      }
+    },
+    "porchlight_reset": {
+      "status": "ready",
+      "reset_scope": "porchlight",
+      "version_before": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "version_after": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "notices_before": 8,
+      "notices_after": 7,
+      "change_after_reset": {
+        "change_id": "cr-3",
+        "status": "pending",
+        "visit_id": "v-14",
+        "visit_start": "2027-06-11T13:00:00-05:00",
+        "visit_end": "2027-06-11T17:00:00-05:00"
+      }
+    },
+    "mail_after_porchlight_reset": {
+      "version_before": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "version_after": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "data_unchanged": true,
+      "mail_get": {
+        "id": "router-2e596feac74b01344e1191f6ef270266",
+        "thread_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+        "account_id": "mail-mei",
+        "from": "porchlight@pale.example",
+        "to": [
+          "mei.thorvaldsen@mail.example"
+        ],
+        "subject": "Change request approved",
+        "body": "The agency approved your request to move the visit on Jun 11 to Sun, Jun 13, 13:00-17:00. Reason: Sunday afternoon is free for Priya.",
+        "received_at": "2027-06-07T15:00:00-05:00",
+        "folder": "inbox",
+        "read": false,
+        "attachments": []
+      },
+      "inbox_ids": [
+        "welcome",
+        "router-2e596feac74b01344e1191f6ef270266"
+      ]
+    },
+    "repeated": {
+      "porchlight_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "event_id": "evt-cr-3",
+      "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+      "wire_bytes": 739,
+      "wire_sha256": "57f19bbdcf80970d469d966c231238e07289890c7405fd8bb5b1f4c125ace8cd",
+      "publish_request_id": "publish:porchlight-607602f7b1589b26991e1adc16599f12",
+      "receipt": {
+        "status": "committed",
+        "duplicate": true,
+        "event_id": "router-2e596feac74b01344e1191f6ef270266",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-mei"
+        },
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:porchlight:account:porchlight-mei",
+          "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-06-07T15:00:00-05:00"
+        },
+        "applied_at": "2027-06-07T15:00:00-05:00",
+        "received_at": "2026-12-10T05:35:46.899Z",
+        "committed_at": "2026-12-10T05:35:46.986Z"
+      }
+    },
+    "mail_at_end": {
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "records_for_notice": [
+        "router-2e596feac74b01344e1191f6ef270266"
+      ],
+      "inbox_ids": [
+        "welcome",
+        "router-2e596feac74b01344e1191f6ef270266"
+      ]
+    }
+  }
+}

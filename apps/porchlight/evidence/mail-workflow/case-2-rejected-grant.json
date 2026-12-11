@@ -1,0 +1,56 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "2-rejected-grant",
+  "title": "The publisher has no grant for the family member's mailbox",
+  "passed": true,
+  "checks": [
+    "router.publish returns a rejection",
+    "the rejection does not halt the run and names no event",
+    "Mail records are unchanged",
+    "Mail received no event",
+    "the inbox still holds only the seeded message",
+    "Porchlight's state stands: cr-3 approved, its visit moved, the notice recorded"
+  ],
+  "observed": {
+    "run_id": "pl-mail-no-grant",
+    "router_config": "examples/mail-workflow/router-config.other-grant.json",
+    "granted_recipients": [
+      {
+        "app_id": "mail",
+        "account_id": "mail-maya",
+        "channel": "channel.email"
+      }
+    ],
+    "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+    "receipt": {
+      "received_at": "2026-12-10T05:35:19.086Z",
+      "status": "rejected",
+      "code": "recipient_not_authorized"
+    },
+    "mail_messages_before": [
+      "welcome"
+    ],
+    "mail_messages_after": [
+      "welcome"
+    ],
+    "porchlight_change": {
+      "change_id": "cr-3",
+      "status": "approved",
+      "visit_id": "v-14",
+      "visit_start": "2027-06-13T13:00:00-05:00",
+      "visit_end": "2027-06-13T17:00:00-05:00"
+    },
+    "porchlight_notices_total": 8
+  }
+}

@@ -1,0 +1,60 @@
+Written by scripts/capture-logs.cjs with Node.js v21.2.0. Run from apps/porchlight; the checkout path is shown as <checkout>.
+
+$ npm run test:mail
+
+> @pale/app-porchlight@1.0.0 test:mail
+> node --test tests/mail-workflow.test.cjs
+
+TAP version 13
+# Subtest: Porchlight notices reach Mail through router.publish
+    # Subtest: 1 delivered: all five notice types are in Mail under the receipt's event ID
+    ok 1 - 1 delivered: all five notice types are in Mail under the receipt's event ID
+      ---
+      duration_ms: 0.756372
+      ...
+    # Subtest: 2 rejected grant: rejection, Mail unchanged, Porchlight state stands
+    ok 2 - 2 rejected grant: rejection, Mail unchanged, Porchlight state stands
+      ---
+      duration_ms: 0.190285
+      ...
+    # Subtest: 3 unknown recipient: rejected before delivery, Mail unchanged
+    ok 3 - 3 unknown recipient: rejected before delivery, Mail unchanged
+      ---
+      duration_ms: 0.191087
+      ...
+    # Subtest: 4 duplicate publish: first receipt, one Mail record, byte-stable wire message
+    ok 4 - 4 duplicate publish: first receipt, one Mail record, byte-stable wire message
+      ---
+      duration_ms: 0.213028
+      ...
+    # Subtest: 5 Mail not enabled: five notices recorded, none published
+    ok 5 - 5 Mail not enabled: five notices recorded, none published
+      ---
+      duration_ms: 0.23565
+      ...
+    # Subtest: 6 unknown result: run stopped; inspection of Mail decides what happened
+    ok 6 - 6 unknown result: run stopped; inspection of Mail decides what happened
+      ---
+      duration_ms: 0.292636
+      ...
+    # Subtest: 7 Porchlight-only reset: Mail untouched, same notice ID and wire message, republish is a duplicate
+    ok 7 - 7 Porchlight-only reset: Mail untouched, same notice ID and wire message, republish is a duplicate
+      ---
+      duration_ms: 0.280363
+      ...
+    1..7
+ok 1 - Porchlight notices reach Mail through router.publish
+  ---
+  duration_ms: 32107.295396
+  ...
+1..1
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32202.895076
+[exit code 0]
+

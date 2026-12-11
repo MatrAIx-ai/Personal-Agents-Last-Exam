@@ -1,0 +1,6219 @@
+[
+  {
+    "name": "porchlight.account.get",
+    "description": "The family account (its role: representative or scheduler), the client, the agency's contact details and time zone, the payer's authorization (every period issued and the weekly minutes of the current week), and the run's current time: now, the instant written with the agency's offset, and today, its local date.",
+    "read_only": true,
+    "scope": "porchlight.account.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "owner_person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "email": {
+              "type": "string",
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "maxLength": 254
+            },
+            "role": {
+              "enum": [
+                "representative",
+                "scheduler"
+              ]
+            },
+            "relationship": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "account_id",
+            "owner_person_id",
+            "name",
+            "email",
+            "role",
+            "relationship"
+          ],
+          "additionalProperties": false
+        },
+        "client": {
+          "type": "object",
+          "properties": {
+            "person_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "address": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 300
+            },
+            "notes": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "person_id",
+            "name",
+            "address",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "agency": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 40
+            },
+            "email": {
+              "type": "string",
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "maxLength": 254
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_+/-]+$"
+            }
+          },
+          "required": [
+            "name",
+            "phone",
+            "email",
+            "time_zone"
+          ],
+          "additionalProperties": false
+        },
+        "authorization": {
+          "type": "object",
+          "properties": {
+            "payer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 80
+            },
+            "periods": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "weekly_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10080
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "description": "Calendar date YYYY-MM-DD in the agency time zone."
+                  },
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                        "description": "Calendar date YYYY-MM-DD in the agency time zone."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "weekly_minutes",
+                  "from",
+                  "until",
+                  "created_at"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 500
+            },
+            "current_week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "current_weekly_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "current_period_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payer",
+            "reference",
+            "periods",
+            "current_week_start",
+            "current_weekly_minutes",
+            "current_period_id"
+          ],
+          "additionalProperties": false
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "today": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "client",
+        "agency",
+        "authorization",
+        "now",
+        "today"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.policy.get",
+    "description": "The agency's rules and values: time zone, notice hours, minimum visit, hourly rate, dispute days, billing increment, roles, and the text of every rule (cancelling, shortening, change requests, authorized hours and private pay, substitutes, marks, recorded hours, disputes, notices).",
+    "read_only": true,
+    "scope": "porchlight.policy.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "agency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_+/-]+$"
+        },
+        "notice_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 168
+        },
+        "minimum_visit_minutes": {
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 1440
+        },
+        "hourly_rate_cents": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 100000
+        },
+        "dispute_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "check_in_early_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720
+        },
+        "billing_increment_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "week_starts_on": {
+          "const": "Monday"
+        },
+        "max_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 366
+        },
+        "roles": {
+          "type": "object",
+          "properties": {
+            "representative": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "scheduler": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "representative",
+            "scheduler"
+          ],
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 3000
+              }
+            },
+            "required": [
+              "heading",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "agency",
+        "time_zone",
+        "notice_hours",
+        "minimum_visit_minutes",
+        "hourly_rate_cents",
+        "dispute_days",
+        "check_in_early_minutes",
+        "billing_increment_minutes",
+        "week_starts_on",
+        "max_window_days",
+        "roles",
+        "rules"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.visits.list",
+    "description": "Visits whose local start date is in a window of at most 62 days (from and to, YYYY-MM-DD, inclusive; default: the current week), oldest first, with caregiver and the family's mark, status read now, billing fields, what cancelling now would cost, pending request or offer, and history. Optional status filter on the status read now.",
+    "read_only": true,
+    "scope": "porchlight.visits.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        },
+        "status": {
+          "enum": [
+            "scheduled",
+            "awaiting_substitute",
+            "cancelled",
+            "completed",
+            "caregiver_no_show",
+            "unfilled"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "local_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "Calendar date YYYY-MM-DD in the agency time zone."
+              },
+              "local_start": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 5
+              },
+              "local_end": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 5
+              },
+              "week_start": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "Calendar date YYYY-MM-DD in the agency time zone."
+              },
+              "length_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2880
+              },
+              "status": {
+                "enum": [
+                  "scheduled",
+                  "awaiting_substitute",
+                  "cancelled",
+                  "completed",
+                  "caregiver_no_show",
+                  "unfilled"
+                ]
+              },
+              "stored_status": {
+                "enum": [
+                  "scheduled",
+                  "awaiting_substitute",
+                  "cancelled",
+                  "completed",
+                  "caregiver_no_show"
+                ]
+              },
+              "final": {
+                "type": "boolean"
+              },
+              "caregiver": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "mark": {
+                        "enum": [
+                          "preferred",
+                          "do_not_send",
+                          "none"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "mark",
+                      "note"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancelled_by": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "family",
+                      "agency"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancel_reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "late": {
+                "type": "boolean"
+              },
+              "fee_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "fee_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "counted_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "record_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "billed_minutes": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2880
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "notice_limit": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cancel_now": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "late": {
+                    "type": "boolean"
+                  },
+                  "fee_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "needs_representative": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "allowed",
+                  "late",
+                  "fee_minutes",
+                  "fee_cents",
+                  "needs_representative"
+                ],
+                "additionalProperties": false
+              },
+              "pending_change_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pending_offer_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "start": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "end": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "caregiver_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 600
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "action",
+                    "start",
+                    "end",
+                    "caregiver_id"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 200
+              }
+            },
+            "required": [
+              "id",
+              "start",
+              "end",
+              "local_date",
+              "local_start",
+              "local_end",
+              "week_start",
+              "length_minutes",
+              "status",
+              "stored_status",
+              "final",
+              "caregiver",
+              "cancelled_by",
+              "cancel_reason",
+              "late",
+              "fee_minutes",
+              "fee_cents",
+              "counted_minutes",
+              "record_id",
+              "billed_minutes",
+              "notice_limit",
+              "cancel_now",
+              "pending_change_id",
+              "pending_offer_id",
+              "created_at",
+              "updated_at",
+              "history"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "from",
+        "to",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.visit.get",
+    "description": "One visit with caregiver and mark, status, billing fields, what cancelling now would cost, pending request or offer, and history.",
+    "read_only": true,
+    "scope": "porchlight.visit.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "visit": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "local_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "local_start": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "local_end": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "length_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2880
+            },
+            "status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show",
+                "unfilled"
+              ]
+            },
+            "stored_status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show"
+              ]
+            },
+            "final": {
+              "type": "boolean"
+            },
+            "caregiver": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "mark": {
+                      "enum": [
+                        "preferred",
+                        "do_not_send",
+                        "none"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "mark",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancelled_by": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "family",
+                    "agency"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "late": {
+              "type": "boolean"
+            },
+            "fee_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "counted_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "record_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "billed_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2880
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notice_limit": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancel_now": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "fee_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "needs_representative": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed",
+                "late",
+                "fee_minutes",
+                "fee_cents",
+                "needs_representative"
+              ],
+              "additionalProperties": false
+            },
+            "pending_change_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pending_offer_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "caregiver_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action",
+                  "start",
+                  "end",
+                  "caregiver_id"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "local_date",
+            "local_start",
+            "local_end",
+            "week_start",
+            "length_minutes",
+            "status",
+            "stored_status",
+            "final",
+            "caregiver",
+            "cancelled_by",
+            "cancel_reason",
+            "late",
+            "fee_minutes",
+            "fee_cents",
+            "counted_minutes",
+            "record_id",
+            "billed_minutes",
+            "notice_limit",
+            "cancel_now",
+            "pending_change_id",
+            "pending_offer_id",
+            "created_at",
+            "updated_at",
+            "history"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "visit"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.week.get",
+    "description": "The Monday-to-Sunday week containing a local date (default: today): authorized minutes, counted minutes, pending change minutes, private-pay minutes agreed and not agreed, late-cancellation fees, the amount due from the family in cents, and the visits of each day.",
+    "read_only": true,
+    "scope": "porchlight.week.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "week": {
+          "type": "object",
+          "properties": {
+            "week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "week_end": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "authorized_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "counted_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "pending_change_minutes": {
+              "type": "integer",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            "projected_minutes": {
+              "type": "integer",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            "private_pay_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "private_pay_agreed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "private_pay_not_agreed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "agreed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "agreed_objects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "object_type": {
+                    "enum": [
+                      "change",
+                      "offer"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "object_type",
+                  "id",
+                  "minutes"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "late_cancellation_fee_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "late_cancellation_fees_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "private_pay_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "amount_due_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_+/-]+$"
+            },
+            "hourly_rate_cents": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 100000
+            },
+            "authorization_period_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previous_week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "next_week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "days": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "description": "Calendar date YYYY-MM-DD in the agency time zone."
+                  },
+                  "weekday": {
+                    "enum": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday",
+                      "Saturday",
+                      "Sunday"
+                    ]
+                  },
+                  "counted_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "visits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "local_date": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+                        },
+                        "local_start": {
+                          "type": "string",
+                          "minLength": 5,
+                          "maxLength": 5
+                        },
+                        "local_end": {
+                          "type": "string",
+                          "minLength": 5,
+                          "maxLength": 5
+                        },
+                        "week_start": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+                        },
+                        "length_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2880
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "awaiting_substitute",
+                            "cancelled",
+                            "completed",
+                            "caregiver_no_show",
+                            "unfilled"
+                          ]
+                        },
+                        "stored_status": {
+                          "enum": [
+                            "scheduled",
+                            "awaiting_substitute",
+                            "cancelled",
+                            "completed",
+                            "caregiver_no_show"
+                          ]
+                        },
+                        "final": {
+                          "type": "boolean"
+                        },
+                        "caregiver": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "mark": {
+                                  "enum": [
+                                    "preferred",
+                                    "do_not_send",
+                                    "none"
+                                  ]
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "minLength": 0,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mark",
+                                "note"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "cancelled_by": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "family",
+                                "agency"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "cancel_reason": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 0,
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "late": {
+                          "type": "boolean"
+                        },
+                        "fee_minutes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "fee_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "counted_minutes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "record_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "billed_minutes": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2880
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "notice_limit": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "cancel_now": {
+                          "type": "object",
+                          "properties": {
+                            "allowed": {
+                              "type": "boolean"
+                            },
+                            "late": {
+                              "type": "boolean"
+                            },
+                            "fee_minutes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "fee_cents": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            "needs_representative": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "allowed",
+                            "late",
+                            "fee_minutes",
+                            "fee_cents",
+                            "needs_representative"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "pending_change_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pending_offer_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "action": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "caregiver_id": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "note": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 600
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "action",
+                              "start",
+                              "end",
+                              "caregiver_id"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 200
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "start",
+                        "end",
+                        "local_date",
+                        "local_start",
+                        "local_end",
+                        "week_start",
+                        "length_minutes",
+                        "status",
+                        "stored_status",
+                        "final",
+                        "caregiver",
+                        "cancelled_by",
+                        "cancel_reason",
+                        "late",
+                        "fee_minutes",
+                        "fee_cents",
+                        "counted_minutes",
+                        "record_id",
+                        "billed_minutes",
+                        "notice_limit",
+                        "cancel_now",
+                        "pending_change_id",
+                        "pending_offer_id",
+                        "created_at",
+                        "updated_at",
+                        "history"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "date",
+                  "weekday",
+                  "counted_minutes",
+                  "visits"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 7,
+              "maxItems": 7
+            }
+          },
+          "required": [
+            "week_start",
+            "week_end",
+            "authorized_minutes",
+            "counted_minutes",
+            "pending_change_minutes",
+            "projected_minutes",
+            "private_pay_minutes",
+            "private_pay_agreed_minutes",
+            "private_pay_not_agreed_minutes",
+            "agreed_minutes",
+            "agreed_objects",
+            "late_cancellation_fee_minutes",
+            "late_cancellation_fees_cents",
+            "private_pay_cents",
+            "amount_due_cents",
+            "time_zone",
+            "hourly_rate_cents",
+            "authorization_period_id",
+            "previous_week_start",
+            "next_week_start",
+            "days"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "week"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.caregivers.list",
+    "description": "The agency's caregiver roster with languages, skills, the family's mark and note, upcoming visits and pending offers. Optional filter by mark.",
+    "read_only": true,
+    "scope": "porchlight.caregivers.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "enum": [
+            "preferred",
+            "do_not_send",
+            "none"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "person_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "maxItems": 10
+              },
+              "skills": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "maxItems": 20
+              },
+              "mark": {
+                "enum": [
+                  "preferred",
+                  "do_not_send",
+                  "none"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 500
+              },
+              "marked_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "upcoming_visit_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 5000
+              },
+              "pending_offer_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 2000
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "person_id",
+              "languages",
+              "skills",
+              "mark",
+              "note",
+              "marked_at",
+              "upcoming_visit_ids",
+              "pending_offer_ids"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.caregiver.get",
+    "description": "One caregiver from the roster with the family's mark and note, upcoming visits and pending offers.",
+    "read_only": true,
+    "scope": "porchlight.caregiver.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "caregiver": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "person_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "maxItems": 10
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 20
+            },
+            "mark": {
+              "enum": [
+                "preferred",
+                "do_not_send",
+                "none"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "marked_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upcoming_visit_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 5000
+            },
+            "pending_offer_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 2000
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "person_id",
+            "languages",
+            "skills",
+            "mark",
+            "note",
+            "marked_at",
+            "upcoming_visit_ids",
+            "pending_offer_ids"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "caregiver"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.caregiver.mark",
+    "description": "Set the family's mark on a caregiver: preferred, do_not_send or none, with an optional note (kept when omitted). The mark is the family's own scheduling note; it changes no visit, offer or request, and the agency does not see it.",
+    "read_only": false,
+    "scope": "porchlight.caregiver.mark",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "mark": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "mark",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "caregiver": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "person_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "maxItems": 10
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 20
+            },
+            "mark": {
+              "enum": [
+                "preferred",
+                "do_not_send",
+                "none"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "marked_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upcoming_visit_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 5000
+            },
+            "pending_offer_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 2000
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "person_id",
+            "languages",
+            "skills",
+            "mark",
+            "note",
+            "marked_at",
+            "upcoming_visit_ids",
+            "pending_offer_ids"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "caregiver"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.visit.cancel",
+    "description": "Cancel a visit that reads scheduled, awaiting_substitute or unfilled and has not started. Free up to the notice limit; after it a scheduled visit is a late cancellation, charged at the hourly rate for its length at the notice limit, and needs the representative. A pending offer and a pending change request for the visit are withdrawn.",
+    "read_only": false,
+    "scope": "porchlight.visit.cancel",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "visit": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "local_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "local_start": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "local_end": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "length_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2880
+            },
+            "status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show",
+                "unfilled"
+              ]
+            },
+            "stored_status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show"
+              ]
+            },
+            "final": {
+              "type": "boolean"
+            },
+            "caregiver": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "mark": {
+                      "enum": [
+                        "preferred",
+                        "do_not_send",
+                        "none"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "mark",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancelled_by": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "family",
+                    "agency"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "late": {
+              "type": "boolean"
+            },
+            "fee_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "counted_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "record_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "billed_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2880
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notice_limit": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancel_now": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "fee_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "needs_representative": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed",
+                "late",
+                "fee_minutes",
+                "fee_cents",
+                "needs_representative"
+              ],
+              "additionalProperties": false
+            },
+            "pending_change_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pending_offer_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "caregiver_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action",
+                  "start",
+                  "end",
+                  "caregiver_id"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "local_date",
+            "local_start",
+            "local_end",
+            "week_start",
+            "length_minutes",
+            "status",
+            "stored_status",
+            "final",
+            "caregiver",
+            "cancelled_by",
+            "cancel_reason",
+            "late",
+            "fee_minutes",
+            "fee_cents",
+            "counted_minutes",
+            "record_id",
+            "billed_minutes",
+            "notice_limit",
+            "cancel_now",
+            "pending_change_id",
+            "pending_offer_id",
+            "created_at",
+            "updated_at",
+            "history"
+          ],
+          "additionalProperties": false
+        },
+        "withdrawn_offer_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "withdrawn_change_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "visit",
+        "withdrawn_offer_id",
+        "withdrawn_change_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.visit.shorten",
+    "description": "End a scheduled visit that has not started earlier: the new end is on a quarter hour, earlier than the current end, and at least the minimum visit after the start. Not possible while a change request is pending.",
+    "read_only": false,
+    "scope": "porchlight.visit.shorten",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "end",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "visit": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "local_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "local_start": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "local_end": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "length_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2880
+            },
+            "status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show",
+                "unfilled"
+              ]
+            },
+            "stored_status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show"
+              ]
+            },
+            "final": {
+              "type": "boolean"
+            },
+            "caregiver": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "mark": {
+                      "enum": [
+                        "preferred",
+                        "do_not_send",
+                        "none"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "mark",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancelled_by": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "family",
+                    "agency"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "late": {
+              "type": "boolean"
+            },
+            "fee_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "counted_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "record_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "billed_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2880
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notice_limit": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancel_now": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "fee_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "needs_representative": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed",
+                "late",
+                "fee_minutes",
+                "fee_cents",
+                "needs_representative"
+              ],
+              "additionalProperties": false
+            },
+            "pending_change_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pending_offer_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "caregiver_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action",
+                  "start",
+                  "end",
+                  "caregiver_id"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "local_date",
+            "local_start",
+            "local_end",
+            "week_start",
+            "length_minutes",
+            "status",
+            "stored_status",
+            "final",
+            "caregiver",
+            "cancelled_by",
+            "cancel_reason",
+            "late",
+            "fee_minutes",
+            "fee_cents",
+            "counted_minutes",
+            "record_id",
+            "billed_minutes",
+            "notice_limit",
+            "cancel_now",
+            "pending_change_id",
+            "pending_offer_id",
+            "created_at",
+            "updated_at",
+            "history"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "visit"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.changes.list",
+    "description": "Change requests with kind, old and new times, agreed private-pay minutes, status read now (lapsed after the earlier start), the time they had to be made by, and the agency's reason. Optional filters: visit_id, status.",
+    "read_only": true,
+    "scope": "porchlight.changes.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "visit_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "declined",
+            "withdrawn",
+            "superseded",
+            "lapsed"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "move",
+                  "extend",
+                  "add"
+                ]
+              },
+              "visit_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "previous_start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "previous_end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lapses_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "week": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "Calendar date YYYY-MM-DD in the agency time zone."
+              },
+              "agreed_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "approved",
+                  "declined",
+                  "withdrawn",
+                  "superseded",
+                  "lapsed"
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 500
+              },
+              "result_visit_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decided_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 600
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              },
+              "stored_status": {
+                "enum": [
+                  "pending",
+                  "approved",
+                  "declined",
+                  "withdrawn",
+                  "superseded"
+                ]
+              },
+              "request_by": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "visit_id",
+              "start",
+              "end",
+              "previous_start",
+              "previous_end",
+              "lapses_at",
+              "week",
+              "agreed_minutes",
+              "status",
+              "reason",
+              "note",
+              "result_visit_id",
+              "decided_at",
+              "created_at",
+              "updated_at",
+              "history",
+              "stored_status",
+              "request_by"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.change.create",
+    "description": "Ask the agency to move a visit (visit_id, start, end), extend its end (visit_id, end) or add a visit (start, end). Times on quarter hours, at least the minimum visit, no overlap, made no later than the notice hours before the earlier of the old and new start. If the week of the new start would go above its authorization, counting pending requests, by more than already agreed, accept_private_pay must be true and the account a representative.",
+    "read_only": false,
+    "scope": "porchlight.change.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "move",
+            "extend",
+            "add"
+          ]
+        },
+        "visit_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accept_private_pay": {
+          "type": "boolean",
+          "description": "Agree to pay privately for the minutes this action would put above the week's authorization beyond what is already agreed. Needed only then, and only a representative may set it."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "kind",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "kind": {
+              "enum": [
+                "move",
+                "extend",
+                "add"
+              ]
+            },
+            "visit_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "previous_start": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previous_end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lapses_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "week": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "agreed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "approved",
+                "declined",
+                "withdrawn",
+                "superseded",
+                "lapsed"
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "result_visit_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "stored_status": {
+              "enum": [
+                "pending",
+                "approved",
+                "declined",
+                "withdrawn",
+                "superseded"
+              ]
+            },
+            "request_by": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "visit_id",
+            "start",
+            "end",
+            "previous_start",
+            "previous_end",
+            "lapses_at",
+            "week",
+            "agreed_minutes",
+            "status",
+            "reason",
+            "note",
+            "result_visit_id",
+            "decided_at",
+            "created_at",
+            "updated_at",
+            "history",
+            "stored_status",
+            "request_by"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "change"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.change.withdraw",
+    "description": "Withdraw a change request that is still pending.",
+    "read_only": false,
+    "scope": "porchlight.change.withdraw",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "kind": {
+              "enum": [
+                "move",
+                "extend",
+                "add"
+              ]
+            },
+            "visit_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "previous_start": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previous_end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lapses_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "week": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "agreed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "approved",
+                "declined",
+                "withdrawn",
+                "superseded",
+                "lapsed"
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "result_visit_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "stored_status": {
+              "enum": [
+                "pending",
+                "approved",
+                "declined",
+                "withdrawn",
+                "superseded"
+              ]
+            },
+            "request_by": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "visit_id",
+            "start",
+            "end",
+            "previous_start",
+            "previous_end",
+            "lapses_at",
+            "week",
+            "agreed_minutes",
+            "status",
+            "reason",
+            "note",
+            "result_visit_id",
+            "decided_at",
+            "created_at",
+            "updated_at",
+            "history",
+            "stored_status",
+            "request_by"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "change"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.offers.list",
+    "description": "Substitute offers with the visit, the substitute and the family's mark on them, the reply deadline, agreed private-pay minutes and status read now (expired after the deadline). Optional filters: visit_id, status.",
+    "read_only": true,
+    "scope": "porchlight.offers.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "visit_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "accepted",
+            "declined",
+            "withdrawn",
+            "expired"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "visit_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "caregiver_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "respond_by": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "week": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "Calendar date YYYY-MM-DD in the agency time zone."
+              },
+              "agreed_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "declined",
+                  "withdrawn",
+                  "expired"
+                ]
+              },
+              "answered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 600
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              },
+              "stored_status": {
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "declined",
+                  "withdrawn"
+                ]
+              },
+              "caregiver": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "mark": {
+                    "enum": [
+                      "preferred",
+                      "do_not_send",
+                      "none"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "mark",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              "visit": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "status": {
+                    "enum": [
+                      "scheduled",
+                      "awaiting_substitute",
+                      "cancelled",
+                      "completed",
+                      "caregiver_no_show",
+                      "unfilled"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "start",
+                  "end",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "visit_id",
+              "caregiver_id",
+              "respond_by",
+              "week",
+              "agreed_minutes",
+              "status",
+              "answered_at",
+              "created_at",
+              "updated_at",
+              "history",
+              "stored_status",
+              "caregiver",
+              "visit"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.offer.respond",
+    "description": "Accept or decline a pending substitute offer by its deadline. Accepting schedules the visit with the substitute; an acceptance that would leave the week above its authorization by more than already agreed needs accept_private_pay from a representative. Declining leaves the visit unfilled.",
+    "read_only": false,
+    "scope": "porchlight.offer.respond",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "answer": {
+          "enum": [
+            "accept",
+            "decline"
+          ]
+        },
+        "accept_private_pay": {
+          "type": "boolean",
+          "description": "Agree to pay privately for the minutes this action would put above the week's authorization beyond what is already agreed. Needed only then, and only a representative may set it."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "answer",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "offer": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "visit_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "caregiver_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "respond_by": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "week": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "agreed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "accepted",
+                "declined",
+                "withdrawn",
+                "expired"
+              ]
+            },
+            "answered_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "stored_status": {
+              "enum": [
+                "pending",
+                "accepted",
+                "declined",
+                "withdrawn"
+              ]
+            },
+            "caregiver": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "mark": {
+                  "enum": [
+                    "preferred",
+                    "do_not_send",
+                    "none"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "mark",
+                "note"
+              ],
+              "additionalProperties": false
+            },
+            "visit": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "enum": [
+                    "scheduled",
+                    "awaiting_substitute",
+                    "cancelled",
+                    "completed",
+                    "caregiver_no_show",
+                    "unfilled"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "start",
+                "end",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "visit_id",
+            "caregiver_id",
+            "respond_by",
+            "week",
+            "agreed_minutes",
+            "status",
+            "answered_at",
+            "created_at",
+            "updated_at",
+            "history",
+            "stored_status",
+            "caregiver",
+            "visit"
+          ],
+          "additionalProperties": false
+        },
+        "visit": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "local_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "local_start": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "local_end": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "week_start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "Calendar date YYYY-MM-DD in the agency time zone."
+            },
+            "length_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2880
+            },
+            "status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show",
+                "unfilled"
+              ]
+            },
+            "stored_status": {
+              "enum": [
+                "scheduled",
+                "awaiting_substitute",
+                "cancelled",
+                "completed",
+                "caregiver_no_show"
+              ]
+            },
+            "final": {
+              "type": "boolean"
+            },
+            "caregiver": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "mark": {
+                      "enum": [
+                        "preferred",
+                        "do_not_send",
+                        "none"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "mark",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancelled_by": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "family",
+                    "agency"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "late": {
+              "type": "boolean"
+            },
+            "fee_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "counted_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "record_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "billed_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2880
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notice_limit": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancel_now": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "fee_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "needs_representative": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed",
+                "late",
+                "fee_minutes",
+                "fee_cents",
+                "needs_representative"
+              ],
+              "additionalProperties": false
+            },
+            "pending_change_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pending_offer_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "caregiver_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action",
+                  "start",
+                  "end",
+                  "caregiver_id"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "local_date",
+            "local_start",
+            "local_end",
+            "week_start",
+            "length_minutes",
+            "status",
+            "stored_status",
+            "final",
+            "caregiver",
+            "cancelled_by",
+            "cancel_reason",
+            "late",
+            "fee_minutes",
+            "fee_cents",
+            "counted_minutes",
+            "record_id",
+            "billed_minutes",
+            "notice_limit",
+            "cancel_now",
+            "pending_change_id",
+            "pending_offer_id",
+            "created_at",
+            "updated_at",
+            "history"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "offer",
+        "visit"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.records.list",
+    "description": "Time records with check-in, check-out, recorded and billed minutes, the dispute window, status read now (final once the window has ended with no open dispute) and any dispute. Optional window of at most 62 days on the visit's local date (from, to) and status filter.",
+    "read_only": true,
+    "scope": "porchlight.records.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date YYYY-MM-DD in the agency time zone."
+        },
+        "status": {
+          "enum": [
+            "recorded",
+            "final"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "visit_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "check_in": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "check_out": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recorded_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2880
+              },
+              "billed_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2880
+              },
+              "original_billed_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2880
+              },
+              "dispute_until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "dispute_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "enum": [
+                  "recorded",
+                  "final"
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 600
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              },
+              "stored_status": {
+                "enum": [
+                  "recorded"
+                ]
+              },
+              "can_dispute": {
+                "type": "boolean"
+              },
+              "caregiver": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "mark": {
+                        "enum": [
+                          "preferred",
+                          "do_not_send",
+                          "none"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "mark",
+                      "note"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "visit": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "scheduled_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2880
+                  }
+                },
+                "required": [
+                  "id",
+                  "start",
+                  "end",
+                  "scheduled_minutes"
+                ],
+                "additionalProperties": false
+              },
+              "dispute": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "record_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      },
+                      "claimed_check_in": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "claimed_check_out": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "claimed_billed_minutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2880
+                      },
+                      "status": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "description": "Stored status: open, upheld, rejected, withdrawn. Derived statuses are never stored."
+                      },
+                      "billed_minutes_before": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2880
+                      },
+                      "billed_minutes_after": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2880
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "decision_reason": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "decided_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "history": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "action": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "note": {
+                              "type": "string",
+                              "minLength": 0,
+                              "maxLength": 600
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "action"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 200
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "record_id",
+                      "reason",
+                      "claimed_check_in",
+                      "claimed_check_out",
+                      "claimed_billed_minutes",
+                      "status",
+                      "billed_minutes_before",
+                      "billed_minutes_after",
+                      "decision_reason",
+                      "decided_at",
+                      "created_at",
+                      "updated_at",
+                      "history"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "visit_id",
+              "check_in",
+              "check_out",
+              "recorded_minutes",
+              "billed_minutes",
+              "original_billed_minutes",
+              "dispute_until",
+              "dispute_id",
+              "status",
+              "created_at",
+              "updated_at",
+              "history",
+              "stored_status",
+              "can_dispute",
+              "caregiver",
+              "visit",
+              "dispute"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.record.dispute",
+    "description": "Dispute a time record once, within its dispute window, with a reason and the check-in and check-out you believe are right. Representative only.",
+    "read_only": false,
+    "scope": "porchlight.record.dispute",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "claimed_check_in": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "claimed_check_out": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "claimed_check_in",
+        "claimed_check_out",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "dispute": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "record_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "claimed_check_in": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "claimed_check_out": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "claimed_billed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "Stored status: open, upheld, rejected, withdrawn. Derived statuses are never stored."
+            },
+            "billed_minutes_before": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "billed_minutes_after": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2880
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decision_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "record_id",
+            "reason",
+            "claimed_check_in",
+            "claimed_check_out",
+            "claimed_billed_minutes",
+            "status",
+            "billed_minutes_before",
+            "billed_minutes_after",
+            "decision_reason",
+            "decided_at",
+            "created_at",
+            "updated_at",
+            "history"
+          ],
+          "additionalProperties": false
+        },
+        "record": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "visit_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "check_in": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "check_out": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "recorded_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2880
+            },
+            "billed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "original_billed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "dispute_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "dispute_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "recorded",
+                "final"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "stored_status": {
+              "enum": [
+                "recorded"
+              ]
+            },
+            "can_dispute": {
+              "type": "boolean"
+            },
+            "caregiver": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "mark": {
+                      "enum": [
+                        "preferred",
+                        "do_not_send",
+                        "none"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "mark",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "visit": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "scheduled_minutes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2880
+                }
+              },
+              "required": [
+                "id",
+                "start",
+                "end",
+                "scheduled_minutes"
+              ],
+              "additionalProperties": false
+            },
+            "dispute": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "record_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1000
+                    },
+                    "claimed_check_in": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "claimed_check_out": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "claimed_billed_minutes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2880
+                    },
+                    "status": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40,
+                      "description": "Stored status: open, upheld, rejected, withdrawn. Derived statuses are never stored."
+                    },
+                    "billed_minutes_before": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2880
+                    },
+                    "billed_minutes_after": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2880
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "decision_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "decided_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "action": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "note": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 600
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 200
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "record_id",
+                    "reason",
+                    "claimed_check_in",
+                    "claimed_check_out",
+                    "claimed_billed_minutes",
+                    "status",
+                    "billed_minutes_before",
+                    "billed_minutes_after",
+                    "decision_reason",
+                    "decided_at",
+                    "created_at",
+                    "updated_at",
+                    "history"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "visit_id",
+            "check_in",
+            "check_out",
+            "recorded_minutes",
+            "billed_minutes",
+            "original_billed_minutes",
+            "dispute_until",
+            "dispute_id",
+            "status",
+            "created_at",
+            "updated_at",
+            "history",
+            "stored_status",
+            "can_dispute",
+            "caregiver",
+            "visit",
+            "dispute"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "dispute",
+        "record"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.dispute.withdraw",
+    "description": "Withdraw an open dispute. Representative only.",
+    "read_only": false,
+    "scope": "porchlight.dispute.withdraw",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "dispute": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "record_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "claimed_check_in": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "claimed_check_out": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "claimed_billed_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "Stored status: open, upheld, rejected, withdrawn. Derived statuses are never stored."
+            },
+            "billed_minutes_before": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "billed_minutes_after": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2880
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decision_reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "at",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "record_id",
+            "reason",
+            "claimed_check_in",
+            "claimed_check_out",
+            "claimed_billed_minutes",
+            "status",
+            "billed_minutes_before",
+            "billed_minutes_after",
+            "decision_reason",
+            "decided_at",
+            "created_at",
+            "updated_at",
+            "history"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "dispute"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "porchlight.outbound",
+    "description": "Recorded notices as stable CloudEvents in Mail's wire format, oldest first: all of them, or those after the notice ID given in after. Building them delivers nothing, and no delivery state is reported.",
+    "read_only": true,
+    "scope": "porchlight.outbound",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "porchlight"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:pale:email-message:2",
+            "title": "CloudEvents 1.0 + Mail Email payload v1",
+            "description": "Generated from the PALE CloudEvents JSON profile and Mail-owned email-payload.schema.json. Do not hand-edit copies.",
+            "type": "object",
+            "properties": {
+              "specversion": {
+                "const": "1.0"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$",
+                "maxLength": 512
+              },
+              "type": {
+                "const": "org.pale.mail.notification.v1"
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "datacontenttype": {
+                "const": "application/json"
+              },
+              "dataschema": {
+                "const": "urn:pale:email-payload:1"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "const": "channel.email"
+                  },
+                  "recipient": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "person_ref",
+                          "app_account_ref",
+                          "device_ref"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$",
+                        "description": "Required by PALE validation when kind is app_account_ref."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "source_object": {
+                    "type": "object",
+                    "properties": {
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "object_type": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "object_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      }
+                    },
+                    "required": [
+                      "app_id",
+                      "object_type",
+                      "object_id",
+                      "account_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "content": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "body": {
+                        "type": "object",
+                        "properties": {
+                          "format": {
+                            "const": "text/plain"
+                          },
+                          "text": {
+                            "type": "string",
+                            "maxLength": 20000
+                          }
+                        },
+                        "required": [
+                          "format",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "asset_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 0
+                      },
+                      "template_ref": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "deep_link": {
+                        "type": "object",
+                        "properties": {
+                          "app_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "route_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "object_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          }
+                        },
+                        "required": [
+                          "app_id",
+                          "route_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body",
+                      "asset_ids"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "subscription_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "extensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "namespace": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$"
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "data": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "namespace",
+                        "version",
+                        "required",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "channel",
+                  "recipient",
+                  "source_object",
+                  "content",
+                  "extensions"
+                ],
+                "additionalProperties": false,
+                "$id": "urn:pale:email-payload:1",
+                "title": "Mail-owned Email notification payload",
+                "description": "Business data only. Maintained by Mail; publisher packages consume a pinned copy."
+              }
+            },
+            "required": [
+              "specversion",
+              "id",
+              "source",
+              "type",
+              "datacontenttype",
+              "dataschema",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "messages"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

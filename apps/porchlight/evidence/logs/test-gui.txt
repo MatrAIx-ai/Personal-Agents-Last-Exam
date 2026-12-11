@@ -1,0 +1,149 @@
+Written by scripts/capture-logs.cjs with Node.js v21.2.0. Run from apps/porchlight; the checkout path is shown as <checkout>.
+
+$ npm run test:gui
+
+> @pale/app-porchlight@1.0.0 test:gui
+> node tests/gui-browser.cjs
+
+host main: http://127.0.0.1:42837 (seed minimal, sandbox)
+host viewonly: http://127.0.0.1:42705 (seed minimal, scenario)
+host substitute: http://127.0.0.1:40003 (seed substitute, sandbox)
+host over: http://127.0.0.1:38437 (seed over-authorization, sandbox)
+host okafor: http://127.0.0.1:45887 (seed okafor, sandbox)
+host brandt: http://127.0.0.1:44901 (seed brandt, sandbox)
+browser: apptainer exec --cleanenv --env PYTHONPATH=<container-dir>/pylib,PLAYWRIGHT_BROWSERS_PATH=/ms-playwright,HOME=<container-dir>/smoke,TMPDIR=<checkout>/.artifacts/porchlight-gui/tmp --bind <checkout>:<checkout> --bind <container-dir>:<container-dir> <container-dir>/playwright-python.sif python3 <checkout>/apps/porchlight/tests/gui_browser.py <checkout>/.artifacts/porchlight-gui/browser-config-20261210095000.json
+PASS main: access link lands on the week schedule
+PASS main: access token removed from the address bar
+PASS main: header shows agency, client, member and role
+PASS main: hours used against authorization match week.get
+PASS main: amount due matches week.get
+PASS main: every visit of the week is on the board
+PASS main: no raw IDs or enum names on the schedule
+PASS main: header shows the run's current time from account.get
+PASS main: visit page opens by direct link before any write
+PASS main: nav "offers" opens its page
+PASS main: nav "hours" opens its page
+PASS main: nav "caregivers" opens its page
+PASS main: nav "policies" opens its page
+PASS main: nav "schedule" opens its page
+PASS main: brand opens the schedule
+PASS main: footer link /schedule
+PASS main: footer link /offers
+PASS main: footer link /hours
+PASS main: footer link /caregivers
+PASS main: footer link /policies
+PASS main: footer link /policies#billing
+PASS main: footer link /policies#roles
+PASS main: footer anchor scrolls to its section
+PASS main: policy table of contents jumps to section
+PASS main: next week
+PASS main: previous week
+PASS main: reload keeps the same week
+PASS main: back returns to the earlier week
+PASS main: forward returns to the later page
+PASS main: direct visit gives the same week
+PASS main: this week
+PASS main: request dialog shows its deadline
+PASS main: request above authorization without agreement is refused in words
+PASS main: extra visit request created through the tool
+PASS main: toast confirms the request
+PASS main: request withdrawn through the tool
+PASS main: visit card opens the visit page
+PASS main: reload keeps the visit page
+PASS main: shorten changes the end through the tool
+PASS main: move request created through the tool
+PASS main: visit page shows the pending request
+PASS main: shorten is blocked with its reason while a request waits
+PASS main: move request withdrawn
+PASS main: extend request created through the tool
+PASS main: closing a dialog with × changes nothing
+PASS main: "Keep visit" leaves the visit scheduled
+PASS main: cancel dialog shows the fee before confirming
+PASS main: cancel through the tool
+PASS main: cancelled visit page offers no actions
+PASS main: breadcrumb returns to the visit week
+PASS main: a stale version shows the conflict and saves nothing
+PASS main: conflict offers a reload
+PASS main: after reload the same cancel succeeds
+PASS main: fixture has a visit inside the notice limit
+PASS main: inside the notice limit the change request is closed, with its deadline
+PASS main: late cancel dialog shows the fee
+PASS main: late cancel recorded with its fee
+PASS main: week shows the late fee and amount due
+PASS main: offers empty state
+PASS main: past offers tab
+PASS main: open offers tab
+PASS main: timesheet lists the month's records
+PASS main: previous month
+PASS main: next month
+PASS main: dispute without a reason is refused in the dialog
+PASS main: dispute dialog shows the billed effect
+PASS main: dispute opened through the tool
+PASS main: timesheet shows the open dispute
+PASS main: dispute withdrawn through the tool
+PASS main: timesheet date opens the visit
+PASS main: visit record links back to hours
+PASS main: roster lists every caregiver
+PASS main: caregiver filter preferred
+PASS main: caregiver filter do_not_send
+PASS main: caregiver filter none
+PASS main: caregiver filter all
+PASS main: prefer with a note through the tool
+PASS main: edit note through the tool
+PASS main: clear mark through the tool
+PASS main: do-not-send dialog preselects the mark
+PASS main: do not send through the tool
+PASS main: caregiver's next visit opens its page
+PASS main: visit caregiver link opens the roster
+PASS main: unknown visit shows a not-found state inside the portal
+PASS main: unknown page shows a not-found state
+PASS main: not-found page links to the schedule
+PASS viewonly: scenario profile exposes read tools only
+PASS viewonly: banner says the session is view-only
+PASS viewonly: extra visit button disabled
+PASS viewonly: visit actions disabled with the reason
+PASS viewonly: mark buttons disabled
+PASS viewonly: dispute buttons disabled
+PASS viewonly: state unchanged
+PASS substitute: scheduler shown as the role
+PASS substitute: nav badge counts open offers
+PASS substitute: open offer shows the do-not-send mark
+PASS substitute: past offers listed with outcome
+PASS substitute: "Not now" leaves the offer pending
+PASS substitute: accept dialog warns about the do-not-send mark
+PASS substitute: accept through the tool
+PASS substitute: empty state after answering
+PASS substitute: agency offer injected through Infra
+PASS substitute: decline through the tool
+PASS substitute: scheduler sees why disputes are unavailable
+PASS over: private pay and late fees shown in money
+PASS over: disputes of every outcome are shown
+PASS over: a scheduled visit lies ahead for the clock check
+PASS over: account.get gives the advanced instant in the agency's offset
+PASS over: header shows the run's current time
+PASS over: a visit under way is marked and offers no change, shorten or cancel
+PASS okafor: evaluation seed loaded through Infra
+PASS okafor: week matches week.get
+PASS okafor: November 2026 timesheet matches records.list
+PASS okafor: offers match offers.list
+PASS okafor: roster matches caregivers.list
+PASS okafor: visit page opens
+PASS okafor: no raw IDs on the visit page
+PASS okafor: an open dispute with its window still running exists
+PASS okafor: visit page shows the running window with the open dispute
+PASS okafor: hours page shows the running window with the open dispute
+PASS okafor: hours page shows an ended window as closed
+PASS brandt: evaluation seed loaded through Infra
+PASS brandt: week matches week.get
+PASS brandt: November 2026 timesheet matches records.list
+PASS brandt: offers match offers.list
+PASS brandt: roster matches caregivers.list
+PASS brandt: visit page opens
+PASS brandt: no raw IDs on the visit page
+PASS brandt: scheduler cannot cancel late; reason shown
+PASS signed-out: direct visit without the access link shows sign-in required
+PASS no console errors, page errors or unexpected failed requests
+131/131 checks passed; report <checkout>/.artifacts/porchlight-gui/browser-report.json
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+[exit code 0]
+

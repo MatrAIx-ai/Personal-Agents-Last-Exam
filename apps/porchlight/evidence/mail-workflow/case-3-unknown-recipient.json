@@ -1,0 +1,58 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "3-unknown-recipient",
+  "title": "Mail is running but holds no mailbox of the family member",
+  "passed": true,
+  "checks": [
+    "the only mailbox belongs to someone else",
+    "router.publish rejects before delivery",
+    "the rejection does not halt the run and names no event",
+    "Mail records are unchanged",
+    "Mail received no event",
+    "Porchlight's state stands"
+  ],
+  "observed": {
+    "run_id": "pl-mail-unknown-recipient",
+    "router_config": "examples/mail-workflow/router-config.json",
+    "mailbox_in_run": {
+      "account_id": "mail-maya",
+      "owner_person_id": "person-maya"
+    },
+    "recipient": {
+      "kind": "person_ref",
+      "id": "person-mei"
+    },
+    "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+    "receipt": {
+      "received_at": "2026-12-10T05:35:23.060Z",
+      "status": "rejected",
+      "code": "recipient_unavailable"
+    },
+    "mail_messages_before": [
+      "materials",
+      "confirmation"
+    ],
+    "mail_messages_after": [
+      "materials",
+      "confirmation"
+    ],
+    "porchlight_change": {
+      "change_id": "cr-3",
+      "status": "approved",
+      "visit_id": "v-14",
+      "visit_start": "2027-06-13T13:00:00-05:00",
+      "visit_end": "2027-06-13T17:00:00-05:00"
+    }
+  }
+}

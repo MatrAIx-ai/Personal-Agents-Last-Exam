@@ -1,0 +1,47 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "porchlight-smoke",
+  "version": "1.0.0",
+  "description": "Synthetic smoke history of one family account (steady weeks, June 2027) for reproducible acceptance checks; the default fixture of the package. Two more smoke seeds in fixtures/smoke/ come from the same generator. They are not a benchmark task and lie outside the Environment evaluation window (2025-01-01 through 2026-12-31). The evaluation dataset for that window is declared separately, one dataset.json per seed, under datasets/evaluation/ (see datasets/evaluation/manifest.json).",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Invented family members, clients, caregivers, an invented home-care agency and invented payers, with .example addresses. No scraping and no copied text; public pages of home-care software were read for plausibility only. The rules are illustrative and describe no real agency, payer or law.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted replay of a hand-authored history through the App handlers",
+        "tool": "apps/porchlight/scripts/generate-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "clock": "2027-06-07T08:00:00-05:00",
+          "time_zone": "America/Chicago"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Records produced by the App handlers at authored virtual times; IDs from the App counters and the authored events."
+  ],
+  "expected_counts": {
+    "records": 50,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "6a-unknown-after-commit",
+  "title": "Mail commits, the acknowledgement is lost: unknown result, run stopped, Mail holds the notice",
+  "passed": true,
+  "checks": [
+    "router.publish returns unknown and stops the run",
+    "the unknown result keeps the attempted event ID and claims no commit",
+    "Mail's event status for the attempted event is committed",
+    "the notice is in the inbox under the attempted event ID",
+    "inspection concludes that Mail committed",
+    "Mail is NOT unchanged: one more message than before",
+    "router.halted.json records the stop",
+    "router.capabilities reports halted",
+    "the host logic refuses any further action in the halted run",
+    "an extra router.publish made by this script after the halt is refused by the router",
+    "the halted run delivered nothing further",
+    "Porchlight's state stands: cr-3 approved; the refused second action recorded nothing",
+    "Messaging logged the unknown attempt, then the refusal of the script's extra publish"
+  ],
+  "observed": {
+    "run_id": "pl-mail-lost-ack",
+    "mechanism": "in-process router (runtime/messaging/src/router.cjs create), answer of the receiver's env.apply_event dropped after Mail persisted it; same method as runtime/messaging/tests/test_time_trace.cjs",
+    "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+    "receipt": {
+      "received_at": "2026-12-10T05:35:33.095Z",
+      "status": "unknown",
+      "code": "receiver_unconfirmed",
+      "run_id": "pl-mail-lost-ack",
+      "stop_run": true,
+      "event_id": "router-02698d2d99454f02027444435db7f782"
+    },
+    "inspection": {
+      "attempted_event_id": "router-02698d2d99454f02027444435db7f782",
+      "event_status_queried": true,
+      "receiver_event_status": {
+        "status": "committed",
+        "event_id": "router-02698d2d99454f02027444435db7f782",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "trace": {
+          "run_id": "pl-mail-lost-ack",
+          "app_id": "mail",
+          "event_id": "router-02698d2d99454f02027444435db7f782",
+          "cloud_event": {
+            "source": "urn:pale:app:porchlight:account:porchlight-mei",
+            "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-06-07T15:00:00-05:00"
+          },
+          "received_at": "2026-12-10T05:35:33.133Z",
+          "virtual_received_at": "2027-06-07T15:00:00-05:00",
+          "applied_at": "2027-06-07T15:00:00-05:00",
+          "processed_at": "2026-12-10T05:35:33.138Z"
+        }
+      },
+      "mail_records_for_notice": [
+        {
+          "id": "router-02698d2d99454f02027444435db7f782",
+          "thread_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+          "account_id": "mail-mei",
+          "from": "porchlight@pale.example",
+          "to": [
+            "mei.thorvaldsen@mail.example"
+          ],
+          "subject": "Change request approved",
+          "body": "The agency approved your request to move the visit on Jun 11 to Sun, Jun 13, 13:00-17:00. Reason: Sunday afternoon is free for Priya.",
+          "received_at": "2027-06-07T15:00:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        }
+      ],
+      "receiver_committed": true
+    },
+    "mail_messages_before": [
+      "welcome"
+    ],
+    "mail_messages_after": [
+      "welcome",
+      "router-02698d2d99454f02027444435db7f782"
+    ],
+    "halt_file": {
+      "status": "unknown",
+      "code": "receiver_unconfirmed",
+      "run_id": "pl-mail-lost-ack",
+      "stop_run": true,
+      "event_id": "router-02698d2d99454f02027444435db7f782"
+    },
+    "capabilities_halted": true,
+    "later_publish": {
+      "received_at": "2026-12-10T05:35:33.871Z",
+      "status": "halted",
+      "code": "run_halted",
+      "stop_run": true
+    },
+    "later_publish_note": "Not part of the host logic: an extra router.publish made by the script after the halt, to show that the router refuses it.",
+    "messaging_log": [
+      {
+        "seq": 1,
+        "run_id": "pl-mail-lost-ack",
+        "received_at": "2026-12-10T05:35:33.095Z",
+        "wall_time": "2026-12-10T05:35:33.246Z",
+        "request_id": "publish:porchlight-607602f7b1589b26991e1adc16599f12",
+        "cloud_event": {
+          "source": "urn:pale:app:porchlight:account:porchlight-mei",
+          "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-06-07T15:00:00-05:00"
+        },
+        "result": {
+          "received_at": "2026-12-10T05:35:33.095Z",
+          "status": "unknown",
+          "code": "receiver_unconfirmed",
+          "run_id": "pl-mail-lost-ack",
+          "stop_run": true,
+          "event_id": "router-02698d2d99454f02027444435db7f782"
+        }
+      },
+      {
+        "seq": 2,
+        "run_id": "pl-mail-lost-ack",
+        "received_at": "2026-12-10T05:35:33.871Z",
+        "wall_time": "2026-12-10T05:35:33.872Z",
+        "request_id": "after-halt:porchlight-607602f7b1589b26991e1adc16599f12",
+        "cloud_event": {
+          "source": "urn:pale:app:porchlight:account:porchlight-mei",
+          "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-06-07T15:00:00-05:00"
+        },
+        "result": {
+          "received_at": "2026-12-10T05:35:33.871Z",
+          "status": "halted",
+          "code": "run_halted",
+          "stop_run": true
+        }
+      }
+    ]
+  }
+}

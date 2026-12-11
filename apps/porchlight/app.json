@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "porchlight",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:porchlight (@DianJJ)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "porchlight.agency.substitute_offered",
+    "porchlight.agency.change_decided",
+    "porchlight.agency.visit_changed",
+    "porchlight.visit.recorded",
+    "porchlight.agency.dispute_decided",
+    "porchlight.authorization.updated"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "family portal web pages on the public Web Host (contribution/gui.json, pale.web v1)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Web pages run on the local public Web Host only (loopback, one run per Host); there is no hosted deployment.",
+    "Outbound notices are recorded and exposed by porchlight.outbound; a host must publish them. The App never publishes and never learns a receipt.",
+    "Porchlight stores no files; its asset catalog is empty."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

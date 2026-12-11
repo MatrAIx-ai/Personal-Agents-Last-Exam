@@ -1,0 +1,108 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "4-duplicate-publish",
+  "title": "A repeated publish returns the first receipt and delivers once",
+  "passed": true,
+  "checks": [
+    "first publish committed",
+    "same request ID: the first receipt, marked duplicate",
+    "the visit recorded event added no notice",
+    "the wire message read again later is byte-identical",
+    "new request ID, same notice: the first receipt, marked duplicate",
+    "changed content under the same notice ID is rejected",
+    "Mail holds the notice exactly once",
+    "the inbox holds the seeded message and one notice",
+    "Mail applied one event"
+  ],
+  "observed": {
+    "run_id": "pl-mail-duplicate",
+    "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+    "wire_bytes": 739,
+    "wire_sha256_first_read": "57f19bbdcf80970d469d966c231238e07289890c7405fd8bb5b1f4c125ace8cd",
+    "wire_sha256_later_read": "57f19bbdcf80970d469d966c231238e07289890c7405fd8bb5b1f4c125ace8cd",
+    "first_receipt": {
+      "status": "committed",
+      "event_id": "router-035dcea8556822cd929a548031206e50",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-mei"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:porchlight:account:porchlight-mei",
+        "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2027-06-07T15:00:00-05:00"
+      },
+      "applied_at": "2027-06-07T15:00:00-05:00",
+      "received_at": "2026-12-10T05:35:26.780Z",
+      "committed_at": "2026-12-10T05:35:26.858Z"
+    },
+    "retry_same_request_id": {
+      "status": "committed",
+      "duplicate": true,
+      "event_id": "router-035dcea8556822cd929a548031206e50",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-mei"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:porchlight:account:porchlight-mei",
+        "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2027-06-07T15:00:00-05:00"
+      },
+      "applied_at": "2027-06-07T15:00:00-05:00",
+      "received_at": "2026-12-10T05:35:26.780Z",
+      "committed_at": "2026-12-10T05:35:26.858Z"
+    },
+    "retry_new_request_id": {
+      "status": "committed",
+      "duplicate": true,
+      "event_id": "router-035dcea8556822cd929a548031206e50",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-mei"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:porchlight:account:porchlight-mei",
+        "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2027-06-07T15:00:00-05:00"
+      },
+      "applied_at": "2027-06-07T15:00:00-05:00",
+      "received_at": "2026-12-10T05:35:26.780Z",
+      "committed_at": "2026-12-10T05:35:26.858Z"
+    },
+    "changed_content": {
+      "received_at": "2026-12-10T05:35:27.563Z",
+      "status": "rejected",
+      "code": "idempotency_conflict"
+    },
+    "mail_records_for_notice": [
+      "router-035dcea8556822cd929a548031206e50"
+    ]
+  }
+}

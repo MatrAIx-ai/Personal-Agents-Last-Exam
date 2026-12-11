@@ -1,0 +1,55 @@
+Written by scripts/capture-logs.cjs with Node.js v21.2.0. Run from apps/porchlight; the checkout path is shown as <checkout>.
+
+$ npm run test:dataset
+
+> @pale/app-porchlight@1.0.0 test:dataset
+> node --test tests/dataset.test.cjs
+
+TAP version 13
+# Subtest: the seed files are what the generator writes, and the coverage report is what the seed files give
+ok 1 - the seed files are what the generator writes, and the coverage report is what the seed files give
+  ---
+  duration_ms: 57235.705357
+  ...
+# Subtest: the coverage report covers every month of 2025-01 .. 2026-12 with the promised volumes
+ok 2 - the coverage report covers every month of 2025-01 .. 2026-12 with the promised volumes
+  ---
+  duration_ms: 1.396246
+  ...
+# Subtest: the seeds keep the App's rules: they validate, store no derived status and reproduce their weekly totals
+ok 3 - the seeds keep the App's rules: they validate, store no derived status and reproduce their weekly totals
+  ---
+  duration_ms: 2043.206589
+  ...
+# Subtest: real Core: every evaluation seed loads through env.load_seed and the Agent read tools return the reported counts
+    # Subtest: okafor: load and query
+    ok 1 - okafor: load and query
+      ---
+      duration_ms: 62665.624838
+      ...
+    # Subtest: brandt: load and query
+    ok 2 - brandt: load and query
+      ---
+      duration_ms: 56100.858354
+      ...
+    # Subtest: quintero: load and query
+    ok 3 - quintero: load and query
+      ---
+      duration_ms: 63037.883443
+      ...
+    1..3
+ok 4 - real Core: every evaluation seed loads through env.load_seed and the Agent read tools return the reported counts
+  ---
+  duration_ms: 187984.96791
+  ...
+1..4
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 247368.136992
+[exit code 0]
+

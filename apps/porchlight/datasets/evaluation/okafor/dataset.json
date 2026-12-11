@@ -1,0 +1,52 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "porchlight-evaluation-okafor",
+  "version": "1.0.0",
+  "description": "Synthetic evaluation history of one family account (Adaeze Okafor-Lindgren, daughter and representative for Ezekiel Okafor, with Hollowbrook Home Companions), part of the Porchlight evaluation dataset that covers 2025-01-01 through 2026-12-31. One seed per App instance. Not a benchmark task.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Invented family members, clients, caregivers, agencies and payers, with .example addresses. A hand-written account outline is turned into a dated timeline by a seeded generator and replayed through the App handlers. No scraping, no collected data, no copied text. The rules are illustrative and describe no real agency, payer or law.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded timeline generation (mulberry32) replayed through the App handlers",
+        "tool": "apps/porchlight/scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20250101,
+        "parameters": {
+          "account": "okafor",
+          "account_index": 0,
+          "window_from": "2025-01-01",
+          "window_to": "2026-12-31",
+          "state_as_of": "2026-12-28T08:00:00-06:00",
+          "agency_time_zone": "America/Chicago",
+          "counting_zone": "America/Chicago"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Records produced by the App handlers at generated virtual times; weekly visits written as published by the agency; actions after the seed clock are dropped."
+  ],
+  "expected_counts": {
+    "records": 1253,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and name collisions with real people, agencies or payers."
+  }
+}

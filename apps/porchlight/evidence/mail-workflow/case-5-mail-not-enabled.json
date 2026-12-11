@@ -1,0 +1,63 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "5-mail-not-enabled",
+  "title": "Without Mail in the run the notices are recorded and nothing is published",
+  "passed": true,
+  "checks": [
+    "Porchlight recorded the five notices",
+    "the host published none of them",
+    "the run has Porchlight state only: no Mail state, no router session, no Messaging log",
+    "Porchlight's business state is complete"
+  ],
+  "observed": {
+    "run_id": "pl-mail-absent",
+    "run_state_files": [
+      "porchlight.debug.jsonl",
+      "porchlight.json"
+    ],
+    "notices_recorded": [
+      {
+        "notice_type": "change_decided",
+        "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "substitute_offered",
+        "notice_id": "porchlight-d858c807c69ecf4310a7f64acec47e63",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "visit_changed",
+        "notice_id": "porchlight-52e5acfc8c8123db0593feff761ad1cf",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "authorization_changed",
+        "notice_id": "porchlight-bbbfd0045c5ecd94c7a98d07948b2565",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "dispute_decided",
+        "notice_id": "porchlight-994777da75c2e8a350f9528c97487b1b",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      }
+    ],
+    "porchlight_notices_total": 12
+  }
+}

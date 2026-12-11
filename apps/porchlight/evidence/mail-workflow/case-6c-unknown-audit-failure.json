@@ -1,0 +1,95 @@
+{
+  "versions": {
+    "porchlight": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "porchlight_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-10T05:35:48.415Z",
+  "case": "6c-unknown-audit-failure",
+  "title": "Real stdio router: Mail commits, the router cannot write its receipt log: unknown result, run stopped",
+  "passed": true,
+  "checks": [
+    "router.publish returns unknown and stops the run",
+    "the unknown result keeps the attempted event ID",
+    "Mail's event status for the attempted event is committed",
+    "inspection concludes that Mail committed",
+    "Mail is NOT unchanged: one more message than before",
+    "the router is halted and the script's extra publish is not delivered",
+    "Mail holds the notice exactly once",
+    "router.halted.json records the stop",
+    "the host logic refuses any further action in the halted run",
+    "Porchlight's state stands"
+  ],
+  "observed": {
+    "run_id": "pl-mail-audit-failure",
+    "mechanism": "unmodified router service over MCP stdio; <state>/<run>/messaging.receipts.jsonl replaced by a directory before the publish",
+    "notice_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+    "receipt": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "pl-mail-audit-failure",
+      "stop_run": true,
+      "received_at": "2026-12-10T05:35:41.850Z",
+      "event_id": "router-71827ce5fce53e47b463db1f1f93b136"
+    },
+    "inspection": {
+      "attempted_event_id": "router-71827ce5fce53e47b463db1f1f93b136",
+      "event_status_queried": true,
+      "receiver_event_status": {
+        "status": "committed",
+        "event_id": "router-71827ce5fce53e47b463db1f1f93b136",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "trace": {
+          "run_id": "pl-mail-audit-failure",
+          "app_id": "mail",
+          "event_id": "router-71827ce5fce53e47b463db1f1f93b136",
+          "cloud_event": {
+            "source": "urn:pale:app:porchlight:account:porchlight-mei",
+            "id": "porchlight-607602f7b1589b26991e1adc16599f12",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2027-06-07T15:00:00-05:00"
+          },
+          "received_at": "2026-12-10T05:35:41.901Z",
+          "virtual_received_at": "2027-06-07T15:00:00-05:00",
+          "applied_at": "2027-06-07T15:00:00-05:00",
+          "processed_at": "2026-12-10T05:35:41.908Z"
+        }
+      },
+      "mail_records_for_notice": [
+        {
+          "id": "router-71827ce5fce53e47b463db1f1f93b136",
+          "thread_id": "porchlight-607602f7b1589b26991e1adc16599f12",
+          "account_id": "mail-mei",
+          "from": "porchlight@pale.example",
+          "to": [
+            "mei.thorvaldsen@mail.example"
+          ],
+          "subject": "Change request approved",
+          "body": "The agency approved your request to move the visit on Jun 11 to Sun, Jun 13, 13:00-17:00. Reason: Sunday afternoon is free for Priya.",
+          "received_at": "2027-06-07T15:00:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        }
+      ],
+      "receiver_committed": true
+    },
+    "later_publish": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "pl-mail-audit-failure",
+      "stop_run": true,
+      "received_at": "2026-12-10T05:35:42.748Z"
+    },
+    "later_publish_note": "Not part of the host logic: an extra router.publish made by the script after the halt."
+  }
+}

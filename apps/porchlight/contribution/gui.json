@@ -1,0 +1,61 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "porchlight-family-portal",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "porchlight"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {"route_id": "home", "path": "/", "asset_bindings": []},
+    {"route_id": "schedule", "path": "/schedule", "asset_bindings": []},
+    {"route_id": "visit", "path": "/visits/:visit_id", "asset_bindings": []},
+    {"route_id": "offers", "path": "/offers", "asset_bindings": []},
+    {"route_id": "hours", "path": "/hours", "asset_bindings": []},
+    {"route_id": "caregivers", "path": "/caregivers", "asset_bindings": []},
+    {"route_id": "policies", "path": "/policies", "asset_bindings": []}
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "style": "gui/style.css",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}
