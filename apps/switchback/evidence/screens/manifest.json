@@ -1,0 +1,1567 @@
+{
+  "captured_by": "evidence/capture.cjs",
+  "captured_at": "2026-12-11T08:45:54.971Z",
+  "app": {
+    "id": "switchback",
+    "version": "0.1.0",
+    "commit": "8268bd3d8da302be601b091da62e4fd7616a7c5a",
+    "uncommitted_changes_outside_evidence": 0
+  },
+  "host": {
+    "runtime": "1.6.0",
+    "web_host": "runtime/web/server.cjs (public business Web Host)",
+    "runtime_web_tree": "0ac8e4339b017984068bbe828b367165bda2e5eb",
+    "messaging_tree": "3e0833fce756865a70d64af65caca006fb153c76",
+    "mail": "1.3.0",
+    "mail_tree": "5208f4f2e8b6c5e7357aea7b83c55f87879f3894"
+  },
+  "browser": "Chromium 141.0.7390.37 (Playwright, headless)",
+  "node": "v24.10.0",
+  "viewport": "1280x800",
+  "capture": "full page at 1280 px wide (the reference captures are 1280x800 viewports)",
+  "fixtures": {
+    "minimal": {
+      "file": "fixtures/minimal.json",
+      "sha256": "ebc33e95fc240367696298d30523cf52ed97065fd39eb9cc95e3a9c8eeef8808",
+      "clock": "2027-05-20T09:00:00-07:00"
+    },
+    "high-country": {
+      "file": "fixtures/high-country.json",
+      "sha256": "d1d09a914ab427f09169ad5aa1d53ec1774f7987674f58797f6a448b194f017a",
+      "clock": "2026-06-12T08:00:00-06:00"
+    },
+    "desert-rivers": {
+      "file": "fixtures/desert-rivers.json",
+      "sha256": "4620662b9818519a46f1b572234d89a94111b0dac8a6b8189b2a368c88575027",
+      "clock": "2026-10-02T07:30:00-07:00"
+    }
+  },
+  "account": "sb-dana (Dana Okafor, invented account)",
+  "sequences": [
+    {
+      "id": "s1",
+      "title": "Search, availability and site detail",
+      "workflow": "Search and availability",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r01-search-results",
+          "file": "reference/r01-search-results.png",
+          "shows": "Search results for a place: campground cards with location and a link to each campground."
+        },
+        {
+          "id": "r02-campground-sites",
+          "file": "reference/r02-campground-sites.png",
+          "shows": "A campground page: name, park, booking-window note and the Campsite List tab where dates and filters are chosen."
+        },
+        {
+          "id": "r03-campsite-detail",
+          "file": "reference/r03-campsite-detail.png",
+          "shows": "A campsite page: site attributes (vehicle length, driveway, electricity, accessibility, people, pets) next to its availability."
+        },
+        {
+          "id": "r04-help-availability-matrix",
+          "file": "reference/r04-help-availability-matrix.png",
+          "shows": "Help article: how to read the campsite availability matrix (the letter codes per night)."
+        },
+        {
+          "id": "r05-help-not-yet-released",
+          "file": "reference/r05-help-not-yet-released.png",
+          "shows": "Help article: what \"Not Yet Released\" means for nights beyond the booking window."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s1-01-start.png",
+          "page": "/search",
+          "title": "Search Results near Boise, ID · Switchback",
+          "size": "1280x1195",
+          "action": "Open Search.",
+          "expected": "As on the reference result page: a control bar on top with the words, one Add Dates field and a Filters button, and no search button (the fields run the search); then the count against the total and a sort; then one row per campground with picture, name, region and distance, accessible sites, rating with review count and the nightly price.",
+          "observed": "Bar on top (it sticks to the window while the page scrolls); \"1 - 3 results of 3\"; three rows: Cedar Flat 74 mi, 4.7 (318 reviews); Lakeshore 88 mi; Pine Hollow 44 mi with 1 active alert. Each picture says \"Enter dates for availability\". No save control: saving is not among the approved operations.",
+          "records": {
+            "tool": "switchback.facilities.search",
+            "campgrounds": [
+              "cedar-flat",
+              "lakeshore",
+              "pine-hollow"
+            ],
+            "count_text": "1 - 3 results of 3"
+          }
+        },
+        {
+          "step": 2,
+          "kind": "action",
+          "file": "screens/s1-02-action.png",
+          "page": "/search?arrival=2027-06-18&departure=2027-06-20&campground=cedar-flat",
+          "title": "Search Results near Boise, ID · Switchback",
+          "size": "1280x1949",
+          "look_at": "#site-results",
+          "action": "In Filters choose Cedar Flat; in Add Dates pick Fri Jun 18 to Sun Jun 20, 2027 (the search runs once both dates are picked); no other filters.",
+          "expected": "Availability matrix equal to switchback.sites.search: every site, each night A/R/H/X/NR/P.",
+          "observed": "6 sites; B14 shows R on both nights (res-0001); the rest A.",
+          "records": {
+            "tool": "switchback.sites.search",
+            "sites": [
+              "cf-B10",
+              "cf-B12",
+              "cf-B14",
+              "cf-C03",
+              "cf-C07",
+              "cf-W02"
+            ],
+            "b14": [
+              "booked",
+              "booked"
+            ]
+          }
+        },
+        {
+          "step": 3,
+          "kind": "result",
+          "file": "screens/s1-03-result.png",
+          "page": "/search?arrival=2027-06-18&departure=2027-06-20&campground=cedar-flat&electric=30&vehicle=26&free=true",
+          "title": "Search Results near Boise, ID · Switchback",
+          "size": "1280x1731",
+          "look_at": "#site-results",
+          "action": "In Filters set Electric 30 amp or more, Vehicle at least 26 ft, Only sites free every night; each change runs the search.",
+          "expected": "The Filters button counts the three filters; only sites that match every filter and are free; unrecorded attributes never match; each campground row says how many matching sites are free.",
+          "observed": "Filters (3); B10, B12 remain; Cedar Flat row: \"2 matching sites free for your dates\".",
+          "records": {
+            "sites": [
+              "cf-B10",
+              "cf-B12"
+            ]
+          }
+        },
+        {
+          "step": 4,
+          "kind": "intermediate",
+          "file": "screens/s1-04-intermediate.png",
+          "page": "/camping/campsites/cf-B12?arrival=2027-06-25&departure=2027-06-27",
+          "title": "Site B12, Cedar Flat · Switchback",
+          "size": "1280x2723",
+          "action": "Open Site B12 for Fri Jun 25 to Sun Jun 27, 2027.",
+          "expected": "Attribute cards in two columns; a booking bar at the bottom with the campground, site, night chips, the price for the stay and an enabled Hold button.",
+          "observed": "Both nights Available; $84.00 (2 nights × $42.00); Hold enabled.",
+          "records": {}
+        },
+        {
+          "step": 5,
+          "kind": "error",
+          "file": "screens/s1-05-error.png",
+          "page": "/camping/campsites/cf-B14?arrival=2027-06-18&departure=2027-06-20",
+          "title": "Site B14, Cedar Flat · Switchback",
+          "size": "1280x2784",
+          "look_at": "[aria-label=Booking]",
+          "action": "Open Site B14 for Jun 18 to Jun 20, 2027 (booked by res-0001).",
+          "expected": "Hold disabled with the reason instead of a button that fails with site_taken.",
+          "observed": "Both nights Reserved; \"These nights are not available (reserved). Pick other dates.\"",
+          "records": {
+            "mcp_cart_hold": "site_taken"
+          }
+        },
+        {
+          "step": 6,
+          "kind": "error",
+          "file": "screens/s1-06-error.png",
+          "page": "/camping/campsites/cf-B12?arrival=2027-05-10&departure=2027-05-12",
+          "title": "Site B12, Cedar Flat · Switchback",
+          "size": "1280x2822",
+          "look_at": "[aria-label=Booking]",
+          "action": "Open Site B12 for May 10 to May 12, 2027 (before the clock, Thu May 20, 2027).",
+          "expected": "Nights marked Already past (sites.get past: true); Hold disabled; the tool refuses with night_in_past.",
+          "observed": "Both nights Already past; Hold disabled with the reason.",
+          "records": {
+            "mcp_cart_hold": "night_in_past"
+          }
+        },
+        {
+          "step": 7,
+          "kind": "error",
+          "file": "screens/s1-07-error.png",
+          "page": "/camping/campsites/cf-B12?arrival=2027-12-01&departure=2027-12-03",
+          "title": "Site B12, Cedar Flat · Switchback",
+          "size": "1280x2822",
+          "look_at": "[aria-label=Booking]",
+          "action": "Open Site B12 for Dec 1 to Dec 3, 2027 (beyond the 180-day release).",
+          "expected": "Nights Not yet released; Hold disabled; the tool refuses with not_yet_released.",
+          "observed": "Both nights Not yet released; Hold disabled.",
+          "records": {
+            "mcp_cart_hold": "not_yet_released"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Hold, preview with saved defaults, back, confirm",
+      "workflow": "Cart hold, preview and confirm",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r06-help-book-camping",
+          "file": "reference/r06-help-book-camping.png",
+          "shows": "Help article: the booking steps from the Campsite List through the cart and order details."
+        },
+        {
+          "id": "r06b-help-order-details",
+          "file": "reference/r06b-help-order-details.png",
+          "shows": "The same article at the order details step: occupant, equipment and party are entered before payment."
+        },
+        {
+          "id": "r07-help-cart-timer",
+          "file": "reference/r07-help-cart-timer.png",
+          "shows": "Help article: the cart holds a reservation for 15 minutes after the first item is added."
+        },
+        {
+          "id": "r08-help-equipment",
+          "file": "reference/r08-help-equipment.png",
+          "shows": "Help article: which equipment to select when booking; the site must accommodate it."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s2-01-start.png",
+          "page": "/camping/campsites/cf-B12?arrival=2027-06-25&departure=2027-06-27",
+          "title": "Site B12, Cedar Flat · Switchback",
+          "size": "1280x2723",
+          "look_at": "[aria-label=Booking]",
+          "action": "On Site B12 (Jun 25 to Jun 27, 2027) the nights are Available.",
+          "expected": "Hold button enabled.",
+          "observed": "Hold enabled.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "intermediate",
+          "file": "screens/s2-02-intermediate.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1034",
+          "action": "Hold these nights for 15 minutes.",
+          "expected": "Checkout opens with the hold receipt kept on screen and the expiry in facility time.",
+          "observed": "Flash \"Site B12 is in your cart ... until Thu, May 20, 2027, 9:15 AM\"; booking steps at Details; order summary $84.00; form starts from saved defaults.",
+          "records": {
+            "hold": "hold-0001",
+            "expires_at": "2027-05-20T09:15:00-07:00",
+            "status": "active"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "intermediate",
+          "file": "screens/s2-03-intermediate.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1470",
+          "look_at": "[data-preview-id]",
+          "action": "Preview booking with the saved defaults untouched.",
+          "expected": "Preview as sentences: occupant, party, equipment, nights, payment card with cardholder, validity, refund ladder.",
+          "observed": "Card is Visa ending 2290, cardholder Carol Okafor (the saved default); equipment Old trailer 18 ft. No warning: the routine path checks out cleanly.",
+          "records": {
+            "preview": "preview-0001",
+            "card_id": "card-carol-visa",
+            "equipment": "equip-0001"
+          }
+        },
+        {
+          "step": 4,
+          "kind": "cancel",
+          "file": "screens/s2-04-cancel.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x934",
+          "look_at": "[aria-label=\"Checkout form\"]",
+          "action": "Back to details.",
+          "expected": "Preview closes; the hold stays; nothing is booked.",
+          "observed": "Preview gone; hold still active; no reservation added.",
+          "records": {
+            "hold_status": "active"
+          }
+        },
+        {
+          "step": 5,
+          "kind": "intermediate",
+          "file": "screens/s2-05-intermediate.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1468",
+          "look_at": "[data-preview-id]",
+          "action": "Choose Visa ending 4417 (Dana Okafor) and preview again.",
+          "expected": "New preview with the chosen card and the total; Confirm and pay offered; Back available.",
+          "observed": "Preview shows Visa ending 4417, total $84.00.",
+          "records": {
+            "preview": "preview-0002",
+            "card_id": "card-dana-visa",
+            "total_cents": 8400
+          }
+        },
+        {
+          "step": 6,
+          "kind": "result",
+          "file": "screens/s2-06-result.png",
+          "page": "/account/reservations/0028/receipt",
+          "title": "Reservation confirmed · Switchback",
+          "size": "1280x994",
+          "action": "Confirm and pay $84.00.",
+          "expected": "Receipt page with the booking steps all done and the receipt kept visible: reservation number, stay, amount, card, payment reference.",
+          "observed": "Flash \"Booked.\" with reservation number 0028 and payment reference 0032; reservations.get shows confirmed.",
+          "records": {
+            "reservation": "res-0028",
+            "payment": "pay-0032",
+            "state_via_mcp": "confirmed",
+            "card_id": "card-dana-visa",
+            "created_at": "2027-05-20T09:00:00-07:00"
+          }
+        },
+        {
+          "step": 7,
+          "kind": "result",
+          "file": "screens/s2-07-result.png",
+          "page": "/account/reservations/0028/receipt",
+          "title": "Reservation confirmed · Switchback",
+          "size": "1280x869",
+          "action": "Reload the receipt page.",
+          "expected": "The booking persists (the flash is gone after a reload).",
+          "observed": "Receipt for reservation number 0028 still shown, state Confirmed.",
+          "records": {
+            "reservation": "res-0028"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Booking error paths",
+      "workflow": "Cart hold, preview and confirm",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r07-help-cart-timer",
+          "file": "reference/r07-help-cart-timer.png",
+          "shows": "Help article: the cart holds a reservation for 15 minutes after the first item is added."
+        },
+        {
+          "id": "r08-help-equipment",
+          "file": "reference/r08-help-equipment.png",
+          "shows": "Help article: which equipment to select when booking; the site must accommodate it."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "error",
+          "file": "screens/s3-01-error.png",
+          "page": "/cart?hold=hold-0001&site=cf-W02&arrival=2027-06-25&departure=2027-06-26&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x979",
+          "look_at": "[aria-label=\"Checkout form\"]",
+          "action": "Hold walk-in Site W02 (no vehicles) and preview with the saved 18 ft trailer.",
+          "expected": "equipment_exceeds_site shown next to the form; no preview created.",
+          "observed": "Inline error \"The equipment does not fit this site. Equipment is 18 ft; the site allows 0 ft.\"",
+          "records": {
+            "code": "equipment_exceeds_site",
+            "previews": 0
+          }
+        },
+        {
+          "step": 2,
+          "kind": "error",
+          "file": "screens/s3-02-error.png",
+          "page": "/cart?hold=hold-0001&site=cf-W02&arrival=2027-06-25&departure=2027-06-26&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1554",
+          "look_at": "[data-preview-id]",
+          "action": "Choose No equipment and the expired Mastercard; preview.",
+          "expected": "The preview marks the card expired and Confirm is disabled with the reason; via MCP the confirm is payment_declined.",
+          "observed": "Confirm disabled: \"Mastercard ending 8831 ... has expired. Choose another card and preview again.\"",
+          "records": {
+            "preview": "preview-0001",
+            "mcp_confirm": "payment_declined"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "error",
+          "file": "screens/s3-03-error.png",
+          "page": "/cart?hold=hold-0001&site=cf-W02&arrival=2027-06-25&departure=2027-06-26&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1646",
+          "look_at": "[aria-label=\"Checkout form\"]",
+          "action": "Infra moves the clock 16 minutes (env.advance_time), which changes the state version; preview again from the open page.",
+          "expected": "stale_version with a Refresh control; nothing written.",
+          "observed": "Inline error \"Something changed since this page loaded ... Refresh\".",
+          "records": {
+            "code": "stale_version"
+          }
+        },
+        {
+          "step": 4,
+          "kind": "error",
+          "file": "screens/s3-04-error.png",
+          "page": "/cart?hold=hold-0001&site=cf-W02&arrival=2027-06-25&departure=2027-06-26&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1609",
+          "look_at": "[aria-label=\"Checkout form\"]",
+          "action": "Refresh, then Preview again.",
+          "expected": "hold_expired next to the form.",
+          "observed": "Inline error \"Your hold has expired.\"",
+          "records": {
+            "code": "hold_expired"
+          }
+        },
+        {
+          "step": 5,
+          "kind": "error",
+          "file": "screens/s3-05-error.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1531",
+          "look_at": "[data-preview-id]",
+          "action": "Preview, then Infra moves the clock past the hold; Confirm and pay (after Refresh).",
+          "expected": "preview_stale under the preview; nothing booked.",
+          "observed": "Inline error \"That preview is no longer valid.\"",
+          "records": {
+            "code": "preview_stale",
+            "reservations": 27
+          }
+        },
+        {
+          "step": 6,
+          "kind": "error",
+          "file": "screens/s3-06-error.png",
+          "page": "/camping/campsites/cf-B10?arrival=2027-06-25&departure=2027-06-26",
+          "title": "Site B10, Cedar Flat · Switchback",
+          "size": "1280x2812",
+          "look_at": "[aria-label=Booking]",
+          "action": "With Site B10 open on screen, another Agent session holds the same night over MCP; then click Hold.",
+          "expected": "stale_version next to the button with a Refresh control; no second hold.",
+          "observed": "Inline error \"Something changed since this page loaded ... Refresh\".",
+          "records": {
+            "code": "stale_version",
+            "other_session_hold": "hold-0001"
+          }
+        },
+        {
+          "step": 7,
+          "kind": "result",
+          "file": "screens/s3-07-result.png",
+          "page": "/camping/campsites/cf-B10?arrival=2027-06-25&departure=2027-06-26",
+          "title": "Site B10, Cedar Flat · Switchback",
+          "size": "1280x2723",
+          "look_at": "[aria-label=Booking]",
+          "action": "Reload.",
+          "expected": "The night now reads In someone's cart and Hold is disabled with the reason.",
+          "observed": "Night state held; Hold disabled.",
+          "records": {}
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Change dates with the $10 fee",
+      "workflow": "Modify with change fee",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r09-help-modify",
+          "file": "reference/r09-help-modify.png",
+          "shows": "Help article: modifying a camping reservation, within the same campground, and its modification fees."
+        },
+        {
+          "id": "r10-rules-change-fee",
+          "file": "reference/r10-rules-change-fee.png",
+          "shows": "Rules and Reservation Policies page: the change fee section."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s4-01-start.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1661",
+          "action": "Open reservation res-0001 (Cedar Flat B14, Jun 18 to Jun 20, 2027).",
+          "expected": "Facts as sentences, refund ladder with the current period, change, cancel and late-arrival panels.",
+          "observed": "Current period 1: full refund; changes allowed with a $10 fee.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "error",
+          "file": "screens/s4-02-error.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1714",
+          "look_at": "[data-panel=modify]",
+          "action": "Enter May 10 to May 12, 2027 and Preview change.",
+          "expected": "night_in_past inside the change panel; nothing held.",
+          "observed": "Inline error \"Those nights have already passed.\"",
+          "records": {
+            "code": "night_in_past"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "intermediate",
+          "file": "screens/s4-03-intermediate.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1875",
+          "look_at": "[data-panel=modify]",
+          "action": "Enter Jun 19 to Jun 21, 2027 and Preview change.",
+          "expected": "Change preview: new stay, price difference, $10.00 fee, charge, card, validity, \"cannot be undone\"; Discard and Confirm.",
+          "observed": "Change fee $10.00, charged now $10.00.",
+          "records": {
+            "preview": "preview-0001",
+            "hold": "hold-0001",
+            "change_fee_cents": 1000
+          }
+        },
+        {
+          "step": 4,
+          "kind": "cancel",
+          "file": "screens/s4-04-cancel.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1661",
+          "look_at": "[data-panel=modify]",
+          "action": "Discard change.",
+          "expected": "Preview closes, the change hold is released (cart.release), the reservation is unchanged.",
+          "observed": "The change hold is released; the stay is still Fri, Jun 18 to Sun, Jun 20.",
+          "records": {
+            "hold": "hold-0001",
+            "hold_status": "released"
+          }
+        },
+        {
+          "step": 5,
+          "kind": "result",
+          "file": "screens/s4-05-result.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1883",
+          "action": "Preview change again and Confirm change.",
+          "expected": "The receipt stays on the re-rendered page; dates moved; $10.00 charged.",
+          "observed": "Change confirmed. Reservation 0001 is now Site B14, Sat, Jun 19 to Mon, Jun 21, 2027 (2 nights). Change fee $10.00; charged now $10.00; refunded $0.00, on Visa ending 4417. The original nights were released.",
+          "records": {
+            "reservation": "res-0001",
+            "arrival": "2027-06-19",
+            "departure": "2027-06-21",
+            "payment": "pay-0032",
+            "amount_cents": 1000,
+            "notice": "sb-notice-0001"
+          }
+        },
+        {
+          "step": 6,
+          "kind": "result",
+          "file": "screens/s4-06-result.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1883",
+          "look_at": "ol.sb-timeline",
+          "action": "The same page, further down: History and Payments.",
+          "expected": "History shows the change; Payments shows the $10.00 change charge.",
+          "observed": "History: Changed from Site B14, Fri Jun 18 ...; Payments: Charge: change $10.00.",
+          "records": {}
+        },
+        {
+          "step": 7,
+          "kind": "error",
+          "file": "screens/s4-07-error.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1631",
+          "look_at": "[data-panel=modify]",
+          "action": "Infra moves the clock to Wed Jun 16, 2027, inside the third refund period.",
+          "expected": "The change panel says changes are closed instead of offering a form that fails with outside_change_window.",
+          "observed": "\"Changes are closed for this stay ...\"",
+          "records": {
+            "mcp_modify_preview": "outside_change_window"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Cancel with the refund from the ladder",
+      "workflow": "Cancel with refund",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r11-help-cancel",
+          "file": "reference/r11-help-cancel.png",
+          "shows": "Help article: cancelling a camping reservation from the account; not possible once the stay has started."
+        },
+        {
+          "id": "r12-help-cancellation-policy",
+          "file": "reference/r12-help-cancellation-policy.png",
+          "shows": "Help article: the camping cancellation policy (fees by how close to arrival)."
+        },
+        {
+          "id": "r13-help-refund-timing",
+          "file": "reference/r13-help-refund-timing.png",
+          "shows": "Help article: how and when refunds reach the original payment method."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s5-01-start.png",
+          "page": "/account/reservations/0002",
+          "title": "Lakeshore, Site 04 · Switchback",
+          "size": "1280x1590",
+          "action": "Open reservation res-0002 (Lakeshore 04, Jul 2 to Jul 5, 2027; free until three days out, then 50%).",
+          "expected": "The refund if cancelled now and when it changes.",
+          "observed": "\"If you cancel now you get $138.00 back; this changes at Tue, Jun 29, 2027, 6:00 PM.\"",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "intermediate",
+          "file": "screens/s5-02-intermediate.png",
+          "page": "/account/reservations/0002",
+          "title": "Lakeshore, Site 04 · Switchback",
+          "size": "1280x1813",
+          "look_at": "[data-panel=cancel]",
+          "action": "Preview cancellation.",
+          "expected": "Refund amount, card, period, next change and validity as sentences; Keep and Confirm.",
+          "observed": "Refund $138.00 to Visa ending 2290; period 1 of 2.",
+          "records": {
+            "preview": "preview-0001",
+            "refund_cents": 13800
+          }
+        },
+        {
+          "step": 3,
+          "kind": "cancel",
+          "file": "screens/s5-03-cancel.png",
+          "page": "/account/reservations/0002",
+          "title": "Lakeshore, Site 04 · Switchback",
+          "size": "1280x1590",
+          "look_at": "[data-panel=cancel]",
+          "action": "Keep reservation.",
+          "expected": "Preview closes and nothing is cancelled.",
+          "observed": "The stay is still Confirmed.",
+          "records": {
+            "state": "confirmed"
+          }
+        },
+        {
+          "step": 4,
+          "kind": "result",
+          "file": "screens/s5-04-result.png",
+          "page": "/account/reservations/0002",
+          "title": "Lakeshore, Site 04 · Switchback",
+          "size": "1280x1209",
+          "action": "Preview cancellation again and Confirm cancellation.",
+          "expected": "Cancelled; the refund receipt stays visible; the panels are gone; the refund is pending for three days.",
+          "observed": "Reservation cancelled. Reservation 0002, Lakeshore Site 04, Fri, Jul 2 to Mon, Jul 5, 2027 is cancelled. $138.00 goes back to Visa ending 2290; refunds post three days after cancelling.",
+          "records": {
+            "reservation": "res-0002",
+            "state": "cancelled",
+            "refund_payment": "pay-0032",
+            "amount_cents": 13800,
+            "posts_at": "2027-05-23T09:00:00-07:00",
+            "status": "pending",
+            "mcp_cancel_again": "already_cancelled"
+          }
+        },
+        {
+          "step": 5,
+          "kind": "result",
+          "file": "screens/s5-05-result.png",
+          "page": "/account/reservations/0002",
+          "title": "Lakeshore, Site 04 · Switchback",
+          "size": "1280x1209",
+          "look_at": "ol.sb-timeline",
+          "action": "The same page, further down: History and Payments.",
+          "expected": "History \"Cancelled, refund $138.00\"; Payments lists the pending refund and its posting date.",
+          "observed": "Refund $138.00 pending, posts Sun, May 23, 2027.",
+          "records": {}
+        },
+        {
+          "step": 6,
+          "kind": "result",
+          "file": "screens/s5-06-result.png",
+          "page": "/account/reservations/0002",
+          "title": "Lakeshore, Site 04 · Switchback",
+          "size": "1280x1590",
+          "action": "After a reset, Infra moves the clock to Wed Jun 30, 2027, past the free period.",
+          "expected": "Refund now is half the total; the ladder marks period 2.",
+          "observed": "\"If you cancel now you get $69.00 back.\"",
+          "records": {
+            "cancel_refund_now_cents": 6900
+          }
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "title": "Late-arrival notice, and a no-show without one",
+      "workflow": "Late arrival and no-show",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r14-help-arriving-late",
+          "file": "reference/r14-help-arriving-late.png",
+          "shows": "Help article: what to do when arriving late, and the no-show rule."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s6-01-start.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1500",
+          "look_at": "[data-panel=late-arrival]",
+          "action": "Infra moves the clock to Fri Jun 18, 2027, 7:00 PM, arrival day; open res-0001.",
+          "expected": "Release time 9:00 PM shown; the late-arrival panel is offered.",
+          "observed": "Released at Fri, Jun 18, 2027, 9:00 PM.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "intermediate",
+          "file": "screens/s6-02-intermediate.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1500",
+          "action": "File late-arrival notice.",
+          "expected": "A confirmation dialog says what happens and that it cannot be withdrawn.",
+          "observed": "Dialog \"File a late-arrival notice?\" with Go back and File notice.",
+          "records": {}
+        },
+        {
+          "step": 3,
+          "kind": "result",
+          "file": "screens/s6-03-result.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1628",
+          "action": "File notice.",
+          "expected": "The site is held until 12:00 PM the next day; the receipt stays visible.",
+          "observed": "Late-arrival notice filed. The site is now held until Sat, Jun 19, 2027, 12:00 PM.",
+          "records": {
+            "late_arrival": true,
+            "release_at": "2027-06-19T12:00:00-07:00",
+            "notice": "sb-notice-0001",
+            "notice_kind": "late_arrival"
+          }
+        },
+        {
+          "step": 4,
+          "kind": "error",
+          "file": "screens/s6-04-error.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1097",
+          "action": "After a reset, Infra moves the clock to 9:30 PM on arrival day with no notice filed.",
+          "expected": "The stay reads No-show (computed from the clock on read); no panels; a notice is refused with notice_too_late.",
+          "observed": "No-show badge; no change, cancel or late-arrival panel.",
+          "records": {
+            "state_via_mcp": "no_show",
+            "mcp_late_arrival": "notice_too_late"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "title": "An alert is posted, narrowed and lifted",
+      "workflow": "Alerts",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r15-campground-closed-alert",
+          "file": "reference/r15-campground-closed-alert.png",
+          "shows": "A campground page showing a closure notice in its alerts."
+        },
+        {
+          "id": "r16-help-conditions",
+          "file": "reference/r16-help-conditions.png",
+          "shows": "Help article: checking campground conditions and alerts before a trip."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s7-01-start.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1661",
+          "action": "Open res-0001 before any event.",
+          "expected": "No alert on the stay.",
+          "observed": "Confirmed, no alert.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "action",
+          "file": "screens/s7-02-action.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1791",
+          "action": "Infra applies switchback.alert.posted (electrical outage at B10 and B14 until Jun 20 noon); reload.",
+          "expected": "The stay is marked affected and stays Confirmed with the usual refund rules.",
+          "observed": "Alert box and \"An active alert covers this stay\"; badge Confirmed.",
+          "records": {
+            "event": "evidence-outage",
+            "affected_by_alerts": [
+              "al-0901"
+            ]
+          }
+        },
+        {
+          "step": 3,
+          "kind": "intermediate",
+          "file": "screens/s7-03-intermediate.png",
+          "page": "/search?arrival=2027-06-25&departure=2027-06-27&campground=cedar-flat&electric=30",
+          "title": "Search Results near Boise, ID · Switchback",
+          "size": "1280x1731",
+          "look_at": "#site-results",
+          "action": "Search Cedar Flat with Electric 30 amp or more (Filters).",
+          "expected": "B10 (30 amp) is left out while its outage is active.",
+          "observed": "Electric results: Site B12, Site C07; no B10.",
+          "records": {
+            "sites": [
+              "cf-B12",
+              "cf-C07"
+            ]
+          }
+        },
+        {
+          "step": 4,
+          "kind": "result",
+          "file": "screens/s7-04-result.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1661",
+          "action": "Infra applies switchback.alert.updated (window now ends Jun 17 noon, before the stay).",
+          "expected": "The stay is no longer affected.",
+          "observed": "No alert box on res-0001.",
+          "records": {
+            "affected_by_alerts": []
+          }
+        },
+        {
+          "step": 5,
+          "kind": "result",
+          "file": "screens/s7-05-result.png",
+          "page": "/camping/campgrounds/cedar-flat?tab=alerts",
+          "title": "Cedar Flat · Switchback",
+          "size": "1280x1198",
+          "look_at": "tr[data-alert-id=al-0901]",
+          "action": "Infra applies switchback.alert.cancelled; open Cedar Flat, Alerts tab.",
+          "expected": "Alert history shows it lifted with the time.",
+          "observed": "Electrical outage: \"Lifted Sun, May 23, 2027, 8:00 AM\".",
+          "records": {
+            "alert": "al-0901",
+            "status": "Lifted Sun, May 23, 2027, 8:00 AM"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "title": "Default card, equipment and companions",
+      "workflow": "Wallet and default card",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r18-help-digital-wallet",
+          "file": "reference/r18-help-digital-wallet.png",
+          "shows": "Help article: adding, using and managing saved payment methods in the Digital Wallet."
+        },
+        {
+          "id": "r18b-help-wallet-default",
+          "file": "reference/r18b-help-wallet-default.png",
+          "shows": "The same article where it describes the default payment method."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s8-01-start.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2429",
+          "action": "Open Account and wallet.",
+          "expected": "Three cards with cardholder, expiry and badges; the default is Carol Okafor's Visa.",
+          "observed": "Visa ending 2290 (Carol Okafor) default; Mastercard expired.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "error",
+          "file": "screens/s8-02-error.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2498",
+          "look_at": ".sb-error",
+          "action": "Another Agent session saves a companion over MCP; then Make default on Visa ending 4417.",
+          "expected": "stale_version shown under the cards with a Refresh control; the default is unchanged.",
+          "observed": "Inline error \"Something changed since this page loaded.\"",
+          "records": {
+            "code": "stale_version",
+            "default_card_id": "card-carol-visa"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "result",
+          "file": "screens/s8-03-result.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2529",
+          "action": "Refresh and Make default again.",
+          "expected": "Default changes; the receipt stays visible.",
+          "observed": "\"Default card changed.\" Visa ending 4417 now default.",
+          "records": {
+            "wallet_list_default": "card-dana-visa"
+          }
+        },
+        {
+          "step": 4,
+          "kind": "result",
+          "file": "screens/s8-04-result.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2762",
+          "action": "Add equipment: New trailer, 26 ft, make default.",
+          "expected": "Saved and made default.",
+          "observed": "\"Equipment saved. New trailer, 26 ft trailer is your default equipment.\"",
+          "records": {
+            "default_equipment_id": "equip-0003"
+          }
+        },
+        {
+          "step": 5,
+          "kind": "intermediate",
+          "file": "screens/s8-05-intermediate.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2762",
+          "action": "Remove Pat (cousin).",
+          "expected": "A confirmation dialog first.",
+          "observed": "Dialog \"Remove Pat (cousin)?\" with Go back and Remove companion.",
+          "records": {}
+        },
+        {
+          "step": 6,
+          "kind": "result",
+          "file": "screens/s8-06-result.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2529",
+          "action": "Remove companion.",
+          "expected": "Removed; the receipt stays visible.",
+          "observed": "\"Companion removed.\"",
+          "records": {
+            "companions": [
+              "comp-0001",
+              "comp-0002"
+            ]
+          }
+        },
+        {
+          "step": 7,
+          "kind": "result",
+          "file": "screens/s8-07-result.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1470",
+          "look_at": "[data-preview-id]",
+          "action": "Hold Site B12 and preview with the defaults.",
+          "expected": "Checkout now starts from the new defaults.",
+          "observed": "Preview card Visa ending 4417; equipment New trailer 26 ft.",
+          "records": {
+            "preview": "preview-0001",
+            "card_id": "card-dana-visa",
+            "equipment": "equip-0003"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "title": "A closure cancels the stay; the notice reaches Mail",
+      "workflow": "Closure notice",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r15-campground-closed-alert",
+          "file": "reference/r15-campground-closed-alert.png",
+          "shows": "A campground page showing a closure notice in its alerts."
+        },
+        {
+          "id": "r16-help-conditions",
+          "file": "reference/r16-help-conditions.png",
+          "shows": "Help article: checking campground conditions and alerts before a trip."
+        },
+        {
+          "id": "r17-help-refund-policies",
+          "file": "reference/r17-help-refund-policies.png",
+          "shows": "Help article: refund policies, including cancellations made by the facility."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s9-01-start.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1661",
+          "action": "Open res-0001 (Confirmed).",
+          "expected": "Confirmed with all panels.",
+          "observed": "Confirmed.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "result",
+          "file": "screens/s9-02-result.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1152",
+          "action": "Infra applies switchback.closure.ordered (examples/scenario.json: Cedar Flat closed Jun 15 to Jun 22, road washout); reload.",
+          "expected": "Cancelled by closure with a full refund; no panels to act on.",
+          "observed": "Badge \"Cancelled by closure\"; History \"Cancelled by a campground closure (closure notice 0031), full refund\".",
+          "records": {
+            "event": "ev-0017",
+            "reservation": "res-0001",
+            "state": "closure_cancelled",
+            "refund_payment": "pay-0032",
+            "amount_cents": 5600,
+            "notice": "sb-notice-0001",
+            "mcp_cancel_preview": "already_cancelled"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "result",
+          "file": "screens/s9-03-result.png",
+          "page": "/camping/campgrounds/cedar-flat",
+          "title": "Cedar Flat · Switchback",
+          "size": "1280x1798",
+          "look_at": "[data-closure-id]",
+          "action": "Open Cedar Flat.",
+          "expected": "The closure is shown as a notice at the top of the page, above the name, with its nights and reason (upcoming until its first night, then in force).",
+          "observed": "\"Upcoming closure: road washout Nights from Tue, Jun 15, 2027 up to Tue, Jun 22, 2027 for the whole campground.\"",
+          "records": {
+            "closure": "cl-0031",
+            "shown_as": "upcoming"
+          }
+        },
+        {
+          "step": 4,
+          "kind": "result",
+          "file": "screens/s9-04-result.png",
+          "page": "/camping/campsites/cf-B12?arrival=2027-06-18&departure=2027-06-20",
+          "title": "Site B12, Cedar Flat · Switchback",
+          "size": "1280x2723",
+          "look_at": "[aria-label=Booking]",
+          "action": "Open Site B12 for Jun 18 to Jun 20.",
+          "expected": "Closed nights; Hold disabled with the reason (site_closed is not offered as a click).",
+          "observed": "Both nights Closed; Hold disabled.",
+          "records": {}
+        },
+        {
+          "step": 5,
+          "kind": "result",
+          "file": "screens/s9-05-result.png",
+          "page": "/",
+          "title": "Mail · PALE",
+          "size": "1280x800",
+          "action": "Host side: router.publish delivers the stored notice to Mail 1.3.0; open Mail's own pages and select it.",
+          "expected": "The closure notice is in Dana's inbox with the reservation, nights, refund and posting date on labelled lines.",
+          "observed": "Mail message router-9c13d2430ff8c409655ab73a0a4d0432: \"Closure: your Cedar Flat stay, reservation number 0001, is cancelled with a full refund\".",
+          "records": {
+            "notice": "sb-notice-0001",
+            "router_publish_request_id": "sb-notice-0001",
+            "cloud_event_id": "sb-notice-0001",
+            "receipt_status": "committed",
+            "receipt_event_id": "router-9c13d2430ff8c409655ab73a0a4d0432",
+            "mail_get_id": "router-9c13d2430ff8c409655ab73a0a4d0432",
+            "mail_account": "mail-dana",
+            "mail_received_at": "2026-11-15T09:00:00-08:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s10",
+      "title": "Browse and read-only profiles",
+      "workflow": "Profiles and refusals",
+      "fixture": "minimal",
+      "run": "evidence and evidence-read-only",
+      "reference": [],
+      "reference_note": "Recreation.gov has no run permission profiles; shown without a reference image.",
+      "steps": [
+        {
+          "step": 1,
+          "kind": "error",
+          "file": "screens/s10-01-error.png",
+          "page": "/cart?hold=hold-0001&site=cf-B12&arrival=2027-06-25&departure=2027-06-27&until=2027-05-20T09%3A15%3A00-07%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1470",
+          "look_at": "[data-preview-id]",
+          "action": "Infra resets the run to the browse profile; hold and preview.",
+          "expected": "Previews work; Confirm is not offered and the page says why; a direct confirm over MCP is permission_denied.",
+          "observed": "\"Confirming is not allowed in this run's permission profile.\"",
+          "records": {
+            "profile": "browse",
+            "mcp_confirm": "permission_denied"
+          }
+        },
+        {
+          "step": 2,
+          "kind": "error",
+          "file": "screens/s10-02-error.png",
+          "page": "/account/profile",
+          "title": "Account and wallet · Switchback",
+          "size": "1280x2380",
+          "action": "Open Account and wallet under browse.",
+          "expected": "No Make default button (wallet.set_default is outside the profile); editing equipment and companions stays available.",
+          "observed": "Cards without Make default.",
+          "records": {
+            "mcp_set_default": "permission_denied"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "error",
+          "file": "screens/s10-03-error.png",
+          "page": "/account/reservations/0001",
+          "title": "Cedar Flat, Site B14 · Switchback",
+          "size": "1280x1473",
+          "look_at": "[data-panel=modify]",
+          "action": "A fresh run with the read-only scenario profile; open res-0001.",
+          "expected": "No write controls; each panel says the action is not available in this run; a direct write request is refused by the Host.",
+          "observed": "Panels show \"... is not available in this run\"; POST /api/call cancel.preview -> 403.",
+          "records": {
+            "profile": "scenario",
+            "direct_write": {
+              "http": 403,
+              "error": "Business operation not permitted"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s11",
+      "title": "Reservations list, policy page and an unknown reservation",
+      "workflow": "Reservations list and detail",
+      "fixture": "minimal",
+      "run": "evidence",
+      "profile": "browse",
+      "reference": [
+        {
+          "id": "r19-help-viewing-reservations",
+          "file": "reference/r19-help-viewing-reservations.png",
+          "shows": "Help article: the Upcoming and Past reservation lists in the account."
+        },
+        {
+          "id": "r10-rules-change-fee",
+          "file": "reference/r10-rules-change-fee.png",
+          "shows": "Rules and Reservation Policies page: the change fee section."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s11-01-start.png",
+          "page": "/account/reservations",
+          "title": "My reservations · Switchback",
+          "size": "1280x3349",
+          "action": "Open Reservations.",
+          "expected": "Upcoming and Past lists, as in the reference account; each row leads with the dates, campground and site, and ends with the state and the reservation number.",
+          "observed": "Upcoming (2); Past and cancelled (25). Reservation numbers 0001 and 0002 first, then past stays, newest first.",
+          "records": {
+            "groups": [
+              "Upcoming (2)",
+              "Past and cancelled (25)"
+            ],
+            "first_rows": [
+              "res-0001",
+              "res-0002"
+            ]
+          }
+        },
+        {
+          "step": 2,
+          "kind": "result",
+          "file": "screens/s11-02-result.png",
+          "page": "/rules-reservation-policies/cedar-flat",
+          "title": "Rules and reservation policies: Cedar Flat · Switchback",
+          "size": "1280x2160",
+          "action": "Open Policies, Cedar Flat.",
+          "expected": "Every rule switchback.policy.get returns, said to the camper with the same figures, and the refund and change ladder in words.",
+          "observed": "Seven rules and the four-period ladder.",
+          "records": {
+            "rules": 7
+          }
+        },
+        {
+          "step": 3,
+          "kind": "error",
+          "file": "screens/s11-03-error.png",
+          "page": "/account/reservations/9999",
+          "title": "Not found · Switchback",
+          "size": "1280x800",
+          "action": "Open /account/reservations/9999.",
+          "expected": "A Not found page replaces the old content and the page title.",
+          "observed": "Title \"Not found · Switchback\"; error not_found.",
+          "records": {
+            "title": "Not found · Switchback"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s12",
+      "title": "Booking at the desert-rivers clock (2026-10-02)",
+      "workflow": "Demo run inside 2025..2026",
+      "fixture": "desert-rivers",
+      "run": "evidence-desert",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r01-search-results",
+          "file": "reference/r01-search-results.png",
+          "shows": "Search results for a place: campground cards with location and a link to each campground."
+        },
+        {
+          "id": "r06-help-book-camping",
+          "file": "reference/r06-help-book-camping.png",
+          "shows": "Help article: the booking steps from the Campsite List through the cart and order details."
+        },
+        {
+          "id": "r19-help-viewing-reservations",
+          "file": "reference/r19-help-viewing-reservations.png",
+          "shows": "Help article: the Upcoming and Past reservation lists in the account."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s12-01-start.png",
+          "page": "/search?arrival=2026-10-16&departure=2026-10-18&campground=agave-wash",
+          "title": "Search Results near Phoenix, AZ · Switchback",
+          "size": "1280x6606",
+          "look_at": "#site-results",
+          "action": "Load fixtures/desert-rivers.json at its clock (2026-10-02T07:30:00-07:00); search Agave Wash, Fri Oct 16 to Sun Oct 18, 2026.",
+          "expected": "Matrix with other bookers' weekend claims (R) among available nights.",
+          "observed": "80 sites by 2 nights: 40 site-nights A, 24 R, 96 other.",
+          "records": {}
+        },
+        {
+          "step": 2,
+          "kind": "intermediate",
+          "file": "screens/s12-02-intermediate.png",
+          "page": "/cart?hold=hold-0001&site=aw-A04&arrival=2026-10-16&departure=2026-10-18&until=2026-10-02T08%3A45%3A00-06%3A00",
+          "title": "Checkout · Switchback",
+          "size": "1280x1459",
+          "look_at": "[data-preview-id]",
+          "action": "Hold Site A54 (the first site free on both nights that takes the saved 18 ft trailer) and preview with Visa ending 1846.",
+          "expected": "Hold and preview times in October 2026, in the campground's own time.",
+          "observed": "Preview valid until Fri, Oct 2, 2026, 8:45 AM (Agave Wash keeps UTC-06:00; expires_at 2026-10-02T08:45:00-06:00).",
+          "records": {
+            "site": "aw-A04",
+            "preview": "preview-0001",
+            "expires_at": "2026-10-02T08:45:00-06:00"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "result",
+          "file": "screens/s12-03-result.png",
+          "page": "/account/reservations/0015/receipt",
+          "title": "Reservation confirmed · Switchback",
+          "size": "1280x994",
+          "action": "Confirm and pay.",
+          "expected": "Booked at the 2026 clock; the receipt stays visible and shows the new reservation number and its booking time.",
+          "observed": "Reservation number 0015 (res-0015), booked 2026-10-02T07:30:00-07:00; the page reads \"Booked Fri, Oct 2, 2026, 8:30 AM\" (campground time).",
+          "records": {
+            "reservation": "res-0015",
+            "created_at": "2026-10-02T07:30:00-07:00",
+            "payment": "pay-0015",
+            "receipt_route": "/account/reservations/0015/receipt",
+            "earlier_stays_on_this_site": []
+          }
+        },
+        {
+          "step": 4,
+          "kind": "result",
+          "file": "screens/s12-04-result.png",
+          "page": "/account/reservations",
+          "title": "My reservations · Switchback",
+          "size": "1280x2101",
+          "look_at": "[data-reservation-id=res-0015]",
+          "action": "Open Reservations.",
+          "expected": "Upcoming October 2026 stays first, the new one among them; history from January 2025 below.",
+          "observed": "Upcoming (5); Past and cancelled (10); reservation number 0015 is under Upcoming.",
+          "records": {}
+        },
+        {
+          "step": 5,
+          "kind": "result",
+          "file": "screens/s12-05-result.png",
+          "page": "/search",
+          "title": "Search Results near Phoenix, AZ · Switchback",
+          "size": "1280x1819",
+          "look_at": "nav.sb-pager",
+          "action": "Open Search (page 1 of the campground results), after checking that Next shows the rest.",
+          "expected": "The count is against the real total and the list pages: five rows a page, every campground once.",
+          "observed": "\"1 - 5 results of 6\" with Previous off and Next on; page 2 reads \"6 - 6 results of 6\".",
+          "records": {
+            "total": 6,
+            "page_1": [
+              "agave-wash",
+              "blue-mesa",
+              "canyon-mouth",
+              "dry-fork",
+              "echo-bar"
+            ],
+            "page_2": [
+              "falcon-point"
+            ]
+          }
+        }
+      ],
+      "clock": "2026-10-02T07:30:00-07:00"
+    },
+    {
+      "id": "s13",
+      "title": "The layout-pair pages on the high-country fixture (2026-06-12)",
+      "workflow": "Layout pairs on real-derived data",
+      "fixture": "high-country",
+      "run": "evidence-high",
+      "profile": "sandbox",
+      "reference": [
+        {
+          "id": "r01-search-results",
+          "file": "reference/r01-search-results.png",
+          "shows": "Search results for a place: campground cards with location and a link to each campground."
+        },
+        {
+          "id": "r02-campground-sites",
+          "file": "reference/r02-campground-sites.png",
+          "shows": "A campground page: name, park, booking-window note and the Campsite List tab where dates and filters are chosen."
+        },
+        {
+          "id": "r03-campsite-detail",
+          "file": "reference/r03-campsite-detail.png",
+          "shows": "A campsite page: site attributes (vehicle length, driveway, electricity, accessibility, people, pets) next to its availability."
+        },
+        {
+          "id": "r10-rules-change-fee",
+          "file": "reference/r10-rules-change-fee.png",
+          "shows": "Rules and Reservation Policies page: the change fee section."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s13-01-start.png",
+          "page": "/",
+          "title": "Switchback: find and reserve a campsite",
+          "size": "1280x2202",
+          "look_at": "[data-notice-count]",
+          "action": "Load fixtures/high-country.json at its clock (2026-06-12T08:00:00-06:00); open Home (layout pair home).",
+          "expected": "Search card, nearest campgrounds as tiles, upcoming trips, the alerts and closures panel counted as the campground pages show them, Explore rows with a category badge on each photo.",
+          "observed": "Explore lists Elk Meadow, Bridger Flats, Dutch Creek, Fir Ridge, Coldwater Spring first; the panel reads \"2 closures in force and 7 upcoming closures across 7 campgrounds. Each campground page lists its own.\".",
+          "records": {
+            "campgrounds": 7
+          }
+        },
+        {
+          "step": 2,
+          "kind": "result",
+          "file": "screens/s13-02-result.png",
+          "page": "/search",
+          "title": "Search Results near Bozeman, MT · Switchback",
+          "size": "1280x1750",
+          "look_at": "[data-campgrounds]",
+          "action": "Open Search (layout pair search).",
+          "expected": "\"Search Results near Bozeman, MT\", the count against the total, one row per campground; a closure badge counts only the closures in force and upcoming.",
+          "observed": "\"Search Results near Bozeman, MT\"; \"1 - 5 results of 7\"; aspen-bench: 1 upcoming closure; bridger-flats: 1 upcoming closure; coldwater-spring: 1 upcoming closure; dutch-creek: 1 upcoming closure; elk-meadow: 1 upcoming closure.",
+          "records": {
+            "count_text": "1 - 5 results of 7"
+          }
+        },
+        {
+          "step": 3,
+          "kind": "result",
+          "file": "screens/s13-03-result.png",
+          "page": "/camping/campgrounds/granite-lake",
+          "title": "Granite Lake · Switchback",
+          "size": "1280x5330",
+          "look_at": ".sb-banners",
+          "action": "Open Granite Lake (layout pair campground).",
+          "expected": "Closure notices above the photos: the one in force at the clock and the next one; the past seasons are not drawn here.",
+          "observed": "2 notices (now: Closed: closed for the season; upcoming: Upcoming closure: closed for the season) of the 3 closures facilities.get returns.",
+          "records": {
+            "closures_on_record": [
+              "cl-0019",
+              "cl-0020",
+              "cl-0021"
+            ],
+            "shown": [
+              "cl-0020",
+              "cl-0021"
+            ]
+          }
+        },
+        {
+          "step": 4,
+          "kind": "result",
+          "file": "screens/s13-04-result.png",
+          "page": "/camping/campsites/gl-A01",
+          "title": "Site A61, Granite Lake · Switchback",
+          "size": "1280x2700",
+          "look_at": "#availability",
+          "action": "Open Site A61 at Granite Lake (layout pair campsite).",
+          "expected": "The site page with the real attributes, the two-month calendar (nights closed until the season opens), the legend and the closed Booking Window disclosure, and Enter Dates in the booking bar.",
+          "observed": "\"Booking Window\" closed under the legend; booking bar action \"Enter Dates\".",
+          "records": {
+            "site": "gl-A01"
+          }
+        },
+        {
+          "step": 5,
+          "kind": "result",
+          "file": "screens/s13-05-result.png",
+          "page": "/camping/campgrounds/granite-lake?tab=rules",
+          "title": "Granite Lake · Switchback",
+          "size": "1280x2078",
+          "look_at": "#reservation-rules",
+          "action": "Open the Rules & Cancellations tab (layout pair rules).",
+          "expected": "The rules as a Rule name / Description / When? table, then changes and cancellations with the published refund and change terms.",
+          "observed": "7 rules; ladder of 4 periods.",
+          "records": {
+            "facility": "granite-lake",
+            "rules": 7,
+            "ladder_periods": 4
+          }
+        },
+        {
+          "step": 6,
+          "kind": "result",
+          "file": "screens/s13-06-result.png",
+          "page": "/rules-reservation-policies/granite-lake",
+          "title": "Rules and reservation policies: Granite Lake · Switchback",
+          "size": "1280x2181",
+          "action": "Open Rules and Reservation Policies for Granite Lake (layout pair policy).",
+          "expected": "The standalone rules page for the campground.",
+          "observed": "Heading \"Rules & Reservation Policies\".",
+          "records": {
+            "facility": "granite-lake",
+            "rules": 7
+          }
+        }
+      ],
+      "clock": "2026-06-12T08:00:00-06:00"
+    },
+    {
+      "id": "s14",
+      "title": "Closures at the high-country clock, and the real alert the schedule lifts",
+      "workflow": "Alerts and closure notice",
+      "fixture": "high-country",
+      "run": "evidence-high",
+      "profile": "sandbox",
+      "clock": "2026-06-12T08:00:00-06:00",
+      "reference": [
+        {
+          "id": "r15-campground-closed-alert",
+          "file": "reference/r15-campground-closed-alert.png",
+          "shows": "A campground page showing a closure notice in its alerts."
+        },
+        {
+          "id": "r16-help-conditions",
+          "file": "reference/r16-help-conditions.png",
+          "shows": "Help article: checking campground conditions and alerts before a trip."
+        }
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "kind": "start",
+          "file": "screens/s14-01-start.png",
+          "page": "/camping/campgrounds/granite-lake?tab=alerts",
+          "title": "Granite Lake · Switchback",
+          "size": "1280x1600",
+          "look_at": "#closures",
+          "action": "Open the Alerts tab of Granite Lake.",
+          "expected": "Every alert, and every closure on record with its status (ended, in force, upcoming); the real 2026 water shut-off is listed, not yet active.",
+          "observed": "Closures: Ended, In force, Upcoming; the water shut-off row reads \"Not active\".",
+          "records": {
+            "closures": [
+              "cl-0019:past",
+              "cl-0020:now",
+              "cl-0021:upcoming"
+            ],
+            "alert": "al-0003",
+            "alert_text": "Drinking water will be shut off campground-wide on September 29 for the rest of the season. Bring water."
+          }
+        },
+        {
+          "step": 2,
+          "kind": "result",
+          "file": "screens/s14-02-result.png",
+          "page": "/camping/campgrounds/granite-lake?tab=alerts",
+          "title": "Granite Lake · Switchback",
+          "size": "1280x1539",
+          "look_at": "[data-alert-id=al-0003]",
+          "action": "Infra applies the default schedule's hc-ev-11 (switchback.alert.cancelled for the water shut-off, 2026-07-02T08:00:00-06:00); reload.",
+          "expected": "The real alert reads as lifted, with the campground-time of the lift.",
+          "observed": "The water shut-off row reads \"Lifted Thu, Jul 2, 2026, 8:00 AM\".",
+          "records": {
+            "event": "hc-ev-11",
+            "alert": "al-0003",
+            "cancelled_at": "2026-07-02T08:00:00-06:00"
+          }
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "compression": "Pillow palette quantization, 128 colours",
+  "png_count": 74,
+  "png_bytes": 10966625
+}
