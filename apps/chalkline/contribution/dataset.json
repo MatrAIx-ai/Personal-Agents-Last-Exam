@@ -1,0 +1,60 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "chalkline-evaluation",
+  "version": "1.0.0",
+  "description": "One-gym seed bundle 2025-01-01..2026-12-31; Nov 2026 public anchor facts real, current routes mixed, member histories synthetic.",
+  "record_source_ids": [
+    "movement-portland-anchor",
+    "synthetic-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "movement-portland-anchor",
+      "kind": "collected",
+      "description": "Public Nov 2026 anchor facts collected 2026-12-05.",
+      "uri": "https://movementgyms.com/portland/climbing/",
+      "license": "terms as stated by source; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "public web page facts",
+        "collected_at": "2026-12-05T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-generator",
+      "kind": "synthetic",
+      "description": "Seeded generator; fictional members only.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded-generator",
+        "tool": "scripts/generate-dataset.py",
+        "tool_version": "1.0.0",
+        "seed": 357,
+        "parameters": {
+          "members": 900
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Current route count scaled to 149+129 anchor lines."
+  ],
+  "expected_counts": {
+    "records": 7,
+    "assets": 24
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human provenance/media review pending."
+  }
+}

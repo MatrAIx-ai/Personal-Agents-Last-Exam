@@ -1,0 +1,1848 @@
+[
+  {
+    "name": "chalkline.memberships.list",
+    "description": "List memberships, optional month/member/status/wall filter and cursor pagination.",
+    "read_only": true,
+    "scope": "chalkline.memberships.list",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.certifications.list",
+    "description": "List certifications, optional month/member/status/wall filter and cursor pagination.",
+    "read_only": true,
+    "scope": "chalkline.certifications.list",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.guest_passes.list",
+    "description": "List guest_passes, optional month/member/status/wall filter and cursor pagination.",
+    "read_only": true,
+    "scope": "chalkline.guest_passes.list",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.routes.list",
+    "description": "List routes, optional month/member/status/wall filter and cursor pagination.",
+    "read_only": true,
+    "scope": "chalkline.routes.list",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.sends.list",
+    "description": "List sends, optional month/member/status/wall filter and cursor pagination.",
+    "read_only": true,
+    "scope": "chalkline.sends.list",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.competitions.list",
+    "description": "List competitions, optional month/member/status/wall filter and cursor pagination.",
+    "read_only": true,
+    "scope": "chalkline.competitions.list",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.memberships.freeze",
+    "description": "Chalkline write: memberships.freeze",
+    "read_only": false,
+    "scope": "chalkline.memberships.freeze",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "membership_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "membership_id",
+        "ends_at",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.memberships.unfreeze",
+    "description": "Chalkline write: memberships.unfreeze",
+    "read_only": false,
+    "scope": "chalkline.memberships.unfreeze",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "membership_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "membership_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.memberships.cancel",
+    "description": "Chalkline write: memberships.cancel",
+    "read_only": false,
+    "scope": "chalkline.memberships.cancel",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "membership_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "membership_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.certifications.book_test",
+    "description": "Chalkline write: certifications.book_test",
+    "read_only": false,
+    "scope": "chalkline.certifications.book_test",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "scheduled_at",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.certifications.cancel_test",
+    "description": "Chalkline write: certifications.cancel_test",
+    "read_only": false,
+    "scope": "chalkline.certifications.cancel_test",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "certification_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "certification_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.guest_passes.issue",
+    "description": "Chalkline write: guest_passes.issue",
+    "read_only": false,
+    "scope": "chalkline.guest_passes.issue",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "expires_at",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.guest_passes.redeem",
+    "description": "Chalkline write: guest_passes.redeem",
+    "read_only": false,
+    "scope": "chalkline.guest_passes.redeem",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "guest_pass_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.guest_passes.revoke",
+    "description": "Chalkline write: guest_passes.revoke",
+    "read_only": false,
+    "scope": "chalkline.guest_passes.revoke",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "guest_pass_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.sends.log",
+    "description": "Chalkline write: sends.log",
+    "read_only": false,
+    "scope": "chalkline.sends.log",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "route_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.sends.update",
+    "description": "Chalkline write: sends.update",
+    "read_only": false,
+    "scope": "chalkline.sends.update",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "send_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "send_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.competitions.register",
+    "description": "Chalkline write: competitions.register",
+    "read_only": false,
+    "scope": "chalkline.competitions.register",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "competition_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "chalkline.competitions.unregister",
+    "description": "Chalkline write: competitions.unregister",
+    "read_only": false,
+    "scope": "chalkline.competitions.unregister",
+    "resource_target": "current gym",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certification_id": {
+          "type": "string"
+        },
+        "guest_name": {
+          "type": "string"
+        },
+        "guest_person_id": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "guest_pass_id": {
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "competition_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "registration_id": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "chalkline"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+]

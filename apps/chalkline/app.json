@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "chalkline",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:chalkline"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [
+    {
+      "app_id": "mail",
+      "version": "1.3.0"
+    }
+  ],
+  "event_types": [
+    "chalkline.route.reset",
+    "chalkline.wall.closed",
+    "chalkline.certification.result"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "pale.web GUI",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One gym per App instance",
+    "No real payments, retail, outdoor guiding or multi-gym instance"
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
