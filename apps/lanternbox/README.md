@@ -22,7 +22,7 @@ node runtime/web/server.cjs --app lanternbox --registry apps/lanternbox/registry
 
 `registry.json` is a package-local registry for the Web Host and the integration tests, so nothing outside `apps/lanternbox/` changes. `tests/business.test.cjs` and `examples/run.cjs` need only this folder.
 
-**Minimum runtime revision.** `tests/mcp.integration.cjs`, `tests/web.browser.cjs` and the page need public runtime 1.6.0, which is on `main` from `f47bf88` (18 November 2026). They were run on `main` at `4d815e7`. This branch started from `534bed4` (runtime 1.5.0, before `runtime/web/` and the client's `initialProfile` option), so on the branch's own base those two scripts fail; check the package out over `f47bf88` or any later `main`. The App itself, the verifier and the App-only commands (`npm test`, `npm run example`, the three `--check` scripts) also run on 1.5.0.
+**Minimum runtime revision.** `tests/mcp.integration.cjs`, `tests/web.browser.cjs` and the page need public runtime 1.6.0, which is on `main` from `f47bf88` (18 November 2026). They were run on `main` at `40393ae`. This branch started from `534bed4` (runtime 1.5.0, before `runtime/web/` and the client's `initialProfile` option), so on the branch's own base those two scripts fail; check the package out over `f47bf88` or any later `main`. The App itself, the verifier and the App-only commands (`npm test`, `npm run example`, the three `--check` scripts) also run on 1.5.0.
 
 ## What the Agent can do
 
@@ -97,19 +97,32 @@ So: which profiles, titles and dates the Agent read comes from the trace only. A
 
 Every title is a film that is in the public domain in the United States (first published before 1931, a work of the United States government, or recorded as public domain by Wikidata) or that its makers released under a Creative Commons licence (the Blender Foundation's films). `data/catalog/catalog.json` gives each title its source pages, the basis of its rights and, field by field, where each value comes from. `data/catalog/editorial.json` holds what this dataset decides for itself: which titles are carried, their IDs, the maturity rating Lanternbox gives each, genres added to the mapped ones, how the short films are grouped into series and seasons (by year of release), and the description of two collections. `node scripts/build-catalog.cjs --check` rebuilds the catalog from these files and verifies each picture. In the App a title carries `year`, `directors`, `cast` and `source` (origin, page, Internet Archive item, rights), and the page has a Credits page.
 
-**The household is synthetic.** `scripts/build-fixtures.cjs` takes the catalog, decides when Lanternbox carries each title and puts each episode up, and replays everything the household did, with a fixed seed, through the App's own handlers (tools for the account holder, events for viewings, charges, devices and catalog changes). So a title or episode record is **mixed** (a real film with Lanternbox's own dates and rating) and every other record is **synthetic**. No household record is presented as an observed fact.
+**The household is synthetic.** `scripts/build-fixtures.cjs` takes the catalog, decides when Lanternbox carries each title and puts each episode up, and replays everything the household did, with a fixed seed, through the App's own handlers (tools for the account holder, events for viewings, charges, devices and catalog changes). No household record is presented as an observed fact.
+
+**Real and synthetic, by record kind.** [`COVERAGE.md`](COVERAGE.md) has the counts and the share by month.
+
+| Record kind | Label | Source or reason |
+| :--- | :--- | :--- |
+| Plans: name, price, video quality | real | The Netflix Help Center page for the United States (`data/sources/netflix/plans.json`). Plan IDs and profile limits are Lanternbox's own. |
+| Plan price changes | real | 21 January 2025 and 26 March 2026, from dated press reports. The seed starts on the prices of 2 January 2025; each change is applied on its date, so every charge carries the price in force that day. |
+| Titles and episodes: facts and pictures | real | Wikidata, Wikipedia, the Internet Archive. |
+| Titles: carried from; episodes: release date | real for 22 of 45 titles and 12 of 67 episodes | The day the Internet Archive published the copy used (`data/sources/archive/dates.json`), for what was already there when the history starts. |
+| The other 23 titles and 55 episodes | mixed | They arrive, leave or are still to come inside the window. No public source dates when a service carries a public-domain film, and tasks need arrivals, departures and new episodes during 2025 and 2026, so these dates are Lanternbox's own programme. |
+| Profiles, viewings, progress, watchlist, devices, charges, notifications, activity | synthetic | One household's private records. No public source has them. |
+
+Limits, stated plainly: the real catalog dates fall between 2004 and 2023, before the window, so inside the window the only real dated records are the six plan price changes. The reports give the day a price change took effect for new members, not the day an existing member first paid it; the household pays the new price from its first charge after the change.
 
 The seed holds 3 plans; 1 account on `standard` with 4 profiles (Sana, the account holder; Dele; Timi, a kids profile; Auntie Bisi, a relative); 44 titles (37 films, 7 series with 63 episodes) across the five ratings, 6 with an end date; 342 viewings, 195 progress rows, 22 watchlist entries, 5 devices, 24 charges, 16 notifications and 405 activity rows, dated from 2025-01-02 to 2026-11-16. `fixtures/clock.json` sets 2026-11-18T09:00:00-08:00. Viewings start at any minute, a feature watched to the end stops somewhere in its closing titles, a title is sometimes watched again (the children's ones often), and the monthly charge lands at a different minute each month; a test guards these. Two things repeat on purpose, as they do on the original: new titles go up at 03:00 Eastern, and a library season added whole has one release time for all its episodes. A task loads its own household with `env.load_seed`; the seed schema accepts every record type above, including an account that is already past due or has a pending change. Catalog dates may be any date; records of what the household did run from 2025-01-01 up to the loaded clock.
 
 **The window 2025-01-01 to 2026-12-31.** The seed is the history before the clock, with viewings in every month from January 2025. What happens after the clock is `fixtures/schedules/late-2026.json`: 46 events from 19 November to 31 December 2026 (38 viewings, the December charge, the four 1917 Chaplin films one a week, one film added on 18 December, one end date set, one new device). Those records are in no seed. Each exists once its event is applied with `env.apply_event`, so nothing dated after the clock can be read before its time; the MCP test checks this. The generator builds the schedule by applying it to the finished seed, so every event is valid when the ones before it have run. A task may apply all of it, part of it, or its own events instead. The seed also holds five catalog dates after the clock (two films not yet available, three episodes not yet released); the App reads them against the clock, shows them as `upcoming` or not released, and refuses to play or mark them until then.
 
-[`COVERAGE.md`](COVERAGE.md) is the count over these delivered files: SHA-256 of each file, the counting time zone (`America/New_York`), the date field of each record type, counts and distinct dates per record type and per month, the same by source (mixed catalog records against synthetic household records), the real sources with their retrieval dates and licences, gaps, and what is left out (catalog dates before 2025). `node scripts/coverage.cjs` writes it and `--check` compares it.
+[`COVERAGE.md`](COVERAGE.md) is the count over these delivered files: SHA-256 of each file, the counting time zone (`America/New_York`), the date field of each record type, counts and distinct dates per record type and per month, the real share by record kind and by month, the same by source, the real sources with their retrieval dates and licences, gaps, and what is left out (catalog dates before 2025). `node scripts/coverage.cjs` writes it and `--check` compares it.
 
 ## The page
 
 `gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. It is shaped like the streaming site it follows: a top bar, a billboard and rails of pictures, with a page and an address for the catalog, a title, a profile, plan and billing, the plans side by side, notifications and credits. Every picture is a frame of the film itself, served as a file from `gui/public/pics/`. The measured comparison with the original is in [`evidence/layout/`](evidence/layout/README.md). Times are shown in New York time, positions as minutes:seconds, and charges, notices and reasons in words. See [`gui/README.md`](gui/README.md).
 
-**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 24 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
+**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 25 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
 
 ## Plan and implementation
 
@@ -126,12 +139,22 @@ Implementation review, as handled:
 3. **Synthetic data.** Stated under Data and in `contribution/dataset.json`.
 4. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 5. **Recorded deviation.** `validateSeed` accepts history above a profile's ceiling; it stays listed below for maintainers to accept.
-6. **Notification text.** `title.leaving` prints the date as "October 31, 2026 at 11:59 PM", in the local time its timestamp carries, and `payment.failed` prints "$15.99". Amounts are US dollars.
+6. **Notification text.** `title.leaving` prints the date as "October 31, 2026 at 11:59 PM", in the local time its timestamp carries, and `payment.failed` prints the amount, for example "$19.99". Amounts are US dollars.
+
+Review of 9 December 2026, as handled:
+
+1. **Credits sentence.** The Credits page no longer calls Lanternbox a practice service.
+2. **Scroll.** Every new page starts at its top.
+3. **Notices.** Each notice that is for one profile names that profile on the page ("New episode · For Sana").
+4. **Older rows.** Viewing history and Billing History have "Show more" (30 and 12 rows at a time).
+5. **Real data.** As in the table under Data: real plans, prices and price changes; real carried-from and release dates where the title was already there before the window; reasons for every synthetic kind; the real share by kind and by month in `COVERAGE.md`.
+6. **Also changed.** Form errors are plain sentences with no code, and the form checks an empty name and a position past the end before sending. A failed payment reads "card declined". The footer shows the plan, the status and the time, not the account ID. Tab titles end in "Lanternbox". Badges show display words. The profile picker leads the Profiles page. Headings clear the top bar after a jump. After a delete the address names the profile shown. The "Keep" dialog is titled "Keep <plan>?" and the Cancel plan dialog offers "Keep plan". Caminandes 3 keeps CC BY 3.0: that is the licence its Internet Archive item states, and the item is the copy used.
 
 Suggestions taken: the fixture history starts in January 2025; a profile deletion returns the removed counts and records them in its activity row. Related work: #216 (Tidepool Audio) is a podcast and music service shared by a family; Lanternbox is film and series viewing with maturity ceilings, availability windows and season order, and holds no audio. #20 covers a subscription-cancellation flow, #124 and #11 family settings and purchases on a game platform, #194 a photo library; none holds viewing state. Task #83 describes the shared-series need.
 
 Differences from the approved plan:
 
+- **Plans follow a real price list.** The plan had Lanternbox's own Basic, Standard and Premium at invented prices. After review the three plans carry the names, prices and price changes of the Netflix United States plans; the plan IDs (`basic`, `standard`, `premium`) and the profile limits are unchanged.
 - **A browser page was added.** The plan said MCP-only; reviewers now ask Environments for a GUI.
 - **Argument names.** The plan passed the profile as `profile_id`; it is `id`, with changes in `patch`, for the reason in item 1.
 - **Downgrade by time.** The plan's state table applied a downgrade with the next paid charge. It now applies at `paid_through` by the clock; the paid charge stores it and writes the `plan.changed` notification.
@@ -160,4 +183,4 @@ Known limits: the 14-day and 7-day windows ignore daylight-saving changes (exact
 | W4 | T12–T14 | downgrade at the boundary, `past_due`, `suspended`, recovery by a paid charge | upgrade, pending downgrade, undo, cancel, refused downgrade, `past_due` after the clock moves |
 | All | T15–T16, fixture test | seed floors, writes on one profile only, reset ×20, one jump against daily steps, run isolation | reload, event after refresh, stale form, lost response, no management access, 390 px, no script errors |
 
-Still for human review: realism of the household's history, the maturity rating given to each film, and that every person in the household is invented.
+Still for human review: realism of the household's history, the maturity rating given to each film, that every person in the household is invented, and the use of the plan names and prices.
