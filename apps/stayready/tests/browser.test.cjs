@@ -40,6 +40,7 @@ if(fs.existsSync(path.join(output,'report.json'))){const previous=JSON.parse(fs.
 fs.rmSync(path.join(output,'failure.png'),{force:true});
 function check(name,condition=true,details){assert.ok(condition,name);report.checks.push({name,passed:true,...(details?{details}:{})});console.log('PASS '+name);}
 async function capture(name,action,expected){
+ await page.evaluate(()=>document.fonts.ready);
  await page.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.complete?undefined:new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});}))));
  const filename=String(++sequence).padStart(2,'0')+'-'+name+'.png';
  const observed=await page.evaluate(()=>{
@@ -47,10 +48,11 @@ async function capture(name,action,expected){
   const elements=[...scope.querySelectorAll('*')].filter(node=>node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden'&&[...node.childNodes].some(child=>child.nodeType===Node.TEXT_NODE&&child.textContent.trim()));
   const small=elements.filter(node=>parseFloat(getComputedStyle(node).fontSize)<12).map(node=>({text:node.textContent.trim().slice(0,100),font_size:getComputedStyle(node).fontSize}));
   const summary=document.querySelector('#stay-summary'),timeline=document.querySelector('.activity-timeline');
-  const visibleText=(dialog||document.querySelector('#app')).innerText;
-  return {route:location.hash,title:document.title,images:[...document.querySelectorAll('img')].filter(image=>image.getClientRects().length).map(image=>({src:new URL(image.src).pathname,alt:image.alt,loaded:image.complete&&image.naturalWidth>0,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height})),controls:[...scope.querySelectorAll('button,a,input,select')].filter(node=>node.getClientRects().length).map(node=>({role:node.tagName.toLowerCase(),name:node.getAttribute('aria-label')||node.innerText||node.closest('label')?.innerText||node.name,disabled:node.disabled||false,href:node.getAttribute('href')})),view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:dialog?{passed:document.documentElement.scrollHeight<=innerHeight+1,document_height:document.documentElement.scrollHeight,viewport_height:innerHeight}:null};
+  const visibleText=[scope.innerText,...[...scope.querySelectorAll('img')].map(image=>image.alt)].join(' ');
+  if(/fictional|synthetic|illustrat|fixture|environment|generated image|seed data/i.test(visibleText))throw Error('Guest pages must use hotel language, including image descriptions.');
+  return {route:location.hash,title:document.title,images:[...scope.querySelectorAll('img')].filter(image=>image.getClientRects().length).map(image=>({src:new URL(image.src).pathname,alt:image.alt,loaded:image.complete&&image.naturalWidth>0,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height})),controls:[...scope.querySelectorAll('button,a,input,select,summary')].filter(node=>node.getClientRects().length).map(node=>({role:node.tagName.toLowerCase(),name:node.getAttribute('aria-label')||node.innerText||node.closest('label')?.innerText||node.name,disabled:node.disabled||false,href:node.getAttribute('href')})),view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:dialog?{passed:document.documentElement.scrollHeight<=innerHeight+1,document_height:document.documentElement.scrollHeight,viewport_height:innerHeight}:null};
  });
- assert.ok(observed.images.every(image=>image.loaded),'All visible local photographs must load.');
+ assert.ok(observed.images.every(image=>image.loaded&&image.alt.trim()&&/^\/(?:media|maps)\/[a-z-]+\.jpg$/.test(image.src)),'Each photograph and map must load locally with a description.');
  assert.equal(new Set(observed.images.map(image=>image.src)).size,observed.images.length,'A page must not repeat one placeholder picture across its records.');
  assert.equal(observed.font_check.passed,true,'App-owned visible text must be at least 12px: '+JSON.stringify(observed.font_check.below_minimum));
  assert.equal(observed.traveler_language.passed,true,'Business pages must not expose internal record/source terminology.');
@@ -92,7 +94,11 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   page.on('requestfailed',request=>report.network_failures.push({path:new URL(request.url()).pathname,method:request.method(),error:request.failure()?.errorText,operation:request.url().endsWith('/api/call')?request.postDataJSON()?.name:null,route:new URL(page.url()).hash,preceding_check:report.checks.at(-1)?.name}));
   page.on('response',response=>{if(response.status()>=400)report.http_failures.push({path:new URL(response.url()).pathname,method:response.request().method(),status:response.status()});});
   page.on('console',message=>{if(message.type()==='error')report.console_errors.push(message.text());});
-  page.on('request',request=>{if(request.url().endsWith('/api/call'))report.browser_requests.push({method:request.method(),body:request.postDataJSON()});});
+  report.external_requests=[];
+  page.on('request',request=>{
+   if(new URL(request.url()).origin!==new URL(host.url).origin)report.external_requests.push(new URL(request.url()).origin);
+   if(request.url().endsWith('/api/call'))report.browser_requests.push({method:request.method(),body:request.postDataJSON()});
+  });
   await page.goto(host.accessUrl);await idle();
   check('Public Host loads packaged StayReady controller',await page.getByRole('heading',{name:'StayReady',exact:true}).isVisible());
   check('Access token removed from URL',!page.url().includes('access='));
@@ -100,9 +106,13 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Booking layout pairs options with a permanent stay summary',await page.locator('#stay-summary').evaluate(node=>node.getBoundingClientRect().left>=document.querySelector('.booking-content').getBoundingClientRect().right));
   check('Stay summary contains the actual address, booking reference and room',await page.locator('#stay-summary').evaluate((node,values)=>values.every(value=>node.innerText.includes(value)),[baseline.property.address,baseline.stay.booking_reference,baseline.stay.room_type]));
   await capture('stay-start','Open authenticated public Host','Confirmed room booking and current guests visible');
+  await nav('Requests & replies');await routeReady('/requests');
+  check('The empty inbox offers actions without inventing a hotel reply',
+   await page.locator('.empty-inbox').isVisible()&&await page.locator('.inbox-shortcuts button').count()===3&&await page.locator('.hotel-reply').count()===0);
+  await nav('Your stay');await routeReady('/stay');
   await select('policies');
   check('Policies distinguish steps from a lift',await page.getByText('Includes steps',{exact:true}).isVisible());
-  await capture('stay-policies','Click Policies & routes','Reception and both route conditions visible');
+  await capture('stay-policies','Click Hotel information','Local photographs, facilities, location, reception and both route conditions visible');
   await select('booking');await page.getByRole('button',{name:'Choose services',exact:true}).click();
   check('Active service cards show only the two staying guests',await page.locator('[data-record-id=need-breakfast-person-3]').count()===0&&!(await page.locator('#records').innerText()).includes('Sam Rivera'));
   await capture('need-start','Click Choose services','Original arrival requirement visible');
@@ -306,11 +316,16 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const routeLoad=await infra.call('env.load_seed',{expected_version:(await snapshot('before route coverage')).version,data:baseline,virtual_now:initial,request_id:'browser-route-fixture'});
   assert.equal(routeLoad.status,'ready');report.mcp.push({kind:'route-fixture-load',result:routeLoad});
   const routeBaseline=await observed('before direct-route coverage');
-  async function routeReady(hash){await page.locator('body[data-route="'+hash+'"] .workspace[aria-busy=false]').waitFor();}
+  async function routeReady(hash){
+   await page.locator('body[data-route="'+hash+'"] .workspace[aria-busy=false]').waitFor();
+   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images,image=>image.decode()));});
+  }
   const routeCases=[
-   ['/stay','A few details before your stay',false],['/hotel',baseline.property.name,false],['/services','A little planning, a better arrival',false],['/services/breakfast','Breakfast made clear',false],
+   ['/stay','A few details before your stay',false],['/hotel',baseline.property.name,false],
+   ['/hotel/photos/exterior','Hotel photos',true],['/hotel/map','Hotel location',true],['/hotel/map/zoom','Hotel location',true],
+   ['/services','How can we help?',false],['/services/breakfast','Breakfast made clear',false],
    ['/services/arrival','Late arrival for Alex Morgan, Jamie Chen',false],['/services/access/person-1','Step-free access for Alex Morgan',false],['/services/breakfast/person-2','Breakfast for Jamie Chen',false],
-   ['/requests','Requests & replies',false],['/arrangements','Your arrangements',false],['/activity','Activity',false],
+   ['/requests','Quick actions',false],['/arrangements','Your arrangements',false],['/activity','Activity',false],
    ['/stay/companion','Change companion',true],['/services/arrival/edit','Choose late arrival',true],['/services/access/person-1/edit','Choose step-free access',true],['/services/breakfast/person-2/edit','Choose breakfast',true],
    ['/services/arrival/review','Review hotel request',true],['/arrangements/commitment-baseline-access/cancel','Review cancellation',true],['/services/breakfast/person-2/remove','Remove this preference',true]
   ];
@@ -322,7 +337,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    assert.equal(await region.innerText(),beforeReload,'Reload reconstructs '+route+' from the same MCP state');
    report.route_checks.push({route,heading,direct_visit:true,reload:true,dialog:isDialog});
   }
-  check('All 17 business and dialog routes open directly and survive reload',report.route_checks.length===17);
+  check('All '+routeCases.length+' direct visits survive reload',report.route_checks.length===routeCases.length);
   await closeDialog();await page.goto(host.url+'/#/services/arrival');await routeReady('/services/arrival');
   let releasePreview,signalPreview;const previewGate=new Promise(resolve=>{releasePreview=resolve;}),previewArrived=new Promise(resolve=>{signalPreview=resolve;});let heldPreview=false;
   await page.route('**/api/call',async route=>{if(!heldPreview&&route.request().postDataJSON().name==='stayready.request.preview'){heldPreview=true;const response=await route.fetch();signalPreview();await previewGate;await route.fulfill({response});}else await route.continue();});
@@ -379,6 +394,95 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   assert.equal(refusedRequest.status,'declined');assert.deepEqual(afterRefusal.view.commitments,beforeRefusal.view.commitments);
   check('A real hotel refusal is visible without inventing a commitment',await page.locator('.detail').getByText('Hotel declined',{exact:true}).count()===2&&await page.getByText(events.refusal.payload.message,{exact:true}).isVisible());
   await capture('hotel-refused','Apply the prewritten provider refusal and refresh','Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged');
+
+  // Explore the public hotel pages through the same session. Verify facts
+  // against the independent Agent rather than a second GUI data source.
+  const {rating,facilities,location,description}=afterRefusal.view.property;
+  const provenance=require('../gui/public/media/provenance.json');
+  async function follow(label,path){
+   await page.getByRole('button',{name:label,exact:true}).click();
+   await routeReady(path);
+  }
+  await nav('Your stay');await select('policies');await routeReady('/hotel');
+  const intro=await page.locator('.property-intro').innerText();
+  check('The hotel description and published review facts match the current property',
+   intro.includes(description)&&intro.includes(rating.score.toFixed(1)+' / '+rating.scale)&&intro.includes(rating.count.toLocaleString('en-GB'))&&intro.includes(rating.source));
+  const amenities=await page.locator('.hotel-facilities li').evaluateAll(nodes=>nodes.map(node=>({
+   label:node.textContent,glyph:getComputedStyle(node.querySelector('.hotel-icon'),'::before').content
+  })));
+  assert.deepEqual(amenities.map(item=>item.label),facilities);
+  check('Hotel facilities have distinct labelled icons from the local font',
+   amenities.length>=3&&amenities.every(item=>item.glyph!=='none')&&new Set(amenities.map(item=>item.glyph)).size>=3&&
+   await page.evaluate(()=>Array.from(document.fonts).some(font=>font.family.includes('Hotel icons')&&font.status==='loaded')),amenities);
+  check('The street map, coordinates and attribution belong to this booking',
+   await page.locator('.map-canvas img').getAttribute('src')===location.map&&
+   (await page.locator('.hotel-map figcaption').innerText())===location.attribution&&
+   (await page.locator('.hotel-location').innerText()).includes(location.lat+', '+location.lng));
+  await follow('See all photos','/hotel/photos/exterior');
+  await capture('hotel-photos','Open the hotel photo gallery','The hotel photo can be explored alongside room, arrival, access and breakfast photographs');
+  await follow('Next photo','/hotel/photos/room');await follow('Previous photo','/hotel/photos/exterior');
+  await page.keyboard.press('ArrowRight');await routeReady('/hotel/photos/room');
+  await page.keyboard.press('ArrowLeft');await routeReady('/hotel/photos/exterior');
+  await page.goBack();await routeReady('/hotel/photos/room');await page.goForward();await routeReady('/hotel/photos/exterior');
+  check('Gallery controls and browser history restore the chosen photograph',await page.getByLabel('Choose photo').inputValue()==='exterior');
+  const galleryFiles=new Set();
+  for(const photo of ['exterior','room','arrival','access','breakfast','continental']){
+   await page.getByLabel('Choose photo').selectOption(photo);await routeReady('/hotel/photos/'+photo);
+   const image=page.locator('.hotel-gallery img'),file=path.basename(await image.getAttribute('src'));
+   const credit=provenance[file];galleryFiles.add(file);
+   assert.ok(credit&&credit.subject&&credit.author&&credit.source&&credit.license,file+' needs a local attribution');
+   assert.equal(await image.getAttribute('alt'),credit.subject);
+   await page.locator('.hotel-gallery summary').click();
+   const caption=await page.locator('.hotel-gallery details').innerText();
+   assert.ok([credit.author,credit.source,credit.license].every(value=>caption.includes(value)),file+' must show the correct credit');
+  }
+  check('Every gallery choice opens a distinct photograph and exposes its own source, creator and licence',galleryFiles.size===6,[...galleryFiles]);
+  await follow('Back to hotel','/hotel');
+  for(const [label,photo] of [['View room photo','room'],['View access photo','access']]){
+   await follow(label,'/hotel/photos/'+photo);await follow('Back to hotel','/hotel');
+  }
+  await follow('View larger map','/hotel/map');
+  await capture('hotel-location','Open the larger map','Centred hotel marker, readable address and attribution on the local street map');
+  await follow('Zoom in','/hotel/map/zoom');
+  const centred=()=>page.locator('dialog[open] .map-viewport').evaluate(node=>
+   node.scrollWidth>node.clientWidth&&Math.abs(node.scrollLeft*2+node.clientWidth-node.scrollWidth)<=2&&
+   Math.abs(node.scrollTop*2+node.clientHeight-node.scrollHeight)<=2);
+  check('Zoom opens on the hotel marker and allows panning',await centred());
+  await capture('hotel-location-zoom','Zoom into the map','The map remains centred on the hotel and supports scrolling');
+  await page.goBack();await routeReady('/hotel/map');await page.goForward();await routeReady('/hotel/map/zoom');
+  check('Map zoom is restored after back and forward navigation',await centred());
+  await follow('Zoom out','/hotel/map');await follow('Back to hotel','/hotel');
+  await follow('Plan a late arrival','/services/arrival');await page.goBack();await routeReady('/hotel');
+  await follow('Choose breakfast options','/services/breakfast');await page.goBack();await routeReady('/hotel');
+  await nav('Customise your stay');await routeReady('/services');
+  await follow('See arrangements','/arrangements');
+  check('The services page opens the hotel-confirmed arrangements',await page.locator('[data-commitment-id=commitment-baseline-access]').isVisible());
+  await nav('Your stay');await select('policies');await routeReady('/hotel');
+  await page.setViewportSize({width:390,height:844});
+  const fitsPage=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+  check('Hotel facilities, gallery and inline map fit a phone screen',await fitsPage());
+  await capture('mobile-hotel','Open the hotel details on a narrow display','Stacked photos, map, service controls and access information remain available');
+  await follow('See all photos','/hotel/photos/exterior');await follow('Previous photo','/hotel/photos/continental');
+  check('Mobile gallery wraps to the last photo and fits the viewport',await fitsPage());
+  await follow('Back to hotel','/hotel');await follow('View larger map','/hotel/map');await follow('Zoom in','/hotel/map/zoom');
+  check('Mobile map zoom scrolls inside its own viewport',await fitsPage()&&await centred());
+  await page.keyboard.press('Escape');await routeReady('/hotel');
+  await nav('Requests & replies');await routeReady('/requests');
+  check('The inbox keeps the latest request and quick actions within a phone viewport',await fitsPage()&&await page.locator('[data-record-id="'+refusedRequest.id+'"]').isVisible());
+  await page.setViewportSize(report.viewport);
+  await capture('requests-inbox','Open Requests & replies','The latest refusal, service shortcuts, arrangements and activity are reachable from the hotel inbox');
+  for(const [label,path] of [['Late arrival','/services/arrival'],['Step-free access','/services/access/person-1'],['Breakfast','/services/breakfast']]){
+   await follow(label,path);await page.goBack();await routeReady('/requests');
+  }
+  await select(refusedRequest.id);await routeReady('/requests/'+refusedRequest.id);
+  check('Reopening a request shows the hotel, original reply and hotel-local time',
+   await page.locator('.hotel-reply').getByText(afterRefusal.view.property.name,{exact:true}).isVisible()&&
+   await page.locator('.hotel-reply time').innerText()==='1 Dec 2026, 18:03 GMT'&&
+   await page.locator('.hotel-reply').getByText(events.refusal.payload.message,{exact:true}).isVisible());
+  const galleryAfter=await observed('after all read-only hotel controls');
+  assert.deepEqual(galleryAfter.version,afterRefusal.version);assert.deepEqual(galleryAfter.view,afterRefusal.view);
+  check('The hotel map, gallery and service shortcuts preserve the booking and hotel replies');
+  check('No page requests an external origin for data, images or fonts',report.external_requests.length===0);
   const expectedConsoleErrors=['Failed to load resource: net::ERR_FAILED','Failed to load resource: the server responded with a status of 403 (Forbidden)'];
   report.expected_console_errors=expectedConsoleErrors;report.unexpected_console_errors=report.console_errors.filter(message=>!expectedConsoleErrors.includes(message));
   assert.deepEqual(report.network_failures.map(({path,method})=>({path,method})),report.injected_network_faults.map(({path,method})=>({path,method})));assert.equal(report.injected_network_faults.length,3);assert.ok(report.network_failures.every(failure=>failure.error==='net::ERR_FAILED'));

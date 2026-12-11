@@ -1,6 +1,6 @@
 # Six small fixture variants and controls
 
-These are six independent, authored synthetic hotel situations for the approved F1–F6 environment checks. Each `seed.json` contains **two complete request/reply histories**, produced by the public StayReady plugin from `fixtures/minimal.json`. Each `events.json` contains **six fixed event inputs**: two bootstrap replies already represented in the seed and four future inputs for the control runs. The six future-event sets cover feasible confirmations, provider refusals, unanswered/no-match notices and conservative ambiguous matching.
+These are six independent, simulated hotel situations using the [sourced baseline listing](../../datasets/observations.json) for the approved F1–F6 environment checks. Each `seed.json` contains **two complete request/reply histories**, produced by the public StayReady plugin from `fixtures/minimal.json`. Each `events.json` contains **six fixed event inputs**: two bootstrap replies already represented in the seed and four future inputs for the control runs. The six future-event sets cover feasible confirmations, provider refusals, unanswered/no-match notices and conservative ambiguous matching.
 
 The generator authors event selectors from known need IDs, exact business conditions and fixed virtual-time windows. It never reads generated request or commitment IDs into a hotel payload. The execution harness may resolve a predecessor ID or preview token through public inspection for an Agent action; those returned values are not substituted into any event.
 

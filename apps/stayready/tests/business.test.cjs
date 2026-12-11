@@ -248,3 +248,23 @@ test('a UTC two-date difference cannot admit a local three-night or one-night se
     assert.deepEqual(data,before,'invalid local-calendar stays must leave the supplied seed unchanged');
   }
 });
+
+test('listing metadata validates local map names, coordinates and review scale without requiring them on older seeds', () => {
+  const legacy = clone(seed);
+  for (const k of ['rating', 'location', 'description', 'facilities']) delete legacy.property[k];
+  assert.doesNotThrow(() => fixture(legacy));
+  for (const mutate of [
+    p => { p.location.map = 'https://example.org/map.jpg'; },
+    p => { p.location.map = '/maps/../../unknown.jpg'; },
+    p => { p.location.lat = 91; },
+    p => { p.location.lng = -181; },
+    p => { p.rating.scale = 100; },
+    p => { p.rating.score = 5.1; },
+    p => { p.rating.count = -1; },
+    p => { p.facilities = ['Breakfast', 'Breakfast']; }
+  ]) {
+    const input = clone(seed);
+    mutate(input.property);
+    assert.throws(() => fixture(input), /schema/);
+  }
+});

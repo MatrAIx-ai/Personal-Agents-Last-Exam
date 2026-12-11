@@ -1,10 +1,12 @@
-# Public GUI reference evidence
+# Historical public reference evidence
+
+The current [workflow comparisons](../layout/README.md) and [pending decision](alternative-request.md) supersede the December 1 gap analysis below. This archive documents the earlier attempts. FAQs and sign-in screens are excluded from layout scores. Three policy screenshots also underpin the dated service observations in the [dataset](../../datasets/observations.json).
 
 The December 1 update adds **three authentic post-booking product screens** from Premier Inn's public official cancellation tutorial: booking management, cancellation review and the cancelled result. They were captured through the embedded video in Chrome on **2026-12-01**, at the player's displayed times **0:36, 0:41 and 0:51**. The video was published on **2020-04-02** and depicts a September 2020 example stay. These are historical product references, not screenshots of a live 2026 customer booking. The earlier two official product-guide pages, three policy sources and access diagnostics are retained.
 
 [Sources and hashes](sources.json) distinguish publisher-provided guide images, actual browser screenshots and FAQ references. Earlier captures retain their November 26/28 dates. The collection now has **seven public-source records on three dates and eleven images**, including two access/navigation diagnostics, and **zero real guest records**. No hotel account was opened, reservation searched, guest information entered, message sent or booking/service transaction submitted. Tutorial examples were only viewed.
 
-**Still pending:** an explicit maintainer decision on the missing original-product request-sent, acknowledgment, service-specific reply and partial-confirmation states. The [ready-to-post alternative request](alternative-request.md) defines that remaining scope. Obtaining these three cancellation images does not itself grant acceptance.
+The sections below describe the state of collection on December 1. Later captures are indexed separately.
 
 ## Product-interface images
 
@@ -66,7 +68,7 @@ The December 1 search also checked these official public alternatives:
 | Mews [read/reply help](https://help.mews.com/s/article/read-and-reply-to-messages?language=en_US) and [Guest messenger help](https://help.mews.com/s/article/How-to-send-a-message-to-a-guest-in-Mews-Operations?language=en_US) | Public hotel-staff instructions contain text/control icons but no matching conversation screenshot. No image retained. |
 | Agoda public-search tutorial candidate | The search result showed **Internal / Confidential** markings. Excluded; not downloaded or reproduced. |
 
-**Maintainer acceptance requested, not received:** accept the official guide/tutorial images for the structural comparisons above, and the paired public policy references plus ordered implementation/MCP evidence as the alternative for the remaining protected service-request/reply states. Please record the decision on [PR #44](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44); [alternative-request.md](alternative-request.md) gives the exact scope. This concerns **GUI reference coverage only**. The November 28 review accepted synthetic evaluation data; these historical GUI images do not become real guest records or a November 2026 dataset anchor.
+The December 1 request has been superseded by the [December 11 request](alternative-request.md).
 
 The [latest review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#pullrequestreview-6122145460), submitted 2026-11-30T23:04:23Z, explicitly restates the November 29/30 requirements: a GUI is required, its actual states are compared side by side, and the data must not exhibit visible generator patterns. It also requires an explicit decision if a matching public original cannot be obtained. The separate original November 29/30 ruling messages were **not located** in this search; this link is the verified review restating them, not a guessed original-ruling permalink.
 

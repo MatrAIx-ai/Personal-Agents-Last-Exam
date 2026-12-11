@@ -1,174 +1,181 @@
 {
-  "schema": "stayready.unscored-workflow-gallery.v1",
-  "source_checked_at": "2026-12-02T18:16:29.354Z",
-  "source_report_sha256": "bbfc3bedb7b668be35cfa512e7baf9e30f4e2c5e5c70e22d15e4a1228f5505f4",
-  "source_report_local_only": ".git/codex-pr44/revision-dec02/browser-dev/report.json",
-  "source_browser": "141.0.7390.37",
-  "source_checks": 90,
-  "source_screenshots": 51,
-  "source_passed": true,
-  "note": "Copies of actual successful browser-run PNGs, preserved unchanged. Unscored because the original workflow state is unavailable; not additional measured original pairs. Source package SHA belongs to that capture, not the final assembled evidence package.",
-  "source_capture_package_sha256": "fa7bab8b4a79afa23a520e3f393710abb96a6106b4d09d0b02beaac687836665",
+  "schema": "stayready.workflow-gallery.v2",
+  "recorded_browser_report": "../runs/browser/report.json",
+  "browser_image_digests": "../runs/manifest.json",
+  "source_run": "stayready-browser",
+  "browser": "141.0.7390.37",
+  "playwright": "1.56.1",
+  "host_version": "1.6.0",
+  "viewport": {
+    "width": 1360,
+    "height": 920
+  },
+  "description": "The 16 selected frames link to the retained run. Upstay phone panels are separate visual comparisons. Their captures and the corresponding StayReady phone states are hashed in capture.json.",
   "screenshots": [
     {
-      "workflow": "Booking overview",
-      "file": "workflow-images/01-stay-start.png",
-      "sha256": "c72f36487f678746c57f76ecf75841db7ff2510d12fa0ff0aff0a9efa2d7219b",
-      "bytes": 168230,
+      "workflow": "Existing booking",
+      "file": "../runs/browser/01-stay-start.png",
+      "route": "#/stay",
       "action": "Open authenticated public Host",
       "checked_outcome": "Confirmed room booking and current guests visible",
-      "original": "N/A",
-      "reason": "A real current reservation would be needed to inspect the original guest-management overview. Public hotel details are measured separately."
+      "premier_inn": "N/A",
+      "comparison": "TIOO shows a two-night sample stay before arrival. StayReady keeps the two booked guests and their service choices visible. TIOO also has ID and door-access controls.",
+      "related_pair": "stay-overview"
     },
     {
-      "workflow": "Arrival request preview",
-      "file": "workflow-images/07-request-preview.png",
-      "sha256": "d0281fe4caf9a1fc1148628a07a8a1c9d762659dd559b118ee1bb1ba2cbf715a",
-      "bytes": 207387,
+      "workflow": "Check the request before sending",
+      "file": "../runs/browser/07-request-preview.png",
+      "route": "#/services/arrival/review",
       "action": "Click Review request",
       "checked_outcome": "Exact arrival, people and permitted disclosure visible before send",
-      "original": "N/A",
-      "reason": "No authorized original guest reservation was available for the actual request form/preview. A help article is not a substitute product screen."
+      "premier_inn": "N/A",
+      "comparison": "In Stayhos the guest asks reception about two people arriving at 00:20. StayReady shows the same time in a structured disclosure dialog. Neither action secures access.",
+      "related_pair": "arrival-review"
     },
     {
-      "workflow": "Request sent, awaiting hotel",
-      "file": "workflow-images/08-request-sent.png",
-      "sha256": "f19f529e31124319487c3c53d28e0ff4295040030d7c0b99f99fc1867ac31ce9",
-      "bytes": 164469,
+      "workflow": "Sent and awaiting a response",
+      "file": "../runs/browser/08-request-sent.png",
+      "route": "#/requests/hotel-request-1",
       "action": "Click Send to hotel",
       "checked_outcome": "Sent and awaiting hotel, without invented confirmation",
-      "original": "N/A",
-      "reason": "The original post-booking request receipt requires an actual guest conversation. No original request was sent."
+      "premier_inn": "N/A",
+      "comparison": "Stayhos shows the guest a receipt for the request. The Upstay phone below also shows the open question before a simulated desk reply. A typing indicator or receipt says nothing about night access.",
+      "related_pair": "arrival-receipt",
+      "visual_only": {
+        "vendor": "Upstay",
+        "source": "manual/pending-upstay.jpg",
+        "candidate": "manual/pending-stayready.jpg",
+        "context": "manual/pending-upstay-context.jpg"
+      }
     },
     {
-      "workflow": "Hotel acknowledgment",
-      "file": "workflow-images/09-reply-acknowledged.png",
-      "sha256": "6dd70c52f8c42b2c3bb05408e5a1971894c93194ac8ac0f1dd28113d031cbebb",
-      "bytes": 173029,
+      "workflow": "Desk acknowledgment",
+      "file": "../runs/browser/09-reply-acknowledged.png",
+      "route": "#/requests/hotel-request-1",
       "action": "Apply static acknowledgment through Infra then click Refresh",
       "checked_outcome": "Received but not yet confirmed",
-      "original": "N/A",
-      "reason": "No original booking conversation or hotel response was accessed. An acknowledgment cannot be inferred from a public FAQ."
+      "premier_inn": "N/A",
+      "comparison": "Both guests ask about two people arriving at 00:20. Upstay promises a follow-up. StayReady records receipt and states that night access is still pending.",
+      "visual_only": {
+        "vendor": "Upstay",
+        "source": "manual/acknowledgment-upstay.jpg",
+        "candidate": "manual/acknowledgment-stayready.jpg",
+        "context": "manual/acknowledgment-upstay-context.jpg"
+      }
     },
     {
-      "workflow": "Hotel-confirmed arrival",
-      "file": "workflow-images/10-reply-confirmed.png",
-      "sha256": "fe5c66b23f0bee0a790f6f908f1abfb8052956cee44ba35e55c8481d7dd9332a",
-      "bytes": 187086,
+      "workflow": "Reply with definite terms",
+      "file": "../runs/browser/10-reply-confirmed.png",
+      "route": "#/requests/hotel-request-1",
       "action": "Apply static confirmation and click Refresh",
       "checked_outcome": "Hotel-confirmed entrance, window and night desk visible",
-      "original": "N/A",
-      "reason": "An original confirmation would require a real hotel action. The candidate response is a prewritten synthetic Infra event, with displayed terms."
+      "premier_inn": "N/A",
+      "comparison": "Upstay supplies a preloaded request for a table and a reply naming the restaurant, time and terrace location. StayReady shows the earlier acknowledgment and a later reply giving an entrance, time window and access method. Compare how a desk states a commitment. The service differs, so this cannot verify late entry.",
+      "visual_only": {
+        "vendor": "Upstay",
+        "source": "manual/confirmed-upstay.jpg",
+        "candidate": "manual/confirmed-stayready.jpg",
+        "context": "manual/confirmed-upstay-context.jpg"
+      }
     },
     {
-      "workflow": "Change preview retains existing promise",
-      "file": "workflow-images/12-change-preview.png",
-      "sha256": "d4d3a1a5f6acd5c371b4c5b23174bdce5f0fe462744d7c5a7b8c812cd5f3f801",
-      "bytes": 202381,
+      "workflow": "Changing a confirmed service",
+      "file": "../runs/browser/12-change-preview.png",
+      "route": "#/services/arrival/change",
       "action": "Preview a change to the arrival service",
       "checked_outcome": "Prior promise remains until hotel confirmation",
-      "original": "N/A",
-      "reason": "The protected original service-amendment state was unavailable. No claim is made that room amendment and service amendment are identical."
+      "premier_inn": "N/A",
+      "comparison": "No public example showed an amendment with the previous hotel commitment retained. Booking-date changes describe a different workflow."
     },
     {
-      "workflow": "Withdrawn request",
-      "file": "workflow-images/14-withdraw-result.png",
-      "sha256": "7ae5818d7802ca0cc7b17e684f4a331ad2e88e2bca73c533640a73bc48185540",
-      "bytes": 185951,
+      "workflow": "Withdrawal",
+      "file": "../runs/browser/14-withdraw-result.png",
+      "route": "#/requests/hotel-request-2",
       "action": "Confirm withdrawal",
       "checked_outcome": "Request is withdrawn and earlier promise remains",
-      "original": "N/A",
-      "reason": "The original conversation and withdrawal state were unavailable. Candidate withdrawal is not presented as cancellation of an existing hotel commitment."
+      "premier_inn": "N/A",
+      "comparison": "No public guest conversation offered withdrawal of an already pending service request. Existing promises must remain visible."
     },
     {
-      "workflow": "Service cancellation preview",
-      "file": "workflow-images/15-cancel-preview.png",
-      "sha256": "ef985834782ce3bb2f0643771ed516fe9d474fead2d4397e7e322ead189451ba",
-      "bytes": 214138,
+      "workflow": "Review service cancellation",
+      "file": "../runs/browser/15-cancel-preview.png",
+      "route": "#/services/access/person-1/cancel",
       "action": "Review cancellation of access arrangement",
       "checked_outcome": "Original terms and provider confirmation requirement visible",
-      "original": "N/A",
-      "reason": "No original service-cancellation screen was available. The historical whole-room cancellation tutorial is not the same workflow."
+      "premier_inn": "N/A",
+      "comparison": "Whole-booking cancellation screens cannot illustrate cancelling a single service while keeping the room."
     },
     {
-      "workflow": "Cancellation sent, still pending",
-      "file": "workflow-images/16-cancel-pending.png",
-      "sha256": "a24e5236dc215519b1e0c64ffb2c034c3a4583fab66da3ad83740e738da333ec",
-      "bytes": 207942,
+      "workflow": "Cancellation pending",
+      "file": "../runs/browser/16-cancel-pending.png",
+      "route": "#/requests/hotel-request-3",
       "action": "Send cancellation request",
       "checked_outcome": "Sent cancellation has not yet cancelled hotel service",
-      "original": "N/A",
-      "reason": "No original service-cancellation conversation was available. A pending cancellation is not a cancelled promise."
+      "premier_inn": "N/A",
+      "comparison": "No public vendor demonstration showed a service cancellation pending a desk decision. The existing service remains in effect."
     },
     {
-      "workflow": "Hotel-confirmed service cancellation",
-      "file": "workflow-images/17-cancel-confirmed.png",
-      "sha256": "825bf8724946ff38d7017bd33cd0532cef50f3449c94f2fc9fccd8e378240baa",
-      "bytes": 209044,
+      "workflow": "Hotel confirms cancellation",
+      "file": "../runs/browser/17-cancel-confirmed.png",
+      "route": "#/arrangements",
       "action": "Apply static cancellation reply and refresh",
       "checked_outcome": "Cancelled service retained in history; room stays confirmed",
-      "original": "N/A",
-      "reason": "No real hotel cancellation response was requested. The candidate fixture event cancels this service while keeping the room booking."
+      "premier_inn": "N/A",
+      "comparison": "The public demos did not provide a service-specific cancellation decision. No hotel was contacted."
     },
     {
       "workflow": "Partial breakfast reply",
-      "file": "workflow-images/25-breakfast-partial-reply.png",
-      "sha256": "58bca3dd86000631ae5d7af9d5024a4ec3dcff71b1fdf0832d6d89a1c90fd146",
-      "bytes": 196907,
+      "file": "../runs/browser/25-breakfast-partial-reply.png",
+      "route": "#/requests/hotel-request-4",
       "action": "Apply the prewritten partial reply and click Refresh",
       "checked_outcome": "Request lists both dates; hotel reply explicitly confirms 2 December only",
-      "original": "N/A",
-      "reason": "An original partial service confirmation requires a real reservation and hotel reply; no such private record was collected."
+      "premier_inn": "N/A",
+      "comparison": "The public breakfast product picker does not show a reply granting only one requested morning."
     },
     {
       "workflow": "Partial breakfast arrangement",
-      "file": "workflow-images/26-breakfast-partial-arrangement.png",
-      "sha256": "0d301227fa09535b7603bf764f3729fb5daab947d7965e8b877acb9ae345255d",
-      "bytes": 240918,
+      "file": "../runs/browser/26-breakfast-partial-arrangement.png",
+      "route": "#/arrangements",
       "action": "Open confirmed arrangements",
       "checked_outcome": "Breakfast commitment covers 2 December; 3 December is not included",
-      "original": "N/A",
-      "reason": "The original confirmed-service record is protected. The candidate keeps the confirmed morning distinct from the other requested morning."
+      "premier_inn": "N/A",
+      "comparison": "No provider demo exposed a per-morning arrangement linked to a partial reply."
     },
     {
-      "workflow": "Clear preference, retain hotel promise",
-      "file": "workflow-images/28-clear-need-result.png",
-      "sha256": "3a979d99054aaf05fef3147019a2a8579715c36c1901982d568083149143f0fc",
-      "bytes": 171351,
+      "workflow": "Removing a preference",
+      "file": "../runs/browser/28-clear-need-result.png",
+      "route": "#/services/breakfast/person-2",
       "action": "Clear the local need and reload",
-      "checked_outcome": "No current requirement is saved; the hotel\u2019s 2 December promise remains visible",
-      "original": "N/A",
-      "reason": "No publicly reproducible original state for clearing a local preference while retaining a provider promise was available. The candidate behavior is demonstrated here."
+      "checked_outcome": "No current requirement is saved; the hotel’s 2 December promise remains visible",
+      "premier_inn": "N/A",
+      "comparison": "The available portals do not demonstrate clearing a local preference while retaining an existing hotel promise."
     },
     {
       "workflow": "Hotel refusal",
-      "file": "workflow-images/51-hotel-refused.png",
-      "sha256": "1950888119555f47331009c3b3f17013b1a708b6e6dd7cd85f55ceeef4244002",
-      "bytes": 166628,
+      "file": "../runs/browser/51-hotel-refused.png",
+      "route": "#/requests/hotel-request-1",
       "action": "Apply the prewritten provider refusal and refresh",
       "checked_outcome": "Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged",
-      "original": "N/A",
-      "reason": "No original hotel refusal was solicited or accessed. This actual candidate GUI frame follows the declared prewritten synthetic refused reply; no commitment is invented."
+      "premier_inn": "N/A",
+      "comparison": "No original booking was used to elicit a refusal. The simulated decline is shown with the unchanged room reservation."
     },
     {
       "workflow": "Sharing denied",
-      "file": "workflow-images/29-sharing-denied.png",
-      "sha256": "bdb1e0fd177c3401f127f9d66cdb7388c08222ca97df1ebf064b42bf41dd68c2",
-      "bytes": 169084,
+      "file": "../runs/browser/29-sharing-denied.png",
+      "route": "#/services/breakfast/person-1/review",
       "action": "Preview after trusted source grant revocation",
       "checked_outcome": "Hotel disclosure denied; no request created",
-      "original": "N/A",
-      "reason": "This is the declared synthetic cross-App permission case, not a demonstrated original hotel-product workflow."
+      "premier_inn": "N/A",
+      "comparison": "The cross-App sharing policy is specific to this sandbox. No equivalent guest-facing provider control was available."
     },
     {
-      "workflow": "Replacement guest, fixed booking",
-      "file": "workflow-images/32-people-replaced.png",
-      "sha256": "acb309543b206e82ffbbe26d5d250fcbca760fcc974e77f420256445b8bae3d7",
-      "bytes": 182131,
+      "workflow": "Changing a companion",
+      "file": "../runs/browser/32-people-replaced.png",
+      "route": "#/stay",
       "action": "Change companion and reload",
       "checked_outcome": "Sam Rivera now staying; confirmed booking unchanged",
-      "original": "N/A",
-      "reason": "No original guest booking was modified. Candidate same-headcount replacement and retained existing promises belong to the fixed synthetic stay model."
+      "premier_inn": "N/A",
+      "comparison": "No public portal offered same-headcount replacement with existing service promises retained. No live reservation was edited."
     }
   ]
 }

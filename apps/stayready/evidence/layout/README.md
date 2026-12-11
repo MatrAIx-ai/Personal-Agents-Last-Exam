@@ -1,79 +1,70 @@
-# Live hotel workflow layout comparison
+# Guest requests, replies and layout evidence
 
-This run measures two public Premier Inn business pages against the corresponding StayReady hotel-information and breakfast-options pages: **2/2 pairs measured, average 0.64 → layout pass** at the default 0.50 threshold. The reference is genuine live DOM captured on **2 December 2026**, saved through Chrome's `Page.captureSnapshot`, then measured from those MHTML files using the repository's unmodified **FACTS v9**. The [offline side-by-side report](report/index.html) opens from a checkout; GitHub displays its HTML source. [Raw facts](reference.json), [candidate facts](candidate.json) and the [comparison output](layout-compare.txt) reproduce the score without the original pages.
+[Open the 15-pair report](report/index.html) · [Browse 16 workflow states](workflow-gallery.html) · [Read the ordered browser run](../browser.md) · [Inspect the raw comparison](layout-compare.txt)
 
-The result applies to these two public page pairs only. It is a structural measurement, not proof that a hotel accepted a request, that all original post-booking screens were accessible, or that the App is accepted. The ordered [business browser sequence](../browser.md) separately checks functioning controls and state transitions.
+**15 of 15 measured, mean 0.5746, layout pass at 0.50.** Five pairs use the Premier Inn website (mean 0.5402). Ten more compare public hotel software demos across desktop and mobile (mean 0.5918). Those are five distinct guest workflows at two widths. The score describes rendered structure. The browser run checks actions and persisted outcomes. Maintainer review of the alternate sources remains open.
 
-## Measured pages and scope
+## What the guest sees
 
-| Pair | Real original state and capture | Candidate state | Intentional differences |
-| --- | --- | --- | --- |
-| `hotel-details` | [Premier Inn London King's Cross](https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html), public hotel information: description, facilities, photo collage, location and room information. MHTML captured 2026-12-02 18:00:31 UTC. | `#/hotel`: Harbor Lantern Hotel information in the synthetic fixed two-night/two-person booking. | The public original has search, prices, a geographic map, reviews and alternative room types. StayReady has an existing fixed room, fictional address, entrance/access information and its current stay summary. It does not claim a real map, invent reviews, offer room inventory or add payments. Its original illustrations depict the fictional property. |
-| `breakfast-options` | Premier Inn **Extras / Customise your stay**, reached through the same public hotel page: choose 15–17 December 2026, two adults and one room; Search → Book now → stop at Extras. MHTML captured 2026-12-02 18:04:24 UTC. | `#/services/breakfast`: two current guests' breakfast preferences and request actions, with the fixed stay summary. | The original is **pre-booking** meal selection with three meal products, quantity/price controls and a checkout summary. StayReady manages each of the two existing guests' breakfast needs and dates, with request/reply status. It does not copy purchase, payment, dinner or Wi-Fi behavior. This is a comparison of meal customisation structure, not a claimed reference for post-booking request/confirmation screens. |
+These are the guest screens inside [Upstay’s own demo](https://upstay.in/demo/guest.html) and the corresponding StayReady pages, captured on 11 December 2026. Open the pictures for the full page. The phone viewport is 390 × 844 CSS px. Upstay scales its phone inside a presentation, so these three pairs are **visual evidence only**. The capture excludes the surrounding presentation from the comparison. Each link in the first column opens the complete source screen for context.
 
-The Extras endpoint is `https://www.premierinn.com/gb/en/booking-a1/ancillaries?reservationId=[anonymous-draft-omitted]`. Its short-lived anonymous draft ID is not published. No guest details, account login, payment, final booking, hotel message or service request was submitted. The `Book now` action only opened the public Extras step; `Continue` was not used. Public pages expose no publication date, so these are **capture dates**, not claimed publication dates.
-
-Both sides use **1360 × 920 CSS pixels**, device scale 1, Google Chrome **158.0.8127.91**, Python Playwright **1.56.0**, and a **2,000 ms** settle after loading/fonts. The skill samples the first 2,400 px outside the footer. The original screenshots were inspected after MHTML replay: hotel photos, location map, room panels, meal rows and stay summary remain readable. Minor live/replay width differences from Chrome scrollbar/layout rendering are retained as measured; no structure values were edited. The committed report uses the MHTML replay consistently.
-
-## Coverage that remains N/A
-
-| Original workflow state | Structural measurement | Reason and retained evidence |
+| Guest state | Upstay guest phone | StayReady mobile |
 | --- | --- | --- |
-| Current guest's booking-management overview | N/A | No authorized real customer reservation. The historical official management video in [reference comparisons](../reference/README.md) is context, not live DOM and not a scored substitute. |
-| Late-arrival or access request form, preview and sent receipt | N/A | No publicly reproducible original guest-reservation state was available. Public policy/help articles describe requests but are not those product screens. StayReady's corresponding UI and MCP transitions remain in the ordered implementation evidence. |
-| Hotel acknowledgment, confirmation, partial breakfast reply, withdrawal or changed-contact reply | N/A | These require an actual original booking conversation/hotel response; no private guest account or hotel action was used. We do not infer these original screens from a FAQ or manufacture reference DOM. |
-| Service amendment and service cancellation preview/result | N/A | Protected reservation/service state was unavailable. The existing official tutorial shows **whole-room booking** cancellation and does not establish an identical service-cancellation workflow. |
-| Cross-App sharing grants, unreadable source and replacement guest | N/A | These are StayReady's declared synthetic Contacts/Notes integration cases, not a demonstrated original hotel-product screen. Their behavior is evaluated in the implementation/dependency evidence. |
+| [Awaiting a reply](manual/pending-upstay-context.jpg) · Two guests need entry at 00:20. The question appears before the desk responds. | ![Upstay, pending question](manual/pending-upstay.jpg) | ![StayReady, submitted request](manual/pending-stayready.jpg) |
+| [Desk acknowledgment](manual/acknowledgment-upstay-context.jpg) · Upstay promises a follow-up. StayReady records receipt without promising night entry. | ![Upstay, front desk follow-up](manual/acknowledgment-upstay.jpg) | ![StayReady, acknowledgment](manual/acknowledgment-stayready.jpg) |
+| [A definite service commitment](manual/confirmed-upstay-context.jpg) · Upstay’s preloaded table reply specifies the restaurant, time and terrace location. StayReady specifies an arrival window, entrance and access method. Only the form of the reply is comparable. | ![Upstay, preloaded dining confirmation](manual/confirmed-upstay.jpg) | ![StayReady, late arrival confirmed](manual/confirmed-stayready.jpg) |
 
-The [protected-workflow gallery](workflow-gallery.html) places each unavailable-original reason beside the actual retained implementation screenshot, including sent, acknowledged, confirmed, refused, partial, withdrawn, pending cancellation and clearing a preference while retaining a promise. Its **16 unchanged PNG copies** make the gallery self-contained. The [gallery capture record](workflow-capture.json) supplies each image's SHA-256, action and checked outcome, selected from the successful **90-check / 51-frame** browser run begun on 2 December 2026 at 18:16:29 UTC. These are implementation pictures with an explicit original-side N/A; they are not additional scored reference pairs.
+For the source, choose **Explore the app myself** and put the isolated browser context offline. Open **Desk**. The dining conversation already exists in the vendor’s sample. For the other two pictures type “We arrive at 00:20. Can two guests use the night entrance?” and press Enter in the offline demo. Capture the pending question, then wait for its simulated response. Playwright captured the embedded guest frame and the full 1540 × 1120 presentation separately. The three pictures do not describe a single conversation progressing from night access to dinner.
 
-The previously inspected [public Travelodge booking gate](../reference/travelodge-manage-booking-gate.jpg) asks for booking identification or account access; it was left empty. It documents an access limit, not the protected business page. FAQs, PDFs and tutorial frames are not used for any score. The table above is omitted from both measurement lists under the skill's justified-N/A rule. **Both expected public pairs remain in the lists**, including through unsuccessful attempts and subsequent recovery. A maintainer decision on the remaining original-screen alternatives remains outstanding; the two-page layout result does not silently accept them.
+For StayReady, the guest saves the new arrival preference, reviews the disclosure and sends the request through the local Web Host. Prewritten Infra events supply the acknowledgment and separate confirmation. See [desktop submission](../runs/browser/08-request-sent.png), [acknowledgment](../runs/browser/09-reply-acknowledged.png), [confirmation](../runs/browser/10-reply-confirmed.png) and [refusal](../runs/browser/51-hotel-refused.png). The [browser report](../runs/browser/report.json) ties the screen sequence to Agent and Infra observations.
 
-## Reproduction and capture record
+## Measured sources and differences
 
-The raw MHTML files remain outside version control in `.git/codex-pr44/revision-dec02/raw-reference/`, with exact copies at `/tmp/stayready-layout-reference-dec02/` for the recorded measurement. They contain the original site's whole page and the anonymous draft identifier, so they are intentionally **not committed**. The [capture record](capture.json) records each archive's SHA-256, source, capture time and screenshot hashes. It contains no access token, cookie, guest reservation or anonymous draft identifier.
+All links in the score columns open the matching offline comparison card in a checkout. On GitHub, use [the reference images](shots-ref/), [implemented images](shots-app/) and [source metadata](capture.json). The report uses the repository’s unmodified FACTS v9. The desktop viewport is 1360 × 920, the narrow viewport is 390 × 844 and both use device scale 1.
 
-The final candidate recapture on **3 December 2026** uses App `stayready` **0.1.0** and shared public Host **1.6.0**. It runs `stayready-layout-dec03`, profile `sandbox`, with `fixtures/minimal.json` explicitly loaded through Infra, virtual time `2026-12-01T18:00:00Z` and synthetic `account-1` / owner Alex Morgan (`person-1`). The account contains Alex Morgan and Jamie Chen for the fixed two-night stay. Its manifest declares no hard App dependencies. The baseline includes imported source snapshots; this read-only layout capture performs no new optional Contacts/Notes import or hotel event. The separate full browser and dependency suites exercise those operations. Host state is local under `.git/codex-pr44/revision-dec03/layout-state`.
+| Page and source | StayReady state | Desktop | Narrow | What differs |
+| --- | --- | ---: | ---: | --- |
+| [Premier Inn London King’s Cross](https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html) | `#/hotel` | [0.48](report/index.html#hotel-details) | [0.50](report/index.html#hotel-mobile) | The original has search, inventory and multiple room types. StayReady shows the booked room, a six-cell summary and access information. Both show location, facilities, photographs and review context. |
+| Premier Inn exterior photo | `#/hotel/photos/exterior` | [0.62](report/index.html#hotel-photos) | — | First picture in each viewer. The original has 20 photos. The app has six curated views. [Original viewport](manual/gallery-viewport.jpg) |
+| Premier Inn expanded map | `#/hotel/map` | [0.44](report/index.html#hotel-map) | — | The original uses Google Maps in native fullscreen. StayReady has two local map scales. [Original viewport](manual/map-viewport.jpg) · [local zoom](../runs/browser/54-hotel-location-zoom.png) |
+| Premier Inn Extras | `#/services/breakfast` | [0.66](report/index.html#breakfast-options) | — | The anonymous original offers three pre-booking meal products. The implementation manages two existing guests’ preferences and requested mornings. |
+| [TIOO sample booking](https://demo.tioo.com/demo-guest/?open=soon&lang=en) | `#/stay` | [0.40](report/index.html#stay-overview) | [0.51](report/index.html#stay-overview-mobile) | Two-night pre-arrival overview. TIOO includes door access, ID upload and a list of stay details. StayReady focuses on people and service arrangements. |
+| [Stayhos Guest Hub](https://stayhos.com/demo/guest-hub) | `#/services` | [0.88](report/index.html#service-selection) | [0.75](report/index.html#service-selection-mobile) | The demo’s four room-service choices differ from the three services linked to this stay. |
+| [QRFront guest preview](https://qrfront.com/demo) | `#/requests` | [0.58](report/index.html#requests-inbox) | [0.81](report/index.html#requests-inbox-mobile) | Both have shortcuts and an empty request history. QRFront keeps a phone-width panel on desktop. StayReady also exposes commitments and history. [Later populated inbox](../runs/browser/56-requests-inbox.png) |
+| Stayhos request review | `#/services/arrival/review` | [0.29](report/index.html#arrival-review) | [0.40](report/index.html#arrival-review-mobile) | A room note in a full-page wizard versus a disclosure dialog with time and both guests. |
+| Stayhos receipt | `#/requests/hotel-request-1` | [0.61](report/index.html#arrival-receipt) | [0.69](report/index.html#arrival-receipt-mobile) | Both display the request before a desk decision. StayReady keeps a durable thread and withdrawal action. |
 
-The final [input snapshot](inputs.json) records the capture HEAD, runtime/App versions, per-file SHA-256 inventory, GUI digest and Host digest. It covers **all 399 App files outside `evidence/`**, including tests, scripts, documentation, datasets and GUI media. Evidence is excluded to avoid a self-referential package hash. The recorded capture HEAD is the parent of the uncommitted revision being tested, not a claim that it already contains the rendered GUI. Exact input hashes bind the measured worktree; the final PR commit supplies its retrievable source revision.
+**Source actions and dates**
 
-From the repository root, with Python dependencies from `tests/gui_layout_compare/requirements.txt` installed:
+1. The two 2 December 2026 Premier Inn captures came from the public hotel page and the anonymous Extras step. The latter used 15–17 December, two adults and one room, then Search → Book now → Extras. The draft identifier was omitted. These two pages were remeasured from Chrome CDP MHTML. A new visit may need different available dates.
+2. On 11 December, open the same hotel in a clean Chrome profile, choose essential cookies and use **See all photos**. For the map use **Toggle fullscreen view** in the location panel. The browser confirmed native fullscreen at 1360 × 920. The skill’s full-page screenshot includes document content below the 920 px overlay. The viewport links above show what the guest actually sees. A fresh narrow viewport supplied the mobile hotel page.
+3. On 11 December, use [TIOO’s sample-only guest portal](https://demo.tioo.com/welcome/?lang=en), **Arriving in a few days → Open full screen**. Both widths were archived and measured from CDP MHTML to keep ephemeral guest links private. The displayed name, room, sample network and booking details belong to the vendor’s demonstration.
+4. In QRFront on 11 December, keep the default hotel, open **Open guest portal → Requests**. In [Stayhos’s fictional hotel](https://stayhos.com/demo) on the same day, open the guest hub, choose **Ask reception → Continue**, then put the browser offline. Enter “We are two guests arriving at 00:20. Can you arrange night access?” and capture **Review request**, then **Send demo request**. The receipt explicitly identifies a simulation. Both widths use the live rendered products. No guest account, real booking, payment or hotel communication was used.
+
+## Access and interpretation
+
+No authorized Premier Inn reservation or message history was available. The supplemental products above are proposed workflow references for review. No provider verified the synthetic night entrance or service terms. The [workflow gallery](workflow-gallery.html) places alternate references beside five recorded states. Eleven additional frames explain missing matches for amendment, withdrawal, cancellation review/pending/confirmation, partial breakfast reply and arrangement, removing a preference, refusal, sharing denial and companion replacement. The [machine-readable index](workflow-capture.json) links the actual browser frames. These exclusions add no points.
+
+The average includes every planned pair, even the weak matches. Twelve comparisons flag a closer structural match elsewhere. We checked the headings, requested state, action and screenshots for each pair. Repeated layouts across device sizes, hotel overlays and the Stayhos wizard explain much of that ambiguity. The review dialog lacks the source’s four information cards and three repeated rows. The map records 100% image coverage against 28% because the original page retains its underlying body. The narrow hotel page scores 0.4987 before rounding. The public breakfast page has three product rows, while the candidate has two guest rows. All warnings and individual measurements remain in [the comparison output](layout-compare.txt).
+
+The [early network failure](attempts/01-http2-capture.json) and [direct Extras timeout](attempts/02-direct-url-capture.json) were recovered with a clean Chrome profile, HTTP/2 disabled and normal controls. The [prior capture and its failed first result](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/d760272ac14caed26deffead2b393fc19cbe044c/apps/stayready/evidence/layout/attempts) stay in revision history. This revision records [hotel navigation retries](attempts/04-reference-navigation.json), the [first 10-pair run](attempts/06-pilot-desktop.txt) at 0.41, [mobile launch retries](attempts/07-mobile-navigation.json) and the [first 15-pair run](attempts/08-pilot-responsive.txt) at 0.4993, below the threshold despite rounding to 0.50. Guest service cards, request details and booking information were then reorganized. All 15 pairs were rerun after the interface was frozen.
+
+## Reproduce from the repository root
+
+Only trailing padding was stripped from the text tables. The [capture record](capture.json) lists timestamps, source URLs, archive hashes and artifact digests. The [input inventory](inputs.json) records the working tree’s base commit, GUI, runtime and skill hashes, fixture inputs and unchanged before/after rendering inputs. The [delivery manifest](../runs/manifest.json) binds the assembled package. The synthetic account is `stayready-alex`, run `stayready-layout`, profile `sandbox`, initial clock 1 Dec 2026 18:00 UTC. Host 1.6.0 serves the package-local registry. The layout run uses Google Chrome 159.0.8154.58 and Python Playwright 1.56.0. The ordered browser demonstration uses its own recorded Chromium version.
 
 ```sh
-PYTHON=.git/codex-pr44/revision-dec02/layout-venv/bin/python
-SKILL=skills/env/skills/gui-layout-compare/scripts
-OUT=apps/stayready/evidence/layout
+E=apps/stayready/evidence/layout
+SK=skills/env/skills/gui-layout-compare/scripts
+OUT=$(mktemp -d)
+# Score the retained facts and generate an offline report outside the checkout.
+python3 "$SK/layout_compare.py" "$E/reference.json" "$E/candidate.json" \
+  --title 'StayReady · Premier Inn and guest-service demonstrations' --report "$OUT/report"
 
-"$PYTHON" "$SKILL/layout_facts.py" "$OUT/reference.json" \
-  --width 1360 --height 920 --settle-ms 2000 --shots "$OUT/shots-ref" \
-  hotel-details=file:///tmp/stayready-layout-reference-dec02/hotel-details.mhtml \
-  breakfast-options=file:///tmp/stayready-layout-reference-dec02/breakfast-options.mhtml
-
-# Start the documented public Host with the baseline fixture. Use the fresh
-# access URL it prints; never store that URL or its token in the evidence.
-"$PYTHON" "$SKILL/layout_facts.py" "$OUT/candidate.json" \
-  --width 1360 --height 920 --settle-ms 2000 --shots "$OUT/shots-app" \
-  --first "$STAYREADY_LAYOUT_ACCESS_URL" \
-  "hotel-details=$STAYREADY_LAYOUT_ORIGIN/#/hotel" \
-  "breakfast-options=$STAYREADY_LAYOUT_ORIGIN/#/services/breakfast"
-
-"$PYTHON" "$SKILL/layout_compare.py" "$OUT/reference.json" "$OUT/candidate.json" \
-  --title 'StayReady / Premier Inn public workflow structure' > "$OUT/layout-compare.txt"
+# With Node, Chrome and Python Playwright installed, exercise the App again.
+python3 "$E/reproduce/measure.py" "$OUT/fresh"
+python3 "$SK/layout_compare.py" "$E/reference.json" "$OUT/fresh/candidate.json" \
+  --report "$OUT/fresh/report"
 ```
 
-The original public capture used a fresh isolated Chrome profile and `--disable-http2` after the first network failure. Its real controls selected the dates/guest count before navigation; no original DOM was reconstructed. Reacquiring Extras may require new dates with live room availability. Record the new dates and state rather than reusing an expired draft URL. Only the facts JSON is needed to rerun the last scoring command.
-
-## Attempts and interpretation
-
-1. [Initial independent capture](attempts/01-http2-capture.json) failed with `ERR_HTTP2_PROTOCOL_ERROR` for both expected pages. Neither error page was measured as the hotel product.
-2. [Protocol retry](attempts/02-direct-url-capture.json) captured the genuine hotel page; direct navigation to the dated search URL timed out. The breakfast pair remained expected. It was recovered by using the visible datepicker, guest-count, Search and Book now controls in a separate fresh Chrome profile.
-3. [First complete result](attempts/03-first-complete-result.json) measured both pairs: hotel 0.31, breakfast 0.66, average 0.49, **fail**. Its [input inventory](attempts/03-first-complete-inputs.json) and original candidate pictures are retained. This revealed missing lower-page hotel imagery and a breakfast internal-scroll issue; later captures must record actual GUI changes, not altered facts.
-
-4. The hotel page gained its actual room and entrance illustrations alongside real fixture information, and the breakfast page's unnecessary internal scroll was removed. A second genuine run measured 0.63 overall. A subsequent visible Refresh control restored failed-navigation recovery; the next capture measured 0.64. The final 3 December recapture uses a fresh isolated Host and the same fixture state, after confirming that all 399 source files remain byte-identical. Measurements before and after that capture had identical GUI, App-input, Host and measurement-script hashes.
-
-| Final pair | Score | Worst rows and interpretation |
-| --- | --- | --- |
-| `hotel-details` | **0.61** | Candidate has six grouped booking-summary cells (174 × 98 px); the public hotel page has no corresponding card grid, so all three card measures score zero. Picture share is 24% versus 35%; a fictional entrance/room illustration replaces the original live geographic map and multiple room types. Both pages have two columns, with widest columns 604 versus 600 px. |
-| `breakfast-options` | **0.66** | The original has three meal-product rows (880 × 166 px, two detected cells). StayReady has two real guests, so the skill's minimum-three-rows detector reports no list and its three list measures score zero. Both have the 96 px header, two columns, and pictures beside meal details. No third guest or duplicate row was added for the metric. |
-
-The comparison warns that breakfast is more alike the hotel reference (0.70) than its own reference (0.66). Both actual pictures and page titles were inspected: the original is **Extras / Customise your stay** and the candidate is **Customise your stay**, each with breakfast choices left and a stay summary right. The warning follows the missing third repeated row and shared two-column structures; it is retained in the output. No pair was relabeled or removed. The final average is **0.64, complete, pass**; the N/A states and acceptance boundary above remain unchanged.
+The [driver](reproduce/measure.py) starts a [temporary Host](reproduce/layout-host.cjs), loads the public baseline and applies only the prewritten arrival, acknowledgment and confirmation events from the browser report. It uses the real App controls, with the Host access URL kept inside a private pipe. To reacquire references, follow the state instructions above and use `layout_facts.py` with `--width`, `--height`, `--settle-ms 2000` and `--shots`, or evaluate its `FACTS` and call `shoot` directly after the required interactions. Raw MHTML, cookies and transient access URLs are excluded.

@@ -1,9 +1,33 @@
 {
   "dataset_id": "stayready-evaluation-2025-2026",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "timezone": "Europe/London",
-  "manifest_sha256": "43e02670ee404bb7b830ad5ae75bfd6efc1218be5943927fbb63892a373a86eb",
-  "counting_script_sha256": "edb3050d1ecc75463ca1207a849cacf147559dd3fa79de592adc35d003782151",
+  "manifest_sha256": "23cfe128cebdd1c4e93e11a0f49fb8460c456441f31d9ccd22e6317a7e46d17b",
+  "counting_script_sha256": "2baba3d0cd66701523b836ff57c3bf33c2e5ee578bbb15c73b4a78df3f55ef0b",
+  "public_source_partition": {
+    "real_observations": 12,
+    "by_collection_month": {
+      "2026-11": [
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
+      "2026-12": [
+        "listing-harbor-lantern",
+        "listing-southbank",
+        "listing-lantern",
+        "listing-fellgate",
+        "listing-moorfield",
+        "listing-rowan",
+        "listing-cedar",
+        "listing-westbridge",
+        "listing-birch"
+      ]
+    },
+    "baseline_only_listing": "listing-harbor-lantern",
+    "observations": "observations.json",
+    "treatment": "Unique source observations outside runtime totals. Reusing a static fact across stays adds no dated guest event."
+  },
   "coverage_window": {
     "from": "2025-01-01",
     "through": "2026-12-31"
@@ -11,8 +35,8 @@
   "scenarios": 96,
   "total_records": 1984,
   "real_records": 0,
-  "synthetic_records": 1984,
-  "mixed_records": 0,
+  "synthetic_records": 1888,
+  "mixed_records": 96,
   "undated_records_excluded_from_date_counts": 932,
   "represented_date_references": 1659,
   "global_distinct_dates": 524,
@@ -1413,9 +1437,19 @@
     "2025-01": {
       "scenarios": 3,
       "records": 58,
-      "synthetic_records": 58,
+      "synthetic_records": 55,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 3,
+      "by_source": {
+        "stayready.property": 3,
+        "stayready.stay": 3,
+        "stayready.person": 9,
+        "stayready.source": 5,
+        "stayready.need": 21,
+        "stayready.request": 4,
+        "stayready.commitment": 4,
+        "stayready.history": 9
+      },
       "occurrence_dates": [
         "2025-01-01",
         "2025-01-02",
@@ -1446,9 +1480,19 @@
     "2025-02": {
       "scenarios": 2,
       "records": 39,
-      "synthetic_records": 39,
+      "synthetic_records": 37,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 2,
+      "by_source": {
+        "stayready.property": 2,
+        "stayready.stay": 2,
+        "stayready.person": 6,
+        "stayready.source": 3,
+        "stayready.need": 14,
+        "stayready.request": 2,
+        "stayready.commitment": 2,
+        "stayready.history": 8
+      },
       "occurrence_dates": [
         "2025-02-01",
         "2025-02-03",
@@ -1475,9 +1519,19 @@
     "2025-03": {
       "scenarios": 5,
       "records": 101,
-      "synthetic_records": 101,
+      "synthetic_records": 96,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 5,
+      "by_source": {
+        "stayready.property": 5,
+        "stayready.stay": 5,
+        "stayready.person": 15,
+        "stayready.source": 9,
+        "stayready.need": 35,
+        "stayready.request": 7,
+        "stayready.commitment": 6,
+        "stayready.history": 19
+      },
       "occurrence_dates": [
         "2025-03-01",
         "2025-03-02",
@@ -1520,9 +1574,19 @@
     "2025-04": {
       "scenarios": 3,
       "records": 68,
-      "synthetic_records": 68,
+      "synthetic_records": 65,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 3,
+      "by_source": {
+        "stayready.property": 3,
+        "stayready.stay": 3,
+        "stayready.person": 9,
+        "stayready.source": 8,
+        "stayready.need": 21,
+        "stayready.request": 5,
+        "stayready.commitment": 4,
+        "stayready.history": 15
+      },
       "occurrence_dates": [
         "2025-04-01",
         "2025-04-02",
@@ -1561,9 +1625,19 @@
     "2025-05": {
       "scenarios": 4,
       "records": 76,
-      "synthetic_records": 76,
+      "synthetic_records": 72,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 7,
+        "stayready.need": 28,
+        "stayready.request": 5,
+        "stayready.commitment": 4,
+        "stayready.history": 12
+      },
       "occurrence_dates": [
         "2025-05-09",
         "2025-05-10",
@@ -1597,9 +1671,19 @@
     "2025-06": {
       "scenarios": 6,
       "records": 128,
-      "synthetic_records": 128,
+      "synthetic_records": 122,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 6,
+      "by_source": {
+        "stayready.property": 6,
+        "stayready.stay": 6,
+        "stayready.person": 18,
+        "stayready.source": 11,
+        "stayready.need": 42,
+        "stayready.request": 10,
+        "stayready.commitment": 8,
+        "stayready.history": 27
+      },
       "occurrence_dates": [
         "2025-06-01",
         "2025-06-02",
@@ -1650,9 +1734,19 @@
     "2025-07": {
       "scenarios": 6,
       "records": 118,
-      "synthetic_records": 118,
+      "synthetic_records": 112,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 6,
+      "by_source": {
+        "stayready.property": 6,
+        "stayready.stay": 6,
+        "stayready.person": 18,
+        "stayready.source": 10,
+        "stayready.need": 42,
+        "stayready.request": 7,
+        "stayready.commitment": 6,
+        "stayready.history": 23
+      },
       "occurrence_dates": [
         "2025-07-01",
         "2025-07-02",
@@ -1700,9 +1794,19 @@
     "2025-08": {
       "scenarios": 5,
       "records": 103,
-      "synthetic_records": 103,
+      "synthetic_records": 98,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 5,
+      "by_source": {
+        "stayready.property": 5,
+        "stayready.stay": 5,
+        "stayready.person": 15,
+        "stayready.source": 11,
+        "stayready.need": 35,
+        "stayready.request": 7,
+        "stayready.commitment": 6,
+        "stayready.history": 19
+      },
       "occurrence_dates": [
         "2025-08-02",
         "2025-08-08",
@@ -1741,9 +1845,19 @@
     "2025-09": {
       "scenarios": 4,
       "records": 76,
-      "synthetic_records": 76,
+      "synthetic_records": 72,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 7,
+        "stayready.need": 28,
+        "stayready.request": 5,
+        "stayready.history": 12,
+        "stayready.commitment": 4
+      },
       "occurrence_dates": [
         "2025-09-01",
         "2025-09-02",
@@ -1781,9 +1895,19 @@
     "2025-10": {
       "scenarios": 4,
       "records": 86,
-      "synthetic_records": 86,
+      "synthetic_records": 82,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 8,
+        "stayready.need": 28,
+        "stayready.request": 7,
+        "stayready.commitment": 5,
+        "stayready.history": 18
+      },
       "occurrence_dates": [
         "2025-10-01",
         "2025-10-02",
@@ -1820,9 +1944,19 @@
     "2025-11": {
       "scenarios": 3,
       "records": 77,
-      "synthetic_records": 77,
+      "synthetic_records": 74,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 3,
+      "by_source": {
+        "stayready.property": 3,
+        "stayready.stay": 3,
+        "stayready.person": 9,
+        "stayready.source": 6,
+        "stayready.need": 21,
+        "stayready.request": 7,
+        "stayready.commitment": 6,
+        "stayready.history": 22
+      },
       "occurrence_dates": [
         "2025-11-04",
         "2025-11-05",
@@ -1859,9 +1993,19 @@
     "2025-12": {
       "scenarios": 4,
       "records": 86,
-      "synthetic_records": 86,
+      "synthetic_records": 82,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 8,
+        "stayready.need": 28,
+        "stayready.request": 7,
+        "stayready.commitment": 6,
+        "stayready.history": 17
+      },
       "occurrence_dates": [
         "2025-12-01",
         "2025-12-02",
@@ -1897,9 +2041,19 @@
     "2026-01": {
       "scenarios": 2,
       "records": 36,
-      "synthetic_records": 36,
+      "synthetic_records": 34,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 2,
+      "by_source": {
+        "stayready.property": 2,
+        "stayready.stay": 2,
+        "stayready.person": 6,
+        "stayready.source": 3,
+        "stayready.need": 14,
+        "stayready.request": 2,
+        "stayready.history": 6,
+        "stayready.commitment": 1
+      },
       "occurrence_dates": [
         "2026-01-02",
         "2026-01-05",
@@ -1928,9 +2082,19 @@
     "2026-02": {
       "scenarios": 3,
       "records": 58,
-      "synthetic_records": 58,
+      "synthetic_records": 55,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 3,
+      "by_source": {
+        "stayready.property": 3,
+        "stayready.stay": 3,
+        "stayready.person": 9,
+        "stayready.source": 5,
+        "stayready.need": 21,
+        "stayready.request": 4,
+        "stayready.commitment": 3,
+        "stayready.history": 10
+      },
       "occurrence_dates": [
         "2026-02-04",
         "2026-02-05",
@@ -1963,9 +2127,19 @@
     "2026-03": {
       "scenarios": 4,
       "records": 84,
-      "synthetic_records": 84,
+      "synthetic_records": 80,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 8,
+        "stayready.need": 28,
+        "stayready.request": 5,
+        "stayready.commitment": 5,
+        "stayready.history": 18
+      },
       "occurrence_dates": [
         "2026-03-02",
         "2026-03-03",
@@ -2000,9 +2174,19 @@
     "2026-04": {
       "scenarios": 5,
       "records": 103,
-      "synthetic_records": 103,
+      "synthetic_records": 98,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 5,
+      "by_source": {
+        "stayready.property": 5,
+        "stayready.stay": 5,
+        "stayready.person": 15,
+        "stayready.source": 9,
+        "stayready.need": 35,
+        "stayready.request": 8,
+        "stayready.commitment": 6,
+        "stayready.history": 20
+      },
       "occurrence_dates": [
         "2026-04-01",
         "2026-04-02",
@@ -2046,9 +2230,19 @@
     "2026-05": {
       "scenarios": 5,
       "records": 102,
-      "synthetic_records": 102,
+      "synthetic_records": 97,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 5,
+      "by_source": {
+        "stayready.property": 5,
+        "stayready.stay": 5,
+        "stayready.person": 15,
+        "stayready.source": 10,
+        "stayready.need": 35,
+        "stayready.request": 7,
+        "stayready.commitment": 6,
+        "stayready.history": 19
+      },
       "occurrence_dates": [
         "2026-05-02",
         "2026-05-03",
@@ -2094,9 +2288,19 @@
     "2026-06": {
       "scenarios": 5,
       "records": 107,
-      "synthetic_records": 107,
+      "synthetic_records": 102,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 5,
+      "by_source": {
+        "stayready.property": 5,
+        "stayready.stay": 5,
+        "stayready.person": 15,
+        "stayready.source": 10,
+        "stayready.need": 35,
+        "stayready.request": 8,
+        "stayready.commitment": 6,
+        "stayready.history": 23
+      },
       "occurrence_dates": [
         "2026-06-02",
         "2026-06-03",
@@ -2142,9 +2346,19 @@
     "2026-07": {
       "scenarios": 4,
       "records": 76,
-      "synthetic_records": 76,
+      "synthetic_records": 72,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 7,
+        "stayready.need": 28,
+        "stayready.request": 5,
+        "stayready.commitment": 4,
+        "stayready.history": 12
+      },
       "occurrence_dates": [
         "2026-07-01",
         "2026-07-02",
@@ -2178,9 +2392,19 @@
     "2026-08": {
       "scenarios": 3,
       "records": 64,
-      "synthetic_records": 64,
+      "synthetic_records": 61,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 3,
+      "by_source": {
+        "stayready.property": 3,
+        "stayready.stay": 3,
+        "stayready.person": 9,
+        "stayready.source": 7,
+        "stayready.need": 21,
+        "stayready.request": 4,
+        "stayready.commitment": 4,
+        "stayready.history": 13
+      },
       "occurrence_dates": [
         "2026-08-04",
         "2026-08-05",
@@ -2215,9 +2439,19 @@
     "2026-09": {
       "scenarios": 5,
       "records": 115,
-      "synthetic_records": 115,
+      "synthetic_records": 110,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 5,
+      "by_source": {
+        "stayready.property": 5,
+        "stayready.stay": 5,
+        "stayready.person": 15,
+        "stayready.source": 9,
+        "stayready.need": 35,
+        "stayready.request": 10,
+        "stayready.commitment": 8,
+        "stayready.history": 28
+      },
       "occurrence_dates": [
         "2026-09-01",
         "2026-09-03",
@@ -2262,9 +2496,19 @@
     "2026-10": {
       "scenarios": 4,
       "records": 80,
-      "synthetic_records": 80,
+      "synthetic_records": 76,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 8,
+        "stayready.need": 28,
+        "stayready.request": 6,
+        "stayready.commitment": 4,
+        "stayready.history": 14
+      },
       "occurrence_dates": [
         "2026-10-01",
         "2026-10-03",
@@ -2297,9 +2541,19 @@
     "2026-11": {
       "scenarios": 3,
       "records": 66,
-      "synthetic_records": 66,
+      "synthetic_records": 63,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 3,
+      "by_source": {
+        "stayready.property": 3,
+        "stayready.stay": 3,
+        "stayready.person": 9,
+        "stayready.source": 6,
+        "stayready.need": 21,
+        "stayready.request": 5,
+        "stayready.commitment": 4,
+        "stayready.history": 15
+      },
       "occurrence_dates": [
         "2026-11-02",
         "2026-11-04",
@@ -2333,9 +2587,19 @@
     "2026-12": {
       "scenarios": 4,
       "records": 77,
-      "synthetic_records": 77,
+      "synthetic_records": 73,
       "real_records": 0,
-      "mixed_records": 0,
+      "mixed_records": 4,
+      "by_source": {
+        "stayready.property": 4,
+        "stayready.stay": 4,
+        "stayready.person": 12,
+        "stayready.source": 7,
+        "stayready.need": 28,
+        "stayready.request": 5,
+        "stayready.commitment": 5,
+        "stayready.history": 12
+      },
       "occurrence_dates": [
         "2026-12-01",
         "2026-12-02",
@@ -2373,8 +2637,8 @@
     "stayready.property": {
       "records": 96,
       "real_records": 0,
-      "synthetic_records": 96,
-      "mixed_records": 0,
+      "synthetic_records": 0,
+      "mixed_records": 96,
       "dates": [],
       "distinct_dates": 0
     },
@@ -3788,6 +4052,6 @@
     "Future event files, itinerary/purpose metadata, binding copies, generation dates and file timestamps are not loaded business history.",
     "Calendar dates are normalized to Europe/London; repeated dates count once across records and sources.",
     "Stay/need/commitment service dates represent obligations, not completed visits.",
-    "No real guest records or real-data anchor are claimed."
+    "Static public facts are recorded separately. The 96 property records combine those facts with simulated policies. All guest records are synthetic."
   ]
 }

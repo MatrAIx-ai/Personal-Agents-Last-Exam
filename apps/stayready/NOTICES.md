@@ -4,7 +4,7 @@ Original StayReady code, schemas, fixtures and synthetic data use the repository
 
 | Reused component | Pinned version | License / delivery |
 | --- | --- | --- |
-| PALE public Node runtime and Web Host | 1.6.0, upstream commit `4d815e7` | Repository MIT; reused as public runtime, not embedded in the App |
+| PALE public Node runtime and Web Host | 1.6.0, upstream commit `40393ae` | Repository MIT; reused as public runtime, not embedded in the App |
 | Core API | 1.2.0 | Public platform contract |
 | App contribution contract | 0.4.0 | Public platform contract |
 | Contacts and Notes | 1.0.0 each | Repository MIT; optional real demonstration participants |
@@ -12,6 +12,12 @@ Original StayReady code, schemas, fixtures and synthetic data use the repository
 | Playwright | 1.56.1 | Apache-2.0; explicit browser-test dependency (pinned in the repository root lockfile; externally supplied for package-only tests) |
 | Chromium | 141.0.7390.37 / Playwright build 1194 | Upstream Chromium notices; downloaded by Playwright, not redistributed here |
 
-The official public-page screenshots in [reference evidence](evidence/reference/README.md) remain their publishers' material. They are dated review evidence, not hotel branding or runtime assets and not relicensed as original MIT artwork. The source manifest records URLs, actual captures, SHA-256 and limitations. The synthetic GUI reuses the public Host and shared components. Original generated hotel/service pictures and their prompts are documented in [the media manifest](gui/public/media/README.md); they illustrate fictional places and do not depict verified real hotel facilities. The [layout evidence](evidence/layout/README.md) separately records actual public original-product pages and their publishers.
+## Local media and source data
 
-All guest identities, source facts, messages, requests and commitments in executable examples and test reports are synthetic. Public reference observations are kept separate from synthetic hotel records; they do not substantiate real guest activity or future service availability.
+* [Photograph credits](gui/public/media/README.md) and [file ledger](gui/public/media/provenance.json) identify the photographer, subject, source revision, acquisition date, license URL, thumbnail dimensions, transformations and hashes for each of 15 JPEGs. Wikimedia Commons supplies the resized files. Each retains its listed CC BY, CC BY-SA or CC0 terms. Room, entrance, ramp and food photos illustrate a category and may come from another property or year.
+* The nine local maps use **© OpenStreetMap contributors** data under [ODbL 1.0](https://www.openstreetmap.org/copyright). [Map sources](gui/public/maps/sources.json) record each API extract, data and render hashes, map centre and attribution. These are locally rendered geographic maps. No online tile service or routing service runs in the App.
+* [Bootstrap Icons 1.13.1](https://github.com/twbs/icons/releases/tag/v1.13.1) supplies the local icon font under its [MIT license](gui/public/icons/LICENSE.txt).
+* The [public observation ledger](datasets/observations.json) records narrow factual observations from Premier Inn, Tripadvisor aggregates displayed on those pages, Booking.com and OpenStreetMap. Names and marks belong to their respective owners. Page designs, rating graphics, logos, review text and hotel marketing photos have not been imported as runtime assets. No endorsement or affiliation is implied.
+* [Historical screenshots and guides](evidence/reference/README.md) and [workflow comparisons](evidence/layout/README.md) remain their publishers’ material. Their use here is limited to attributed review evidence. They are excluded from the repository MIT grant and from the interactive GUI.
+
+The operational hotel, guests, bookings, access conditions and correspondence are simulated. No private customer account, key, real reservation or hotel communication was used.

@@ -1,22 +1,32 @@
 {
-  "schema": "stayready.layout-capture.v1",
-  "recorded_at": "2026-12-03T11:31:23.171367+00:00",
-  "expected_pairs": [
-    "hotel-details",
-    "breakfast-options"
-  ],
-  "browser": "Google Chrome 158.0.8127.91",
+  "schema": "stayready.layout-capture.v2",
+  "recorded_at": "2026-12-11T21:56:38.932187+00:00",
+  "browser": "Google Chrome 159.0.8154.58",
   "python_playwright": "1.56.0",
-  "viewport": {
-    "width": 1360,
-    "height": 920
-  },
   "device_scale_factor": 1,
   "settle_ms": 2000,
   "facts_version": 9,
-  "ceiling": 0.97,
   "pass_mark": 0.5,
-  "reference_mode": "genuine live MHTML replay",
+  "ceiling": 0.97,
+  "expected_pairs": [
+    "hotel-details",
+    "breakfast-options",
+    "stay-overview",
+    "hotel-photos",
+    "hotel-map",
+    "hotel-mobile",
+    "service-selection",
+    "requests-inbox",
+    "arrival-review",
+    "arrival-receipt",
+    "stay-overview-mobile",
+    "service-selection-mobile",
+    "requests-inbox-mobile",
+    "arrival-review-mobile",
+    "arrival-receipt-mobile"
+  ],
+  "average": 0.5746,
+  "status": "pass",
   "references": [
     {
       "pair": "hotel-details",
@@ -32,9 +42,14 @@
       "archive_bytes": 1206066,
       "archive_sha256": "e7acf4604b3ef31d34eed4bb18871bc1910bd0b24ed321216c2debf41d082608",
       "capture_method": "Chrome CDP Page.captureSnapshot(format=mhtml) on an authentic live page, isolated Chrome profile; no DOM replacement",
-      "replay_url": "file:///tmp/stayready-layout-reference-dec02/hotel-details.mhtml",
+      "replay_url": "file:///tmp/stayready-layout-dec11-NpXtIg/hotel-details.mhtml",
       "fact_source": "Unmodified repository layout_facts.py, FACTS v9, MHTML replay",
-      "measured_at": "2026-12-02T18:05:05.335849+00:00"
+      "measured_at": "2026-12-11T21:49:44.613954+00:00",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "candidate_route": "#/hotel"
     },
     {
       "pair": "breakfast-options",
@@ -50,41 +65,371 @@
       "archive_bytes": 538306,
       "archive_sha256": "47a6e7a51014c0e97c02115e6a922efa6e6dd8e05e71868f16c1c1ecfa0648f0",
       "capture_method": "Chrome CDP Page.captureSnapshot(format=mhtml) on an authentic live page, isolated Chrome profile; no DOM replacement",
-      "replay_url": "file:///tmp/stayready-layout-reference-dec02/breakfast-options.mhtml",
+      "replay_url": "file:///tmp/stayready-layout-dec11-NpXtIg/breakfast-options.mhtml",
       "fact_source": "Unmodified repository layout_facts.py, FACTS v9, MHTML replay",
-      "measured_at": "2026-12-02T18:05:05.335849+00:00"
+      "measured_at": "2026-12-11T21:49:44.613954+00:00",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "candidate_route": "#/services/breakfast"
+    },
+    {
+      "pair": "stay-overview",
+      "publisher": "TIOO",
+      "source_url": "https://demo.tioo.com/demo-guest/?open=soon&lang=en",
+      "captured_at": "2026-12-11T21:43:12.728197+00:00",
+      "title": "Guest Portal — Riverside Hospitality Group",
+      "browser": "159.0.8154.58",
+      "captured_state": "Sample pre-arrival two-night guest portal via Arriving in a few days",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from CDP Page.captureSnapshot MHTML replay",
+      "archive_basename": "stay-overview.mhtml",
+      "archive_bytes": 796380,
+      "archive_sha256": "513e7ebd74644b37680d5b442635407c86f797d43f33c875e55dd1f1349cf834",
+      "measured_at": "2026-12-11T21:49:44.613954+00:00",
+      "replay_url": "file:///tmp/stayready-layout-dec11-NpXtIg/stay-overview.mhtml",
+      "candidate_route": "#/stay"
+    },
+    {
+      "pair": "hotel-photos",
+      "publisher": "Premier Inn",
+      "source_url": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html",
+      "captured_at": "2026-12-11T21:43:07.737283+00:00",
+      "title": "London Kings Cross Hotel | Premier Inn",
+      "browser": "159.0.8154.58",
+      "captured_state": "See all photos, first exterior photograph in the viewer",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "hotel-photos.mhtml",
+      "archive_bytes": 1230675,
+      "archive_sha256": "3ce3d225991a9f332801053c3ee414e55a5b8cfeafcf481845138b10a265a882",
+      "measured_at": "2026-12-11T21:43:07.737283+00:00",
+      "candidate_route": "#/hotel/photos/exterior"
+    },
+    {
+      "pair": "hotel-map",
+      "publisher": "Premier Inn",
+      "source_url": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html",
+      "captured_at": "2026-12-11T21:43:58.863399+00:00",
+      "title": "London Kings Cross Hotel | Premier Inn",
+      "browser": "159.0.8154.58",
+      "captured_state": "London King’s Cross, native Google Maps fullscreen. The underlying hotel page still contributes to full-page layout facts.",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "hotel-map.mhtml",
+      "archive_bytes": 1648187,
+      "archive_sha256": "6a760c6d2c60a304c84229ef28d96d91fd9aeb7cd592df72a2dc32625ce78dcb",
+      "measured_at": "2026-12-11T21:43:58.863399+00:00",
+      "candidate_route": "#/hotel/map"
+    },
+    {
+      "pair": "hotel-mobile",
+      "publisher": "Premier Inn",
+      "source_url": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html",
+      "captured_at": "2026-12-11T21:45:00.933742+00:00",
+      "title": "London Kings Cross Hotel | Premier Inn",
+      "browser": "159.0.8154.58",
+      "captured_state": "Mobile viewport, public hotel information",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "hotel-mobile.mhtml",
+      "archive_bytes": 1040861,
+      "archive_sha256": "5f83ffaafedd4f133ce5355b82d8566b017150e2e8268ddc3cac96e39215c0d3",
+      "measured_at": "2026-12-11T21:45:00.933742+00:00",
+      "candidate_route": "#/hotel"
+    },
+    {
+      "pair": "service-selection",
+      "publisher": "Stayhos",
+      "source_url": "https://stayhos.com/demo/guest-hub",
+      "captured_at": "2026-12-11T21:43:09.929273+00:00",
+      "title": "Demo Guest Hub",
+      "browser": "159.0.8154.58",
+      "captured_state": "Guest Hub, Choose a service",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "service-selection.mhtml",
+      "archive_bytes": 235607,
+      "archive_sha256": "e602d7255786a188c046620281b947e816a289de5a95577426637a8167bc94d9",
+      "measured_at": "2026-12-11T21:43:09.929273+00:00",
+      "candidate_route": "#/services"
+    },
+    {
+      "pair": "requests-inbox",
+      "publisher": "QRFront",
+      "source_url": "https://qrfront.com/demo",
+      "captured_at": "2026-12-11T21:43:13.204138+00:00",
+      "title": "QRFront Guest",
+      "browser": "159.0.8154.58",
+      "captured_state": "Demo setup → Open guest portal → Requests, no requests yet",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "requests-inbox.mhtml",
+      "archive_bytes": 3735042,
+      "archive_sha256": "ff4dedd0eb7ebc59a207491eaf5c627f1c9221310b411fc37428e62498c3241b",
+      "measured_at": "2026-12-11T21:43:13.204138+00:00",
+      "candidate_route": "#/requests"
+    },
+    {
+      "pair": "arrival-review",
+      "publisher": "Stayhos",
+      "source_url": "https://stayhos.com/demo/guest-hub",
+      "captured_at": "2026-12-11T21:44:04.651199+00:00",
+      "title": "Demo Guest Hub",
+      "browser": "159.0.8154.58",
+      "captured_state": "Ask reception, two people arriving at 00:20, review before sending, browser offline",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "arrival-review.mhtml",
+      "archive_bytes": 234920,
+      "archive_sha256": "ee2627898ed267f0c40d79404523bd3784d69198a1c820ea9796790fed46ae76",
+      "measured_at": "2026-12-11T21:44:04.651199+00:00",
+      "candidate_route": "#/services/arrival/review"
+    },
+    {
+      "pair": "arrival-receipt",
+      "publisher": "Stayhos",
+      "source_url": "https://stayhos.com/demo/guest-hub",
+      "captured_at": "2026-12-11T21:44:07.702897+00:00",
+      "title": "Demo Guest Hub",
+      "browser": "159.0.8154.58",
+      "captured_state": "Demo request received, browser offline, no hotel reply or access confirmation",
+      "viewport": {
+        "width": 1360,
+        "height": 920
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "arrival-receipt.mhtml",
+      "archive_bytes": 234175,
+      "archive_sha256": "86953d11ef246b6370d311aa05bdf7a391e5c7f5552c2413e6a45f0e6a88725f",
+      "measured_at": "2026-12-11T21:44:07.702897+00:00",
+      "candidate_route": "#/requests/hotel-request-1"
+    },
+    {
+      "pair": "stay-overview-mobile",
+      "publisher": "TIOO",
+      "source_url": "https://demo.tioo.com/demo-guest/?open=soon&lang=en",
+      "captured_at": "2026-12-11T21:51:16.400691+00:00",
+      "title": "Guest Portal — Riverside Hospitality Group",
+      "browser": "159.0.8154.58",
+      "captured_state": "Sample pre-arrival two-night guest portal via Arriving in a few days",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fact_source": "FACTS v9 from CDP Page.captureSnapshot MHTML replay",
+      "archive_basename": "stay-overview-mobile.mhtml",
+      "archive_bytes": 796471,
+      "archive_sha256": "ea6175ffaab30f112995a387fd8b37985f62de47dad5d0cda05dadea52d4e718",
+      "measured_at": "2026-12-11T21:51:43.291165+00:00",
+      "replay_url": "file:///tmp/stayready-layout-dec11-NpXtIg/stay-overview-mobile.mhtml",
+      "candidate_route": "#/stay"
+    },
+    {
+      "pair": "service-selection-mobile",
+      "publisher": "Stayhos",
+      "source_url": "https://stayhos.com/demo/guest-hub",
+      "captured_at": "2026-12-11T21:50:30.916796+00:00",
+      "title": "Demo Guest Hub",
+      "browser": "159.0.8154.58",
+      "captured_state": "Guest Hub, Choose a service",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "service-selection-mobile.mhtml",
+      "archive_bytes": 235607,
+      "archive_sha256": "3caa6a7a1fdfd32e9fd959bcab73fe2f7dcb4dc0c797cd3c13db0cedd7253d20",
+      "measured_at": "2026-12-11T21:50:30.916796+00:00",
+      "candidate_route": "#/services"
+    },
+    {
+      "pair": "requests-inbox-mobile",
+      "publisher": "QRFront",
+      "source_url": "https://qrfront.com/demo",
+      "captured_at": "2026-12-11T21:51:19.657283+00:00",
+      "title": "QRFront Guest",
+      "browser": "159.0.8154.58",
+      "captured_state": "Demo setup → Open guest portal → Requests, no requests yet",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "requests-inbox-mobile.mhtml",
+      "archive_bytes": 3735042,
+      "archive_sha256": "960ad68165146a20053b154fa6e5072b90f4d90ba7a8aa7967111ae20bdbb069",
+      "measured_at": "2026-12-11T21:51:19.657283+00:00",
+      "candidate_route": "#/requests"
+    },
+    {
+      "pair": "arrival-review-mobile",
+      "publisher": "Stayhos",
+      "source_url": "https://stayhos.com/demo/guest-hub",
+      "captured_at": "2026-12-11T21:50:35.879492+00:00",
+      "title": "Demo Guest Hub",
+      "browser": "159.0.8154.58",
+      "captured_state": "Ask reception, two people arriving at 00:20, review before sending, browser offline",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "arrival-review-mobile.mhtml",
+      "archive_bytes": 234920,
+      "archive_sha256": "04fe86df84b8272c4f9fd2eeb03fb9d14e1279d6bbed2941ebc42e4ff0212985",
+      "measured_at": "2026-12-11T21:50:35.879492+00:00",
+      "candidate_route": "#/services/arrival/review"
+    },
+    {
+      "pair": "arrival-receipt-mobile",
+      "publisher": "Stayhos",
+      "source_url": "https://stayhos.com/demo/guest-hub",
+      "captured_at": "2026-12-11T21:50:38.927525+00:00",
+      "title": "Demo Guest Hub",
+      "browser": "159.0.8154.58",
+      "captured_state": "Demo request received, browser offline, no hotel reply or access confirmation",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fact_source": "FACTS v9 from live rendered page, with the repository shoot helper",
+      "archive_basename": "arrival-receipt-mobile.mhtml",
+      "archive_bytes": 234175,
+      "archive_sha256": "9084bd9ce40f3dad761662117793813c7b681c42c98f248a275a478d8d49d84e",
+      "measured_at": "2026-12-11T21:50:38.927525+00:00",
+      "candidate_route": "#/requests/hotel-request-1"
+    }
+  ],
+  "manual_phone_comparisons": [
+    {
+      "provider": "Upstay",
+      "source_url": "https://upstay.in/demo/guest.html",
+      "title": "A Stay with Upstay",
+      "captured_at": "2026-12-11T21:48:01.439671+00:00",
+      "browser": "159.0.8154.58",
+      "viewport": {
+        "width": 1540,
+        "height": 1120
+      },
+      "guest_frame_css_px": [
+        390,
+        844
+      ],
+      "rendered_box_in_demo": {
+        "x": 191.25625610351562,
+        "y": 116.1468734741211,
+        "width": 409.4999694824219,
+        "height": 886.1999893188477
+      },
+      "sha256": "45792984a0bf1ab6e0c2d997882a9539f915576b7448f7c1ddfcd244ff76a50c",
+      "offline": true,
+      "reference": "manual/pending-upstay.jpg",
+      "context": "manual/pending-upstay-context.jpg",
+      "candidate": "manual/pending-stayready.jpg",
+      "role": "pending"
+    },
+    {
+      "provider": "Upstay",
+      "source_url": "https://upstay.in/demo/guest.html",
+      "title": "A Stay with Upstay",
+      "captured_at": "2026-12-11T21:48:09.126648+00:00",
+      "browser": "159.0.8154.58",
+      "viewport": {
+        "width": 1540,
+        "height": 1120
+      },
+      "guest_frame_css_px": [
+        390,
+        844
+      ],
+      "rendered_box_in_demo": {
+        "x": 191.25625610351562,
+        "y": 116.1468734741211,
+        "width": 409.4999694824219,
+        "height": 886.1999893188477
+      },
+      "sha256": "9690ee8d006eb829e4630e069e1ddfd9289da4059fc4d4e0a6c71bf81f154e7a",
+      "offline": true,
+      "reference": "manual/acknowledgment-upstay.jpg",
+      "context": "manual/acknowledgment-upstay-context.jpg",
+      "candidate": "manual/acknowledgment-stayready.jpg",
+      "role": "acknowledgment"
+    },
+    {
+      "provider": "Upstay",
+      "source_url": "https://upstay.in/demo/guest.html",
+      "title": "A Stay with Upstay",
+      "captured_at": "2026-12-11T21:48:00.954285+00:00",
+      "browser": "159.0.8154.58",
+      "viewport": {
+        "width": 1540,
+        "height": 1120
+      },
+      "guest_frame_css_px": [
+        390,
+        844
+      ],
+      "rendered_box_in_demo": {
+        "x": 191.25625610351562,
+        "y": 116.1468734741211,
+        "width": 409.4999694824219,
+        "height": 886.1999893188477
+      },
+      "sha256": "3ff2d44a65c8affa2702f545e912cd980293e735cbe9c9a99ced882a6ebeec06",
+      "offline": true,
+      "reference": "manual/confirmed-upstay.jpg",
+      "context": "manual/confirmed-upstay-context.jpg",
+      "candidate": "manual/confirmed-stayready.jpg",
+      "role": "confirmed"
     }
   ],
   "candidate": {
-    "origin": "http://127.0.0.1:62465",
-    "routes": {
-      "hotel-details": "#/hotel",
-      "breakfast-options": "#/services/breakfast"
-    },
+    "origin": "http://127.0.0.1:64168",
     "app": "stayready",
     "app_version": "0.1.0",
     "host_version": "1.6.0",
-    "run": "stayready-layout-dec03",
+    "run": "stayready-layout",
     "profile": "sandbox",
     "fixture": "apps/stayready/fixtures/minimal.json",
-    "fixture_sha256": "3ab8ca7fa9c2abc9c2f5f4f5d3d2ea5153778d10c49c736662c6d26ccd49f67d",
+    "fixture_sha256": "8d9152e35d8340ee00b94d4ebb65f848f1734003a893020e647caa154374b824",
     "virtual_now": "2026-12-01T18:00:00Z",
-    "account_id": "account-1",
+    "account_id": "stayready-alex",
     "owner_person_id": "person-1",
-    "synthetic_people": [
-      "Alex Morgan",
-      "Jamie Chen"
-    ],
-    "dependency_declaration": "app.json dependencies is []; source snapshots already present in baseline; no optional Contacts/Notes import action exercised by this read-only capture",
     "input_snapshot": "inputs.json",
-    "measured_at": "2026-12-03T11:28:58.484064+00:00"
+    "dependency_scope": "The package-local registry exposes StayReady with public Host and Agent/Infra sessions. Contacts and Notes source snapshots are already present. This comparison does not exercise an import."
   },
-  "privacy": "Source screenshots contain public product information and an anonymous draft with no guest identity. Actual draft identifier, access token, cookies and raw MHTML are excluded from published files. Candidate guest/stay data are synthetic. No guest details, final booking, payment or hotel communication was submitted.",
+  "privacy": "Demonstration identities, room numbers and example network details belong to vendor samples. No real guest identity, live reservation, provider token, payment or hotel communication. Draft and demo portal URLs, session tokens, cookies and MHTML files are excluded.",
+  "unscored_gallery": "workflow-capture.json",
+  "artifact_inventory_scope": "All files under layout except this self-referential capture.json",
   "artifacts": [
     {
       "file": "README.md",
-      "bytes": 13098,
-      "sha256": "0165c128a5de1c8ea8bdf2c353631622978ef2625e4036d431122d8cf9af10c9"
+      "bytes": 12537,
+      "sha256": "e46063bb83b9a68eeb04f0686de71d6a3bcc078267a75cb617c059bf77a6ef56"
     },
     {
       "file": "attempts/01-http2-capture.json",
@@ -97,59 +442,179 @@
       "sha256": "3f6a97316bb6f8fc531b5dab62cd2a05d675a84b180119371b467dd7b9596e91"
     },
     {
-      "file": "attempts/03-first-complete-inputs.json",
-      "bytes": 14232,
-      "sha256": "d41f47a748fa1c85919bc32df316cac9b370758ce8c253c0d4de1b0fc6de7989"
+      "file": "attempts/04-reference-navigation.json",
+      "bytes": 447,
+      "sha256": "aa68102470903cfd5734fca29f6b6f20a8e070dc76dab00c0dd49cb85ad5915d"
     },
     {
-      "file": "attempts/03-first-complete-result.json",
-      "bytes": 2079,
-      "sha256": "42efc038593ede005a3c3f71c396b5e98ff61b67de9cc1f83d70181c6c84c4a4"
+      "file": "attempts/06-pilot-desktop.txt",
+      "bytes": 9926,
+      "sha256": "8947a5f96cd93537cc28d78f6c3917db0f0f59e80163c37da72cb03cdd6eb50e"
     },
     {
-      "file": "attempts/03-first-complete-shots/breakfast-options-58d88e54ef6a6b6f7585b9aab2a41c112770626bdc5874183a396ae8fcf32ba0.jpg",
-      "bytes": 103548,
-      "sha256": "c2b64359f2d70b86970bfa3bcd2994792b7209db1dde60a3b921c8c46cbd6886"
+      "file": "attempts/07-mobile-navigation.json",
+      "bytes": 488,
+      "sha256": "c9c3532ee9409469e533d0aaf3120d626ae1829166acd4b079cd6645b67cbbb6"
     },
     {
-      "file": "attempts/03-first-complete-shots/hotel-details-fcdd5afbb460f17ba6461fc0789a50365b11e29dbcf9a4a9c7147adc50688e4e.jpg",
-      "bytes": 185982,
-      "sha256": "f92cde6a678cbd033d8d7d6b4697cb1e91156a566d04b3c0f72b4b3c42daadbd"
+      "file": "attempts/08-pilot-responsive.txt",
+      "bytes": 14660,
+      "sha256": "3064015d53d58cb28216efce6be9af727ce6f54170b67b4d62be43ccb613a703"
     },
     {
       "file": "candidate.json",
-      "bytes": 1264,
-      "sha256": "a78cca38b9733f24058583d9831b856b3657cee3d19c032bad6989f23584944c"
+      "bytes": 9554,
+      "sha256": "b93307a6dcd52353b90b6be0bcf236ef57a9837281fe1748a837a3c85c488037"
     },
     {
       "file": "inputs.json",
-      "bytes": 69211,
-      "sha256": "d7a33c20e34414ecb2d561f3292b763c750591225a55a90a0671e37b5b226763"
+      "bytes": 14337,
+      "sha256": "63737ce2e051dddd568ab9ec6a0bb309576521b4f2ae00f6a750861f3d143f79"
     },
     {
       "file": "layout-compare.txt",
-      "bytes": 2079,
-      "sha256": "71199f7af8245eecabf73ff26e44cff48ad020778fb99471664876d4db557c02"
+      "bytes": 14296,
+      "sha256": "6ad4a54a1a3c6e65366b96dabdb069b9e14692a5867a73f0f64c6a63b0cf39d5"
+    },
+    {
+      "file": "manual/acknowledgment-stayready.jpg",
+      "bytes": 152877,
+      "sha256": "d678ae852122a533063f197d50e9067c7cbd7f07e422d2a783896682ac2cc1eb"
+    },
+    {
+      "file": "manual/acknowledgment-upstay-context.jpg",
+      "bytes": 113049,
+      "sha256": "3e9f7294463f57e7e87576b4b06a9f76b2bafbce32d52b4752f4298c70a05470"
+    },
+    {
+      "file": "manual/acknowledgment-upstay.jpg",
+      "bytes": 74454,
+      "sha256": "9690ee8d006eb829e4630e069e1ddfd9289da4059fc4d4e0a6c71bf81f154e7a"
+    },
+    {
+      "file": "manual/confirmed-stayready.jpg",
+      "bytes": 173337,
+      "sha256": "c6b4c4e57ed51daa5422edcc5ad47204f375df26c962f7d4e669ecfe14863977"
+    },
+    {
+      "file": "manual/confirmed-upstay-context.jpg",
+      "bytes": 102269,
+      "sha256": "1c9ebbfc35b28e011d5f7a796e7beb24f03708234faf715a6db179deea8a7010"
+    },
+    {
+      "file": "manual/confirmed-upstay.jpg",
+      "bytes": 59995,
+      "sha256": "3ff2d44a65c8affa2702f545e912cd980293e735cbe9c9a99ced882a6ebeec06"
+    },
+    {
+      "file": "manual/gallery-viewport.jpg",
+      "bytes": 134572,
+      "sha256": "70f1c46e0dc88ca04c12703ed66cedae75e10f2246ca06aef66c86fdd8c521dd"
+    },
+    {
+      "file": "manual/map-viewport.jpg",
+      "bytes": 202240,
+      "sha256": "453b53bb05b2a67bb7cf49c2dc3839d97fed7e5708c3a5f46a256c959728e66b"
+    },
+    {
+      "file": "manual/pending-stayready.jpg",
+      "bytes": 140980,
+      "sha256": "08d15481994a85a910f6ab9c2ecab81c5c64699977ad824db7fda2dfc79d3889"
+    },
+    {
+      "file": "manual/pending-upstay-context.jpg",
+      "bytes": 108605,
+      "sha256": "fee8dda3d01bc62e9664ba320d5dfb6c2e49e55638458bcfde9fa95d81102051"
+    },
+    {
+      "file": "manual/pending-upstay.jpg",
+      "bytes": 68483,
+      "sha256": "45792984a0bf1ab6e0c2d997882a9539f915576b7448f7c1ddfcd244ff76a50c"
     },
     {
       "file": "reference.json",
-      "bytes": 1324,
-      "sha256": "3edca3198ad305f6186b30e563a3b27f6b0d1b0a01faf0ea9eb6ef1fafe4e08f"
+      "bytes": 10241,
+      "sha256": "6dc6fe7eb97b3d3e845631907e52944d9fc5d2f55cb939ae5c19202bbc7060af"
     },
     {
       "file": "report/index.html",
-      "bytes": 15233,
-      "sha256": "782e1ad260448a6f54ade45eb17669bcb98f7355d3b0c82fb330054acf2af814"
+      "bytes": 57116,
+      "sha256": "6db270d89fffb6d630668866ec857cfa02f8e05fe100870ba70314af33e62b17"
+    },
+    {
+      "file": "report/shots/app-22ded8d252691a8af3ab6e9896f4298acfab406a3947c3594cd5d8d7281ecad8.jpg",
+      "bytes": 96416,
+      "sha256": "a9ccfc38d29a620807d3c627d1cd6ef565df8fcc90a2d0741cb8823337a56593"
+    },
+    {
+      "file": "report/shots/app-250c7007401030f17ac3e309fa175e7020398842a0d8db91d74d3adc973d0017.jpg",
+      "bytes": 117848,
+      "sha256": "4926a495d967fa92d5cc7496d788c2c519cff64688a1288d8311c0e53fb8bb80"
+    },
+    {
+      "file": "report/shots/app-2d2b828a815cfa8af16f38fffe40d3c20220712a2031ec9bb8ea7f4aef275de8.jpg",
+      "bytes": 84696,
+      "sha256": "266908505ebe7342b6377fac31d8bf593b81174281cb3f400e447bf0b71a30e1"
     },
     {
       "file": "report/shots/app-3960439994a386554d69032d203793b24e8442203058a5baf4dd74dc3e92da64.jpg",
-      "bytes": 261903,
-      "sha256": "63724c5cbceaf33d6f9d5e5cde632bb54c26fa9ac6ce35493930a490c2b97bbe"
+      "bytes": 274246,
+      "sha256": "83c27f14da349fd3bbf56da788d2dbb52c7273f4892c98cfb2dda24532f89b27"
+    },
+    {
+      "file": "report/shots/app-3cca09889f6f2aec2dc5a36cae3fca47871c6fa0f43c785b139ccf25b06f64b0.jpg",
+      "bytes": 111891,
+      "sha256": "64a28974574a711eb1241964212cf9b6754d2f01df9cfdcc0834ff52df0ab701"
+    },
+    {
+      "file": "report/shots/app-4f6b1681282634c65f3be610f129d32910f336c3b4fd1c740a4090bfbf3b8bf1.jpg",
+      "bytes": 100820,
+      "sha256": "2b3ae4ea8dc309590bde4a69362064b8324fa9df745136c9430077d49a540d4c"
+    },
+    {
+      "file": "report/shots/app-5baadf8ab00e0735c3846138c51cfd3dc58ce3d55d477d70b774fc150ebaeedf.jpg",
+      "bytes": 41145,
+      "sha256": "58e28cb6764eec995e0e681224fa45be5e48354c8cb936883d86fe80d2b832f8"
+    },
+    {
+      "file": "report/shots/app-69adabe1ffa8b125b9dd1164f5a37d7a6e450b56d98c17a919a534169fabc18f.jpg",
+      "bytes": 91337,
+      "sha256": "b614642fb73e45075149be3a3103ff4554e92eeee6dd50bf52fdb98eb2bb59c7"
+    },
+    {
+      "file": "report/shots/app-7072a1261e93d50cf9b50430abb1d47429aab64b87fe527ef04299b6f3f160b2.jpg",
+      "bytes": 113897,
+      "sha256": "69bc2dec0a9184d9e22db224c86fbf3d5378c657edcb631d0e304f7356c4681c"
+    },
+    {
+      "file": "report/shots/app-7315887434b0c761970d44e62bdbfbdb88a09ed0f65a9e67e4e951ac55bbb35e.jpg",
+      "bytes": 86341,
+      "sha256": "d4a1e8ec9d1fa4c1d2b70a776b03f492e21e7a06728f5b04546c03506e505a2f"
     },
     {
       "file": "report/shots/app-75fd140985fdabf983e90c8e8cc7de0085f756c31d96910005deb9ec10e44e70.jpg",
-      "bytes": 103486,
-      "sha256": "0a6a0560e508946615589ad56bb75e7ec9a87e2c4621c2cc4864d5f4c23504ea"
+      "bytes": 105627,
+      "sha256": "3ad9d91ef1806ec4f13cf5150bbd5a107be700e40a57fcc65820891fb055ae1d"
+    },
+    {
+      "file": "report/shots/app-9913931a603f7f7b3e44e18a311197f9232021833ccf27137e880bc61e87f4c4.jpg",
+      "bytes": 104031,
+      "sha256": "bcd231df83549c49738a3c160153a9f87f1f76e791ec17509c38be532ccbdfe3"
+    },
+    {
+      "file": "report/shots/app-9a867c1ed40d0b83112e1944b651cc76d7909cb907e28886fb4e933a9079b8f4.jpg",
+      "bytes": 133589,
+      "sha256": "a23ef969755d189cd5a71943434dd183740ced1029b909b96024f5ba2e055a0e"
+    },
+    {
+      "file": "report/shots/app-d6302ad611ab03ead445d40da23188ce61021e02d2a7d7e347de197643d25d41.jpg",
+      "bytes": 25979,
+      "sha256": "c90d50b8379468f21c6c7c51f169fe02164bf6ad52c882a174adc00efd06e9ac"
+    },
+    {
+      "file": "report/shots/app-f8195e5b3455aa8eedb57e2560729a195f4920e796fc2fd60523b6bc69250763.jpg",
+      "bytes": 134363,
+      "sha256": "9bf7938fc773143c02086c5b4863975f2676664ed055fc0e9482286b208cc03f"
     },
     {
       "file": "report/shots/ref-03b87cbb4c6cc5112a2de6b0eb70f1e6bddf48d09f10d65cdd8c18c71b9977df.jpg",
@@ -157,19 +622,179 @@
       "sha256": "7e71f43809d75022edc8f6bf5c58d88cd7646324283a3f77dd6466204fbdc87a"
     },
     {
+      "file": "report/shots/ref-345b59dd020dda9cdfbb0556baa0fb09be68df457257eab875a80d44afa77ef9.jpg",
+      "bytes": 333328,
+      "sha256": "57117b72ba920b549c3cb9a48e8eda476d73be2484ec993bd50fb90e83b28314"
+    },
+    {
       "file": "report/shots/ref-34ff7c3ffede22071e121d0b01a95acbe3ee2a5e0f0cef18cce88b5f65c87e61.jpg",
       "bytes": 308751,
       "sha256": "aaec732f11a9c812aebd0e9df73c012f2f52830ca98ed93e6220eb077cb9c2ad"
     },
     {
+      "file": "report/shots/ref-46c445fee3065c692e3d31db9492ab6b9cd1666f3ea7b9c901d0f8564e26e5af.jpg",
+      "bytes": 101368,
+      "sha256": "615a16f897aac23a64c3d48ef8bf36689ad8be16a0ee994898d914c557e91221"
+    },
+    {
+      "file": "report/shots/ref-48daf3a006f2a5ce07d90948f7a47625287dbb297649ce88b92c16124ca59eeb.jpg",
+      "bytes": 94526,
+      "sha256": "9f82f5ffd0a32e3d4bef41beee472bdb5c0ae526f2e8255ae26592d93c3a6943"
+    },
+    {
+      "file": "report/shots/ref-71a16186f4ab53eaefadb472da38cbc799215c1543c3c1c43c8aa1a8aea4c84e.jpg",
+      "bytes": 143934,
+      "sha256": "bdbf72c6ebd9f4e78d19d750b5279603f8c9d02244ddc25ca08e47be06412e82"
+    },
+    {
+      "file": "report/shots/ref-947d09945606544466ea26097799afe4893d3fa67f03fc0565d3295ad49ecccf.jpg",
+      "bytes": 88315,
+      "sha256": "abcab201ccfe0db5603b5ed20c157a6c0e81ceec079baac2e2d46c555c56c212"
+    },
+    {
+      "file": "report/shots/ref-a6c91ebee7fb6636798bac84dd10364ab8d33bfdf5765d86167aca570c59338e.jpg",
+      "bytes": 124753,
+      "sha256": "8a436b0c8530deda79562526de05a6ed12f9233f4120933dbc12393bd4a303c8"
+    },
+    {
+      "file": "report/shots/ref-a92db1f66ad9e6a06959947ad28e9e92af69b81e79cbecdaa2e30aad7de04640.jpg",
+      "bytes": 42493,
+      "sha256": "bb3ef3fe89c6ea1e9412032f8c88b3cc4c367d596d1f052187c5b8ad714ec234"
+    },
+    {
+      "file": "report/shots/ref-bb6361191be76fcaf7de0b273d9589e2be8e75afdaac862539ec25750605d0b1.jpg",
+      "bytes": 153698,
+      "sha256": "9f85fe2df8a588a08c63be766f3009a737973e1d6dc8c194aa78a3983412989a"
+    },
+    {
+      "file": "report/shots/ref-bbdd0e9b78c75955c4b892d073b796d7f3e2cd074ab8aea5e1749437750fb6dd.jpg",
+      "bytes": 189028,
+      "sha256": "36c34854d6c9ef35bf8a13f12f54a4e3908e3efd51623bffccd0374db8ca5f56"
+    },
+    {
+      "file": "report/shots/ref-da20033b8241f2962d79a47a276cb3409bc06ef53cdedea4b2801d818920c822.jpg",
+      "bytes": 155415,
+      "sha256": "a5ffe2a73d9746dc1e354d3135bf96fd32b232bce025c23724abfc5c82d73f02"
+    },
+    {
+      "file": "report/shots/ref-de5b8f19f10c5a926556541676c21c976fc0d0ed24d9db4acc1f68498d1e8c93.jpg",
+      "bytes": 88686,
+      "sha256": "3f2f7d817211821bf5b9484852b0537d4c6b21ae9c818cc07e0ab078d2bfcdb1"
+    },
+    {
+      "file": "report/shots/ref-e4683c0c74d522407c54ef3be85c4b7d969466b9a8a331b28ad374038c17b1d1.jpg",
+      "bytes": 30347,
+      "sha256": "7974e359dc8dd14814e3fa433de5948d9c0d4e3db0b5e805f94d7172827b99b7"
+    },
+    {
+      "file": "report/shots/ref-f7cc1def1ee78c39914e64c6fc452fc0fed1171a46fc231929a2d68ffc5add4e.jpg",
+      "bytes": 290851,
+      "sha256": "260867678a1f41beea982acae397d9823c58d884722d989b14cccc444d7be957"
+    },
+    {
+      "file": "reproduce/layout-host.cjs",
+      "bytes": 1993,
+      "sha256": "c130703e03ee30276d86abca8069e36532f1086c6314a303ad177dd4424ee0d0"
+    },
+    {
+      "file": "reproduce/measure.py",
+      "bytes": 5887,
+      "sha256": "d5089e7a9d8ee6b70088944ab645069194b4a1d8ffef3afc4e880bbd4c91e787"
+    },
+    {
+      "file": "shots-app/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg",
+      "bytes": 104031,
+      "sha256": "bcd231df83549c49738a3c160153a9f87f1f76e791ec17509c38be532ccbdfe3"
+    },
+    {
+      "file": "shots-app/arrival-receipt-mobile-d8608544444ea192b3039a3740eadfcfda2f2d73ca9001d55e094727e8f4f3cd.jpg",
+      "bytes": 86341,
+      "sha256": "d4a1e8ec9d1fa4c1d2b70a776b03f492e21e7a06728f5b04546c03506e505a2f"
+    },
+    {
+      "file": "shots-app/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg",
+      "bytes": 41145,
+      "sha256": "58e28cb6764eec995e0e681224fa45be5e48354c8cb936883d86fe80d2b832f8"
+    },
+    {
+      "file": "shots-app/arrival-review-mobile-7d8c69ffb349fcf0406068c163c5a51ab0706323e9b3f732f4c547230318f66b.jpg",
+      "bytes": 25979,
+      "sha256": "c90d50b8379468f21c6c7c51f169fe02164bf6ad52c882a174adc00efd06e9ac"
+    },
+    {
       "file": "shots-app/breakfast-options-58d88e54ef6a6b6f7585b9aab2a41c112770626bdc5874183a396ae8fcf32ba0.jpg",
-      "bytes": 103486,
-      "sha256": "0a6a0560e508946615589ad56bb75e7ec9a87e2c4621c2cc4864d5f4c23504ea"
+      "bytes": 105627,
+      "sha256": "3ad9d91ef1806ec4f13cf5150bbd5a107be700e40a57fcc65820891fb055ae1d"
     },
     {
       "file": "shots-app/hotel-details-fcdd5afbb460f17ba6461fc0789a50365b11e29dbcf9a4a9c7147adc50688e4e.jpg",
-      "bytes": 261903,
-      "sha256": "63724c5cbceaf33d6f9d5e5cde632bb54c26fa9ac6ce35493930a490c2b97bbe"
+      "bytes": 274246,
+      "sha256": "83c27f14da349fd3bbf56da788d2dbb52c7273f4892c98cfb2dda24532f89b27"
+    },
+    {
+      "file": "shots-app/hotel-map-7131c244cf2c9aa47c49e5a8b373d22354934ac2e86130a217a3b59311d4f95b.jpg",
+      "bytes": 100820,
+      "sha256": "2b3ae4ea8dc309590bde4a69362064b8324fa9df745136c9430077d49a540d4c"
+    },
+    {
+      "file": "shots-app/hotel-mobile-8333fb5686bc54db786bea6a8d5fee820b0f7ebd6afaf144bfb107248bf74807.jpg",
+      "bytes": 117848,
+      "sha256": "4926a495d967fa92d5cc7496d788c2c519cff64688a1288d8311c0e53fb8bb80"
+    },
+    {
+      "file": "shots-app/hotel-photos-4f58af0342e555ef66d2191c5498095c0ca15532593bdeb6d0465359e02c16d0.jpg",
+      "bytes": 91337,
+      "sha256": "b614642fb73e45075149be3a3103ff4554e92eeee6dd50bf52fdb98eb2bb59c7"
+    },
+    {
+      "file": "shots-app/requests-inbox-f4fb62db64d71a0489103b08541e5aba86e6c25aa5122a33d6f8db0cd87726ea.jpg",
+      "bytes": 113897,
+      "sha256": "69bc2dec0a9184d9e22db224c86fbf3d5378c657edcb631d0e304f7356c4681c"
+    },
+    {
+      "file": "shots-app/requests-inbox-mobile-9409bdf8ecac8630afc14dab6f7d84d496ad39f6b2462687bfc995e8aba62f8e.jpg",
+      "bytes": 84696,
+      "sha256": "266908505ebe7342b6377fac31d8bf593b81174281cb3f400e447bf0b71a30e1"
+    },
+    {
+      "file": "shots-app/service-selection-3f1ea046151d7925d5449b587421d92ac93231f767e73f2c288167f9710a2882.jpg",
+      "bytes": 134363,
+      "sha256": "9bf7938fc773143c02086c5b4863975f2676664ed055fc0e9482286b208cc03f"
+    },
+    {
+      "file": "shots-app/service-selection-mobile-3b0ede2f4f554ec4a26c2bdbebfb30b2dffb57a932865cb1e7b458b218893a5a.jpg",
+      "bytes": 111891,
+      "sha256": "64a28974574a711eb1241964212cf9b6754d2f01df9cfdcc0834ff52df0ab701"
+    },
+    {
+      "file": "shots-app/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg",
+      "bytes": 133589,
+      "sha256": "a23ef969755d189cd5a71943434dd183740ced1029b909b96024f5ba2e055a0e"
+    },
+    {
+      "file": "shots-app/stay-overview-mobile-ca9a2a2858e4c9595997789246566f508bfe793a4cb9d2502b6bcfc0f8874b4b.jpg",
+      "bytes": 96416,
+      "sha256": "a9ccfc38d29a620807d3c627d1cd6ef565df8fcc90a2d0741cb8823337a56593"
+    },
+    {
+      "file": "shots-ref/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg",
+      "bytes": 153698,
+      "sha256": "9f85fe2df8a588a08c63be766f3009a737973e1d6dc8c194aa78a3983412989a"
+    },
+    {
+      "file": "shots-ref/arrival-receipt-mobile-d8608544444ea192b3039a3740eadfcfda2f2d73ca9001d55e094727e8f4f3cd.jpg",
+      "bytes": 94526,
+      "sha256": "9f82f5ffd0a32e3d4bef41beee472bdb5c0ae526f2e8255ae26592d93c3a6943"
+    },
+    {
+      "file": "shots-ref/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg",
+      "bytes": 143934,
+      "sha256": "bdbf72c6ebd9f4e78d19d750b5279603f8c9d02244ddc25ca08e47be06412e82"
+    },
+    {
+      "file": "shots-ref/arrival-review-mobile-7d8c69ffb349fcf0406068c163c5a51ab0706323e9b3f732f4c547230318f66b.jpg",
+      "bytes": 88315,
+      "sha256": "abcab201ccfe0db5603b5ed20c157a6c0e81ceec079baac2e2d46c555c56c212"
     },
     {
       "file": "shots-ref/breakfast-options-58d88e54ef6a6b6f7585b9aab2a41c112770626bdc5874183a396ae8fcf32ba0.jpg",
@@ -182,96 +807,59 @@
       "sha256": "aaec732f11a9c812aebd0e9df73c012f2f52830ca98ed93e6220eb077cb9c2ad"
     },
     {
+      "file": "shots-ref/hotel-map-7131c244cf2c9aa47c49e5a8b373d22354934ac2e86130a217a3b59311d4f95b.jpg",
+      "bytes": 333328,
+      "sha256": "57117b72ba920b549c3cb9a48e8eda476d73be2484ec993bd50fb90e83b28314"
+    },
+    {
+      "file": "shots-ref/hotel-mobile-8333fb5686bc54db786bea6a8d5fee820b0f7ebd6afaf144bfb107248bf74807.jpg",
+      "bytes": 124753,
+      "sha256": "8a436b0c8530deda79562526de05a6ed12f9233f4120933dbc12393bd4a303c8"
+    },
+    {
+      "file": "shots-ref/hotel-photos-4f58af0342e555ef66d2191c5498095c0ca15532593bdeb6d0465359e02c16d0.jpg",
+      "bytes": 290851,
+      "sha256": "260867678a1f41beea982acae397d9823c58d884722d989b14cccc444d7be957"
+    },
+    {
+      "file": "shots-ref/requests-inbox-f4fb62db64d71a0489103b08541e5aba86e6c25aa5122a33d6f8db0cd87726ea.jpg",
+      "bytes": 42493,
+      "sha256": "bb3ef3fe89c6ea1e9412032f8c88b3cc4c367d596d1f052187c5b8ad714ec234"
+    },
+    {
+      "file": "shots-ref/requests-inbox-mobile-9409bdf8ecac8630afc14dab6f7d84d496ad39f6b2462687bfc995e8aba62f8e.jpg",
+      "bytes": 30347,
+      "sha256": "7974e359dc8dd14814e3fa433de5948d9c0d4e3db0b5e805f94d7172827b99b7"
+    },
+    {
+      "file": "shots-ref/service-selection-3f1ea046151d7925d5449b587421d92ac93231f767e73f2c288167f9710a2882.jpg",
+      "bytes": 155415,
+      "sha256": "a5ffe2a73d9746dc1e354d3135bf96fd32b232bce025c23724abfc5c82d73f02"
+    },
+    {
+      "file": "shots-ref/service-selection-mobile-3b0ede2f4f554ec4a26c2bdbebfb30b2dffb57a932865cb1e7b458b218893a5a.jpg",
+      "bytes": 88686,
+      "sha256": "3f2f7d817211821bf5b9484852b0537d4c6b21ae9c818cc07e0ab078d2bfcdb1"
+    },
+    {
+      "file": "shots-ref/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg",
+      "bytes": 189028,
+      "sha256": "36c34854d6c9ef35bf8a13f12f54a4e3908e3efd51623bffccd0374db8ca5f56"
+    },
+    {
+      "file": "shots-ref/stay-overview-mobile-ca9a2a2858e4c9595997789246566f508bfe793a4cb9d2502b6bcfc0f8874b4b.jpg",
+      "bytes": 101368,
+      "sha256": "615a16f897aac23a64c3d48ef8bf36689ad8be16a0ee994898d914c557e91221"
+    },
+    {
       "file": "workflow-capture.json",
-      "bytes": 9552,
-      "sha256": "83a17b51ce7a1cd6b68306b79c59806ef41f1d43975145218af1941502489766"
+      "bytes": 9191,
+      "sha256": "7ff5596e763780102b60fc763e53c9b66be259b0d7f556ed0e09b285c4cc0ce5"
     },
     {
       "file": "workflow-gallery.html",
-      "bytes": 28304,
-      "sha256": "d0100ed5200a87511f73946c64d377522c982a5a63bd31e83807a06f807f7cf8"
-    },
-    {
-      "file": "workflow-images/01-stay-start.png",
-      "bytes": 168230,
-      "sha256": "c72f36487f678746c57f76ecf75841db7ff2510d12fa0ff0aff0a9efa2d7219b"
-    },
-    {
-      "file": "workflow-images/07-request-preview.png",
-      "bytes": 207387,
-      "sha256": "d0281fe4caf9a1fc1148628a07a8a1c9d762659dd559b118ee1bb1ba2cbf715a"
-    },
-    {
-      "file": "workflow-images/08-request-sent.png",
-      "bytes": 164469,
-      "sha256": "f19f529e31124319487c3c53d28e0ff4295040030d7c0b99f99fc1867ac31ce9"
-    },
-    {
-      "file": "workflow-images/09-reply-acknowledged.png",
-      "bytes": 173029,
-      "sha256": "6dd70c52f8c42b2c3bb05408e5a1971894c93194ac8ac0f1dd28113d031cbebb"
-    },
-    {
-      "file": "workflow-images/10-reply-confirmed.png",
-      "bytes": 187086,
-      "sha256": "fe5c66b23f0bee0a790f6f908f1abfb8052956cee44ba35e55c8481d7dd9332a"
-    },
-    {
-      "file": "workflow-images/12-change-preview.png",
-      "bytes": 202381,
-      "sha256": "d4d3a1a5f6acd5c371b4c5b23174bdce5f0fe462744d7c5a7b8c812cd5f3f801"
-    },
-    {
-      "file": "workflow-images/14-withdraw-result.png",
-      "bytes": 185951,
-      "sha256": "7ae5818d7802ca0cc7b17e684f4a331ad2e88e2bca73c533640a73bc48185540"
-    },
-    {
-      "file": "workflow-images/15-cancel-preview.png",
-      "bytes": 214138,
-      "sha256": "ef985834782ce3bb2f0643771ed516fe9d474fead2d4397e7e322ead189451ba"
-    },
-    {
-      "file": "workflow-images/16-cancel-pending.png",
-      "bytes": 207942,
-      "sha256": "a24e5236dc215519b1e0c64ffb2c034c3a4583fab66da3ad83740e738da333ec"
-    },
-    {
-      "file": "workflow-images/17-cancel-confirmed.png",
-      "bytes": 209044,
-      "sha256": "825bf8724946ff38d7017bd33cd0532cef50f3449c94f2fc9fccd8e378240baa"
-    },
-    {
-      "file": "workflow-images/25-breakfast-partial-reply.png",
-      "bytes": 196907,
-      "sha256": "58bca3dd86000631ae5d7af9d5024a4ec3dcff71b1fdf0832d6d89a1c90fd146"
-    },
-    {
-      "file": "workflow-images/26-breakfast-partial-arrangement.png",
-      "bytes": 240918,
-      "sha256": "0d301227fa09535b7603bf764f3729fb5daab947d7965e8b877acb9ae345255d"
-    },
-    {
-      "file": "workflow-images/28-clear-need-result.png",
-      "bytes": 171351,
-      "sha256": "3a979d99054aaf05fef3147019a2a8579715c36c1901982d568083149143f0fc"
-    },
-    {
-      "file": "workflow-images/29-sharing-denied.png",
-      "bytes": 169084,
-      "sha256": "bdb1e0fd177c3401f127f9d66cdb7388c08222ca97df1ebf064b42bf41dd68c2"
-    },
-    {
-      "file": "workflow-images/32-people-replaced.png",
-      "bytes": 182131,
-      "sha256": "acb309543b206e82ffbbe26d5d250fcbca760fcc974e77f420256445b8bae3d7"
-    },
-    {
-      "file": "workflow-images/51-hotel-refused.png",
-      "bytes": 166628,
-      "sha256": "1950888119555f47331009c3b3f17013b1a708b6e6dd7cd85f55ceeef4244002"
+      "bytes": 27140,
+      "sha256": "23d4c7f4830251c022f85d63c85efac2cea42ec942385ce64121330083d32524"
     }
-  ],
-  "artifact_inventory_scope": "Every file under evidence/layout except this self-referential capture.json",
-  "unscored_gallery": "workflow-capture.json"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "dataset_id": "stayready-evaluation-2025-2026",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "timezone": "Europe/London",
   "coverage_window": {
     "from": "2025-01-01",
@@ -12,29 +12,33 @@
     "assets": 0
   },
   "generation": {
-    "method": "Execute an explicit 96-itinerary author catalog against stable fictional property/household profiles. Source observations, each user action and each hotel reply have authored times and causal context, including overnight, multi-day and weekend queues; all business changes use the public plugin. No random jitter, modulo rotation or equal-share outcome allocation.",
-    "generated_on": "2026-12-01",
+    "method": "Replay explicitly timed itineraries, individual notes and per-event hotel responses through the public plugin. Join static public hotel facts and November guidance to synthetic operations by property key.",
+    "generated_on": "2026-12-11",
     "script": "scripts/generate-dataset.cjs",
-    "script_sha256": "54d66a2c759af17a47bd5cd824932dfa71e8a67ecd8c6dc087991dbdb71c7c09",
+    "script_sha256": "f72c8dac1eec7db326555c2285de2e3a542375a5a3930a676674a5f22f0f80a0",
     "baseline": "fixtures/minimal.json",
-    "baseline_sha256": "3ab8ca7fa9c2abc9c2f5f4f5d3d2ea5153778d10c49c736662c6d26ccd49f67d",
+    "baseline_sha256": "8d9152e35d8340ee00b94d4ebb65f848f1734003a893020e647caa154374b824",
     "random_seed": null,
     "inputs": [
       {
         "file": "datasets/authored/itineraries.json",
-        "sha256": "d1995f14decad6fbb599f8717bbb60bdc5c4b0438836a28ead7a770a3a93c549"
+        "sha256": "716163fcb1c57860d61b56b42b49aa25d187ed4682aaf0ea6d4be537f7de6d1a"
       },
       {
         "file": "datasets/authored/profiles.json",
-        "sha256": "c0c92ed562b4dff4120c491d67676a2c0cb46b6a8ce0f5d7f20f6b659a834ce6"
+        "sha256": "88555fd00ef8f57b71dedbc2fe917ff234bd06b66453c42fb4281bb6d7144ded"
       },
       {
-        "file": "datasets/authored/reply-templates.json",
-        "sha256": "e8619ccd90d35d788d2e547d7b6520fd5bd9d7f5bf752964d8fc2aaf85004843"
+        "file": "datasets/authored/replies.json",
+        "sha256": "8624c36ee0d13cb6bdbf5c260fdf850c7be74092cb490d6fffc248e9d2cc9629"
+      },
+      {
+        "file": "datasets/observations.json",
+        "sha256": "516acb03133d808283bcf33b4994cc5bccf879750657f6653aeb84a2161108d1"
       },
       {
         "file": "fixtures/minimal.json",
-        "sha256": "3ab8ca7fa9c2abc9c2f5f4f5d3d2ea5153778d10c49c736662c6d26ccd49f67d"
+        "sha256": "8d9152e35d8340ee00b94d4ebb65f848f1734003a893020e647caa154374b824"
       },
       {
         "file": "plugin.cjs",
@@ -50,11 +54,15 @@
       },
       {
         "file": "schemas/seed.schema.json",
-        "sha256": "5be45f32988895d61a2e3bfd5a321f464cf30884a3dba96cdcdb952411d4a72a"
+        "sha256": "c39709bbead994fa906b49ae89f880a9a20c57204b65de3ae7c68222e9eb3ad2"
       },
       {
         "file": "schemas/terms.schema.json",
         "sha256": "459c29bac053af642c3723247b09863b2737e3f63768dbdbf86776d4233ee3de"
+      },
+      {
+        "file": "scripts/listings.cjs",
+        "sha256": "9316fd15b58c649fd091302f24c2735e957af36ed57748f836270e351778b8c2"
       },
       {
         "file": "src/common.cjs",
@@ -87,28 +95,35 @@
     ]
   },
   "provenance": {
-    "source_id": "authored-itinerary-library",
-    "kind": "synthetic",
-    "license": "MIT",
+    "kind": "mixed",
     "real_guest_records": 0,
     "mixed_guest_records": 0,
-    "statement": "Every property, household, itinerary, note and hotel message is authored fiction. Each seed is one isolated world with one property, one fixed two-night reservation and two current guests. Different seeds can use different properties and stable household identities; no run supports multi-property operations.",
-    "identity": "Stable profile-specific person/account IDs and a per-seed trusted binding; identity labels are never changed behind a reused person/account ID.",
-    "future_dates": "Prospective events are synthetic. Events after the initial clock are exported separately and are not loaded or counted as prior history.",
-    "record_identity": "scenario_id + record_type + local record id"
+    "observations": "observations.json",
+    "source_id": "authored-itinerary-library",
+    "synthetic": "All guest, reservation, permission, route, reception, request, reply and commitment data. Each independent seed has one two-night booking for two people.",
+    "mixed": "One property per stay. Public fields are listed in observations.json, with an authored description and practical guidance based on public facts. The remaining fields are simulated.",
+    "real": "Static hotel listings and policy observations are a separate source partition. Their collection dates are never counted as guest history.",
+    "identity": "Stable person and account IDs. Record key = scenario_id + record_type + local id.",
+    "future_dates": "Future events are synthetic and stored separately from the loaded state."
   },
   "scenarios": [
     {
       "scenario_id": "2025-01-03-farah",
       "file": "seeds/2025-01-03-farah.json",
-      "sha256": "3cd1ed8debcd99578ec1249378e9e6b4c41613ae8f138c333d148f79606c9219",
-      "bytes": 10079,
+      "sha256": "7d81093ebe94691f42b2299ee43baff2d1b066589d857190b24af03787be83b3",
+      "bytes": 10677,
       "binding_file": "bindings/2025-01-03-farah.json",
       "binding_sha256": "0aff184d7e21635b68c03d450cc994173b039f95b88f70613bd926bbdd693fcd",
       "future_events_file": "future-events/2025-01-03-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Return from a New Year family visit",
       "household": "farah",
@@ -118,9 +133,6 @@
       "stay_check_in": "2025-01-03T15:00:00Z",
       "stay_check_out": "2025-01-05T12:00:00Z",
       "arrival_at": "2025-01-03T22:18:00Z",
-      "reply_templates": {
-        "2025-01-03-farah-hotel-1": "westbridge/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -136,14 +148,20 @@
     {
       "scenario_id": "2025-01-17-ellis",
       "file": "seeds/2025-01-17-ellis.json",
-      "sha256": "f2909ab963a20d8087050a74e0f5f942183f5a6cac7147da7836e46c3abddf8e",
-      "bytes": 10615,
+      "sha256": "8c8ff198e7b73cb16098374e7638b62fe9cd756dcc00a3700e2a8e124732672b",
+      "bytes": 11091,
       "binding_file": "bindings/2025-01-17-ellis.json",
       "binding_sha256": "5ab63cde8a77006708a2e03ad20aa70391f19bcf9b07287632da35b5a6823629",
       "future_events_file": "future-events/2025-01-17-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Small winter gallery break",
       "household": "ellis",
@@ -153,9 +171,6 @@
       "stay_check_in": "2025-01-17T15:00:00Z",
       "stay_check_out": "2025-01-19T11:00:00Z",
       "arrival_at": "2025-01-17T18:35:00Z",
-      "reply_templates": {
-        "2025-01-17-ellis-hotel-1": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -171,14 +186,20 @@
     {
       "scenario_id": "2025-01-24-priya",
       "file": "seeds/2025-01-24-priya.json",
-      "sha256": "6cc176dd6362f2708be5a56821ad415213fb050beee748beb82a20aba5e624ce",
-      "bytes": 17278,
+      "sha256": "2b5490d63979be98e240e2b1df7cd1aeff85856c75d5f3d7e02393f632a7e8b8",
+      "bytes": 17852,
       "binding_file": "bindings/2025-01-24-priya.json",
       "binding_sha256": "0072e822b7c815fb5dc4307e72454697ccf98ac8502bbdf925df124470b3abff",
       "future_events_file": "future-events/2025-01-24-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_arrival",
       "purpose": "Visit to an aunt after the working week",
       "household": "priya",
@@ -188,11 +209,6 @@
       "stay_check_in": "2025-01-24T14:00:00Z",
       "stay_check_out": "2025-01-26T11:00:00Z",
       "arrival_at": "2025-01-24T21:40:00Z",
-      "reply_templates": {
-        "2025-01-24-priya-hotel-1": "moorfield/access.acknowledged",
-        "2025-01-24-priya-hotel-2": "moorfield/access.confirmed",
-        "2025-01-24-priya-hotel-3": "moorfield/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -208,14 +224,20 @@
     {
       "scenario_id": "2025-02-08-hugo",
       "file": "seeds/2025-02-08-hugo.json",
-      "sha256": "22237222cfe4ec1832afc3c6df8fde5194a8de5c65cc02e07994d237f891d3d3",
-      "bytes": 12170,
+      "sha256": "35aff163138b1a6a6aa94084c642d4fadf1165508a13b4ded1378d5421f1b81f",
+      "bytes": 12504,
       "binding_file": "bindings/2025-02-08-hugo.json",
       "binding_sha256": "42b55dddb5a856ce5845ca6a38ff51d822aed46738444bfcdedfe15b58ce03e3",
       "future_events_file": "future-events/2025-02-08-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Anniversary weekend with an early Sunday outing",
       "household": "hugo",
@@ -225,10 +247,6 @@
       "stay_check_in": "2025-02-08T16:00:00Z",
       "stay_check_out": "2025-02-10T11:00:00Z",
       "arrival_at": "2025-02-08T19:10:00Z",
-      "reply_templates": {
-        "2025-02-08-hugo-hotel-1": "cedar/breakfast.acknowledged",
-        "2025-02-08-hugo-hotel-2": "cedar/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -244,14 +262,20 @@
     {
       "scenario_id": "2025-02-21-sara",
       "file": "seeds/2025-02-21-sara.json",
-      "sha256": "fef8767b1f8a403f1315e1956a3eee1fe06c7b981580a90872905dc4fc7e9409",
-      "bytes": 12047,
+      "sha256": "0742dc3411bec8e07909687e53ab51ff37aa71a9ef2f57760cd3397ad9a7d16f",
+      "bytes": 12571,
       "binding_file": "bindings/2025-02-21-sara.json",
       "binding_sha256": "36779538184794d1cffd23643df8a28d6ad1e2f53333a24c40d255ae5ce9f128",
       "future_events_file": "future-events/2025-02-21-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_delayed",
       "purpose": "Evening course followed by a delayed train",
       "household": "sara",
@@ -261,10 +285,6 @@
       "stay_check_in": "2025-02-21T15:00:00Z",
       "stay_check_out": "2025-02-23T12:00:00Z",
       "arrival_at": "2025-02-22T00:35:00Z",
-      "reply_templates": {
-        "2025-02-21-sara-hotel-1": "westbridge/arrival.acknowledged",
-        "2025-02-21-sara-hotel-2": "westbridge/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -280,14 +300,20 @@
     {
       "scenario_id": "2025-03-04-tom",
       "file": "seeds/2025-03-04-tom.json",
-      "sha256": "7f224a7c273f4854b90ede254eb7512df19276c04773c1464c2ac74db9ebe97b",
-      "bytes": 16790,
+      "sha256": "2b4eda3ed438cdada56b00a9adb62855322bb42b623c515fe1a891eef3ba4254",
+      "bytes": 17310,
       "binding_file": "bindings/2025-03-04-tom.json",
       "binding_sha256": "67872873885a28907414820d187c1a5ca0698f77bad4d5a2ad78b48fcf4ea595",
       "future_events_file": "future-events/2025-03-04-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Two-day professional workshop",
       "household": "tom",
@@ -297,11 +323,6 @@
       "stay_check_in": "2025-03-04T15:00:00Z",
       "stay_check_out": "2025-03-06T11:00:00Z",
       "arrival_at": "2025-03-04T22:47:00Z",
-      "reply_templates": {
-        "2025-03-04-tom-hotel-1": "southbank/breakfast.acknowledged",
-        "2025-03-04-tom-hotel-2": "southbank/breakfast.confirmed",
-        "2025-03-04-tom-hotel-3": "southbank/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -317,14 +338,20 @@
     {
       "scenario_id": "2025-03-09-leila",
       "file": "seeds/2025-03-09-leila.json",
-      "sha256": "9545d84f539f59268f1e101cc40f1ac631a56399323829394990f371c74327b7",
-      "bytes": 10654,
+      "sha256": "6180a3cb6c978559ac4da7f526d8a430a4c16537ecd12df55d10fd5cb9f2e953",
+      "bytes": 11064,
       "binding_file": "bindings/2025-03-09-leila.json",
       "binding_sha256": "0dedb7744c73ca79919b86d86c22a85e1e30c179d7da9ceeb7b6ffb35818afd0",
       "future_events_file": "future-events/2025-03-09-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Family lunch and a quiet second day",
       "household": "leila",
@@ -334,9 +361,6 @@
       "stay_check_in": "2025-03-09T15:00:00Z",
       "stay_check_out": "2025-03-11T11:00:00Z",
       "arrival_at": "2025-03-09T17:20:00Z",
-      "reply_templates": {
-        "2025-03-09-leila-hotel-1": "lantern/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -352,14 +376,20 @@
     {
       "scenario_id": "2025-03-15-farah",
       "file": "seeds/2025-03-15-farah.json",
-      "sha256": "4db518103ade7cda5b26560b686659eeebf9f4fe78e8daebcf0cb8cf3cd8eef5",
-      "bytes": 6625,
+      "sha256": "94a6f96047f84d77f4ac7e4880c72586a2fc972f55bc1b808a9d4c6642f0b2dc",
+      "bytes": 7250,
       "binding_file": "bindings/2025-03-15-farah.json",
       "binding_sha256": "b549028d14326a30e3afe8b11f12886323b4dd6633118b2fd136f0bbc67c4411",
       "future_events_file": "future-events/2025-03-15-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_pending",
       "purpose": "Saturday evening theatre visit",
       "household": "farah",
@@ -369,7 +399,6 @@
       "stay_check_in": "2025-03-15T15:00:00Z",
       "stay_check_out": "2025-03-17T11:00:00Z",
       "arrival_at": "2025-03-15T23:16:00Z",
-      "reply_templates": {},
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -385,14 +414,20 @@
     {
       "scenario_id": "2025-03-22-noah",
       "file": "seeds/2025-03-22-noah.json",
-      "sha256": "9b9144a75c24adfa79372a27cd091ddd6819372f6e6fd7e9e3feb600c0b904e3",
-      "bytes": 13464,
+      "sha256": "920cdc0b34765963ff24d87503e158f06887190d14cff0a32556596cb244332a",
+      "bytes": 14056,
       "binding_file": "bindings/2025-03-22-noah.json",
       "binding_sha256": "32664eedc14fb42b955dbfbf221bbbc4036f130da14ef7fa6bf43df8654c6b0e",
       "future_events_file": "future-events/2025-03-22-noah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "route_outage",
       "purpose": "Volunteer group reunion near the station",
       "household": "noah",
@@ -402,10 +437,6 @@
       "stay_check_in": "2025-03-22T15:00:00Z",
       "stay_check_out": "2025-03-24T10:00:00Z",
       "arrival_at": "2025-03-22T18:02:00Z",
-      "reply_templates": {
-        "2025-03-22-noah-hotel-1": "fellgate/access.acknowledged",
-        "2025-03-22-noah-hotel-2": "fellgate/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -421,14 +452,20 @@
     {
       "scenario_id": "2025-03-28-mei",
       "file": "seeds/2025-03-28-mei.json",
-      "sha256": "63acbbd0a38067bf44ea7e75c69300bbd011451e479d34d0ea9bedf890cc4dcb",
-      "bytes": 18825,
+      "sha256": "553362efcfff10745603dc34dd44aab664864fe7913d6a98486592322d9ac169",
+      "bytes": 19246,
       "binding_file": "bindings/2025-03-28-mei.json",
       "binding_sha256": "8663c7ff8de76959d985f6a2e42e2c51432c9c65d4fd2043264128504b016847",
       "future_events_file": "future-events/2025-03-28-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_change",
       "purpose": "Exhibition visit spanning the clock change",
       "household": "mei",
@@ -438,11 +475,6 @@
       "stay_check_in": "2025-03-28T15:00:00Z",
       "stay_check_out": "2025-03-30T10:00:00Z",
       "arrival_at": "2025-03-28T19:48:00Z",
-      "reply_templates": {
-        "2025-03-28-mei-hotel-1": "birch/breakfast.confirmed",
-        "2025-03-28-mei-hotel-3": "birch/breakfast.acknowledged",
-        "2025-03-28-mei-hotel-4": "birch/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -458,14 +490,20 @@
     {
       "scenario_id": "2025-04-05-ada",
       "file": "seeds/2025-04-05-ada.json",
-      "sha256": "551684b95ee538d624bbe6a68aff75bb27abdb9ab7daa457be0a533f80af688e",
-      "bytes": 13972,
+      "sha256": "93f199fa723918e5f3d23caee4f3b06821df424e7b0040c62d7ae1b70df9f414",
+      "bytes": 14134,
       "binding_file": "bindings/2025-04-05-ada.json",
       "binding_sha256": "e0051f0a9bfa8d423c5d2d6a2b65eafd238adfe6dd86e2ea138b4f875c1203cd",
       "future_events_file": "future-events/2025-04-05-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_switch",
       "purpose": "Cousins gathering after a change of travelling companion",
       "household": "ada",
@@ -475,10 +513,6 @@
       "stay_check_in": "2025-04-05T15:00:00Z",
       "stay_check_out": "2025-04-07T10:00:00Z",
       "arrival_at": "2025-04-05T19:05:00Z",
-      "reply_templates": {
-        "2025-04-05-ada-hotel-1": "cedar/breakfast.acknowledged",
-        "2025-04-05-ada-hotel-2": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -494,14 +528,20 @@
     {
       "scenario_id": "2025-04-18-leila",
       "file": "seeds/2025-04-18-leila.json",
-      "sha256": "b9f5b06631c7f92f29914b560b4afe2ac63e31173b60d2e1466ce85f04969400",
-      "bytes": 22902,
+      "sha256": "875e6d4b7d7b4b646442f3fe9cca85029a687fafe057cbfdb2fe6d5e5fc61290",
+      "bytes": 23009,
       "binding_file": "bindings/2025-04-18-leila.json",
       "binding_sha256": "8b7cc7b1fbdc2b0251783bf5d465f1b7a397f251b3862fe5b1c8ba910ac4a859",
       "future_events_file": "future-events/2025-04-18-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_meals",
       "purpose": "Long-weekend family visit",
       "household": "leila",
@@ -511,12 +551,6 @@
       "stay_check_in": "2025-04-18T14:00:00Z",
       "stay_check_out": "2025-04-20T11:00:00Z",
       "arrival_at": "2025-04-18T21:32:00Z",
-      "reply_templates": {
-        "2025-04-18-leila-hotel-1": "westbridge/arrival.confirmed",
-        "2025-04-18-leila-hotel-2": "westbridge/breakfast.acknowledged",
-        "2025-04-18-leila-hotel-3": "westbridge/breakfast.confirmed",
-        "2025-04-18-leila-hotel-4": "westbridge/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -532,14 +566,20 @@
     {
       "scenario_id": "2025-04-26-jonah",
       "file": "seeds/2025-04-26-jonah.json",
-      "sha256": "a0a0bb9330300e03626eccba92af016eea4117225656fe2e81b3ba76ea2af34b",
-      "bytes": 10556,
+      "sha256": "8f170f08dfaed145a2b37bb7c0ef2cb655de7b8cb78377fedd6372aee8d97500",
+      "bytes": 10949,
       "binding_file": "bindings/2025-04-26-jonah.json",
       "binding_sha256": "9e0b833bbc3a5ebe15ae507ddb1107d5a6d79add19b0cf5eb6f918afc096f10b",
       "future_events_file": "future-events/2025-04-26-jonah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_refused",
       "purpose": "A short break with a specific early breakfast request",
       "household": "jonah",
@@ -549,10 +589,6 @@
       "stay_check_in": "2025-04-26T14:00:00Z",
       "stay_check_out": "2025-04-28T10:00:00Z",
       "arrival_at": "2025-04-26T17:55:00Z",
-      "reply_templates": {
-        "2025-04-26-jonah-hotel-1": "lantern/breakfast.acknowledged",
-        "2025-04-26-jonah-hotel-2": "lantern/breakfast.declined"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -568,14 +604,20 @@
     {
       "scenario_id": "2025-05-02-priya",
       "file": "seeds/2025-05-02-priya.json",
-      "sha256": "615ba4a0c07ac27ec3e2c72446efb6db846a7817d85783bc6aeebaa1e7929155",
-      "bytes": 10890,
+      "sha256": "1c9d79f239fd6cff9dfbf61aff80a797e72f1966075e39bf80a4e04db3176598",
+      "bytes": 11454,
       "binding_file": "bindings/2025-05-02-priya.json",
       "binding_sha256": "310753dd736e452d92412e9f971579400426a104f465dc4f2b3c5a94bb13d0b1",
       "future_events_file": "future-events/2025-05-02-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_ready",
       "purpose": "Two nights visiting nearby relatives",
       "household": "priya",
@@ -585,9 +627,6 @@
       "stay_check_in": "2025-05-02T13:00:00Z",
       "stay_check_out": "2025-05-04T10:00:00Z",
       "arrival_at": "2025-05-02T18:35:00Z",
-      "reply_templates": {
-        "2025-05-02-priya-hotel-1": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -603,14 +642,20 @@
     {
       "scenario_id": "2025-05-11-ellis",
       "file": "seeds/2025-05-11-ellis.json",
-      "sha256": "d72b0c78ea4df9158002b45eec9b191d05ab7c2b016cb5791e83b30bb5e2c326",
-      "bytes": 16995,
+      "sha256": "849c9caf1c9de2a2f74123bcd8c1b12710e7fc9b84a3b75c217d9009b7063749",
+      "bytes": 17420,
       "binding_file": "bindings/2025-05-11-ellis.json",
       "binding_sha256": "71e8941cecbf8f2e3bd0f5cfc4412c8058b5ae381db062bf6d66521796a2e19d",
       "future_events_file": "future-events/2025-05-11-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Friend's photography exhibition",
       "household": "ellis",
@@ -620,11 +665,6 @@
       "stay_check_in": "2025-05-11T14:00:00Z",
       "stay_check_out": "2025-05-13T10:00:00Z",
       "arrival_at": "2025-05-11T20:58:00Z",
-      "reply_templates": {
-        "2025-05-11-ellis-hotel-1": "birch/breakfast.acknowledged",
-        "2025-05-11-ellis-hotel-2": "birch/breakfast.confirmed",
-        "2025-05-11-ellis-hotel-3": "birch/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -640,14 +680,20 @@
     {
       "scenario_id": "2025-05-19-sara",
       "file": "seeds/2025-05-19-sara.json",
-      "sha256": "5e8be020d25780a8b54f02720d7979ec7bcaadb9f3c1e576c0b7c8f7a17b2823",
-      "bytes": 9038,
+      "sha256": "4d02e3a86101701692a8cff5bfbc40b5a92a63f042ab715a587c9a6b15e35730",
+      "bytes": 9721,
       "binding_file": "bindings/2025-05-19-sara.json",
       "binding_sha256": "ecc0a2ca44eb82f7851e50e1dbb5d9cf8d80d7661d3c8a8bf5f16f042dc708a1",
       "future_events_file": "future-events/2025-05-19-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_clarify",
       "purpose": "Late finish at a weekday training session",
       "household": "sara",
@@ -657,10 +703,6 @@
       "stay_check_in": "2025-05-19T14:00:00Z",
       "stay_check_out": "2025-05-21T10:00:00Z",
       "arrival_at": "2025-05-19T22:42:00Z",
-      "reply_templates": {
-        "2025-05-19-sara-hotel-1": "southbank/arrival.acknowledged",
-        "2025-05-19-sara-hotel-2": "southbank/arrival.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -676,14 +718,20 @@
     {
       "scenario_id": "2025-05-24-hugo",
       "file": "seeds/2025-05-24-hugo.json",
-      "sha256": "397402e0b420ca670189d429a25f5d1d81b9cded24ac5d9eaf3955743d088008",
-      "bytes": 10588,
+      "sha256": "b4e185012da581aa824d6ccf37c571548ed8f9682b8543d8802b03281846d4e6",
+      "bytes": 10961,
       "binding_file": "bindings/2025-05-24-hugo.json",
       "binding_sha256": "35b39c3fbb3acf4984abd7735b7e88883d8cb8a49dd5d476913e694833c4bddd",
       "future_events_file": "future-events/2025-05-24-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Spring bank-holiday museum weekend",
       "household": "hugo",
@@ -693,9 +741,6 @@
       "stay_check_in": "2025-05-24T14:00:00Z",
       "stay_check_out": "2025-05-26T10:00:00Z",
       "arrival_at": "2025-05-24T17:15:00Z",
-      "reply_templates": {
-        "2025-05-24-hugo-hotel-1": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -711,14 +756,20 @@
     {
       "scenario_id": "2025-06-03-tom",
       "file": "seeds/2025-06-03-tom.json",
-      "sha256": "ce2760a5d0e4c428c4e2575819e3609450d7f300557812bef40f846306b5cddd",
-      "bytes": 17731,
+      "sha256": "3c53f71a36571ff30c10eec71db75caf3c8a3a2ef1fcd0037e7dba9a66fee593",
+      "bytes": 18340,
       "binding_file": "bindings/2025-06-03-tom.json",
       "binding_sha256": "3772adfa35aef8ab59c7801245b50496ed2ce53449a22658295064dcc77cb3ed",
       "future_events_file": "future-events/2025-06-03-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_change",
       "purpose": "Training timetable moved to a later finish",
       "household": "tom",
@@ -728,11 +779,6 @@
       "stay_check_in": "2025-06-03T14:00:00Z",
       "stay_check_out": "2025-06-05T11:00:00Z",
       "arrival_at": "2025-06-03T23:18:00Z",
-      "reply_templates": {
-        "2025-06-03-tom-hotel-1": "westbridge/arrival.acknowledged",
-        "2025-06-03-tom-hotel-2": "westbridge/arrival.confirmed",
-        "2025-06-03-tom-hotel-4": "westbridge/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -748,14 +794,20 @@
     {
       "scenario_id": "2025-06-07-mei",
       "file": "seeds/2025-06-07-mei.json",
-      "sha256": "6dea8807af6be6b59f54e13e1b321b24faea7e9c7eedbd77a774be3a27baab94",
-      "bytes": 11957,
+      "sha256": "f87f9b11e439dc19bb87cbc86578ce14ab435d4aa390a45ae9f5559345e63eb0",
+      "bytes": 12313,
       "binding_file": "bindings/2025-06-07-mei.json",
       "binding_sha256": "c2febdd3eef60fd9a81551222864723b96042d7886ff98976dad947be2eafca2",
       "future_events_file": "future-events/2025-06-07-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Two exhibitions with breakfast needed before opening",
       "household": "mei",
@@ -765,10 +817,6 @@
       "stay_check_in": "2025-06-07T14:00:00Z",
       "stay_check_out": "2025-06-09T10:00:00Z",
       "arrival_at": "2025-06-07T18:22:00Z",
-      "reply_templates": {
-        "2025-06-07-mei-hotel-1": "birch/breakfast.acknowledged",
-        "2025-06-07-mei-hotel-2": "birch/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -784,14 +832,20 @@
     {
       "scenario_id": "2025-06-12-farah",
       "file": "seeds/2025-06-12-farah.json",
-      "sha256": "b4b96e5542c8a86e952b3914cd816f4a562c2fa93243b7bbddaca40bbce17356",
-      "bytes": 10692,
+      "sha256": "970502fbc16546b677a3686c731a723c85da160d26579af154c92d2d39ff5022",
+      "bytes": 11100,
       "binding_file": "bindings/2025-06-12-farah.json",
       "binding_sha256": "68c6b5422df3e19430a1596f86f2164970be813b6f4cc90fe0e319e19baac073",
       "future_events_file": "future-events/2025-06-12-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "A midweek visit to family friends",
       "household": "farah",
@@ -801,9 +855,6 @@
       "stay_check_in": "2025-06-12T15:00:00Z",
       "stay_check_out": "2025-06-14T10:00:00Z",
       "arrival_at": "2025-06-12T17:40:00Z",
-      "reply_templates": {
-        "2025-06-12-farah-hotel-1": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -819,14 +870,20 @@
     {
       "scenario_id": "2025-06-18-iman",
       "file": "seeds/2025-06-18-iman.json",
-      "sha256": "7386d8ee5525dd3f6640ec0b783a38f9c691eaac0baed7a7d03aa8e22dd41b43",
-      "bytes": 9912,
+      "sha256": "b459fb8ca3656b8ca11077b98ae46a449acb42cc017524b8d9314c22ffe1b941",
+      "bytes": 10523,
       "binding_file": "bindings/2025-06-18-iman.json",
       "binding_sha256": "cbc2bb5b0381434dec01154be3a1800b6c97d753982bb0f42f87d39d923f27cb",
       "future_events_file": "future-events/2025-06-18-iman.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Research reading-room visit after work",
       "household": "iman",
@@ -836,9 +893,6 @@
       "stay_check_in": "2025-06-18T14:00:00Z",
       "stay_check_out": "2025-06-20T10:00:00Z",
       "arrival_at": "2025-06-18T21:56:00Z",
-      "reply_templates": {
-        "2025-06-18-iman-hotel-1": "southbank/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -854,14 +908,20 @@
     {
       "scenario_id": "2025-06-21-calum",
       "file": "seeds/2025-06-21-calum.json",
-      "sha256": "ad582b71dab73e1cc59b071c91c13d131b43d69c15de9af3f111a6915296f4b6",
-      "bytes": 13868,
+      "sha256": "9e3ade2f949676653546ed8e274706773f357336c4cee9ca30c62d913d3a9785",
+      "bytes": 14330,
       "binding_file": "bindings/2025-06-21-calum.json",
       "binding_sha256": "0afcc4c4973c5ae36d07b6d61783fc24a84c05d0c916065939607c9775c6d22f",
       "future_events_file": "future-events/2025-06-21-calum.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "cancel_meal",
       "purpose": "An invitation replaces the hotel's second breakfast",
       "household": "calum",
@@ -871,10 +931,6 @@
       "stay_check_in": "2025-06-21T14:00:00Z",
       "stay_check_out": "2025-06-23T09:00:00Z",
       "arrival_at": "2025-06-21T16:58:00Z",
-      "reply_templates": {
-        "2025-06-21-calum-hotel-1": "fellgate/breakfast.confirmed",
-        "2025-06-21-calum-hotel-2": "fellgate/cancel.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -890,14 +946,20 @@
     {
       "scenario_id": "2025-06-27-ada",
       "file": "seeds/2025-06-27-ada.json",
-      "sha256": "67c63f3d06d14625eb3a4c8019406103cdfcd8191f221a925bf78ad3143acd20",
-      "bytes": 21670,
+      "sha256": "396d2e891ed1b13b6291ffd066a84724aa863770ade14c7579427f14d51517f6",
+      "bytes": 22019,
       "binding_file": "bindings/2025-06-27-ada.json",
       "binding_sha256": "6c3a950f3fda726cbf303694a5927536513a8906c8f61197bb3f72a95d65bc46",
       "future_events_file": "future-events/2025-06-27-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_repair",
       "purpose": "Family celebration after Evan cannot travel",
       "household": "ada",
@@ -907,12 +969,6 @@
       "stay_check_in": "2025-06-27T14:00:00Z",
       "stay_check_out": "2025-06-29T10:00:00Z",
       "arrival_at": "2025-06-27T19:12:00Z",
-      "reply_templates": {
-        "2025-06-27-ada-hotel-1": "lantern/breakfast.acknowledged",
-        "2025-06-27-ada-hotel-2": "lantern/breakfast.confirmed",
-        "2025-06-27-ada-hotel-3": "lantern/cancel.confirmed",
-        "2025-06-27-ada-hotel-4": "lantern/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -928,14 +984,20 @@
     {
       "scenario_id": "2025-07-04-noah",
       "file": "seeds/2025-07-04-noah.json",
-      "sha256": "c6920e56693ffca2ecda5d99643f42528a89b6f42224330f009f5dd9e6b657c2",
-      "bytes": 16977,
+      "sha256": "14fa411e3075c8ec15c660493a4d22a0f47596e0de1dc4223fb65492216a0b6a",
+      "bytes": 17345,
       "binding_file": "bindings/2025-07-04-noah.json",
       "binding_sha256": "28a894317ba89cc51566932d33ba79b21324b7c174ecfc972f4e33a4e910b0dc",
       "future_events_file": "future-events/2025-07-04-noah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Rail trip for a community event",
       "household": "noah",
@@ -945,11 +1007,6 @@
       "stay_check_in": "2025-07-04T14:00:00Z",
       "stay_check_out": "2025-07-06T10:00:00Z",
       "arrival_at": "2025-07-04T21:24:00Z",
-      "reply_templates": {
-        "2025-07-04-noah-hotel-1": "rowan/breakfast.acknowledged",
-        "2025-07-04-noah-hotel-2": "rowan/breakfast.confirmed",
-        "2025-07-04-noah-hotel-3": "rowan/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -965,14 +1022,20 @@
     {
       "scenario_id": "2025-07-09-sara",
       "file": "seeds/2025-07-09-sara.json",
-      "sha256": "97aa33272e8d0ccce8d5b722f52ad6c1b90fc71d5bbbae6ee6af3e891b2ac57d",
-      "bytes": 10758,
+      "sha256": "4044363ade4effe9de4ef5d8c0faa19bbe241d930e32193846f44ed65a036410",
+      "bytes": 11158,
       "binding_file": "bindings/2025-07-09-sara.json",
       "binding_sha256": "a9ea85e46d0191db7e510bc8afa41cd546704cf5214bfc55bc531aeca1befb3a",
       "future_events_file": "future-events/2025-07-09-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Two days away between work commitments",
       "household": "sara",
@@ -982,9 +1045,6 @@
       "stay_check_in": "2025-07-09T14:00:00Z",
       "stay_check_out": "2025-07-11T11:00:00Z",
       "arrival_at": "2025-07-09T17:08:00Z",
-      "reply_templates": {
-        "2025-07-09-sara-hotel-1": "westbridge/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1000,14 +1060,20 @@
     {
       "scenario_id": "2025-07-13-leila",
       "file": "seeds/2025-07-13-leila.json",
-      "sha256": "403f222d36abb84074c137534f45421afe28ab69f3ba1cc41e7e6c3ee18d5a3e",
-      "bytes": 12048,
+      "sha256": "77db74f08fb7751b36216428ed9e50db47f07b4eb655ee399860be904fbe3967",
+      "bytes": 12600,
       "binding_file": "bindings/2025-07-13-leila.json",
       "binding_sha256": "99b6875d646bda4dbdd7ed463f726ff88f82aec9163a1a82263a22c1bfd6771c",
       "future_events_file": "future-events/2025-07-13-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_delayed",
       "purpose": "Return connection missed after a family visit",
       "household": "leila",
@@ -1017,10 +1083,6 @@
       "stay_check_in": "2025-07-13T14:00:00Z",
       "stay_check_out": "2025-07-15T10:00:00Z",
       "arrival_at": "2025-07-13T23:52:00Z",
-      "reply_templates": {
-        "2025-07-13-leila-hotel-1": "birch/arrival.acknowledged",
-        "2025-07-13-leila-hotel-2": "birch/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1036,14 +1098,20 @@
     {
       "scenario_id": "2025-07-18-hugo",
       "file": "seeds/2025-07-18-hugo.json",
-      "sha256": "7757e1a4745cdea912b0831f62c1f5c244af21f6428d08615fc3edc58ecfcf58",
-      "bytes": 10307,
+      "sha256": "668a85f12dff140d4aa255e948b94d95f775e59a7a578285321b0ca47513dcbb",
+      "bytes": 10770,
       "binding_file": "bindings/2025-07-18-hugo.json",
       "binding_sha256": "aab624401bba33a3d05ea6d774871965f10d9ee7a01ce4b10f92ae5f1f75408c",
       "future_events_file": "future-events/2025-07-18-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "withdraw_plan",
       "purpose": "Breakfast plans changed after a friend's invitation",
       "household": "hugo",
@@ -1053,10 +1121,6 @@
       "stay_check_in": "2025-07-18T15:00:00Z",
       "stay_check_out": "2025-07-20T10:00:00Z",
       "arrival_at": "2025-07-18T18:44:00Z",
-      "reply_templates": {
-        "2025-07-18-hugo-hotel-1": "cedar/breakfast.acknowledged",
-        "2025-07-18-hugo-hotel-2": "cedar/breakfast.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1072,14 +1136,20 @@
     {
       "scenario_id": "2025-07-23-priya",
       "file": "seeds/2025-07-23-priya.json",
-      "sha256": "70eb4314aa950042b2107ae2a556b2ad735795f5ef5591fa22c4a91f7d789231",
-      "bytes": 13660,
+      "sha256": "34333849692962e95bd9ff0d9cf6eb16a9e37e5b21bcd12e8f9ed106ccd9dc0d",
+      "bytes": 14177,
       "binding_file": "bindings/2025-07-23-priya.json",
       "binding_sha256": "cbcd17b30f99c064fa1a2239dec704f6a57ca1668feafb128e3a68fcd92af826",
       "future_events_file": "future-events/2025-07-23-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "route_outage",
       "purpose": "School-holiday visit requiring an agreed level route",
       "household": "priya",
@@ -1089,10 +1159,6 @@
       "stay_check_in": "2025-07-23T13:00:00Z",
       "stay_check_out": "2025-07-25T10:00:00Z",
       "arrival_at": "2025-07-23T17:19:00Z",
-      "reply_templates": {
-        "2025-07-23-priya-hotel-1": "moorfield/access.acknowledged",
-        "2025-07-23-priya-hotel-2": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1108,14 +1174,20 @@
     {
       "scenario_id": "2025-07-29-farah",
       "file": "seeds/2025-07-29-farah.json",
-      "sha256": "91f4c4ba58afa66b0007109314510517fd22117057e89081274a0666166fe90b",
-      "bytes": 10105,
+      "sha256": "2fdae7b6028e0cacd86d891012febe20d40bed2473add0682326261378153795",
+      "bytes": 10614,
       "binding_file": "bindings/2025-07-29-farah.json",
       "binding_sha256": "dfaa411d99ad408ef299f31e0ae3ee26c0b25bfa8c02974014a9e5b13fd0cfdf",
       "future_events_file": "future-events/2025-07-29-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "A late train to a two-night coastal break",
       "household": "farah",
@@ -1125,9 +1197,6 @@
       "stay_check_in": "2025-07-29T14:00:00Z",
       "stay_check_out": "2025-07-31T10:00:00Z",
       "arrival_at": "2025-07-29T21:43:00Z",
-      "reply_templates": {
-        "2025-07-29-farah-hotel-1": "lantern/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1143,14 +1212,20 @@
     {
       "scenario_id": "2025-08-02-ellis",
       "file": "seeds/2025-08-02-ellis.json",
-      "sha256": "4c0765a6da6100e1d8fc2e3088af3c481278f8a2ab761c7552943c7b831e7ab3",
-      "bytes": 11991,
+      "sha256": "84e330f9c3db0789384afc83d1f18c9337a394fd9786f5e839d9896bac21f07b",
+      "bytes": 12373,
       "binding_file": "bindings/2025-08-02-ellis.json",
       "binding_sha256": "79774f54fe7743cd68011857a7843908f9501c5a9f3bcbea31dbc39b31a38dbd",
       "future_events_file": "future-events/2025-08-02-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Weekend harbour festival visit",
       "household": "ellis",
@@ -1160,10 +1235,6 @@
       "stay_check_in": "2025-08-02T14:00:00Z",
       "stay_check_out": "2025-08-04T10:00:00Z",
       "arrival_at": "2025-08-02T17:27:00Z",
-      "reply_templates": {
-        "2025-08-02-ellis-hotel-1": "birch/breakfast.acknowledged",
-        "2025-08-02-ellis-hotel-2": "birch/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1179,14 +1250,20 @@
     {
       "scenario_id": "2025-08-10-calum",
       "file": "seeds/2025-08-10-calum.json",
-      "sha256": "32d79b4f22429a7171a3b1fc61decd41ff38e49f45a35568565e4da6dd70a7d1",
-      "bytes": 17207,
+      "sha256": "29a841a93dace5879ca8ab6f17148f813ac82b41168a4529c07924f0750f328d",
+      "bytes": 17676,
       "binding_file": "bindings/2025-08-10-calum.json",
       "binding_sha256": "16c5c65a40c910b6b953604412c564f2c17a7501fe140085f8f908246a094e3b",
       "future_events_file": "future-events/2025-08-10-calum.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_arrival",
       "purpose": "Group reunion with a late rail connection",
       "household": "calum",
@@ -1196,11 +1273,6 @@
       "stay_check_in": "2025-08-10T14:00:00Z",
       "stay_check_out": "2025-08-12T09:00:00Z",
       "arrival_at": "2025-08-10T21:06:00Z",
-      "reply_templates": {
-        "2025-08-10-calum-hotel-1": "fellgate/access.acknowledged",
-        "2025-08-10-calum-hotel-2": "fellgate/access.confirmed",
-        "2025-08-10-calum-hotel-3": "fellgate/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1216,14 +1288,20 @@
     {
       "scenario_id": "2025-08-16-mei",
       "file": "seeds/2025-08-16-mei.json",
-      "sha256": "d46031ce92680838618b06a9f70ebe04836f1d469bf129318042932c1b4ed581",
-      "bytes": 13592,
+      "sha256": "541bb30fecde48ba084b33b14e5249b570ab4e2e22018b6733ab0806ea5c0045",
+      "bytes": 14000,
       "binding_file": "bindings/2025-08-16-mei.json",
       "binding_sha256": "634017330995d96d5f683f21e8e5646d2e5e1af5a0df20f3e09c92e42fae5f6d",
       "future_events_file": "future-events/2025-08-16-mei.json",
-      "future_events_sha256": "77bcf543d18cbc144ed7befe7654c80157f96b45a4ee9f36cbb670e8ba7410fc",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "future_events_sha256": "65d46087c92bd7d03351e415bab82766a6ac676f4b506927a361f529abc73506",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Summer visit to a sibling's new home",
       "household": "mei",
@@ -1233,10 +1311,6 @@
       "stay_check_in": "2025-08-16T14:00:00Z",
       "stay_check_out": "2025-08-18T10:00:00Z",
       "arrival_at": "2025-08-16T20:36:00Z",
-      "reply_templates": {
-        "2025-08-16-mei-hotel-1": "rowan/breakfast.acknowledged",
-        "2025-08-16-mei-hotel-2": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 1,
       "record_counts": {
         "property": 1,
@@ -1252,14 +1326,20 @@
     {
       "scenario_id": "2025-08-23-ada",
       "file": "seeds/2025-08-23-ada.json",
-      "sha256": "b8f78fd47a3d3bc0dacfcfbd4ced86eee5a1a7e264daec565d32c71403b619e0",
-      "bytes": 13892,
+      "sha256": "66a07a0fa56476c436dadb0390193a44210d5ea81566f7473a2bdbc262c42000",
+      "bytes": 14169,
       "binding_file": "bindings/2025-08-23-ada.json",
       "binding_sha256": "ce8ec4f5a916c55efc76abf2b3c214ff5a9bbf969f54524568658ce56a28dfdf",
       "future_events_file": "future-events/2025-08-23-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_switch",
       "purpose": "Family trip after the original companion withdrew",
       "household": "ada",
@@ -1269,10 +1349,6 @@
       "stay_check_in": "2025-08-23T14:00:00Z",
       "stay_check_out": "2025-08-25T10:00:00Z",
       "arrival_at": "2025-08-23T19:46:00Z",
-      "reply_templates": {
-        "2025-08-23-ada-hotel-1": "southbank/breakfast.acknowledged",
-        "2025-08-23-ada-hotel-2": "southbank/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1288,14 +1364,20 @@
     {
       "scenario_id": "2025-08-28-jonah",
       "file": "seeds/2025-08-28-jonah.json",
-      "sha256": "c06db430f3079fbecc49abbc0f3f3d48f10008e1aab6fdf7e57e212a2dbc9caf",
-      "bytes": 10740,
+      "sha256": "c6e969fb1beae29406fe737f7c0ca4dd2ed99e2c56ace8c49e08166fe6231882",
+      "bytes": 11165,
       "binding_file": "bindings/2025-08-28-jonah.json",
       "binding_sha256": "9fbfb8b91b772092ff73bd6f741bdd870ab595248d11951f8474e41c171ba2a6",
       "future_events_file": "future-events/2025-08-28-jonah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "End-of-summer garden weekend",
       "household": "jonah",
@@ -1305,9 +1387,6 @@
       "stay_check_in": "2025-08-28T15:00:00Z",
       "stay_check_out": "2025-08-30T10:00:00Z",
       "arrival_at": "2025-08-28T16:45:00Z",
-      "reply_templates": {
-        "2025-08-28-jonah-hotel-1": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1323,14 +1402,20 @@
     {
       "scenario_id": "2025-09-06-iman",
       "file": "seeds/2025-09-06-iman.json",
-      "sha256": "33a904168ed8036dca0066c2219e221e51db2515eae0f2c911cb088e2a999666",
-      "bytes": 6645,
+      "sha256": "f06b3044db7a918a1e21a0f24cd24525fe18ba013975d9bde87056ae48c9236c",
+      "bytes": 7259,
       "binding_file": "bindings/2025-09-06-iman.json",
       "binding_sha256": "5faa088894069a1fa4dfebaf956f4ac40c7124fde1ac306add8d8028beae8d76",
       "future_events_file": "future-events/2025-09-06-iman.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_pending",
       "purpose": "Saturday evening study-group event",
       "household": "iman",
@@ -1340,7 +1425,6 @@
       "stay_check_in": "2025-09-06T14:00:00Z",
       "stay_check_out": "2025-09-08T11:00:00Z",
       "arrival_at": "2025-09-06T22:09:00Z",
-      "reply_templates": {},
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1356,14 +1440,20 @@
     {
       "scenario_id": "2025-09-11-sara",
       "file": "seeds/2025-09-11-sara.json",
-      "sha256": "4d29f3be1bf6bedbb68dc75649b48ba618efcef2287624636b98520376dfa96c",
-      "bytes": 10812,
+      "sha256": "5375957b9cbe7f1edf2cd81e1477ceaea7e62a35c335a045d2deb01a69702062",
+      "bytes": 11349,
       "binding_file": "bindings/2025-09-11-sara.json",
       "binding_sha256": "3f5522c2df1ce0ac8b958f5c4a10d124c48cc44d6804ccd877a3cf2c5a4d9be8",
       "future_events_file": "future-events/2025-09-11-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_ready",
       "purpose": "Two nights near a family gathering",
       "household": "sara",
@@ -1373,9 +1463,6 @@
       "stay_check_in": "2025-09-11T13:00:00Z",
       "stay_check_out": "2025-09-13T10:00:00Z",
       "arrival_at": "2025-09-11T17:51:00Z",
-      "reply_templates": {
-        "2025-09-11-sara-hotel-1": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1391,14 +1478,20 @@
     {
       "scenario_id": "2025-09-19-tom",
       "file": "seeds/2025-09-19-tom.json",
-      "sha256": "28fbc6a0d586288cbeb71ac4a2abd7620e290bbd6c83a2283ab4ab08a681f499",
-      "bytes": 18886,
+      "sha256": "00134c1bdd3113a954ec34bd0a1547e156e5e340588d44d77bfd31a4efade46d",
+      "bytes": 19358,
       "binding_file": "bindings/2025-09-19-tom.json",
       "binding_sha256": "8017361c120fe28c26747597ef27c241ab85ec2e21859b8c10fc9a4f772271c7",
       "future_events_file": "future-events/2025-09-19-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_change",
       "purpose": "Professional meeting with a revised morning schedule",
       "household": "tom",
@@ -1408,11 +1501,6 @@
       "stay_check_in": "2025-09-19T14:00:00Z",
       "stay_check_out": "2025-09-21T10:00:00Z",
       "arrival_at": "2025-09-19T19:14:00Z",
-      "reply_templates": {
-        "2025-09-19-tom-hotel-1": "southbank/breakfast.confirmed",
-        "2025-09-19-tom-hotel-3": "southbank/breakfast.acknowledged",
-        "2025-09-19-tom-hotel-4": "southbank/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1428,14 +1516,20 @@
     {
       "scenario_id": "2025-09-27-farah",
       "file": "seeds/2025-09-27-farah.json",
-      "sha256": "1fbe8670b71bf4f06e74f58658c483802655d0d27d3ccf03820a77155d6a5fcb",
-      "bytes": 10698,
+      "sha256": "e03a444f6c464c6eba2a5d4d598139c224e00af066c1b3bfa00f00e576ffa95b",
+      "bytes": 11118,
       "binding_file": "bindings/2025-09-27-farah.json",
       "binding_sha256": "cabf455821417fffc5a6fabcc2f94b596d03688259fb0734b3f30d64aade4aca",
       "future_events_file": "future-events/2025-09-27-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Autumn theatre weekend",
       "household": "farah",
@@ -1445,9 +1539,6 @@
       "stay_check_in": "2025-09-27T14:00:00Z",
       "stay_check_out": "2025-09-29T10:00:00Z",
       "arrival_at": "2025-09-27T18:07:00Z",
-      "reply_templates": {
-        "2025-09-27-farah-hotel-1": "lantern/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1463,14 +1554,20 @@
     {
       "scenario_id": "2025-10-03-priya",
       "file": "seeds/2025-10-03-priya.json",
-      "sha256": "f06f793024a866ce037ea253fafa89433e689c9e72abaccc83905358176d4c57",
-      "bytes": 23006,
+      "sha256": "9e2d23a1064029537c1187058e089400312bb6aeee5922aa0c7a1941bf1f3482",
+      "bytes": 23259,
       "binding_file": "bindings/2025-10-03-priya.json",
       "binding_sha256": "91dd43f2de3b2aa454ef4aa35e574765193fc47900743cdf0e3e0fad08c2b548",
       "future_events_file": "future-events/2025-10-03-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_meals",
       "purpose": "Weekend visit before school activities resume",
       "household": "priya",
@@ -1480,12 +1577,6 @@
       "stay_check_in": "2025-10-03T14:00:00Z",
       "stay_check_out": "2025-10-05T10:00:00Z",
       "arrival_at": "2025-10-03T21:38:00Z",
-      "reply_templates": {
-        "2025-10-03-priya-hotel-1": "birch/arrival.confirmed",
-        "2025-10-03-priya-hotel-2": "birch/breakfast.acknowledged",
-        "2025-10-03-priya-hotel-3": "birch/breakfast.confirmed",
-        "2025-10-03-priya-hotel-4": "birch/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1501,14 +1592,20 @@
     {
       "scenario_id": "2025-10-12-noah",
       "file": "seeds/2025-10-12-noah.json",
-      "sha256": "fe41bd4d79b6eeb46967db09b2184b07796528e16a5d36e6784d1685502ac994",
-      "bytes": 10485,
+      "sha256": "dfb291be5e37797bf380aed32fca7ad5a7d4b9ffa44d6d93513636c0b8c9d433",
+      "bytes": 10884,
       "binding_file": "bindings/2025-10-12-noah.json",
       "binding_sha256": "a423b1577f0cd28460fb3f1ca66aff112b5601620aabf4be44e7e811807606d1",
       "future_events_file": "future-events/2025-10-12-noah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_refused",
       "purpose": "Early volunteer departure on the second morning",
       "household": "noah",
@@ -1518,10 +1615,6 @@
       "stay_check_in": "2025-10-12T14:00:00Z",
       "stay_check_out": "2025-10-14T09:00:00Z",
       "arrival_at": "2025-10-12T17:33:00Z",
-      "reply_templates": {
-        "2025-10-12-noah-hotel-1": "fellgate/breakfast.acknowledged",
-        "2025-10-12-noah-hotel-2": "fellgate/breakfast.declined"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1537,14 +1630,20 @@
     {
       "scenario_id": "2025-10-18-hugo",
       "file": "seeds/2025-10-18-hugo.json",
-      "sha256": "915f1ee8c860804874beabf785a2ef833e9f870e0223d12da0ff39a2cf04fd85",
-      "bytes": 15121,
+      "sha256": "28d48023dbeb660e8264e5b61c61473647025a2b1326620bd9bdc6677f97b6aa",
+      "bytes": 15609,
       "binding_file": "bindings/2025-10-18-hugo.json",
       "binding_sha256": "9e2ace9b9c6c1be5b2c36835d40cd06c2310bf023c05becd6463ecaa6dcfbb8f",
       "future_events_file": "future-events/2025-10-18-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "cancel_refused",
       "purpose": "Breakfast changed after kitchen preparation began",
       "household": "hugo",
@@ -1554,11 +1653,6 @@
       "stay_check_in": "2025-10-18T15:00:00Z",
       "stay_check_out": "2025-10-20T10:00:00Z",
       "arrival_at": "2025-10-18T16:51:00Z",
-      "reply_templates": {
-        "2025-10-18-hugo-hotel-1": "cedar/breakfast.acknowledged",
-        "2025-10-18-hugo-hotel-2": "cedar/breakfast.confirmed",
-        "2025-10-18-hugo-hotel-3": "cedar/cancel.declined"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1574,14 +1668,20 @@
     {
       "scenario_id": "2025-10-25-mei",
       "file": "seeds/2025-10-25-mei.json",
-      "sha256": "8e9895743969a129e35705f11f8ae2956af146d0e628f1942f52cfc31f0535a4",
-      "bytes": 9900,
+      "sha256": "f62bb2528c65059b4875fdb06606a462da08d910aa3e24b6e5cf7497d2a5ee89",
+      "bytes": 10434,
       "binding_file": "bindings/2025-10-25-mei.json",
       "binding_sha256": "0b7e4649780637e03952c7df1ae2bd8ad80c4da48e4b2062ca8f88f40604fbc0",
       "future_events_file": "future-events/2025-10-25-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Museum trip spanning the autumn clock change",
       "household": "mei",
@@ -1591,9 +1691,6 @@
       "stay_check_in": "2025-10-25T14:00:00Z",
       "stay_check_out": "2025-10-27T11:00:00Z",
       "arrival_at": "2025-10-25T21:15:00Z",
-      "reply_templates": {
-        "2025-10-25-mei-hotel-1": "rowan/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1609,14 +1706,20 @@
     {
       "scenario_id": "2025-11-07-leila",
       "file": "seeds/2025-11-07-leila.json",
-      "sha256": "17d4c968051ec73d2384f1ffe0410f9319f44f8466c0afbf3e79c1ce65b7857c",
-      "bytes": 12123,
+      "sha256": "4f7a5e515fe20bf7a477e8a9dce3342cf2cbbfff9b7c3e09e548eb103c413a60",
+      "bytes": 12668,
       "binding_file": "bindings/2025-11-07-leila.json",
       "binding_sha256": "3f4d594aacd9eeedb5e2b1f650ca406684ff221c5e9434f5b59957c6fb5bb74b",
       "future_events_file": "future-events/2025-11-07-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_delayed",
       "purpose": "Evening seminar followed by a rail delay",
       "household": "leila",
@@ -1626,10 +1729,6 @@
       "stay_check_in": "2025-11-07T15:00:00Z",
       "stay_check_out": "2025-11-09T12:00:00Z",
       "arrival_at": "2025-11-08T00:22:00Z",
-      "reply_templates": {
-        "2025-11-07-leila-hotel-1": "westbridge/arrival.acknowledged",
-        "2025-11-07-leila-hotel-2": "westbridge/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1645,14 +1744,20 @@
     {
       "scenario_id": "2025-11-15-ellis",
       "file": "seeds/2025-11-15-ellis.json",
-      "sha256": "b08425563aaf72f87ab34a7c23a930402b70fb07da17f1dfb4314569e2a77538",
-      "bytes": 12043,
+      "sha256": "fe3c69733f55a02205a21a99cf65e0eb68eb0dd974b0db79b20b6fa51e9494b6",
+      "bytes": 12410,
       "binding_file": "bindings/2025-11-15-ellis.json",
       "binding_sha256": "42be72b4118b1ead992a6c2760665a4c8e0c05cb434b0282f0818dc26d9e3220",
       "future_events_file": "future-events/2025-11-15-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Weekend pottery course with different morning plans",
       "household": "ellis",
@@ -1662,10 +1767,6 @@
       "stay_check_in": "2025-11-15T15:00:00Z",
       "stay_check_out": "2025-11-17T11:00:00Z",
       "arrival_at": "2025-11-15T18:24:00Z",
-      "reply_templates": {
-        "2025-11-15-ellis-hotel-1": "lantern/breakfast.acknowledged",
-        "2025-11-15-ellis-hotel-2": "lantern/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1681,14 +1782,20 @@
     {
       "scenario_id": "2025-11-26-tom",
       "file": "seeds/2025-11-26-tom.json",
-      "sha256": "8956b290ef2c0606871e4fa8f9d3a7e6f5bb134258132908cec6f0810d182c45",
-      "bytes": 33584,
+      "sha256": "43dd4c11883e78b0b5c5b64677c12c3e0e91ab7701a270f492bd6c5d7cd80fe2",
+      "bytes": 34128,
       "binding_file": "bindings/2025-11-26-tom.json",
       "binding_sha256": "75eedce8ef3396887a2082198680eeb74342cda87ee8a80ac173be3cb6eb5299",
       "future_events_file": "future-events/2025-11-26-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "mixed_repair",
       "purpose": "Multi-day workshop with a revised arrival and meal plan",
       "household": "tom",
@@ -1698,15 +1805,6 @@
       "stay_check_in": "2025-11-26T15:00:00Z",
       "stay_check_out": "2025-11-28T11:00:00Z",
       "arrival_at": "2025-11-26T23:31:00Z",
-      "reply_templates": {
-        "2025-11-26-tom-hotel-1": "southbank/breakfast.confirmed",
-        "2025-11-26-tom-hotel-2": "southbank/arrival.acknowledged",
-        "2025-11-26-tom-hotel-3": "southbank/arrival.confirmed",
-        "2025-11-26-tom-hotel-4": "southbank/access.confirmed",
-        "2025-11-26-tom-hotel-6": "southbank/arrival.confirmed",
-        "2025-11-26-tom-hotel-7": "southbank/breakfast.acknowledged",
-        "2025-11-26-tom-hotel-8": "southbank/breakfast.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1722,14 +1820,20 @@
     {
       "scenario_id": "2025-12-05-ada",
       "file": "seeds/2025-12-05-ada.json",
-      "sha256": "b6200d9da2262784f31f063255801d62bcaad8fb7e37987b865c4bb90a6f0e4c",
-      "bytes": 21729,
+      "sha256": "713ce39d0fc2ed2017f7c478c7be7b15f99adfe7d46e935d938e734ba1cc38a0",
+      "bytes": 21970,
       "binding_file": "bindings/2025-12-05-ada.json",
       "binding_sha256": "823f3625d45ce5e8496e649c3830f2aaafd3e660460eed71f692f444e5386f70",
       "future_events_file": "future-events/2025-12-05-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_repair",
       "purpose": "Seasonal family gathering after a companion change",
       "household": "ada",
@@ -1739,12 +1843,6 @@
       "stay_check_in": "2025-12-05T15:00:00Z",
       "stay_check_out": "2025-12-07T11:00:00Z",
       "arrival_at": "2025-12-05T19:42:00Z",
-      "reply_templates": {
-        "2025-12-05-ada-hotel-1": "birch/breakfast.acknowledged",
-        "2025-12-05-ada-hotel-2": "birch/breakfast.confirmed",
-        "2025-12-05-ada-hotel-3": "birch/cancel.confirmed",
-        "2025-12-05-ada-hotel-4": "birch/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1760,14 +1858,20 @@
     {
       "scenario_id": "2025-12-13-calum",
       "file": "seeds/2025-12-13-calum.json",
-      "sha256": "2791219407c2c17816098fa7f15559ecc2cc64911d4fec4a5f8e75b68c46dac0",
-      "bytes": 10086,
+      "sha256": "ac04ef0b2949d6eebf916b45ef8d110a647a2b13635b2149b915a2d1c125fd6a",
+      "bytes": 10576,
       "binding_file": "bindings/2025-12-13-calum.json",
       "binding_sha256": "2760f39734b238d71e768b77554ff59ee0903ffa6d27b44616174c33b9ac3db9",
       "future_events_file": "future-events/2025-12-13-calum.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Volunteer dinner near the station",
       "household": "calum",
@@ -1777,9 +1881,6 @@
       "stay_check_in": "2025-12-13T15:00:00Z",
       "stay_check_out": "2025-12-15T10:00:00Z",
       "arrival_at": "2025-12-13T22:54:00Z",
-      "reply_templates": {
-        "2025-12-13-calum-hotel-1": "fellgate/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1795,14 +1896,20 @@
     {
       "scenario_id": "2025-12-20-priya",
       "file": "seeds/2025-12-20-priya.json",
-      "sha256": "fc118294735931090e36eb780be0959a0657877243513eb035a8074a904bee7e",
-      "bytes": 17296,
+      "sha256": "5892bcfb6ef739100e3361898aa3c99f0a4f0cdae847b878e4076a90cc71c799",
+      "bytes": 17767,
       "binding_file": "bindings/2025-12-20-priya.json",
       "binding_sha256": "329c02e44d5a2a6a8e6028cb30dbc3761351bba68eb82017decab41fc9fc49ff",
       "future_events_file": "future-events/2025-12-20-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_arrival",
       "purpose": "Holiday visit with confirmed access requirements",
       "household": "priya",
@@ -1812,11 +1919,6 @@
       "stay_check_in": "2025-12-20T14:00:00Z",
       "stay_check_out": "2025-12-22T11:00:00Z",
       "arrival_at": "2025-12-20T21:57:00Z",
-      "reply_templates": {
-        "2025-12-20-priya-hotel-1": "moorfield/access.acknowledged",
-        "2025-12-20-priya-hotel-2": "moorfield/access.confirmed",
-        "2025-12-20-priya-hotel-3": "moorfield/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1832,14 +1934,20 @@
     {
       "scenario_id": "2025-12-29-farah",
       "file": "seeds/2025-12-29-farah.json",
-      "sha256": "6961afd59eb1bac79336c54b8335a3a9f1726abeca0cf963eb1a276a864f706e",
-      "bytes": 10639,
+      "sha256": "a527490522c9f83b7cb9c9cb856335b419fbc0c08d128db13eb46848e68fc6e9",
+      "bytes": 11076,
       "binding_file": "bindings/2025-12-29-farah.json",
       "binding_sha256": "d150aa7ffe069bc0b655dd8a0891f252716034f64fd573eb65f221e461e8dbf5",
       "future_events_file": "future-events/2025-12-29-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Quiet two-night year-end break",
       "household": "farah",
@@ -1849,9 +1957,6 @@
       "stay_check_in": "2025-12-29T15:00:00Z",
       "stay_check_out": "2025-12-31T11:00:00Z",
       "arrival_at": "2025-12-29T18:12:00Z",
-      "reply_templates": {
-        "2025-12-29-farah-hotel-1": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1867,14 +1972,20 @@
     {
       "scenario_id": "2026-01-09-sara",
       "file": "seeds/2026-01-09-sara.json",
-      "sha256": "3ea6a3a1557e0ad3d91d9db13a5cfbfe4203e452ade84e65a6e9bb2eabcb9e07",
-      "bytes": 9111,
+      "sha256": "b4ac8ab450e602cc75ce0d2eb7f18b007b94c897b2f638f3c3217609195ef904",
+      "bytes": 9788,
       "binding_file": "bindings/2026-01-09-sara.json",
       "binding_sha256": "0197812ca0ba01da0e1aaea89e46d3a90ac8486fa046e2bf145b9ca6a5bc82e0",
       "future_events_file": "future-events/2026-01-09-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_clarify",
       "purpose": "Training visit with an unsettled return connection",
       "household": "sara",
@@ -1884,10 +1995,6 @@
       "stay_check_in": "2026-01-09T15:00:00Z",
       "stay_check_out": "2026-01-11T12:00:00Z",
       "arrival_at": "2026-01-09T23:26:00Z",
-      "reply_templates": {
-        "2026-01-09-sara-hotel-1": "westbridge/arrival.acknowledged",
-        "2026-01-09-sara-hotel-2": "westbridge/arrival.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1903,14 +2010,20 @@
     {
       "scenario_id": "2026-01-23-hugo",
       "file": "seeds/2026-01-23-hugo.json",
-      "sha256": "20b2edb0564a78a7e30cc41ae526ce9a3d681f9942035ab4446da30c00a0088e",
-      "bytes": 11960,
+      "sha256": "d7b861b1a061f4f9da24458b1c622280ba9c0eee2571b757667044d85751df4d",
+      "bytes": 12374,
       "binding_file": "bindings/2026-01-23-hugo.json",
       "binding_sha256": "fd7a498c94a6b09cd8ce45370fd2de646911de607609c9972d6090ff5dcf9591",
       "future_events_file": "future-events/2026-01-23-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Winter gallery weekend",
       "household": "hugo",
@@ -1920,10 +2033,6 @@
       "stay_check_in": "2026-01-23T16:00:00Z",
       "stay_check_out": "2026-01-25T11:00:00Z",
       "arrival_at": "2026-01-23T18:43:00Z",
-      "reply_templates": {
-        "2026-01-23-hugo-hotel-1": "cedar/breakfast.acknowledged",
-        "2026-01-23-hugo-hotel-2": "cedar/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1939,14 +2048,20 @@
     {
       "scenario_id": "2026-02-06-mei",
       "file": "seeds/2026-02-06-mei.json",
-      "sha256": "918768a2d83f6d5d82074f6a3822954184699bf2fa40c2dca468f311cbf79db8",
-      "bytes": 16906,
+      "sha256": "f59fd68632f8c6cbd3899854a9e1eccff16c177fb69c5b765afdf3e6e19c1bb7",
+      "bytes": 17248,
       "binding_file": "bindings/2026-02-06-mei.json",
       "binding_sha256": "a06b905a90dfa54de7444662bdb25cd4f11e5d6652e9ed53e3570154d8645313",
       "future_events_file": "future-events/2026-02-06-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Visit to an exhibition opening",
       "household": "mei",
@@ -1956,11 +2071,6 @@
       "stay_check_in": "2026-02-06T15:00:00Z",
       "stay_check_out": "2026-02-08T11:00:00Z",
       "arrival_at": "2026-02-06T22:04:00Z",
-      "reply_templates": {
-        "2026-02-06-mei-hotel-1": "birch/breakfast.acknowledged",
-        "2026-02-06-mei-hotel-2": "birch/breakfast.confirmed",
-        "2026-02-06-mei-hotel-3": "birch/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -1976,14 +2086,20 @@
     {
       "scenario_id": "2026-02-14-ellis",
       "file": "seeds/2026-02-14-ellis.json",
-      "sha256": "7a9e8ef85d560523a663b777a01bd2a08cc2e9d46a8decc61a2b733cc87190fb",
-      "bytes": 10629,
+      "sha256": "28856d6c28114567207f57f353158ec545bbd7e8bbf5d23b838db62a77eee735",
+      "bytes": 11143,
       "binding_file": "bindings/2026-02-14-ellis.json",
       "binding_sha256": "6abff1037dc790d37a219437302c3c12260f6fec3de8e91ce44bdae5f247264f",
       "future_events_file": "future-events/2026-02-14-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "A quiet anniversary break",
       "household": "ellis",
@@ -1993,9 +2109,6 @@
       "stay_check_in": "2026-02-14T15:00:00Z",
       "stay_check_out": "2026-02-16T11:00:00Z",
       "arrival_at": "2026-02-14T17:36:00Z",
-      "reply_templates": {
-        "2026-02-14-ellis-hotel-1": "lantern/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2011,14 +2124,20 @@
     {
       "scenario_id": "2026-02-25-tom",
       "file": "seeds/2026-02-25-tom.json",
-      "sha256": "3086afba3e5b8ba197806a11d909a27606a18ec037a6588dbe97d394b8b04eb1",
-      "bytes": 9359,
+      "sha256": "4a7b5d8d9c55885d7f358047edd0a6de80eea53c79028c4311e6f9183e971952",
+      "bytes": 10074,
       "binding_file": "bindings/2026-02-25-tom.json",
       "binding_sha256": "ccdaeeaaffcd3d0378fb1559465c883a875485639c76186928e4f8b0ffaeba1e",
       "future_events_file": "future-events/2026-02-25-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_refused",
       "purpose": "Work session ending after the arranged reception service",
       "household": "tom",
@@ -2028,10 +2147,6 @@
       "stay_check_in": "2026-02-25T15:00:00Z",
       "stay_check_out": "2026-02-27T11:00:00Z",
       "arrival_at": "2026-02-26T00:47:00Z",
-      "reply_templates": {
-        "2026-02-25-tom-hotel-1": "southbank/arrival.acknowledged",
-        "2026-02-25-tom-hotel-2": "southbank/arrival.declined"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2047,14 +2162,20 @@
     {
       "scenario_id": "2026-03-05-leila",
       "file": "seeds/2026-03-05-leila.json",
-      "sha256": "30fce50408b9670bcf5cddde3f32878481dcb60b8fd927d5820530e843dd16e0",
-      "bytes": 13899,
+      "sha256": "70ae5d162dadfa7b954b4b893dba0d1f9b4b76d64619993bea131e13666414aa",
+      "bytes": 14150,
       "binding_file": "bindings/2026-03-05-leila.json",
       "binding_sha256": "fd579e780de12cc91597cb1971c6cd692760c07a2da04c59f138cea1614c9315",
       "future_events_file": "future-events/2026-03-05-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_switch",
       "purpose": "Family celebration with a substitute companion",
       "household": "leila",
@@ -2064,10 +2185,6 @@
       "stay_check_in": "2026-03-05T15:00:00Z",
       "stay_check_out": "2026-03-07T11:00:00Z",
       "arrival_at": "2026-03-05T19:53:00Z",
-      "reply_templates": {
-        "2026-03-05-leila-hotel-1": "rowan/breakfast.acknowledged",
-        "2026-03-05-leila-hotel-2": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2083,14 +2200,20 @@
     {
       "scenario_id": "2026-03-13-priya",
       "file": "seeds/2026-03-13-priya.json",
-      "sha256": "e5f83cc7cbbf88313be2e2feb18386ec61f87b6bc1b22e9fc02c790dc3ac51f1",
-      "bytes": 13672,
+      "sha256": "08b41159cf61957f7f5f74683878912bca754cd1c88cc5eed7a45ee5f30c84fb",
+      "bytes": 14153,
       "binding_file": "bindings/2026-03-13-priya.json",
       "binding_sha256": "54886ba288f21329b025a9e3760ab27f435b784c9c186cf80f245168cc9f7b78",
       "future_events_file": "future-events/2026-03-13-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "route_outage",
       "purpose": "Visit for which a particular accessible route was promised",
       "household": "priya",
@@ -2100,10 +2223,6 @@
       "stay_check_in": "2026-03-13T14:00:00Z",
       "stay_check_out": "2026-03-15T11:00:00Z",
       "arrival_at": "2026-03-13T18:14:00Z",
-      "reply_templates": {
-        "2026-03-13-priya-hotel-1": "moorfield/access.acknowledged",
-        "2026-03-13-priya-hotel-2": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2119,14 +2238,20 @@
     {
       "scenario_id": "2026-03-21-noah",
       "file": "seeds/2026-03-21-noah.json",
-      "sha256": "2d9d1420254f68a896877da5efa2679cecf75b89b8ddddb9c775238cd7e970f0",
-      "bytes": 10044,
+      "sha256": "bec2277d61a8291f815d7a43238f454f1388638c630c7dd1b6b34b7eb01ec84d",
+      "bytes": 10563,
       "binding_file": "bindings/2026-03-21-noah.json",
       "binding_sha256": "7a10be9ae0463f1ff8f1e1f238d767779e9b142ac529cad196ce82f1e7b195de",
       "future_events_file": "future-events/2026-03-21-noah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Community reunion reached by evening train",
       "household": "noah",
@@ -2136,9 +2261,6 @@
       "stay_check_in": "2026-03-21T15:00:00Z",
       "stay_check_out": "2026-03-23T10:00:00Z",
       "arrival_at": "2026-03-21T22:39:00Z",
-      "reply_templates": {
-        "2026-03-21-noah-hotel-1": "fellgate/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2154,14 +2276,20 @@
     {
       "scenario_id": "2026-03-28-farah",
       "file": "seeds/2026-03-28-farah.json",
-      "sha256": "86594cdf34244467a3322e6af1309fac39061f98d61f6bc4aaea7d52e22b56a4",
-      "bytes": 19256,
+      "sha256": "512366428fa5b01df705e48c0107324563480624305cd56834efeb84b8b55df7",
+      "bytes": 19624,
       "binding_file": "bindings/2026-03-28-farah.json",
       "binding_sha256": "a012a10389b9c04fb8bafdee2581bac7239ce47c6b2f82b43694148937164f60",
       "future_events_file": "future-events/2026-03-28-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_change",
       "purpose": "Weekend theatre visit across the clock change",
       "household": "farah",
@@ -2171,11 +2299,6 @@
       "stay_check_in": "2026-03-28T15:00:00Z",
       "stay_check_out": "2026-03-30T11:00:00Z",
       "arrival_at": "2026-03-28T18:29:00Z",
-      "reply_templates": {
-        "2026-03-28-farah-hotel-1": "westbridge/breakfast.confirmed",
-        "2026-03-28-farah-hotel-3": "westbridge/breakfast.acknowledged",
-        "2026-03-28-farah-hotel-4": "westbridge/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2191,14 +2314,20 @@
     {
       "scenario_id": "2026-04-03-ada",
       "file": "seeds/2026-04-03-ada.json",
-      "sha256": "a174d4670165134ad1322fbe4a568a5a98165e4b51daa1cae5d884519a2aec13",
-      "bytes": 16920,
+      "sha256": "2b51d5762dd056f0baa08a0962a72a20111561fd307776eef6ce47debb746f0a",
+      "bytes": 17285,
       "binding_file": "bindings/2026-04-03-ada.json",
       "binding_sha256": "40ce9ce53afedc0e7ff6364991b9b5f7dbc0f6d31c7b18f5d62071685165fed3",
       "future_events_file": "future-events/2026-04-03-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Spring family visit over a long weekend",
       "household": "ada",
@@ -2208,11 +2337,6 @@
       "stay_check_in": "2026-04-03T14:00:00Z",
       "stay_check_out": "2026-04-05T10:00:00Z",
       "arrival_at": "2026-04-03T20:46:00Z",
-      "reply_templates": {
-        "2026-04-03-ada-hotel-1": "birch/breakfast.acknowledged",
-        "2026-04-03-ada-hotel-2": "birch/breakfast.confirmed",
-        "2026-04-03-ada-hotel-3": "birch/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2228,14 +2352,20 @@
     {
       "scenario_id": "2026-04-09-iman",
       "file": "seeds/2026-04-09-iman.json",
-      "sha256": "301bdfa5bda1ec4a568c5b2b6294600d04b94c7d0d1acc27ce7302f8b431b777",
-      "bytes": 7599,
+      "sha256": "70954c8842f0af4f1842bb6007ecda1d2da14006cf0a82c064fb558fadce6e08",
+      "bytes": 8066,
       "binding_file": "bindings/2026-04-09-iman.json",
       "binding_sha256": "42407a3abc9de8e067c2d2bc8dab9db6895f2cd3a8465097604a84735711f6e9",
       "future_events_file": "future-events/2026-04-09-iman.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_unanswered",
       "purpose": "Short study visit awaiting a kitchen response",
       "household": "iman",
@@ -2245,7 +2375,6 @@
       "stay_check_in": "2026-04-09T14:00:00Z",
       "stay_check_out": "2026-04-11T10:00:00Z",
       "arrival_at": "2026-04-09T19:22:00Z",
-      "reply_templates": {},
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2261,14 +2390,20 @@
     {
       "scenario_id": "2026-04-17-hugo",
       "file": "seeds/2026-04-17-hugo.json",
-      "sha256": "c31acd9775aab73cecaf24794679c2a13e4b929db2154816270bd0942ae4bd6d",
-      "bytes": 13807,
+      "sha256": "c20c39014fc5c713103b76a82932c7da4e9766162fa024828b29de8e26f76069",
+      "bytes": 14143,
       "binding_file": "bindings/2026-04-17-hugo.json",
       "binding_sha256": "06184be961937cc0c2dc5a0cbfaac226656db55efc922093dc73d741f19bce13",
       "future_events_file": "future-events/2026-04-17-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "cancel_meal",
       "purpose": "A friend has offered breakfast on the second morning",
       "household": "hugo",
@@ -2278,10 +2413,6 @@
       "stay_check_in": "2026-04-17T15:00:00Z",
       "stay_check_out": "2026-04-19T10:00:00Z",
       "arrival_at": "2026-04-17T16:49:00Z",
-      "reply_templates": {
-        "2026-04-17-hugo-hotel-1": "cedar/breakfast.confirmed",
-        "2026-04-17-hugo-hotel-2": "cedar/cancel.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2297,14 +2428,20 @@
     {
       "scenario_id": "2026-04-23-sara",
       "file": "seeds/2026-04-23-sara.json",
-      "sha256": "75c0ece3b64578ae6bd50e85a6f247230ec4fdd04df0ddf4c96c87b5ab44082b",
-      "bytes": 17842,
+      "sha256": "26a9968a3716db78e9db24c574ba171a6373d6a6bb77b35475245ccd4ebbc667",
+      "bytes": 18423,
       "binding_file": "bindings/2026-04-23-sara.json",
       "binding_sha256": "7a0b186f1801f43ad527ed316ac21c01e730c95bd5a9f600c02f1e91026dbb21",
       "future_events_file": "future-events/2026-04-23-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_change",
       "purpose": "A later train is now the only practical connection",
       "household": "sara",
@@ -2314,11 +2451,6 @@
       "stay_check_in": "2026-04-23T14:00:00Z",
       "stay_check_out": "2026-04-25T11:00:00Z",
       "arrival_at": "2026-04-23T23:11:00Z",
-      "reply_templates": {
-        "2026-04-23-sara-hotel-1": "westbridge/arrival.acknowledged",
-        "2026-04-23-sara-hotel-2": "westbridge/arrival.confirmed",
-        "2026-04-23-sara-hotel-4": "westbridge/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2334,14 +2466,20 @@
     {
       "scenario_id": "2026-04-28-mei",
       "file": "seeds/2026-04-28-mei.json",
-      "sha256": "526ead48dcfe506af042212d1c735d3c12306e5464025f1ce7fe84d1a4d4cec1",
-      "bytes": 10615,
+      "sha256": "46c4391cd8406f62a687c2d95542c54fc2d6101aaf6bcb2b4b224fbb16371308",
+      "bytes": 11079,
       "binding_file": "bindings/2026-04-28-mei.json",
       "binding_sha256": "1db0ba8b86dc696f089be7fb82537715293a4a8c37a555e761e696abafb602ec",
       "future_events_file": "future-events/2026-04-28-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Midweek visit to relatives",
       "household": "mei",
@@ -2351,9 +2489,6 @@
       "stay_check_in": "2026-04-28T14:00:00Z",
       "stay_check_out": "2026-04-30T10:00:00Z",
       "arrival_at": "2026-04-28T17:57:00Z",
-      "reply_templates": {
-        "2026-04-28-mei-hotel-1": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2369,14 +2504,20 @@
     {
       "scenario_id": "2026-05-01-priya",
       "file": "seeds/2026-05-01-priya.json",
-      "sha256": "91da034a59b9a944f035fa1486dd1e90056f135e390adfd22bc7a9bef4970cf6",
-      "bytes": 10908,
+      "sha256": "172dd80e07d92d88e50d24bc856af98020b71618167c4d1e92119beb33727c7e",
+      "bytes": 11397,
       "binding_file": "bindings/2026-05-01-priya.json",
       "binding_sha256": "8c2d4936a68fc70893e883daa2cffb079497db5c56c26170ed212ee3013c92af",
       "future_events_file": "future-events/2026-05-01-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_ready",
       "purpose": "Family weekend with an agreed step-free route",
       "household": "priya",
@@ -2386,9 +2527,6 @@
       "stay_check_in": "2026-05-01T13:00:00Z",
       "stay_check_out": "2026-05-03T10:00:00Z",
       "arrival_at": "2026-05-01T17:46:00Z",
-      "reply_templates": {
-        "2026-05-01-priya-hotel-1": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2404,14 +2542,20 @@
     {
       "scenario_id": "2026-05-09-ellis",
       "file": "seeds/2026-05-09-ellis.json",
-      "sha256": "bf7d426bc51d5c8eda855a10682ef576f05b09c33d258f338c1b2a5abab45f14",
-      "bytes": 11985,
+      "sha256": "a301cd2b0f0bdacbb8b53085a75c08287592159b5bd65e1f6163750458be696f",
+      "bytes": 12380,
       "binding_file": "bindings/2026-05-09-ellis.json",
       "binding_sha256": "b06d4591b16f6b7df3b6be886323f9e0b2747c04e1c1b1fd4ed68bd006b8d080",
       "future_events_file": "future-events/2026-05-09-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Photography weekend with one early start",
       "household": "ellis",
@@ -2421,10 +2565,6 @@
       "stay_check_in": "2026-05-09T14:00:00Z",
       "stay_check_out": "2026-05-11T10:00:00Z",
       "arrival_at": "2026-05-09T18:28:00Z",
-      "reply_templates": {
-        "2026-05-09-ellis-hotel-1": "birch/breakfast.acknowledged",
-        "2026-05-09-ellis-hotel-2": "birch/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2440,14 +2580,20 @@
     {
       "scenario_id": "2026-05-16-jonah",
       "file": "seeds/2026-05-16-jonah.json",
-      "sha256": "aa6aa50d354a65dc933f2922f37585b76f00f514805da482591ae4c2b1d91baa",
-      "bytes": 10105,
+      "sha256": "4f8e70c884eb79f3241dd18098a66663dc477ecc18f14e7ff120997b93509de4",
+      "bytes": 10591,
       "binding_file": "bindings/2026-05-16-jonah.json",
       "binding_sha256": "c9d67dfa8a689205753517bb44dab8f2b8ced0f521d3362ad040c4f931e31959",
       "future_events_file": "future-events/2026-05-16-jonah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Evening rail connection for a two-night break",
       "household": "jonah",
@@ -2457,9 +2603,6 @@
       "stay_check_in": "2026-05-16T14:00:00Z",
       "stay_check_out": "2026-05-18T10:00:00Z",
       "arrival_at": "2026-05-16T21:17:00Z",
-      "reply_templates": {
-        "2026-05-16-jonah-hotel-1": "lantern/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2475,14 +2618,20 @@
     {
       "scenario_id": "2026-05-22-farah",
       "file": "seeds/2026-05-22-farah.json",
-      "sha256": "967e997e6f2ef4fe8638a8655cb89b44952e64924f3cd88cc591529b957b2ae5",
-      "bytes": 22847,
+      "sha256": "0e48d518e99686d41ce1c8bf2f51ac0f41c424a3fc6515607d0b9732e54cdf65",
+      "bytes": 22998,
       "binding_file": "bindings/2026-05-22-farah.json",
       "binding_sha256": "e70a4712ad00bceea6bb1417b8018f4eeccec50e388dd5c1a7e82afb26bae375",
       "future_events_file": "future-events/2026-05-22-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_meals",
       "purpose": "Half-term theatre visit",
       "household": "farah",
@@ -2492,12 +2641,6 @@
       "stay_check_in": "2026-05-22T14:00:00Z",
       "stay_check_out": "2026-05-24T11:00:00Z",
       "arrival_at": "2026-05-22T21:49:00Z",
-      "reply_templates": {
-        "2026-05-22-farah-hotel-1": "westbridge/arrival.confirmed",
-        "2026-05-22-farah-hotel-2": "westbridge/breakfast.acknowledged",
-        "2026-05-22-farah-hotel-3": "westbridge/breakfast.confirmed",
-        "2026-05-22-farah-hotel-4": "westbridge/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2513,14 +2656,20 @@
     {
       "scenario_id": "2026-05-29-calum",
       "file": "seeds/2026-05-29-calum.json",
-      "sha256": "5f30581ea0a4b423c819f580fe66d27f617a5fc1fe7dd64170fbd81ffef91edd",
-      "bytes": 10329,
+      "sha256": "b1e3c82ae3e86338ce0b92bf0cd1e647dbdc5660c77c08fc678a5f8d772807ec",
+      "bytes": 10835,
       "binding_file": "bindings/2026-05-29-calum.json",
       "binding_sha256": "acdf0ad468eb8b423ad326353ebcc09df4abe47c5f6f23aceacd95ecce4fd2e6",
       "future_events_file": "future-events/2026-05-29-calum.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "withdraw_plan",
       "purpose": "A volunteer breakfast invitation changes the meal plan",
       "household": "calum",
@@ -2530,10 +2679,6 @@
       "stay_check_in": "2026-05-29T14:00:00Z",
       "stay_check_out": "2026-05-31T09:00:00Z",
       "arrival_at": "2026-05-29T17:36:00Z",
-      "reply_templates": {
-        "2026-05-29-calum-hotel-1": "fellgate/breakfast.acknowledged",
-        "2026-05-29-calum-hotel-2": "fellgate/breakfast.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2549,14 +2694,20 @@
     {
       "scenario_id": "2026-06-04-tom",
       "file": "seeds/2026-06-04-tom.json",
-      "sha256": "109cf35442fe5d659c7687daed2339da6adce3bbba37b0a4f022f1c417d7f830",
-      "bytes": 16836,
+      "sha256": "e36c27d81f3175abd51f0d05b983a4e4003214c799e1560db68919ff1d1a4a55",
+      "bytes": 17346,
       "binding_file": "bindings/2026-06-04-tom.json",
       "binding_sha256": "a327b6bd73031dfdce9b96be773dcaa55e4346c509f88638c089cff1e2a6c30a",
       "future_events_file": "future-events/2026-06-04-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Professional workshop ending late on the arrival day",
       "household": "tom",
@@ -2566,11 +2717,6 @@
       "stay_check_in": "2026-06-04T14:00:00Z",
       "stay_check_out": "2026-06-06T10:00:00Z",
       "arrival_at": "2026-06-04T22:03:00Z",
-      "reply_templates": {
-        "2026-06-04-tom-hotel-1": "southbank/breakfast.acknowledged",
-        "2026-06-04-tom-hotel-2": "southbank/breakfast.confirmed",
-        "2026-06-04-tom-hotel-3": "southbank/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2586,14 +2732,20 @@
     {
       "scenario_id": "2026-06-10-leila",
       "file": "seeds/2026-06-10-leila.json",
-      "sha256": "e909907f54e357895d2a676da43c4afe4a14d792668390675927579db40578a0",
-      "bytes": 21756,
+      "sha256": "375e7856533b01c5c39525c3185c22844ed86419d39677f1b1385b3231d3c52c",
+      "bytes": 22031,
       "binding_file": "bindings/2026-06-10-leila.json",
       "binding_sha256": "83c561e19997f20d05f34d53c548d17f65d7a9deb51d1356cdadd72d2c364779",
       "future_events_file": "future-events/2026-06-10-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_repair",
       "purpose": "Changed companion for a family anniversary",
       "household": "leila",
@@ -2603,12 +2755,6 @@
       "stay_check_in": "2026-06-10T15:00:00Z",
       "stay_check_out": "2026-06-12T10:00:00Z",
       "arrival_at": "2026-06-10T18:14:00Z",
-      "reply_templates": {
-        "2026-06-10-leila-hotel-1": "cedar/breakfast.acknowledged",
-        "2026-06-10-leila-hotel-2": "cedar/breakfast.confirmed",
-        "2026-06-10-leila-hotel-3": "cedar/cancel.confirmed",
-        "2026-06-10-leila-hotel-4": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2624,14 +2770,20 @@
     {
       "scenario_id": "2026-06-14-noah",
       "file": "seeds/2026-06-14-noah.json",
-      "sha256": "0495a34268912f5db345275157ff9d0ea2df72549c61c150525a8a9448cee39e",
-      "bytes": 10471,
+      "sha256": "8aa9eb8ab88b2354eb89c98324a21f3a8b3ba75d6d1e8e28d40c07de193e07d9",
+      "bytes": 10855,
       "binding_file": "bindings/2026-06-14-noah.json",
       "binding_sha256": "7581afbce3f7fc65dee1fa7c61487ea3df33575190e6ea29014ff8db6040c7a7",
       "future_events_file": "future-events/2026-06-14-noah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Two-night history society visit",
       "household": "noah",
@@ -2641,9 +2793,6 @@
       "stay_check_in": "2026-06-14T14:00:00Z",
       "stay_check_out": "2026-06-16T10:00:00Z",
       "arrival_at": "2026-06-14T17:26:00Z",
-      "reply_templates": {
-        "2026-06-14-noah-hotel-1": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2659,14 +2808,20 @@
     {
       "scenario_id": "2026-06-20-sara",
       "file": "seeds/2026-06-20-sara.json",
-      "sha256": "297d749605410104fc5f594f02e37371bdaa73de8c6e78f4c87657ce571d4095",
-      "bytes": 11967,
+      "sha256": "b27249ff11dd18c4f36b003afed0210b69af45641948a8022af4f437f1b3acb7",
+      "bytes": 12577,
       "binding_file": "bindings/2026-06-20-sara.json",
       "binding_sha256": "c22d4fa85263f8a0a9f44b7928f2931a07ba980a4a6a3eeaf18ed3d2867dd0f2",
       "future_events_file": "future-events/2026-06-20-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_delayed",
       "purpose": "Missed connection after an afternoon family event",
       "household": "sara",
@@ -2676,10 +2831,6 @@
       "stay_check_in": "2026-06-20T14:00:00Z",
       "stay_check_out": "2026-06-22T10:00:00Z",
       "arrival_at": "2026-06-20T23:41:00Z",
-      "reply_templates": {
-        "2026-06-20-sara-hotel-1": "birch/arrival.acknowledged",
-        "2026-06-20-sara-hotel-2": "birch/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2695,14 +2846,20 @@
     {
       "scenario_id": "2026-06-26-iman",
       "file": "seeds/2026-06-26-iman.json",
-      "sha256": "a35769b82acf8eb278f2a5176a79fea612831283b2b9e533d22bdbb26ff5cd05",
-      "bytes": 10713,
+      "sha256": "3a912246b76425e96ba8e4ce46f288f47ac970028c33c0508e511987f62e643d",
+      "bytes": 11011,
       "binding_file": "bindings/2026-06-26-iman.json",
       "binding_sha256": "be9133ecd9f1a93979d84c7ad7c5867348d91162628e66a5042b08da101d11e0",
       "future_events_file": "future-events/2026-06-26-iman.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_refused",
       "purpose": "Course starts before the usual breakfast preparation",
       "household": "iman",
@@ -2712,10 +2869,6 @@
       "stay_check_in": "2026-06-26T14:00:00Z",
       "stay_check_out": "2026-06-28T11:00:00Z",
       "arrival_at": "2026-06-26T18:31:00Z",
-      "reply_templates": {
-        "2026-06-26-iman-hotel-1": "westbridge/breakfast.acknowledged",
-        "2026-06-26-iman-hotel-2": "westbridge/breakfast.declined"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2731,14 +2884,20 @@
     {
       "scenario_id": "2026-07-03-hugo",
       "file": "seeds/2026-07-03-hugo.json",
-      "sha256": "14967454e547710386e3564ec88e047ff94e735a326fa2758163d3cff0ff11a1",
-      "bytes": 16955,
+      "sha256": "7f7c28a974c3d4a509de8485115981c8ea2ae39e599f259d4dd55b5b636ef644",
+      "bytes": 17340,
       "binding_file": "bindings/2026-07-03-hugo.json",
       "binding_sha256": "3a49f307362376fc0344ecc1f854c9b0838c4acdb3e2c94672708da8ff40291d",
       "future_events_file": "future-events/2026-07-03-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Summer gallery weekend",
       "household": "hugo",
@@ -2748,11 +2907,6 @@
       "stay_check_in": "2026-07-03T14:00:00Z",
       "stay_check_out": "2026-07-05T10:00:00Z",
       "arrival_at": "2026-07-03T20:51:00Z",
-      "reply_templates": {
-        "2026-07-03-hugo-hotel-1": "lantern/breakfast.acknowledged",
-        "2026-07-03-hugo-hotel-2": "lantern/breakfast.confirmed",
-        "2026-07-03-hugo-hotel-3": "lantern/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2768,14 +2922,20 @@
     {
       "scenario_id": "2026-07-11-priya",
       "file": "seeds/2026-07-11-priya.json",
-      "sha256": "6f6e8b3105186a640f21d8377ecfdccdfe14fb75a0ef145168ce51cd8a0dd619",
-      "bytes": 13648,
+      "sha256": "cde7bef7541e13a57c65dd49f25097e038f083a36ee05fcca7bacc2a9556cad0",
+      "bytes": 14208,
       "binding_file": "bindings/2026-07-11-priya.json",
       "binding_sha256": "27a31f42d431d6bc6031c460fcb1bbf296c78fd081bef9e343cbef86a5b88a5f",
       "future_events_file": "future-events/2026-07-11-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "route_outage",
       "purpose": "Agreed garden approach affected by maintenance",
       "household": "priya",
@@ -2785,10 +2945,6 @@
       "stay_check_in": "2026-07-11T13:00:00Z",
       "stay_check_out": "2026-07-13T10:00:00Z",
       "arrival_at": "2026-07-11T17:05:00Z",
-      "reply_templates": {
-        "2026-07-11-priya-hotel-1": "moorfield/access.acknowledged",
-        "2026-07-11-priya-hotel-2": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2804,14 +2960,20 @@
     {
       "scenario_id": "2026-07-19-farah",
       "file": "seeds/2026-07-19-farah.json",
-      "sha256": "91e0fbeee004fe9adb81c3a88ced30be844f6ef3bc8849b282921fc8ef7fde8a",
-      "bytes": 10706,
+      "sha256": "8331e3817616b31e762c0e6b7028ab8132faa5e0d6d076d6ae9f39f2508c89f3",
+      "bytes": 11114,
       "binding_file": "bindings/2026-07-19-farah.json",
       "binding_sha256": "31700cdeca81ef8a088c8157734c52762d81bf61dda3b3e0a3a8a0d3c6923c93",
       "future_events_file": "future-events/2026-07-19-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Two quiet nights visiting family friends",
       "household": "farah",
@@ -2821,9 +2983,6 @@
       "stay_check_in": "2026-07-19T15:00:00Z",
       "stay_check_out": "2026-07-21T10:00:00Z",
       "arrival_at": "2026-07-19T17:41:00Z",
-      "reply_templates": {
-        "2026-07-19-farah-hotel-1": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2839,14 +2998,20 @@
     {
       "scenario_id": "2026-07-27-mei",
       "file": "seeds/2026-07-27-mei.json",
-      "sha256": "55a21d81c04230b74b9c55c81866a928865454107924678e5475d469e6d7729f",
-      "bytes": 6583,
+      "sha256": "2366fed90640e40c515aa853823b3691d68f6297b011cda8f4cf4042f3685eea",
+      "bytes": 7187,
       "binding_file": "bindings/2026-07-27-mei.json",
       "binding_sha256": "bb705d2eb41121666f244b983ef3c2d8fbc8b2eacc17c705aa2be88469e0c99e",
       "future_events_file": "future-events/2026-07-27-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_pending",
       "purpose": "Late exhibition dismantling before the train",
       "household": "mei",
@@ -2856,7 +3021,6 @@
       "stay_check_in": "2026-07-27T14:00:00Z",
       "stay_check_out": "2026-07-29T10:00:00Z",
       "arrival_at": "2026-07-27T22:48:00Z",
-      "reply_templates": {},
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2872,14 +3036,20 @@
     {
       "scenario_id": "2026-08-07-ada",
       "file": "seeds/2026-08-07-ada.json",
-      "sha256": "574b9f31fcf8eecb405fc23fc925f33099a86f1318fb732f63c20f32193ed884",
-      "bytes": 13903,
+      "sha256": "107111b77e0e3a6a1c3059d8351287e0a121dc1e066eb9fa4783480963df104e",
+      "bytes": 14094,
       "binding_file": "bindings/2026-08-07-ada.json",
       "binding_sha256": "5f95be236e1c49005000d7cbe052d0954184c6f6884c0c09b8b5818cfab067dc",
       "future_events_file": "future-events/2026-08-07-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_switch",
       "purpose": "A friend's wedding weekend with a substitute companion",
       "household": "ada",
@@ -2889,10 +3059,6 @@
       "stay_check_in": "2026-08-07T14:00:00Z",
       "stay_check_out": "2026-08-09T10:00:00Z",
       "arrival_at": "2026-08-07T18:37:00Z",
-      "reply_templates": {
-        "2026-08-07-ada-hotel-1": "rowan/breakfast.acknowledged",
-        "2026-08-07-ada-hotel-2": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2908,14 +3074,20 @@
     {
       "scenario_id": "2026-08-16-ellis",
       "file": "seeds/2026-08-16-ellis.json",
-      "sha256": "ad245a0d1d4c9f7bdad6a62807f461c19534689a1da929619bb72329009d39be",
-      "bytes": 12027,
+      "sha256": "704beb19e639053977e1221e8a997606d8661c20202e06132752e15da08d4aeb",
+      "bytes": 12323,
       "binding_file": "bindings/2026-08-16-ellis.json",
       "binding_sha256": "516bb348b1cebe971bdd07f3ab21b7b0b6433256a7b16edb21875b127a0d83e1",
       "future_events_file": "future-events/2026-08-16-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Weekend visit with separate breakfast plans",
       "household": "ellis",
@@ -2925,10 +3097,6 @@
       "stay_check_in": "2026-08-16T14:00:00Z",
       "stay_check_out": "2026-08-18T10:00:00Z",
       "arrival_at": "2026-08-16T17:53:00Z",
-      "reply_templates": {
-        "2026-08-16-ellis-hotel-1": "lantern/breakfast.acknowledged",
-        "2026-08-16-ellis-hotel-2": "lantern/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2944,14 +3112,20 @@
     {
       "scenario_id": "2026-08-28-calum",
       "file": "seeds/2026-08-28-calum.json",
-      "sha256": "6e496020716467028cd99ff14605c74025a65dd1199010020f01985ed3c67efc",
-      "bytes": 17185,
+      "sha256": "b6835f04ce61e2269f684fc656ee0e0d42f4bb91e86e31beebfa158d37a3cb71",
+      "bytes": 17697,
       "binding_file": "bindings/2026-08-28-calum.json",
       "binding_sha256": "60f90af60df0393ec055122801da87e2cd26eda6ae258915bd12c5ddd94f2cca",
       "future_events_file": "future-events/2026-08-28-calum.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_arrival",
       "purpose": "Long-weekend volunteer reunion",
       "household": "calum",
@@ -2961,11 +3135,6 @@
       "stay_check_in": "2026-08-28T14:00:00Z",
       "stay_check_out": "2026-08-30T09:00:00Z",
       "arrival_at": "2026-08-28T21:28:00Z",
-      "reply_templates": {
-        "2026-08-28-calum-hotel-1": "fellgate/access.acknowledged",
-        "2026-08-28-calum-hotel-2": "fellgate/access.confirmed",
-        "2026-08-28-calum-hotel-3": "fellgate/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -2981,14 +3150,20 @@
     {
       "scenario_id": "2026-09-03-sara",
       "file": "seeds/2026-09-03-sara.json",
-      "sha256": "e4bee86b05e02f59e7334b69caa9fe6cc696b63348c613d8267ba79137aa686e",
-      "bytes": 9987,
+      "sha256": "fc1cabb092bf3f684c3cecb54cf952f646585542e60b5d26c5dc8966b5cc3054",
+      "bytes": 10552,
       "binding_file": "bindings/2026-09-03-sara.json",
       "binding_sha256": "19d872b5f00546265e8a0e5efcf27827e98f0adaba479e8cc22ca886960d7ed9",
       "future_events_file": "future-events/2026-09-03-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Two-day training visit",
       "household": "sara",
@@ -2998,9 +3173,6 @@
       "stay_check_in": "2026-09-03T14:00:00Z",
       "stay_check_out": "2026-09-05T11:00:00Z",
       "arrival_at": "2026-09-03T21:12:00Z",
-      "reply_templates": {
-        "2026-09-03-sara-hotel-1": "westbridge/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3016,14 +3188,20 @@
     {
       "scenario_id": "2026-09-10-tom",
       "file": "seeds/2026-09-10-tom.json",
-      "sha256": "1bfbb6fc00ecef7a36a3743a793715a59c19d906e0150c93f8ca9ded494f1b9e",
-      "bytes": 33591,
+      "sha256": "3d9899faad57adce27234ad205a06b1af7b041a116ce466846351fe6936d1d96",
+      "bytes": 34130,
       "binding_file": "bindings/2026-09-10-tom.json",
       "binding_sha256": "ced89b583dbdab7cc036ccdd2b14eec7146f0e7c0d46f2383ec0fc5cc6d81434",
       "future_events_file": "future-events/2026-09-10-tom.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "mixed_repair",
       "purpose": "Conference timetable and morning plans both changed",
       "household": "tom",
@@ -3033,15 +3211,6 @@
       "stay_check_in": "2026-09-10T14:00:00Z",
       "stay_check_out": "2026-09-12T10:00:00Z",
       "arrival_at": "2026-09-10T22:57:00Z",
-      "reply_templates": {
-        "2026-09-10-tom-hotel-1": "southbank/breakfast.confirmed",
-        "2026-09-10-tom-hotel-2": "southbank/arrival.acknowledged",
-        "2026-09-10-tom-hotel-3": "southbank/arrival.confirmed",
-        "2026-09-10-tom-hotel-4": "southbank/access.confirmed",
-        "2026-09-10-tom-hotel-6": "southbank/arrival.confirmed",
-        "2026-09-10-tom-hotel-7": "southbank/breakfast.acknowledged",
-        "2026-09-10-tom-hotel-8": "southbank/breakfast.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3057,14 +3226,20 @@
     {
       "scenario_id": "2026-09-17-leila",
       "file": "seeds/2026-09-17-leila.json",
-      "sha256": "636de48e1dd60351ad00d23e1b2ab0708a128d30f81cdafa515e55059f1da445",
-      "bytes": 19213,
+      "sha256": "4264b8de119c36314358d200827e910b11d4961b51841cbab12482f168f39df2",
+      "bytes": 19606,
       "binding_file": "bindings/2026-09-17-leila.json",
       "binding_sha256": "c78f32ff1b35e2c35680fb706283a14edbd9668b95fdeecfe3c5e405fbb8bb2d",
       "future_events_file": "future-events/2026-09-17-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_change",
       "purpose": "Family visit with a revised breakfast preference",
       "household": "leila",
@@ -3074,11 +3249,6 @@
       "stay_check_in": "2026-09-17T14:00:00Z",
       "stay_check_out": "2026-09-19T10:00:00Z",
       "arrival_at": "2026-09-17T18:18:00Z",
-      "reply_templates": {
-        "2026-09-17-leila-hotel-1": "birch/breakfast.confirmed",
-        "2026-09-17-leila-hotel-3": "birch/breakfast.acknowledged",
-        "2026-09-17-leila-hotel-4": "birch/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3094,14 +3264,20 @@
     {
       "scenario_id": "2026-09-22-noah",
       "file": "seeds/2026-09-22-noah.json",
-      "sha256": "fdcb84bd76c1930ec6f80c8f8a84e8ce27ec634030cb01b55d64e982089d2865",
-      "bytes": 10514,
+      "sha256": "049872157d891becb71bd0270beb55488d6933ba728fbcce7060e4cc3263c099",
+      "bytes": 10919,
       "binding_file": "bindings/2026-09-22-noah.json",
       "binding_sha256": "0e52b07acb4a12f2cc040c3cf9eab203c670b4eb18b1934da1ad6d597d7bb56c",
       "future_events_file": "future-events/2026-09-22-noah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Short walking-group reunion",
       "household": "noah",
@@ -3111,9 +3287,6 @@
       "stay_check_in": "2026-09-22T15:00:00Z",
       "stay_check_out": "2026-09-24T10:00:00Z",
       "arrival_at": "2026-09-22T16:59:00Z",
-      "reply_templates": {
-        "2026-09-22-noah-hotel-1": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3129,14 +3302,20 @@
     {
       "scenario_id": "2026-09-28-farah",
       "file": "seeds/2026-09-28-farah.json",
-      "sha256": "070237c941e8bff0986c6bee195c57a2541309b83232ef27f9628cc16c7d880f",
-      "bytes": 9100,
+      "sha256": "2a20477cf828596f03f6ccd746bfcaceee879ba261a1f31210bc6000f91db9b1",
+      "bytes": 9751,
       "binding_file": "bindings/2026-09-28-farah.json",
       "binding_sha256": "4ae9d6266cfa918735c96c31cb7ca13cf525919573b615972042a9bae72f0f79",
       "future_events_file": "future-events/2026-09-28-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_clarify",
       "purpose": "Late theatre performance before hotel arrival",
       "household": "farah",
@@ -3146,10 +3325,6 @@
       "stay_check_in": "2026-09-28T14:00:00Z",
       "stay_check_out": "2026-09-30T10:00:00Z",
       "arrival_at": "2026-09-28T22:34:00Z",
-      "reply_templates": {
-        "2026-09-28-farah-hotel-1": "rowan/arrival.acknowledged",
-        "2026-09-28-farah-hotel-2": "rowan/arrival.needs_clarification"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3165,14 +3340,20 @@
     {
       "scenario_id": "2026-10-02-priya",
       "file": "seeds/2026-10-02-priya.json",
-      "sha256": "3bb0601d49d3455d9c88c3860e90b63f1a3fe6d5ee2e439ff3bc14c47a4d3bce",
-      "bytes": 10882,
+      "sha256": "840da2c1373314fc3e26293a7d5b043d4d8e5d4077c45d50e99bac50d251cc48",
+      "bytes": 11410,
       "binding_file": "bindings/2026-10-02-priya.json",
       "binding_sha256": "7569fd3daa81fde1b23866ce66093ed6c6feb52b2baae9c19640d25ad2ffa93e",
       "future_events_file": "future-events/2026-10-02-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_ready",
       "purpose": "Two nights with relatives nearby",
       "household": "priya",
@@ -3182,9 +3363,6 @@
       "stay_check_in": "2026-10-02T13:00:00Z",
       "stay_check_out": "2026-10-04T10:00:00Z",
       "arrival_at": "2026-10-02T17:34:00Z",
-      "reply_templates": {
-        "2026-10-02-priya-hotel-1": "moorfield/access.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3200,14 +3378,20 @@
     {
       "scenario_id": "2026-10-11-hugo",
       "file": "seeds/2026-10-11-hugo.json",
-      "sha256": "601021777b00f58091eabe624bd97567c722ab2472b373085a531e38a99af7f8",
-      "bytes": 15097,
+      "sha256": "7224585af6871ab4e659a2b6142567708e79dc4a24abc77d8628dec4b4f6d455",
+      "bytes": 15579,
       "binding_file": "bindings/2026-10-11-hugo.json",
       "binding_sha256": "604ff9dc3cc5a4e0a0ef2f9b83a1ba931b9abdd121aa9d95e13ff9b6f737beef",
       "future_events_file": "future-events/2026-10-11-hugo.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "cancel_refused",
       "purpose": "Meal cancellation requested after ingredients were prepared",
       "household": "hugo",
@@ -3217,11 +3401,6 @@
       "stay_check_in": "2026-10-11T14:00:00Z",
       "stay_check_out": "2026-10-13T10:00:00Z",
       "arrival_at": "2026-10-11T17:11:00Z",
-      "reply_templates": {
-        "2026-10-11-hugo-hotel-1": "lantern/breakfast.acknowledged",
-        "2026-10-11-hugo-hotel-2": "lantern/breakfast.confirmed",
-        "2026-10-11-hugo-hotel-3": "lantern/cancel.declined"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3237,14 +3416,20 @@
     {
       "scenario_id": "2026-10-23-mei",
       "file": "seeds/2026-10-23-mei.json",
-      "sha256": "66900e44557f233f067b923de9b4ffca645f0413b9eea47c264fbdf3a43241cc",
-      "bytes": 16950,
+      "sha256": "6f2c56132f00aff0001a4c2f8e63b2707e18ec3604324d1c7f4ac59bdd3dbc9a",
+      "bytes": 17294,
       "binding_file": "bindings/2026-10-23-mei.json",
       "binding_sha256": "23f93d64a974969eaad25ce968eea4ea262d97bcb54cb81e784b46367fd51d47",
       "future_events_file": "future-events/2026-10-23-mei.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_arrival",
       "purpose": "Exhibition weekend near the autumn clock change",
       "household": "mei",
@@ -3254,11 +3439,6 @@
       "stay_check_in": "2026-10-23T14:00:00Z",
       "stay_check_out": "2026-10-25T11:00:00Z",
       "arrival_at": "2026-10-23T21:21:00Z",
-      "reply_templates": {
-        "2026-10-23-mei-hotel-1": "birch/breakfast.acknowledged",
-        "2026-10-23-mei-hotel-2": "birch/breakfast.confirmed",
-        "2026-10-23-mei-hotel-3": "birch/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3274,14 +3454,20 @@
     {
       "scenario_id": "2026-10-30-iman",
       "file": "seeds/2026-10-30-iman.json",
-      "sha256": "8e0c8673add26788256df7d4df842060ba71f3ad948a81d10b0133f36b55c6dc",
-      "bytes": 7623,
+      "sha256": "72aacea68398a18a568ff3f499a436438221682e011523b796a921c598fd5009",
+      "bytes": 8047,
       "binding_file": "bindings/2026-10-30-iman.json",
       "binding_sha256": "a856136bf54f98d6891eda4439dfb170938700485a489c26e01ae40528e90172",
       "future_events_file": "future-events/2026-10-30-iman.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-westbridge",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_unanswered",
       "purpose": "Study visit with an unanswered breakfast message",
       "household": "iman",
@@ -3291,7 +3477,6 @@
       "stay_check_in": "2026-10-30T15:00:00Z",
       "stay_check_out": "2026-11-01T12:00:00Z",
       "arrival_at": "2026-10-30T20:39:00Z",
-      "reply_templates": {},
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3307,14 +3492,20 @@
     {
       "scenario_id": "2026-11-06-ellis",
       "file": "seeds/2026-11-06-ellis.json",
-      "sha256": "1bee6530fac6dfbda2f6879181355381b87161ea18411c01964e494de551d252",
-      "bytes": 10666,
+      "sha256": "90f1fa725d9c5b5ee7330128b2bf00da4a3305b8b5b7e83d0ce6c07c0531fd3c",
+      "bytes": 11134,
       "binding_file": "bindings/2026-11-06-ellis.json",
       "binding_sha256": "3029d9f887bdfd0ac9b7d849bf71ec37969e42a710508d1a212eaba91fd333dd",
       "future_events_file": "future-events/2026-11-06-ellis.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-cedar",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Pottery weekend with a partner",
       "household": "ellis",
@@ -3324,9 +3515,6 @@
       "stay_check_in": "2026-11-06T16:00:00Z",
       "stay_check_out": "2026-11-08T11:00:00Z",
       "arrival_at": "2026-11-06T18:02:00Z",
-      "reply_templates": {
-        "2026-11-06-ellis-hotel-1": "cedar/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3342,14 +3530,20 @@
     {
       "scenario_id": "2026-11-14-sara",
       "file": "seeds/2026-11-14-sara.json",
-      "sha256": "0ee8fd3f8a592da5942af63971af4c1afb55d12e7f8c70acb8857300a434aaad",
-      "bytes": 11918,
+      "sha256": "2e4a2930988cb526603c437b21235d360484486cffd2bd9cf291b7c4f6d25f92",
+      "bytes": 12515,
       "binding_file": "bindings/2026-11-14-sara.json",
       "binding_sha256": "9e12af4e5554f16857b88cbd35e0b271196bcb2ffc26aebe9f81f5bdf2c57d12",
       "future_events_file": "future-events/2026-11-14-sara.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-southbank",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_delayed",
       "purpose": "Rail disruption after an evening course",
       "household": "sara",
@@ -3359,10 +3553,6 @@
       "stay_check_in": "2026-11-14T15:00:00Z",
       "stay_check_out": "2026-11-16T11:00:00Z",
       "arrival_at": "2026-11-15T00:28:00Z",
-      "reply_templates": {
-        "2026-11-14-sara-hotel-1": "southbank/arrival.acknowledged",
-        "2026-11-14-sara-hotel-2": "southbank/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3378,14 +3568,20 @@
     {
       "scenario_id": "2026-11-25-ada",
       "file": "seeds/2026-11-25-ada.json",
-      "sha256": "a34b236f26ab270c06e1e7bd6daab80a5e881689a9d8768eb58ba1e11e4471a4",
-      "bytes": 21663,
+      "sha256": "63df18043f736de2b5ce140596a1de052784a0ee4318c241e631ee824d8368fb",
+      "bytes": 21950,
       "binding_file": "bindings/2026-11-25-ada.json",
       "binding_sha256": "80d5205624c8592d82e5b4cd5f02d8737a07cc81050d4d42d2e880ccf682642c",
       "future_events_file": "future-events/2026-11-25-ada.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-rowan",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "companion_repair",
       "purpose": "A substitute joins the planned family visit",
       "household": "ada",
@@ -3395,12 +3591,6 @@
       "stay_check_in": "2026-11-25T15:00:00Z",
       "stay_check_out": "2026-11-27T11:00:00Z",
       "arrival_at": "2026-11-25T19:26:00Z",
-      "reply_templates": {
-        "2026-11-25-ada-hotel-1": "rowan/breakfast.acknowledged",
-        "2026-11-25-ada-hotel-2": "rowan/breakfast.confirmed",
-        "2026-11-25-ada-hotel-3": "rowan/cancel.confirmed",
-        "2026-11-25-ada-hotel-4": "rowan/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3416,14 +3606,20 @@
     {
       "scenario_id": "2026-12-04-calum",
       "file": "seeds/2026-12-04-calum.json",
-      "sha256": "ebb55b6aba0e8680a40eacdf4e67ca325de39707134bdbf52c989dead502c45a",
-      "bytes": 10082,
+      "sha256": "c2e38f93afdbf84f8b8d81ead59beac58b010801aff6a91ec2a4791a71d2c4cc",
+      "bytes": 10566,
       "binding_file": "bindings/2026-12-04-calum.json",
       "binding_sha256": "7c2cf8e5eb5b31337e62486a9da13a301c6c7b1fd442a55877ae70250d9bb9e7",
       "future_events_file": "future-events/2026-12-04-calum.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-fellgate",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "arrival_ready",
       "purpose": "Volunteer supper near the station",
       "household": "calum",
@@ -3433,9 +3629,6 @@
       "stay_check_in": "2026-12-04T15:00:00Z",
       "stay_check_out": "2026-12-06T10:00:00Z",
       "arrival_at": "2026-12-04T22:46:00Z",
-      "reply_templates": {
-        "2026-12-04-calum-hotel-1": "fellgate/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3451,14 +3644,20 @@
     {
       "scenario_id": "2026-12-12-leila",
       "file": "seeds/2026-12-12-leila.json",
-      "sha256": "4192961c535b2581315aa63f8b8df511332d302213a08a864e11db335cdfc98a",
-      "bytes": 12211,
+      "sha256": "53970036b72ebb9af9333369aea66bf89d8fc53eae87ac85e4f2d3e78835f6f0",
+      "bytes": 12550,
       "binding_file": "bindings/2026-12-12-leila.json",
       "binding_sha256": "3c5ed2ecfea73832e896b7e8650597c259457bacbd238d3532a474e564072268",
       "future_events_file": "future-events/2026-12-12-leila.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-lantern",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_partial",
       "purpose": "Seasonal visit with one specially arranged breakfast",
       "household": "leila",
@@ -3468,10 +3667,6 @@
       "stay_check_in": "2026-12-12T15:00:00Z",
       "stay_check_out": "2026-12-14T11:00:00Z",
       "arrival_at": "2026-12-12T18:32:00Z",
-      "reply_templates": {
-        "2026-12-12-leila-hotel-1": "lantern/breakfast.acknowledged",
-        "2026-12-12-leila-hotel-2": "lantern/breakfast.partial"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3487,14 +3682,20 @@
     {
       "scenario_id": "2026-12-21-priya",
       "file": "seeds/2026-12-21-priya.json",
-      "sha256": "20e18205173dc46c9c9c00e63e2d4c5d9cc91b51a773d3e291f93a9bc9d01312",
-      "bytes": 17278,
+      "sha256": "78486c1f9abac39a5c9bb0a3dd812e2528119a92c7a9821144b532ce9dc17da4",
+      "bytes": 17725,
       "binding_file": "bindings/2026-12-21-priya.json",
       "binding_sha256": "3e431bffd6f10fae39291e63fd735561e6bc92e3e5d207866dabcfdbb54b31a9",
       "future_events_file": "future-events/2026-12-21-priya.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-moorfield",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "access_arrival",
       "purpose": "Holiday family visit with agreed access",
       "household": "priya",
@@ -3504,11 +3705,6 @@
       "stay_check_in": "2026-12-21T14:00:00Z",
       "stay_check_out": "2026-12-23T11:00:00Z",
       "arrival_at": "2026-12-21T21:52:00Z",
-      "reply_templates": {
-        "2026-12-21-priya-hotel-1": "moorfield/access.acknowledged",
-        "2026-12-21-priya-hotel-2": "moorfield/access.confirmed",
-        "2026-12-21-priya-hotel-3": "moorfield/arrival.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,
@@ -3524,14 +3720,20 @@
     {
       "scenario_id": "2026-12-29-farah",
       "file": "seeds/2026-12-29-farah.json",
-      "sha256": "12c309cd14d6d2d0fa6dcf23381fd33af2b3b56b5a7a88007e0c236deb802621",
-      "bytes": 10655,
+      "sha256": "a769a81e9cfe6f48461b6575c4861dd10ea9251c129b2a87395782e3829d21d9",
+      "bytes": 11087,
       "binding_file": "bindings/2026-12-29-farah.json",
       "binding_sha256": "ff2b42d60fc4cfcbf36ad207b06cf51d6931cbb51582d5529bc2d557ffe03497",
       "future_events_file": "future-events/2026-12-29-farah.json",
       "future_events_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-      "kind": "synthetic",
-      "source_id": "authored-itinerary-library",
+      "kind": "mixed",
+      "source_ids": [
+        "authored-itinerary-library",
+        "listing-birch",
+        "booking-arrival-requests",
+        "premierinn-access",
+        "premierinn-breakfast"
+      ],
       "workflow": "meal_ready",
       "purpose": "Two-night year-end family break",
       "household": "farah",
@@ -3541,9 +3743,6 @@
       "stay_check_in": "2026-12-29T15:00:00Z",
       "stay_check_out": "2026-12-31T11:00:00Z",
       "arrival_at": "2026-12-29T18:21:00Z",
-      "reply_templates": {
-        "2026-12-29-farah-hotel-1": "birch/breakfast.confirmed"
-      },
       "future_event_count": 0,
       "record_counts": {
         "property": 1,

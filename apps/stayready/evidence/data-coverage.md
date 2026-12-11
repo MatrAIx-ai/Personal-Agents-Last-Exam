@@ -1,12 +1,12 @@
 # Delivered dataset coverage
 
-The delivered evaluation library contains **96 independent, loadable synthetic scenarios** across January 2025 through December 2026. Each run retains one fictional property, one fixed two-night reservation and exactly two current guests, with one additional known person available for companion replacement. Across independent runs, **8 properties, 13 stable household/account profiles and 39 stable people** provide different service settings and travel purposes. This does not introduce multi-property operations: every loaded world still contains one property and stay. The same household can recur, but loading a scenario does not import its other stays.
+The delivered evaluation library contains **96 independent, loadable mixed scenarios** across January 2025 through December 2026. Each run retains one real listing with fictional operations, one fixed two-night reservation and exactly two current guests, with one additional known person available for companion replacement. Across independent runs, **8 properties, 13 stable household/account profiles and 39 stable people** provide different service settings and travel purposes. This does not introduce multi-property operations: every loaded world still contains one property and stay. The same household can recur, but loading a scenario does not import its other stays.
 
-[contribution/dataset.json](../contribution/dataset.json) declares the runtime baseline and delivered evaluation library together. Its `expected_counts.records: 20` describes the small baseline required by the public bundle validator. The `authored-itinerary-library` source links the separate, schema-valid [full evaluation declaration](../datasets/declaration.json), which declares **1,984 synthetic records**. [manifest.json](../datasets/manifest.json) indexes all 96 seed files, individual trusted bindings, initial virtual times, future-event files, counts and hashes. The baseline does not stand in for the evaluation library.
+[contribution/dataset.json](../contribution/dataset.json) declares the runtime baseline and delivered evaluation library together. Its `expected_counts.records: 20` describes the small baseline required by the public bundle validator. The `authored-itinerary-library` source links the separate, schema-valid [full evaluation declaration](../datasets/declaration.json), which declares **1,984 records**, split into 96 mixed property records and 1,888 synthetic records. [manifest.json](../datasets/manifest.json) indexes all 96 seed files, individual trusted bindings, initial virtual times, future-event files, counts and hashes. The baseline does not stand in for the evaluation library.
 
 ## Authored situations and causal variation
 
-Three versioned inputs expose the generation choices: [profiles.json](../datasets/authored/profiles.json) contains fictional property and person-specific service facts; [itineraries.json](../datasets/authored/itineraries.json) contains the 96 dated travel situations and complete explicit timelines; [reply-templates.json](../datasets/authored/reply-templates.json) contains service/outcome-specific hotel wording. Dates, participants, source observations, requests, departmental receipts and decisions are authored entries. The generator does not use random jitter, index-based modulo cycles or an evenly rotated factorial grid.
+The [observations](../datasets/observations.json), [fictional profiles](../datasets/authored/profiles.json), [dated itineraries and notes](../datasets/authored/itineraries.json) and [individual hotel messages](../datasets/authored/replies.json) are versioned inputs. Each scenario has a trusted binding, explicit local times and person-specific source notes. Each message is keyed to its event and can be checked against the resulting terms. Booking references use an opaque digest of the stable trip and hotel identifiers.
 
 The library gives greater weight to ordinary single-service arrangements than complicated repairs. Work visits, family events and leisure plans motivate the trips. Kitchen schedules, unattended reception, changed transport, route notices and companion substitutions explain decisions and timing. These are author choices, not estimated population probabilities. Monthly counts range from two to six. Workflow check-in dates overlap instead of occupying fixed day-of-month bands.
 
@@ -22,8 +22,9 @@ Its `item4_sources_and_needs.active_needs_per_seed` field counts all non-null sl
 | Sources per seed | 23 seeds have one; 60 have two; 13 have three. |
 | Non-null need slots, including earlier guests | 6 seeds have none; 63 have one; 22 have two; 3 have three; 2 have four. |
 | Access slots | 15 contain an active functional need; 273 are unused. |
-| Reply wording | 104 authored templates are available; **50 template IDs are actually used**, producing 199 populated messages. Date/name substitutions do not count as new authored templates. |
+| Hotel and private text | 199 distinct prior messages plus one separate future answer. All 182 private notes are distinct. The checker rejects duplicates and verifies the event to message mapping. |
 | Local times of day | 157 distinct source-observation times and 122 distinct request times, without a fixed source/request offset. |
+| Arrival windows | 38 historical confirmations cover 13 lengths from 30 to 150 minutes, specified in local time on the corresponding itinerary step. |
 | Reply timing | Of 199 replies, 180 cross a local midnight after submission, 61 arrive at least 48 hours later, and 75 submission-to-reply intervals span a weekend. These counts overlap. |
 | Session clock to arrival | 91 distinct gaps; the exact frequency table is retained. |
 
@@ -44,9 +45,17 @@ The generator executes public plugin `request.preview`, `request.submit`, `reque
 
 Sources are available before actions use them. Replies follow their submissions; loaded decisions and operations precede each scenario's `initial_time`. Events are drained chronologically around intervening actions. One authored hotel reply occurs after its initial clock: it is exported separately under `future-events/` and excluded from loaded history and date counts. Future service dates describe obligations, not completed stays. No Task answer labels are inserted into loaded business records.
 
-## Synthetic provenance and limits
+## Provenance and limits
 
-All **1,984** App records are authored synthetic data, including prospective scenarios. Real and mixed guest records are both **zero**; no real-data anchor is claimed. Product references in [reference/sources.json](reference/sources.json) are workflow comparisons and excluded from guest-data/date totals. Fictional profiles do not depict actual guest or hotel records.
+The ledger separates **12 real public observations** from the 1,984 runtime records. Public observations enter `property` through [listings.cjs](../scripts/listings.cjs). The public MCP inspector returns those fields. The date of a rating describes a snapshot, never a historical guest action.
+
+| Collected | Public observations | Use and scope |
+| --- | ---: | --- |
+| 2026-11-26 | 3 | [Booking.com](https://www.booking.com/tpi_faq.html) on contacting the property for late arrival, [hub by Premier Inn](https://www.premierinn.com/gb/en/faq/hub-disabled-access.html) on route segments and [Premier Inn](https://www.premierinn.com/gb/en/faq/premier-inn-breakfast.html) on meal changes. The ledger links the hashed captures. Guidance is phrased as advice to check with reception. No hotel-specific promise follows from these sources. |
+| 2026-12-02 | 1 | King's Cross public hotel details for the baseline and six controls, including a 4/5 Tripadvisor aggregate from 7,406 reviews. |
+| 2026-12-11 | 8 | Eight hotel profiles with public names, amenities, dated review aggregates and geographic facts used by the evaluation seeds. Indexed pages can be older than retrieval. [Map extracts](../gui/public/maps/sources.json) and [photo records](../gui/public/media/provenance.json) have their own dates and rights. |
+
+The checksums cover normalized facts and linked capture files where available. The public pages have no accessible archive of prior private reservations and conversations. The **96 mixed property records** combine public facts with invented operating hours, access routes and policies. The other **1,888 records are synthetic**, including all personal data and dates after collection. Reusing a fact across stays does not add observations to the public totals. The public contract uses `collected` and `reused` for the real sources. Empty attachment counts are independent of packaged GUI media.
 
 Each seed has its own trusted account/owner binding. A household's person IDs retain the same identities across appearances; the checker rejects identity conflicts. Ordinary local business IDs can recur in isolated runs, whose full record identity is `(scenario_id, record_type, id)`. This differs from assigning different people to the same persistent account. Bindings and authored catalogs are support files, not extra loaded App records.
 
@@ -98,7 +107,7 @@ The **932 undated records** comprise 384 static property/person records and 548 
 | 2026-11 | 3 | 66 | 13 | 10 | 21 |
 | 2026-12 | 4 | 77 | 15 | 10 | 21 |
 
-Monthly record counts are grouped by check-in month. Date distributions use actual local record dates, so advance requests can contribute occurrences in an earlier month. All 24 months contain scenarios and 15–28 represented dates. Tasks select relevant worlds and enforce their own first-session cutoff; the full library is not automatically personal history.
+Monthly record counts are grouped by check-in month. Each row has one mixed record per scenario. The remaining records are synthetic. The machine report includes each month’s full breakdown by record source, partition and observation month. Date distributions use actual local record dates, so advance requests can contribute occurrences in an earlier month. All 24 months contain scenarios and 15–28 represented dates. Tasks select relevant worlds and enforce their own first-session cutoff; the full library is not automatically personal history.
 
 ## Reproduce and query
 
@@ -118,4 +127,4 @@ The MCP driver uses real public runtime `prepare`/`Client` interfaces (`PALE_RUN
 
 Each report row retains seed/binding hashes, initial clock, load result/version, correlation ID, retrieved request/reply summaries and history/state hashes. Complete seed bodies remain at their recorded paths and hashes. `STAYREADY_REPORT_DIR` controls the destination; the default is `apps/stayready/.artifacts/dataset`. The final checked evidence index links the submission run.
 
-**Revision validation:** dedicated dataset tests **4/4 passed**, and real Infra/Agent MCP loading and retrieval **96/96 passed** on Node v22.23.5 with public runtime 1.6.0. All **142 requests and 391 history records** were loaded and retrieved. Both coverage boundaries were reached; private source background was absent and inspection did not change persisted state. Final package hashes are recorded with submission evidence after the package is frozen.
+The [retained test summary](runs/summary.json) and [MCP results](runs/dataset-mcp.json) report the current run, including all 96 loads, 142 requests and 391 history records.

@@ -73,7 +73,7 @@ try {
   run('dataset-invariants', node22, ['--test', path.join(isolatedApp, 'tests/dataset.test.cjs')]);
   run('example', node22, [path.join(isolatedApp, 'examples/run.cjs')]);
   run('package-start', node22, [path.join(isolatedApp, 'tests/package-start.cjs')]);
-  for (const [name, file] of [['fixture-controls', 'tests/fixture-controls.cjs'], ['mcp-flow', 'tests/mcp-flow.cjs'], ['dependencies', 'tests/dependencies.cjs'], ['dataset-check', 'scripts/check-dataset.cjs'], ['dataset-mcp', 'tests/dataset-mcp.cjs'], ['browser', 'tests/browser.test.cjs']]) {
+  for (const [name, file] of [['fixture-controls', 'tests/fixture-controls.cjs'], ['mcp-flow', 'tests/mcp-flow.cjs'], ['dependencies', 'tests/dependencies.cjs'], ['dataset-check', 'scripts/check-dataset.cjs'], ['dataset-mcp', 'tests/dataset-mcp.cjs'], ['browser', 'tests/browser.test.cjs'], ['dataset-browser', 'tests/dataset-browser.cjs']]) {
     run(name, node22, [path.join(isolatedApp, file)]);
   }
   run('mcp-base', node22, [path.join(isolatedApp, 'tests/mcp-flow.cjs')], { PALE_RUNTIME_ROOT: baseRuntime, STAYREADY_REPORT_DIR: path.join(output, 'base') });
@@ -120,6 +120,7 @@ try {
       public_verifiers: ['verify-node18', 'verify-node22', 'verify-base'].map(name => ({ name, checks: read(path.join(output, name + '.json')).checks.length })),
       mcp: read(path.join(output, 'mcp-flow.json')).checks.length, dependencies: read(path.join(output, 'dependencies.json')).checks.length,
       browser: browser.checks.length, screenshots: browser.screenshots.length, dataset_scenarios: dataset.scenarios.length,
+      dataset_browser_pages: read(path.join(output, 'dataset-browser.json')).rows.reduce((n, row) => n + row.pages.length, 0),
       platform_stages: read(path.join(output, 'platform/summary.json')).stages.length,
       upstream_browser_apps: read(path.join(output, 'upstream-web/report.json')).apps.length,
       upstream_lyra_browser_checks: read(path.join(output, 'lyra/report.json')).checks.length } };

@@ -129,6 +129,83 @@
           },
           "minItems": 1,
           "maxItems": 10
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350
+        },
+        "facilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 85
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lng": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "map": {
+              "type": "string",
+              "pattern": "^/maps/[a-z][a-z-]{0,60}\\.jpg$"
+            },
+            "attribution": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150
+            }
+          },
+          "required": [
+            "lat",
+            "lng",
+            "map",
+            "attribution"
+          ],
+          "additionalProperties": false
+        },
+        "rating": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000000
+            },
+            "scale": {
+              "const": 5
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 70
+            }
+          },
+          "required": [
+            "score",
+            "count",
+            "scale",
+            "source"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

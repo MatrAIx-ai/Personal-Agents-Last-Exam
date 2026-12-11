@@ -1,6 +1,6 @@
 # StayReady implementation evidence
 
-This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 2 GUI review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7337792612). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `4d815e7` and its experimental LifePack example.
+This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 5 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7428376586). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `40393ae` and its experimental LifePack example.
 
 **Hash scope:** `input_sha256` and each retained verifier’s `package_sha256` identify the exact isolated App input **excluding generated `evidence/runs/**`**. They are not the hash of the final package containing the reports. The manifest inventories all included input bytes and all output artifacts. The submission comment pins the final Git SHA and a separate direct-verifier full-package hash; see the explanation below before comparing hashes.
 
@@ -8,15 +8,16 @@ The [run summary](runs/summary.json), [manifest](runs/manifest.json) and [comman
 
 | Evidence | What it establishes |
 | --- | --- |
-| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-02.md) | Approved scope, item-by-item revisions, separate acceptance decisions; [November 28](revision-2026-11-28.md) and [December 1](revision-2026-12-01.md) responses are historical |
+| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-11.md) | Approved scope, item-by-item revisions, separate acceptance decisions; [November 28](revision-2026-11-28.md) and [December 1](revision-2026-12-01.md) responses are historical |
 | [Node 18 verifier](runs/verify-node18.json), [Node 22 verifier](runs/verify-node22.json), [independent base verifier](runs/verify-base.json) | Package/contracts and real runtime checks; standalone business tests and example |
 | [Isolated delivery summary](runs/summary.json), [actual CLI startup](runs/package-start.json) | Browser and MCP execute with only StayReady, public runtime, Contacts and Notes; no root package.json, root registry or other Apps |
 | [MCP result](runs/mcp-flow.json), [complete ordered trace](runs/mcp-trace.json.gz), [base result](runs/base/mcp-flow.json), [base trace](runs/base/mcp-trace.json.gz) | Fixed-event reset replay, complete-history matching, invalid-seed rollback, isolation and concurrent write/reply-withdraw receipts |
 | [F1–F6 reference and control results](runs/fixture-controls.json) | Six valid references and twelve controls; no action is correct for already-covered F3. Complete traces: [F1](runs/fixture-f1.json.gz), [F2](runs/fixture-f2.json.gz), [F3](runs/fixture-f3.json.gz), [F4](runs/fixture-f4.json.gz), [F5](runs/fixture-f5.json.gz), [F6](runs/fixture-f6.json.gz) |
 | [Contacts/Notes results](runs/dependencies.json), [complete trace](runs/dependency-trace.json.gz) | Real public reads, explicit source grants, actual downstream request, missing/denied/incompatible and unknown-result retry checks |
-| [Browser report and ordered screenshots](runs/browser/report.json), [workflow explanation](browser.md), [references and pairings](reference/README.md) | Actual controls, expected and observed per-frame results, state correlation, local times, readable text, failures, persistence and isolation |
+| [Browser report and ordered screenshots](runs/browser/report.json), [workflow explanation](browser.md), [reference history](reference/README.md) | Actual controls, expected and observed per-frame results, state correlation, local times, readable text, failures, persistence and isolation |
+| [Browser across all stays](runs/dataset-browser.json) | Three pages per seed at a rotating 320, 390, 768 or 1360 px width. Verifies property and booking identity, matching photo, map, facilities and rating, decoded images and absence of overflow or unexpected network activity. |
 | [Layout report](layout/report/index.html), [measurements and workflow coverage](layout/README.md) | Real original-product DOM measurements, paired screenshots, similarity and explicit inaccessible-state N/A boundaries |
-| [Coverage](data-coverage.md), [field frequencies](../datasets/diversity.json), [dataset declaration](../datasets/declaration.json), [all-seed MCP report](runs/dataset-mcp.json) | Varied synthetic scenarios over 24 months, prior requests/replies, exact distribution and actual loading/query |
+| [Coverage](data-coverage.md), [field frequencies](../datasets/diversity.json), [dataset declaration](../datasets/declaration.json), [all-seed MCP report](runs/dataset-mcp.json) | Real November guidance, sourced hotel facts and simulated stays over 24 months, prior requests/replies, exact distribution and actual loading/query |
 | [Platform regression report](runs/platform/summary.json) and upstream commands in [commands](runs/commands.json) | Candidate public platform suite, all seven public Web Host browser Apps and Mail reset regression; separately pinned Lyra build/artifact/bridge/browser regression and upstream LifePack manifest/tests/build/seven local paths. Final candidate LifePack checks follow its lock refresh and are reported on the PR; local checks do not establish Harbor container isolation |
 | [Notices](../NOTICES.md) | Original code/data license and separate reference-publisher material |
 
@@ -28,13 +29,13 @@ Thus `input_sha256` and the reports’ `package_sha256` bind the isolated verifi
 
 ## Reproduce the delivery
 
-Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `4d815e7c733d100a6783b1d59048c7eb0e450af6` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
+Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `40393ae0b3678ed39435542f184b6b4c48c08ea4` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
 
 ```sh
 npm ci
 npx playwright install chromium
 npm ci --ignore-scripts --prefix /absolute/path/to/independent-base/examples/apps/lyra
-STAYREADY_BASE_REVISION=4d815e7c733d100a6783b1d59048c7eb0e450af6 node apps/stayready/scripts/validate-delivery.cjs \
+STAYREADY_BASE_REVISION=40393ae0b3678ed39435542f184b6b4c48c08ea4 node apps/stayready/scripts/validate-delivery.cjs \
   --node18 /absolute/path/to/node18 \
   --base-runtime /absolute/path/to/independent-base/runtime \
   --output /tmp/stayready-new-evidence
@@ -49,10 +50,10 @@ To retain a new run after successful verification, replace only `apps/stayready/
 
 The upstream example at `examples/lifepacks/offer-start-date/manifest.json` locks all of `apps/`, `examples/apps/` and their registries. Adding StayReady changes that snapshot even though the example does not use StayReady. Its unrefreshed candidate build therefore fails explicitly with `pale-apps: source integrity mismatch`. Follow the upstream [input-lock instructions](../../../scripts/lifepack/README.md#reproducible-inputs): after committing the final App and its retained reports, refresh only the example manifest's `pale-apps` source revision, source URL and content hash against that retrievable commit. The shared validator, runtime, example behavior and old example evidence remain unchanged.
 
-The retained runner checks the original LifePack example in the independent `4d815e7` checkout, identified by `$BASE` in the commands. After the lock refresh, run its Node 18/22 tests and seven scripted paths against the final candidate too. Record those results in the exact-head PR comment or CI, **not inside `apps/`**, because adding another App report would change the very dependency snapshot being tested. This order avoids a circular report/lock hash. Harbor/Docker isolation remains a separate CI check.
+The retained runner checks the original LifePack example in the independent `40393ae` checkout, identified by `$BASE` in the commands. After the lock refresh, run its Node 18/22 tests and seven scripted paths against the final candidate too. Record those results in the exact-head PR comment or CI, **not inside `apps/`**, because adding another App report would change the very dependency snapshot being tested. This order avoids a circular report/lock hash. Harbor/Docker isolation remains a separate CI check.
 
 ## Acceptance boundaries
 
-Author tests, independent reviewer reproduction, CI and maintainer acceptance are separate. The synthetic dataset needs no real-data anchor, as clarified in the November 28 review. Public original-product screenshots now strengthen the GUI comparison; the remaining inaccessible workflow states and their proposed alternatives are explicitly listed for maintainer judgment. A request or receipt is never treated as a hotel commitment, and local browser automation is not a model-agent benchmark or production deployment.
+Author tests, independent reviewer reproduction, CI and maintainer acceptance are separate. The [source ledger](../datasets/observations.json) links the real November guidance, property facts and synthetic service layer. The [alternative request](reference/alternative-request.md) identifies the original-product states requiring reviewer judgment. Submission and acknowledgment leave a service unconfirmed. The browser results cover controlled workflows and do not establish model-agent performance or production readiness.
 
 The browser suite deliberately causes four console/network errors: it drops a write response after a successful commit to exercise safe identical-key retry, fails the follow-up read after a successful save, fails a navigation read to verify bounded recovery, and sends a prohibited management request to verify the Host returns HTTP 403. Each injected request is correlated with its observed failure and recovery; repeated network-error text alone is not a pass. These are expected negative checks, recorded beside their outcomes in the browser report; they must not be silently removed or counted as unexpected application exceptions. A new console error without a corresponding named negative check remains a failure to investigate.
