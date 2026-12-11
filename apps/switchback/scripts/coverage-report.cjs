@@ -211,6 +211,7 @@ function report() {
       edits.push(...groups.values());
     }
   }
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures/real/provenance.json'), 'utf8'));
   const calibrated = ['high-country', 'desert-rivers'].map(name => JSON.parse(fs.readFileSync(path.join(ROOT, `fixtures/provenance/${name}.json`), 'utf8')).claims_calibration || null);
   return {
     schema: 'switchback.coverage.v1',
@@ -225,6 +226,7 @@ function report() {
     origin,
     global: {distinct_dates: g.length, earliest: g[0] || null, latest: g.at(-1) || null, empty_months: globalMonths.filter(m => !m.distinct_dates).map(m => m.month), months: globalMonths},
     not_counted: {scenario_schedules: schedules},
+    collection: real.collection,
     edits,
     claims: {
       label: 'synthetic',
@@ -271,6 +273,22 @@ function markdown(r) {
     L.push('');
   }
   L.push('minimal is synthetic in every kind and month (the proposal\'s worked example; its clock, 2027-05-20, lies after the window).');
+  const c = r.collection, n = x => x.toLocaleString('en-US');
+  L.push('', '## How the real data was collected', '');
+  L.push('Counted by `scripts/extract-real-data.cjs` from the raw files (kept outside the repository) and stored in `fixtures/real/provenance.json` under `collection`.', '');
+  L.push(`- **RIDB full export:** file dated ${c.ridb_export.last_modified} (Last-Modified), downloaded ${c.ridb_export.downloaded_at}. ${n(c.ridb_export.facilities)} facilities, ${n(c.ridb_export.campgrounds)} of them campgrounds (${n(c.ridb_export.reservable)} reservable, ${n(c.ridb_export.with_campsites)} with at least one campsite, ${n(c.ridb_export.reservable_with_overnight_sites)} reservable with overnight sites). ${n(c.ridb_export.campsites_all_types)} campsites in all (${n(c.ridb_export.overnight_campsites_all_types)} overnight), ${n(c.ridb_export.campsites)} of them at campgrounds.`);
+  for (const [name, x] of Object.entries(c.regions)) {
+    const agencies = Object.entries(x.by_agency).map(([a, k]) => `${k} ${a}`).join(', ');
+    L.push(`- **Regions considered, ${name}:** the ${x.recreation_areas} recreation areas its campgrounds belong to (${agencies}; named nowhere in the package, so no record links to a real listing). ${x.campgrounds} campgrounds, ${x.reservable} reservable, ${x.reservable_with_overnight_sites} reservable with overnight sites; ${n(x.campsites)} campsites (${n(x.overnight_campsites)} overnight). Sampled: ${x.sampled.campgrounds}, all reservable with overnight sites.`);
+  }
+  const pg = (label, p) => `${label}: ${p.pages} pages, ${p.live} live and ${p.wayback} Wayback Machine snapshots${p.refused ? ` (${p.refused} refused with 403, nothing read)` : ''}; snapshots dated ${p.snapshots_from} to ${p.snapshots_to}`;
+  L.push(`- **Agency pages** (Forest Service, National Park Service, Army Corps of Engineers, and the Recreation.gov data-terms page), fetched ${c.agency_pages.fetched.fetched_from} to ${c.agency_pages.fetched.fetched_to}. ${pg('Fetched', c.agency_pages.fetched)}. ${pg('Used', c.agency_pages.used)}. ${pg('Read but not used', c.agency_pages.not_used)}.`);
+  L.push('', 'How the 13 campgrounds were chosen. The choice was made by hand in round 7 and its reasons were not written down then; the criteria below are reconstructed from `selection.json` and the export, in the order they narrow the field, and the counts above confirm the first three for every sampled campground.', '');
+  L.push('1. In the recreation areas around each fixture\'s account home (high-country: the mountains around the home city; desert-rivers: the desert lakes and rivers within a day\'s drive).');
+  L.push('2. A campground in RIDB that is reservable and has overnight individual campsites with their attributes (type, loop, people, vehicle length, hookups, accessibility, pets).');
+  L.push('3. An agency page, live or a Wayback Machine snapshot from 2025-2026, that gives its season and nightly fees, so seasons, closures and prices are published rather than invented.');
+  L.push('4. Open in the 2025 and 2026 seasons (in the park, campgrounds the 2025 page lists as closed for the season were left out).');
+  L.push('5. Together, every filter the proposal checks has sites on both sides (electric and not, walk-in and drive-up, long and short vehicle limits, accessible and not), within about 250-400 sites per fixture: hence 341 and 345 sites, and only the odd-numbered sites of the three largest desert campgrounds.');
   L.push('', '## Edited and invented facts', '');
   L.push('Every site, policy, closure and alert of the two real-derived fixtures that is not labelled real, grouped by its note. Two edits were questioned in review 9 and were checked again against the round 7 raw data:', '');
   L.push('- **Pets not allowed.** No campsite in the 13 sampled campgrounds is marked pets not allowed in the RIDB export (all are Yes or blank). In their recreation areas only two single rental cabins are; the nearest campgrounds with such campsites are 164 and 169 miles from the samples, in other national forests. A real one cannot replace the edit without a different campground, so the edited sites keep their IDs and stay labelled mixed, with that reason in their note.');

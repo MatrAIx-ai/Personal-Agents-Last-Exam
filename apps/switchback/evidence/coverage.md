@@ -118,6 +118,23 @@ desert-rivers:
 
 minimal is synthetic in every kind and month (the proposal's worked example; its clock, 2027-05-20, lies after the window).
 
+## How the real data was collected
+
+Counted by `scripts/extract-real-data.cjs` from the raw files (kept outside the repository) and stored in `fixtures/real/provenance.json` under `collection`.
+
+- **RIDB full export:** file dated Mon, 07 Dec 2026 18:47:09 GMT (Last-Modified), downloaded 2026-12-08T16:54:35Z. 15,481 facilities, 5,841 of them campgrounds (5,002 reservable, 5,000 with at least one campsite, 4,476 reservable with overnight sites). 133,182 campsites in all (130,535 overnight), 133,148 of them at campgrounds.
+- **Regions considered, high-country:** the 3 recreation areas its campgrounds belong to (2 FS, 1 NPS; named nowhere in the package, so no record links to a real listing). 148 campgrounds, 122 reservable, 121 reservable with overnight sites; 3,537 campsites (3,533 overnight). Sampled: 7, all reservable with overnight sites.
+- **Regions considered, desert-rivers:** the 3 recreation areas its campgrounds belong to (1 FS, 1 NPS, 1 USACE; named nowhere in the package, so no record links to a real listing). 42 campgrounds, 31 reservable, 31 reservable with overnight sites; 1,334 campsites (1,331 overnight). Sampled: 6, all reservable with overnight sites.
+- **Agency pages** (Forest Service, National Park Service, Army Corps of Engineers, and the Recreation.gov data-terms page), fetched 2026-12-08T17:02:18Z to 2026-12-08T17:36:40Z. Fetched: 66 pages, 22 live and 44 Wayback Machine snapshots (2 refused with 403, nothing read); snapshots dated 2024-01-11 to 2026-10-12. Used: 32 pages, 9 live and 23 Wayback Machine snapshots; snapshots dated 2025-01-03 to 2026-07-22. Read but not used: 34 pages, 13 live and 21 Wayback Machine snapshots (2 refused with 403, nothing read); snapshots dated 2024-01-11 to 2026-10-12.
+
+How the 13 campgrounds were chosen. The choice was made by hand in round 7 and its reasons were not written down then; the criteria below are reconstructed from `selection.json` and the export, in the order they narrow the field, and the counts above confirm the first three for every sampled campground.
+
+1. In the recreation areas around each fixture's account home (high-country: the mountains around the home city; desert-rivers: the desert lakes and rivers within a day's drive).
+2. A campground in RIDB that is reservable and has overnight individual campsites with their attributes (type, loop, people, vehicle length, hookups, accessibility, pets).
+3. An agency page, live or a Wayback Machine snapshot from 2025-2026, that gives its season and nightly fees, so seasons, closures and prices are published rather than invented.
+4. Open in the 2025 and 2026 seasons (in the park, campgrounds the 2025 page lists as closed for the season were left out).
+5. Together, every filter the proposal checks has sites on both sides (electric and not, walk-in and drive-up, long and short vehicle limits, accessible and not), within about 250-400 sites per fixture: hence 341 and 345 sites, and only the odd-numbered sites of the three largest desert campgrounds.
+
 ## Edited and invented facts
 
 Every site, policy, closure and alert of the two real-derived fixtures that is not labelled real, grouped by its note. Two edits were questioned in review 9 and were checked again against the round 7 raw data:

@@ -230,6 +230,63 @@ function provenance(selection) {
       'ridb.recreation.gov: robots.txt disallows /api and /api/*; the bulk export under /downloads/ was used. No API key was requested.',
     ],
     sources, fetched_not_used: notUsed,
+    collection: collection(selection),
+  };
+}
+
+// ---- Collection summary -------------------------------------------------------------
+// How much was collected, counted from the raw files themselves: the whole RIDB
+// export, the recreation areas the sampled campgrounds belong to (by agency, not
+// by name, so the summary names no real listing), and the agency pages fetched,
+// live and from the Wayback Machine, with their snapshot range.
+function collection(selection) {
+  const D = path.join(RAW, 'ridb');
+  const count = (file, each) => { readCsv(path.join(D, file), r => { each(r); return false; }); };
+  let facilities = 0;
+  const camp = {};
+  count('Facilities_API_v1.csv', r => { facilities++; if (r.FacilityTypeDescription === 'Campground') camp[r.FacilityID] = {reservable: r.Reservable === 'true', rec: r.ParentRecAreaID}; });
+  const sites = {}, overnight = {};
+  let siteTotal = 0, overnightTotal = 0;
+  count('Campsites_API_v1.csv', r => { siteTotal++; sites[r.FacilityID] = (sites[r.FacilityID] || 0) + 1; if (r.TypeOfUse === 'Overnight') { overnightTotal++; overnight[r.FacilityID] = (overnight[r.FacilityID] || 0) + 1; } });
+  const orgs = {}, recs = {};
+  count('Organizations_API_v1.csv', r => { orgs[r.OrgID] = r.OrgAbbrevName; });
+  count('RecAreas_API_v1.csv', r => { recs[r.RecAreaID] = orgs[r.ParentOrgID] || null; });
+  const tally = ids => ({
+    campgrounds: ids.length,
+    reservable: ids.filter(id => camp[id].reservable).length,
+    with_campsites: ids.filter(id => sites[id]).length,
+    reservable_with_overnight_sites: ids.filter(id => camp[id].reservable && overnight[id]).length,
+    campsites: ids.reduce((n, id) => n + (sites[id] || 0), 0),
+    overnight_campsites: ids.reduce((n, id) => n + (overnight[id] || 0), 0),
+  });
+  const all = Object.keys(camp);
+  const regions = {};
+  for (const [fixture, list] of Object.entries(selection.fixtures)) {
+    const areas = [...new Set(list.map(f => camp[f.ridb].rec))];
+    const agencies = {};
+    for (const a of areas) agencies[recs[a]] = (agencies[recs[a]] || 0) + 1;
+    regions[fixture] = {recreation_areas: areas.length, by_agency: Object.fromEntries(Object.entries(agencies).sort()), ...tally(all.filter(id => areas.includes(camp[id].rec))),
+      sampled: {campgrounds: list.length, reservable: list.filter(f => camp[f.ridb].reservable).length, with_overnight_sites: list.filter(f => overnight[f.ridb]).length}};
+  }
+  const headers = fs.readFileSync(path.join(RAW, 'ridb/headers.txt'), 'utf8');
+  const latest = readManifest();
+  const used = new Set();
+  const add = v => String(v || '').split(',').map(x => x.trim()).filter(x => x.endsWith('.html')).forEach(x => used.add(x));
+  for (const list of Object.values(selection.fixtures)) for (const f of list) { add(f.fee_source); add(f.season_source); }
+  for (const list of Object.values(selection.alerts)) for (const a of list) add(a.source);
+  add('recgov-use-our-data.html');
+  const pageSummary = list => {
+    const snaps = list.map(m => /web\.archive\.org\/web\/(\d{8})/.exec(m.uri)?.[1]).filter(Boolean).sort().map(d => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
+    const times = list.map(m => m.collected_at).sort();
+    return {pages: list.length, live: list.filter(m => !/web\.archive\.org/.test(m.uri)).length, wayback: snaps.length, refused: list.filter(m => m.status !== 200).length,
+      snapshots_from: snaps[0] || null, snapshots_to: snaps.at(-1) || null, fetched_from: times[0], fetched_to: times.at(-1)};
+  };
+  const pages = Object.values(latest);
+  return {
+    ridb_export: {last_modified: /^last-modified:\s*(.+)$/im.exec(headers)?.[1].trim() || null, downloaded_at: fs.readFileSync(path.join(D, 'download-finished.txt'), 'utf8').trim(),
+      facilities, campgrounds: all.length, ...Object.fromEntries(Object.entries(tally(all)).slice(1)), campsites_all_types: siteTotal, overnight_campsites_all_types: overnightTotal},
+    regions,
+    agency_pages: {fetched: pageSummary(pages), used: pageSummary(pages.filter(m => used.has(m.file))), not_used: pageSummary(pages.filter(m => !used.has(m.file)))},
   };
 }
 
