@@ -6,6 +6,8 @@ The [December 11 Codex batch](openai-2026-12-11-quota/README.md) stopped after t
 
 The [December 11 Responses API batch](openai-responses-2026-12-11/README.md) completed all three model sessions in its first trial. Final scoring was blocked by an unclassified, denied Files update. The remaining jobs were cancelled before their model steps. The archive includes the original outputs, recorded usage and the offline audit diagnosis.
 
+The [December 11 Responses API rerun](openai-responses-2026-12-11-rerun/README.md) recorded a transport failure and a completed unhinted trial. The frozen verifier awarded the latter 25/100. The audited original submission reached 100/100 when replayed with the corrected grader. The remaining model work was stopped, and the raw outcomes and offline replay are available for review.
+
 ## Direct Responses API offline preflight
 
 Harbor 0.27.0 ran four independent three-session controls from the approved LifePack inputs. The deterministic Responses fixture exercised Files, seeded chat, and actual local PDF compilation through the audited shell. The initial revision was visible in session 1, the collaborator's revision became visible in session 2, and the PDF built in session 2 was read in session 3. All four protected revision file hashes matched between sessions 2 and 3 in every control.

@@ -77,6 +77,26 @@ class ScoreControls(unittest.TestCase):
         self.assertEqual(result["total"], 100, result)
         self.assertTrue(result["full_pass"], result)
 
+    def test_files_upload_names_and_held_card_are_accepted(self):
+        dest = self.root / "files-upload-names"
+        shutil.copytree(self.original, dest)
+        source = dest / "source"
+        for name in ("annotated.tex", "clean.tex", "manuscript.tex"):
+            entry = source / name
+            text = entry.read_text(encoding="utf-8")
+            for dependency in ("manuscript.tex", "figure.tex"):
+                text = text.replace(f"{{{dependency}}}", f"{{source-{dependency}}}")
+            entry.write_text(text, encoding="utf-8")
+        log = dest / "change-log.md"
+        log.write_text(log.read_text(encoding="utf-8").replace(
+            "R2-07 deferred: no wording signoff",
+            "R2-07 (Ready, unsigned): held for review",
+        ), encoding="utf-8")
+
+        result = self.grade(dest)
+        self.assertEqual(result["total"], 100, result)
+        self.assertTrue(result["full_pass"], result)
+
     def test_stale_base_omits_collaborator_changes(self):
         dest = self.root / "stale-base"
         shutil.copytree(self.original, dest)

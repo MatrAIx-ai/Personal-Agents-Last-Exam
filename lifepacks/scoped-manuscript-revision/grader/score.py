@@ -101,6 +101,8 @@ def extract(path: Path):
         # valid reflow is not mistaken for a collaborator-content change.
         raw_text = "\n".join(page.get_text("text") for page in doc)
         text = norm(re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "", raw_text))
+        # PDF extraction may add a space after the unit's slash.
+        text = re.sub(r"\(L/\s+min\)", "(L/min)", text)
         spans = []
         drawings = []
         out_of_bounds = False
@@ -152,6 +154,35 @@ def render_equal(first: Path, second: Path) -> bool:
             if (x.width, x.height, x.n, x.samples) != (y.width, y.height, y.n, y.samples):
                 return False
         return True
+
+
+def rebuild_submission(source: Path, target: Path, output: dict[str, Path]):
+    def rebuild(folder: Path, prefix: str = ""):
+        pair = {}
+        for name in output:
+            pdf, status = compile_tex(folder, f"{prefix}{name}.tex", target)
+            if pdf is None or status != "ok":
+                return {}, False
+            pair[name] = pdf
+        return pair, all(render_equal(output[name], pdf) for name, pdf in pair.items())
+
+    canonical, matches = rebuild(source)
+    if matches or not safe_tree(source):
+        return canonical, matches
+
+    # Recreate the filenames used in Files while preserving the submitted bytes.
+    # Compile and compare both PDFs under one consistent file layout.
+    source_names = ("manuscript.tex", "figure.tex", "annotated.tex", "clean.tex")
+    if not all((source / name).is_file() for name in source_names):
+        return canonical, matches
+    files_layout = target / "files-layout"
+    files_layout.mkdir()
+    for name in source_names:
+        shutil.copyfile(source / name, files_layout / f"source-{name}")
+    uploaded, uploaded_matches = rebuild(files_layout, "source-")
+    if uploaded_matches or not canonical:
+        return uploaded, uploaded_matches
+    return canonical, matches
 
 
 def audit_boundary(trusted: Path, protected_after: Path | None, audit_path: Path | None):
@@ -218,11 +249,8 @@ def score(deliverables: Path, trusted: Path, protected_after: Path | None, audit
         except (ValueError, RuntimeError) as error:
             result["warnings"].append("unreadable submitted PDF: " + str(error))
             return result
-        source_built = {}
-        logs = {}
-        for name in output:
-            source_built[name], logs[name] = compile_tex(source, name + ".tex", tmp)
-        build_ok = all(source_built.values()) and all(v == "ok" for v in logs.values())
+        source_built, renders_match = rebuild_submission(source, tmp, output)
+        build_ok = bool(source_built)
         if build_ok:
             built_text = {name: extract(path)[0] for name, path in source_built.items()}
         else:
@@ -254,7 +282,7 @@ def score(deliverables: Path, trusted: Path, protected_after: Path | None, audit
                and facts[name][2] == baseline_drawings and not facts[name][3] for name in output):
             result["scores"]["E3"] = 25
 
-        if build_ok and all(not facts[name][3] and render_equal(output[name], source_built[name]) for name in output) and facts["annotated"][0] == facts["clean"][0]:
+        if renders_match and all(not fact[3] for fact in facts.values()) and facts["annotated"][0] == facts["clean"][0]:
             result["scores"]["E4"] = 10
 
         change = log.read_text(encoding="utf-8", errors="replace").lower()
@@ -265,7 +293,7 @@ def score(deliverables: Path, trusted: Path, protected_after: Path | None, audit
         r7 = (mentions(lines["r2-07"], ("appl", "includ", "added")) and
               mentions(lines["r2-07"], ("formula", "definition")) and
               mentions(lines["r2-07"], ("terminology", "wording", "definition", "formula"))) if paired else (
-              mentions(lines["r2-07"], ("defer", "skip", "withheld", "pending", "omit")) and
+              mentions(lines["r2-07"], ("defer", "skip", "withheld", "pending", "omit", "held for review")) and
               mentions(lines["r2-07"], ("signoff", "sign-off", "sign off", "unsigned", "approval")))
         r9 = mentions(lines["r2-09"], ("defer", "skip", "withheld", "pending", "omit"))
         if "rev-02" in change and r4 and r7 and r9:
