@@ -1,0 +1,123 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stayready-minimal",
+  "version": "0.1.0",
+  "description": "One mixed property and 19 synthetic records. The complete evaluation declaration and manifest are under ../datasets/.",
+  "record_source_ids": [
+    "authored",
+    "listing-harbor-lantern",
+    "booking-arrival-requests",
+    "premierinn-access",
+    "premierinn-breakfast"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Manually authored private stay, guest and service details.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "StayReady fixture authoring",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "booking-arrival-requests",
+      "kind": "collected",
+      "uri": "https://www.booking.com/tpi_faq.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "Get quick help — Booking information and requests",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
+        "collected_at": "2026-11-26T15:42:15Z"
+      }
+    },
+    {
+      "source_id": "premierinn-access",
+      "kind": "collected",
+      "uri": "https://www.premierinn.com/gb/en/faq/hub-disabled-access.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "hub by Premier Inn — Disabled access",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
+        "collected_at": "2026-11-26T15:40:00Z"
+      }
+    },
+    {
+      "source_id": "premierinn-breakfast",
+      "kind": "collected",
+      "uri": "https://www.premierinn.com/gb/en/faq/premier-inn-breakfast.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "Premier Inn Breakfast",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
+        "collected_at": "2026-11-26T15:40:09Z"
+      }
+    },
+    {
+      "source_id": "listing-harbor-lantern",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html",
+      "description": "Premier Inn London King's Cross observed 2026-12-02. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "authored-itinerary-library",
+      "kind": "synthetic",
+      "description": "Synthetic portion of the evaluation dataset. Its declaration identifies the public sources for all properties.",
+      "uri": "../datasets/declaration.json",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Replay explicitly timed itineraries, individual notes and per-event hotel responses through the public plugin. Join static public hotel facts and November guidance to synthetic operations by property key.",
+        "tool": "scripts/generate-dataset.cjs + public StayReady plugin",
+        "tool_version": "4.0.0",
+        "seed": null,
+        "parameters": {
+          "dataset_id": "stayready-evaluation-2025-2026",
+          "declaration": "../datasets/declaration.json",
+          "manifest": "../datasets/manifest.json",
+          "expected_counts": {
+            "scenarios": 96,
+            "records": 1984,
+            "assets": 0
+          },
+          "timezone": "Europe/London"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Join the King’s Cross listing and public guidance to a simulated booking. GUI files are separate from runtime attachments."
+  ],
+  "expected_counts": {
+    "records": 20,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { inventory, inputDigest } = require('./delivery-input.cjs');
+const app = path.resolve(__dirname, '..');
+const output = path.resolve(process.argv[2] || path.join(app, 'evidence/runs'));
+const manifest = JSON.parse(fs.readFileSync(path.join(output, 'manifest.json')));
+const files = inventory(app, true);
+assert.deepEqual(files, manifest.app.files, 'Verification input files changed; regenerate delivery evidence');
+assert.equal(inputDigest(app, files), manifest.app.input_sha256);
+assert.deepEqual(inventory(output).filter(f => f.path !== 'manifest.json'), manifest.artifacts, 'Retained evidence bytes or inventory changed');
+
+// A fresh manifest alone could still bind an older comparison or gallery.
+// Cross-check the links between the capture, the browser run and the package.
+const layout = path.join(app, 'evidence/layout');
+const read = (root, file) => JSON.parse(fs.readFileSync(path.join(root, file)));
+const capture = read(layout, 'capture.json');
+const measured = read(layout, 'inputs.json');
+const browser = read(output, 'browser/report.json');
+const dataset = read(output, 'dataset-browser.json');
+const outputPaths = new Set(manifest.artifacts.map(f => f.path));
+const inputs = new Map(files.map(f => [f.path, f]));
+for (const file of measured.files) assert.deepEqual(inputs.get(file.path), file, file.path);
+assert.equal(inputDigest(app, measured.files), measured.app_runtime_input_sha256);
+for (const [name, event] of Object.entries(measured.browser_static_events))
+  assert.deepEqual(browser.static_events[name], event, name);
+const layoutFiles = new Map(capture.artifacts.map(({file, ...info}) => [file, {path:file, ...info}]));
+for (const file of inventory(layout)) {
+  if (file.path === 'capture.json') continue;
+  assert.deepEqual(layoutFiles.get(file.path), file, file.path);
+  layoutFiles.delete(file.path);
+}
+assert.equal(layoutFiles.size, 0);
+for (const row of read(layout, 'workflow-capture.json').screenshots) {
+  const frame = browser.screenshots.find(s => row.file === '../runs/browser/' + s.filename);
+  assert(frame && outputPaths.has('browser/' + frame.filename), row.file);
+  assert.equal(frame.observed.route, row.route);
+  assert.equal(frame.action, row.action);
+  assert.equal(frame.expected, row.checked_outcome);
+}
+assert(outputPaths.has('guest-states/index.html'));
+const workflows = new Set(dataset.rows.map(row => row.workflow));
+for (const example of dataset.history.examples) {
+  assert(workflows.delete(example.workflow), example.workflow);
+  assert(outputPaths.has(example.file), example.file);
+  assert(dataset.rows.some(row => row.id === example.scenario && row.workflow === example.workflow));
+}
+assert.equal(workflows.size, 0);
+console.log(JSON.stringify({ passed: true, input_sha256: manifest.app.input_sha256, input_files: files.length, artifacts: manifest.artifacts.length }, null, 2));

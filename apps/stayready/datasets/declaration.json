@@ -1,0 +1,189 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stayready-evaluation-2025-2026",
+  "version": "4.0.0",
+  "description": "Two-night synthetic stays using public hotel listings and service guidance. See observations.json for dated facts and source versions.",
+  "record_source_ids": [
+    "authored-itinerary-library",
+    "booking-arrival-requests",
+    "premierinn-access",
+    "premierinn-breakfast",
+    "listing-birch",
+    "listing-cedar",
+    "listing-fellgate",
+    "listing-lantern",
+    "listing-moorfield",
+    "listing-rowan",
+    "listing-southbank",
+    "listing-westbridge"
+  ],
+  "sources": [
+    {
+      "source_id": "authored-itinerary-library",
+      "kind": "synthetic",
+      "description": "All guest, reservation, permission, route, reception, request, reply and commitment data. Each independent seed has one two-night booking for two people.",
+      "uri": "manifest.json",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Replay explicitly timed itineraries, individual notes and per-event hotel responses through the public plugin. Join static public hotel facts and November guidance to synthetic operations by property key.",
+        "tool": "scripts/generate-dataset.cjs + public StayReady plugin",
+        "tool_version": "4.0.0",
+        "seed": null,
+        "parameters": {
+          "manifest": "manifest.json",
+          "scenario_count": 96,
+          "timezone": "Europe/London",
+          "coverage_window": {
+            "from": "2025-01-01",
+            "through": "2026-12-31"
+          },
+          "records": 1984,
+          "authored_profiles": "authored/profiles.json",
+          "authored_itineraries": "authored/itineraries.json",
+          "authored_replies": "authored/replies.json"
+        }
+      }
+    },
+    {
+      "source_id": "booking-arrival-requests",
+      "kind": "collected",
+      "uri": "https://www.booking.com/tpi_faq.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "Get quick help — Booking information and requests",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
+        "collected_at": "2026-11-26T15:42:15Z"
+      }
+    },
+    {
+      "source_id": "premierinn-access",
+      "kind": "collected",
+      "uri": "https://www.premierinn.com/gb/en/faq/hub-disabled-access.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "hub by Premier Inn — Disabled access",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
+        "collected_at": "2026-11-26T15:40:00Z"
+      }
+    },
+    {
+      "source_id": "premierinn-breakfast",
+      "kind": "collected",
+      "uri": "https://www.premierinn.com/gb/en/faq/premier-inn-breakfast.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "Premier Inn Breakfast",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
+        "collected_at": "2026-11-26T15:40:09Z"
+      }
+    },
+    {
+      "source_id": "listing-birch",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-waterloo-westminster-bridge.html",
+      "description": "Premier Inn London Waterloo (Westminster Bridge) observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-cedar",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-blackfriars-fleet-street.html",
+      "description": "Premier Inn London Blackfriars (Fleet Street) observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-fellgate",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/cumbria/carlisle/carlisle-central.html",
+      "description": "Premier Inn Carlisle Central observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-lantern",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/devon/exeter/exeter-central-st-davids.html",
+      "description": "Premier Inn Exeter Central St Davids observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-moorfield",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/west-yorkshire/leeds/leeds-city-centre-leeds-arena.html",
+      "description": "Premier Inn Leeds City Centre (Leeds Arena) observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-rowan",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/north-yorkshire/york/york-city-centre-layerthorpe.html",
+      "description": "Premier Inn York City Centre (Layerthorpe) observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-southbank",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/greater-manchester/manchester/manchester-central.html",
+      "description": "Premier Inn Manchester Central observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "listing-westbridge",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-st-pancras.html",
+      "description": "Premier Inn London St Pancras observed 2026-12-11. See datasets/observations.json and gui/public/maps/sources.json.",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json. Geodata © OpenStreetMap contributors, ODbL-1.0.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Join hotel facts, service guidance and simulated operational details.",
+    "Convert authored property-local times to UTC.",
+    "Execute public business operations, including replacements and cancellations.",
+    "Leave unused needs empty. Omit future events from loaded history."
+  ],
+  "expected_counts": {
+    "records": 1984,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human review of realism and provenance remains required."
+  }
+}

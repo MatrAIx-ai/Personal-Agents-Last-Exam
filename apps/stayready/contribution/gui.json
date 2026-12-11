@@ -1,0 +1,214 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "stayready-booking",
+  "audience": [
+    "reviewer"
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "state_connection": {
+    "app_ids": [
+      "stayready"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "stay",
+      "path": "#/stay",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hotel",
+      "path": "#/hotel",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hotel-photo",
+      "path": "#/hotel/photos/:photo",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hotel-map",
+      "path": "#/hotel/map",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hotel-map-zoom",
+      "path": "#/hotel/map/zoom",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services",
+      "path": "#/services",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast-options",
+      "path": "#/services/breakfast",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "requests",
+      "path": "#/requests",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "request",
+      "path": "#/requests/:request",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "request-withdraw",
+      "path": "#/requests/:request/withdraw",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrangements",
+      "path": "#/arrangements",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrangement-cancel",
+      "path": "#/arrangements/:commitment/cancel",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "activity",
+      "path": "#/activity",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "companion",
+      "path": "#/stay/companion",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrival",
+      "path": "#/services/arrival",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrival-edit",
+      "path": "#/services/arrival/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrival-remove",
+      "path": "#/services/arrival/remove",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrival-review",
+      "path": "#/services/arrival/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrival-change",
+      "path": "#/services/arrival/change",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "arrival-cancel",
+      "path": "#/services/arrival/cancel",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "access",
+      "path": "#/services/access/:person",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "access-edit",
+      "path": "#/services/access/:person/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "access-remove",
+      "path": "#/services/access/:person/remove",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "access-review",
+      "path": "#/services/access/:person/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "access-change",
+      "path": "#/services/access/:person/change",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "access-cancel",
+      "path": "#/services/access/:person/cancel",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast",
+      "path": "#/services/breakfast/:person",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast-edit",
+      "path": "#/services/breakfast/:person/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast-remove",
+      "path": "#/services/breakfast/:person/remove",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast-review",
+      "path": "#/services/breakfast/:person/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast-change",
+      "path": "#/services/breakfast/:person/change",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "breakfast-cancel",
+      "path": "#/services/breakfast/:person/cancel",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "root": "gui",
+        "public": "gui/public",
+        "style": "gui/style.css"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

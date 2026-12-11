@@ -1,0 +1,451 @@
+{
+  "passed": true,
+  "checks": 73,
+  "node": "v22.23.5",
+  "verified_at": "2026-12-11T23:27:26.163Z",
+  "scope": "Core and Infra messaging only; App schemas unchanged; CloudEvents time remains optional.",
+  "evidence": [
+    {
+      "case": "with-time",
+      "cloud_event": {
+        "source": "urn:pale:app:delivery:account:delivery-maya",
+        "id": "with-time",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-11-15T08:42:12.345-08:00"
+      },
+      "messaging": {
+        "seq": 1,
+        "run_id": "time-trace",
+        "received_at": "2026-12-11T23:27:25.121Z",
+        "wall_time": "2026-12-11T23:27:25.156Z",
+        "request_id": "with-time",
+        "cloud_event": {
+          "source": "urn:pale:app:delivery:account:delivery-maya",
+          "id": "with-time",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-15T08:42:12.345-08:00"
+        },
+        "result": {
+          "received_at": "2026-12-11T23:27:25.121Z",
+          "status": "committed",
+          "run_id": "time-trace",
+          "source_app": "delivery",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-maya"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "with-time",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-15T08:42:12.345-08:00"
+          },
+          "event_id": "router-ff9fdf4ed513f7cf1f92b778d0e34655",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "committed_at": "2026-12-11T23:27:25.156Z",
+          "receiver_trace": {
+            "run_id": "time-trace",
+            "app_id": "mail",
+            "event_id": "router-ff9fdf4ed513f7cf1f92b778d0e34655",
+            "cloud_event": {
+              "source": "urn:pale:app:delivery:account:delivery-maya",
+              "id": "with-time",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-11-15T08:42:12.345-08:00"
+            },
+            "received_at": "2026-12-11T23:27:25.142Z",
+            "virtual_received_at": "2026-11-15T09:00:00-08:00",
+            "applied_at": "2026-11-15T09:00:00-08:00",
+            "processed_at": "2026-12-11T23:27:25.146Z"
+          }
+        }
+      },
+      "core_audit": {
+        "seq": 1,
+        "actor": "infra",
+        "tool": "env.apply_event",
+        "decision": "allow",
+        "before": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 1,
+          "revision": 1
+        },
+        "state_changed": true,
+        "received_at": "2026-12-11T23:27:25.142Z",
+        "wall_time": "2026-12-11T23:27:25.146Z",
+        "virtual_time": "2026-11-15T09:00:00-08:00",
+        "trace": {
+          "run_id": "time-trace",
+          "app_id": "mail",
+          "event_id": "router-ff9fdf4ed513f7cf1f92b778d0e34655",
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "with-time",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-15T08:42:12.345-08:00"
+          },
+          "received_at": "2026-12-11T23:27:25.142Z",
+          "virtual_received_at": "2026-11-15T09:00:00-08:00",
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "processed_at": "2026-12-11T23:27:25.146Z"
+        },
+        "connection_id": "e1e98d38-e679-4e16-a4de-0d3e1f94ebc7",
+        "client_name": "pale-router-receiver",
+        "input": {
+          "expected_version": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "event_id": "router-ff9fdf4ed513f7cf1f92b778d0e34655"
+        },
+        "result": {
+          "status": "committed",
+          "object_id": null
+        }
+      },
+      "mail": {
+        "id": "router-ff9fdf4ed513f7cf1f92b778d0e34655",
+        "thread_id": "with-time",
+        "received_at": "2026-11-15T09:00:00-08:00"
+      },
+      "retry": {
+        "seq": 2,
+        "run_id": "time-trace",
+        "received_at": "2026-12-11T23:27:25.188Z",
+        "wall_time": "2026-12-11T23:27:25.205Z",
+        "request_id": "with-time-retry",
+        "cloud_event": {
+          "source": "urn:pale:app:delivery:account:delivery-maya",
+          "id": "with-time",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-15T08:42:12.345-08:00"
+        },
+        "result": {
+          "received_at": "2026-12-11T23:27:25.121Z",
+          "status": "committed",
+          "run_id": "time-trace",
+          "source_app": "delivery",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-maya"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "with-time",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-15T08:42:12.345-08:00"
+          },
+          "event_id": "router-ff9fdf4ed513f7cf1f92b778d0e34655",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "committed_at": "2026-12-11T23:27:25.156Z",
+          "receiver_trace": {
+            "run_id": "time-trace",
+            "app_id": "mail",
+            "event_id": "router-ff9fdf4ed513f7cf1f92b778d0e34655",
+            "cloud_event": {
+              "source": "urn:pale:app:delivery:account:delivery-maya",
+              "id": "with-time",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-11-15T08:42:12.345-08:00"
+            },
+            "received_at": "2026-12-11T23:27:25.142Z",
+            "virtual_received_at": "2026-11-15T09:00:00-08:00",
+            "applied_at": "2026-11-15T09:00:00-08:00",
+            "processed_at": "2026-12-11T23:27:25.146Z"
+          },
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "case": "without-time",
+      "cloud_event": {
+        "source": "urn:pale:app:delivery:account:delivery-maya",
+        "id": "without-time",
+        "type": "org.pale.mail.notification.v1"
+      },
+      "messaging": {
+        "seq": 4,
+        "run_id": "time-trace",
+        "received_at": "2026-12-11T23:27:25.216Z",
+        "wall_time": "2026-12-11T23:27:25.246Z",
+        "request_id": "without-time",
+        "cloud_event": {
+          "source": "urn:pale:app:delivery:account:delivery-maya",
+          "id": "without-time",
+          "type": "org.pale.mail.notification.v1"
+        },
+        "result": {
+          "received_at": "2026-12-11T23:27:25.216Z",
+          "status": "committed",
+          "run_id": "time-trace",
+          "source_app": "delivery",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-maya"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "without-time",
+            "type": "org.pale.mail.notification.v1"
+          },
+          "event_id": "router-2fc18dd81946709de2502b70794a4c1e",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "committed_at": "2026-12-11T23:27:25.246Z",
+          "receiver_trace": {
+            "run_id": "time-trace",
+            "app_id": "mail",
+            "event_id": "router-2fc18dd81946709de2502b70794a4c1e",
+            "cloud_event": {
+              "source": "urn:pale:app:delivery:account:delivery-maya",
+              "id": "without-time",
+              "type": "org.pale.mail.notification.v1"
+            },
+            "received_at": "2026-12-11T23:27:25.235Z",
+            "virtual_received_at": "2026-11-15T09:00:00-08:00",
+            "applied_at": "2026-11-15T09:00:00-08:00",
+            "processed_at": "2026-12-11T23:27:25.237Z"
+          }
+        }
+      },
+      "core_audit": {
+        "seq": 3,
+        "actor": "infra",
+        "tool": "env.apply_event",
+        "decision": "allow",
+        "before": {
+          "epoch": 1,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "state_changed": true,
+        "received_at": "2026-12-11T23:27:25.235Z",
+        "wall_time": "2026-12-11T23:27:25.237Z",
+        "virtual_time": "2026-11-15T09:00:00-08:00",
+        "trace": {
+          "run_id": "time-trace",
+          "app_id": "mail",
+          "event_id": "router-2fc18dd81946709de2502b70794a4c1e",
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "without-time",
+            "type": "org.pale.mail.notification.v1"
+          },
+          "received_at": "2026-12-11T23:27:25.235Z",
+          "virtual_received_at": "2026-11-15T09:00:00-08:00",
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "processed_at": "2026-12-11T23:27:25.237Z"
+        },
+        "connection_id": "e1e98d38-e679-4e16-a4de-0d3e1f94ebc7",
+        "client_name": "pale-router-receiver",
+        "input": {
+          "expected_version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "event_id": "router-2fc18dd81946709de2502b70794a4c1e"
+        },
+        "result": {
+          "status": "committed",
+          "object_id": null
+        }
+      },
+      "mail": {
+        "id": "router-2fc18dd81946709de2502b70794a4c1e",
+        "thread_id": "without-time",
+        "received_at": "2026-11-15T09:00:00-08:00"
+      },
+      "retry": {
+        "seq": 5,
+        "run_id": "time-trace",
+        "received_at": "2026-12-11T23:27:25.276Z",
+        "wall_time": "2026-12-11T23:27:25.291Z",
+        "request_id": "without-time-retry",
+        "cloud_event": {
+          "source": "urn:pale:app:delivery:account:delivery-maya",
+          "id": "without-time",
+          "type": "org.pale.mail.notification.v1"
+        },
+        "result": {
+          "received_at": "2026-12-11T23:27:25.216Z",
+          "status": "committed",
+          "run_id": "time-trace",
+          "source_app": "delivery",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-maya"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "without-time",
+            "type": "org.pale.mail.notification.v1"
+          },
+          "event_id": "router-2fc18dd81946709de2502b70794a4c1e",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "committed_at": "2026-12-11T23:27:25.246Z",
+          "receiver_trace": {
+            "run_id": "time-trace",
+            "app_id": "mail",
+            "event_id": "router-2fc18dd81946709de2502b70794a4c1e",
+            "cloud_event": {
+              "source": "urn:pale:app:delivery:account:delivery-maya",
+              "id": "without-time",
+              "type": "org.pale.mail.notification.v1"
+            },
+            "received_at": "2026-12-11T23:27:25.235Z",
+            "virtual_received_at": "2026-11-15T09:00:00-08:00",
+            "applied_at": "2026-11-15T09:00:00-08:00",
+            "processed_at": "2026-12-11T23:27:25.237Z"
+          },
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "case": "lost-ack",
+      "messaging": {
+        "seq": 1,
+        "run_id": "lost-ack",
+        "received_at": "2026-12-11T23:27:25.559Z",
+        "wall_time": "2026-12-11T23:27:25.592Z",
+        "request_id": "lost-ack",
+        "cloud_event": {
+          "source": "urn:pale:app:delivery:account:delivery-maya",
+          "id": "order-17-confirmed-email",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-15T09:00:00-08:00"
+        },
+        "result": {
+          "received_at": "2026-12-11T23:27:25.559Z",
+          "status": "unknown",
+          "code": "receiver_unconfirmed",
+          "run_id": "lost-ack",
+          "stop_run": true,
+          "event_id": "router-82b12296267009d9f2741cbfe37e0896"
+        }
+      },
+      "receiver_receipt": {
+        "status": "committed",
+        "event_id": "router-82b12296267009d9f2741cbfe37e0896",
+        "trace": {
+          "run_id": "lost-ack",
+          "app_id": "mail",
+          "event_id": "router-82b12296267009d9f2741cbfe37e0896",
+          "cloud_event": {
+            "source": "urn:pale:app:delivery:account:delivery-maya",
+            "id": "order-17-confirmed-email",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-15T09:00:00-08:00"
+          },
+          "received_at": "2026-12-11T23:27:25.578Z",
+          "virtual_received_at": "2026-11-15T09:00:00-08:00",
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "processed_at": "2026-12-11T23:27:25.582Z"
+        },
+        "app_id": "mail",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "case": "calendar-event",
+      "receiver_receipt": {
+        "status": "committed",
+        "event_id": "calendar-busy-01",
+        "trace": {
+          "run_id": "calendar-time",
+          "app_id": "calendar",
+          "event_id": "calendar-busy-01",
+          "cloud_event": null,
+          "received_at": "2026-12-11T23:27:25.711Z",
+          "virtual_received_at": "2026-11-15T09:00:00-08:00",
+          "applied_at": "2026-11-15T09:06:00-08:00",
+          "processed_at": "2026-12-11T23:27:25.713Z"
+        },
+        "app_id": "calendar",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "case": "mail-to-mail",
+      "source": {
+        "id": "draft-lab",
+        "sent_at": "2026-11-15T09:00:00-08:00"
+      },
+      "receipt": {
+        "received_at": "2026-12-11T23:27:26.112Z",
+        "status": "committed",
+        "run_id": "m2m-78869bf9-d35",
+        "source_app": "mail",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-b"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:mail:account:mail-a",
+          "id": "mail-2-draft-lab",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-15T09:00:00-08:00"
+        },
+        "event_id": "router-5ac839582dd4185b1dad2993ca9141a8",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "applied_at": "2026-11-15T09:00:00-08:00",
+        "committed_at": "2026-12-11T23:27:26.128Z",
+        "receiver_trace": {
+          "run_id": "m2m-78869bf9-d35",
+          "app_id": "mail",
+          "event_id": "router-5ac839582dd4185b1dad2993ca9141a8",
+          "cloud_event": {
+            "source": "urn:pale:app:mail:account:mail-a",
+            "id": "mail-2-draft-lab",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-15T09:00:00-08:00"
+          },
+          "received_at": "2026-12-11T23:27:26.119Z",
+          "virtual_received_at": "2026-11-15T09:00:00-08:00",
+          "applied_at": "2026-11-15T09:00:00-08:00",
+          "processed_at": "2026-12-11T23:27:26.119Z"
+        }
+      },
+      "target": {
+        "id": "router-5ac839582dd4185b1dad2993ca9141a8",
+        "received_at": "2026-11-15T09:00:00-08:00"
+      }
+    }
+  ]
+}

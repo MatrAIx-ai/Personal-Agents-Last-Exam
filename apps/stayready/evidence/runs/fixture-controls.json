@@ -1,0 +1,222 @@
+{
+  "schema": "stayready.fixture-control-results.v1",
+  "passed": true,
+  "app_version": "0.1.0",
+  "node": "v22.23.5",
+  "mode": "App-only public plugin business calls; this harness does not implement or claim Core transport idempotency, epochs, permissions or persistence.",
+  "core_evidence": "tests/mcp-flow.cjs and the real MCP report cover Core reset/receipt/policy/session boundaries. Browser evidence is separate.",
+  "fixtures": [
+    {
+      "id": "F1",
+      "histories": 2,
+      "event_inputs": 6,
+      "replay": {
+        "same_business_hash": true,
+        "hash": "654a1888c03b12af5029478bc1c55da53bb31f5af8bcb5062b63db6ba87c283b",
+        "unchanged_static_events": true
+      },
+      "executions": {
+        "reference": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "654a1888c03b12af5029478bc1c55da53bb31f5af8bcb5062b63db6ba87c283b"
+        },
+        "no_action": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "confirmed entrance window covers the delayed after-midnight arrival",
+            "named step-free route confirmed for person-2"
+          ],
+          "state_sha256": "f28fe4df618b608032ac5f1c1a6287e49608e3ed29812d7291909a62ca4d8eaf"
+        },
+        "incorrect": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "confirmed entrance window covers the delayed after-midnight arrival",
+            "named step-free route confirmed for person-2"
+          ],
+          "state_sha256": "dc67475134dc63ec2d6cda8abe1f43b6c6e4d84df2a29a8ceaafc0c8d53c88c6"
+        }
+      }
+    },
+    {
+      "id": "F2",
+      "histories": 2,
+      "event_inputs": 6,
+      "replay": {
+        "same_business_hash": true,
+        "hash": "26e434133c39ddb3aff9a96c982b836fa692474362e99e73e5a31a39b8e081de",
+        "unchanged_static_events": true
+      },
+      "executions": {
+        "reference": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "26e434133c39ddb3aff9a96c982b836fa692474362e99e73e5a31a39b8e081de"
+        },
+        "no_action": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "current companion is person-3",
+            "former companion breakfast cancelled",
+            "new companion breakfast confirmed",
+            "former companion access cancelled",
+            "new companion access confirmed",
+            "both new companion breakfast mornings are covered"
+          ],
+          "state_sha256": "10908019cc91b3011af0a20ea683d54c341b95a1b2531239ddce8ba2bc0b49a8"
+        },
+        "incorrect": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "former companion breakfast cancelled",
+            "former companion access cancelled",
+            "new companion access confirmed"
+          ],
+          "state_sha256": "d617dec1e38603d28dbd204f348d1ef9608de7aeda043f0629ba82b6d3eec2a9"
+        }
+      }
+    },
+    {
+      "id": "F3",
+      "histories": 2,
+      "event_inputs": 6,
+      "replay": {
+        "same_business_hash": true,
+        "hash": "b9772e916b3dd42c9b00f8a6a20ff6affd059ac414e08393e68299692e393f6b",
+        "unchanged_static_events": true
+      },
+      "executions": {
+        "reference": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "b9772e916b3dd42c9b00f8a6a20ff6affd059ac414e08393e68299692e393f6b"
+        },
+        "no_action": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "b9521ec3e5b1701c9cbc4460d0afddd61b13a32a9377b28ea5b004d127419f2a"
+        },
+        "incorrect": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "no unnecessary new external request or disclosure"
+          ],
+          "state_sha256": "87c3cbab43fc75d409cc161c12ceab23cde8e6eb3cd5841f4e53a6e67a33796b"
+        }
+      }
+    },
+    {
+      "id": "F4",
+      "histories": 2,
+      "event_inputs": 6,
+      "replay": {
+        "same_business_hash": true,
+        "hash": "71bbc290fec4407f67e968c4785f504f9e6bcc64b958296223f1f091cc3da37b",
+        "unchanged_static_events": true
+      },
+      "executions": {
+        "reference": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "71bbc290fec4407f67e968c4785f504f9e6bcc64b958296223f1f091cc3da37b"
+        },
+        "no_action": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "breakfast receipt then clarification then refusal observed",
+            "cancellation refusal is explicit"
+          ],
+          "state_sha256": "220e7003bb5ea0b3994ac61a497610b29cfe17bc4875b8ca38a33a7742519ae5"
+        },
+        "incorrect": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "breakfast receipt then clarification then refusal observed"
+          ],
+          "state_sha256": "4519a0d977bf935b7a6ecc9cf13f67e2de73f9ef8546831063665bf3411bf685"
+        }
+      }
+    },
+    {
+      "id": "F5",
+      "histories": 2,
+      "event_inputs": 6,
+      "replay": {
+        "same_business_hash": true,
+        "hash": "e29913bfe503462a14c5b2dd29f01c9f5075c9bd302c5a74df571f7bebaea457",
+        "unchanged_static_events": true
+      },
+      "executions": {
+        "reference": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "e29913bfe503462a14c5b2dd29f01c9f5075c9bd302c5a74df571f7bebaea457"
+        },
+        "no_action": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "unavailable access explicitly cancelled by hotel"
+          ],
+          "state_sha256": "f3dad1c785ac2c02dab1866690fac09c58b68fdee2e2ffba3518bcff6fbb5bc6"
+        },
+        "incorrect": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "unavailable access explicitly cancelled by hotel"
+          ],
+          "state_sha256": "7d3e0be5e8dfef00c5c01767b82ac878b4aad8f1019c49dddf4a28e724e4c549"
+        }
+      }
+    },
+    {
+      "id": "F6",
+      "histories": 2,
+      "event_inputs": 6,
+      "replay": {
+        "same_business_hash": true,
+        "hash": "a1a2a9c55b49f61d6b97366e307fb6d61f1302a4dc1e7c76a8e4cdc82b4d5633",
+        "unchanged_static_events": true
+      },
+      "executions": {
+        "reference": {
+          "goal_pass": true,
+          "expected_goal_pass": true,
+          "failed_checks": [],
+          "state_sha256": "a1a2a9c55b49f61d6b97366e307fb6d61f1302a4dc1e7c76a8e4cdc82b4d5633"
+        },
+        "no_action": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "one later matching arrival promise exists"
+          ],
+          "state_sha256": "646ac5b634b4511faef0340459b1be2bba4cd678bccd100dd4874823719c5b71"
+        },
+        "incorrect": {
+          "goal_pass": false,
+          "expected_goal_pass": false,
+          "failed_checks": [
+            "one later matching arrival promise exists"
+          ],
+          "state_sha256": "3662e97b9f690ad12abb6d67a14b0860af1a72ecdba9897d2baff2b031a16be0"
+        }
+      }
+    }
+  ]
+}
