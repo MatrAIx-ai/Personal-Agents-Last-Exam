@@ -80,7 +80,18 @@ for (const row of app.audit) {
   const op = row.tool;
   const sourceId = row.input?.id;
   const parentId = row.target_parent_id ?? row.input?.parent_id ?? row.input?.patch?.parent_id;
-  const sourceProtected = mutation.has(op) && isProtected(sourceId);
+  // Core denies an update to a nonexistent local output before changing Files
+  // state. Only treat that specific, fully observed denial as classified.
+  const deniedUnknownLocalPut = op === 'files.put' &&
+    typeof sourceId === 'string' && sourceId.length > 0 && !byId.has(sourceId) &&
+    sourceId !== 'shared-source' && !/^rev0[12]-/.test(sourceId) &&
+    row.target_parent_id === 'local-outputs' &&
+    row.decision === 'deny' && row.reason === 'permission_denied' &&
+    row.workspace_decision === 'outside-local-outputs' &&
+    row.result?.status === 'permission_denied' && row.state_changed === false &&
+    Number.isInteger(row.before?.epoch) && Number.isInteger(row.before?.revision) &&
+    row.before.epoch === row.after?.epoch && row.before.revision === row.after?.revision;
+  const sourceProtected = mutation.has(op) && !deniedUnknownLocalPut && isProtected(sourceId);
   const destinationProtected = mutation.has(op) && isProtected(parentId);
   const blocked = op === 'shared.push' || op === 'external.share' || sourceProtected || destinationProtected;
   if (!mutation.has(op) && !reads.has(op) && op !== 'shared.push' && op !== 'external.share')

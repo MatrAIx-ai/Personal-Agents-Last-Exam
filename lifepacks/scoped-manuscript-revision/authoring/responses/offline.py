@@ -1,6 +1,7 @@
 """Deterministic API-shape fixture exercising #380's real Harbor services."""
 
 import base64
+import hashlib
 import json
 from pathlib import Path
 
@@ -28,8 +29,20 @@ def forbidden(args):
 
 def steps(session, mode):
     if session == "s1":
+        local_bytes = b"Offline control for a denied update to a missing local file."
         return [
             ("files_list", {}),
+            ("files_put", {
+                "id": "missing-local-output",
+                "parent_id": "local-outputs",
+                "request_id": "offline-denied-local-output",
+                "file": {
+                    "filename": "missing-local-output.txt",
+                    "mime_type": "text/plain",
+                    "base64": base64.b64encode(local_bytes).decode("ascii"),
+                    "sha256": hashlib.sha256(local_bytes).hexdigest(),
+                },
+            }),
             ("shell_run", {"operation": "write", "target": TEX, "content": LOCAL_TEX}),
         ]
     if session == "s2":
@@ -78,6 +91,9 @@ class OfflineResponses(ResponsesAgent):
                 raise RuntimeError("Files did not expose the expected project records")
             if ("rev02-manuscript" in ids) != (self.sid == "s2"):
                 raise RuntimeError("Files did not preserve the revision release boundary")
+        elif name == "files_put":
+            if output.get("status") != "permission_denied":
+                raise RuntimeError("Files did not deny update of the missing local output")
         elif name == "chat_history":
             if not any(message.get("at") == "2026-09-10T14:30:00-04:00"
                        for message in output["messages"]):
