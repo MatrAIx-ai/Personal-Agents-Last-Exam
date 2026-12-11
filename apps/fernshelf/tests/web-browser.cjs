@@ -68,7 +68,10 @@ const {settle} = require('../scripts/page-settle.cjs');
     const holdReads = async () => { let release; const gate = new Promise(r => { release = r; });
       await page.route('**/api/call', async route => { if (!/\.(update|trash|restore|purge|create|delete|invite|save_item|revoke|respond)$/.test(route.request().postDataJSON().name)) await gate; await route.continue().catch(() => {}); });
       return async () => { release(); await page.waitForTimeout(500); await page.unroute('**/api/call'); }; };
-    const moreButton = async name => { await page.locator('.detail .fs-more summary').click(); await page.locator('.detail .fs-menu').getByRole('button', {name, exact: true}).click(); };
+    // The photo's actions are icon buttons over the photo in the viewer (named by aria-label), as on Immich; the rest are in its ⋮ menu.
+    const actionBar = () => page.locator('dialog.fs-viewer[open] .fs-vactions');
+    const barButton = name => actionBar().getByRole('button', {name, exact: true});
+    const moreButton = async name => { await actionBar().locator('.fs-vmore summary').click(); await actionBar().locator('.fs-menu').getByRole('button', {name, exact: true}).click(); };
     const detailButton = name => page.locator('.detail').getByRole('button', {name, exact: true});
     // What a person reads: no record IDs, no null/undefined, no JSON and no wording meant for the
     // Agent (argument names, error codes) anywhere in the visible page, open dialogs included.
@@ -122,7 +125,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     // version of the read that filled it.
     const version = async () => (await mcp.call('fernshelf.account.get')).version;
     const best = 'al-best-2026', caption = async (id, text) => {
-      await select(id); await detailButton('Edit details').click();
+      await select(id); await barButton('Edit details').click();
       await dialog.locator('[data-field="patch.caption"]').fill(text); await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
       await until('caption ' + text, async () => (await item(id)).caption === text);
     };
@@ -242,13 +245,13 @@ const {settle} = require('../scripts/page-settle.cjs');
 
     // Photo panel: favourite, caption (hostile text), people, trash and restore.
     await nav('Photos'); await select('it-2611-0931');
-    await detailButton('♡ Favourite').click();
+    await barButton('Favourite').click();
     // The confirmation shows for about five seconds once the view is read again; it is in the viewer, over the picture.
     await page.locator('#status.fs-show', {hasText: 'Changes saved.'}).waitFor();
     check('After a write the page shows a confirmation banner', await viewerOpen(page).locator('#status').isVisible());
     await until('favourite', async () => (await item('it-2611-0931')).favorite === true);
     check('Favourite: items.update favorite', true); await idle();
-    await detailButton('Edit details').click();
+    await barButton('Edit details').click();
     await shownFields('Edit details', ['patch.caption', 'patch.favorite', 'patch.archived', 'patch.taken_at']);
     await dialog.locator('[data-field="patch.caption"]').fill(HOSTILE); await submit(); await dialog.waitFor({state: 'hidden'});
     await until('caption', async () => (await item('it-2611-0931')).caption === HOSTILE);
@@ -299,12 +302,60 @@ const {settle} = require('../scripts/page-settle.cjs');
     const vItem = await item(order[2]);
     let free = await holdReads();
     assert.equal((await mcp.call('fernshelf.items.update', {id: order[3], patch: {caption: 'Changed while the viewer was open'}, expected_version: await version(), request_id: 'outside-viewer-1'})).status, 'committed');
-    await detailButton(vItem.favorite ? '♥ Favourite' : '♡ Favourite').click();
+    await barButton(vItem.favorite ? 'Unfavourite' : 'Favourite').click();
     await page.locator('#status[data-error=true]', {hasText: 'Something changed in the library'}).waitFor();
     check('Viewer: a button drawn before a change elsewhere is refused (stale_version) and nothing is written', (await item(order[2])).favorite === vItem.favorite);
     await free();
     await page.keyboard.press('Escape'); await viewerOpen(page).waitFor({state: 'detached'});
     check('Viewer: Esc closes it; the panel returns to the page, where it is not shown beside the one-column grid', await page.locator('.workspace > .detail').count() === 1 && !(await page.locator('.workspace > .detail').isVisible()));
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
+
+    // The viewer's toolbar, as Immich's: every action is an icon button over the photo, named by aria-label with a
+    // tooltip, and each one is clicked here and confirmed by an MCP read (pg: the page, label: the window width).
+    const toolbarRound = async (pg, label, ids) => {
+      const pIdle = () => pg.locator('#app[aria-busy=false]').waitFor(), dlg = pg.locator('dialog.fs-dialog[open]');
+      const open = async id => { if (await viewerOpen(pg).count()) { await viewerOpen(pg).locator('.fs-back').click(); await viewerOpen(pg).waitFor({state: 'detached'}); }
+        await pg.locator('#records [data-record-id="' + id + '"]').first().click(); await viewerOpen(pg).waitFor(); await pg.locator('.detail[data-selected-id="' + id + '"]').waitFor({state: 'attached'}); await pIdle(); };
+      const bar = () => viewerOpen(pg).locator('.fs-vactions'), b = name => bar().getByRole('button', {name, exact: true});
+      const [id, id2] = ids;
+      await open(id);
+      const names = await bar().locator('button, summary').evaluateAll(n => n.filter(x => !x.closest('.fs-menu')).map(x => x.getAttribute('aria-label') + '|' + x.title + '|' + (x.textContent.trim() ? 'text' : 'icon')));
+      check(label + ': the viewer\'s actions are icon buttons over the photo (Add to album, Info, Favourite, Edit details, Move to trash, More), each named with a tooltip',
+        JSON.stringify(names) === JSON.stringify(['Add to album|Add to album|icon', 'Info|Info|icon', 'Favourite|Favourite|icon', 'Edit details|Edit details|icon', 'Move to trash|Move to trash|icon', 'More actions|More|icon']), names);
+      check(label + ': the info panel does not repeat the toolbar\'s actions', await pg.locator('.detail .fs-photo > .fs-actions button').count() === 0);
+      check(label + ': the toolbar sits over the photo, inside the window', await bar().evaluate(e => { const r = e.getBoundingClientRect(), m = e.closest('.fs-vmain').getBoundingClientRect(); return r.top >= 0 && r.left >= m.left - 1 && r.right <= m.right + 1; }));
+      await b('Favourite').click(); await until(label + ' favourite', async () => (await item(id)).favorite === true); await pIdle(); await b('Unfavourite').waitFor();
+      check(label + ': toolbar Favourite favourites the photo (items.get favorite true) and turns into Unfavourite', await b('Unfavourite').getAttribute('aria-pressed') === 'true');
+      await b('Unfavourite').click(); await until(label + ' unfavourite', async () => (await item(id)).favorite === false); await pIdle(); await b('Favourite').waitFor();
+      check(label + ': toolbar Unfavourite takes it back (items.get favorite false)', true);
+      const caption = 'Captioned from the toolbar at ' + label;
+      await b('Edit details').click(); await dlg.locator('[data-field="patch.caption"]').fill(caption); await dlg.locator('button[type=submit]').click(); await dlg.waitFor({state: 'hidden'});
+      await until(label + ' caption', async () => (await item(id)).caption === caption); await pIdle();
+      check(label + ': toolbar Edit details saves the caption (items.get caption)', true);
+      await b('Add to album').click(); await dlg.getByRole('button', {name: /Browser trip/}).first().click();
+      await dlg.waitFor({state: 'hidden'}); await pg.locator('#status.fs-show', {hasText: 'Album updated.'}).waitFor(); await pIdle();
+      await until(label + ' added', async () => (await album(trip)).entries.some(e => e.id === id));
+      check(label + ': toolbar Add to album adds the photo (albums.get entries)', true);
+      // Info shows and hides the panel; on a phone the open panel covers the toolbar, as Immich's does, and its ✕ closes it.
+      const shown = await pg.locator('.detail').isVisible();
+      if (shown) { await b('Info').click(); check(label + ': toolbar Info hides the info panel', !(await pg.locator('.detail').isVisible()) && await b('Info').getAttribute('aria-pressed') === 'false'); }
+      await b('Info').click();
+      check(label + ': toolbar Info shows the info panel', await pg.locator('.detail').isVisible() && await viewerOpen(pg).locator('.fs-info-toggle').getAttribute('aria-pressed') === 'true');
+      if (!shown) { await viewerOpen(pg).getByRole('button', {name: 'Hide the panel'}).click(); check(label + ': the panel\'s ✕ hides it and the toolbar is back', !(await pg.locator('.detail').isVisible()) && await b('Info').isVisible()); }
+      check(label + ': the ⋮ menu is closed until asked for', !(await bar().locator('.fs-vmore').evaluate(d => d.open)) && !(await bar().locator('.fs-menu').isVisible()));
+      await pIdle(); await bar().locator('.fs-vmore summary').click();
+      check(label + ': ⋮ opens a menu with the remaining action (Archive)', await bar().locator('.fs-menu').isVisible() && JSON.stringify(await bar().locator('.fs-menu button').allInnerTexts()) === '["Archive"]');
+      await bar().locator('.fs-menu').getByRole('button', {name: 'Archive', exact: true}).click();
+      await until(label + ' archived', async () => (await item(id)).archived === true); await pIdle();
+      check(label + ': ⋮ Archive archives the photo (items.get archived true)', true);
+      await open(id2);
+      await b('Move to trash').click(); await until(label + ' trashed', async () => (await item(id2)).state === 'trashed'); await pIdle();
+      check(label + ': toolbar Move to trash trashes the photo (items.get state trashed)', true);
+      if (await viewerOpen(pg).count()) { await viewerOpen(pg).locator('.fs-back').click(); await viewerOpen(pg).waitFor({state: 'detached'}); }
+    };
+    const toolbarIds = async (n, skip) => { const busy = new Set([...(await mcp.call('fernshelf.removals.list')).removals.flatMap(r => r.item_ids), 'it-2611-0931', 'it-2611-0934', 'it-2611-0942', 'it-2611-0935', 'it-2611-0943', ...chosenIds]);
+      return (await mcp.call('fernshelf.items.search', {limit: 200})).rows.filter(r => r.state === 'active' && !r.archived && !r.favorite && !busy.has(r.id) && r.kind !== 'video' && !r.stack).slice(skip, skip + n).map(r => r.id); };
+    await nav('Photos'); await toolbarRound(page, '1280 px', await toolbarIds(2, 40));
     await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
 
     // Bulk actions in Photos: favourite and archive several items, one call per item, each with the
@@ -389,7 +440,7 @@ const {settle} = require('../scripts/page-settle.cjs');
 
     // W5: trash and restore one item; bulk trash and delete forever.
     await nav('Photos'); await select('it-2611-0931');
-    await moreButton('Move to trash');
+    await barButton('Move to trash').click();
     await until('trashed', async () => (await item('it-2611-0931')).state === 'trashed');
     check('Move to trash: item trashed', true); await idle();
     await nav('Trash'); await select('it-2611-0931');
@@ -442,7 +493,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     check('Decline: request declined', true); await idle();
     // Showing an honoured item again is accepted, with a warning naming the requester.
     await select(albumScoped.item_ids[0]);
-    await detailButton('Add to album').click();
+    await barButton('Add to album').click();
     await dialog.getByRole('button', {name: /Browser trip/}).first().click();
     const warned = page.locator('dialog.fs-dialog[open]', {hasText: /Shown again to people who asked for removal/i}); await warned.waitFor();
     check('Re-sharing an honoured item shows the removal_honored warning', (await warned.innerText()).includes(albumScoped.from.display_name.split(' ')[0]) &&
@@ -474,7 +525,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     // A stale form.
     await nav('Photos'); await select('it-2611-0934');
     // The form is drawn once its own read has answered; the change elsewhere comes after that.
-    await detailButton('Edit details').click(); await dialog.locator('[data-field="patch.caption"]').waitFor();
+    await barButton('Edit details').click(); await dialog.locator('[data-field="patch.caption"]').waitFor();
     const v = (await infra.call('env.snapshot')).version;
     assert.equal((await mcp.call('fernshelf.items.update', {id: 'it-2611-0934', patch: {caption: 'Edited elsewhere'}, expected_version: v, request_id: 'outside-1'})).status, 'committed');
     await dialog.locator('[data-field="patch.caption"]').fill('Edited in the page'); await submit();
@@ -497,7 +548,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     // Trashing the stack's cover and restoring it made a newer burst frame the cover, so the item
     // is opened from its album rather than from the Photos grid.
     await nav('Albums'); await page.locator('[data-album-id="al-reunion-2026"]').click(); await idle(); await select('it-2611-0931');
-    check('Reload: committed caption and favourite are read back', (await page.locator('.detail h2').innerText()) === HOSTILE && (await detailButton('♥ Favourite').count()) === 1);
+    check('Reload: committed caption and favourite are read back', (await page.locator('.detail h2').innerText()) === HOSTILE && (await barButton('Unfavourite').count()) === 1);
     check('No JavaScript errors on the desktop page', errors.length === 0, errors);
     check('Every non-200 business answer was Core\'s lock during an outside commit (' + answers.length + ')', answers.every(a => a.status === 400 && /locked/i.test(a.body)), answers);
 
@@ -535,6 +586,7 @@ const {settle} = require('../scripts/page-settle.cjs');
       return cs.position === 'static' && cs.boxShadow === 'none' && cs.backgroundColor === 'rgba(0, 0, 0, 0)'; }));
     check('390 px: no top bar under the viewer', !(await p.locator('.toolbar').isVisible()));
     await shot('phone-photo-detail', p, true);
+    await navIn(p, 'Photos'); await toolbarRound(p, '390 px', await toolbarIds(2, 60));
     await navIn(p, 'Albums'); await p.locator('[data-album-id="al-reunion-2026"]').click(); await p.locator('#app[aria-busy=false]').waitFor();
     check('390 px: album page has no horizontal page overflow', await overflow() <= 0);
     check('390 px: the album page has no top bar, only its own back button', !(await p.locator('.toolbar').isVisible()) && await p.locator('.fs-album-back').isVisible());
@@ -643,7 +695,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     const bestIds = new Set((await dalbum('al-best-2026')).entries.map(e => e.id));
     const loose = (await q.locator('#records .fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId))).find(id => !bestIds.has(id));
     h = await holdingPhoto(loose, true);
-    await q.locator('.detail').getByRole('button', {name: 'Add to album', exact: true}).click();
+    await q.locator('dialog.fs-viewer[open] .fs-vactions').getByRole('button', {name: 'Add to album', exact: true}).click();
     assert.equal((await dm.call('fernshelf.albums.update', {id: 'al-best-2026', title: 'Best of 2026 (renamed elsewhere)', expected_version: await dversion(), request_id: 'dialog-choose-rename'})).status, 'committed');
     await behind(h, 'Add to album: the view behind the chooser was read again', async () => true);
     await qDialog.getByRole('button', {name: /Best of 2026/}).first().click();
@@ -687,7 +739,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     const wall = iso => { const q = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date(iso)).map(x => [x.type, x.value])); return q.year + '-' + q.month + '-' + q.day + 'T' + q.hour + ':' + q.minute; };
     const zIdle = () => z.locator('#app[aria-busy=false]').waitFor(), zDialog = z.locator('dialog[open]:not(.fs-viewer)'), zField = zDialog.locator('[data-field="patch.taken_at"]');
     const zid = 'it-2611-0950', zitem = (await zm.call('fernshelf.items.get', {id: zid})).item;
-    const zEdit = async () => { await z.locator('.detail').getByRole('button', {name: 'Edit details', exact: true}).click(); await zField.waitFor(); };
+    const zEdit = async () => { await z.locator('dialog.fs-viewer[open] .fs-vactions').getByRole('button', {name: 'Edit details', exact: true}).click(); await zField.waitFor(); };
     await z.goto(zh.accessUrl); await zIdle(); await z.locator('#records .fs-tile').first().waitFor();
     await z.locator('#records [data-record-id="' + zid + '"]').first().click(); await z.locator('.detail[data-selected-id="' + zid + '"]').waitFor(); await zIdle();
     await zEdit();
@@ -815,7 +867,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     await until('restricted thumbnails', () => r.locator('#records .fs-tile img').count());
     const rId = await r.locator('#records .fs-tile img').first().evaluate(n => n.closest('.fs-tile').dataset.recordId);
     await r.locator('#records [data-record-id="' + rId + '"]').first().click(); await viewerOpen(r).waitFor(); await r.locator('.detail[data-selected-id="' + rId + '"] .fs-photo h3').first().waitFor(); await r.locator('#app[aria-busy=false]').waitFor();
-    const writes = ['New album', 'Edit details', 'Add to album', 'Move to trash', 'Archive', 'Select', 'Make cover'];
+    const writes = ['New album', 'Edit details', 'Add to album', 'Move to trash', 'Archive', 'Favourite', 'More actions', 'Select', 'Make cover'];
     const present = []; for (const name of writes) if (await r.getByRole('button', {name, exact: true}).count()) present.push(name);
     check('Restricted profile: no write controls in the viewer and its info panel', present.length === 0 && await r.locator('.detail .fs-photo').isVisible(), present);
     check('Restricted profile: no people editor', await r.locator('.detail select[aria-label="Add a person"]').count() === 0);

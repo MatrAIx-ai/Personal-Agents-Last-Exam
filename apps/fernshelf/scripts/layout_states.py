@@ -325,10 +325,12 @@ async def filtered(p):
     await dlg(p).wait_for(state='hidden'); await idle(p)
 
 
-async def pitch_photo(p):
-    await p.locator('.toolbar input[type=search]').fill('pitch')
-    await p.wait_for_timeout(900); await idle(p)
-    await select(p, 'it-2611-0931')
+async def portrait_photo(p):
+    # P04: the reference shows a portrait photograph from the timeline with Info open; ours opens a portrait from the
+    # Photos grid with Info open: "Christmas lights in Mount Pleasant" (2120 x 2970), in the shared album "Christmas
+    # trip north", so "who can see this" has its members to show. Before 2026-12-10 this pair opened the landscape
+    # photo "From our seats, the whole pitch" (a state match, as P20's three-day album).
+    await select(p, 'it-2612-0527')
     await p.locator('.detail .fs-exposure .fs-surface').first.wait_for()
     await p.locator('.detail .fs-exposure').first.scroll_into_view_if_needed()
 
@@ -442,7 +444,7 @@ CAND = {
     'p01-photos-grid': cand(featured_ready),
     'p02-search-filters': cand(filters),
     'p03-search-filtered': cand(filtered),
-    'p04-photo-who-can-see': cand(pitch_photo),
+    'p04-photo-who-can-see': cand(portrait_photo),
     'p05-storage': cand(go_nav('Storage')),
     'p06-add-to-album': cand(add_to_album_chooser),
     'p07-albums': cand(go_nav('Albums')),

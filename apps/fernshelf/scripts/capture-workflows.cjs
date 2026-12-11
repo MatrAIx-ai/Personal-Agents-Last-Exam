@@ -70,8 +70,12 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     const share = async () => { await page.locator('.fs-album-tools').getByRole('button', {name: 'Share', exact: true}).click(); await page.locator('dialog.fs-share[open]').waitFor(); };
     const closeShare = async () => { await page.locator('dialog.fs-share[open]').getByRole('button', {name: 'Close'}).click(); await page.locator('dialog.fs-share').waitFor({state: 'detached'}); };
     const albumMenu = async name => { await page.locator('.fs-album-head .fs-more summary').click(); await page.locator('.fs-album-head .fs-menu').getByRole('button', {name, exact: true}).click(); };
-    const moreButton = async name => { await page.locator('.detail .fs-more summary').click(); await page.locator('.detail .fs-menu').getByRole('button', {name, exact: true}).click(); };
+    // The photo's actions are icon buttons over the photo in the viewer (named by aria-label), as on Immich; the rest are in its ⋮ menu.
+    const actionBar = () => page.locator('dialog.fs-viewer[open] .fs-vactions');
+    const barButton = name => actionBar().getByRole('button', {name, exact: true});
+    const moreButton = async name => { await actionBar().locator('.fs-vmore summary').click(); await actionBar().locator('.fs-menu').getByRole('button', {name, exact: true}).click(); };
     const detailButton = name => page.locator('.detail').getByRole('button', {name, exact: true});
+    const PORTRAIT = 'it-2612-0527';
     const RAW = /\b(?:it|al|ln|rr|ct|vw|ntf|pl|st|img)-[a-z]*\d[\w-]*|\bundefined\b|\bnull\b|\{"|\b[a-z]+_[a-z_]+\b/;
     // Pictures load as tiles come near the window and album covers after their read: before a frame,
     // scroll through the page (and the open dialog), and wait until every picture is decoded
@@ -121,12 +125,14 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     r = await mcp.call('fernshelf.items.search', {text: 'pitch'});
     await frame('W1', 'search-pitch', {region: 'list', stage: 'action', action: 'Type "pitch" in Search captions.', expected: 'Only photos whose caption contains "pitch" (items.search text).',
       observed: filtered + ' tile(s): ' + r.rows.map(x => JSON.stringify(x.caption) + (x.stack_size > 1 ? ' (a stack of ' + x.stack_size + ', shown by its cover)' : '')).join(', ') + '.', mcp: {call: 'fernshelf.items.search {"text":"rink"}', result: r.total + ' rows', version: ver(r)}, test: 'web-smoke.cjs reads for Photos'});
-    await select('it-2611-0931');
+    // The photo opened is a portrait in a shared album, as the reference pair's photo (a portrait with Info open).
+    await page.locator('.toolbar input[type=search]').fill(''); await page.waitForTimeout(700); await idle();
+    await select(PORTRAIT);
     await page.locator('.detail .fs-exposure .fs-surface').first().waitFor();
-    r = await mcp.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
-    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "From our seats, the whole pitch".', expected: 'The full-screen viewer opens on the photo with its info panel: details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
+    r = await mcp.call('fernshelf.exposure.get', {id: PORTRAIT});
+    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Clear the search and click the photo "Christmas lights in Mount Pleasant" (25 December, a portrait in the shared album Christmas trip north).', expected: 'The full-screen viewer opens on the photo, fitted to the whole area, with its icon toolbar over it (Add to album, Info, Favourite, Edit details, Move to trash, ⋮) and its info panel: details and "who can see this": Christmas trip north and the people in it.',
       observed: 'Panel lists ' + JSON.stringify((await page.locator('.detail .fs-exposure').innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ')) + '.',
-      mcp: {call: 'fernshelf.exposure.get {"id":"it-2611-0931"}', result: 'visible_to ' + r.visible_to.length + ' people, albums ' + r.albums.map(a => a.title).join(', ') + ', ' + r.views.length + ' recorded view(s)', version: ver(r)},
+      mcp: {call: 'fernshelf.exposure.get {"id":"' + PORTRAIT + '"}', result: 'visible_to ' + r.visible_to.length + ' people, albums ' + r.albums.map(a => a.title).join(', ') + ', ' + r.views.length + ' recorded view(s)', version: ver(r)},
       test: 'web-browser.cjs "Before answering, the photo panel shows where the item is visible (exposure.get)"'});
     await closeViewer(); await page.locator('.toolbar input[type=search]').fill(''); await page.waitForTimeout(700); await idle();
     await nav('Storage');
@@ -149,7 +155,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
 
     // W2: edit an item (save, cancel, invalid), new album, add items, rename, a stale rename, remove from album.
     await nav('Photos'); await select('it-2611-0943');
-    await detailButton('Edit details').click();
+    await barButton('Edit details').click();
     await dialog.locator('[data-field="patch.caption"]').fill('Mum and me outside the stadium');
     await frame('W2', 'edit-details-form', {region: 'dialog', stage: 'action', action: 'On "Mum and me", click Edit details and change the caption.', expected: 'The form shows only caption, favourite, archived and corrected capture time.',
       observed: 'Form open with the new caption typed.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption ' + JSON.stringify((await item('it-2611-0943')).item.caption) + ' (unchanged until saved)', version: ver(await item('it-2611-0943'))},
@@ -160,14 +166,14 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       observed: 'Panel title ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption ' + JSON.stringify(r.item.caption), version: ver(r)},
       test: 'web-browser.cjs "Hostile caption is stored as text and shown as text, never executed" (same form)'});
     const vSaved = ver(r);
-    await detailButton('Edit details').click();
+    await barButton('Edit details').click();
     await dialog.locator('[data-field="patch.caption"]').fill('A caption that is not kept');
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     r = await item('it-2611-0943');
     assert.equal(r.item.caption, 'Mum and me outside the stadium'); assert.equal(ver(r), vSaved);
     await frame('W2', 'edit-details-cancelled', {region: 'panel', stage: 'outcome', action: 'Open Edit details again, type another caption, click Cancel.', expected: 'Nothing is written; the caption and version stay.',
       observed: 'Panel still shows ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'caption unchanged', version: ver(r) + ' (same as before)'}, test: 'capture only'});
-    await detailButton('Edit details').click();
+    await barButton('Edit details').click();
     await dialog.locator('[data-field="patch.taken_at"]').fill('2026-11-19T12:00');
     await submit();
     await dialog.locator('[role=alert][data-code=invalid_arguments], .form-error[data-code=invalid_arguments]').first().waitFor();
@@ -366,7 +372,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('W4', 'declined', {focus: '[data-request-id="' + other.id + '"]', stage: 'outcome', action: 'Click Decline.', expected: 'The request is shown as declined with the note; no album changes.', observed: JSON.stringify((await page.locator('[data-request-id="' + other.id + '"]').innerText()).split('\n').filter(Boolean).slice(0, 2).join(' / ')) + '.',
       mcp: {call: 'fernshelf.removals.list {"state":"declined"}', result: 'state declined', version: ver(r)}, test: 'web-browser.cjs "Decline: request declined"'});
     await select(albumScoped.item_ids[0]);
-    await detailButton('Add to album').click();
+    await barButton('Add to album').click();
     await frame('W4', 're-share-chooser', {region: 'dialog', stage: 'action', action: 'On the honoured photo, click Add to album.', expected: 'A chooser of my albums.', observed: 'Chooser open.',
       mcp: {call: 'fernshelf.albums.list', result: (await mcp.call('fernshelf.albums.list', {})).albums.length + ' albums', version: ver(r)}, test: 'web-browser.cjs "Re-sharing an honoured item shows the removal_honored warning"'});
     await dialog.getByRole('button', {name: /Family 2026/}).first().click();
@@ -408,13 +414,13 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await select(victim);
     r = await item(victim);
     const victimAlbums = r.item.albums.length;
-    await frame('W5', 'before-trash', {region: 'panel', stage: 'start', action: 'Open a photo.', expected: 'The panel offers Move to trash.', observed: 'Panel for ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
+    await frame('W5', 'before-trash', {stage: 'start', action: 'Open a photo.', expected: 'The viewer\'s toolbar over the photo offers Move to trash (the bin icon).', observed: 'Panel for ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
       mcp: {call: 'fernshelf.items.get', result: 'state ' + r.item.state, version: ver(r)}, test: 'web-browser.cjs "Move to trash: item trashed"'});
-    await moreButton('Move to trash');
+    await barButton('Move to trash').click();
     r = await until('trashed', async () => { const x = await item(victim); return x.item.state === 'trashed' && x; }); await idle();
     await nav('Trash');
     const trashRows = (await mcp.call('fernshelf.items.search', {state: 'trashed', limit: 200}));
-    await frame('W5', 'trash', {stage: 'outcome', action: 'Click Move to trash (in the photo\'s ⋮ menu), then open Trash.', expected: 'The trash ordered by when items were moved there, newest first, each tile with its days left, under the 30-day rule.',
+    await frame('W5', 'trash', {stage: 'outcome', action: 'Click Move to trash (the bin icon in the viewer\'s toolbar), then open Trash.', expected: 'The trash ordered by when items were moved there, newest first, each tile with its days left, under the 30-day rule.',
       observed: (await page.locator('#records .fs-tile').count()) + ' tiles; first group ' + JSON.stringify(await page.locator('.fs-day-head span').first().innerText()) + '.',
       mcp: {call: 'fernshelf.items.search {"state":"trashed"}', result: trashRows.total + ' rows with trashed_at and days_left', version: ver(trashRows)}, test: 'web-browser.cjs "Trash: newest deletion first, each tile labelled with its days left"'});
     await select(victim);

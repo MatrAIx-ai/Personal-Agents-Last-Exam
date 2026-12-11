@@ -113,7 +113,7 @@ const confirmDone=name=>{const st=document.querySelector('#status');if(st&&!st.d
 const ICONS={photo:'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4',video:'M8 6l10 6-10 6z',screenshot:'M8 3h8v18H8z M11 18h2',trash:'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13',album:'M4 4h16v16H4z M8 8h8v8H8z',
  back:'M20 12H5 M11 5l-7 7 7 7',add:'M4 6h11v11H4z M18 11v8 M14 15h8',share:'M20 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M9 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M20 18.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M8.7 10.8l6.6-3.9 M8.7 13.2l6.6 3.9',
  more:'M12 5h.01 M12 12h.01 M12 19h.01',refresh:'M19.5 12a7.5 7.5 0 1 1-2.2-5.3 M19.5 4v5h-5',select:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M8 12.2l2.8 2.8 5.2-5.8',
- check:'M5.5 12.5l4.2 4.2 8.8-9.4',heart:'M12 20.3s-7.8-4.7-7.8-10.4a4.3 4.3 0 0 1 7.8-2.5 4.3 4.3 0 0 1 7.8 2.5c0 5.7-7.8 10.4-7.8 10.4z',stack:'M4 9h11v11H4z M8 5h12v11'};
+ check:'M5.5 12.5l4.2 4.2 8.8-9.4',heart:'M12 20.3s-7.8-4.7-7.8-10.4a4.3 4.3 0 0 1 7.8-2.5 4.3 4.3 0 0 1 7.8 2.5c0 5.7-7.8 10.4-7.8 10.4z',stack:'M4 9h11v11H4z M8 5h12v11',info:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M12 11v5.5 M12 7.6h.01',edit:'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4'};
 const FILLED=new Set(['video','heart']);
 function icon(kind){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -907,17 +907,24 @@ function photoView(item){
  // is drawn as its title alone (no image or "who can see this" read for a panel nobody sees).
  if(!viewer)return el('article',{class:'fs-photo fs-idle'},el('h2',{},item.caption||el('span',{class:'muted'},'No caption')));
  const active=item.state==='active',bar=el('div',{class:'fs-toolbar fs-actions'}),version=seen;
+ // As Immich's viewer: the photo's actions are icon buttons over the photo (named by aria-label and tooltip),
+ // in its order (add to album, info, favourite, edit, delete, ⋮), not text buttons in the info panel.
+ const acts=[];
+ if(active&&can(T.edit))acts.push(iconButton('album','Add to album',()=>chooseAlbum([item.id]),'fs-vbtn'));
+ acts.push(viewer.info);
  if(active&&can(T.update)){
-  bar.append(button(item.favorite?'♥ Favourite':'♡ Favourite',()=>write(T.update,{id:item.id,patch:{favorite:!item.favorite}},{version,keepId:item.id}),item.favorite?'on':''));
-  bar.append(button('Edit details',()=>editDetails(item.id)));
+  const fav=iconButton('heart',item.favorite?'Unfavourite':'Favourite',()=>write(T.update,{id:item.id,patch:{favorite:!item.favorite}},{version,keepId:item.id}),'fs-vbtn'+(item.favorite?' on':''));
+  fav.setAttribute('aria-pressed',String(!!item.favorite));if(!item.favorite)fav.querySelector('path').setAttribute('fill','none');
+  acts.push(fav,iconButton('edit','Edit details',()=>editDetails(item.id),'fs-vbtn'));
  }
- if(active&&can(T.edit))bar.append(button('Add to album',()=>chooseAlbum([item.id])));
- if(active&&(can(T.update)||can(T.trash))){
-  const more=el('details',{class:'fs-more'},el('summary',{'aria-label':'More actions',title:'More'},'⋮'),el('div',{class:'fs-menu'},
-   can(T.update)?button(item.archived?'Unarchive':'Archive',()=>{more.open=false;return write(T.update,{id:item.id,patch:{archived:!item.archived}},{version,keepId:item.id});}):null,
-   can(T.trash)?button('Move to trash',()=>{more.open=false;return write(T.trash,{ids:[item.id]},{version});},'danger quiet'):null));
-  bar.append(more);
+ if(active&&can(T.trash))acts.push(iconButton('trash','Move to trash',()=>write(T.trash,{ids:[item.id]},{version}),'fs-vbtn'));
+ if(active&&can(T.update)){
+  const sum=el('summary',{class:'fs-vbtn','aria-label':'More actions',title:'More'});sum.append(icon('more'));
+  const more=el('details',{class:'fs-more fs-vmore'},sum,el('div',{class:'fs-menu',role:'menu'},
+   button(item.archived?'Unarchive':'Archive',()=>{more.open=false;return write(T.update,{id:item.id,patch:{archived:!item.archived}},{version,keepId:item.id});})));
+  acts.push(more);
  }
+ viewer.actions.replaceChildren(...acts);
  if(item.state==='trashed'&&can(T.restore))bar.append(button('Restore',()=>write(T.restore,{ids:[item.id]},{version,keepId:item.id}),'primary'));
  if(item.state==='trashed'&&can(T.purge))bar.append(button('Delete forever',()=>confirmPurge([item.id]),'danger'));
  const dims=item.width&&item.height?item.width+' × '+item.height:null;
@@ -982,9 +989,10 @@ function photoView(item){
 let viewer=null;
 function openViewer(id){
  if(!viewer){
-  const stage=el('div',{class:'fs-stage'}),info=el('button',{type:'button',class:'fs-vbtn fs-info-toggle','aria-label':'Info',title:'Info','aria-pressed':'true',onclick:()=>{viewer.d.classList.toggle('no-info');info.setAttribute('aria-pressed',String(!viewer.d.classList.contains('no-info')));}},'i');
+  const stage=el('div',{class:'fs-stage'}),info=iconButton('info','Info',()=>{viewer.d.classList.toggle('no-info');info.setAttribute('aria-pressed',String(!viewer.d.classList.contains('no-info')));},'fs-vbtn fs-info-toggle');info.setAttribute('aria-pressed','true');
+  const actions=el('div',{class:'fs-vactions',role:'toolbar','aria-label':'Photo actions'},info);
   const prev=el('button',{type:'button',class:'fs-vbtn fs-prev','aria-label':'Previous',title:'Previous',onclick:()=>step(-1)},'‹'),next=el('button',{type:'button',class:'fs-vbtn fs-next','aria-label':'Next',title:'Next',onclick:()=>step(1)},'›');
-  const top=el('div',{class:'fs-vtop'},el('button',{type:'button',class:'fs-vbtn fs-back','aria-label':'Close',title:'Close (Esc)',onclick:()=>closeViewer()},'←'),el('span',{class:'fs-vtitle'}),info);
+  const top=el('div',{class:'fs-vtop'},el('button',{type:'button',class:'fs-vbtn fs-back','aria-label':'Close',title:'Close (Esc)',onclick:()=>closeViewer()},'←'),el('span',{class:'fs-vtitle'}),actions);
   const strip=el('div',{class:'fs-strip',role:'group','aria-label':'Versions in this stack'});
   const d=el('dialog',{class:'fs-viewer','aria-label':'Photo viewer'},el('div',{class:'fs-vmain'},top,stage,prev,next,strip));
   if(narrow())d.classList.add('no-info');
@@ -999,7 +1007,7 @@ function openViewer(id){
   // into the viewer while it is open, over the picture.
   const status=document.querySelector('#status'),statusHome=status?.parentNode,statusAfter=status?.nextSibling;
   if(status)d.querySelector('.fs-vmain').append(status);
-  viewer={d,stage,prev,next,strip,title:top.querySelector('.fs-vtitle'),detail,home,after,status,statusHome,statusAfter,id:null};
+  viewer={d,stage,prev,next,strip,info,actions,title:top.querySelector('.fs-vtitle'),detail,home,after,status,statusHome,statusAfter,id:null};
  }
  viewer.id=id;viewerStage(id);address(ui.section,id);
  return ui.select(id).catch(fail);
@@ -1216,8 +1224,9 @@ export const config={
   return libraryView(shown,u);
  },
  view:photoView,
- emptyView:u=>el('div',{class:'empty'},el('h3',{},{albums:'Choose an album',sharing:'Who sees what',activity:'Activity',requests:'Removal requests'}[u.section]||'Nothing selected'),
-  el('p',{},{albums:'Open an album to see its items, members and links.',sharing:'Open an album to change its members or links.',activity:'Open a notice to go to the album or request it is about.',requests:'Select a photo in a request to see where it is visible.'}[u.section]||'Select an item to see its details.')),
+ // with nothing selected the viewer's photo actions go too (only Info stays)
+ emptyView:u=>(viewer&&viewer.actions.replaceChildren(viewer.info),el('div',{class:'empty'},el('h3',{},{albums:'Choose an album',sharing:'Who sees what',activity:'Activity',requests:'Removal requests'}[u.section]||'Nothing selected'),
+  el('p',{},{albums:'Open an album to see its items, members and links.',sharing:'Open an album to change its members or links.',activity:'Open a notice to go to the album or request it is about.',requests:'Select a photo in a request to see where it is visible.'}[u.section]||'Select an item to see its details.'))),
  sectionAfter:(tool,args,result)=>{report(tool,args,result);return tool===T.create?'album:'+result.id:null;}
 };
 
@@ -1291,7 +1300,6 @@ button.on{color:#c2416b;border-color:#f0c6d4;background:#fff5f8}
 .fs-day.wide{flex-basis:100%}
 .fs-day-head{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:#1f2b3a;min-height:34px;justify-content:flex-end;white-space:nowrap;overflow:hidden}
 .fs-day-head span{overflow:hidden;text-overflow:ellipsis}
-.fs-info-toggle{font:italic 700 18px Georgia,serif!important;border:2px solid #fff!important}
 .fs-day-head small{font-size:11px;font-weight:400;color:#6b7788;overflow:hidden;text-overflow:ellipsis}
 .fs-day-tiles{display:flex;flex-wrap:wrap;gap:4px}
 .fs-day-tiles::after{content:'';flex:9999 1 0}
@@ -1499,6 +1507,14 @@ dialog.fs-viewer::backdrop{background:#000}
 .fs-vbtn:hover{background:#ffffff22}
 .fs-vbtn:disabled{opacity:.25}
 .fs-back{border:2px solid #fff}
+.fs-vactions{display:flex;align-items:center;gap:6px}
+.fs-vactions .fs-vbtn{display:inline-flex;align-items:center;justify-content:center;margin:0;border:0;background:transparent;color:#fff!important;cursor:pointer;transition:none}
+.fs-vactions .fs-vbtn .fs-glyph{width:22px;height:22px;opacity:1}
+.fs-vmore>summary.fs-vbtn{list-style:none}
+.fs-vactions .fs-vbtn:hover,.fs-vmore>summary.fs-vbtn:hover{background:#ffffff22}
+.fs-vmore .fs-menu{right:0;top:46px;color:#1f2b3a}
+/* As Immich's viewer: the photo is fitted to the whole area, under the buttons drawn over it. */
+dialog.fs-viewer .fs-stage,dialog.fs-viewer.has-strip .fs-stage{inset:0}
 .fs-prev,.fs-next{position:absolute;top:50%;transform:translateY(-50%);font-size:36px;z-index:2}
 .fs-prev{left:8px}.fs-next{right:8px}
 dialog.fs-viewer.has-strip .fs-stage{bottom:88px}
@@ -1563,7 +1579,7 @@ dialog.fs-viewer:not(.no-info) .fs-stage,dialog.fs-viewer:not(.no-info) .fs-prev
 }
 /* The timeline as the reference product draws it: no page heading over Photos, rows of about the same
    height as there, filling the width. */
-@media(min-width:761px){body[data-app=fernshelf]{--row:224px}.fs-grid.small{--row:72px}}
+@media(min-width:761px){body[data-app=fernshelf]{--row:235px}.fs-grid.small{--row:72px}}
 body[data-section=photos]:not(.fs-search-page) .collection-head,body[data-section=photos]:not(.fs-search-page) .fs-head>p.muted{display:none}
 body[data-section=photos]:not(.fs-search-page) #records{padding-top:12px}
 body[data-section=photos]:not(.fs-search-page) .fs-pane{position:relative}
@@ -1637,7 +1653,9 @@ dialog.fs-viewer:not(.no-info) .fs-info-head{position:static;grid-column:2;grid-
 dialog.fs-viewer:not(.no-info) .detail{position:static;grid-column:2;grid-row:2;width:auto;height:auto;min-height:0;padding-top:0;overflow:auto}
 dialog.fs-viewer:not(.no-info) .fs-vtop{background:transparent;color:#fff;overflow:visible}
 dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#fff;border-color:#fff;background:#0006}
-dialog.fs-viewer:not(.no-info) .fs-vtitle,dialog.fs-viewer:not(.no-info) .fs-info-toggle{display:none}
+/* With the info panel open the photo's column is a sliver: the panel covers the toolbar, as on Immich's phone viewer. */
+dialog.fs-viewer:not(.no-info) .fs-vtitle,dialog.fs-viewer:not(.no-info) .fs-vactions{display:none}
+.fs-vtitle{display:none}
 dialog.fs-viewer:not(.no-info) .fs-stage{visibility:visible;inset:0}
 /* A phone album page is the title, its dates and count and the photos, as Immich's: who is in the album
    is in the Share sheet and who added a photo in that photo's details. */
