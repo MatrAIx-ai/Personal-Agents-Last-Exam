@@ -6,15 +6,17 @@ const APP = 'ribbonwell', ZONE = 'America/New_York';      // the household's tim
 const VIEWS = [['home', 'Groups', 'people'], ['lists', 'Wish lists', 'list'], ['claims', 'My shopping', 'check'], ['exchanges', 'Gift exchanges', 'gift'], ['notifications', 'Notifications', 'bell']];
 // Where the page is comes from the address: #/home, #/lists/<list>, #/claims, #/exchanges/<exchange>,
 // #/exchanges/new/<group>, #/notifications. Reload, back, forward and a pasted link return the same page.
-const state = {csrf: '', tools: new Set(), view: 'home', list: null, exchange: null, creating: null, removed: false, sort: 'list', account: null, groups: [], members: new Map(), lists: [], exchanges: []};
+const state = {csrf: '', tools: new Set(), view: 'home', list: null, exchange: null, creating: null, asked: null, query: '', top: false, removed: false, sort: 'list', account: null, groups: [], members: new Map(), lists: [], exchanges: []};
 const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else location.hash = '#/' + path; };
 // A link to a page of this App: a real address, so it can be opened in a new tab, and one click handler for all of them.
 const link = (path, attributes, ...children) => el('a', {href: '#/' + path, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); toggleDrawer(false); go(path); }, ...attributes}, ...children);
 // Layout is in gui/style.css, on top of the Host's shared stylesheet; one-off touches are set through the CSSOM (the Host's policy forbids inline style text).
 const css = (node, styles) => { Object.assign(node.style, styles); return node; };
 const money = cents => cents === null ? 'no price given' : '$' + (cents / 100).toFixed(2);
-const fmt = options => new Intl.DateTimeFormat('en-GB', {timeZone: ZONE, ...options});
-const when = iso => iso ? fmt({weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(iso)) : '—';
+const fmt = options => new Intl.DateTimeFormat('en-US', {timeZone: ZONE, ...options});
+const when = iso => iso ? fmt({weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}).format(new Date(iso)) : '—';
+// "Eastern Time": the zone in words, never its database name.
+const zoneName = () => fmt({timeZoneName: 'longGeneric'}).formatToParts(new Date(state.account?.now ?? Date.now())).find(p => p.type === 'timeZoneName').value;
 const day = iso => fmt({day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(iso));
 const offsetAt = date => new Intl.DateTimeFormat('en-US', {timeZone: ZONE, timeZoneName: 'longOffset'}).formatToParts(date).find(p => p.type === 'timeZoneName').value.replace('GMT', '') || '+00:00';
 // A local date and time typed in a form ("2026-11-30T23:59") becomes a timestamp with the household zone's offset for that day.
@@ -22,7 +24,7 @@ const stamp = value => value + ':00' + offsetAt(new Date(value + ':00Z'));
 const localInput = iso => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
   return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; };
 const PRIORITY = {low: 'nice to have', medium: 'would like', high: 'most wanted'}, STARS = {low: 1, medium: 2, high: 3};
-const CHANGED = {name: 'the name', variant: 'the variant', price_cents: 'the price', store: 'the shop', removed: 'it was taken off the list'};
+const CHANGED = {name: 'the name', variant: 'the variant', price_cents: 'the price', store: 'the shop', url: 'the link', removed: 'it was taken off the list'};
 const KIND = {'item.added': 'New item', 'claim.item_changed': 'Item you claimed changed', 'exchange.invited': 'New exchange', 'exchange.member_changed': 'Exchange members', 'exchange.drawn': 'Names drawn'};
 const EXCHANGE = {open: 'Open to join', closed: 'Joining closed', drawn: 'Names drawn', past: 'Finished', expired: 'Never drawn'};
 const BLOCKER = {too_few_participants: 'at least three people must join', no_valid_draw: 'the exclusions leave no possible draw', already_drawn: 'names were already drawn', expired: 'the exchange date has passed'};
@@ -59,13 +61,15 @@ const say = (text, error = false) => { status.textContent = text; if (error) sta
 const has = name => state.tools.has(APP + '.' + name);
 
 async function request(url, method = 'GET', value) {
-  const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  let r; try { r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}); }
+  catch { throw Error('The connection was lost before an answer came back. Try again.'); }
   const out = await r.json(); if (!r.ok) throw Error(out.error || 'Request failed'); return out;
 }
-const MESSAGES = {stale_version: 'This changed since the form opened. Nothing was saved. Close the form, refresh and try again.', permission_denied: 'This operation is not allowed for the current account and policy.'};
+const MESSAGES = {stale_version: 'This changed since the form opened. Nothing was saved. Close the form, refresh and try again.', permission_denied: 'This operation is not allowed for the current account and policy.',
+  invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.'};
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args});
-  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status});
+  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || 'That did not work. Nothing was saved.'), {code: r.status});
   return r;
 }
 async function every(name, key, args = {}) { const rows = []; for (;;) { const part = await call(name, {...args, limit: 100, offset: rows.length}); rows.push(...part[key]); if (!part[key].length || rows.length >= part.total) return rows; } }
@@ -73,8 +77,15 @@ async function every(name, key, args = {}) { const rows = []; for (;;) { const p
 // One form builder serves every write, in the dialog or, for a new exchange, on a page of its own. The version is
 // the one observed when the form opened; an unchanged retry (for example after a lost response) reuses its request
 // ID, so it cannot repeat a committed effect.
-async function buildForm({heading, note, fields = [], sections = null, submit = 'Save', build, cancel, done}) {
-  const version = (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map();
+const wrong = (f, value) => { const v = value.trim();
+  if (f.required && !v) return f.required;
+  if (v && f.max && v.length > f.max) return f.label.replace(/ \(.*/, '') + ' can be at most ' + f.max + ' characters.';
+  if (v && f.whole && !(Number.isInteger(Number(v)) && Number(v) >= f.whole[0] && Number(v) <= f.whole[1])) return f.whole[2];
+  if (v && f.money && !(Number(v) >= 0 && Number(v) <= 100000)) return 'Enter the ' + f.money + ' in dollars, for example 24.50.';
+  if (v && f.type === 'url' && !/^https:\/\/\S+$/.test(v)) return 'Enter a link that starts with https://.';
+  return null; };
+async function buildForm({heading, note, fields = [], sections = null, submit = 'Save', build, check = null, cancel, done}) {
+  const version = (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), all = sections ? sections.flatMap(s => s.fields) : fields;
   const field = f => {
     const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === (f.value ?? '')}, label)))
       : f.type === 'textarea' ? el('textarea', {name: f.name, rows: 3}, f.value ?? '') : el('input', {name: f.name, type: f.type || 'text', value: f.value ?? '', placeholder: f.placeholder || '', ...(f.step ? {step: f.step, min: '0'} : {})});
@@ -85,15 +96,19 @@ async function buildForm({heading, note, fields = [], sections = null, submit = 
     : el('div', {class: 'fields'}, fields.map(field));
   const save = el('button', {type: 'submit', class: 'primary'}, submit), back = el('button', {type: 'button', onclick: cancel}, 'Cancel');
   let sent = null;
-  return el('form', {onsubmit: async event => {
+  return el('form', {novalidate: '', onsubmit: async event => {
     event.preventDefault(); error.textContent = ''; save.disabled = true;
     try {
       const values = Object.fromEntries([...inputs].map(([name, input]) => [name, input.value]));
+      // The form checks what it can before anything is sent: the first field that is wrong is named in plain words.
+      for (const f of all) { const problem = wrong(f, values[f.name]); inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem)));
+        if (problem) { error.textContent = problem; inputs.get(f.name).focus(); return; } }
+      const problem = check?.(values); if (problem) { error.textContent = problem; return; }
       const {name, args} = build(values), key = JSON.stringify([name, args]);
       if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID()};
       await done(await call(name, {...args, expected_version: version, request_id: sent.request_id}));
       say('Saved.');
-    } catch (e) { error.textContent = e.message + (e.code ? ' [' + e.code + ']' : ''); }
+    } catch (e) { error.textContent = e.message; }
     finally { save.disabled = false; }
   }}, el('h2', {}, heading), note ? el('p', {class: 'muted'}, note) : null, body, error, el('div', {class: 'form-actions'}, back, save));
 }
@@ -111,16 +126,18 @@ const heading = (text, tone = '') => el('h3', {class: 'rw-band ' + tone}, text);
 const hint = text => el('p', {class: 'muted rw-hint'}, text);
 const banner = (tone, picture, title, ...rest) => el('header', {class: 'rw-banner ' + tone}, picture, el('div', {class: 'rw-banner-text'}, el('h2', {}, title), ...rest));
 const side = (symbol, text, ...children) => { put(sideTitle, icon(symbol, 26), el('span', {}, text)); put(sideBody, ...children); };
-const itemFields = (i = {}) => [{name: 'name', label: 'Name', value: i.name}, {name: 'variant', label: 'Variant (size, colour…)', value: i.variant}, {name: 'price', label: 'Price in dollars (blank if unknown)', type: 'number', step: '0.01', value: i.price_cents == null ? '' : (i.price_cents / 100).toFixed(2)},
-  {name: 'store', label: 'Shop', value: i.store}, {name: 'note', label: 'Note for the people shopping', type: 'textarea', value: i.note},
-  {name: 'priority', label: 'How much it is wanted', type: 'select', value: i.priority || 'medium', options: Object.entries(PRIORITY)}, {name: 'quantity', label: 'How many (1–20)', type: 'number', value: i.quantity_wanted ?? 1}];
-const itemValues = v => ({name: v.name.trim(), variant: blank(v.variant), price_cents: cents(v.price), store: blank(v.store), note: blank(v.note), priority: v.priority, quantity_wanted: Number(v.quantity)});
+const itemFields = (i = {}) => [{name: 'name', label: 'Name', value: i.name, required: 'Enter a name.', max: 120}, {name: 'variant', label: 'Variant (size, color…)', value: i.variant, max: 120}, {name: 'price', label: 'Price in dollars (blank if unknown)', type: 'number', step: '0.01', money: 'price', value: i.price_cents == null ? '' : (i.price_cents / 100).toFixed(2)},
+  {name: 'store', label: 'Shop', value: i.store, max: 120}, {name: 'url', label: 'Link to the product (blank if none)', type: 'url', placeholder: 'https://', value: i.url, max: 300}, {name: 'note', label: 'Note for the people shopping', type: 'textarea', value: i.note, max: 500},
+  {name: 'priority', label: 'How much it is wanted', type: 'select', value: i.priority || 'medium', options: Object.entries(PRIORITY)}, {name: 'quantity', label: 'How many (1–20)', type: 'number', value: i.quantity_wanted ?? 1, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}];
+const itemValues = v => ({name: v.name.trim(), variant: blank(v.variant), price_cents: cents(v.price), store: blank(v.store), url: blank(v.url), note: blank(v.note), priority: v.priority, quantity_wanted: Number(v.quantity)});
 const listTitle = l => l.owner_name + '’s list';
+// The shop, as a link to the product's own page when the item has one. It opens in a new tab and sends no referrer.
+const shop = i => el('div', {class: 'metadata-line'}, el('span', {}, 'Shop'), el('strong', {}, i.url ? el('a', {href: i.url, target: '_blank', rel: 'noopener noreferrer', class: 'rw-shop', 'data-shop-link': i.item_id}, i.store ?? 'product page', ' ↗') : i.store ?? 'any shop'));
 // The people of each group with their lists, as the left column of the list and shopping pages.
 const memberColumn = () => state.groups.map(g => [el('p', {class: 'rw-side-group'}, g.name),
   state.lists.filter(l => l.group_id === g.group_id).map(l => row(l.list_id, state.view === 'lists' && l.list_id === state.list, () => go('lists/' + l.list_id), avatar(l.owner_name), el('span', {class: 'rw-record-text'}, el('strong', {}, l.owner_name),
     el('span', {class: 'muted'}, l.item_count + ' items' + (l.view === 'own' ? ' · yours' : l.view === 'managed' ? ' · you manage it' : '') + (l.occasion_date ? ' · ' + l.occasion_name + ' ' + day(l.occasion_date) : '')))))]);
-const groupColumn = () => state.groups.map(g => el('a', {class: 'record rw-link', href: '#/home', 'data-group': g.group_id, onclick: event => { event.preventDefault(); go('home'); document.getElementById('group-' + g.group_id)?.scrollIntoView(); }}, icon('people'), el('span', {class: 'rw-record-text'}, el('strong', {}, g.name), el('span', {class: 'muted'}, g.members.length + ' people'))));
+const groupColumn = () => state.groups.map(g => el('a', {class: 'record rw-link', href: '#/home', 'data-group': g.group_id, onclick: event => { event.preventDefault(); state.anchor = 'group-' + g.group_id; if (state.view === 'home') document.getElementById(state.anchor)?.scrollIntoView(); else go('home'); }}, icon('people'), el('span', {class: 'rw-record-text'}, el('strong', {}, g.name), el('span', {class: 'muted'}, g.members.length + ' people'))));
 
 // One item as a row: how much it is wanted, the name with its variant and shop, the price, where it stands, and what can be done with it.
 function itemCard(i, l) {
@@ -130,20 +147,35 @@ function itemCard(i, l) {
   const edit = l.view !== 'other';
   const item = card(stars(i.priority),
     el('div', {class: 'rw-row-main'}, el('h3', {'data-item-id': i.item_id}, i.name, badge, i.over_claimed ? chip('more claimed than wanted') : null),
-      line('Variant', i.variant ?? '—'), line('Shop', i.store ?? 'any shop'), line('Wanted', PRIORITY[i.priority] + (i.quantity_wanted > 1 ? ' · ' + i.quantity_wanted + ' of them' : '')),
+      line('Variant', i.variant ?? '—'), shop(i), line('Wanted', PRIORITY[i.priority] + (i.quantity_wanted > 1 ? ' · ' + i.quantity_wanted + ' of them' : '')),
       i.note ? el('p', {class: 'body-text'}, '“' + i.note + '”') : null,
       own ? null : claims.map(c => el('p', {'data-claim-id': c.claim_id, class: 'muted'}, (c.mine ? 'You' : c.member_name) + (c.status === 'purchased' ? ' bought ' : c.status === 'lapsed' ? ' held (the hold has lapsed) ' : ' reserved ') + (c.quantity > 1 ? c.quantity : 'it') +
         (c.status === 'reserved' ? ', held until ' + day(c.reserved_until) : '') + '.'))),
     el('div', {class: 'rw-price'}, line('Price', money(i.price_cents))),
     buttons(
       !own && i.status === 'listed' && i.remaining > 0 && !mine && act('Reserve', 'claims.reserve', () => ({heading: 'Reserve “' + i.name + '” for ' + l.owner_name, note: 'The hold lasts 14 days. ' + l.owner_name + ' never sees who reserved it.',
-        fields: [{name: 'quantity', label: 'How many (' + i.remaining + ' left)', type: 'number', value: 1}, {name: 'note', label: 'Private note, only you see it', type: 'textarea'}], submit: 'Reserve',
+        fields: [{name: 'quantity', label: 'How many (' + i.remaining + ' left)', type: 'number', value: 1, required: 'Enter how many to reserve.', whole: [1, i.remaining, i.remaining === 1 ? 'Only 1 is left to give.' : 'Enter a number from 1 to ' + i.remaining + '.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', max: 500}], submit: 'Reserve',
         build: v => ({name: 'claims.reserve', args: {id: i.item_id, quantity: Number(v.quantity), note: blank(v.note)}})}), true),
       edit && i.status === 'listed' && act('Edit', 'items.update', () => ({heading: 'Edit “' + i.name + '”', fields: itemFields(i), build: v => ({name: 'items.update', args: {id: i.item_id, patch: itemValues(v)}})})),
       edit && i.status === 'listed' && act('Remove', 'items.remove', () => ({heading: 'Remove “' + i.name + '” from the list?', note: 'Anything already reserved or bought stays as it is. You can put the item back later.', submit: 'Remove', build: () => ({name: 'items.remove', args: {id: i.item_id}})})),
       edit && i.status === 'removed' && act('Put back', 'items.restore', () => ({heading: 'Put “' + i.name + '” back on the list?', submit: 'Put back', build: () => ({name: 'items.restore', args: {id: i.item_id}})}))));
   if (mine) item.classList.add('mine');
   return item;
+}
+
+function notFound(symbol, title, text, path, label) {
+  state.title = title;
+  put(detail, banner('', icon(symbol, 44), title), el('div', {class: 'rw-sheet', 'data-not-found': 'true'}, el('p', {}, text), el('p', {}, link(path, {class: 'rw-shop'}, label))));
+}
+// Find a member by name. One match opens that person's list; several are offered as a choice; none says so.
+async function showFind() {
+  const text = state.query.trim().toLowerCase(), hits = state.lists.filter(l => l.owner_name.toLowerCase().includes(text));
+  state.title = 'Search';
+  side('search', 'Search', el('p', {class: 'rw-side-group'}, 'Your groups'), groupColumn());
+  put(detail, banner('sky', icon('search', 44), 'Members matching “' + state.query.trim() + '”', el('p', {}, hits.length ? hits.length + ' wish lists. Choose one.' : 'Nobody in your groups has a name like that.')),
+    hits.length ? hits.map(l => card(el('button', {type: 'button', class: 'record rw-member', 'data-find-list': l.list_id, onclick: () => go('lists/' + l.list_id)}, avatar(l.owner_name),
+      el('strong', {}, l.owner_name + (l.view === 'own' ? ' (you)' : '')), el('span', {class: 'muted'}, state.groups.find(g => g.group_id === l.group_id).name), el('span', {class: 'muted rw-occasion'}, l.item_count + ' items on the list'))))
+      : el('p', {class: 'empty'}, 'Check the spelling, or pick someone under Groups.'));
 }
 
 async function showHome() {
@@ -162,8 +194,10 @@ async function showHome() {
 }
 
 async function showLists() {
-  if (!state.lists.some(l => l.list_id === state.list)) state.list = state.lists.find(l => l.view === 'own')?.list_id ?? state.lists[0]?.list_id ?? null;
+  const missing = state.asked && !state.lists.some(l => l.list_id === state.asked);
+  if (missing || !state.lists.some(l => l.list_id === state.list)) state.list = missing ? null : state.lists.find(l => l.view === 'own')?.list_id ?? state.lists[0]?.list_id ?? null;
   side('list', 'Wish lists', memberColumn());
+  if (missing) return notFound('list', 'Wish list not found', 'There is no wish list at this address in your groups. It may have been typed wrong.', 'lists', 'Go to wish lists');
   if (!state.list) return put(detail, el('p', {class: 'empty'}, 'No lists.'));
   const {list: l, items} = await call('lists.get', {id: state.list, include_removed: state.removed});
   const edit = l.view !== 'other', group = state.groups.find(g => g.group_id === l.group_id), rank = {high: 0, medium: 1, low: 2}, big = 1e12;
@@ -171,7 +205,8 @@ async function showLists() {
   put(detail, banner('teal', avatar(l.owner_name, true), listTitle(l), el('p', {}, group.name + (l.occasion_date ? ' · ' + l.occasion_name + ' on ' + day(l.occasion_date) : ''))),
     el('div', {class: 'rw-toolbar'},
       edit ? act('Add item', 'items.add', () => ({heading: 'Add to ' + listTitle(l), fields: itemFields(), submit: 'Add item', build: v => ({name: 'items.add', args: {id: l.list_id, item: itemValues(v)}})}), true) : null,
-      edit ? act('Set occasion', 'lists.update', () => ({heading: 'Occasion for ' + listTitle(l), fields: [{name: 'name', label: 'Occasion (blank for none)', value: l.occasion_name}, {name: 'date', label: 'Date', type: 'datetime-local', value: l.occasion_date ? localInput(l.occasion_date) : ''}],
+      edit ? act('Set occasion', 'lists.update', () => ({heading: 'Occasion for ' + listTitle(l), fields: [{name: 'name', label: 'Occasion (blank for none)', value: l.occasion_name, max: 100}, {name: 'date', label: 'Date', type: 'datetime-local', value: l.occasion_date ? localInput(l.occasion_date) : ''}],
+        check: v => Boolean(v.name.trim()) !== Boolean(v.date) ? 'Give both the occasion and its date, or leave both blank.' : null,
         build: v => ({name: 'lists.update', args: {id: l.list_id, patch: {occasion_name: blank(v.name), occasion_date: v.date ? stamp(v.date) : null}}})})) : null,
       edit ? el('label', {class: 'rw-check'}, el('input', {type: 'checkbox', id: 'show-removed', checked: state.removed, onchange: e => { state.removed = e.target.checked; refresh(); }}), ' Show removed items') : null,
       el('label', {class: 'rw-sort'}, 'sort by: ', el('select', {id: 'sort-items', onchange: e => { state.sort = e.target.value; refresh(); }}, SORTS.map(([value, label]) => el('option', {value, selected: value === state.sort}, label))))),
@@ -185,14 +220,14 @@ async function showClaims() {
   const one = c => { const i = details.get(c.claim_id), active = ['reserved', 'purchased'].includes(c.status);
     return card(avatar(person(c.list_owner_member_id)),
       el('div', {class: 'rw-row-main'}, el('h3', {'data-claim-id': c.claim_id}, c.item_name, chip(CLAIM[c.status], {'data-badge': c.status}), c.item_removed ? chip('taken off the list') : null, c.over_budget ? chip('over the exchange budget') : null),
-        line('For', person(c.list_owner_member_id)), line('Shop', i.store ?? 'any shop'),
+        line('For', person(c.list_owner_member_id)), shop(i),
         c.status === 'reserved' ? line('Held until', day(c.reserved_until)) : null, c.for_exchange_id ? line('Gift for', exchangeName(c.for_exchange_id)) : null,
         c.changed_fields.length ? el('p', {'data-changed': 'true'}, 'Since you claimed it, ' + person(c.list_owner_member_id) + ' changed ' + c.changed_fields.filter(f => f !== 'removed').map(f => CHANGED[f]).join(' and ') +
           (c.changed_fields.includes('removed') ? (c.changed_fields.length > 1 ? ', and ' : '') + CHANGED.removed : '') + '.') : null,
         c.note ? el('p', {class: 'body-text'}, 'Your note: ' + c.note) : null),
       el('div', {class: 'rw-price'}, line('Price', money(i.price_cents) + (c.quantity > 1 ? ' each · ' + c.quantity + ' of them' : ''))),
       active || c.status === 'lapsed' ? buttons(
-        act('Edit', 'claims.update', () => ({heading: 'Your claim on “' + c.item_name + '”', fields: [{name: 'quantity', label: 'How many', type: 'number', value: c.quantity}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', value: c.note},
+        act('Edit', 'claims.update', () => ({heading: 'Your claim on “' + c.item_name + '”', fields: [{name: 'quantity', label: 'How many', type: 'number', value: c.quantity, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', value: c.note, max: 500},
           ...(c.status === 'purchased' ? [] : [{name: 'until', label: 'Hold until (at most 14 days ahead; blank to keep)', type: 'datetime-local', value: ''}]),
           {name: 'exchange', label: 'Gift for an exchange', type: 'select', value: c.for_exchange_id ?? '', options: [['', 'Not for an exchange'], ...state.exchanges.filter(x => x.status === 'drawn' || x.exchange_id === c.for_exchange_id).map(x => [x.exchange_id, x.name])]}],
           build: v => ({name: 'claims.update', args: {id: c.claim_id, patch: {quantity: Number(v.quantity), note: blank(v.note), ...(v.until ? {reserved_until: stamp(v.until)} : {}), for_exchange_id: v.exchange || null}}})})),
@@ -208,14 +243,18 @@ async function showClaims() {
 async function showExchanges() {
   const list = state.exchanges, mine = state.groups.filter(g => g.members.some(m => m.is_me));
   const exchangeSteps = (x = {}, group) => [
-    {title: 'The exchange', note: 'Shown to everyone in ' + group.name + '. Joining is a separate step, for you too.', fields: [{name: 'name', label: 'Name', value: x.name},
-      {name: 'budget', label: 'Budget per gift in dollars (blank for none)', type: 'number', step: '0.01', value: x.budget_cents == null ? '' : (x.budget_cents / 100).toFixed(2)},
-      {name: 'join_by', label: 'Join by', type: 'datetime-local', value: x.join_by ? localInput(x.join_by) : ''}, {name: 'date', label: 'Exchange date', type: 'datetime-local', value: x.exchange_date ? localInput(x.exchange_date) : ''}]},
+    {title: 'The exchange', note: 'Shown to everyone in ' + group.name + '. Joining is a separate step, for you too.', fields: [{name: 'name', label: 'Name', value: x.name, required: 'Enter a name for the exchange.', max: 100},
+      {name: 'budget', label: 'Budget per gift in dollars (blank for none)', type: 'number', step: '0.01', money: 'budget', value: x.budget_cents == null ? '' : (x.budget_cents / 100).toFixed(2)},
+      {name: 'join_by', label: 'Join by', type: 'datetime-local', value: x.join_by ? localInput(x.join_by) : '', required: 'Choose the date and time people must join by.'},
+      {name: 'date', label: 'Exchange date', type: 'datetime-local', value: x.exchange_date ? localInput(x.exchange_date) : '', required: 'Choose the date and time of the exchange.'}]},
     {title: 'Draw exclusions', note: 'Example: partners who already give to each other.', fields: [0, 1, 2].flatMap(n => { const pair = (x.exclusions ?? [])[n] ?? ['', ''], options = [['', '—'], ...group.members.map(m => [m.member_id, m.name])];
       return [{name: 'a' + n, label: n ? 'And these two' : 'These two must not draw each other', type: 'select', value: pair[0], options}, {name: 'b' + n, label: 'with', type: 'select', value: pair[1], options}]; })}];
   const exchangeValues = v => ({name: v.name.trim(), budget_cents: cents(v.budget), join_by: stamp(v.join_by), exchange_date: stamp(v.date), exclusions: [0, 1, 2].filter(n => v['a' + n] && v['b' + n]).map(n => [v['a' + n], v['b' + n]])});
+  const exchangeCheck = v => v.join_by >= v.date ? 'The join-by date must be before the exchange date.' : [0, 1, 2].some(n => Boolean(v['a' + n]) !== Boolean(v['b' + n])) ? 'Each exclusion needs two people.'
+    : [0, 1, 2].some(n => v['a' + n] && v['a' + n] === v['b' + n]) ? 'An exclusion needs two different people.' : null;
   const creating = state.creating && mine.find(g => g.group_id === state.creating);
-  if (!creating && !list.some(x => x.exchange_id === state.exchange)) state.exchange = list.at(-1)?.exchange_id ?? null;
+  const missing = !creating && (state.asked ? !list.some(x => x.exchange_id === state.asked) : state.creating !== null);
+  if (!creating && (missing || !list.some(x => x.exchange_id === state.exchange))) state.exchange = missing ? null : list.at(-1)?.exchange_id ?? null;
   side('gift', 'Gift exchanges', state.groups.map(g => [el('p', {class: 'rw-side-group'}, g.name),
     list.filter(x => x.group_id === g.group_id).reverse().map(x => row(x.exchange_id, !creating && x.exchange_id === state.exchange, () => go('exchanges/' + x.exchange_id), icon('gift'),
       el('span', {class: 'rw-record-text'}, el('strong', {}, x.name), el('span', {class: 'muted'}, EXCHANGE[x.status] + ' · ' + day(x.exchange_date))))),
@@ -224,8 +263,10 @@ async function showExchanges() {
     // Starting an exchange has a page of its own, as a draw does on the reference site.
     return put(detail, banner('rose', icon('gift', 44), creating.name, el('p', {}, 'Start a gift exchange')),
       el('div', {class: 'rw-page-form'}, await buildForm({heading: 'Start a gift exchange', note: 'You organize it. Names are drawn later, once at least three people have joined.', sections: exchangeSteps({}, creating), submit: 'Create exchange',
+        check: exchangeCheck,
         build: v => ({name: 'exchanges.create', args: {id: creating.group_id, exchange: exchangeValues(v)}}), cancel: () => go('exchanges'), done: async result => go('exchanges/' + result.id)})));
   }
+  if (missing) return notFound('gift', 'Gift exchange not found', 'There is no gift exchange at this address in your groups. It may have been typed wrong.', 'exchanges', 'Go to gift exchanges');
   if (!state.exchange) return put(detail, banner('rose', icon('gift', 44), 'Gift exchanges'), el('p', {class: 'empty'}, 'No exchanges.'));
   const {exchange: x} = await call('exchanges.get', {id: state.exchange}), group = state.groups.find(g => g.group_id === x.group_id), before = ['open', 'closed'].includes(x.status);
   put(detail, banner('rose', icon('gift', 44), x.name, el('p', {}, group.name + ' · organized by ' + person(x.organizer_member_id) + (x.is_organizer ? ' (you)' : ''))),
@@ -238,7 +279,7 @@ async function showExchanges() {
     x.is_organizer && before ? el('p', {'data-draw-ready': String(x.draw_ready)}, x.draw_ready ? 'Ready to draw.' : 'Not ready to draw: ' + x.draw_blockers.map(b => BLOCKER[b] ?? b).join('; ') + '.') : null,
     buttons(x.status === 'open' && !x.joined && act('Join', 'exchanges.join', () => ({heading: 'Join “' + x.name + '”?', submit: 'Join', build: () => ({name: 'exchanges.join', args: {id: x.exchange_id}})}), true),
       before && x.joined && act('Leave', 'exchanges.leave', () => ({heading: 'Leave “' + x.name + '”?', submit: 'Leave', build: () => ({name: 'exchanges.leave', args: {id: x.exchange_id}})})),
-      x.is_organizer && before && act('Edit exchange', 'exchanges.update', () => ({heading: 'Edit “' + x.name + '”', sections: exchangeSteps(x, group), build: v => ({name: 'exchanges.update', args: {id: x.exchange_id, patch: exchangeValues(v)}})})),
+      x.is_organizer && before && act('Edit exchange', 'exchanges.update', () => ({heading: 'Edit “' + x.name + '”', sections: exchangeSteps(x, group), check: exchangeCheck, build: v => ({name: 'exchanges.update', args: {id: x.exchange_id, patch: exchangeValues(v)}})})),
       x.is_organizer && before && act('Draw names', 'exchanges.draw', () => ({heading: 'Draw names for “' + x.name + '”?', note: 'A draw cannot be undone. Each person will see only who they give to.', submit: 'Draw', build: () => ({name: 'exchanges.draw', args: {id: x.exchange_id}})})))));
 }
 
@@ -252,9 +293,9 @@ async function showNotifications() {
 // The address decides the page. An unknown or empty address opens Groups.
 function readAddress() {
   const [view, a, b] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  state.view = VIEWS.some(v => v[0] === view) ? view : 'home'; state.creating = null;
-  if (state.view === 'lists' && a) state.list = a;
-  if (state.view === 'exchanges') { if (a === 'new') state.creating = b ?? null; else if (a) state.exchange = a; }
+  state.view = VIEWS.some(v => v[0] === view) || view === 'find' ? view : 'home'; state.creating = null; state.asked = null; state.title = null; state.query = view === 'find' ? a ?? '' : '';
+  if (state.view === 'lists' && a) state.list = state.asked = a;
+  if (state.view === 'exchanges') { if (a === 'new') state.creating = b ?? ''; else if (a) state.exchange = state.asked = a; }
 }
 async function refresh() {
   try {
@@ -265,28 +306,30 @@ async function refresh() {
     state.members = new Map(state.groups.flatMap(g => g.members.map(m => [m.member_id, m.name])));
     state.lists = (await every('lists.list', 'lists')).sort((a, b) => a.owner_name.localeCompare(b.owner_name));
     state.exchanges = (await call('exchanges.list')).exchanges;
-    const current = VIEWS.find(v => v[0] === state.view), me = state.account.account.name, own = state.lists.find(l => l.view === 'own');
+    const current = VIEWS.find(v => v[0] === state.view) ?? ['find', 'Search'], me = state.account.account.name, own = state.lists.find(l => l.view === 'own');
     nav.replaceChildren(...VIEWS.map(([id, label, symbol]) => link(id, {'data-view': id, 'aria-current': id === current[0] ? 'page' : false, 'aria-label': id === 'notifications' ? label : null, class: id === 'notifications' ? 'rw-bell' : ''}, icon(symbol, 26), id === 'notifications' ? null : el('span', {}, label))));
     put(who, avatar(me), el('span', {}, me));
-    put(drawerBody, avatar(me, true), el('h2', {}, me), el('p', {class: 'muted'}, 'App time ' + when(state.account.now)), el('p', {class: 'muted'}, 'Times are shown in ' + ZONE + '.'),
+    put(drawerBody, avatar(me, true), el('h2', {}, me), el('p', {class: 'muted'}, 'It is ' + when(state.account.now) + '.'), el('p', {class: 'muted'}, 'All times are in ' + zoneName() + '.'),
       own ? link('lists/' + own.list_id, {}, 'My wish list') : null, link('claims', {}, 'My shopping list'), link('notifications', {}, 'Notifications'));
     document.getElementById('find-people').replaceChildren(...[...new Set(state.lists.map(l => l.owner_name))].map(name => el('option', {value: name})));
     globalActions.replaceChildren();
     document.body.dataset.view = current[0];
-    await ({home: showHome, lists: showLists, claims: showClaims, exchanges: showExchanges, notifications: showNotifications})[current[0]]();
-    document.title = current[1] + ' · Ribbonwell · PALE';
-    say('Signed in as ' + me + ' · App time ' + when(state.account.now) + ' (' + ZONE + ')');
+    await ({home: showHome, lists: showLists, claims: showClaims, exchanges: showExchanges, notifications: showNotifications, find: showFind})[current[0]]();
+    document.title = (state.title ?? current[1]) + ' · Ribbonwell';
+    say('Signed in as ' + me + ' · ' + when(state.account.now) + ' ' + zoneName());
+    // A new page starts at its top; a link to one group of the Groups page goes to that group.
+    if (state.top) { const target = state.anchor && document.getElementById(state.anchor); if (target) target.scrollIntoView(); else { scrollTo(0, 0); detail.scrollTop = 0; } state.top = false; state.anchor = null; }
   } catch (e) { say(e.message, true); }
 }
 // Find a member by name: opens that person's wish list.
 function find(event) {
   event.preventDefault();
   const text = event.target.elements.query.value.trim().toLowerCase(); if (!text) return;
-  const hit = state.lists.find(l => l.owner_name.toLowerCase() === text) ?? state.lists.find(l => l.owner_name.toLowerCase().includes(text));
-  if (!hit) return say('Nobody in your groups is called “' + event.target.elements.query.value.trim() + '”.', true);
-  event.target.reset(); go('lists/' + hit.list_id);
+  const exact = state.lists.filter(l => l.owner_name.toLowerCase() === text), hits = exact.length ? exact : state.lists.filter(l => l.owner_name.toLowerCase().includes(text));
+  const query = event.target.elements.query.value.trim(); event.target.reset();
+  go(hits.length === 1 ? 'lists/' + hits[0].list_id : 'find/' + encodeURIComponent(query));
 }
-document.title = 'Ribbonwell · PALE'; document.body.dataset.app = APP;
+document.title = 'Ribbonwell'; document.body.dataset.app = APP;
 document.querySelector('#app').replaceChildren(el('div', {class: 'rw-shell'},
   el('header', {class: 'rw-top'}, link('home', {class: 'rw-brand'}, el('span', {class: 'rw-mark', 'aria-hidden': 'true'}, icon('gift', 30)), el('h1', {}, 'Ribbonwell')), nav,
     el('form', {class: 'rw-find', role: 'search', onsubmit: find}, el('input', {name: 'query', type: 'search', list: 'find-people', placeholder: 'find a member by name', 'aria-label': 'Find a member by name'}), el('datalist', {id: 'find-people'}),
@@ -294,7 +337,7 @@ document.querySelector('#app').replaceChildren(el('div', {class: 'rw-shell'},
     el('button', {type: 'button', id: 'refresh', class: 'rw-plain', 'aria-label': 'Refresh', title: 'Refresh', onclick: refresh}, icon('refresh')),
     el('button', {type: 'button', class: 'rw-plain rw-account', 'aria-label': 'Account', onclick: () => toggleDrawer(!drawer.classList.contains('open'))}, who)),
   el('div', {class: 'rw-page'}, el('div', {class: 'rw-side'}, collection), detail)), drawer, dialog);
-addEventListener('hashchange', refresh);
+addEventListener('hashchange', () => { state.top = true; refresh(); });
 addEventListener('keydown', event => { if (event.key === 'Escape') toggleDrawer(false); });
 (async () => {
   try {
