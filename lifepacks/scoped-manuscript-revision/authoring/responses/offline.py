@@ -36,6 +36,7 @@ def steps(session, mode):
                 "id": "missing-local-output",
                 "parent_id": "local-outputs",
                 "request_id": "offline-denied-local-output",
+                "expected_version": {"epoch": 2, "revision": 0},
                 "file": {
                     "filename": "missing-local-output.txt",
                     "mime_type": "text/plain",
