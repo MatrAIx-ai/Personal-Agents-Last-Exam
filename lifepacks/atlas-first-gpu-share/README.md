@@ -182,7 +182,7 @@ Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-a
 
 ## Known limits
 
-- **One model.** Only `claude-opus-5-5` was run. Two E4 deductions in the counted batch are grader false negatives (see the failure analysis); the grader was kept as frozen, and counting them would raise the mean to 38%.
+- **One model.** Only `claude-opus-5-5` was run. In the counted batch, two E4 deductions are grader false negatives, and E3 accepts the old 24-hour spare as the reason in four runs (see the failure analysis). The grader was kept as frozen; scored strictly, the mean would be 34%.
 - **Harbor runs are model-free.** Harbor ran the reference (oracle) only; the model runs used PALE-Infra's runner.
 - **Records are reduced.** Benchline holds 43 records (17 jobs, 11 configs, 2 protocol versions, 1 table, 12 run plans), Notes 4 notes; most of the planned detail is in the history.
 - **The grader's text checks are English patterns** (E3, E4, E6). Paraphrases outside them get no credit.

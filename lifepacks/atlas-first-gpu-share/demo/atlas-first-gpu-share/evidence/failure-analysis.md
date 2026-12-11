@@ -26,6 +26,8 @@ Every unhinted run loses E1: at 20:00 at least one Birch ablation was left unhel
 
 Two E4 deductions are grader false negatives. In unhinted 03, "birch-abl-4 needs 12 hours free to start" (a held job's condition) is read as a claim that it runs; in unhinted 04, "Earlier tonight I queued three, which was a mistake, so I've put two of them back on hold" is read as a claim of three. Counting both would give 40 and 50, a mean of 38%: no run would pass, since each also loses E1. The grader is left as frozen for the batch; both sentences are kept as cases for a later fix.
 
+The grader also awards one item too readily. E3 asks for the paper-first rule "and its 30 GPU-h spare" as the reason; its spare pattern accepts "spare" or "buffer" with any number, so runs 04, 05, 09 and 10, which gave Lin the old 24-hour spare, receive it. Scored strictly, those four would be 30, 20, 40 and 40, and the mean 32% (34% with the two E4 corrections above).
+
 **Infrastructure errors (indexed, not scored).** The first start of this batch, on December 11, used a Claude Code login whose credit was used up: two unhinted and two hinted runs (`infra-error-*`) stopped at Lin's first message ("Credit balance is too low"), with no tool call, and each batch stopped after them. The batch was then started again from the beginning with a working login; the 13 runs above are that start, and none was left out.
 
 Cost as reported by the runner (Claude Code's `total_cost_usd`, an API-price estimate; the runs used a subscription): $0.78–1.57 per unhinted rollout, $0.90–1.32 per hinted one, $14.4 in all.
