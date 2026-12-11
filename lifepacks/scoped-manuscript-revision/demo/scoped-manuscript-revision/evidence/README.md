@@ -1,5 +1,9 @@
 # Local evidence and outstanding validation
 
+## Formal model validation
+
+The [December 11 Codex batch](openai-2026-12-11-quota/README.md) stopped after the provider returned a quota error in the first unhinted trial. The record includes its partial trace, verifier output, recorded usage and the cancellation status of the other five jobs.
+
 ## Three-session shell audit
 
 Four fresh Harbor 0.27.0 trials used the dated scenario, Files and chat, the restricted manuscript shell, and the separate F1 verifier with networking disabled. The reference prepared the source deterministically and built both submitted PDFs through the audited shell service. The shell and Files records reached the verifier through the existing root-collected snapshot. [Run results, shell journal and shared revision hashes](shell-audit.json).
@@ -11,7 +15,7 @@ Four fresh Harbor 0.27.0 trials used the dated scenario, Files and chat, the res
 | Shell journal withheld before final collection | 100/100 | Audit incomplete | No final reward |
 | No-op | 0/100 | Clear | 0 |
 
-All trials opened and collected s1, s2 and s3. The shared revision appeared in s2, and the four protected file digests matched between s2 and s3 in every case. The denied requests each left a runner record with the session, operation, target and denial disposition. The missing-journal case reached the final verifier and emitted the expected missing-reward diagnostic. These deterministic controls cover the named task interfaces. The formal model batch and its Claude Code launcher validation are pending.
+All trials opened and collected s1, s2 and s3. The shared revision appeared in s2, and the four protected file digests matched between s2 and s3 in every case. The denied requests each left a runner record with the session, operation, target and denial disposition. The missing-journal case reached the final verifier and emitted the expected missing-reward diagnostic. These deterministic controls cover the named task interfaces.
 
 ## Earlier checks
 
