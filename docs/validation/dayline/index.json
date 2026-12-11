@@ -1,0 +1,1628 @@
+{
+  "schema": "dayline.v1-evidence-index",
+  "recorded_at": "2026-12-11T22:53:06Z",
+  "app_id": "dayline",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/dayline.md",
+  "proposal_commit": "7d2c59d544f86d1afaca4bd83e3dc5f409450547",
+  "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
+  "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
+  "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+  "app_package_commit": "0c05feecf84002f3fabfed2d1956c955f773b2d8",
+  "app_package_sha256": "c0ce0d5c4a4b8e4c0164f5dbac914bb9189e6cb8fab6b1d6fed1091950c67c5f",
+  "app_package_git_tree": "58f99703ac1f405fe26789a7e300169849beecf4",
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "dataset-demo.node22.json",
+    "evidence/report.json"
+  ],
+  "tested_node": {
+    "22": "v22.23.5",
+    "18": "v18.20.8 (package 84ba4a3 only; not run on the current package)"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 11,
+    "read": 8,
+    "write": 3,
+    "events": 1,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged; main a53babc merged into the branch; main 40393ae, which has the same runtime, is not merged)",
+      "tools": "Agent tools only, filtered by the run policy; every read returns as_of, the run clock",
+      "pictures": "gui/public/img (web.public): 940 Wikimedia Commons photographs for the evaluation editions, index.json, credits.json; outlets shown as initials; favicon.svg is the only SVG",
+      "real_news": "examples/web.cjs --data real-news: data/real-news/ (177 editions, 2025-01 to 2026-12) through the same tools; 171 stock photographs and 6 Commons graphics in gui/public/real/"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 54,
+        "pass": 54,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": "not run on the current package"
+    },
+    "standalone_event_example": "examples/run.cjs passed as a stage of the public App verifier on Node 22",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, build-contracts.cjs and build-dataset.cjs, run in a copy, left the package byte-identical on Node 22. The picture collector needs the network or its cache and is not a generator.",
+    "public_app_verifier": {
+      "node22": 42,
+      "node18": "not run on the current package",
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "selection": {
+        "full": false,
+        "ids": [
+          "dayline"
+        ]
+      },
+      "node22": "dayline: PASS",
+      "node18": "not run on the current package"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 45,
+        "calls": 87,
+        "passed": true
+      },
+      "node18": "not run on the current package",
+      "trace_outcomes": {
+        "permission_denied": 2,
+        "ok": 64,
+        "ready": 4,
+        "committed": 9,
+        "duplicate_replay": 3,
+        "idempotency_conflict": 2,
+        "invalid_event": 2,
+        "stale_version": 1
+      }
+    },
+    "reference_suite": {
+      "status": "not repeated; the files are results of package 84ba4a3",
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 42,
+      "passed": true,
+      "node": "v22.23.5",
+      "selection": {
+        "full": false,
+        "ids": [
+          "dayline"
+        ]
+      },
+      "base_export": "a53babc328865678d04ca6d971ae7e4e0a3273ca (runtime identical at main 40393ae, which was exported)"
+    },
+    "evaluation_dataset": {
+      "path": "apps/dayline/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "dc6ebe77ab09a25e0c2901cc800ea96288f8f566034373828c50306bf96ad588",
+      "sha256_matches_dataset_json": true,
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-10-14T07:00:00-07:00",
+      "totals": {
+        "records": 1316,
+        "counted": 1316,
+        "excluded": 0,
+        "invalid": 0,
+        "global_distinct_dates": 517,
+        "earliest": "2025-01-02",
+        "latest": "2026-12-31",
+        "distinct_dates_on_or_before_clock": 467,
+        "months_with_records": 24,
+        "longest_gap": {
+          "days": 5,
+          "from": "2025-02-24",
+          "to": "2025-02-28"
+        }
+      },
+      "real_records": 0,
+      "content": {
+        "editions": 940,
+        "stories": 416,
+        "credited_reprints": 27,
+        "uncredited_identical_text": 0,
+        "near_duplicate_pairs_at_0_8": 0,
+        "max_5gram_jaccard": 0.75
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 24,
+          "load_request_bytes": 600513
+        },
+        "node18": {
+          "checks": 24,
+          "load_request_bytes": 599010
+        }
+      }
+    },
+    "browser_acceptance": {
+      "command": "node apps/dayline/tests/browser.cjs --out <dir> --channel chrome (its PNG screenshots saved here as JPG, quality 75)",
+      "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1)",
+      "browser_channel": "chrome",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "account_time_zone": "America/Los_Angeles",
+      "node22": {
+        "checks": 190,
+        "steps": 101,
+        "sequences": 18,
+        "passed": true
+      },
+      "node18": "not run on the current package",
+      "installed_chrome": "this run is in installed Chrome; no Chromium run on the current package",
+      "report": "evidence/report.json",
+      "index": "evidence/README.md",
+      "visible_scan": {
+        "node22": {
+          "states": 102,
+          "ids_watched": 1685,
+          "times_seen": 2156,
+          "hits": []
+        }
+      },
+      "controls": {
+        "node22": {
+          "seen": 965,
+          "clicked": 965,
+          "disabled": 0,
+          "lookalikes": 13,
+          "sampling": "On the evaluation run's Picture credits page, which shows 100 rows with two outside links and a thumbnail each, the sweep sees and clicks only the links and thumbnails of the first 5 rows; the other 95 rows' controls are not clicked (S5 checks every shown row's link attributes)."
+        }
+      },
+      "routes": {
+        "node22": 16
+      },
+      "pictures": {
+        "photographs": 940,
+        "editions_in_dataset": 940,
+        "outlet_picture_files": 0
+      },
+      "core_interactions": [
+        "w1",
+        "w2",
+        "w3",
+        "w4"
+      ],
+      "failures": {
+        "node22": {
+          "provoked": [
+            "s1",
+            "s2",
+            "s2",
+            "s2",
+            "s2",
+            "s4",
+            "s8"
+          ],
+          "repeated_successfully": 0,
+          "cancelled_by_the_tests_own_reloads_or_tab_closes": 45,
+          "test_client_lock_retries": 0,
+          "unexpected": 0
+        }
+      },
+      "external_requests": {
+        "node22": [
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/116631402",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/10389111",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by/2.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/150617078",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/199086747",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133636585",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/65665158",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/11/the-oshen-wave-and-its-implications-for-taiwans-2026-local-elections/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/10/cphia-2026-budgets-ultimately-determine-african-health-sovereignty/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_10",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_10",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/09/our-shores-our-stories-caribbean-peoples-right-to-land-sea-knowledge-and-their-own-futures/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/08/bahrains-nabeel-rajab-milestones-in-a-remarkable-human-rights-career-and-a-transnational-legacy/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/08/australias-digital-duty-of-care-laws-censorship-or-safety/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_8",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/07/capital-flows-while-people-are-sidelined-in-china-africa-cooperation/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_October_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_July_18",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_May_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_April_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_January_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_December_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_November_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_July_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_July_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_June_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_May_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_April_18",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_March_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_January_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/historical-wind-tunnel-gallery/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/basic-object-motion/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/motion-of-free-falling-object/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/free-fall-without-air-resistance/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/falling-object-with-air-resistance/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/news/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.usgs.gov/news",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by/3.0/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/117149149",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/83763308",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/192979402",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/3.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/86723736",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/79875664",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/2.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3332048",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.thenews.com.pk/latest/1426099-germany-finalises-fuel-price-cap-taking-effect-in-january-2027",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.reuters.com/markets/commodities/germany-finalises-fuel-price-cap-2026-12-02/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "resource_type": "document",
+            "navigation": true
+          }
+        ]
+      },
+      "real_news_sequences": [
+        {
+          "id": "r1",
+          "steps": 12
+        },
+        {
+          "id": "r2",
+          "steps": 1
+        },
+        {
+          "id": "r3",
+          "steps": 2
+        }
+      ],
+      "menus_in_view": {
+        "desktop": {
+          "pages": 8,
+          "inside": 8,
+          "opened_above": 5
+        },
+        "phone": {
+          "pages": 8,
+          "inside": 8,
+          "opened_above": 8
+        }
+      },
+      "cancelled_requests": {
+        "node22": [
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260911-preview.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260908-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260906-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260904-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260904-preview.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260902-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/reserve-20260916.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260914-preview.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260911-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260908-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/elex-20260908.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/gulls-20260904-recap.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20250406.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20250913.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20251011.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20251109.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20251229.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260113.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260116.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260220.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260314.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260404.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260508.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260513.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260625.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260702.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260704.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260706.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260712.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260727.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260730.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20260904.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20261011.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20261015.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20261107.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/biz-20261228.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20260109.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20260317.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20260630.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20260929.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20261015-tallywire.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-20261015.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-courier-0.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-courier-1.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/budget-wire-1.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-2025-end.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-2025-start.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-2026-start.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-20261021-valley.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s6",
+            "resource_type": "image",
+            "path": "/img/e/burnban-courier-1.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "s8",
+            "resource_type": "fetch",
+            "path": "/api/tools",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-57b24d3906.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-61b8684a1d.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-64d0947f19.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-665425c73b.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-7244cb2c4d.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-72648e4a46.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-83e5f69854.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-8980e9647b.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-97f3cb52bc.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-a1b7c43847.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-a9fd87e694.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-aa0dedb560.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-aee4d8cc30.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-cc47dc4efc.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-ded233e945.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-e233b54752.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-f5301e9bde.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-faf4ba154a.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          },
+          {
+            "sequence": "r1",
+            "resource_type": "image",
+            "path": "/real/wikipedia-current-events-ff383a3798.jpg",
+            "recovered": "the reloaded page rendered, 0 broken pictures"
+          }
+        ]
+      },
+      "kept_outside_the_repository": "none for this package",
+      "sequences_added_2026-12-11": [
+        "w8",
+        "r4"
+      ]
+    },
+    "layout_comparison": {
+      "folder": "apps/dayline/evidence/layout/",
+      "readme": "apps/dayline/evidence/layout/README.md",
+      "reports": [
+        "apps/dayline/evidence/layout/report/index.html",
+        "apps/dayline/evidence/layout/phone/report/index.html"
+      ],
+      "skill": "skills/env/skills/gui-layout-compare/ (main 4d815e7, scripts unmodified)",
+      "facts_version": 9,
+      "browser": "Dayline side: Google Chrome 158.0.8127.108 (installed), 2026-12-05; Google News side and \"before\": 158.0.8127.107, 2026-12-03",
+      "playwright": "1.56.0",
+      "viewports": [
+        "1360x900",
+        "390x844"
+      ],
+      "reference": "Google News pages saved signed in, by hand in Brave (Chromium), on 2026-12-03 (MHTML, not published); pictures blurred by capture/prepare_reference.py",
+      "pairs": {
+        "section": {
+          "google_news": "Sports section",
+          "dayline": "#/front/sports (6 stories, 9 editions)"
+        },
+        "full-coverage": {
+          "google_news": "Full Coverage of the lead story",
+          "dayline": "#/story/gulls-owls"
+        },
+        "save-menu": {
+          "google_news": "Sports section with the lead story menu open (390x844 only: the desktop menu does not survive saving)",
+          "dayline": "#/front/sports with the lead edition's More actions menu open"
+        },
+        "saved": {
+          "google_news": "Saved stories, 4 saved (1360x900) or 5 (390x844)",
+          "dayline": "#/saved with 4 or 5 Sports editions saved"
+        },
+        "saved-after-remove": {
+          "google_news": "Saved stories, 3 saved after removals",
+          "dayline": "#/saved with the first of 4 removed (3)"
+        }
+      },
+      "desktop": {
+        "scores": {
+          "full-coverage": 0.971,
+          "saved": 0.98,
+          "saved-after-remove": 0.9853,
+          "section": 0.9573
+        },
+        "average": 0.9734,
+        "average_per_distinct_page": 0.9703,
+        "status": "pass",
+        "complete": true,
+        "expected_pairs": 4
+      },
+      "phone": {
+        "scores": {
+          "full-coverage": 0.7548,
+          "save-menu": 0.8623,
+          "saved": 0.7351,
+          "saved-after-remove": 0.747,
+          "section": 0.8623
+        },
+        "average": 0.7923,
+        "average_per_distinct_page": 0.7861,
+        "status": "pass",
+        "complete": true,
+        "expected_pairs": 5
+      },
+      "before": {
+        "package": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
+        "viewport": "1360x900",
+        "scores": {
+          "full-coverage": 0.5229,
+          "saved": 0.6667,
+          "saved-after-remove": 0.6675,
+          "section": 0.2022
+        },
+        "average": 0.5148,
+        "average_per_distinct_page": 0.4641,
+        "status": "pass",
+        "note": "historical: not measured again"
+      },
+      "context_not_expected": {
+        "valley": {
+          "google_news": "Sports section",
+          "dayline": "#/front/local",
+          "score": 0.9468
+        },
+        "saved-empty": {
+          "google_news": "Saved stories, empty",
+          "dayline": "#/saved, empty",
+          "note": "left unscored by the skill (\"the reference shows no content column, card grid or list\")"
+        }
+      },
+      "difference_not_scored": "Remove: Google News removes a saved story at once (notice \"Story removed from Following\", no Undo, the card stays until a reload); Dayline asks first",
+      "measured_package": "dd6afaaa29c6fec177734bf195d154ce841871af (squashed; same page code as the package commit bc7fadf9, which differs from it only in pictures that show on no layout page)",
+      "layout_files_commit": "ade413162062e74a523c9cc4db51bf32a18a6ddb (squashed into bc7fadf9)",
+      "acceptance": "scores support layout review; they are not acceptance",
+      "marked_more_alike_another_reference": {
+        "desktop": {
+          "saved-after-remove": "saved 1.00"
+        },
+        "phone": {
+          "full-coverage": "saved 0.76",
+          "saved": "saved-after-remove 0.75"
+        }
+      },
+      "unchanged_pairs_measured_on": "213c3e06f0cd2a7867b6ddbf506c4d6bab607233 (squashed; same page code as bc7fadf9)"
+    },
+    "network_guard": {
+      "guard": "apps/dayline/tests/no-network.cjs",
+      "blocked": {
+        "business_and_refresh_tests": 0,
+        "mcp_walkthrough": 0,
+        "dataset_demo": 0,
+        "browser_acceptance": 0
+      },
+      "note": "the tests require the guard; the walkthrough and dataset demo ran with NODE_OPTIONS=--require it, on Node 22"
+    },
+    "installed_chrome_sweep": {
+      "script": "evidence/chrome-sweep.py",
+      "output": "evidence/chrome-sweep.txt",
+      "browser": "Google Chrome 158.0.8127.108",
+      "routes": {
+        "evaluation": 19,
+        "real_news": 11
+      },
+      "broken_pictures": 0,
+      "menus": {
+        "inside": 23,
+        "of": 23
+      },
+      "failed_requests": 0,
+      "console_errors": 0,
+      "page_errors": 0,
+      "requests_outside_the_host": 0,
+      "status": "not repeated; result of package 84ba4a3 with its drawn pictures"
+    },
+    "share_alike": {
+      "command": "node apps/dayline/dev/check-share-alike.cjs",
+      "hits": 0,
+      "windows": 23145,
+      "files_checked": 1180,
+      "allowed": [
+        "apps/dayline/data/real-news/seed.json",
+        "docs/validation/dayline/evidence/report.json"
+      ],
+      "note": "the R1 and R2 screenshots show such text and carry the CC BY-SA 4.0 notice in evidence/README.md"
+    },
+    "real_news_snapshot": {
+      "path": "apps/dayline/data/real-news/",
+      "collected_at": "2026-12-11T20:36:15Z",
+      "editions": 177,
+      "by_source": {
+        "wikipedia-current-events": 155,
+        "federal-reserve": 5,
+        "global-voices": 7,
+        "nasa": 5,
+        "usgs": 5
+      },
+      "pictures": {
+        "commons_graphics": 6,
+        "commons_stock_photographs": 171
+      },
+      "loaded_by": "node apps/dayline/examples/web.cjs --data real-news (never by Tasks, the evaluation dataset or the benchmark)",
+      "refresh": "dev/refresh-real-news.cjs, maintainer only, with network, reviewed before commit; no scheduled refresh",
+      "archive": {
+        "from": "2025-01-01",
+        "window": "2025-01 to 2026-12",
+        "per_earlier_month": "3 or 4 (Wikipedia Current events, days 4, 11, 18, 25, chosen by hash)",
+        "editions_by_month": {
+          "2025-01": 4,
+          "2025-02": 4,
+          "2025-03": 4,
+          "2025-04": 4,
+          "2025-05": 3,
+          "2025-06": 4,
+          "2025-07": 4,
+          "2025-08": 4,
+          "2025-09": 4,
+          "2025-10": 3,
+          "2025-11": 4,
+          "2025-12": 3,
+          "2026-01": 4,
+          "2026-02": 3,
+          "2026-03": 4,
+          "2026-04": 4,
+          "2026-05": 4,
+          "2026-06": 3,
+          "2026-07": 4,
+          "2026-08": 4,
+          "2026-09": 4,
+          "2026-10": 4,
+          "2026-11": 3,
+          "2026-12": 91
+        },
+        "declined_items": 15,
+        "months_with_editions": 24
+      }
+    },
+    "pictures": {
+      "command": "node apps/dayline/dev/check-pictures.cjs",
+      "passed": true,
+      "evaluation_photographs": 940,
+      "evaluation_bytes": 45775829,
+      "real_news_stock_photographs": 171,
+      "real_news_graphics": 6
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited. In evidence/report.json the screenshot names were rewritten from .png to .jpg, to match the converted files.",
+  "not_claimed": [
+    "agent or model trials",
+    "reviewer console",
+    "production deployment",
+    "official PR CI on the implementation commit",
+    "human review of realism and invented names",
+    "maintainer record of the added GUI scope",
+    "scheduled refresh of the real-news snapshot",
+    "legal review of the sources' licences",
+    "real reporting for sports and technology (no permitted source)",
+    "Node 18, the repository suite and installed-Chrome runs on the picture revision",
+    "that no photograph holds a small figure, name, sign or maker's mark"
+  ],
+  "added_scope_after_plan_approval": {
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery; GUI iteration asked on 2026-12-02 (#213 comment 7336829046) under docs/gui-standard.md; reviewer follow-up of 2026-12-03 (#213 comment 7384416565) asking for real, recent news and a closer visual comparison",
+    "items": [
+      "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
+      "clock cutoff: tools show only records dated at or before the run clock",
+      "package size 14,746,019 bytes of tracked files (was 11,817,564 at the previous submission's package)",
+      "replacement of seeded later reads or saves by an Agent write at an earlier clock (2026-11-28 revision): since the re-review of 00b5b67 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_reading_history_count, later_reading_list_count) and Core's snapshot keeps the loaded seed in initial_data",
+      "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B25",
+      "business web page (GUI follow-up of 2026-11-29 on #213; scope posted for the maintainer to record): gui/ (page and controller, laid out like Google News), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/dayline/evidence/",
+      "GUI iteration of 2026-12-02 (#213 comment 7336829046, docs/gui-standard.md on main 4d815e7), packages 5df8b36, 64dae0c and 4c51787: one-column Google News layout with a Save button and a More actions menu on every edition, an edition page per edition, Full coverage from each cluster, edition and menu; the page re-reads shared state every 3 s while idle and on window focus; tests/browser.cjs checks every route (S6) and every visible control (S7), the core interactions and the provoked failures",
+      "pictures as files: 940 edition scenes, 6 outlet marks and a favicon (original SVG artwork) in gui/public with img/pictures.json, generated by dev/build-pictures.cjs, declared as web.public and icon in contribution/gui.json and listed in contribution/assets.catalog.json (extension dayline.web_pictures)",
+      "as_of on the 8 read tools (package 4c51787): each read returns the run clock (ctx.virtual_now) as a required, additive output field; the page measures relative times from it; business test B1 and browser sequence S5",
+      "layout comparison with Google News (packages e13dc74, f885745 and d774fe1): apps/dayline/evidence/layout/ (gui-layout-compare facts, scores, reports and capture scripts); four pairs at 1360x900 and five at 390x844; the empty Saved stories page and the Valley front kept as context outside the expected pairs",
+      "GUI hardening after the independent audit of c17635e (packages 5dfd72f, 4e8b6c1, b568204, a9ddfe9, a6dd29d and 4e98117): an address that names no page shows the not-found page; the browser test fails on null, undefined, NaN or [object Object] shown as a value; reads are repeated after a timeout, a lock answer or a dropped connection, a page that cannot load shows an in-page error with Retry, and a failed background check is shown on the status line; a write meeting the lock answer is repeated as the same request; failed requests are classified by their reply; S2 and S4 accept only the exact failures they provoke; a request the browser cancels during the test's own reload or tab close is accepted only if it belongs to the page being left; a More actions menu opens wholly inside the window, above its button when there is no room below",
+      "real-news snapshot (#213 comment 7384416565; plan posted as comment 7390906626), packages 76a7408 and the review of 2026-12-04: data/real-news/ (47 items collected on 2026-12-03 from Wikipedia's Current events portal, NASA, USGS, the Federal Reserve Board and Global Voices, with ATTRIBUTION.md and refresh-report.json), gui/public/real/ (5 Wikimedia Commons graphics and 42 Dayline drawings, each with a sidecar), dev/refresh-real-news.cjs and dev/real-news-sources.json (maintainer refresh with network, reviewed before commit), dev/check-share-alike.cjs, tests/refresh.test.cjs with tests/fixtures/real-news/, tests/no-network.cjs, examples/web.cjs --data real-news; optional source fields in the read tools' outputs (additive)",
+      "picture labels (package 76a7408): every picture says what it is: \"Illustration\" on the picture in both runs, and in the real-news run a Commons author and licence under it, or \"Illustration (Dayline)\" in the edition page's credit line; Outlets says the evaluation run is fictional",
+      "visual review follow-up (#213 comment 7384416565), packages 76a7408 and d774fe1: the evaluation Sports front lists five earlier Gulls editions; the layout compares Sports with Sports, the saved pages at matched counts and phone pages; Dayline's Remove confirmation is documented as a difference",
+      "a first load while Dayline does not answer shows every section tab (S8), and the Remove dialog, its notice and the Filters panel are checked inside the window (package 76a7408; found by internal checks, no reviewer asked)"
+    ]
+  },
+  "first_submission": {
+    "head": "2eb62d924bebe207d08f004fbd5ee749be113528",
+    "app_package_commit": "c4b8fa7cbecacfceeaa3e5a0814217fedc5d2682",
+    "app_package_sha256": "5f5c19df1164cd72d6bc39ff956dd1e25fe023636a0b86a9fd46113ac89e5803"
+  },
+  "revisions": [
+    {
+      "head": "2eb62d924bebe207d08f004fbd5ee749be113528",
+      "package": "c4b8fa7cbecacfceeaa3e5a0814217fedc5d2682",
+      "note": "first v1 submission"
+    },
+    {
+      "head": "5ac38e0205c38cdfc6ffc3a2a4743571fc1564c9",
+      "package": "b95b7b255a243c186ecef819b7d001a09b6233a1",
+      "note": "clock cutoff and evaluation dataset"
+    },
+    {
+      "head": "336d58e7dbfd5dd3be40b2d983fae52e635e123d",
+      "package": "d13ee468038ffab81bceaac7bdf465326836910a",
+      "note": "dataset.json hash in a schema-valid field"
+    },
+    {
+      "package": "8d9bd03cc6d4bd4ba534d8782f12852fee2b7eb3",
+      "note": "generated editions made consistent with the fixture: 2026 Gulls schedule, 2025 stamp increases, early-October storms",
+      "head": "3ed74d66e12af36f38ebe501f11393cdb6e1bace"
+    },
+    {
+      "package": "d7f25c361df8df0fa65f941a1aa04be69f90f9bc",
+      "note": "packages 54af613 and d7f25c3: a mark-read or save that replaces a seeded later read or save at an earlier clock counts it in the receipt (later_history_removed); test B23"
+    },
+    {
+      "package": "3c693b8a80889d4532e3873444df521cc1cc0492",
+      "note": "package 3c693b8: dataset realism check (the Media reviewer's current review standard, applied before review): no fixed clock time or delay covers a kind of record, tests/time-spread.cjs (B24); fixture source names dev/build-fixtures.cjs; later_history_removed described in the output schema instead of each write description; README tool table lists it; first local merge with main 25d5597"
+    },
+    {
+      "package": "196af038a66ae3f2cca7d67ecdee9767806aeab0",
+      "note": "package 196af03: re-review of 00b5b67 (Task evaluation): later_history_removed removed from every Agent receipt and output schema, because it revealed reader activity dated after the clock; the runtime diagnostics log counts replaced later entries for Infra; B23 compares every Agent result with and without the later entry on 12 dataset cases; the dataset demo's last stage does the same over MCP on three runs and reads the diagnostics log"
+    },
+    {
+      "package": "dd7107c4fda19fab1c8cc4c9d37d2c541908bb3d",
+      "note": "package dd7107c: GUI follow-up of 2026-11-29: business web page for the public Web Host, laid out like Google News (section tabs, story cards grouping each story's editions, Full coverage grid, reading pane, reading list), using only the Agent tools; launcher with the evaluation dataset; browser acceptance of the four approved workflow checks plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
+    },
+    {
+      "head": "4c4cbba2f4612a5f231a83bf33e91423cbd2219c",
+      "package": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
+      "note": "package 69c0e26: web-page update of 2026-12-01, following the 2026-11-30 review of sibling Apps (no reviewer asked): every time in the reader's account zone (America/Los_Angeles, declared by the evaluation dataset) instead of each edition's own offset, search dates as Pacific days, no internal ID on the page (each browser step scanned for UTC, raw ISO times, times without PST or PDT, and Dayline IDs), drawn outlet marks, contribution/gui.json top level implemented / dayline-web / reviewer audience / #example entrypoint as runtime/core/contribution.cjs requires; browser sequence S5; no tool, schema, rule or data change"
+    },
+    {
+      "package": "e13dc749e529a46b7c32714a8fd4463492359cfc",
+      "note": "packages 5df8b36, 64dae0c, 4c51787 and e13dc74, with main a53babc merged (db11a25): GUI iteration of 2026-12-02 (#213 comment 7336829046) under docs/gui-standard.md: Google News layout (one column, Save and a More actions menu on every edition, edition pages, Full coverage from each cluster), original pictures as files from dev/build-pictures.cjs, relative card times from as_of (added to the 8 reads, B1), shared state re-read every 3 s and on focus, every route and control checked (S6, S7), core interactions and provoked failures recorded, layout comparison with Google News in apps/dayline/evidence/layout/"
+    },
+    {
+      "head": "a5f8565e19a0bb8cd194131b143c0b1848b07a79",
+      "package": "b5682046288bae043a5d6bc92b1f4a6860310162",
+      "note": "packages 5dfd72f, 4e8b6c1, f885745 and b568204, after the independent audit of c17635e: unknown addresses show the not-found page (S6); the empty-value scan; layout re-measured with the Saved stories page (four pairs, complete, average 0.78; the empty page measured as context, outside the expected pairs); reads repeated after a timeout, a lock answer or a dropped connection, an in-page error with Retry, an honest status line after failed background checks, failed requests classified by their reply (S2 steps 4 to 8); the browser named as it ran"
+    },
+    {
+      "head": "411b041548c5551e73119d861a6913245f8e23c6",
+      "package": "a9ddfe9fee50a26459b3f9344129e7d109cf8f92",
+      "note": "package a9ddfe9, after the second independent audit (a5f8565): S2 and S4 accept only the failures they provoke, counted by request and reply; the layout README calls the empty Saved stories page an empty state measured as context, outside the expected pairs, and names the measured package truly"
+    },
+    {
+      "head": "70a9f2f556fd3bbf0abeeb9db2247b1b7385691f",
+      "package": "a6dd29d637c9fdba013c115aff2d6675a373e45f",
+      "note": "package a6dd29d, after the third independent audit (411b041): a request the browser cancels during the test's own reload or tab close is accepted only if it belongs to the page being left, counts as recovered once the reloaded page renders with 0 broken pictures, and is listed among the expected failures with its count; check names carry no run-dependent counts; the App README names every kind of accepted failure"
+    },
+    {
+      "head": "5f44bcc403d402916cf705050d5f41f5bdbb0872",
+      "package": "4e981173585ae1c4155ec98f6a7f62df38678a89",
+      "note": "package 4e98117, after a check of menus near the window's bottom edge (70a9f2f): a More actions menu with no room below its button opens above it; S7 and M1 check the bottom-most menu of the first screen at 1360x900 and 390x844"
+    },
+    {
+      "package": "76a7408ff13ee3be61240123dace294a39d29e03",
+      "note": "package 76a7408, for the reviewer's follow-up 7384416565: the real-news snapshot (data/real-news/, refresh script, attribution, share-alike check, network guard), picture labels in both runs, the Sports front at a density like Google News's, and a first load that keeps every section tab (S8)"
+    },
+    {
+      "package": "d774fe1e51513162a75fe40b9e091fdd0a710336",
+      "note": "package d774fe1: the layout measured again for the follow-up (Sports with Sports, the saved pages at matched counts, phone pairs; Remove documented as a difference)"
+    },
+    {
+      "head": "8ff4560ec9f6bcb2e1aee75b94a0f51afbe8d231",
+      "package": "c38fe6423990578c9c5357722ada2b90c37a9da6",
+      "note": "package c38fe64: the browser test waits for a new tab's address before comparing it with the link's (installed Google Chrome 158 reports it only once the tab has navigated), so the suite passes in installed Chrome as in Chromium"
+    },
+    {
+      "package": "73e5d7bc7f0b47451d40901dfc020a62e28ad7f8",
+      "note": "package 73e5d7b, after the audit of 8ff4560: feed links rebuilt without their feed's markup and checked by one strict test, every HTML entity decoded, Global Voices items credited to the authors their pages name and partner content left out, Commons graphics only, neutral drawings for real world, politics and business news, a Commons picture's credit under it on every page, a revision shown in the browser test, real-news headlines kept readable in lists on a phone (actions under the text), and every full-coverage tile's actions under its text at 761-1180 px; the snapshot corrected by the review of 2026-12-04 (refresh-report.json)"
+    },
+    {
+      "package": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
+      "note": "package 84ba4a3: the invented test item of R1 claims no licence; between 761 and 1180 px every full-coverage tile's actions sit under its text (M1); a Commons author's name in the credit under a thumbnail is never broken inside a word (R2); R2 step 1 says what it visits"
+    },
+    {
+      "package": "bc7fadf98789548d57e537f9670a04aec6806d79",
+      "note": "picture revision of 2026-12-05: Wikimedia Commons photographs replace the drawn pictures; the Picture credits page no longer prints \"null\" (a commit of the unpushed history that was squashed before pushing; it no longer exists in it and its changes are in the package commit bc7fadf9)",
+      "package_before_history_rewrite": "2332968e64d74ae65726a764a6b3348b21c6171f"
+    },
+    {
+      "package": "bc7fadf98789548d57e537f9670a04aec6806d79",
+      "note": "2026-12-05: 398 photographs with people, brands, readable names or off-topic subjects replaced; alt text is a short subject description; asset catalog note from the generator (a commit of the unpushed history that was squashed before pushing; it no longer exists in it and its changes are in the package commit bc7fadf9)",
+      "package_before_history_rewrite": "f47e772b88a344c45c217d5aee578a6ec5c648a7"
+    },
+    {
+      "package": "bc7fadf98789548d57e537f9670a04aec6806d79",
+      "note": "picture review fixes of 2026-12-05: pictures with people, readable names or near-copies replaced, a photograph in place of the oil price chart, descriptions written by looking at each file (a commit of the unpushed history that was squashed before pushing; it no longer exists in it and its changes are in the package commit bc7fadf9)",
+      "package_before_history_rewrite": "ade413162062e74a523c9cc4db51bf32a18a6ddb"
+    },
+    {
+      "package": "bc7fadf98789548d57e537f9670a04aec6806d79",
+      "note": "third picture review of 2026-12-06: 9 pictures replaced (a company name that reads as a personal name, a pen brand, number plates, five look-alikes of the same ground); screening wording says illegible number plates and several pictures of the same ground may remain; layout not measured again because none of the nine shows on a layout page",
+      "package_before_history_rewrite": "c6a47e646b2d62e5b811f77826a14822de006d9d"
+    }
+  ],
+  "previous_submission": {
+    "head": "5f44bcc403d402916cf705050d5f41f5bdbb0872",
+    "app_package_commit": "4e981173585ae1c4155ec98f6a7f62df38678a89",
+    "app_package_sha256": "f7060020695ce071b43f2c6d5f46d6f02b1c6049e378691a4c57376ee5e2fed6"
+  },
+  "not_regenerated": {
+    "package_commit": "84ba4a3bde6d9e28a49cccde922711a661b97de9",
+    "package_sha256": "b999c04bc40f2382344e9c7538fd88a4b913b00b8c08c7e5a40014bdaedc6d07",
+    "files": [
+      "public-runtime.node18.json",
+      "mcp-walkthrough.node18.json",
+      "dataset-demo.node18.json",
+      "reference-suite.node18.json",
+      "reference-suite.node22.json",
+      "coverage.json",
+      "evidence/chrome-sweep.txt",
+      "evidence/cancel-probe.txt"
+    ],
+    "note": "Entries below that name Node 18, the repository suite or the installed-Chrome sweep are results of this earlier package."
+  },
+  "history_note": "Entries under added_scope_after_plan_approval and revisions describe the package of their time. Where they mention drawn pictures, outlet marks, SVG files or dev/build-pictures.cjs, they are history: the revision of 2026-12-05 replaced them with Wikimedia Commons photographs and outlet initials.",
+  "history_rewrite": {
+    "date": "2026-12-06",
+    "what": "the 15 unpushed commits on environment/dayline (after origin/environment/dayline at ecdf6cfa237e9ecec972ab17e21cc9d2e2f288db) were squashed into 2, the package commit and the validation evidence commit, so that replaced pictures, among them a photograph of a memorial plaque with a private person's name, are not in the history that is pushed",
+    "package_commit_now": "bc7fadf98789548d57e537f9670a04aec6806d79",
+    "package_commit_when_tests_ran": "c6a47e646b2d62e5b811f77826a14822de006d9d",
+    "head_when_tests_ran": "d173f603d43474e6fd34379528bf06404235d2b9",
+    "statement": "the browser test, npm test, the App verifier, the base-runtime verifier, the walkthrough and the dataset demo ran on commit c6a47e64, before the history was rewritten. The git tree of the whole head and of apps/dayline are equal before and after (apps/dayline tree ab0a30d94bb1ced609a06e138021125a9b1cfe2b), and so is the package SHA-256; only the commit ids changed. The layout pairs were measured on earlier commits of the same unpushed history (second and first picture-review packages), whose page code is the same; those commits no longer exist in it",
+    "package_git_tree": "ab0a30d94bb1ced609a06e138021125a9b1cfe2b"
+  }
+}

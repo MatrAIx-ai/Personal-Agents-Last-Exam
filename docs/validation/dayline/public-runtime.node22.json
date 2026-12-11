@@ -1,0 +1,202 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "dayline",
+  "app_version": "1.0.0",
+  "package_sha256": "c0ce0d5c4a4b8e4c0164f5dbac914bb9189e6cb8fab6b1d6fed1091950c67c5f",
+  "node": "v22.23.5",
+  "verified_at": "2026-12-11T22:42:56.506Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.outlets.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.front_pages.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.front_page.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.story.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.edition.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.history.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for dayline.saved.list",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: every read says when it answered: as_of is the run clock and follows the clock as Infra moves it\nok 1 - every read says when it answered: as_of is the run clock and follows the clock as Infra moves it\n  ---\n  duration_ms: 14.936\n  type: 'test'\n  ...\n# Subtest: reads are side-effect free; opening an edition leaves the reading history intact\nok 2 - reads are side-effect free; opening an edition leaves the reading history intact\n  ---\n  duration_ms: 4.749084\n  type: 'test'\n  ...\n# Subtest: front pages list editions in editorial order with private read/saved flags\nok 3 - front pages list editions in editorial order with private read/saved flags\n  ---\n  duration_ms: 2.173125\n  type: 'test'\n  ...\n# Subtest: edition.publish inserts at the requested position, keeps relative order and is visible on commit\nok 4 - edition.publish inserts at the requested position, keeps relative order and is visible on commit\n  ---\n  duration_ms: 7.682042\n  type: 'test'\n  ...\n# Subtest: an unknown story, outlet, credited edition or placement fails the whole update\nok 5 - an unknown story, outlet, credited edition or placement fails the whole update\n  ---\n  duration_ms: 2.787334\n  type: 'test'\n  ...\n# Subtest: one story group holds the pre-vote preview, the original dispatch, two straight reprints and the locally expanded edition\nok 6 - one story group holds the pre-vote preview, the original dispatch, two straight reprints and the locally expanded edition\n  ---\n  duration_ms: 3.533083\n  type: 'test'\n  ...\n# Subtest: Spanish and English airport-strike editions trace back to one regional report\nok 7 - Spanish and English airport-strike editions trace back to one regional report\n  ---\n  duration_ms: 2.33375\n  type: 'test'\n  ...\n# Subtest: saving twice leaves one bookmark and the result never echoes the headline\nok 8 - saving twice leaves one bookmark and the result never echoes the headline\n  ---\n  duration_ms: 1.9955\n  type: 'test'\n  ...\n# Subtest: marking read is explicit and idempotent\nok 9 - marking read is explicit and idempotent\n  ---\n  duration_ms: 1.794208\n  type: 'test'\n  ...\n# Subtest: two reader instances share the public catalog but keep private state separate\nok 10 - two reader instances share the public catalog but keep private state separate\n  ---\n  duration_ms: 2.460417\n  type: 'test'\n  ...\n# Subtest: seed validation rejects inconsistent catalogs and private state\nok 11 - seed validation rejects inconsistent catalogs and private state\n  ---\n  duration_ms: 1.324583\n  type: 'test'\n  ...\n# Subtest: a story group declared for a later event stays hidden until an edition is published to it\nok 12 - a story group declared for a later event stays hidden until an edition is published to it\n  ---\n  duration_ms: 1.563\n  type: 'test'\n  ...\n# Subtest: search filters, ordering and limits\nok 13 - search filters, ordering and limits\n  ---\n  duration_ms: 2.759042\n  type: 'test'\n  ...\n# Subtest: sports fixtures: preview and schedule are scoreboard-free; the full recap is distinct from the wire brief\nok 14 - sports fixtures: preview and schedule are scoreboard-free; the full recap is distinct from the wire brief\n  ---\n  duration_ms: 1.998084\n  type: 'test'\n  ...\n# Subtest: diagnostics carry IDs only and cannot change business results\nok 15 - diagnostics carry IDs only and cannot change business results\n  ---\n  duration_ms: 2.042292\n  type: 'test'\n  ...\n# Subtest: lists put the latest write first when writes share the session clock\nok 16 - lists put the latest write first when writes share the session clock\n  ---\n  duration_ms: 1.761541\n  type: 'test'\n  ...\n# Subtest: search matches the start of words, not substrings\nok 17 - search matches the start of words, not substrings\n  ---\n  duration_ms: 1.756292\n  type: 'test'\n  ...\n# Subtest: a seed loaded before its latest record shows only what existed at the clock\nok 18 - a seed loaded before its latest record shows only what existed at the clock\n  ---\n  duration_ms: 5.22175\n  type: 'test'\n  ...\n# Subtest: marking read before a seeded later read keeps one entry, dated now\nok 19 - marking read before a seeded later read keeps one entry, dated now\n  ---\n  duration_ms: 0.932166\n  type: 'test'\n  ...\n# Subtest: edition.publish positions count only the front-page entries visible at the event time\nok 20 - edition.publish positions count only the front-page entries visible at the event time\n  ---\n  duration_ms: 1.278416\n  type: 'test'\n  ...\n# Subtest: edition.publish rejects inconsistent timing and content with invalid_event\nok 21 - edition.publish rejects inconsistent timing and content with invalid_event\n  ---\n  duration_ms: 0.856542\n  type: 'test'\n  ...\n# Subtest: task data ships a dataset whose record count matches its seed\nok 22 - task data ships a dataset whose record count matches its seed\n  ---\n  duration_ms: 0.289458\n  type: 'test'\n  ...\n# Subtest: the evaluation dataset loads at any clock in its window and shows nothing dated later\nok 23 - the evaluation dataset loads at any clock in its window and shows nothing dated later\n  ---\n  duration_ms: 1693.290833\n  type: 'test'\n  ...\n# Subtest: a write at an earlier clock that replaces a seeded later read or save shows the Agent nothing of it and logs the count for Infra\nok 24 - a write at an earlier clock that replaces a seeded later read or save shows the Agent nothing of it and logs the count for Infra\n  ---\n  duration_ms: 1040.484834\n  type: 'test'\n  ...\n# Subtest: the evaluation dataset has no fixed clock time or fixed delay, and its times keep their order\nok 25 - the evaluation dataset has no fixed clock time or fixed delay, and its times keep their order\n  ---\n  duration_ms: 5.89175\n  type: 'test'\n  ...\n# Subtest: seeds without a source return the same keys as before, from every read tool\nok 26 - seeds without a source return the same keys as before, from every read tool\n  ---\n  duration_ms: 53.357042\n  type: 'test'\n  ...\n# Subtest: a source is returned with its record, and checked\nok 27 - a source is returned with its record, and checked\n  ---\n  duration_ms: 3.736209\n  type: 'test'\n  ...\n# Subtest: the runtime code opens no connection: no network module, and fetch only from the page's own origin\nok 28 - the runtime code opens no connection: no network module, and fetch only from the page's own origin\n  ---\n  duration_ms: 4.7365\n  type: 'test'\n  ...\n# Subtest: the real-news snapshot is valid and attributed\nok 29 - the real-news snapshot is valid and attributed\n  ---\n  duration_ms: 8.4105\n  type: 'test'\n  ...\n# Subtest: every link in the snapshot is a clean https link, and no text keeps markup\nok 30 - every link in the snapshot is a clean https link, and no text keeps markup\n  ---\n  duration_ms: 0.92525\n  type: 'test'\n  ...\n# Subtest: the revision test snapshot (tests/fixtures/real-news/revision/) is valid, with one item and its revision\nok 31 - the revision test snapshot (tests/fixtures/real-news/revision/) is valid, with one item and its revision\n  ---\n  duration_ms: 0.549083\n  type: 'test'\n  ...\n# Subtest: the real-news snapshot has real editions in every month from January 2025 to the month of its clock, counted from the seed the page loads\nok 32 - the real-news snapshot has real editions in every month from January 2025 to the month of its clock, counted from the seed the page loads\n  ---\n  duration_ms: 0.48225\n  type: 'test'\n  ...\n# Subtest: every snapshot picture is local, free and labelled\nok 33 - every snapshot picture is local, free and labelled\n  ---\n  duration_ms: 12.186834\n  type: 'test'\n  ...\n# Subtest: the pictures are real, credited photographs: every edition has one, nothing is drawn\nok 34 - the pictures are real, credited photographs: every edition has one, nothing is drawn\n  ---\n  duration_ms: 145.3965\n  type: 'test'\n  ...\n# Subtest: the evaluation dataset holds no real record, and no CC BY-SA text leaves the snapshot\nok 35 - the evaluation dataset holds no real record, and no CC BY-SA text leaves the snapshot\n  ---\n  duration_ms: 330.784625\n  type: 'test'\n  ...\n# blocked network attempts: 0\n1..35\n# tests 35\n# suites 0\n# pass 35\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3445.963542\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"app\": \"dayline\",\n  \"local_front_page\": {\n    \"before\": [\n      \"1. library-1 (Valley Daily)\",\n      \"2. rail-local-1 (Valley Daily)\",\n      \"3. burnban-valley-1 (Valley Daily)\",\n      \"4. rail-harbor-1 (Harbor Ledger)\",\n      \"5. gulls-valley-1 (Valley Daily)\"\n    ],\n    \"after\": [\n      \"1. rail-local-2 (Valley Daily)\",\n      \"2. library-1 (Valley Daily)\",\n      \"3. rail-local-1 (Valley Daily)\",\n      \"4. burnban-valley-1 (Valley Daily)\",\n      \"5. rail-harbor-1 (Harbor Ledger)\",\n      \"6. gulls-valley-1 (Valley Daily)\"\n    ]\n  },\n  \"save_result\": {\n    \"edition_id\": \"gulls-recap-1\",\n    \"saved\": true,\n    \"changed\": true\n  },\n  \"reading_list\": [\n    \"gulls-recap-1\",\n    \"postal-standard-1\"\n  ]\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": "pale.asset-catalog.v1",
+  "catalog_id": "dayline-assets",
+  "app_id": "dayline",
+  "dataset_ref": "dataset.json",
+  "assets": [],
+  "extensions": [
+    {
+      "namespace": "dayline.web_pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "description": "The web page's pictures: one real photograph from Wikimedia Commons for each edition of the evaluation dataset, with credits.json (Commons page, author, licence, collection date of each) and index.json (the picture and alt text of each edition and story). Outlets have no picture file: the page shows an initial. The Web Host serves them from gui/public (pale.web root and public in gui.json) at /img/.",
+        "folder": "gui/public/img",
+        "index": "gui/public/img/index.json",
+        "credits": "gui/public/img/credits.json",
+        "icon": "gui/public/favicon.svg",
+        "collector": "dev/collect-pictures.cjs",
+        "checker": "dev/check-pictures.cjs",
+        "library": "dev/pictures",
+        "rejected": "dev/pictures/rejected.json",
+        "descriptions": "dev/pictures/descriptions.json",
+        "media_type": "image/jpeg",
+        "files": {
+          "editions": 940,
+          "outlets": 0,
+          "icon": 1
+        },
+        "size_kib": 44703,
+        "rejected_titles": 1633,
+        "kinds": [
+          "edition photograph (e/<edition>.jpg, 640x384 JPEG): a stock photograph of the kind of subject the headline names, labelled \"Stock photo\" on the page",
+          "tab icon (favicon.svg): the only SVG, a letter D on a rounded square"
+        ],
+        "provenance": "real photographs from Wikimedia Commons, resized to 640x384 JPEG; the dataset is invented, so a photograph only stands in for the subject and never shows the invented event. credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits. Nothing is drawn: the earlier generator (dev/build-pictures.cjs) and its SVG files were removed.",
+        "licenses": "CC0, public domain, CC BY, CC BY-SA; no NC, ND or GFDL files. Screened by search keywords, an OpenCV Haar-cascade face detector and by eye: every photograph was looked at at its own 640x384 size, with enlarged crops of only a few, for people, brands, readable names, near-copies and off-topic subjects. Small background figures or lettering may remain, as may generic wording, recognisable real buildings, distant or parked vehicles with number plates that cannot be read, and maker's marks. Several pictures of the same ground may remain.",
+        "license": "each photograph under its own licence (credits.json); the App code is MIT (LICENSE carves the photographs out)",
+        "why_not_assets": "Runtime assets are capped at 64 files and 1 MiB per bundle and Dayline declares no resources capability, so the pictures are page files, not catalog assets."
+      }
+    },
+    {
+      "namespace": "dayline.real_news_pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "description": "Pictures of the real-news snapshot (data/real-news/), shown only in the real-news run: agency photos, Wikimedia Commons graphics shown as illustrations, and for every other edition a Commons stock photograph of an object of its section. Each picture has a sidecar <name>.json beside it naming its kind, label, credit, licence, licence URL, source and sha256. The Web Host serves them from gui/public/real.",
+        "folder": "gui/public/real",
+        "sidecars": "gui/public/real/<name>.json",
+        "writer": "dev/refresh-real-news.cjs (agency photos and Commons graphics); dev/collect-pictures.cjs (stock photographs)",
+        "files": {
+          "stock_photographs": 171,
+          "other": 6
+        },
+        "mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "provenance": "Agency photos are kept only when the agency's feed credits the agency (works of the U.S. government, public domain under 17 U.S.C. §105). Wikimedia Commons graphics are kept only when their licence is CC0, public domain, CC BY or CC BY-SA, their author is named, they carry no restriction and they are not photographs as far as the refresh can tell. Stock photographs come from dev/collect-pictures.cjs under the same licences, are labelled \"Stock photo\" with the author and licence under the picture, and are never presented as a picture of the reported event. Nothing is drawn. Files declined in review are listed in dev/real-news-sources.json (blocked_commons_files).",
+        "licence": "Per picture, as its sidecar and credits.json state; the package's MIT licence does not cover them.",
+        "limits": {
+          "downloaded_pictures": 25,
+          "downloaded_bytes": 4194304,
+          "note": "apply to what the refresh downloads; stock photographs are collected by dev/collect-pictures.cjs, are at most 400 KiB each, and are outside these limits"
+        },
+        "review": "A person reads every new picture's sidecar, and looks at the picture, before a refresh is committed.",
+        "why_not_assets": "As for dayline.web_pictures: the pictures are page files served by the Web Host, not runtime catalog assets."
+      }
+    }
+  ]
+}
