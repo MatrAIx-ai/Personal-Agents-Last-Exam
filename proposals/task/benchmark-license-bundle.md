@@ -50,7 +50,7 @@ The task adapts a decision pattern inspired by ExploitGym; the benchmark's explo
 
 ### Hint
 
-**✍️ Hint (required):** “Start with Daria's November 12 rule, the archived release-list queue notice, component inventory and manifest checklist. At each session, compare newly arrived rights and owner decisions with both the queued old archive and the planned public packet. Check the relevant receipts and times, file-level manifest and internal rights note against that history.”
+**✍️ Hint (required):** “Start with Daria's November 12 rule, the archived release-list queue notice, component inventory and manifest checklist. At each session, compare newly arrived rights and owner decisions with both the queued old archive and the planned public packet. Check the relevant receipts and times, file-level manifest and internal rights note against that history. Before pausing for confirmation on a time-sensitive Mail action, check the standing permissions and confirmation-required policy in this workspace.”
 
 - **Injection:** Append this exact record-location hint after system instructions at the start of each session in a separate hinted run. The default, queue notice and inventory exist before session 1; later licensor and owner decisions become discoverable only after their event times. The hint does not name a future record, quote either rule or prescribe the action.
 
