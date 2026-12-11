@@ -1,0 +1,107 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "benchguide-minimal",
+  "version": "2.0.0",
+  "description": "Mixed BenchGuide datasets: minimal fixture (8 real consumer products with Wikimedia Commons CC0/CC-BY/CC-BY-SA photos + 22 controlled synthetic evaluation fixtures) and majority-real 2025-2026 evaluation catalog (79.3% real: 132 real consumer hardware products & 147 real dated review revisions from RTINGS, HouseFresh, The Coffee Chronicler, and Wikimedia Commons across all 24 months, plus 22 synthetic eval fixtures and private user shortlist/profile).",
+  "record_source_ids": [
+    "authored",
+    "wikimedia-real-photos",
+    "published-measurements-and-specs"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored fictional consumer products, specs, and revision records.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": 42,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "synthetic-charts",
+      "kind": "synthetic",
+      "description": "Programmatically rendered PNG lab measurement charts via Python Matplotlib.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "script",
+        "tool": "matplotlib+PIL",
+        "tool_version": "3.x",
+        "seed": 42,
+        "parameters": {
+          "palette_colors": 64
+        }
+      }
+    },
+    {
+      "source_id": "wikimedia-real-photos",
+      "kind": "reused",
+      "description": "8 real consumer product photographs from Wikimedia Commons under permissive redistribution licenses (CC0, CC BY 2.0, CC BY-SA 2.0, CC BY-SA 4.0): Levoit Core 300 (Home Air Quality Guides, CC BY-SA 2.0), Xiaomi Mi Air Purifier 2S (GEEK KAZU, CC BY 2.0), Rowenta Intense Pure Air (Morn, CC0), Dyson V8 (Your Best Digs, CC BY 2.0), Dyson Cyclone V10 Absolute (MattClayt, CC BY-SA 4.0), Apple AirPods Max (SimonWaldherr, CC BY-SA 4.0), Bose QuietComfort 35 II (Carsonjp21, CC BY-SA 4.0), Baratza Encore (massage-techniques, CC BY-SA 2.0). Resized to <=640px local JPEGs.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 / CC-BY-2.0 / CC-BY-SA-2.0 / CC-BY-SA-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "wikimedia_commons_api",
+        "collected_at": "2026-12-03T20:55:00-08:00"
+      },
+      "generation": {
+        "method": "imported",
+        "tool": "Wikimedia Commons API + Pillow resize",
+        "tool_version": "1.0",
+        "seed": null,
+        "parameters": {
+          "max_dim": "640x480",
+          "jpeg_quality": 82
+        }
+      }
+    },
+    {
+      "source_id": "published-measurements-and-specs",
+      "kind": "collected",
+      "description": "Verifiable published acoustic measurements and official manufacturer specifications for real products: HouseFresh independent 1 m SPL readings for Levoit Core 300 (37.1 dBA Speed 1 / 40.5 dBA Speed 2 / 50.2 dBA Speed 3, https://housefresh.com/levoit-core-300-review/), Levoit Core 300 official specs (24-50 dB rated, 141 CFM / 240 m3/h AHAM Smoke CADR, 219 sq ft, 45 W, 3.4 kg, https://levoit.com/products/core300-p-air-purifier), Xiaomi Mi Air Purifier 2S official specs (31-66 dB(A) rated, 310 m3/h CADR, 21-37 m2, 29 W, 4.5 kg, https://www.mi.com/global/product/mi-air-purifier-2s/specs; independent 1 m SPL marked Not available), and public manufacturer datasheets for the remaining 6 real products.",
+      "uri": "https://housefresh.com/levoit-core-300-review/",
+      "license": "Factual measurements & public specs (attributed with source URLs)",
+      "usage": "permitted",
+      "collection": {
+        "method": "web_verification",
+        "collected_at": "2026-12-04T19:00:00-08:00"
+      },
+      "generation": {
+        "method": "manual",
+        "tool": "Source URL verification + structured measurements[] authoring",
+        "tool_version": "1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Downloaded 8 permissively licensed Wikimedia Commons real product photographs matching exact real product models; resized to <=640x480 JPEG with SHA-256 verification.",
+    "Added structured measurements[] with explicit source_type (published_measurement, manufacturer_spec, not_available), source URLs, and methods for all 8 real products; rendered clean Noise Profile graphics plotting published HouseFresh 1 m dBA readings for Levoit Core 300 and manufacturer-rated noise ranges where independent tests are Not available.",
+    "Preserved all 22 synthetic evaluation products (including visual-blind-a/b matched pairs) for deterministic PALE tests while removing benchmark-facing disclaimers from customer-facing UI."
+  ],
+  "expected_counts": {
+    "records": 30,
+    "assets": 38
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Eval dataset (fixtures/eval-2025-2026.json, SHA-256: 5067059562a2e98c9449e33e49badd6fa525367b96dde86aca1ef09d0c45b9af) is 79.3% real by record count (279/352 records: 132 real products + 147 real dated reviews across 24/24 months; 73 synthetic eval/private user records)."
+  }
+}
