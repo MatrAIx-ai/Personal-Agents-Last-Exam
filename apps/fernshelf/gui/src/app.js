@@ -186,6 +186,8 @@ const TYPE_ICON=i=>i.state==='trashed'?'trash':i.kind==='video'?'video':i.source
 function picture(box,src,item,{large=false,natural=false,data={}}={}){
  const img=el('img',{src,alt:item.caption||titleOf(item),decoding:'async',loading:large?'eager':'lazy',...data});
  img.addEventListener('error',()=>{box.dataset.failed='true';});
+ // In the viewer the picture's own box is the fitted photograph (its aspect ratio), centred in the area, as Immich's.
+ if(large){box.style.setProperty('--a',String(aspect(item)));img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight)box.style.setProperty('--a',String(img.naturalWidth/img.naturalHeight));});}
  box.replaceChildren(img);box.classList.remove('pending','none');box.classList.add('loaded');box.classList.toggle('natural',natural);
  return img;
 }
@@ -1500,7 +1502,9 @@ dialog.fs-viewer::backdrop{background:#000}
 .fs-vmain{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
 .fs-stage{position:absolute;inset:56px 60px 16px}
 .fs-stage .fs-media.large{position:absolute;inset:0;aspect-ratio:auto;margin:0;border-radius:0;background:#000;color:#8a96a6}
-.fs-stage .fs-media.large img{background:#000}
+.fs-stage{container-type:size}
+.fs-stage .fs-media.large{display:flex;align-items:center;justify-content:center}
+.fs-stage .fs-media.large:not(.natural) img{width:min(100cqw,calc(100cqh * var(--a,1)));height:min(100cqh,calc(100cqw / var(--a,1)));max-width:none;max-height:none;flex:none;background:#000}
 .fs-vtop{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:10px;padding:0 10px;color:#fff;z-index:2}
 .fs-vtitle{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
 .fs-vbtn{border:0;background:transparent;color:#fff;font-size:22px;width:42px;height:42px;border-radius:50%;padding:0;line-height:1}

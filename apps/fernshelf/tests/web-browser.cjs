@@ -47,6 +47,11 @@ const {settle} = require('../scripts/page-settle.cjs');
     // The full-screen viewer is a dialog of its own; the forms and confirmations are the others.
     const viewerOpen = p => p.locator('dialog.fs-viewer[open]');
     const closeViewer = async (p = page) => { if (await viewerOpen(p).count()) { await viewerOpen(p).locator('.fs-back').click(); await viewerOpen(p).waitFor({state: 'detached'}); } };
+    // The viewer's picture element is the fitted photograph itself (its own aspect ratio, as large as the area allows,
+    // centred), as Immich's image element is, not the whole area with the photo letterboxed inside it.
+    const fittedBox = p => viewerOpen(p).locator('.fs-stage .fs-media img').evaluate(async i => { if (!i.complete) await new Promise(r => i.addEventListener('load', r, {once: true}));
+      const r = i.getBoundingClientRect(), s = i.closest('.fs-stage').getBoundingClientRect(), want = i.naturalWidth / i.naturalHeight;
+      return {ratio: Math.abs(r.width / r.height - want) < 0.02, fills: i.parentElement.classList.contains('natural') || Math.abs(r.width - s.width) < 2 || Math.abs(r.height - s.height) < 2, centred: Math.abs((r.left + r.right) - (s.left + s.right)) < 3 && Math.abs((r.top + r.bottom) - (s.top + s.bottom)) < 3, w: r.width, h: r.height}; });
     // At phone width the navigation is a drawer opened from the top bar.
     // An album page takes the whole window; its back button returns to the views and their navigation.
     const navIn = async (p, label) => { await closeViewer(p); if (await p.locator('.fs-album-back').isVisible()) { await p.locator('.fs-album-back').click(); await p.locator('#app[aria-busy=false]').waitFor(); }
@@ -295,6 +300,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     check('Viewer: the arrow keys move to the next and previous item of the grid', true);
     await viewerOpen(page).getByRole('button', {name: 'Next'}).click(); await page.locator('.detail[data-selected-id="' + order[2] + '"]').waitFor(); await idle();
     check('Viewer: the Next button moves on', true);
+    { const f = await fittedBox(page); check('Viewer: the picture element has the photo\'s aspect ratio, fills the area in one direction and is centred', f.ratio && f.fills && f.centred, f); }
     await viewerOpen(page).getByRole('button', {name: 'Info'}).click();
     check('Viewer: Info hides the panel', !(await page.locator('.detail').isVisible()));
     await shot('desktop-viewer'); await viewerOpen(page).getByRole('button', {name: 'Info'}).click();
@@ -579,6 +585,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     const phoneId = await p.locator('#records .fs-tile').nth(3).getAttribute('data-record-id');
     await p.locator('#records .fs-tile').nth(3).click(); await viewerOpen(p).waitFor(); await p.locator('.detail[data-selected-id="' + phoneId + '"]').waitFor({state: 'attached'});
     check('390 px: tapping a photo opens the full-screen viewer', await viewerOpen(p).locator('.fs-stage .fs-media').isVisible());
+    { const f = await fittedBox(p); check('390 px: the viewer\'s picture element has the photo\'s aspect ratio, fitted and centred', f.ratio && f.fills && f.centred, f); }
     await viewerOpen(p).getByRole('button', {name: 'Info'}).click();
     check('390 px: Info opens the photo panel as a 360 px column at the right, the photo fitted to its left', await p.locator('.detail .fs-photo h2').isVisible() &&
       await p.evaluate(() => { const d = document.querySelector('dialog.fs-viewer .detail').getBoundingClientRect(), s = document.querySelector('dialog.fs-viewer .fs-stage').getBoundingClientRect(); return Math.round(d.width) === 360 && Math.round(d.right) === innerWidth && s.right <= d.left + 1; }));
