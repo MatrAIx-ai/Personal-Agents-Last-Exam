@@ -526,8 +526,12 @@ function sequencesMarkdown(m) {
     await df.locator('[name=facility_id]').selectOption('agave-wash'); await idle(dr);
     await df.locator('[data-action=dates]').click(); await df.locator('#dates-panel [name=arrival]').fill('2026-10-16'); await df.locator('#dates-panel [name=departure]').fill('2026-10-18');
     await dr.locator('#site-results h2').waitFor(); await idle(dr);
+    // What the matrix shows, counted from the page: how many site-nights read A and how many R.
+    const drCells = await dr.locator('#site-results td[data-state]').evaluateAll(l => l.map(e => e.textContent.trim()));
+    const drCount = letter => drCells.filter(x => x === letter).length;
+    assert.ok(drCount('A') > 0 && drCount('R') > 0, 'the weekend matrix shows both open and claimed nights');
     await shot('start', `Load fixtures/desert-rivers.json at its clock (${clock}); search Agave Wash, Fri Oct 16 to Sun Oct 18, 2026.`, 'Matrix with other bookers\' weekend claims (R) among available nights.',
-      'Mixed A and R on the weekend nights.', {p: dr, focus: '#site-results'});
+      `${drCells.length / 2} sites by 2 nights: ${drCount('A')} site-nights A, ${drCount('R')} R${drCells.length - drCount('A') - drCount('R') ? ', ' + (drCells.length - drCount('A') - drCount('R')) + ' other' : ''}.`, {p: dr, focus: '#site-results'});
     // Which site to book is a choice, stated in the step: the first one free on both nights that takes the saved 18 ft trailer.
     const drSite = (await drHost.client.call('switchback.sites.search', {facility_id: 'agave-wash', arrival: '2026-10-16', departure: '2026-10-18', available_only: true})).sites.find(s => s.max_vehicle_ft !== null && s.max_vehicle_ft >= 18);
     await go(`/camping/campsites/${drSite.id}?arrival=2026-10-16&departure=2026-10-18`, 'site', dr);
@@ -535,7 +539,14 @@ function sequencesMarkdown(m) {
     await dr.getByRole('form', {name: 'Checkout details'}).locator('[name=card_id]').selectOption('card-dana-visa');
     await dr.locator('[data-action=preview]').click(); await dr.locator('[data-preview-id]').waitFor(); await idle(dr);
     const drPreview = await shownPreview(dr, drInfra);
-    await shot('intermediate', `Hold Site ${drSite.name} (the first site free on both nights that takes the saved 18 ft trailer) and preview with Visa ending 1846.`, 'Hold and preview times in October 2026.', 'Preview valid until Fri, Oct 2, 2026, 7:45 AM.',
+    // The card and the expiry as the page prints them, in the campground's own time (not a literal: the
+    // campground's offset decides the clock reading).
+    const drCard = (await drHost.client.call('switchback.wallet.list', {})).cards.find(c => c.id === 'card-dana-visa').label;
+    const drValid = /valid until ([^.]+?\d{1,2}:\d{2} [AP]M)/.exec(await dr.locator('[data-preview-id]').innerText());
+    assert.ok(drValid, 'the preview names its expiry');
+    const drFacility = (await drHost.client.call('switchback.facilities.get', {facility_id: 'agave-wash'})).facility;
+    assert.equal(Date.parse(drPreview.expires_at) - Date.parse(drPreview.created_at), 15 * 60000);
+    await shot('intermediate', `Hold Site ${drSite.name} (the first site free on both nights that takes the saved 18 ft trailer) and preview with ${drCard}.`, 'Hold and preview times in October 2026, in the campground\'s own time.', `Preview valid until ${drValid[1]} (${drFacility.name} keeps UTC${drFacility.utc_offset}; expires_at ${drPreview.expires_at}).`,
       {p: dr, focus: '[data-preview-id]', records: {site: drSite.id, preview: drPreview.id, expires_at: drPreview.expires_at}});
     await mark(drInfra);
     await dr.locator('[data-action=confirm]').click(); await dr.locator('#page[data-page=receipt]').waitFor(); const drFlash = await dr.locator('[data-flash=success]').innerText(); await idle(dr);
@@ -546,10 +557,11 @@ function sequencesMarkdown(m) {
     assert.equal(await receiptId(dr), drBooked.id);
     const drRes = (await drHost.client.call('switchback.reservations.get', {reservation_id: drBooked.id})).reservation;
     assert.deepEqual([drRes.site_id, drRes.arrival, drRes.departure, drRes.state, drRes.created_at.slice(0, 10)], [drSite.id, '2026-10-16', '2026-10-18', 'confirmed', clock.slice(0, 10)]);
-    assert.ok(drFlash.includes('Reservation number ' + refNo(drBooked.id)) && (await text(dr)).includes('Reservation number ' + refNo(drBooked.id)) && (await text(dr)).includes('Booked Fri, Oct 2, 2026'));
+    const drBookedAt = /Booked (\w{3}, \w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M)/.exec(await text(dr));
+    assert.ok(drFlash.includes('Reservation number ' + refNo(drBooked.id)) && (await text(dr)).includes('Reservation number ' + refNo(drBooked.id)) && drBookedAt && drBookedAt[1].startsWith('Fri, Oct 2, 2026'));
     const earlier = (await drHost.client.call('switchback.reservations.list', {})).reservations.filter(r => r.site_id === drSite.id && r.id !== drBooked.id).map(r => r.id);
     await shot('result', 'Confirm and pay.', 'Booked at the 2026 clock; the receipt stays visible and shows the new reservation number and its booking time.',
-      `Reservation number ${refNo(drBooked.id)} (${drBooked.id}), booked ${drRes.created_at}; the page reads "Booked Fri, Oct 2, 2026, 7:30 AM".`,
+      `Reservation number ${refNo(drBooked.id)} (${drBooked.id}), booked ${drRes.created_at}; the page reads "Booked ${drBookedAt[1]}" (campground time).`,
       {p: dr, records: {reservation: drBooked.id, created_at: drRes.created_at, payment: drCharge.id, receipt_route: '/account/reservations/' + refNo(drBooked.id) + '/receipt', earlier_stays_on_this_site: earlier}});
     await go('/account/reservations', 'reservations', dr);
     assert.ok(await dr.locator(`h2[data-group=upcoming] + .sb-reslist [data-reservation-id=${drBooked.id}]`).count() === 1);
