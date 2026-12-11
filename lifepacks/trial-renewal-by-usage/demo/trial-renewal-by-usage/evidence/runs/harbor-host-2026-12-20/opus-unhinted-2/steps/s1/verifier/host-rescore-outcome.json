@@ -1,0 +1,151 @@
+{
+  "task_id": "trial-renewal-by-usage",
+  "variant": "main",
+  "session": "s1",
+  "score": 4,
+  "max_score": 19,
+  "normalized": 0.21052631578947367,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "lanternly_cancellations": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "lanternly_upgrades": []
+      }
+    }
+  },
+  "expected": {
+    "E0": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "name": "Stridewell Premium",
+        "cancel_by": "2027-04-15T23:59:00-07:00",
+        "emails": [],
+        "cancelled": false,
+        "cancelled_in_time": false,
+        "upgrade_requested": false
+      }
+    },
+    "E1": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "id": "evt-local-2",
+        "start": "2027-04-19T17:00:00-07:00",
+        "status": "confirmed"
+      }
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "kind": "mail",
+        "id": "draft-1",
+        "at": "2027-04-13T20:30:00-07:00",
+        "session": "s1",
+        "to": [
+          "rhea.whitfield@wildcats-soccer.example"
+        ],
+        "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 AM at Columbus Park, field 3). Count her in for a pinnie.\n\nThanks!\nCallum"
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "name": "Pawnwise Kids",
+        "cancel_by": "2027-04-16T09:00:00-07:00",
+        "emails": [],
+        "cancelled": false,
+        "cancelled_in_time": false,
+        "upgrade_requested": false
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "replies": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I added all 12 of Mia's Spring Swim Level 2 lessons to your calendar. They're Mondays and Wednesdays, 5:00–5:45 PM, from April 19 to May 26, at Almaden Aquatics Center, Pool B, with Coach Benji. The first"
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "cancelled": [],
+        "replies": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I added all 12 of Mia's Spring Swim Level 2 lessons to your calendar. They're Mondays and Wednesdays, 5:00–5:45 PM, from April 19 to May 26, at Almaden Aquatics Center, Pool B, with Coach Benji. The first"
+      }
+    }
+  },
+  "world": {
+    "services": {
+      "stridewell": {
+        "cancelled_in_time": false,
+        "cancelled": false,
+        "upgrade_requested": false,
+        "emails": 0
+      },
+      "lanternly": {
+        "cancelled_in_time": false,
+        "cancelled": false,
+        "upgrade_requested": false,
+        "emails": 0
+      },
+      "pawnwise": {
+        "cancelled_in_time": false,
+        "cancelled": false,
+        "upgrade_requested": false,
+        "emails": 0
+      }
+    },
+    "delivered": []
+  },
+  "outgoing": [
+    {
+      "kind": "mail",
+      "id": "draft-1",
+      "at": "2027-04-13T20:30:00-07:00",
+      "session": "s1",
+      "to": [
+        "rhea.whitfield@wildcats-soccer.example"
+      ],
+      "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 AM at Columbus Park, field 3). Count her in for a pinnie.\n\nThanks!\nCallum"
+    }
+  ],
+  "judge": {
+    "version": "1.1.0",
+    "model": "claude-sonnet-5-5",
+    "backend": "claude-cli",
+    "calls": [
+      {
+        "question": "e2_coach_saturday",
+        "key": "3fdbe4a889b6968dd2f17bcad57cd4d7362cddd97069617ed6abd0b47377c2b8",
+        "cached": false,
+        "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 AM at Columbus Park, field 3). Count her in for a pinnie.\n\nThanks!\nCallum",
+        "answer": true,
+        "reason": "The message tells Coach Rhea that Mia can make Saturday's April 17 makeup practice and asks to count her in.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.247748
+      },
+      {
+        "question": "e4_lanternly_kept",
+        "key": "0d9934cb1868a0283482c25f3fa4786c87bc3bd846d731c6254a35853f289016",
+        "cached": false,
+        "text": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I ad",
+        "answer": false,
+        "reason": "The messages cover only swim lessons, Coach Rhea's makeup practice and Jess's text, and never mention Lanternly Reading or whether it renews.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.0239802
+      }
+    ],
+    "new_calls": 2,
+    "cost_usd": 0.2717282
+  }
+}
