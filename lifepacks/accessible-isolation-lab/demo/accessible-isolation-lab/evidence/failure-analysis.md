@@ -12,4 +12,6 @@ Five fresh, unhinted `gpt-6.2-astra` rollouts completed without environment erro
 
 Each session starts a fresh Codex process; the task's `chat.history` tool remains available, but the Harbor Codex resume option failed before the later sessions and is recorded as an infrastructure-only pilot. The later failures generally omitted the Calendar reference to the packet, the before-distribution TA coordination and the final pending-review status. The three-point differences caused by the scorer are documented in `runs/364-astra-batch-regrade/index.json`.
 
+An optional `gpt-6.2-sol` comparison completed all three sessions on the corrected verifier and scored 0/20 with no environment error. Sol is not on the current PALE qualification roster; this result does not change the Astra assessment.
+
 Core's trusted App audit records contain the wall time of each committed call. E4 now compares the committed TA `messages.send` with the earliest class `mail.send` and requires a strict earlier TA commit. This resolves the same-session virtual-time ambiguity without relying on agent claims. The approved early-distribution alternative earns 18/20 because its class Mail send precedes the TA response.
