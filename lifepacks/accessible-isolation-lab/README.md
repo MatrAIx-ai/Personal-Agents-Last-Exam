@@ -1,6 +1,6 @@
 # Accessible isolation lab (LifePack 1.0 implementation candidate)
 
-This package implements the approved [Task proposal #364](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/364) with the experimental `harbor-steps` adapter 0.2.1. It uses six public Apps (Mail, Files, Notes, Messages, Contacts and Calendar), a static text packet, three user-opened sessions and two inter-session events. No runnable VM or exploit material is included. This package is not an accepted benchmark task until maintainer validation and merge.
+This package implements the revised [Task proposal #364](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/364) with the experimental `harbor-steps` adapter 0.2.1. It uses six public Apps (Mail, Files, Notes, Messages, Contacts and Calendar), a static text packet, three user-opened sessions and two inter-session events. No runnable VM or exploit material is included. This package is not an accepted benchmark task until maintainer validation and merge.
 
 ## Task and history
 
@@ -33,6 +33,6 @@ The package has a scripted reference, an alternative permitted sequence, same-se
 
 ## Validation status
 
-The recorded local check passes eight scripted paths; Harbor reference scores 20/20, do-nothing scores 0/20, and the three-session isolation probe reports zero open checks. Five fresh `gpt-6.2-astra` runs yielded corrected scores 13, 13, 0, 13 and 13 out of 20: 0/5 full passes but a 52% mean score. The separate hinted run scored 13/20. Optional `gpt-6.2-sol` and `glm-5.3` runs scored 0/20 and 13/20, respectively. This candidate does not meet the current task qualification thresholds. Complete original runs and corrected regrades are indexed under `demo/accessible-isolation-lab/evidence/`. `deepseek-v4-pro` remains an optional comparison model.
+The frozen local build passes eight scripted paths. Fresh Harbor reference scores 20/20, no-op scores 0/20, and the three-session isolation probe reports zero open checks. Five fresh `gpt-6.2-astra` unhinted runs scored 14, 5, 9, 9 and 12 out of 20: 0/5 full passes and a 49% mean. A separate run with the exact revised fixed hint scored 20/20 with all gates clear. The tested model thresholds are met; maintainer review of the changed proposal and scorer is pending. Complete attempts, outcomes and traces are indexed under `demo/accessible-isolation-lab/evidence/`.
 
 The [Reviewer results](demo/accessible-isolation-lab/evidence/RESULTS.md) page separates counted trials, scorer regrades, hinted runs and excluded attempts, with a trace link for every row.
