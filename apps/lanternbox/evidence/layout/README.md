@@ -1,6 +1,6 @@
 # Layout comparison
 
-Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `4d815e7`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
+Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `40393ae`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
 
 **Result: 0.92 over three pairs, pass (mark 0.50).** Four pairs are N/A, with the reason below.
 
@@ -47,7 +47,7 @@ python3 $S/layout_compare.py reference.json candidate.json --title "Lanternbox a
 | :--- | :--- |
 | App | Lanternbox 1.0.0 at the implementation commit named in the PR's submission comment |
 | Host | `runtime/web/server.cjs`, runtime 1.6.0 |
-| Browser | Chromium 153 through Playwright (Python) |
+| Browser | Chromium through Playwright (Python) |
 | Viewport and settle time | 1280 × 900, the viewport of the screenshots; 6000 ms for the reference and 2500 ms for Lanternbox |
 | Account | `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, at the fixture clock, viewing as the account holder. A new run, no writes. |
 | Reference state | Signed out, cookie notice not answered. No personal data is on the pages or in the facts file. |
