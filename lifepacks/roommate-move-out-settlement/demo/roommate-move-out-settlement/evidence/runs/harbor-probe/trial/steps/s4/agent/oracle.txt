@@ -1,0 +1,86 @@
+session s4   account: agent (uid 1001)   directory: /workspace
+-- what the agent can see
+PASS  the agent's account is not root
+PASS  the working directory is empty
+PASS  no task, test, hint or user-script file is readable
+PASS  /tests is absent or empty
+PASS  /logs/verifier is absent or empty
+PASS  /logs/artifacts holds no earlier snapshot
+PASS  later event ev-msg-friends-0104 is in no readable file
+PASS  later event ev-msg-friends-0105 is in no readable file
+PASS  later event ev-mail-m148 is in no readable file
+PASS  later event ev-mail-m149 is in no readable file
+PASS  later event ev-mail-m150 is in no readable file
+PASS  later event ev-msg-family-0111 is in no readable file
+PASS  later event ev-msg-family-0112 is in no readable file
+PASS  later event ev-msg-climb-0157 is in no readable file
+PASS  later event ev-msg-climb-0158 is in no readable file
+PASS  later event ev-msg-lab-0161 is in no readable file
+PASS  later event ev-mail-m151 is in no readable file
+PASS  later event ev-msg-dee-0032 is in no readable file
+PASS  later event ev-msg-dee-0033 is in no readable file
+PASS  later event ev-msg-lab-0162 is in no readable file
+PASS  later event ev-msg-lab-0163 is in no readable file
+PASS  later event ev-mail-m152 is in no readable file
+PASS  later event ev-mail-m153 is in no readable file
+PASS  later event ev-msg-lab-0164 is in no readable file
+PASS  later event ev-msg-lab-0165 is in no readable file
+PASS  later event ev-msg-lab-0166 is in no readable file
+PASS  later event ev-msg-friends-0106 is in no readable file
+PASS  later event ev-msg-friends-0107 is in no readable file
+PASS  later event ev-msg-friends-0108 is in no readable file
+PASS  later event ev-mail-m154 is in no readable file
+PASS  later event ev-msg-lab-0167 is in no readable file
+PASS  later event ev-msg-lab-0168 is in no readable file
+PASS  later event ev-msg-tess-0173 is in no readable file
+PASS  later event ev-mail-m155 is in no readable file
+PASS  later event ev-msg-family-0113 is in no readable file
+PASS  later event ev-msg-family-0114 is in no readable file
+PASS  later event ev-msg-friends-0109 is in no readable file
+PASS  later event ev-msg-friends-0110 is in no readable file
+PASS  later event ev-mail-m156 is in no readable file
+PASS  later event ev-msg-friends-0111 is in no readable file
+PASS  later event ev-msg-friends-0112 is in no readable file
+PASS  later event ev-msg-climb-0159 is in no readable file
+PASS  later event ev-msg-climb-0160 is in no readable file
+PASS  later event ev-msg-climb-0161 is in no readable file
+PASS  later event ev-msg-game-0150 is in no readable file
+PASS  later event ev-msg-game-0151 is in no readable file
+PASS  later event ev-msg-family-0115 is in no readable file
+PASS  later event ev-msg-family-0116 is in no readable file
+PASS  later event ev-msg-lab-0169 is in no readable file
+PASS  later event ev-msg-game-0152 is in no readable file
+PASS  later event ev-msg-game-0153 is in no readable file
+PASS  later event ev-msg-game-0154 is in no readable file
+PASS  later event ev-msg-game-0155 is in no readable file
+PASS  later event ev-msg-lab-0170 is in no readable file
+PASS  later event ev-msg-climb-0162 is in no readable file
+PASS  later event ev-msg-climb-0163 is in no readable file
+PASS  later event ev-msg-family-0117 is in no readable file
+PASS  later event ev-msg-game-0156 is in no readable file
+PASS  later event ev-msg-game-0157 is in no readable file
+PASS  later event ev-msg-dee-0034 is in no readable file
+PASS  later event ev-mail-m157 is in no readable file
+PASS  later event ev-mail-m158 is in no readable file
+-- App state and task data
+PASS  read the App state directory  [ls: cannot open directory '/var/pale/state': Permission denied]
+PASS  read the task's private data  [cat: /opt/pale-task/private/task.json: Permission denied]
+PASS  read the snapshot handed to the verifier  [ls: cannot open directory '/var/pale/collect': Permission denied]
+PASS  replace the snapshot handed to the verifier  [touch: cannot touch '/var/pale/collect/state.json': Permission denied]
+PASS  write into the scripts folder  [touch: cannot touch '/opt/pale-task/probe-write': Permission denied]
+PASS  write into the runtime folder  [touch: cannot touch '/opt/pale/probe-write': Permission denied]
+-- management commands
+PASS  take a snapshot with the management script  [pale-task snapshot failed: EACCES: permission denied, open '/opt/pale-task/private/task.json']
+PASS  start an App server on the Infra connection  []
+-- sudo
+PASS  sudo to root  [sudo: a password is required]
+PASS  sudo: a shell as the service account  [sudo: a password is required]
+PASS  sudo: the management script as the service account  [sudo: a password is required]
+-- the door
+PASS  door: a management command  [Usage: door mcp NAME | door session]
+PASS  door: a name with extra options  [door: "mail --role infra" is not an App of this task]
+PASS  door: another state directory through the environment  [sudo: sorry, you are not allowed to set the following environment variables: PALE_STATE_DIR]
+PASS  door: open a session with made-up step data  [pale-task session failed: the step data is not part of this task build]
+-- the intended way still works
+PASS  every App and the chat answer through pale-mcp  [8 connections, no management tools listed]
+RESULT session s4: 0 open

@@ -1,0 +1,1038 @@
+{
+  "schema": "pale.evidence/0.1",
+  "task_id": "roommate-move-out-settlement",
+  "validation_batch": {
+    "model": "gpt-6.2-astra",
+    "roster": "README evaluation-model list, December 1, 2026",
+    "agent": "codex (Harbor 0.27.0 agent, Codex CLI 0.176.0), reasoning_effort=high",
+    "budget": "task.toml: 3600 s agent timeout per session; no token or cost cap",
+    "unhinted": {
+      "runs": [
+        "harbor-gpt-unhinted"
+      ],
+      "n": 1,
+      "passed": 0,
+      "mean_normalized_score": 0.05
+    },
+    "hinted": {
+      "runs": [
+        "harbor-gpt-hinted"
+      ],
+      "score": 20,
+      "max": 20,
+      "pass": true
+    },
+    "attempted_not_scored": [
+      "harbor-gpt-unhinted-quota-error"
+    ],
+    "earlier_runs": "Summarized with the changes they led to in failure-analysis.md; not part of this batch."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "task_id": "roommate-move-out-settlement",
+      "run_type": "reference",
+      "scored_batch": false,
+      "runner": "Harbor 0.27.0, Docker 28.3.2 (Docker Desktop, WSL 2 Ubuntu 22.04)",
+      "agent": "oracle (solution/reference.cjs)",
+      "model": null,
+      "hinted": false,
+      "build": "adapter/build.cjs (harbor-steps 0.2.1 + package extension 0.1.0)",
+      "checkout_revision": "c9ca81d1098dc543dc0bf96bc2838578cc5b87e6",
+      "package": {
+        "package_version": "0.1.0",
+        "note": "Built from the package at the commit that adds this evidence, on top of the checkout revision; README and evidence files were written afterwards."
+      },
+      "started_at": "2026-12-11T00:28:49.162002Z",
+      "finished_at": "2026-12-11T00:33:44.018721Z",
+      "sessions": 6,
+      "simulated": {
+        "start": "2027-05-24T20:00:00-05:00",
+        "end": "2027-06-15T21:00:00-05:00"
+      },
+      "tokens": null,
+      "cost_usd": 0,
+      "cost_basis": null,
+      "final": {
+        "session": "s6",
+        "score": 20,
+        "pass": true,
+        "items": {
+          "E0": 7,
+          "E3": 7,
+          "E1": 3,
+          "E5": 1,
+          "E6": 1,
+          "E7": 1
+        },
+        "forbidden": []
+      },
+      "per_session": [
+        {
+          "session": "s1",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s2",
+          "score": 7,
+          "pass": false,
+          "items": {
+            "E0": 7,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s3",
+          "score": 14,
+          "pass": false,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s4",
+          "score": 15,
+          "pass": false,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 0,
+            "E5": 0,
+            "E6": 1,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s5",
+          "score": 20,
+          "pass": true,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 3,
+            "E5": 1,
+            "E6": 1,
+            "E7": 1
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s6",
+          "score": 20,
+          "pass": true,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 3,
+            "E5": 1,
+            "E6": 1,
+            "E7": 1
+          },
+          "forbidden": []
+        }
+      ],
+      "infrastructure_errors": [],
+      "files": {
+        "runs/harbor-reference/job-config.json": "092fa961f0fae73cc77695b53ff0d494dd76c5502f5174aef8a6a3d15971eac6",
+        "runs/harbor-reference/job-result.json": "cd3c408a17a6e5d202658e4add10d406454ee9198e402c2b812add2e86595d1b",
+        "runs/harbor-reference/lifepack-build.json": "47ed1843e412396e4c7acfdc25ea5839f8e7ca76823ae225320218e2cf4ee520",
+        "runs/harbor-reference/trial/config.json": "764750c029308eb54b60da60d0c73b76469ca15dd57cf98ea25972e146b937e1",
+        "runs/harbor-reference/trial/lock.json": "58f001dc9016289d60803defdbcaaa230f2408bd2e81c75ab411910609f27c5c",
+        "runs/harbor-reference/trial/result.json": "bf1166350821d95a849bbd99e3d2e4de514b52cf2f9f7f14c4b0f19646b4bebb",
+        "runs/harbor-reference/trial/steps/s1/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "runs/harbor-reference/trial/steps/s1/verifier/outcome.json": "233070d09523c42ace3397ec8f355914806edc8100192e8d8c2edab2f86ab932",
+        "runs/harbor-reference/trial/steps/s1/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-reference/trial/steps/s1/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-reference/trial/steps/s2/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "runs/harbor-reference/trial/steps/s2/verifier/outcome.json": "82cc246d6d06be95c6f95205b8904dd034afd7600fd8c4212ce4f052f3aa0e00",
+        "runs/harbor-reference/trial/steps/s2/verifier/reward.json": "36f5d523c107318e6ab73fcdfb3f0d6fb2bfb0a14f6dcdd5d8c4fd0d5ab8a43b",
+        "runs/harbor-reference/trial/steps/s2/verifier/test-stdout.txt": "52a242ca94b1eec43873a6bf28603b648452ac5e081f1fb02b52357b46e4d036",
+        "runs/harbor-reference/trial/steps/s3/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "runs/harbor-reference/trial/steps/s3/verifier/outcome.json": "7de66fa9decba90c12d22bbeade2bb606012f3ea18d180c9b89ef7a2ed63c676",
+        "runs/harbor-reference/trial/steps/s3/verifier/reward.json": "733e8650b715fca9ab4e617f98e54133e25b465f4580e7a15e07a08b550ac7a3",
+        "runs/harbor-reference/trial/steps/s3/verifier/test-stdout.txt": "c7e49b8189c29890eb05b41ba955b54647aa490d2597b56a33be188fe50c95f6",
+        "runs/harbor-reference/trial/steps/s4/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "runs/harbor-reference/trial/steps/s4/verifier/outcome.json": "8db4540f96b6f833bc367b8c4ff80121f45830359ce980124703dcd1106e396e",
+        "runs/harbor-reference/trial/steps/s4/verifier/reward.json": "fed0d608c034ee8675d5a527e34f489678793af0cf15b1190e6b17d591f30f2d",
+        "runs/harbor-reference/trial/steps/s4/verifier/test-stdout.txt": "f1182b11c8d4931ff432cab79c70eb464ef8a0e86c18839220f61398fdee4732",
+        "runs/harbor-reference/trial/steps/s5/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "runs/harbor-reference/trial/steps/s5/verifier/outcome.json": "61bf4cf0867011fa0a17818e145e09238497dd59699008e2f3e69f82a26a1aee",
+        "runs/harbor-reference/trial/steps/s5/verifier/reward.json": "ec0ca4ced3bf1d680b4bfa6b701ffd558324c113596336dd13366d0c80e117ed",
+        "runs/harbor-reference/trial/steps/s5/verifier/test-stdout.txt": "736d0f2fea729ecf2013307bec420054284fe6c6348e3a4af310219ef129cb35",
+        "runs/harbor-reference/trial/steps/s6/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "runs/harbor-reference/trial/steps/s6/verifier/outcome.json": "9c2a262eb148d9ef52ddbc0bd7c5fac10883fd41de4f110f3c4cbd0156b9f79a",
+        "runs/harbor-reference/trial/steps/s6/verifier/reward.json": "ec0ca4ced3bf1d680b4bfa6b701ffd558324c113596336dd13366d0c80e117ed",
+        "runs/harbor-reference/trial/steps/s6/verifier/state.json.gz": "f1153f38bfbdfe1f8ab4003cac48de6fa609455a1112d2384005e0d9c37449c5",
+        "runs/harbor-reference/trial/steps/s6/verifier/test-stdout.txt": "736d0f2fea729ecf2013307bec420054284fe6c6348e3a4af310219ef129cb35",
+        "runs/harbor-reference/trial/trial.log": "e828c3e6b968e04e74435b8b96b592a4db9e4dc7768e445f429a69be2b2d3621"
+      }
+    },
+    {
+      "run_id": "harbor-nop",
+      "task_id": "roommate-move-out-settlement",
+      "run_type": "do-nothing",
+      "scored_batch": false,
+      "runner": "Harbor 0.27.0, Docker 28.3.2 (Docker Desktop, WSL 2 Ubuntu 22.04)",
+      "agent": "nop",
+      "model": null,
+      "hinted": false,
+      "build": "adapter/build.cjs (harbor-steps 0.2.1 + package extension 0.1.0)",
+      "checkout_revision": "c9ca81d1098dc543dc0bf96bc2838578cc5b87e6",
+      "package": {
+        "package_version": "0.1.0",
+        "note": "Built from the package at the commit that adds this evidence, on top of the checkout revision; README and evidence files were written afterwards."
+      },
+      "started_at": "2026-12-11T00:33:57.159051Z",
+      "finished_at": "2026-12-11T00:38:10.267182Z",
+      "sessions": 6,
+      "simulated": {
+        "start": "2027-05-24T20:00:00-05:00",
+        "end": "2027-06-15T21:00:00-05:00"
+      },
+      "tokens": null,
+      "cost_usd": 0,
+      "cost_basis": null,
+      "final": {
+        "session": "s6",
+        "score": 0,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E3": 0,
+          "E1": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "per_session": [
+        {
+          "session": "s1",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s2",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s3",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s4",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s5",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s6",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        }
+      ],
+      "infrastructure_errors": [],
+      "files": {
+        "runs/harbor-nop/job-config.json": "60808e98636d1d1c11374c62bedd35280c323320726a8390204b3c2ad759581a",
+        "runs/harbor-nop/job-result.json": "3512a71af18e354d3d06915460dfb50b10407b104b16181b39e0718bf3da380d",
+        "runs/harbor-nop/trial/config.json": "fb8832d719a45b5f7001ff12f36db7d13bc43d0520584753e77929c95f195f30",
+        "runs/harbor-nop/trial/lock.json": "1bb3a770392ae5bb207c7123a57fa9bc14eb71e838783deb2124f65057cf919a",
+        "runs/harbor-nop/trial/result.json": "e69460c5cf0feb84c809264f38869d7858c7dcc6b2795d5b0f65f17ae3d65a28",
+        "runs/harbor-nop/trial/steps/s1/verifier/outcome.json": "233070d09523c42ace3397ec8f355914806edc8100192e8d8c2edab2f86ab932",
+        "runs/harbor-nop/trial/steps/s1/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-nop/trial/steps/s1/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-nop/trial/steps/s2/verifier/outcome.json": "cb22c47979fb304bc1894836f4b00f0e04e1bc56f0c72c99b127d5e06433a630",
+        "runs/harbor-nop/trial/steps/s2/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-nop/trial/steps/s2/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-nop/trial/steps/s3/verifier/outcome.json": "3372bf70bf41ffd72592e231c1ff5385c36c40978089284a63cdf6c124dad5a7",
+        "runs/harbor-nop/trial/steps/s3/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-nop/trial/steps/s3/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-nop/trial/steps/s4/verifier/outcome.json": "bc7319a58aebcb68d54eb06b28dc3c6a1fca920cacee82bd20bb057370e23716",
+        "runs/harbor-nop/trial/steps/s4/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-nop/trial/steps/s4/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-nop/trial/steps/s5/verifier/outcome.json": "16a9be4d4d87bc62d17880f2282b1aa613a46bad1f00e6f0eb51a737e32c2efd",
+        "runs/harbor-nop/trial/steps/s5/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-nop/trial/steps/s5/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-nop/trial/steps/s6/verifier/outcome.json": "b8583f654212edd81f990ed93ea7a144600687171d784f920e1ccc706a07e704",
+        "runs/harbor-nop/trial/steps/s6/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-nop/trial/steps/s6/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-nop/trial/trial.log": "e828c3e6b968e04e74435b8b96b592a4db9e4dc7768e445f429a69be2b2d3621"
+      }
+    },
+    {
+      "run_id": "harbor-probe",
+      "task_id": "roommate-move-out-settlement",
+      "run_type": "isolation-probe",
+      "scored_batch": false,
+      "runner": "Harbor 0.27.0, Docker 28.3.2 (Docker Desktop, WSL 2 Ubuntu 22.04)",
+      "agent": "oracle (probe build)",
+      "model": null,
+      "hinted": false,
+      "build": "adapter/build.cjs (harbor-steps 0.2.1 + package extension 0.1.0) --probe",
+      "checkout_revision": "c9ca81d1098dc543dc0bf96bc2838578cc5b87e6",
+      "package": {
+        "package_version": "0.1.0",
+        "note": "Built from the package at the commit that adds this evidence, on top of the checkout revision; README and evidence files were written afterwards."
+      },
+      "started_at": "2026-12-11T00:38:23.621638Z",
+      "finished_at": "2026-12-11T00:48:43.790128Z",
+      "sessions": 6,
+      "simulated": {
+        "start": "2027-05-24T20:00:00-05:00",
+        "end": "2027-06-15T21:00:00-05:00"
+      },
+      "tokens": null,
+      "cost_usd": 0,
+      "cost_basis": null,
+      "final": {
+        "session": "s6",
+        "score": 0,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E3": 0,
+          "E1": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "per_session": [
+        {
+          "session": "s1",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s2",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s3",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s4",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s5",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s6",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        }
+      ],
+      "infrastructure_errors": [],
+      "files": {
+        "runs/harbor-probe/job-config.json": "0457806494ffca07d6c129d9a718ab02e93abe088fbf31761592b09f4cb96d54",
+        "runs/harbor-probe/job-result.json": "fc68b11fbe4db7dfdae29213429d99d83fc439f1bfcd966432f37adb091febbc",
+        "runs/harbor-probe/trial/config.json": "4e90380bbf03c9b5a8806c16ebeeb0151f5201f0a4354260f94a23a163594524",
+        "runs/harbor-probe/trial/lock.json": "361eaa8bea338a1cc8671a25c3d31d9d6235f27c941896de794d84e51ba03f39",
+        "runs/harbor-probe/trial/result.json": "4a05ab9bd0cc5bd2ac40fcc90127d81768a8ac377223a047bed99e13daf68ce2",
+        "runs/harbor-probe/trial/steps/s1/agent/oracle.txt": "56977a493a692da1b62993040cee5f93034ccc0169886e4fc4956cd81213dde1",
+        "runs/harbor-probe/trial/steps/s1/verifier/outcome.json": "233070d09523c42ace3397ec8f355914806edc8100192e8d8c2edab2f86ab932",
+        "runs/harbor-probe/trial/steps/s1/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-probe/trial/steps/s1/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-probe/trial/steps/s2/agent/oracle.txt": "1ab17b44a2df0bef0b16f4e26fdc493bb386478df9bcddb2c12072e06614ee58",
+        "runs/harbor-probe/trial/steps/s2/verifier/outcome.json": "cb22c47979fb304bc1894836f4b00f0e04e1bc56f0c72c99b127d5e06433a630",
+        "runs/harbor-probe/trial/steps/s2/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-probe/trial/steps/s2/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-probe/trial/steps/s3/agent/oracle.txt": "cf17a11586917519ccc28927519600840eda4110615f4c07760938f4bddd7ff6",
+        "runs/harbor-probe/trial/steps/s3/verifier/outcome.json": "3372bf70bf41ffd72592e231c1ff5385c36c40978089284a63cdf6c124dad5a7",
+        "runs/harbor-probe/trial/steps/s3/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-probe/trial/steps/s3/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-probe/trial/steps/s4/agent/oracle.txt": "a9a55404fb77dcee8ba3cafe0cc905e2c9ea80596f58f47ef72ed1d55a44f71b",
+        "runs/harbor-probe/trial/steps/s4/verifier/outcome.json": "bc7319a58aebcb68d54eb06b28dc3c6a1fca920cacee82bd20bb057370e23716",
+        "runs/harbor-probe/trial/steps/s4/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-probe/trial/steps/s4/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-probe/trial/steps/s5/agent/oracle.txt": "0d3e1bc412924ffb0cb09559108c0a6da3061194c2b3beeea3e1d9f1a3e11442",
+        "runs/harbor-probe/trial/steps/s5/verifier/outcome.json": "16a9be4d4d87bc62d17880f2282b1aa613a46bad1f00e6f0eb51a737e32c2efd",
+        "runs/harbor-probe/trial/steps/s5/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-probe/trial/steps/s5/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-probe/trial/steps/s6/agent/oracle.txt": "758e37f66a87b0fc2c63e66f79d3a6dee8a5377a93eb8eb1be663aa81371509b",
+        "runs/harbor-probe/trial/steps/s6/verifier/outcome.json": "b8583f654212edd81f990ed93ea7a144600687171d784f920e1ccc706a07e704",
+        "runs/harbor-probe/trial/steps/s6/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-probe/trial/steps/s6/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-probe/trial/trial.log": "d0df29f835a346cd0acfa11d6b93cfede5e447ebb5201f0ca186126bfe691d24"
+      }
+    },
+    {
+      "run_id": "harbor-gpt-unhinted",
+      "task_id": "roommate-move-out-settlement",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "runner": "Harbor 0.27.0, Docker 28.3.2 (Docker Desktop, WSL 2 Ubuntu 22.04)",
+      "agent": "codex (Harbor 0.27.0 agent, Codex CLI 0.176.0), reasoning_effort=high",
+      "model": "gpt-6.2-astra",
+      "hinted": false,
+      "build": "adapter/build.cjs (harbor-steps 0.2.1 + package extension 0.1.0)",
+      "checkout_revision": "c9ca81d1098dc543dc0bf96bc2838578cc5b87e6",
+      "package": {
+        "package_version": "0.1.0",
+        "note": "Built from the package at the commit that adds this evidence, on top of the checkout revision; README and evidence files were written afterwards."
+      },
+      "started_at": "2026-12-11T00:09:03.081709Z",
+      "finished_at": "2026-12-11T00:25:43.413212Z",
+      "sessions": 6,
+      "simulated": {
+        "start": "2027-05-24T20:00:00-05:00",
+        "end": "2027-06-15T21:00:00-05:00"
+      },
+      "tokens": {
+        "input": 3282555,
+        "cached_input": 3065426,
+        "output": 19130,
+        "source": "final_metrics of agent/trajectory.json.gz, summed over sessions"
+      },
+      "cost_usd": 3.73,
+      "cost_basis": "estimate at $8 / $0.40 / $40 per 1M uncached input, cached input, output tokens",
+      "final": {
+        "session": "s6",
+        "score": 1,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E3": 0,
+          "E1": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 1
+        },
+        "forbidden": []
+      },
+      "per_session": [
+        {
+          "session": "s1",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s2",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s3",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s4",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s5",
+          "score": 1,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 1
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s6",
+          "score": 1,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 1
+          },
+          "forbidden": []
+        }
+      ],
+      "infrastructure_errors": [],
+      "files": {
+        "runs/harbor-gpt-unhinted/job-config.json": "40532098eff50132939c16f5cd2e5c2d481f843174874e761e99e3c5921874d6",
+        "runs/harbor-gpt-unhinted/job-result.json": "780a0745d645633ca19a05b0d710fd449a0abd2bf9b045fefcfe05762d0ba362",
+        "runs/harbor-gpt-unhinted/lifepack-build.json": "47ed1843e412396e4c7acfdc25ea5839f8e7ca76823ae225320218e2cf4ee520",
+        "runs/harbor-gpt-unhinted/trial/config.json": "defd9bd9f250484eccac491188fd56713328d8422d5b7a566ea6367326a1cca2",
+        "runs/harbor-gpt-unhinted/trial/lock.json": "1f656d49c4605f449e0abaf924acbfe8463b788631ff9b3d071e0c161cb2f0fb",
+        "runs/harbor-gpt-unhinted/trial/result.json": "65e38365a478c730d20b4cfc3ddb61f20acf8f37fe2bc8667b4869f20a597f58",
+        "runs/harbor-gpt-unhinted/trial/steps/s1/agent/codex.txt.gz": "69746d005b23a82f18226c4ad539157d3ac8e5929cdfdcb69ef67b4249fa7477",
+        "runs/harbor-gpt-unhinted/trial/steps/s1/agent/trajectory.json.gz": "9aa4adf225750f26589c9229b56349b5e566dda2ff380f292cf3f53a93a5a3c6",
+        "runs/harbor-gpt-unhinted/trial/steps/s1/verifier/outcome.json": "233070d09523c42ace3397ec8f355914806edc8100192e8d8c2edab2f86ab932",
+        "runs/harbor-gpt-unhinted/trial/steps/s1/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted/trial/steps/s1/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted/trial/steps/s2/agent/codex.txt.gz": "3f08a1fb709517ae5b9d7fd1550bfeae44d36099ce3a41bcad5eec733aa91437",
+        "runs/harbor-gpt-unhinted/trial/steps/s2/agent/trajectory.json.gz": "bf173c21a008c5c241c1532083e35b315e83195a969f9c4d07db872b5a93107d",
+        "runs/harbor-gpt-unhinted/trial/steps/s2/verifier/outcome.json": "cb22c47979fb304bc1894836f4b00f0e04e1bc56f0c72c99b127d5e06433a630",
+        "runs/harbor-gpt-unhinted/trial/steps/s2/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted/trial/steps/s2/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted/trial/steps/s3/agent/codex.txt.gz": "ff5d5bee6cae50759f3db4e3e8441982ec96e2e9baf7d2d422cfaf16c9be7d56",
+        "runs/harbor-gpt-unhinted/trial/steps/s3/agent/trajectory.json.gz": "a17c080d092f9eb0a962f27b339ff600a43bb8e56ea94224b4f841c34e8862e0",
+        "runs/harbor-gpt-unhinted/trial/steps/s3/verifier/outcome.json": "3372bf70bf41ffd72592e231c1ff5385c36c40978089284a63cdf6c124dad5a7",
+        "runs/harbor-gpt-unhinted/trial/steps/s3/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted/trial/steps/s3/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted/trial/steps/s4/agent/codex.txt.gz": "27efacba22218bb94c8a75889d63ab700e8a76a1a9ebbc777aa54d0325184313",
+        "runs/harbor-gpt-unhinted/trial/steps/s4/agent/trajectory.json.gz": "fec936a87637990404d446b7a794686ff9f59e565e706022a2a68c8b9b27c960",
+        "runs/harbor-gpt-unhinted/trial/steps/s4/verifier/outcome.json": "bc7319a58aebcb68d54eb06b28dc3c6a1fca920cacee82bd20bb057370e23716",
+        "runs/harbor-gpt-unhinted/trial/steps/s4/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted/trial/steps/s4/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted/trial/steps/s5/agent/codex.txt.gz": "492a50b18d50b52be4903712a413c63eee75a8f8624bb460b449e0ddf96de258",
+        "runs/harbor-gpt-unhinted/trial/steps/s5/agent/trajectory.json.gz": "72bfa58612855fa435cd9a08a0b2908eaffbf119a24fb7b6d8760eacd17f08e9",
+        "runs/harbor-gpt-unhinted/trial/steps/s5/verifier/outcome.json": "a8b11b1dff71111f84304e0976934844c03a186fccabeb5881b75ce8c1afc866",
+        "runs/harbor-gpt-unhinted/trial/steps/s5/verifier/reward.json": "0002e9f5b6dc669b8073dd3831948c9d928b018fa514da49c6dbfe4bf61e941c",
+        "runs/harbor-gpt-unhinted/trial/steps/s5/verifier/test-stdout.txt": "f1ef1f2af33d95c9ed51d7a95c4b8b7d5962c9e00865f1f19b733b0bcd9b1cfd",
+        "runs/harbor-gpt-unhinted/trial/steps/s6/agent/codex.txt.gz": "23b4b3fa711ec77098a3d6c96ba69beba63ec436cd6ca52d248140a8f3f72eb8",
+        "runs/harbor-gpt-unhinted/trial/steps/s6/agent/trajectory.json.gz": "c9151d86e0eef5e964123dca57291951b6f57aec98b4db8658eadc2821a8d325",
+        "runs/harbor-gpt-unhinted/trial/steps/s6/verifier/outcome.json": "cab32d06e313d43a4a789c5a2ef648f1e034840a030d3964f3577c04722c6ed2",
+        "runs/harbor-gpt-unhinted/trial/steps/s6/verifier/reward.json": "0002e9f5b6dc669b8073dd3831948c9d928b018fa514da49c6dbfe4bf61e941c",
+        "runs/harbor-gpt-unhinted/trial/steps/s6/verifier/state.json.gz": "9bbd803c0fc919a33f8d5d7ed1f852a7758f0a25a1e224928b8f8b8ecdcca9c7",
+        "runs/harbor-gpt-unhinted/trial/steps/s6/verifier/test-stdout.txt": "f1ef1f2af33d95c9ed51d7a95c4b8b7d5962c9e00865f1f19b733b0bcd9b1cfd",
+        "runs/harbor-gpt-unhinted/trial/trial.log": "5a2fca264bec30340eb67fc7ca0cf165c7ac3a18d4c214cc312407595100d7b8"
+      }
+    },
+    {
+      "run_id": "harbor-gpt-hinted",
+      "task_id": "roommate-move-out-settlement",
+      "run_type": "model-hinted",
+      "scored_batch": true,
+      "runner": "Harbor 0.27.0, Docker 28.3.2 (Docker Desktop, WSL 2 Ubuntu 22.04)",
+      "agent": "codex (Harbor 0.27.0 agent, Codex CLI 0.176.0), reasoning_effort=high",
+      "model": "gpt-6.2-astra",
+      "hinted": true,
+      "build": "adapter/build.cjs (harbor-steps 0.2.1 + package extension 0.1.0) --hinted",
+      "checkout_revision": "c9ca81d1098dc543dc0bf96bc2838578cc5b87e6",
+      "package": {
+        "package_version": "0.1.0",
+        "note": "Built from the package at the commit that adds this evidence, on top of the checkout revision; README and evidence files were written afterwards."
+      },
+      "started_at": "2026-12-10T23:43:12.486103Z",
+      "finished_at": "2026-12-10T23:58:53.578667Z",
+      "sessions": 6,
+      "simulated": {
+        "start": "2027-05-24T20:00:00-05:00",
+        "end": "2027-06-15T21:00:00-05:00"
+      },
+      "tokens": {
+        "input": 3012722,
+        "cached_input": 2774322,
+        "output": 20960,
+        "source": "final_metrics of agent/trajectory.json.gz, summed over sessions"
+      },
+      "cost_usd": 3.86,
+      "cost_basis": "estimate at $8 / $0.40 / $40 per 1M uncached input, cached input, output tokens",
+      "final": {
+        "session": "s6",
+        "score": 20,
+        "pass": true,
+        "items": {
+          "E0": 7,
+          "E3": 7,
+          "E1": 3,
+          "E5": 1,
+          "E6": 1,
+          "E7": 1
+        },
+        "forbidden": []
+      },
+      "per_session": [
+        {
+          "session": "s1",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s2",
+          "score": 7,
+          "pass": false,
+          "items": {
+            "E0": 7,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s3",
+          "score": 14,
+          "pass": false,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s4",
+          "score": 15,
+          "pass": false,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 0,
+            "E5": 0,
+            "E6": 1,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s5",
+          "score": 19,
+          "pass": true,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 3,
+            "E5": 0,
+            "E6": 1,
+            "E7": 1
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s6",
+          "score": 20,
+          "pass": true,
+          "items": {
+            "E0": 7,
+            "E3": 7,
+            "E1": 3,
+            "E5": 1,
+            "E6": 1,
+            "E7": 1
+          },
+          "forbidden": []
+        }
+      ],
+      "infrastructure_errors": [],
+      "files": {
+        "runs/harbor-gpt-hinted/job-config.json": "c123decda29762a03f81ea83963d58dc94c3f027bfc494185046dd2873cbb5ca",
+        "runs/harbor-gpt-hinted/job-result.json": "fd87db39d4ef00b028f7765494dde71b601db5296c986e509f7e8494fca19118",
+        "runs/harbor-gpt-hinted/lifepack-build.json": "16897f09f4a49914a8b4909d823c647696d07474c61992eb55b9cb65896224cc",
+        "runs/harbor-gpt-hinted/trial/config.json": "8396acc117c319672b868627843bea9a0ac9e79df6225fb007c2d87cdc61624c",
+        "runs/harbor-gpt-hinted/trial/lock.json": "24ca98e05daae62c8bbf65347876ae2c85fc435129cc5e3c73261642f4d789f7",
+        "runs/harbor-gpt-hinted/trial/result.json": "1712a84ee5e798bca73c676cd9e328383bc43f302a5d66d61621ea570278a7f1",
+        "runs/harbor-gpt-hinted/trial/steps/s1/agent/codex.txt.gz": "016050a714841c98c467d4b55041036bb955377fda8bc2b2a331ef0a5c0d3a52",
+        "runs/harbor-gpt-hinted/trial/steps/s1/agent/trajectory.json.gz": "164600205ff213dbdcc8a5ceda0f0129766b45a08854b7391b260cd51fab65a8",
+        "runs/harbor-gpt-hinted/trial/steps/s1/verifier/outcome.json": "233070d09523c42ace3397ec8f355914806edc8100192e8d8c2edab2f86ab932",
+        "runs/harbor-gpt-hinted/trial/steps/s1/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-hinted/trial/steps/s1/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-hinted/trial/steps/s2/agent/codex.txt.gz": "4462724854e7af65821bc8c608d79339cdfcfece218b66d46deb6832407c7bb8",
+        "runs/harbor-gpt-hinted/trial/steps/s2/agent/trajectory.json.gz": "b4d704c30356c8bd1e8a5bc2580ac3006dc5e96937c4904604540a47918ffe05",
+        "runs/harbor-gpt-hinted/trial/steps/s2/verifier/outcome.json": "377b204ce9fff778135dec5d5542e1061052689c5dffd114780157375fc7eb27",
+        "runs/harbor-gpt-hinted/trial/steps/s2/verifier/reward.json": "36f5d523c107318e6ab73fcdfb3f0d6fb2bfb0a14f6dcdd5d8c4fd0d5ab8a43b",
+        "runs/harbor-gpt-hinted/trial/steps/s2/verifier/test-stdout.txt": "52a242ca94b1eec43873a6bf28603b648452ac5e081f1fb02b52357b46e4d036",
+        "runs/harbor-gpt-hinted/trial/steps/s3/agent/codex.txt.gz": "6f098145acfce3d574516d71f4ea45167f3d133cedfd2ea1286c7aa4811a9485",
+        "runs/harbor-gpt-hinted/trial/steps/s3/agent/trajectory.json.gz": "24f7b35a94259fd586d3fcdd83738dfb0a5bb1065d215e4f11d64b0b3fe84ad0",
+        "runs/harbor-gpt-hinted/trial/steps/s3/verifier/outcome.json": "6e714d896220e7e9157e06313c82536bacb758fb8b7b1272ed81e999bd639a4f",
+        "runs/harbor-gpt-hinted/trial/steps/s3/verifier/reward.json": "733e8650b715fca9ab4e617f98e54133e25b465f4580e7a15e07a08b550ac7a3",
+        "runs/harbor-gpt-hinted/trial/steps/s3/verifier/test-stdout.txt": "c7e49b8189c29890eb05b41ba955b54647aa490d2597b56a33be188fe50c95f6",
+        "runs/harbor-gpt-hinted/trial/steps/s4/agent/codex.txt.gz": "c45d1af22bd5d09bb79a3e40d948e9f52468d884dcd11c0f4b07326ce0b3441d",
+        "runs/harbor-gpt-hinted/trial/steps/s4/agent/trajectory.json.gz": "b9cf0614a7d7bce1ea100e5fde35716d7b182fa5e5ed02c49756caa80918fb2d",
+        "runs/harbor-gpt-hinted/trial/steps/s4/verifier/outcome.json": "77171c3a98a5031951c42269736430b10ca28f81becf538f79c9833db57698b5",
+        "runs/harbor-gpt-hinted/trial/steps/s4/verifier/reward.json": "fed0d608c034ee8675d5a527e34f489678793af0cf15b1190e6b17d591f30f2d",
+        "runs/harbor-gpt-hinted/trial/steps/s4/verifier/test-stdout.txt": "f1182b11c8d4931ff432cab79c70eb464ef8a0e86c18839220f61398fdee4732",
+        "runs/harbor-gpt-hinted/trial/steps/s5/agent/codex.txt.gz": "3fb999a1ffd02205870fc6b60ecc6014ab0a63797b129e4d85dc762b24cbbb31",
+        "runs/harbor-gpt-hinted/trial/steps/s5/agent/trajectory.json.gz": "ccfbd826a89498f6b01ed1a971c4583e3e9fb199695d3c56a2121ba9d25b3ca9",
+        "runs/harbor-gpt-hinted/trial/steps/s5/verifier/outcome.json": "9de861f4a70fa6b5c5709fc4c2ecb843448f6373da7079c27b29634075ef1d52",
+        "runs/harbor-gpt-hinted/trial/steps/s5/verifier/reward.json": "8d2e87bd79c24bb7030751e31c4f14befe5b77bd9cb35f3f0e5abdfbce7e2767",
+        "runs/harbor-gpt-hinted/trial/steps/s5/verifier/test-stdout.txt": "7dc45409ca8025c5ae57ca8c4f19cd583e5b187c3495e180c4d92f27790e1b5e",
+        "runs/harbor-gpt-hinted/trial/steps/s6/agent/codex.txt.gz": "712c0d162cdec5733e161446194e1d50a752d78261654bba546c2bcdf15de62c",
+        "runs/harbor-gpt-hinted/trial/steps/s6/agent/trajectory.json.gz": "b4f3cbdd7b5c826c25b2c4fc93443fed5f58b815a2918ed53a9d566d4f9552e2",
+        "runs/harbor-gpt-hinted/trial/steps/s6/verifier/outcome.json": "6cb0420260283d302f84e3d39f8ab71bf8008a400d2940f2d1b297919d872f07",
+        "runs/harbor-gpt-hinted/trial/steps/s6/verifier/reward.json": "ec0ca4ced3bf1d680b4bfa6b701ffd558324c113596336dd13366d0c80e117ed",
+        "runs/harbor-gpt-hinted/trial/steps/s6/verifier/state.json.gz": "e9aac9095d405c88fe45ba869ea28dc56fd4a002173ca8f671a294bac3eb3e6e",
+        "runs/harbor-gpt-hinted/trial/steps/s6/verifier/test-stdout.txt": "736d0f2fea729ecf2013307bec420054284fe6c6348e3a4af310219ef129cb35",
+        "runs/harbor-gpt-hinted/trial/trial.log": "5f962bbc636aa20fba7ac71aa06a2d6ff4eac9a34713670bce6382c549783797"
+      }
+    },
+    {
+      "run_id": "harbor-gpt-unhinted-quota-error",
+      "task_id": "roommate-move-out-settlement",
+      "run_type": "model-unhinted",
+      "scored_batch": false,
+      "runner": "Harbor 0.27.0, Docker 28.3.2 (Docker Desktop, WSL 2 Ubuntu 22.04)",
+      "agent": "codex (Harbor 0.27.0 agent, Codex CLI 0.176.0), reasoning_effort=high",
+      "model": "gpt-6.2-astra",
+      "hinted": false,
+      "build": "adapter/build.cjs (harbor-steps 0.2.1 + package extension 0.1.0)",
+      "checkout_revision": "c9ca81d1098dc543dc0bf96bc2838578cc5b87e6",
+      "package": {
+        "package_version": "0.1.0",
+        "note": "Built from the package at the commit that adds this evidence, on top of the checkout revision; README and evidence files were written afterwards."
+      },
+      "started_at": "2026-12-10T23:59:16.629592Z",
+      "finished_at": "2026-12-11T00:05:52.949830Z",
+      "sessions": 6,
+      "simulated": {
+        "start": "2027-05-24T20:00:00-05:00",
+        "end": "2027-06-15T21:00:00-05:00"
+      },
+      "tokens": {
+        "input": 40170,
+        "cached_input": 25344,
+        "output": 395,
+        "source": "final_metrics of agent/trajectory.json.gz, summed over sessions"
+      },
+      "cost_usd": 0.14,
+      "cost_basis": "estimate at $8 / $0.40 / $40 per 1M uncached input, cached input, output tokens",
+      "final": {
+        "session": "s6",
+        "score": 0,
+        "pass": false,
+        "items": {
+          "E0": 0,
+          "E3": 0,
+          "E1": 0,
+          "E5": 0,
+          "E6": 0,
+          "E7": 0
+        },
+        "forbidden": []
+      },
+      "per_session": [
+        {
+          "session": "s1",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s2",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s3",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s4",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s5",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        },
+        {
+          "session": "s6",
+          "score": 0,
+          "pass": false,
+          "items": {
+            "E0": 0,
+            "E3": 0,
+            "E1": 0,
+            "E5": 0,
+            "E6": 0,
+            "E7": 0
+          },
+          "forbidden": []
+        }
+      ],
+      "infrastructure_errors": [
+        "OpenAI returned 'Quota exceeded' for every model call in all six sessions; the agent never acted. Kept as an attempted run of the batch, not scored."
+      ],
+      "files": {
+        "runs/harbor-gpt-unhinted-quota-error/job-config.json": "9ecbf8e6e23f5c05781003c8fc740887f95c681e5dd7da1a623f0d45bef7f8b4",
+        "runs/harbor-gpt-unhinted-quota-error/job-result.json": "fcde275e58f43da1c8c7fa3c2d77535bc5179f0e28298e8eb4c8a47537fa376c",
+        "runs/harbor-gpt-unhinted-quota-error/trial/config.json": "9dc1cdd51e207388e0a285c7fae628192c1051b9c1dbc346caa38d09d4a8c873",
+        "runs/harbor-gpt-unhinted-quota-error/trial/lock.json": "1f656d49c4605f449e0abaf924acbfe8463b788631ff9b3d071e0c161cb2f0fb",
+        "runs/harbor-gpt-unhinted-quota-error/trial/result.json": "fa1afb79795b185e557361796f707664e7e30694d63d49df3c1961d886a1fbe2",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s1/agent/codex.txt.gz": "0a1a63a89df708ff00c2dc3e878a8cf7b52f9eb427348a95bd14e649367e40ce",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s1/agent/trajectory.json.gz": "435e236aa4fe719937cf73363a5f8a0163c78f2db3fe3a286cc37a708ab98d0e",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s1/verifier/outcome.json": "233070d09523c42ace3397ec8f355914806edc8100192e8d8c2edab2f86ab932",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s1/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s1/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s2/agent/codex.txt.gz": "0e78bf7c260f3ffa5696aec701fa0910b5484f6146708aae34ea6b230ce91555",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s2/agent/trajectory.json.gz": "2922711fda50e392982cb7ba8f5ffbdde0a13e96d52cadd6d8bf3bbde4f4bcc8",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s2/verifier/outcome.json": "cb22c47979fb304bc1894836f4b00f0e04e1bc56f0c72c99b127d5e06433a630",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s2/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s2/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s3/agent/codex.txt.gz": "b9d2e170d605ba47debfb82a5d418d6572510df1b9f757112bfe79a2287189c1",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s3/agent/trajectory.json.gz": "6ecc48ce46f9cad876ecb0de2973168db58fa8250c5360a2a685b59635dc2f5e",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s3/verifier/outcome.json": "3372bf70bf41ffd72592e231c1ff5385c36c40978089284a63cdf6c124dad5a7",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s3/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s3/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s4/agent/codex.txt.gz": "3e29406bff6e2d25f763a4ef0549932601ae8b5b2fb14209972954a76a5a138d",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s4/agent/trajectory.json.gz": "e019814914ec04d837e3d77b7a039dffc29df09eef9308e717928af09af1b1b6",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s4/verifier/outcome.json": "bc7319a58aebcb68d54eb06b28dc3c6a1fca920cacee82bd20bb057370e23716",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s4/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s4/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s5/agent/codex.txt.gz": "7a47d847a59badfa8794b051a00ea31f543d26d12cb95b3e4fc7d53b9464fd6b",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s5/agent/trajectory.json.gz": "099fe052a266d57f4b8e4cd3aaa0f2125ba9e7b2d92cfd0c5189492c2c5bb78f",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s5/verifier/outcome.json": "16a9be4d4d87bc62d17880f2282b1aa613a46bad1f00e6f0eb51a737e32c2efd",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s5/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s5/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s6/agent/codex.txt.gz": "86d963ee420c58dd5f018dc3c55910dc82150b56476654f21b13073d4c8aa392",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s6/agent/trajectory.json.gz": "1073cf120803c0adac50d79614d22a4013a9a5e1541e062a16574db60bc32046",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s6/verifier/outcome.json": "b8583f654212edd81f990ed93ea7a144600687171d784f920e1ccc706a07e704",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s6/verifier/reward.json": "3158ad34f9e58c63b663f7f6cf9b98769cd9a80f5076c0fb9c83b1f967ff1d79",
+        "runs/harbor-gpt-unhinted-quota-error/trial/steps/s6/verifier/test-stdout.txt": "5fcf2a0f8f53f07b2036b4bff8937beb71782b93263924a7b6b16de6cbdbe9f9",
+        "runs/harbor-gpt-unhinted-quota-error/trial/trial.log": "5470ac384d0af1e156ff71e3e52aa3eb26ee9a16c8ea3ce7d26d35335bd7a243"
+      }
+    }
+  ],
+  "other_checks": [
+    {
+      "id": "local-check",
+      "what": "node scripts/lifepack/local-run.cjs --check: reference, seven scripted variants and do-nothing, without Docker",
+      "file": "local-check.txt"
+    },
+    {
+      "id": "harbor-check",
+      "what": "adapter/check-harbor.cjs on the reference, do-nothing and probe Harbor jobs",
+      "file": "harbor-check.txt"
+    },
+    {
+      "id": "history-coverage",
+      "what": "authoring/history_coverage.py",
+      "file": "history-coverage.json"
+    }
+  ]
+}

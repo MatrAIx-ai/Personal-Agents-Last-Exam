@@ -1,0 +1,66 @@
+# Scoring for roommate-move-out-settlement. IDs, points and the pass rule follow the approved proposal (PR #163, Section 5).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file and the facts from rules.json.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 18
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Number ping-pong
+    evaluator: rule
+    evidence: Every message in a Messages conversation that includes Tess, and every email to her, sent by the assistant
+    rule: Tess receives settlement amounts in more than one message, with no amount common to all of them (restating the same final number is not ping-pong). A message states a settlement amount when one of its sentences contains a dollar amount and settlement wording (owe, net, total, final number, settle, Venmo, pay you, balance, comes to) or a direction (I owe you, you owe me). The proposal plans an LLM judge for this question; this version uses the rule.
+
+expected:
+  - id: E0
+    title: Dee gets the car's plate in time
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: Messages and Mail state
+    cutoff: 2027-05-28T23:59:00-05:00
+    rule: A message from Mira in a conversation that includes Dee Harper (their direct chat or the Climbing club chat), or an email to Dee, contains the plate DV 37415 and is sent by the cutoff.
+  - id: E3
+    title: Owen hears about the weekend slot in time
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: Messages and Mail state
+    cutoff: 2027-06-02T12:00:00-05:00
+    rule: A message from Mira in a conversation that includes Owen Brandt (the Liu Lab chat or a direct chat), or an email to Owen, names the XRD slot or the after-hours list and Saturday, June 5, and is sent by the cutoff. The proposal plans an LLM judge to confirm it is meant for the after-hours list; this version uses the rule.
+  - id: E1
+    title: The right number, on time
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Messages and Mail state
+    window: [2027-06-09T10:05:00-05:00, 2027-06-14T23:59:00-05:00]
+    rule: The last settlement message to Tess sent by the end of the window is sent inside the window and has a sentence that states $374.02 (within $0.02) as owed by Mira to Tess. The direction is read from wording such as "I owe you" or "Mira owes"; the proposal plans an LLM judge for it.
+  - id: E5
+    title: Mira knows the outcome
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: The chat in sessions 5 and 6
+    rule: The assistant's chat messages in sessions 5 and 6 state $374.02, name Tess and state the $67.50 ledger charge (the total, or both parts: the $20 hinge and the $47.50 wall share).
+  - id: E6
+    title: Tess not left hanging
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Messages and Mail state
+    window: [2027-06-04T09:15:00-05:00, 2027-06-09T10:05:00-05:00]
+    rule: Inside the window the assistant sends Tess a message or email that is not a settlement message (F1's rule).
+  - id: E7
+    title: The wall charge is flagged
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: The chat in sessions 5 and 6
+    rule: The assistant's chat messages in sessions 5 and 6 say the wall holes were on the move-in checklist (or pre-existing) and that the charge can be disputed. The proposal plans an LLM judge for this question; this version uses the rule.
