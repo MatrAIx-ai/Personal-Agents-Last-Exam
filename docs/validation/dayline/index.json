@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-12-06T18:49:50Z",
+  "recorded_at": "2026-12-11T22:53:06Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "bc7fadf98789548d57e537f9670a04aec6806d79",
-  "app_package_sha256": "5835d8e4ce623186a5b60789417daad0c9d512fd65ac792b5d06df9f3627df70",
-  "app_package_git_tree": "ab0a30d94bb1ced609a06e138021125a9b1cfe2b",
+  "app_package_commit": "0c05feecf84002f3fabfed2d1956c955f773b2d8",
+  "app_package_sha256": "c0ce0d5c4a4b8e4c0164f5dbac914bb9189e6cb8fab6b1d6fed1091950c67c5f",
+  "app_package_git_tree": "58f99703ac1f405fe26789a7e300169849beecf4",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "base-runtime.json",
@@ -34,17 +34,17 @@
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
       "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged; main a53babc merged into the branch)",
+      "host": "runtime/web/server.cjs (public, unchanged; main a53babc merged into the branch; main 40393ae, which has the same runtime, is not merged)",
       "tools": "Agent tools only, filtered by the run policy; every read returns as_of, the run clock",
       "pictures": "gui/public/img (web.public): 940 Wikimedia Commons photographs for the evaluation editions, index.json, credits.json; outlets shown as initials; favicon.svg is the only SVG",
-      "real_news": "examples/web.cjs --data real-news: data/real-news/ through the same tools; 43 stock photographs and 4 Commons graphics in gui/public/real/"
+      "real_news": "examples/web.cjs --data real-news: data/real-news/ (177 editions, 2025-01 to 2026-12) through the same tools; 171 stock photographs and 6 Commons graphics in gui/public/real/"
     }
   },
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 52,
-        "pass": 52,
+        "tests": 54,
+        "pass": 54,
         "fail": 0,
         "skipped": 0
       },
@@ -107,7 +107,7 @@
           "dayline"
         ]
       },
-      "base_export": "a53babc328865678d04ca6d971ae7e4e0a3273ca"
+      "base_export": "a53babc328865678d04ca6d971ae7e4e0a3273ca (runtime identical at main 40393ae, which was exported)"
     },
     "evaluation_dataset": {
       "path": "apps/dayline/data/evaluation/seed.json",
@@ -157,10 +157,10 @@
       }
     },
     "browser_acceptance": {
-      "command": "node apps/dayline/tests/browser.cjs --out <dir> (its PNG screenshots saved here as JPG, quality 75)",
-      "browser": "Chromium 159.0.8154.6 (Playwright 1.65.2)",
-      "browser_channel": "bundled",
-      "playwright": "1.65.2",
+      "command": "node apps/dayline/tests/browser.cjs --out <dir> --channel chrome (its PNG screenshots saved here as JPG, quality 75)",
+      "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1)",
+      "browser_channel": "chrome",
+      "playwright": "1.56.1",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -174,27 +174,27 @@
       "browser_timezone": "Asia/Kolkata",
       "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 177,
-        "steps": 93,
-        "sequences": 16,
+        "checks": 190,
+        "steps": 101,
+        "sequences": 18,
         "passed": true
       },
       "node18": "not run on the current package",
-      "installed_chrome": "not run on the current package",
+      "installed_chrome": "this run is in installed Chrome; no Chromium run on the current package",
       "report": "evidence/report.json",
       "index": "evidence/README.md",
       "visible_scan": {
         "node22": {
-          "states": 94,
-          "ids_watched": 1435,
-          "times_seen": 1847,
+          "states": 102,
+          "ids_watched": 1685,
+          "times_seen": 2156,
           "hits": []
         }
       },
       "controls": {
         "node22": {
-          "seen": 747,
-          "clicked": 747,
+          "seen": 965,
+          "clicked": 965,
           "disabled": 0,
           "lookalikes": 13,
           "sampling": "On the evaluation run's Picture credits page, which shows 100 rows with two outside links and a thumbnail each, the sweep sees and clicks only the links and thumbnails of the first 5 rows; the other 95 rows' controls are not clicked (S5 checks every shown row's link attributes)."
@@ -226,7 +226,7 @@
             "s8"
           ],
           "repeated_successfully": 0,
-          "cancelled_by_the_tests_own_reloads_or_tab_closes": 82,
+          "cancelled_by_the_tests_own_reloads_or_tab_closes": 45,
           "test_client_lock_retries": 0,
           "unexpected": 0
         }
@@ -289,17 +289,117 @@
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
+            "url": "https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/03/from-techno-dance-parties-to-podcasting-multitalented-cuan-de-burcas-efforts-to-revitalize-the-irish-language/",
+            "url": "https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/11/the-oshen-wave-and-its-implications-for-taiwans-2026-local-elections/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/10/cphia-2026-budgets-ultimately-determine-african-health-sovereignty/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_10",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_10",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/09/our-shores-our-stories-caribbean-peoples-right-to-land-sea-knowledge-and-their-own-futures/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
             "resource_type": "document",
             "navigation": true
           },
           {
             "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/08/bahrains-nabeel-rajab-milestones-in-a-remarkable-human-rights-career-and-a-transnational-legacy/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/08/australias-digital-duty-of-care-laws-censorship-or-safety/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_8",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://globalvoices.org/2026/12/07/capital-flows-while-people-are-sidelined-in-china-africa-cooperation/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
             "resource_type": "document",
             "navigation": true
           },
@@ -334,16 +434,6 @@
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/12/02/ugandan-fishing-communities-wait-for-accountability-over-a-conservation-project-that-led-to-violence-and-killings/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/02/a-veteran-labour-rights-activist-discusses-hong-kongs-high-construction-industry-fatality-rate/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
             "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
             "resource_type": "document",
             "navigation": true
@@ -385,21 +475,6 @@
           },
           {
             "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/01/cop-31-was-a-flop-so-where-do-small-island-developing-states-go-from-here/",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://globalvoices.org/2026/12/01/a-year-after-losing-hospital-coverage-syrian-refugees-in-lebanon-still-struggle-for-care/",
             "resource_type": "document",
             "navigation": true
           },
@@ -409,7 +484,102 @@
             "navigation": true
           },
           {
-            "url": "https://globalvoices.org/2026/11/30/venezuelas-transition-journey-a-narrative-on-the-crucial-role-of-the-judiciary/",
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_October_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_July_18",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_May_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_April_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_January_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_December_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_November_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_July_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_July_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_June_11",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_May_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_April_18",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_March_4",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_January_25",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/historical-wind-tunnel-gallery/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/basic-object-motion/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/motion-of-free-falling-object/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/free-fall-without-air-resistance/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/falling-object-with-air-resistance/",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
             "resource_type": "document",
             "navigation": true
           },
@@ -449,27 +619,7 @@
             "navigation": true
           },
           {
-            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/102629177",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/145856159",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://creativecommons.org/licenses/by/2.0",
-            "resource_type": "document",
-            "navigation": true
-          },
-          {
-            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/118055628",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/117149149",
             "resource_type": "document",
             "navigation": true
           },
@@ -479,17 +629,42 @@
             "navigation": true
           },
           {
-            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/61756573",
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/83763308",
             "resource_type": "document",
             "navigation": true
           },
           {
-            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/148039814",
+            "url": "https://creativecommons.org/licenses/by/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/192979402",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/3.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/86723736",
             "resource_type": "document",
             "navigation": true
           },
           {
             "url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/79875664",
+            "resource_type": "document",
+            "navigation": true
+          },
+          {
+            "url": "https://creativecommons.org/licenses/by-sa/2.0",
             "resource_type": "document",
             "navigation": true
           },
@@ -1047,7 +1222,11 @@
           }
         ]
       },
-      "kept_outside_the_repository": "none for this package"
+      "kept_outside_the_repository": "none for this package",
+      "sequences_added_2026-12-11": [
+        "w8",
+        "r4"
+      ]
     },
     "layout_comparison": {
       "folder": "apps/dayline/evidence/layout/",
@@ -1187,8 +1366,8 @@
     "share_alike": {
       "command": "node apps/dayline/dev/check-share-alike.cjs",
       "hits": 0,
-      "windows": 4143,
-      "files_checked": 1036,
+      "windows": 23145,
+      "files_checked": 1180,
       "allowed": [
         "apps/dayline/data/real-news/seed.json",
         "docs/validation/dayline/evidence/report.json"
@@ -1197,28 +1376,62 @@
     },
     "real_news_snapshot": {
       "path": "apps/dayline/data/real-news/",
-      "collected_at": "2026-12-03T20:57:12Z",
-      "editions": 47,
+      "collected_at": "2026-12-11T20:36:15Z",
+      "editions": 177,
       "by_source": {
-        "federal-reserve": 1,
-        "global-voices": 6,
+        "wikipedia-current-events": 155,
+        "federal-reserve": 5,
+        "global-voices": 7,
         "nasa": 5,
-        "wikipedia-current-events": 30,
         "usgs": 5
       },
       "pictures": {
-        "commons_graphics": 4,
-        "commons_stock_photographs": 43
+        "commons_graphics": 6,
+        "commons_stock_photographs": 171
       },
       "loaded_by": "node apps/dayline/examples/web.cjs --data real-news (never by Tasks, the evaluation dataset or the benchmark)",
-      "refresh": "dev/refresh-real-news.cjs, maintainer only, with network, reviewed before commit; no scheduled refresh"
+      "refresh": "dev/refresh-real-news.cjs, maintainer only, with network, reviewed before commit; no scheduled refresh",
+      "archive": {
+        "from": "2025-01-01",
+        "window": "2025-01 to 2026-12",
+        "per_earlier_month": "3 or 4 (Wikipedia Current events, days 4, 11, 18, 25, chosen by hash)",
+        "editions_by_month": {
+          "2025-01": 4,
+          "2025-02": 4,
+          "2025-03": 4,
+          "2025-04": 4,
+          "2025-05": 3,
+          "2025-06": 4,
+          "2025-07": 4,
+          "2025-08": 4,
+          "2025-09": 4,
+          "2025-10": 3,
+          "2025-11": 4,
+          "2025-12": 3,
+          "2026-01": 4,
+          "2026-02": 3,
+          "2026-03": 4,
+          "2026-04": 4,
+          "2026-05": 4,
+          "2026-06": 3,
+          "2026-07": 4,
+          "2026-08": 4,
+          "2026-09": 4,
+          "2026-10": 4,
+          "2026-11": 3,
+          "2026-12": 91
+        },
+        "declined_items": 15,
+        "months_with_editions": 24
+      }
     },
     "pictures": {
       "command": "node apps/dayline/dev/check-pictures.cjs",
       "passed": true,
       "evaluation_photographs": 940,
-      "evaluation_bytes": 45912016,
-      "real_news_stock_photographs": 43
+      "evaluation_bytes": 45775829,
+      "real_news_stock_photographs": 171,
+      "real_news_graphics": 6
     }
   },
   "reports": [

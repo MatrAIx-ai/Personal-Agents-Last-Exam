@@ -4,7 +4,32 @@ Owner: @byshail. App `dayline` 1.0.0 under `apps/dayline/`; public runtime 1.6.0
 
 Package `84ba4a3` was checked on 2026-12-03 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. The evaluation dataset, the fixtures and the task data are synthetic. The real-news snapshot (`apps/dayline/data/real-news/`) was collected from public sources on 2026-12-03 and is loaded only by `examples/web.cjs --data real-news`; no Task, dataset or benchmark run loads it. The runs used temporary directories and local stdio MCP, with no network, credentials or model API, and the tests run under a guard that refuses any connection that is not to this machine. The browser acceptance used the loopback Web Host, headless Chromium and installed Google Chrome 158.0.8127.108; the layout comparison used installed Google Chrome 158.0.8127.107. The evidence follows `docs/gui-standard.md`, `docs/submission-evidence.md` and the review checklist at `main` `4d815e7`. Versions, the package hash and every count below are in [dayline/index.json](dayline/index.json), next to the raw reports.
 
-**Automated outcome: passed** (see the revision of 2026-12-05 for the current package). Independent reproduction, official CI on the implementation commit and human review are still to come.
+**Automated outcome: passed** (see the revision of 2026-12-11 for the current package). Independent reproduction, official CI on the implementation commit and human review are still to come.
+
+## Revision of 2026-12-11: side column and a real-news archive
+
+skyve2012's comment on PR #213 (2026-12-11) asked for a desktop side column like Google News's Home page and for real material in every month from January 2025 to December 2026. The package is at commit `0c05fee` (`fad5829` holds the change; `0c05fee` regenerates one count in the asset catalog), with current `main` (`40393ae`) merged. Its public runtime is unchanged from `a53babc`.
+
+| Evidence, regenerated on 2026-12-11 | Result |
+| :--- | :--- |
+| App-only business and refresh tests (`npm test` in a copy of the package, `PATH` and `LANG` only) | 54 passed (35 business, 19 refresh), Node 22.23.5, 0 connections refused |
+| Picture check (`node apps/dayline/dev/check-pictures.cjs`) | ok: 940 evaluation photographs and 171 real-news stock photographs, each with a reviewed description; 6 real-news Commons graphics |
+| Generators | `build-fixtures`, `build-contracts` and `build-dataset`, run in a copy, leave the package byte-identical |
+| Public App verifier | 42 checks passed, Node 22 ([report](dayline/public-runtime.node22.json)) |
+| Base-runtime verifier (export of `main` `40393ae`, base commit argument `a53babc`) | `dayline: PASS`, 42 checks, Node 22 ([report](dayline/base-runtime.json)) |
+| Real-MCP walkthrough | 45 checks, 87 calls, Node 22, network guard 0 refused ([report](dayline/mcp-walkthrough.node22.json)) |
+| Evaluation dataset over real MCP | 24 checks, Node 22, network guard 0 refused ([report](dayline/dataset-demo.node22.json)) |
+| Web page in a browser | 190 checks over 101 steps in 18 sequences, installed Google Chrome 158.0.8127.108 (Playwright 1.56.1), Node 22.23.5, clean tree ([report](dayline/evidence/report.json), [index](dayline/evidence/README.md)) |
+| Layout comparison with Google News | desktop 0.95 over 5 pairs (new `home` pair 0.86; the other four measured again and unchanged), phone 0.79 over 5 (not measured again; no phone capture of the Home page) ([README](../../apps/dayline/evidence/layout/README.md)) |
+| Real-news coverage | 177 editions, real items in all 24 months from 2025-01 to 2026-12 (3 or 4 in each earlier month, 91 in December), counted from `data/real-news/seed.json` ([table](../../apps/dayline/README.md), `node apps/dayline/dev/real-news-months.cjs --check`) |
+| Share-alike | `node apps/dayline/dev/check-share-alike.cjs`: 0 hits outside `data/real-news/` (23145 windows of 40 characters, 1180 files checked) |
+
+- **Side column:** the landing front (Valley in the evaluation run) shows Latest elsewhere and Not read yet beside its stories at desktop width, from `dayline.search`; Save, More actions and, for real items, Original open as on any card; Back returns; below 1181 px the column stacks under the stories. Walkthrough: browser sequence W8.
+- **Archive:** a fixed number of Wikipedia Current events items from each earlier month (days 4, 11, 18 and 25; four a month, chosen by a hash of the item and not by content), kept by later refreshes; items removed at the picture review are `declined_items` and not chosen again. Earlier months are Wikipedia summaries only; the agencies and Global Voices keep a recent window. Walkthrough: browser sequence R4.
+- **Pictures:** 145 new stock photographs, each looked at by eye over three rounds (101 rejected: lettering or brands, people, drawings, prints, maps, documents, near-copies); 15 editions with no suitable photograph were removed. They were not run through the face detector. The collector gained `ONLY=new`, which assigns photographs to editions without one and leaves every shipped picture alone.
+- **Wikimedia requests:** made with a contact URL in the User-Agent after an anonymous first run was rate-limited (HTTP 429); 146 requests to en.wikipedia.org (about 100 day pages) and 41 to Commons for the recent window's graphics.
+- **Not regenerated, still describing `84ba4a3`:** every `*.node18.json`, `reference-suite.node22.json`, `coverage.json`, the installed-Chrome sweep and the cancel probe.
+- **Not run:** Node 18 (not available on this machine), the repository suite (`npm test` at the root), and official CI.
 
 ## Revision of 2026-12-05: real photographs
 
