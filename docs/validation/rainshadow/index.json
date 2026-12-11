@@ -1,6 +1,6 @@
 {
   "schema": "rainshadow.v1-evidence-index",
-  "recorded_at": "2026-12-11T02:01:19Z",
+  "recorded_at": "2026-12-11T04:54:06Z",
   "app_id": "rainshadow",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -9,8 +9,8 @@
   "proposal_commit": "d08ce78fd3b8939c554dcf4e6f8dff683d906943",
   "proposal_status": "plan approved for implementation (/approve-plan on PR #123, recorded 2026-11-22T22:24:35Z); the proposal file is unchanged since that commit",
   "public_runtime_base_commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
-  "app_package_sha256": "addf5c9debacc98fc29b9946c2e6f00e33382f9da5fd3c8ca2ce9fcc76396dc2",
-  "app_package_git_tree": "88670f0a840a8bc977950a2b7c41fb78017fd45a",
+  "app_package_sha256": "259656847bea50fe761de673cdcd74ba75278dd1be2e1aa5c9610a0ec09014d2",
+  "app_package_git_tree": "b4017caf3f704ddcd74093e3d19f4296be8fa787",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -120,19 +120,18 @@
     "The two skipped standalone tests are the real-MCP scripts, which need the runtime; they pass in business_with_runtime."
   ],
   "remaining": [
-    "Real weather.gov and NOAA records as the bulk of the evaluation dataset, asked in the review of 2026-12-08: not in this round; the dataset is synthetic.",
     "Independent maintainer reproduction and acceptance.",
     "Official PR CI (public-runtime 18 and 22, base-runtime-compatibility) on the implementation commit.",
-    "Human review of realism and of the invented names."
+    "Human review of the conversion and anonymisation of the evaluation dataset's real records, of the account's history and of the invented names."
   ],
   "evaluation_dataset": {
     "path": "apps/rainshadow/datasets/full-window",
     "dataset_id": "rainshadow-full-window",
     "version": "1.0.0",
     "clock": "2026-12-31T20:00:00-07:00",
-    "seed_sha256": "87ab4426a4dac6ef36bae74be48c34aea3a78c11e972fd3f0dc1dfc6ccaba7bb",
-    "seed_bytes": 1672824,
-    "records_loaded": 692,
+    "seed_sha256": "c0305c98ebc0cfd9308ed878d8c5aaa804313d8a6fa59a8b89708f920c48d8d2",
+    "seed_bytes": 1933423,
+    "records_loaded": 873,
     "time_zone": "America/Denver",
     "window": {
       "start": "2025-01-01",
@@ -140,10 +139,76 @@
       "days": 730
     },
     "distinct_dates": {
-      "actions_only": 310,
-      "all_history": 310
+      "actions_only": 358,
+      "all_history": 358
     },
-    "provenance": "synthetic",
+    "provenance": {
+      "sources": [
+        {
+          "source_id": "noaa-nws-iem",
+          "kind": "collected",
+          "uri": "https://mesonet.agron.iastate.edu/",
+          "collected_at": "2026-12-11T02:50:16.972Z",
+          "tool": null,
+          "seed": null
+        },
+        {
+          "source_id": "epa-airnow",
+          "kind": "collected",
+          "uri": "https://files.airnowtech.org/airnow/",
+          "collected_at": "2026-12-11T02:50:16.972Z",
+          "tool": null,
+          "seed": null
+        },
+        {
+          "source_id": "rainshadow-full-window-generator",
+          "kind": "synthetic",
+          "uri": null,
+          "collected_at": null,
+          "tool": "dev/dataset.cjs with dev/build-fixture.cjs, dev/history.cjs and dev/noaa.cjs",
+          "seed": 20250103
+        }
+      ],
+      "real_before": "2026-12-11T00:00:00.000Z",
+      "forecasts_observations_alert_messages": {
+        "real": 621,
+        "mixed": 26,
+        "synthetic": 43,
+        "real_percent": 90,
+        "real_or_mixed_percent": 93.8
+      },
+      "by_family": {
+        "weather_issuances": {
+          "synthetic": 19,
+          "real": 111,
+          "mixed": 26,
+          "real_percent": 71.2,
+          "real_or_mixed_percent": 87.8
+        },
+        "air_quality_issuances": {
+          "synthetic": 10,
+          "real": 166,
+          "mixed": 0,
+          "real_percent": 94.3,
+          "real_or_mixed_percent": 94.3
+        },
+        "observations": {
+          "synthetic": 6,
+          "real": 39,
+          "mixed": 0,
+          "real_percent": 86.7,
+          "real_or_mixed_percent": 86.7
+        },
+        "alert_messages": {
+          "synthetic": 8,
+          "real": 305,
+          "mixed": 0,
+          "real_percent": 97.4,
+          "real_or_mixed_percent": 97.4
+        }
+      },
+      "per_record": "datasets/full-window/sources/provenance.json"
+    },
     "coverage_report": "datasets/full-window/coverage.json"
   },
   "web_evidence": {
@@ -151,7 +216,7 @@
     "steps": 66,
     "sequences": 10,
     "browser_checks": 142,
-    "package_sha256_without_evidence": "94f559e5d487b09f6bb50028d48f84ec493cdc1e10ad1e8601e0c2ea84d4e31f",
+    "package_sha256_without_evidence": "d2191f063cec565ffeef634013075d0fdd3071d236fd4e64acd35c467226c98b",
     "browser": "Chrome 153.0.8010.12, headless",
     "node": "v22.23.4"
   }
