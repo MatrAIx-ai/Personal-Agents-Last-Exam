@@ -44,7 +44,7 @@ async function smallText(page) {
   const browser = await chromium.launch({headless: true});
   const checks = [], errors = [], report = {app: 'switchback', checked_at: new Date().toISOString(), node: process.version, browser: browser.version(), checks, passed: false};
   const record = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  let host, readOnlyHost, desertHost, infra, context, page;
+  let host, readOnlyHost, desertHost, highHost, infra, context, page;
   try {
     host = await start({app: 'switchback', registry: prepared.registry, stateDir, run: 'browser', profile: 'sandbox'});
     infra = new Client('switchback', 'infra', 'browser', stateDir, 'switchback-browser-inspector', {registry: prepared.registry});
@@ -550,6 +550,50 @@ async function smallText(page) {
     await dr.screenshot({path: path.join(out, '12-search-paged.png'), fullPage: true}); shots.push('12-search-paged.png');
     await dr.close();
 
+    // Closures as Recreation.gov shows them, on the real-derived high-country fixture at its own clock: the notices
+    // above the photos are the closures in force and the upcoming ones; past seasons are listed under the Alerts tab;
+    // the search badges and the home panel count the same way. facilities.get still returns every closure.
+    highHost = await start({app: 'switchback', registry: prepared.registry, stateDir, run: 'browser-high', profile: 'sandbox'});
+    const hcClock = await prepareRun({registry: prepared.registry, run: 'browser-high', stateDir, fixture: 'high-country', until: null, reload: true});
+    const hcFacilities = (await highHost.client.call('switchback.facilities.search', {})).facilities;
+    // Local date at the clock: every high-country campground keeps the clock's own offset.
+    assert.ok(hcFacilities.every(x => x.utc_offset === hcClock.slice(-6)));
+    const hcToday = hcClock.slice(0, 10), whenAt = c => c.to <= hcToday ? 'past' : c.from <= hcToday ? 'now' : 'upcoming';
+    const hc = await context.newPage();
+    hc.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    hc.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    const hcGo = async (where, name) => { await visit(hc, where); await hc.locator(`#page[data-page=${name}]`).waitFor(); await hc.locator('#app[aria-busy=false]').waitFor(); };
+    await hc.goto(highHost.accessUrl); await hc.locator('#page[data-page=home]').waitFor(); await hc.locator('#app[aria-busy=false]').waitFor();
+    const counts = x => ({now: x.closures.filter(c => whenAt(c) === 'now').length, upcoming: x.closures.filter(c => whenAt(c) === 'upcoming').length});
+    const total = hcFacilities.reduce((a, x) => { const c = counts(x); return {now: a.now + c.now, upcoming: a.upcoming + c.upcoming}; }, {now: 0, upcoming: 0});
+    const activeAlerts = hcFacilities.reduce((n, x) => n + x.active_alerts.length, 0);
+    const panel = await hc.locator('[data-notice-count]').evaluate(e => ({count: e.dataset.noticeCount, text: e.innerText}));
+    record('Home counts the alerts in force and the closures in force or upcoming, not the past seasons on record (high-country at its clock)',
+      panel.count === `${activeAlerts}/${total.now}/${total.upcoming}` && !/on record/.test(panel.text) && hcFacilities.reduce((n, x) => n + x.closures.length, 0) > total.now + total.upcoming);
+    await hcGo('/search', 'search');
+    let badgesOk = true;
+    for (let pageNo = 1; ; pageNo++) {
+      for (const [id, badges] of await hc.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, [...e.querySelectorAll('[data-closure-badge]')].map(b => b.innerText)]))) {
+        const c = counts(hcFacilities.find(x => x.id === id));
+        const want = [c.now ? `${c.now} closure${c.now === 1 ? '' : 's'} in force` : '', c.upcoming ? `${c.upcoming} upcoming closure${c.upcoming === 1 ? '' : 's'}` : ''].filter(Boolean);
+        if (JSON.stringify(badges) !== JSON.stringify(want)) badgesOk = false;
+      }
+      if (await hc.locator('[data-action=page-next]').isDisabled()) break;
+      await hc.locator('[data-action=page-next]').click(); await hc.waitForFunction(n => new URLSearchParams(location.search).get('page') === String(n) && document.querySelector('#app').getAttribute('aria-busy') === 'false', pageNo + 1);
+    }
+    record('Each search row\'s closure badge counts the closures in force and the upcoming ones, as the campground page shows them', badgesOk);
+    const elk = hcFacilities.find(x => x.id === 'elk-meadow');
+    await hcGo('/camping/campgrounds/elk-meadow', 'facility');
+    const banners = await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => [e.dataset.closureId, e.dataset.closureWhen]));
+    const wantBanners = [...elk.closures.filter(c => whenAt(c) === 'now'), ...elk.closures.filter(c => whenAt(c) === 'upcoming')].map(c => [c.id, whenAt(c)]);
+    await hc.locator('[data-tab=alerts]').click();
+    const folded = await hc.locator('[data-closure-row]').evaluateAll(l => l.map(e => [e.dataset.closureRow, e.dataset.closureWhen]));
+    record('A campground page shows only the closures in force and the upcoming ones above the photos, and lists every closure, past ones included, under the Alerts tab',
+      JSON.stringify(banners) === JSON.stringify(wantBanners) && elk.closures.some(c => whenAt(c) === 'past') &&
+      JSON.stringify(folded) === JSON.stringify(elk.closures.map(c => [c.id, whenAt(c)])) &&
+      (await hc.locator('[data-tab=alerts]').innerText()) === `Alerts (${(await highHost.client.call('switchback.alerts.list', {facility_id: 'elk-meadow'})).alerts.length + elk.closures.length})`);
+    await hc.close();
+
     // Every page fits a phone-width viewport, and nothing logged an error.
     await page.setViewportSize({width: 390, height: 844});
     for (const [where, name] of pagesToCheck.map(([h, n]) => [h.replace('/' + refNo(booked.id), '/0001'), n])) {
@@ -571,7 +615,7 @@ async function smallText(page) {
     console.error(e, errors);
     process.exitCode = 1;
   } finally {
-    await context?.close(); await infra?.close(); await host?.close(); await readOnlyHost?.close(); await desertHost?.close(); await browser.close();
+    await context?.close(); await infra?.close(); await host?.close(); await readOnlyHost?.close(); await desertHost?.close(); await highHost?.close(); await browser.close();
     fs.rmSync(stateDir, {recursive: true, force: true}); prepared.cleanup();
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     process.exit(process.exitCode || 0);

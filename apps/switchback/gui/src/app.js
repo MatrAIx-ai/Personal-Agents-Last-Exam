@@ -179,9 +179,11 @@ function alertBox(a,off){
   return el('div',{class:'sb-alert','data-alert-id':a.id,role:'note'},icon('alert','Alert'),el('div',{},el('strong',{},(ALERT[a.kind]||human(a.kind))+(a.active===false?' (not active now)':'')),
     el('p',{},a.text),el('small',{},'From '+when(a.from,off)+' to '+when(a.to,off)+(a.site_ids?.length?'. Sites: '+a.site_ids.map(siteNo).join(', '):'. Whole campground')+(a.cancelled_at?'. Lifted '+when(a.cancelled_at,off):''))));
 }
-function closureBox(c,off){
-  return el('div',{class:'sb-alert closure','data-closure-id':c.id,role:'note'},icon('closure','Closure'),el('div',{},el('strong',{},'Closed: '+c.reason),
-    el('p',{},'Nights from '+dayLong(c.from)+' up to '+dayLong(c.to)+(c.site_ids.length?' at sites '+c.site_ids.map(siteNo).join(', '):' for the whole campground')+'.'),
+const closureNights=c=>'Nights from '+dayLong(c.from)+' up to '+dayLong(c.to)+(c.site_ids.length?' at sites '+c.site_ids.map(siteNo).join(', '):' for the whole campground')+'.';
+// A closure in force reads "Closed: ..."; one still to come reads "Upcoming closure: ...".
+function closureBox(c,off,w='now'){
+  return el('div',{class:'sb-alert closure','data-closure-id':c.id,'data-closure-when':w,role:'note'},icon('closure','Closure'),el('div',{},el('strong',{},(w==='upcoming'?'Upcoming closure: ':'Closed: ')+c.reason),
+    el('p',{},closureNights(c)),
     el('small',{},'Ordered '+when(c.ordered_at,off)+'. Closure notice '+refNo(c.id))));
 }
 // Fees print in whole dollars, as the reference's rules do ("$10"); cents only when there are any.
@@ -337,6 +339,29 @@ async function facilityToday(siteId){
   todayCache={key:JSON.stringify(version)+siteId,day:addDays(base,lo)};
   return todayCache.day;
 }
+// A closure as Recreation.gov shows one: in force ('now'), still to come ('upcoming'), or over ('past'), at the
+// campground's own today. On a page that knows that today it is read from the dates; elsewhere from the tools'
+// "past" flag on the closure's last night and on the night before its first (one sites.get each), cached until
+// the run's version changes.
+const closureWhenAt=(c,today)=>c.to<=today?'past':c.from<=today?'now':'upcoming';
+let closureCache={key:null,map:new Map()};
+async function closureWhen(c,siteId){
+  if(!siteId)return 'now';
+  const key=JSON.stringify(version);
+  if(closureCache.key!==key)closureCache={key,map:new Map()};
+  if(closureCache.map.has(c.id))return closureCache.map.get(c.id);
+  const night=async d=>(await call('switchback.sites.get',{site_id:siteId,arrival:d,departure:addDays(d,1)})).nights[0];
+  const w=(await night(addDays(c.to,-1))).past?'past':(await night(addDays(c.from,-1))).past?'now':'upcoming';
+  closureCache.map.set(c.id,w);
+  return w;
+}
+// How many of a campground's closures are in force and how many are still to come (past ones are not counted).
+async function closureCounts(f,sites){
+  const out={now:0,upcoming:0};
+  for(const c of f.closures){const w=await closureWhen(c,c.site_ids[0]||sites[0]?.id);if(w!=='past')out[w]++;}
+  return out;
+}
+const closureBadgeText=({now,upcoming})=>[now?now+' closure'+(now===1?'':'s')+' in force':'',upcoming?upcoming+' upcoming closure'+(upcoming===1?'':'s'):''].filter(Boolean);
 // Night states over any span, read 14 nights at a time (the tools' longest stay).
 async function nightsOver(siteId,from,count){
   const out=[];
@@ -461,7 +486,12 @@ const pages={
     const cat=await catalogue(trips.map(r=>r.facility_id));
     const tripCard=r=>{const f=cat.facilities[r.facility_id];return el('a',{class:'sb-card',href:P.reservation(r.id),'data-reservation-id':r.id},picture(f,'',3),el('h3',{},f.name+', '+siteName(cat,r.site_id)),
       el('span',{class:'sb-meta'},stay(r.arrival,r.departure,r.nights.length)),el('span',{class:'sb-id'},'Reservation number '+refNo(r.id)));};
-    const alerts=facilities.reduce((n,x)=>n+x.active_alerts.length,0),closures=facilities.reduce((n,x)=>n+x.closures.length,0);
+    // Counted as on the campground pages: active alerts, and the closures in force or still to come (past ones are not counted).
+    const alerts=facilities.reduce((n,x)=>n+x.active_alerts.length,0),closed={now:0,upcoming:0};
+    for(const x of facilities){const c=await closureCounts(x,sitesOf[x.id]);closed.now+=c.now;closed.upcoming+=c.upcoming;}
+    const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+    const noticeLine=[alerts?plural(alerts,'active alert'):'',closed.now?plural(closed.now,'closure')+' in force':'',closed.upcoming?plural(closed.upcoming,'upcoming closure'):''].filter(Boolean);
+    const noticeText=noticeLine.length?(noticeLine.length>1?noticeLine.slice(0,-1).join(', ')+' and '+noticeLine.at(-1):noticeLine[0])+` across ${facilities.length} campgrounds. Each campground page lists its own.`:'No active alerts and no closures in force or coming up.';
     pageTitle='Switchback: find and reserve a campsite';
     return [el('section',{class:'sb-hero'},el('img',{src:'/photos/home.webp',alt:'Photo of a river valley below a campground'}),
         el('a',{class:'sb-photo-credit',href:P.credits},'Photo credits'),
@@ -473,7 +503,7 @@ const pages={
           trips.length>4?el('p',{class:'sb-meta'},link(P.reservations,'All '+trips.length+' confirmed stays')):null),
         el('div',{class:'sb-promos'},
           el('section',{class:'sb-promo'},el('img',{src:'/photos/home-rules.webp',alt:'','aria-hidden':'true'}),el('h2',{},'Rules and reservation policies'),el('p',{},'Booking windows, holds, refunds, changes and no-shows, campground by campground.'),link(P.rules(),'Read the rules')),
-          el('section',{class:'sb-promo blue'},el('img',{src:'/photos/home-alerts.webp',alt:'','aria-hidden':'true'}),el('h2',{},'Alerts and closures'),el('p',{},alerts||closures?`${alerts} active alert${alerts===1?'':'s'} and ${closures} closure${closures===1?'':'s'} on record across ${facilities.length} campgrounds. Each campground page lists its own.`:'No active alerts or closures right now.'),link(P.search,'See campgrounds'))),
+          el('section',{class:'sb-promo blue'},el('img',{src:'/photos/home-alerts.webp',alt:'','aria-hidden':'true'}),el('h2',{},'Alerts and closures'),el('p',{'data-notice-count':`${alerts}/${closed.now}/${closed.upcoming}`},noticeText),link(P.search,'See campgrounds'))),
         el('section',{class:'sb-section'},el('h2',{},'Explore Campgrounds'),
           el('div',{class:'sb-explore'},el('div',{class:'sb-expcol'},chip,exploreCount,exploreList,explorePager),
             el('figure',{class:'sb-sketch'},locationSketch(byNear,account.holder.home),
@@ -506,6 +536,8 @@ const pages={
     // Each campground's sites (facilities.get), for the price range and site mix on its row.
     const sitesOf={};
     for(const x of facilities)sitesOf[x.id]=(await call('switchback.facilities.get',{facility_id:x.id})).sites;
+    // The closure badge counts, as the campground page shows them: in force and upcoming, not past seasons.
+    const closureNow={};for(const x of facilities)closureNow[x.id]=await closureCounts(x,sitesOf[x.id]);
     const FILTER={facility_id:a=>'Campground: '+name(a.facility_id),electric_min_amps:a=>a.electric_min_amps+' amp or more',min_vehicle_ft:a=>'Vehicle at least '+a.min_vehicle_ft+' ft',
       max_walk_in_ft:a=>'Walk-in at most '+a.max_walk_in_ft+' ft',party_size:a=>'Party of '+a.party_size,ada_accessible:()=>'ADA accessible',pets:a=>a.pets?'Pets allowed':'No pets',available_only:()=>'Free every night'};
     const ATTRS=Object.keys(FILTER).filter(k=>k!=='facility_id');
@@ -607,7 +639,7 @@ const pages={
         el('div',{class:'sb-result-body'},
           el('div',{class:'sb-result-main'},
             el('div',{class:'sb-row'},el('span',{class:'sb-kind'},icon('tent'),'Camping'),x.active_alerts.length?el('span',{class:'sb-badge warn'},x.active_alerts.length+' active alert'+(x.active_alerts.length===1?'':'s')):'',
-              x.closures.length?el('span',{class:'sb-badge'},x.closures.length+' closure'+(x.closures.length===1?'':'s')+' on record'):''),
+              ...closureBadgeText(closureNow[x.id]).map(t=>el('span',{class:'sb-badge','data-closure-badge':''},t))),
             el('h2',{},link(P.facility(x.id),x.name)),
             el('div',{class:'sb-meta'},x.region),
             el('div',{class:'sb-meta','data-distance':String(x.distance_miles??'')},distanceText(x)),
@@ -644,9 +676,13 @@ const pages={
     const {facility:f,sites}=await call('switchback.facilities.get',{facility_id:id});
     const alerts=(await call('switchback.alerts.list',{facility_id:id})).alerts,off=f.utc_offset;
     const prices=sites.map(x=>x.nightly_cents),lo=Math.min(...prices),hi=Math.max(...prices);
-    const q=Q(),TABS=[['sites','Campsite List'],['details','Site Details'],['rules','Rules & Cancellations'],['alerts','Alerts ('+alerts.length+')']];
-    let tab=TABS.some(t=>t[0]===q.get('tab'))?q.get('tab'):'sites';
     const today=sites.length?await facilityToday(sites[0].id):null;
+    // Closures as Recreation.gov shows them: those in force and those still to come are notices above the photos;
+    // every closure on record, past seasons included, is listed under the Alerts tab with its status.
+    const dated=f.closures.map(c=>({...c,when:today?closureWhenAt(c,today):'now'}));
+    const shownClosures=[...dated.filter(c=>c.when==='now'),...dated.filter(c=>c.when==='upcoming')];
+    const q=Q(),TABS=[['sites','Campsite List'],['details','Site Details'],['rules','Rules & Cancellations'],['alerts','Alerts ('+(alerts.length+dated.length)+')']];
+    let tab=TABS.some(t=>t[0]===q.get('tab'))?q.get('tab'):'sites';
     const start=isDate(q.get('start'))?q.get('start'):today,DAYS=10,end=start?addDays(start,DAYS-1):null;
     // The list's filters are sites.search arguments; its order and the site search only arrange the rows the
     // tool returned. All of them live in the address, so a reload shows the same list.
@@ -774,15 +810,18 @@ const pages={
           el('h2',{id:'changes-cancellations',class:'sb-sub'},'Changes and Cancellations'),
           el('p',{},'At '+f.name+', what you get back when you cancel, and whether you may change your dates or site, depends on how close to arrival you do it. Each period below ends a set time before your arrival; times are the campground\'s local time.'),
           ladderTable(policy.ladder),el('p',{class:'sb-muted'},link(P.rules(id),'All rules and reservation policies for '+f.name)))),
-      alerts:alerts.length?table(['Alert','Window','Status'],alerts.map(a=>el('tr',{'data-alert-id':a.id},el('td',{},el('strong',{},ALERT[a.kind]||human(a.kind)),el('div',{},a.text)),
-        el('td',{},when(a.from,off)+' to '+when(a.to,off)),el('td',{},a.active?badge('active','warn'):a.cancelled_at?'Lifted '+when(a.cancelled_at,off):'Not active')))):el('p',{class:'sb-lead'},'No alerts on record.')
+      alerts:el('div',{},alerts.length?table(['Alert','Window','Status'],alerts.map(a=>el('tr',{'data-alert-id':a.id},el('td',{},el('strong',{},ALERT[a.kind]||human(a.kind)),el('div',{},a.text)),
+        el('td',{},when(a.from,off)+' to '+when(a.to,off)),el('td',{},a.active?badge('active','warn'):a.cancelled_at?'Lifted '+when(a.cancelled_at,off):'Not active')))):el('p',{class:'sb-lead'},'No alerts on record.'),
+        el('h2',{class:'sb-sub',id:'closures'},'Closures'),
+        dated.length?table(['Closure','Nights','Status'],dated.map(c=>el('tr',{'data-closure-row':c.id,'data-closure-when':c.when},el('td',{},el('strong',{},'Closed: '+c.reason),el('div',{class:'sb-meta'},'Closure notice '+refNo(c.id))),
+          el('td',{},closureNights(c)),el('td',{},c.when==='past'?'Ended':c.when==='now'?badge('in force','warn'):'Upcoming')))):el('p',{class:'sb-lead'},'No closures on record.'))
     };
     const tabButtons=TABS.map(([k,t])=>el('button',{type:'button',role:'tab',id:'tab-'+k,'aria-selected':String(k===tab),'aria-controls':'panel-'+k,'data-tab':k},t));
     const panelEls=TABS.map(([k])=>el('div',{role:'tabpanel',id:'panel-'+k,'aria-labelledby':'tab-'+k,hidden:k===tab?false:''},panels[k]));
     tabButtons.forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;for(const x of tabButtons)x.setAttribute('aria-selected',String(x===b));for(const p of panelEls)p.hidden=p.id!=='panel-'+tab;
       history.replaceState(null,'',tabUrl());}));
     pageTitle=f.name;
-    return [el('div',{class:'sb-wrap sb-banners'},el('div',{class:'sb-flash-slot'}),...f.active_alerts.map(a=>alertBox({...a,active:true},off)),...f.closures.map(c=>closureBox(c,off))),
+    return [el('div',{class:'sb-wrap sb-banners'},el('div',{class:'sb-flash-slot'}),...f.active_alerts.map(a=>alertBox({...a,active:true},off)),...shownClosures.map(c=>closureBox(c,off,c.when))),
       el('div',{class:'sb-gallery','aria-label':'Photos'},picture(f,'',2),picture(f,''),picture(f,'',3)),
       el('div',{class:'sb-wrap'},el('div',{class:'sb-cg'},
         el('span',{class:'sb-kind'},icon('tent'),'Campground'),title('facility',f.name),

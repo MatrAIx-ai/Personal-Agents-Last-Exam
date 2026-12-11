@@ -437,7 +437,11 @@ function sequencesMarkdown(m) {
       `Badge "Cancelled by closure"; History "${(await page.locator('li[data-history=closure_cancelled] span').last().innerText()).trim()}".`, {records: {event: closure.event_id, reservation: 'res-0001', state: closed.reservations.find(r => r.id === 'res-0001').state,
         refund_payment: refundPay.id, amount_cents: refundPay.amount_cents, notice: notice.id, mcp_cancel_preview: await mcpRefusal('reservations.cancel.preview', {reservation_id: 'res-0001'})}});
     await go('/camping/campgrounds/cedar-flat', 'facility');
-    await shot('result', 'Open Cedar Flat.', 'The closure is shown as a notice at the top of the page, above the name, with its nights and reason.', '"Closed: road washout. Nights from Tue, Jun 15, 2027 up to Tue, Jun 22, 2027 for the whole facility."', {focus: '[data-closure-id]'});
+    // The notice as the page prints it, and whether it is in force or still to come at the clock.
+    const closureBanner = page.locator(`.sb-banners [data-closure-id="${closure.payload.closure_id}"]`);
+    const bannerText = (await closureBanner.locator('strong').innerText()).trim() + ' ' + (await closureBanner.locator('p').innerText()).trim();
+    await shot('result', 'Open Cedar Flat.', 'The closure is shown as a notice at the top of the page, above the name, with its nights and reason (upcoming until its first night, then in force).',
+      `"${bannerText}"`, {focus: '[data-closure-id]', records: {closure: closure.payload.closure_id, shown_as: await closureBanner.getAttribute('data-closure-when')}});
     await go('/camping/campsites/cf-B12?arrival=2027-06-18&departure=2027-06-20', 'site');
     await shot('result', 'Open Site B12 for Jun 18 to Jun 20.', 'Closed nights; Hold disabled with the reason (site_closed is not offered as a click).', 'Both nights Closed; Hold disabled.', {focus: '[aria-label=Booking]'});
     // Deliver the stored notice to real Mail through Messaging, then show it in Mail's own pages.
