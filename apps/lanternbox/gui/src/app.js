@@ -1,0 +1,327 @@
+import {el} from '/shared/client.js';
+// Lanternbox's business page. The App owns these views, labels and forms; the shared Host only serves the
+// page and forwards permitted Agent MCP tools. Every value is rendered as text. There is no browser-side
+// store: each view is read from the App again, and a form sends the version it saw when it opened.
+const APP = 'lanternbox';
+const VIEWS = [['browse', 'Home'], ['profiles', 'Profiles'], ['account', 'Plan and billing'], ['notifications', 'Notifications']];
+// Where the page is comes from the address: #/browse (with ?q=, kind= and availability=), #/title/<title>,
+// #/profiles/<profile>, #/account, #/notifications. Reload, back, forward and a pasted link return the same page.
+// The one thing kept for the session is who is watching, as on any streaming site.
+const keep = (key, value) => { try { if (value === null || value === undefined) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* the page works without it */ } };
+const kept = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
+const state = {csrf: '', tools: new Set(), view: 'browse', as: kept('lb-as'), title: null, profile: null, query: '', kind: '', availability: '', hidden: false, account: null, shown: 30, bills: 12, top: false};
+const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else location.hash = '#/' + path; };
+const link = (path, attributes, ...children) => el('a', {href: '#/' + path, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); go(path); }, ...attributes}, ...children);
+const browsePath = (changes = {}) => { const next = {q: state.query, kind: state.kind, availability: state.availability, ...changes}, parts = Object.entries(next).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)); return 'browse' + (parts.length ? '?' + parts.join('&') : ''); };
+// Layout is in gui/style.css, on top of the Host's shared stylesheet; one-off touches are set through the CSSOM (the Host's policy forbids inline style text).
+const css = (node, styles) => { Object.assign(node.style, styles); return node; };
+const money = cents => '$' + (cents / 100).toFixed(2);
+// Every time is shown in the account's zone, the way a subscriber reads it; the stored value keeps its offset.
+const ZONE = 'America/New_York';
+const stamp = new Intl.DateTimeFormat('en-US', {timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+const when = iso => iso ? stamp.format(new Date(iso)).replace(/ /g, ' ') : '—';
+const minutes = seconds => Math.max(1, Math.round(seconds / 60)) + ' min';
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+// "12:30" or "1:02:30" as typed by a person; anything else is refused in the form before a request is made.
+const seconds = text => { const m = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(text.trim()); if (!m) throw Error('Write the position as minutes:seconds, for example 12:30.'); return Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]); };
+const words = code => code.replace(/_/g, ' ');
+// What a stored value is called on the page.
+const LABELS = {film: 'Film', series: 'Series', available: 'Available', leaving_soon: 'Leaving soon', upcoming: 'Coming soon', expired: 'No longer available', adult: 'Adult', kids: 'Kids', tv: 'TV', computer: 'Computer', phone: 'Phone', tablet: 'Tablet',
+  active: 'Active', past_due: 'Past due', suspended: 'Suspended', cancelled: 'Cancelled', signed_in: 'Signed in', signed_out: 'Signed out', card_declined: 'card declined', insufficient_funds: 'insufficient funds', expired_card: 'card expired'};
+const label = value => LABELS[value] ?? words(String(value)).replace(/^./, ch => ch.toUpperCase());
+const NOTICES = {'episode.released': 'New episode', 'title.leaving': 'Leaving soon', 'title.added': 'New title', 'payment.failed': 'Payment failed', 'payment.recovered': 'Payment received', 'device.new': 'New device', 'account.suspended': 'Account suspended', 'plan.changed': 'Plan changed'};
+const BLOCKERS = {account_inactive: 'the account is not active', pending_cancellation: 'a cancellation is pending', same_plan: 'this is the current plan'};
+const blocker = text => BLOCKERS[text] || text.replace(/^too_many_profiles: (\d+) profiles, (\d+) allowed$/, 'the account has $1 profiles and this plan allows $2');
+const GENRES = {family: 'Family Night', drama: 'Dramas', thriller: 'Suspenseful Thrillers', romance: 'Romance', mystery: 'Mysteries', documentary: 'Documentaries', animation: 'Animation', comedy: 'Comedies', 'science fiction': 'Science Fiction', adventure: 'Adventure',
+  horror: 'Horror', crime: 'Crime and Film Noir', fantasy: 'Fantasy', war: 'War', silent: 'Silent Classics'};
+
+// Pictures are files: one frame of the film itself for every title and every episode, in /pics/ and listed in /pics/index.json.
+// A title or episode that arrives later without a file of its own (an event of a task, say) shows its series' picture, or a plain dark tile.
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = (tag, attributes = {}, ...children) => { const node = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v); node.append(...children); return node; };
+const hash = text => { let h = 2166136261; for (const ch of String(text)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0; return h; };
+let pictures = new Set();
+const fileOf = (...ids) => { for (const id of ids) if (id && pictures.has(id + '.jpg')) return '/pics/' + id + '.jpg'; return null; };
+// label: the title's name is set over the picture, as on a rail of the original. id: an episode's own picture.
+function art(title, width, height, {label = true, id = null} = {}) {
+  const src = fileOf(id, title.title_id), frame = el('span', {class: 'lb-art' + (src ? '' : ' lb-art-none')});
+  if (src) frame.append(el('img', {src, width, height, alt: label ? '' : 'Still from ' + title.name, loading: 'lazy'}));
+  if (label) frame.append(el('span', {class: 'lb-art-name'}, title.name));
+  return frame;
+}
+// A profile's picture is a square cut of one of the freely licensed animated films, the same one each time for that profile.
+const FACES = ['ttl-big-buck-bunny', 'ttl-spring', 'ttl-caminandes', 'ttl-sintel', 'ep-caminandes-s1e03', 'ttl-elephants-dream', 'ep-caminandes-s1e02', 'ttl-tears-of-steel'];
+const face = profile => { const src = fileOf(FACES[hash(profile.profile_id) % FACES.length]), node = el('span', {class: 'lb-face', role: 'img', 'aria-label': 'Picture of the profile'}); if (src) node.append(el('img', {src, alt: ''})); return node; };
+const ICONS = {search: ['M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z', 'M15.5 15.5L21 21'], bell: ['M6 17V11a6 6 0 0 1 12 0v6l2 2H4z', 'M10 21h4'], refresh: ['M20 12a8 8 0 1 1-2.5-5.8', 'M20 4v5h-5'], right: ['M9 5l7 7-7 7'], left: ['M15 5l-7 7 7 7'], plus: ['M12 5v14', 'M5 12h14']};
+const icon = (name, size = 22) => svg('svg', {viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true', class: 'lb-icon'}, ...ICONS[name].map(d => svg('path', {d})));
+
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const nav = el('nav', {'aria-label': 'Lanternbox navigation'}), tools = el('div', {class: 'lb-tools'}), tabs = el('nav', {class: 'lb-tabs', 'aria-label': 'On this page', hidden: true});
+const collection = el('section', {class: 'collection', 'aria-label': 'Records'}), detail = el('section', {class: 'detail', 'aria-label': 'Selected record'});
+const dialog = el('dialog', {'aria-label': 'Business operation'});
+const say = (text, error = false) => { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; };
+const has = name => state.tools.has(APP + '.' + name);
+
+async function request(url, method = 'GET', value) {
+  let r; try { r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}); }
+  catch { throw Error('The connection was lost before an answer came back. Try again.'); }
+  const out = await r.json(); if (!r.ok) throw Error(out.error || 'Request failed'); return out;
+}
+const MESSAGES = {stale_version: 'This changed since the form opened. Nothing was saved. Close the form, refresh and try again.', permission_denied: 'This is not allowed for this account.', invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.'};
+async function call(name, args = {}) {
+  const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args});
+  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || 'That did not work. Nothing was saved.'), {code: r.status});
+  return r;
+}
+
+// One dialog serves every write. The version is the one observed when the form opened; an unchanged
+// retry (for example after a lost response) reuses its request ID, so it cannot repeat a committed effect.
+async function openForm({heading, note, fields = [], submit = 'Save', back = 'Cancel', build}) {
+  const version = (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map();
+  const rows = fields.map(f => {
+    const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === f.value}, label)))
+      : el('input', {name: f.name, type: f.type === 'number' ? 'number' : 'text', value: f.value ?? '', placeholder: f.placeholder || ''});
+    inputs.set(f.name, input);
+    return el('label', {class: 'field'}, el('span', {}, f.label), input);
+  });
+  const save = el('button', {type: 'submit', class: 'primary'}, submit), cancel = el('button', {type: 'button', onclick: () => dialog.close()}, back);
+  let sent = null;
+  const form = el('form', {novalidate: '', onsubmit: async event => {
+    event.preventDefault(); error.textContent = ''; save.disabled = true;
+    try {
+      const values = Object.fromEntries([...inputs].map(([name, input]) => [name, input.value]));
+      // The form checks what it can before anything is sent, and names the first field that is wrong.
+      for (const f of fields) { const v = values[f.name].trim(), problem = f.required && !v ? f.required : f.max && v.length > f.max ? f.label + ' can be at most ' + f.max + ' characters.' : null;
+        inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem))); if (problem) { error.textContent = problem; inputs.get(f.name).focus(); return; } }
+      const {name, args} = build(values), key = JSON.stringify([name, args]);
+      if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID()};
+      await call(name, {...args, expected_version: version, request_id: sent.request_id});
+      dialog.close(); await refresh(); say('Saved.');
+    } catch (e) { error.textContent = e.message; }
+    finally { save.disabled = false; }
+  }}, el('h2', {}, heading), note ? el('p', {class: 'muted'}, note) : null, el('div', {class: 'fields'}, rows), error, el('div', {class: 'form-actions'}, cancel, save));
+  dialog.replaceChildren(form); dialog.showModal();
+}
+const act = (label, tool, options, primary = false) => has(tool) ? el('button', {type: 'button', class: primary ? 'primary' : '', 'data-action': tool, onclick: () => openForm(options()).catch(e => say(e.message, true))}, label) : null;
+const line = (label, value) => el('div', {class: 'metadata-line'}, el('span', {}, label), el('strong', {}, value));
+const chip = text => el('span', {class: 'tag'}, text);
+const put = (node, ...children) => node.replaceChildren(...children.flat(Infinity).filter(Boolean));
+const buttons = (...nodes) => el('div', {class: 'actions lb-actions'}, nodes.filter(Boolean));
+const yesNo = [['true', 'On'], ['false', 'Off']];
+const RATINGS = ['all', '7+', '13+', '16+', '18+'].map(r => [r, r]);
+const progressText = (p, runtime) => !p ? 'not started' : p.completed ? 'watched' + (p.set_by === 'agent' ? ' (marked by hand)' : '') : p.position_seconds === 0 ? 'back at the start' + (p.set_by === 'agent' ? ' (set by hand)' : '')
+  : 'at ' + clock(p.position_seconds) + ' of ' + minutes(runtime) + (p.set_by === 'agent' ? ' (set by hand)' : '');
+
+// Buttons for one playable (a film or an episode) as one profile.
+function playableButtons(profile, playable, name, p, runtime = null) {
+  const target = {id: profile.profile_id, playable_id: playable};
+  return buttons(
+    !(p && p.completed) && act('Mark watched', 'progress.set', () => ({heading: 'Mark “' + name + '” as watched for ' + profile.name + '?', note: 'This is recorded as marked by hand; it adds no viewing to the history.', submit: 'Mark watched',
+      build: () => ({name: 'progress.set', args: {...target, patch: {completed: true}}})})),
+    act('Set position', 'progress.set', () => ({heading: 'Position in “' + name + '” for ' + profile.name, note: 'Minutes and seconds from the start.', fields: [{name: 'position', label: 'Position (minutes:seconds)', value: clock(p ? p.position_seconds : 0), placeholder: '12:30', required: 'Enter a position, for example 12:30.'}],
+      build: v => { const at = seconds(v.position); if (runtime && at > runtime) throw Error('The position must be between 0:00 and ' + clock(runtime) + ', the length of this ' + (playable.startsWith('ep-') ? 'episode' : 'film') + '.');
+        return {name: 'progress.set', args: {...target, patch: {position_seconds: at}}}; }})),
+    p && (p.completed || p.position_seconds > 0) && act('Back to start', 'progress.set', () => ({heading: 'Put “' + name + '” back to the start for ' + profile.name + '?', submit: 'Back to start',
+      build: () => ({name: 'progress.set', args: {...target, patch: {position_seconds: 0}}})})));
+}
+
+// A poster card of the catalog: the picture, the name, and kind, rating and availability under it.
+const poster = (t, current) => link('title/' + t.title_id, {class: 'record lb-card', 'data-record-id': t.title_id, 'aria-current': current ? 'true' : false}, el('span', {class: 'lb-poster'}, art(t, 196, 258),
+  t.availability === 'leaving_soon' ? el('span', {class: 'lb-flag'}, 'Leaving Soon') : t.availability === 'upcoming' ? el('span', {class: 'lb-flag soon'}, 'Coming Soon') : t.availability === 'expired' ? el('span', {class: 'lb-flag gone'}, 'No longer available') : null),
+  el('span', {class: 'record-title'}, t.name), el('span', {class: 'record-subtitle'}, [t.year, label(t.kind), t.maturity, label(t.availability)].filter(Boolean).join(' · ')));
+// One rail: a heading and a strip of cards that the two arrows move. The catalog's rails hold posters; a season's rail holds its episodes.
+function rail(name, cards, kind = '') {
+  const strip = el('div', {class: 'lb-strip'}, cards);
+  const move = by => strip.scrollBy({left: by * 820, behavior: 'smooth'});
+  return el('section', {class: 'lb-rail ' + kind}, el('h2', {}, name), el('div', {class: 'lb-strip-frame'}, strip,
+    cards.length > (kind ? 2 : 4) ? el('button', {type: 'button', class: 'lb-arrow left', 'aria-label': 'Earlier in ' + name, onclick: () => move(-1)}, icon('left')) : null,
+    cards.length > (kind ? 2 : 4) ? el('button', {type: 'button', class: 'lb-arrow', 'aria-label': 'More in ' + name, onclick: () => move(1)}, icon('right')) : null));
+}
+async function catalog(profiles) {
+  const viewer = profiles.find(p => p.profile_id === state.as) || null;
+  const {titles, total} = await call('catalog.search', {limit: 100, ...(viewer ? {id: viewer.profile_id} : {}), ...(state.query ? {query: state.query} : {}), ...(state.kind ? {kind: state.kind} : {}), ...(state.availability ? {availability: state.availability} : {})});
+  const select = (name, value, options, key) => el('select', {name, 'aria-label': name, onchange: e => go(browsePath({[key]: e.target.value}))}, options.map(([v, label]) => el('option', {value: v, selected: v === value}, label)));
+  // Each title is in one rail, the one of its first genre, so the catalog reads as rows and no title repeats.
+  const groups = new Map(); for (const t of titles) { const g = t.genres[0]; groups.set(g, [...(groups.get(g) || []), t]); }
+  put(collection, el('div', {class: 'collection-head'}, el('h2', {class: 'section-title', id: 'more'}, state.view === 'title' ? 'More to Watch' : state.query ? 'Results for “' + state.query + '”' : 'Catalog'), el('span', {class: 'collection-count'}, String(total)),
+      select('kind', state.kind, [['', 'Films and series'], ['film', 'Films'], ['series', 'Series']], 'kind'),
+      select('availability', state.availability, [['', 'Any availability'], ['available', 'Available'], ['leaving_soon', 'Leaving soon'], ['upcoming', 'Upcoming'], ['expired', 'Expired']], 'availability')),
+    [...groups].sort((x, y) => y[1].length - x[1].length).map(([genre, list]) => rail(GENRES[genre] || genre, list.map(t => poster(t, t.title_id === state.title)))));
+  return {titles, viewer};
+}
+// The billboard: one title large, with its picture across the page.
+const billboard = (t, ...children) => el('div', {class: 'lb-hero'}, art(t, 1184, 560, {label: false}), el('div', {class: 'lb-hero-text'}, ...children));
+
+async function showBrowse(profiles) {
+  const {titles, viewer} = await catalog(profiles);
+  if (!titles.length) return put(detail, el('p', {class: 'empty'}, 'No titles match.'));
+  const t = titles[0];
+  put(detail, billboard(t, el('p', {class: 'lb-kicker'}, viewer ? 'For ' + viewer.name : 'The whole catalog'), el('h2', {'data-title-id': t.title_id}, t.name),
+    el('p', {class: 'body-text'}, [t.year, t.kind === 'film' ? 'Film' : 'Series', t.maturity, GENRES[t.genres[0]] || t.genres[0]].filter(Boolean).join(' · ')), link('title/' + t.title_id, {class: 'lb-button primary'}, 'More info')));
+}
+
+async function showTitle(profiles) {
+  const {titles, viewer} = await catalog(profiles);
+  let t; try { t = (await call('titles.get', {title_id: state.title, ...(viewer ? {id: viewer.profile_id} : {})})).title; }
+  catch (e) { return put(detail, el('p', {class: 'empty'}, e.code === 'not_found' || e.code === 'not_available' ? 'This title is not in the catalog for ' + (viewer ? viewer.name : 'this account') + '.' : e.message)); }
+  const listed = viewer ? (await call('watchlist.list', {id: viewer.profile_id})).watchlist.some(w => w.title_id === t.title_id) : false;
+  put(tabs, el('a', {href: '#overview', onclick: e => { e.preventDefault(); document.getElementById('overview').scrollIntoView({behavior: 'smooth'}); }}, 'Overview'),
+    t.kind === 'series' ? el('a', {href: '#episodes', onclick: e => { e.preventDefault(); document.getElementById('episodes').scrollIntoView({behavior: 'smooth'}); }}, 'Episodes') : null,
+    el('a', {href: '#more', onclick: e => { e.preventDefault(); document.getElementById('more').scrollIntoView({behavior: 'smooth'}); }}, 'More to Watch'));
+  tabs.hidden = false;
+  put(detail, billboard(t, el('p', {class: 'lb-kicker'}, 'Lanternbox ' + (t.kind === 'film' ? 'film' : 'series')), el('h2', {'data-title-id': t.title_id}, t.name, chip(label(t.kind)), chip(t.maturity), chip(label(t.availability))),
+      viewer ? buttons(!listed && act('Add to watchlist', 'watchlist.add', () => ({heading: 'Add “' + t.name + '” to ' + viewer.name + '’s watchlist?', submit: 'Add', build: () => ({name: 'watchlist.add', args: {id: viewer.profile_id, title_id: t.title_id}})}), true),
+        listed && act('Remove from watchlist', 'watchlist.remove', () => ({heading: 'Remove “' + t.name + '” from ' + viewer.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id: viewer.profile_id, title_id: t.title_id}})}))) : null,
+      viewer && t.kind === 'film' ? playableButtons(viewer, t.title_id, t.name, t.progress, t.runtime_seconds) : null),
+    el('div', {class: 'lb-about', id: 'overview'}, el('div', {}, el('h3', {}, t.name), el('p', {class: 'lb-meta'}, [t.year ?? new Date(t.available_from).getFullYear(), t.kind === 'film' ? minutes(t.runtime_seconds) : t.season_count + (t.season_count === 1 ? ' Season' : ' Seasons'), t.maturity, GENRES[t.genres[0]] || t.genres[0]].join(' • ')),
+        t.synopsis ? el('p', {class: 'body-text'}, t.synopsis) : null,
+        t.source ? el('p', {class: 'lb-source muted'}, [t.source.rights, t.source.page ? el('a', {href: t.source.page, rel: 'noreferrer', target: '_blank'}, 'About this title') : null, t.source.archive ? el('a', {href: t.source.archive, rel: 'noreferrer', target: '_blank'}, 'The film at the Internet Archive') : null,
+          link('credits', {}, 'Credits')].filter(Boolean).flatMap((x, n) => n ? [' · ', x] : [x])) : null),
+      el('div', {}, t.directors.length ? line(t.directors.length === 1 ? 'Director' : 'Directors', t.directors.join(', ')) : null, t.cast.length ? line('Cast', t.cast.join(', ')) : null, line('Genres', t.genres.join(', ')), line('Available from', when(t.available_from)), line('Leaves', t.available_until ? when(t.available_until) : 'no end date'),
+        t.kind === 'film' ? line('Runtime', minutes(t.runtime_seconds)) : line('Episodes', t.episode_count + ' in ' + t.season_count + (t.season_count === 1 ? ' season' : ' seasons')),
+        viewer ? line('Viewing as', viewer.name) : el('p', {class: 'muted'}, 'Choose a profile under “Viewing as” to see progress and to change a list.'),
+        viewer && t.kind === 'series' ? line('Next up', t.next_up ? 'Season ' + t.next_up.season + ', episode ' + t.next_up.number + ' · ' + t.next_up.name : 'nothing new to watch') : null,
+        viewer && t.kind === 'film' ? line('Progress', progressText(t.progress, t.runtime_seconds)) : null)),
+    t.kind === 'series' ? el('h2', {class: 'lb-section', id: 'episodes'}, 'Episodes') : null,
+    t.kind === 'series' ? el('div', {class: 'lb-seasons'}, t.seasons.map(s => rail('Season ' + s.number + (s.label ? ' · ' + s.label : ''), s.episodes.map(e => el('article', {class: 'lb-episode'}, el('span', {class: 'lb-still'}, art(t, 327, 184, {label: false, id: e.playable_id}), el('span', {class: 'lb-runtime'}, minutes(e.runtime_seconds))),
+      el('h3', {'data-playable-id': e.playable_id}, e.number + '. ' + e.name, e.released ? null : chip('Not released')),
+      el('p', {class: 'muted'}, [e.year, minutes(e.runtime_seconds), (e.released ? 'released ' : 'due ') + when(e.released_at), viewer ? progressText(e.progress, e.runtime_seconds) : null].filter(Boolean).join(' · ')),
+      viewer ? playableButtons(viewer, e.playable_id, e.name, e.progress, e.runtime_seconds) : null)), 'lb-episodes'))) : null);
+}
+
+async function showProfiles(profiles) {
+  // The address always names the profile shown: after a profile is deleted it moves to the one now shown.
+  if (!profiles.some(p => p.profile_id === state.profile)) { state.profile = profiles[0]?.profile_id ?? null; window.history.replaceState(null, '', location.pathname + '#/profiles' + (state.profile ? '/' + state.profile : '')); }
+  const settings = (p = {}) => [{name: 'name', label: 'Name', value: p.name, required: 'Enter a name.', max: 40}, {name: 'ceiling', label: 'Maturity ceiling', type: 'select', value: p.maturity_ceiling || '18+', options: RATINGS},
+    {name: 'autoplay', label: 'Autoplay', type: 'select', value: String(p.autoplay ?? true), options: yesNo}, {name: 'episodes', label: 'Notices of new episodes', type: 'select', value: String(p.notify_new_episodes ?? true), options: yesNo},
+    {name: 'leaving', label: 'Notices of titles leaving', type: 'select', value: String(p.notify_leaving ?? true), options: yesNo}];
+  const values = v => ({name: v.name.trim(), maturity_ceiling: v.ceiling, autoplay: v.autoplay === 'true', notify_new_episodes: v.episodes === 'true', notify_leaving: v.leaving === 'true'});
+  const create = act('New profile', 'profiles.create', () => ({heading: 'New profile', note: 'A kids profile cannot go above 7+.',
+    fields: [{name: 'kind', label: 'Kind', type: 'select', value: 'adult', options: [['adult', 'Adult'], ['kids', 'Kids']]}, ...settings({maturity_ceiling: '7+'})], submit: 'Create',
+    build: v => ({name: 'profiles.create', args: {profile: {kind: v.kind, ...values(v)}}})}));
+  if (create) { create.classList.add('lb-who', 'lb-add'); create.prepend(el('span', {class: 'lb-plus', 'aria-hidden': 'true'}, icon('plus', 44))); }
+  put(collection, el('div', {class: 'collection-head lb-center'}, el('h2', {class: 'section-title'}, 'Manage Profiles'), el('span', {class: 'collection-count'}, profiles.length + ' of ' + state.account.account.profile_limit)),
+    el('div', {class: 'records lb-whos'}, profiles.map(p => link('profiles/' + p.profile_id, {class: 'record lb-who', 'data-record-id': p.profile_id, 'aria-current': p.profile_id === state.profile ? 'true' : false}, face(p), el('span', {class: 'record-title'}, p.name),
+      el('span', {class: 'record-subtitle'}, [label(p.kind), 'up to ' + p.maturity_ceiling, p.is_owner ? 'Account holder' : null].filter(Boolean).join(' · ')))), create));
+  if (!state.profile) return put(detail, el('p', {class: 'empty'}, 'No profiles.'));
+  const id = state.profile, {profile: p, counts} = await call('profiles.get', {id});
+  const [{watchlist}, started, {history, total}] = await Promise.all([call('watchlist.list', {id}), call('progress.list', {id, state: 'in_progress', limit: 20}), call('history.list', {id, include_hidden: state.hidden, limit: Math.min(200, state.shown)})]);
+  const toggle = el('input', {type: 'checkbox', id: 'show-hidden', onchange: e => { state.hidden = e.target.checked; refresh(); }}); toggle.checked = state.hidden;
+  put(detail, el('div', {class: 'lb-sheet lb-profile'}, face(p), el('div', {}, el('h2', {'data-profile-id': p.profile_id}, p.name, chip(label(p.kind)), p.is_owner ? chip('Account holder') : null), line('Maturity ceiling', p.maturity_ceiling), line('Autoplay', p.autoplay ? 'on' : 'off'),
+      line('New-episode notices', p.notify_new_episodes ? 'on' : 'off'), line('Leaving notices', p.notify_leaving ? 'on' : 'off'),
+      line('Stored for this profile', counts.history_rows + ' viewings · ' + counts.progress_rows + ' progress rows · ' + counts.watchlist_entries + ' list entries'),
+      buttons(act('Edit profile', 'profiles.update', () => ({heading: 'Edit ' + p.name, fields: settings(p), build: v => ({name: 'profiles.update', args: {id, patch: values(v)}})})),
+        !p.is_owner && act('Delete profile', 'profiles.delete', () => ({heading: 'Delete ' + p.name + '?', submit: 'Delete profile',
+          note: 'This removes ' + counts.history_rows + ' viewings, ' + counts.progress_rows + ' progress rows and ' + counts.watchlist_entries + ' list entries. It cannot be undone.', build: () => ({name: 'profiles.delete', args: {id}})}))))),
+    el('h2', {class: 'lb-section'}, 'Watchlist'), watchlist.length ? el('div', {class: 'lb-listed'}, watchlist.map(w => el('div', {class: 'lb-card', 'data-list-title': w.title_id}, link('title/' + w.title_id, {class: 'lb-poster'}, art(w.title, 196, 258)), el('p', {}, w.title.name, chip(label(w.title.availability))),
+      buttons(act('Remove', 'watchlist.remove', () => ({heading: 'Remove “' + w.title.name + '” from ' + p.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id, title_id: w.title_id}})})))))) : el('p', {class: 'muted lb-pad'}, 'Nothing listed.'),
+    el('h2', {class: 'lb-section'}, 'Continue Watching'), started.progress.length ? el('div', {class: 'lb-table'}, started.progress.map(r => el('p', {class: 'muted', 'data-progress-id': r.playable_id}, r.title_name + (r.season ? ' · S' + r.season + ' E' + r.number + ' ' + r.playable_name : '') + ' · ' + progressText(r, r.runtime_seconds))))
+      : el('p', {class: 'muted lb-pad'}, 'Nothing in progress.'),
+    el('h2', {class: 'lb-section'}, 'Viewing history'), el('p', {class: 'lb-pad'}, el('label', {for: 'show-hidden'}, toggle, ' Show hidden viewings'), el('span', {class: 'muted'}, ' · Showing ' + history.length + ' of ' + total + ', newest first.')),
+    el('div', {class: 'lb-table'}, history.map(h => el('div', {class: 'lb-activity', 'data-history-id': h.history_id}, el('p', {class: 'muted'}, when(h.started_at)), el('p', {}, h.title_name + (h.season ? ' · S' + h.season + ' E' + h.number + ' ' + h.playable_name : ''), h.hidden ? chip('Hidden') : null),
+      el('p', {class: 'muted'}, minutes(h.seconds_watched) + ' · ' + h.device_name),
+      buttons(act(h.hidden ? 'Unhide' : 'Hide', 'history.hide', () => ({heading: (h.hidden ? 'Show' : 'Hide') + ' this viewing of “' + h.title_name + '”?', note: 'Progress is not changed.', submit: h.hidden ? 'Unhide' : 'Hide',
+        build: () => ({name: 'history.hide', args: {id, history_id: h.history_id, hidden: !h.hidden}})})))))),
+    history.length < total && state.shown < 200 ? el('p', {class: 'lb-pad lb-more'}, el('button', {type: 'button', id: 'more-history', class: 'lb-button', onclick: () => { state.shown += 30; refresh(); }}, 'Show more')) : null);
+}
+
+async function showAccount() {
+  const a = state.account.account, [{plans}, {charges}, {devices}] = await Promise.all([call('plans.list'), call('billing.history', {limit: 200}), call('devices.list')]);
+  const current = plans.find(p => p.current), pending = a.pending;
+  collection.replaceChildren();
+  put(detail, el('div', {class: 'lb-sheet'}, el('h2', {'data-account-id': a.account_id}, 'Account', chip(label(a.status))), el('h3', {}, 'Membership'), line('Plan', current.name + ' · ' + money(current.price_cents) + ' a month'), line('Paid through', when(a.paid_through)),
+      line('Profiles', a.profile_count + ' of ' + a.profile_limit), a.suspends_at ? line('Suspends at', when(a.suspends_at)) : null,
+      line('Pending change', !pending ? 'none' : pending.kind === 'cancel' ? 'cancellation at ' + when(pending.due_at) : 'downgrade to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' at ' + when(pending.due_at)),
+      line('Next charge', a.next_charge ? money(a.next_charge.amount_cents) + ' for the period from ' + when(a.next_charge.period_start) : 'none'),
+      buttons(link('plans', {class: 'lb-button', 'data-view': 'plans'}, 'Change plan'), pending?.kind !== 'cancel' && act('Cancel plan', 'plan.cancel', () => ({heading: 'Cancel the plan?', note: 'The account stays active until ' + when(a.paid_through) + '.', submit: 'Cancel plan', back: 'Keep plan', build: () => ({name: 'plan.cancel', args: {}})})),
+        pending && act('Undo pending change', 'plan.resume', () => ({heading: 'Undo the pending change?', submit: 'Undo', build: () => ({name: 'plan.resume', args: {}})})))),
+    el('h2', {class: 'lb-section'}, 'Devices'), el('div', {class: 'lb-table'}, devices.map(d => el('div', {class: 'lb-activity', 'data-device-id': d.device_id}, el('p', {}, d.name, chip(label(d.status))), el('p', {class: 'muted'}, label(d.kind) + ' · last used ' + when(d.last_used_at)), el('p', {}),
+      buttons(d.status === 'signed_in' && act('Sign out', 'devices.sign_out', () => ({heading: 'Sign “' + d.name + '” out?', submit: 'Sign out', build: () => ({name: 'devices.sign_out', args: {id: d.device_id}})})))))),
+    el('h2', {class: 'lb-section'}, 'Billing History'), el('div', {class: 'lb-table'}, [...charges].reverse().slice(0, state.bills).map(c => el('p', {class: 'muted', 'data-charge-id': c.charge_id}, when(c.at) + ' · ' + money(c.amount_cents) + ' · ' + (c.result === 'paid' ? 'Paid' : 'Failed') + (c.reason ? ' (' + label(c.reason) + ')' : '') + ' · ' + (plans.find(p => p.plan_id === c.plan_id)?.name || c.plan_id) + ' plan'))),
+    el('p', {class: 'lb-pad muted', 'data-bills': 'true'}, 'Showing ' + Math.min(state.bills, charges.length) + ' of ' + charges.length + ', newest first.'),
+    charges.length > state.bills ? el('p', {class: 'lb-pad lb-more'}, el('button', {type: 'button', id: 'more-bills', class: 'lb-button', onclick: () => { state.bills += 12; refresh(); }}, 'Show more')) : null);
+}
+
+// The plans side by side, as where the original has a member choose one: a coloured head, the facts of the plan in rows, and what choosing it would do.
+async function showPlans() {
+  const a = state.account.account, {plans} = await call('plans.list'), current = plans.find(p => p.current), pending = a.pending;
+  const row = (label, value) => el('div', {class: 'lb-plan-row'}, el('p', {class: 'muted'}, label), el('p', {}, value));
+  collection.replaceChildren();
+  put(detail, el('div', {class: 'lb-plans-head'}, el('p', {class: 'muted'}, link('account', {}, 'Plan and billing'), ' › Change plan'), el('h2', {'data-plans': 'true'}, 'Choose the plan that\u2019s right for you'),
+      el('p', {class: 'body-text'}, 'Your plan: ' + current.name + ' · ' + money(current.price_cents) + ' a month · paid through ' + when(a.paid_through) + '. Pending change: ' +
+        (!pending ? 'none' : pending.kind === 'cancel' ? 'cancellation at ' + when(pending.due_at) : 'downgrade to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' at ' + when(pending.due_at)) + '.')),
+    el('div', {class: 'lb-plans'}, plans.map(p => el('div', {class: 'lb-plan' + (p.current ? ' current' : ''), 'data-plan-id': p.plan_id}, el('div', {class: 'lb-plan-head'}, el('h3', {}, p.name, p.current ? chip('Current') : null), el('p', {}, p.quality)),
+      row('Monthly price', money(p.price_cents)), row('Video quality', p.quality), row('Profiles', 'Up to ' + p.max_profiles), row('Compared with your plan', p.move === 'none' ? 'This is your plan' : p.move === 'upgrade' ? 'An upgrade' : 'A downgrade'),
+      row('If you choose it', p.can_move_now ? (p.move === 'none' ? 'The pending change is cleared' : (p.move === 'upgrade' ? 'Takes effect at once, ' : 'Takes effect ') + when(p.takes_effect)) : 'Not possible now: ' + p.blockers.map(blocker).join('; ')),
+      buttons(!(p.current && !pending) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: p.current ? 'Keep ' + p.name + '?' : 'Move to ' + p.name + '?', note: p.current ? 'The pending change is cleared and the plan stays as it is.' : p.move === 'downgrade' ? 'A downgrade takes effect when the paid period ends.' : null, submit: p.current ? 'Keep ' + p.name : 'Confirm',
+        build: () => ({name: 'plan.change', args: {id: p.plan_id}})}), true))))),
+    el('p', {class: 'muted lb-pad'}, 'An upgrade is charged from the next period. A downgrade or a cancellation waits for the end of the paid period, and can be undone until then on the Plan and billing page.'));
+}
+
+async function showNotifications() {
+  const {notifications} = await call('notifications.list', {limit: 100}), names = new Map((await call('profiles.list')).profiles.map(p => [p.profile_id, p.name]));
+  collection.replaceChildren();
+  put(detail, el('h2', {class: 'lb-section'}, 'Notifications'), notifications.length ? el('div', {class: 'lb-table'}, [...notifications].reverse().map(n => el('article', {class: 'lb-note'}, el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, (NOTICES[n.kind] || label(n.kind)) + (n.profile_id && names.has(n.profile_id) ? ' · For ' + names.get(n.profile_id) : '') + ' · ' + when(n.at))))) : el('p', {class: 'empty'}, 'No notifications.'));
+}
+// Where every picture and every fact of the catalog comes from, and under which licence it is shown.
+let credits = null;
+async function showCredits() {
+  collection.replaceChildren();
+  if (!credits) { const r = await fetch('/credits.json'); if (!r.ok) throw Error('The credits could not be read.'); credits = await r.json(); }
+  const groups = new Map(); for (const p of credits.pictures) groups.set(p.title, [...(groups.get(p.title) || []), p]);
+  put(detail, el('div', {class: 'lb-sheet'}, el('h2', {'data-credits': 'true'}, 'Credits and licences'),
+      el('p', {class: 'body-text'}, 'The Lanternbox catalog is made of real films that are in the public domain in the United States or that their makers released under a Creative Commons licence. Collected ' + when(credits.retrieved.from + 'T12:00:00Z').replace(/,? \d{1,2}:\d{2}.*$/, '') + '.'),
+      el('h3', {}, 'Sources'), credits.sources.map(x => el('p', {class: 'lb-credit'}, el('a', {href: x.url, rel: 'noreferrer', target: '_blank'}, x.name), ' · ', x.license_url ? el('a', {href: x.license_url, rel: 'noreferrer', target: '_blank'}, x.license) : x.license)),
+      el('p', {class: 'muted'}, 'Names, years, directors, cast, genres and running times: Wikidata. Synopses: the opening sentences of the English Wikipedia article, by its contributors. Pictures: one frame of each film, from its copy at the Internet Archive.')),
+    el('h2', {class: 'lb-section'}, 'Pictures'), el('div', {class: 'lb-credits'}, [...groups].map(([title, list]) => el('article', {class: 'lb-credit-row', 'data-credit-title': title}, el('span', {class: 'lb-credit-pic'}, el('img', {src: '/pics/' + list[0].file, alt: '', loading: 'lazy'})),
+      el('div', {}, el('h3', {}, title), el('p', {}, list[0].rights.status, list[0].rights.credit ? ' · ' + list[0].rights.credit : ''), el('p', {class: 'muted'}, list[0].rights.basis),
+        el('p', {class: 'muted'}, list.length + (list.length === 1 ? ' picture: ' : ' pictures: '), list.flatMap((p, n) => [n ? ', ' : '', el('a', {href: p.source, rel: 'noreferrer', target: '_blank'}, p.part || 'the film')])))))));
+}
+// The address decides the page. An unknown or empty address opens Home.
+function readAddress() {
+  const [path, search = ''] = location.hash.replace(/^#\/?/, '').split('?'), [view, a] = path.split('/').map(decodeURIComponent), query = new URLSearchParams(search);
+  state.view = ['browse', 'title', 'profiles', 'account', 'plans', 'notifications', 'credits'].includes(view) && (view !== 'title' || a) ? view : 'browse';
+  if (state.view === 'title') state.title = a; else if (state.view === 'browse') { state.title = null; state.query = query.get('q') || ''; state.kind = query.get('kind') || ''; state.availability = query.get('availability') || ''; }
+  if (state.view === 'profiles' && a) state.profile = a;
+}
+async function refresh() {
+  try {
+    say('Loading…'); readAddress();
+    state.tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    state.account = await call('account.get');
+    state.account.plan_name = (await call('plans.list')).plans.find(p => p.current)?.name;
+    const profiles = (await call('profiles.list')).profiles, a = state.account.account;
+    if (state.as && !profiles.some(p => p.profile_id === state.as)) state.as = null;
+    if (state.as === null && kept('lb-as') === null) state.as = a.owner_profile_id;
+    keep('lb-as', state.as ?? '');
+    const shown = state.view === 'title' ? 'browse' : state.view === 'plans' ? 'account' : state.view, viewer = profiles.find(p => p.profile_id === state.as);
+    nav.replaceChildren(...VIEWS.map(([id, label]) => link(id === 'browse' ? browsePath({q: '', kind: '', availability: ''}) : id, {'data-view': id, 'aria-current': id === shown ? 'page' : false, 'aria-label': id === 'notifications' ? label : null, class: id === 'notifications' ? 'lb-bell' : ''}, id === 'notifications' ? icon('bell') : label)));
+    const search = el('input', {name: 'query', type: 'search', value: state.query, placeholder: 'Titles, genres, words', 'aria-label': 'Search the catalog'});
+    put(tools, el('form', {class: 'lb-search', role: 'search', onsubmit: e => { e.preventDefault(); go(browsePath({q: search.value.trim()})); }}, icon('search', 18), search),
+      el('button', {type: 'button', id: 'refresh', class: 'lb-plain', 'aria-label': 'Refresh', title: 'Refresh', onclick: refresh}, icon('refresh')),
+      el('label', {class: 'lb-as'}, viewer ? face(viewer) : el('span', {class: 'lb-face none', 'aria-hidden': 'true'}), el('span', {class: 'lb-hide'}, 'Viewing as'),
+        el('select', {name: 'viewing-as', onchange: e => { state.as = e.target.value || null; keep('lb-as', e.target.value); refresh(); }}, [['', 'Nobody (whole catalog)'], ...profiles.map(p => [p.profile_id, p.name + ' · up to ' + p.maturity_ceiling])].map(([v, label]) => el('option', {value: v, selected: v === (state.as ?? '')}, label)))));
+    tabs.hidden = true; tabs.replaceChildren();
+    document.body.dataset.view = state.view;
+    if (!['browse', 'title', 'profiles'].includes(state.view)) collection.replaceChildren();
+    await ({browse: () => showBrowse(profiles), title: () => showTitle(profiles), profiles: () => showProfiles(profiles), account: showAccount, plans: showPlans, notifications: showNotifications, credits: showCredits})[state.view]();
+    document.title = (state.view === 'title' ? detail.querySelector('[data-title-id]')?.firstChild?.textContent ?? 'Title' : state.view === 'plans' ? 'Change plan' : (VIEWS.find(v => v[0] === state.view) || [0, 'Credits'])[1]) + ' · Lanternbox';
+    say((state.account.plan_name ?? '') + ' plan · ' + label(a.status) + ' · ' + when(state.account.now) + ' Eastern Time');
+    // A new page starts at its top, so its title is in view.
+    if (state.top) { scrollTo(0, 0); state.top = false; }
+  } catch (e) { say(e.message, true); }
+}
+document.title = 'Lanternbox'; document.body.dataset.app = APP;
+document.querySelector('#app').replaceChildren(el('div', {class: 'lb-shell'},
+  el('header', {class: 'lb-top'}, link('browse', {class: 'lb-brand'}, el('h1', {}, 'LANTERNBOX')), nav, tools), tabs,
+  el('main', {class: 'lb-main'}, detail, collection), el('footer', {class: 'lb-foot'}, status, el('p', {class: 'lb-foot-links'}, link('credits', {'data-view': 'credits'}, 'Credits and licences'), ' · ', link('account', {}, 'Account'), ' · ', link('profiles', {}, 'Manage profiles')))), dialog);
+addEventListener('hashchange', () => { state.top = true; state.shown = 30; state.bills = 12; refresh(); });
+(async () => {
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) { history.replaceState(null, '', location.pathname + '#/browse'); ({csrf: state.csrf} = await request('/session', 'POST', {token})); }
+    else ({csrf: state.csrf} = await request('/session'));
+    try { const r = await fetch('/pics/index.json'); if (r.ok) pictures = new Set(await r.json()); } catch { /* the page still works without pictures */ }
+    await refresh();
+  } catch (e) { say(e.message, true); }
+})();
