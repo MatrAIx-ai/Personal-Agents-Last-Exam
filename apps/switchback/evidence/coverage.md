@@ -152,6 +152,10 @@ Every site, policy, closure and alert of the two real-derived fixtures that is n
 | desert-rivers | alerts | mixed | 1: al-0009 | Posted on the page in early 2025; gone from the June 12, 2025 page. |
 | desert-rivers | alerts | mixed | 1: al-0010 | Start date is published; the order is listed in April 2026 and gone by July 17, 2026. |
 
+## Other bookers' claims
+
+Other bookers' claims are synthetic, drawn at the generator's built-in density (Friday and Saturday nights 42% taken, Sunday 12%, other nights 6%, alike over the 180-day window). Calibration on real availability is pending a hand capture: fixtures/generate.cjs reads an optional fixtures/calibration/claims.json (busy weekends, quiet weekdays, lead time to fill) when one is committed; none is yet.
+
 ## Sources
 
 | Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |

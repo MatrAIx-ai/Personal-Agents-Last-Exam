@@ -17,6 +17,12 @@
 //
 // Run: node fixtures/generate.cjs          writes every file
 //      node fixtures/generate.cjs --check  fails if any committed file differs
+//
+// Other bookers' claims follow a density (busy weekends, quiet weekdays, nights
+// near the clock fuller than far ones). Without a calibration file it is the
+// built-in one below, and the output is byte-identical to earlier runs. An
+// optional summary of hand-saved availability pages, fixtures/calibration/claims.json
+// (or --calibration <file>), replaces it; see readCalibration.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -283,7 +289,51 @@ function localStamp(value, offset, clockDate) {
   return `${value}:00${offset}`;
 }
 
-function large(name) {
+// Default density of other bookers' claims: the share of open site-nights taken,
+// by night of the week, for every night of the released window alike.
+const DEFAULT_TAKEN = {mon: 0.06, tue: 0.06, wed: 0.06, thu: 0.06, fri: 0.42, sat: 0.42, sun: 0.12};
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const CALIBRATION_FILE = path.join(__dirname, 'calibration', 'claims.json');
+
+// The optional calibration, a small JSON summary of hand-saved availability pages:
+//   {"schema": "switchback.claims-calibration.v1",
+//    "taken_share": {"mon": .., "tue": .., "wed": .., "thu": .., "fri": .., "sat": .., "sun": ..},
+//    "lead_factor": [{"max_days": 14, "factor": 1.6}, {"max_days": 60, "factor": 1.1}, {"max_days": 180, "factor": 0.7}],
+//    "fixtures": {"high-country": {"taken_share": {..}, "lead_factor": [..]}},   (optional, per fixture)
+//    "source": {"captured_at": "..", "pages": n, "campgrounds": n, "note": ".."}}
+// taken_share is the share of a campground's site-nights shown taken at capture, by
+// night of the week; lead_factor scales it by days from the clock to the night (the
+// first bucket whose max_days is at least that many days applies; past the last, 1).
+// A missing file means the built-in density.
+function readCalibration(file = CALIBRATION_FILE) {
+  if (!file || !fs.existsSync(file)) return null;
+  const raw = fs.readFileSync(file, 'utf8'), c = JSON.parse(raw);
+  if (c.schema !== 'switchback.claims-calibration.v1') throw Error(`${file}: schema must be switchback.claims-calibration.v1`);
+  const checkPart = (part, where) => {
+    for (const [k, v] of Object.entries(part.taken_share || {})) if (!DAYS.includes(k) || typeof v !== 'number' || v < 0 || v > 1) throw Error(`${where}: taken_share.${k} must be a share from 0 to 1 for a day mon..sun`);
+    let last = -1;
+    for (const b of part.lead_factor || []) {
+      if (!Number.isInteger(b.max_days) || b.max_days <= last || typeof b.factor !== 'number' || b.factor < 0) throw Error(`${where}: lead_factor buckets need rising whole max_days and a factor of 0 or more`);
+      last = b.max_days;
+    }
+  };
+  checkPart(c, file);
+  for (const [name, part] of Object.entries(c.fixtures || {})) { if (!LARGE[name]) throw Error(`${file}: unknown fixture ${name}`); checkPart(part, `${file} fixtures.${name}`); }
+  return {...c, file: path.relative(path.join(__dirname, '..'), file), sha256: crypto.createHash('sha256').update(raw).digest('hex')};
+}
+
+// The chance that another booker holds an open night, under the calibration if any.
+function claimDensity(name, calibration, clockDate) {
+  const part = {...(calibration || {}), ...((calibration && calibration.fixtures && calibration.fixtures[name]) || {})};
+  const taken = {...DEFAULT_TAKEN, ...(part.taken_share || {})}, lead = part.lead_factor || [];
+  return d => {
+    const ahead = Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(clockDate + 'T00:00:00Z')) / 86400000);
+    const bucket = lead.find(b => ahead <= b.max_days);
+    return Math.min(1, taken[DAYS[weekday(d)]] * (bucket ? bucket.factor : 1));
+  };
+}
+
+function large(name, calibration = null) {
   const spec = LARGE[name], rand = rng(spec.seed);
   const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
   const pick = list => list[Math.floor(rand() * list.length)];
@@ -427,13 +477,14 @@ function large(name) {
 
   // Other bookers in the 180-day released window: busy weekends, quiet weekdays,
   // only on open nights. One claim per site per 45-day block lists the nights
-  // taken in that block.
-  const claims = [];
+  // taken in that block. One draw per open night whatever the density, so the
+  // built-in density gives the same draws, and bytes, as before.
+  const claims = [], density = claimDensity(name, calibration, clockDate);
   const released = nights(clockDate, addDays(clockDate, 180));
   for (const s of sites) {
     for (let b = 0; b < released.length; b += 45) {
       const block = released.slice(b, b + 45).filter(d => !taken.has(s.id + '|' + d) && !scheduled.has(s.id + '|' + d) && !closed(s, d) &&
-        chance([5, 6].includes(weekday(d)) ? 0.42 : weekday(d) === 0 ? 0.12 : 0.06));
+        chance(density(d)));
       for (let i = 0; i < block.length; i += 14) {
         const part = block.slice(i, i + 14);
         for (const d of part) taken.add(s.id + '|' + d);
@@ -730,16 +781,16 @@ function schedule(template, times) {
 
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
-function templates() {
+function templates({calibration = null} = {}) {
   const out = {minimal: minimalTemplate()};
   const seeds = {minimal: minimal()}, filled = {}, labels = {};
   filled.minimal = fillQuietMonths('minimal', seeds.minimal, {seed: 20250101, clock: out.minimal.initial_time});
   for (const name of Object.keys(LARGE)) {
-    const built = large(name);
+    const built = large(name, calibration);
     seeds[name] = built.seed;
     out[name] = largeTemplate(name, built);
     filled[name] = fillQuietMonths(name, built.seed, LARGE[name]);
-    labels[name] = provenanceLabels(name, built);
+    labels[name] = provenanceLabels(name, built, calibration);
   }
   return {templates: out, seeds, filled, labels};
 }
@@ -749,7 +800,7 @@ function templates() {
 // comes from the source named (its posting time, where a page gives only a
 // date or none, is set by the generator); mixed: part of it is inferred or set
 // here, as the note says; synthetic: made up. Record IDs are the generator's.
-function provenanceLabels(name, built) {
+function provenanceLabels(name, built, calibration) {
   const seed = built.seed, real = Object.fromEntries(REAL.fixtures[name].map(f => [f.slot, f]));
   const policyKey = id => Object.keys(REAL.policies).find(k => REAL.policies[k].id === id);
   const facilitySources = f => [...new Set([...real[f.id].sources.facility, ...real[f.id].sources.fees, ...real[f.id].sources.season])].sort();
@@ -771,13 +822,17 @@ function provenanceLabels(name, built) {
     alerts: Object.fromEntries(seed.alerts.map(a => { const l = built.labels.alerts[a.id];
       return [a.id, {label: l.label, sources: l.label === 'synthetic' ? [] : l.source, ...(l.note ? {note: l.note} : {})}]; })),
     synthetic: ['holder', 'wallet', 'equipment', 'companions', 'reservations', 'payments', 'claims', 'scenario schedule events'],
+    // Present only when a calibration file was used: the claims stay synthetic, drawn at its density.
+    ...(calibration ? {claims_calibration: {file: calibration.file, sha256: calibration.sha256, source: calibration.source || null}} : {}),
   };
 }
 
 // Every output file, keyed by its path under fixtures/. Claim-times files are
 // read from disk; a missing one is drawn from OS entropy when `draw` is set.
-function build({draw = false, dir = __dirname} = {}) {
-  const {templates: t, seeds, labels} = templates(), files = {};
+// calibration: a readCalibration() result, or undefined to read fixtures/calibration/claims.json if present.
+function build({draw = false, dir = __dirname, calibration} = {}) {
+  if (calibration === undefined) calibration = readCalibration();
+  const {templates: t, seeds, labels} = templates({calibration}), files = {};
   for (const [name, template] of Object.entries(t)) {
     files[`${name}.json`] = json(seeds[name]);
     if (labels[name]) files[`provenance/${name}.json`] = json(labels[name]);
@@ -795,11 +850,12 @@ function build({draw = false, dir = __dirname} = {}) {
   return files;
 }
 
-module.exports = {build, templates, schedule, drawTimes, claimWindow, rng, LARGE};
+module.exports = {build, templates, schedule, drawTimes, claimWindow, rng, LARGE, readCalibration, DEFAULT_TAKEN};
 
 if (require.main === module) {
   const check = process.argv.includes('--check');
-  const files = build({draw: !check});
+  const at = process.argv.indexOf('--calibration');
+  const files = build({draw: !check, calibration: readCalibration(at > 0 ? path.resolve(process.argv[at + 1]) : CALIBRATION_FILE)});
   let drift = 0;
   for (const [rel, content] of Object.entries(files)) {
     const file = path.join(__dirname, rel);

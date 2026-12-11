@@ -26,6 +26,34 @@ test('the generator reproduces every committed fixture, schedule and the manifes
   assert.equal(load('app.json').fixtures.seed, 'fixtures/minimal.json');
 });
 
+test('an optional claims calibration file changes only the other bookers\' density; without one the bytes are the committed ones', () => {
+  const os = require('node:os');
+  assert.ok(!fs.existsSync(path.join(root, 'fixtures/calibration/claims.json')), 'no calibration is committed yet: the default density is in force');
+  const absent = generator.build({calibration: null});
+  for (const [rel, content] of Object.entries(absent)) assert.equal(fs.readFileSync(path.join(root, 'fixtures', rel), 'utf8'), content, rel);
+  // The built-in density written out as a file gives the same fixtures, apart from the label naming the file.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'switchback-calibration-'));
+  const write = (name, body) => { const f = path.join(dir, name); fs.writeFileSync(f, JSON.stringify({schema: 'switchback.claims-calibration.v1', ...body})); return generator.readCalibration(f); };
+  try {
+    const same = generator.build({calibration: write('same.json', {taken_share: generator.DEFAULT_TAKEN, source: {note: 'test'}})});
+    for (const name of FIXTURES) assert.equal(same[`${name}.json`], absent[`${name}.json`], name);
+    assert.equal(JSON.parse(same['provenance/high-country.json']).claims_calibration.source.note, 'test');
+    assert.equal(JSON.parse(absent['provenance/high-country.json']).claims_calibration, undefined);
+    // No one books: no claims. Everyone books near the clock: more claims, in the first weeks.
+    const none = generator.build({calibration: write('none.json', {taken_share: {mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0, sun: 0}})});
+    const busy = generator.build({calibration: write('busy.json', {lead_factor: [{max_days: 30, factor: 2.5}]})});
+    for (const name of ['high-country', 'desert-rivers']) {
+      const nights = files => JSON.parse(files[`${name}.json`]).claims.flatMap(c => c.nights);
+      assert.equal(nights(none).length, 0, name);
+      const clock = generator.LARGE[name].clock.slice(0, 10), soon = list => list.filter(d => d <= addDays(clock, 30)).length;
+      assert.ok(soon(nights(busy)) > 1.5 * soon(nights(absent)), name + ': nights in the first 30 days');
+      assert.equal(minimalUnchanged(busy, absent), true);
+    }
+    assert.throws(() => write('bad.json', {taken_share: {fri: 1.5}}), /share from 0 to 1/);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+  function minimalUnchanged(a, b) { return a['minimal.json'] === b['minimal.json']; }
+});
+
 test('the package registry for a direct Host start lists this version at the manifest clock', () => {
   const registry = load('registry.json'), manifest = load('app.json');
   assert.deepEqual(registry.apps, [{app_id: manifest.app_id, version: manifest.version, path: '.'}]);

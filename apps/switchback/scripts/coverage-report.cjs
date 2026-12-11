@@ -211,6 +211,7 @@ function report() {
       edits.push(...groups.values());
     }
   }
+  const calibrated = ['high-country', 'desert-rivers'].map(name => JSON.parse(fs.readFileSync(path.join(ROOT, `fixtures/provenance/${name}.json`), 'utf8')).claims_calibration || null);
   return {
     schema: 'switchback.coverage.v1',
     scope: 'Environment dataset coverage of the records each delivered Switchback fixture loads with env.load_seed (and the Mail seed used by the publisher), counted over represented occurrence dates.',
@@ -225,6 +226,14 @@ function report() {
     global: {distinct_dates: g.length, earliest: g[0] || null, latest: g.at(-1) || null, empty_months: globalMonths.filter(m => !m.distinct_dates).map(m => m.month), months: globalMonths},
     not_counted: {scenario_schedules: schedules},
     edits,
+    claims: {
+      label: 'synthetic',
+      density: calibrated.some(Boolean) ? 'calibrated' : 'built-in',
+      calibration: calibrated.find(Boolean) || null,
+      note: calibrated.some(Boolean)
+        ? 'Other bookers\' claims are synthetic, drawn at the density of the calibration file named, a summary of hand-saved availability pages.'
+        : 'Other bookers\' claims are synthetic, drawn at the generator\'s built-in density (Friday and Saturday nights 42% taken, Sunday 12%, other nights 6%, alike over the 180-day window). Calibration on real availability is pending a hand capture: fixtures/generate.cjs reads an optional fixtures/calibration/claims.json (busy weekends, quiet weekdays, lead time to fill) when one is committed; none is yet.',
+    },
   };
 }
 
@@ -268,6 +277,8 @@ function markdown(r) {
   L.push('- **High-country alerts.** The invented fire restriction that the default schedule lifts is replaced, under the same ID (so the schedule and checks (d) and (e) are unchanged), by the real 2026 drinking-water shut-off at the lake campground, from the park\'s campground page; the duplicate copy of that alert under another ID is gone. The 2025 smoke advisory has no real counterpart on the saved pages (forest alert pages of June to August 2025, park conditions pages of June and August 2025, campground pages) and stays labelled synthetic.', '');
   L.push('| Fixture | Kind | Label | Records | Note |', '| :--- | :--- | :--- | :--- | :--- |');
   for (const e of r.edits) L.push(`| ${e.fixture} | ${e.kind} | ${e.label} | ${e.ids.length}: ${e.ids.join(', ')} | ${(e.note || '').replace(/\|/g, '/')} |`);
+  L.push('', '## Other bookers\' claims', '');
+  L.push(r.claims.note + (r.claims.calibration ? ` File: \`${r.claims.calibration.file}\` (SHA-256 \`${r.claims.calibration.sha256}\`).` : ''));
   L.push('', '## Sources', '');
   L.push('| Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |');
   L.push('| :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |');
