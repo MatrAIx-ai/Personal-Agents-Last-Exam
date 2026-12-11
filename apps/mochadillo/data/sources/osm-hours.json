@@ -1,0 +1,819 @@
+{
+ "file": "osm-hours.json",
+ "source_id": "osm-opening-hours",
+ "title": "Opening and closing times by weekday of cafés and fast-food places with opening_hours around Denver and Boulder, Colorado (aggregate)",
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL-1.0",
+ "cite": "Set stores[].weekly_source_id to \"osm-opening-hours\" only for a store whose weekly hours satisfy store_rule; check-dataset.cjs tests every such store against store_ranges.",
+ "artifacts": [
+  {
+   "artifact_id": "overpass-response",
+   "kind": "response",
+   "url": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+   "method": "POST",
+   "http_status": 200,
+   "fetched_at": "2026-12-02T01:47:57Z",
+   "retrieved": "2026-12-02",
+   "bytes": 213271,
+   "sha256": "bff889136d88ca267d8321463f7120b66abadbff4536d2a4a6bd47b733a70420",
+   "request": "POST form field data = query (below)",
+   "query": "[out:json][timeout:120];\n(\n  nwr[\"amenity\"~\"^(cafe|fast_food)$\"][\"opening_hours\"](39.614,-105.110,39.914,-104.600);\n  nwr[\"amenity\"~\"^(cafe|fast_food)$\"][\"opening_hours\"](39.956,-105.301,40.095,-105.178);\n);\nconvert hours ::id=id(), osm_type=type(), amenity=t[\"amenity\"], cuisine=t[\"cuisine\"], drive_through=t[\"drive_through\"], opening_hours=t[\"opening_hours\"];\nout;\n",
+   "osm_base": "2026-12-02T01:46:18Z",
+   "note": "Live Overpass query on a public Overpass API instance; the main overpass-api.de endpoint refused the connection from the fetching host, so no regional extract was needed. The query keeps only amenity, cuisine, drive_through and opening_hours (no names or coordinates); the raw response is not redistributed and no element ID, name, location or raw opening_hours value is stored here."
+  },
+  {
+   "artifact_id": "osm-copyright-page",
+   "kind": "response",
+   "url": "https://www.openstreetmap.org/copyright",
+   "method": "GET",
+   "http_status": 200,
+   "fetched_at": "2026-12-02T02:12:38Z",
+   "retrieved": "2026-12-02",
+   "bytes": 21380,
+   "sha256": "e2073d7828a8e9efe01cd30ef8cad2e038e46d8c7cc86a88f1c4a82729ac3855",
+   "note": "Licence and attribution terms page."
+  }
+ ],
+ "facts": [
+  {
+   "fact_id": "osm-hours-denver-boulder",
+   "source_id": "osm-opening-hours",
+   "url": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+   "terms": "Open Database License (ODbL) 1.0, attribution \"© OpenStreetMap contributors\" (https://www.openstreetmap.org/copyright). This file is a derived database of OpenStreetMap data and stays under the ODbL as its own file; Mochadillo store weekly hours that cite it (stores[].weekly_source_id) are derived from it and keep the ODbL and the attribution.",
+   "retrieved": "2026-12-02",
+   "sha256": "bff889136d88ca267d8321463f7120b66abadbff4536d2a4a6bd47b733a70420",
+   "http_status": 200,
+   "osm_base": "2026-12-02T01:46:18Z",
+   "generator": "Overpass API 0.7.62.4 2390de5a",
+   "places": {
+    "matched": 992,
+    "cafe": 321,
+    "fast_food": 671,
+    "parsed": 985,
+    "unparsed": 7
+   },
+   "units": "minutes after local midnight; a closing time above 1440 falls after midnight",
+   "parsing": "opening_hours subset: \"24/7\"; rules separated by \";\" (or \",\" before a weekday) applied in order, a later rule replacing the hours of the weekdays it names; weekday selectors Mo..Su with ranges (wrapping, as Fr-Mo) and lists; time spans HH:MM-HH:MM, several per day, an end at or before the start closing after midnight; \"off\"/\"closed\"; weekdays no rule names are closed. Public-holiday rules (\"PH ...\") and single-date exceptions (\"Dec 25 off\") are ignored, as they do not change weekly hours. Values using months or seasons, school holidays, sun times, week numbers, open ends (\"+\"), comments or fallback rules (\"||\") are not parsed and are counted as unparsed. A place's day runs from its first opening to its last closing; a place open 00:00-24:00 (or 24/7) counts as open all day and is left out of the time distributions.",
+   "store_rule": "Weekly hours derive from this aggregate when, on every weekday, either the store is closed and at least 5% of all places are closed that weekday, or it opens within [p05, p95] of the opening times and closes within [p05, p95] of the closing times of all places (cafés and fast-food places) for that weekday, and before midnight (the App's own rule). store_ranges holds those bounds; share_open_by_0600 is reported, not required.",
+   "store_ranges": {
+    "mon": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": false
+    },
+    "tue": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": false
+    },
+    "wed": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": false
+    },
+    "thu": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": false
+    },
+    "fri": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": false
+    },
+    "sat": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": false
+    },
+    "sun": {
+     "open": [
+      300,
+      660
+     ],
+     "close": [
+      840,
+      1439
+     ],
+     "closed_allowed": true
+    }
+   },
+   "weekdays": {
+    "all": {
+     "mon": {
+      "places": 985,
+      "closed": 24,
+      "closed_share": 0.024,
+      "open_all_day": 22,
+      "closes_after_midnight": 76,
+      "share_open_by_0600": 0.322,
+      "opening_min": {
+       "n": 939,
+       "min": 240,
+       "p05": 300,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 600,
+       "p90": 645,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 939,
+       "min": 600,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1080,
+       "p50": 1260,
+       "p75": 1380,
+       "p90": 1440,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "tue": {
+      "places": 985,
+      "closed": 19,
+      "closed_share": 0.019,
+      "open_all_day": 23,
+      "closes_after_midnight": 77,
+      "share_open_by_0600": 0.321,
+      "opening_min": {
+       "n": 943,
+       "min": 240,
+       "p05": 300,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 600,
+       "p90": 645,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 943,
+       "min": 720,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1080,
+       "p50": 1260,
+       "p75": 1380,
+       "p90": 1440,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "wed": {
+      "places": 985,
+      "closed": 6,
+      "closed_share": 0.006,
+      "open_all_day": 23,
+      "closes_after_midnight": 77,
+      "share_open_by_0600": 0.317,
+      "opening_min": {
+       "n": 956,
+       "min": 240,
+       "p05": 300,
+       "p10": 315,
+       "p25": 360,
+       "p50": 420,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 956,
+       "min": 720,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1080,
+       "p50": 1260,
+       "p75": 1380,
+       "p90": 1440,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "thu": {
+      "places": 985,
+      "closed": 4,
+      "closed_share": 0.004,
+      "open_all_day": 23,
+      "closes_after_midnight": 78,
+      "share_open_by_0600": 0.316,
+      "opening_min": {
+       "n": 958,
+       "min": 240,
+       "p05": 300,
+       "p10": 315,
+       "p25": 360,
+       "p50": 420,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 990
+      },
+      "closing_min": {
+       "n": 958,
+       "min": 720,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1080,
+       "p50": 1260,
+       "p75": 1380,
+       "p90": 1440,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "fri": {
+      "places": 985,
+      "closed": 2,
+      "closed_share": 0.002,
+      "open_all_day": 22,
+      "closes_after_midnight": 100,
+      "share_open_by_0600": 0.315,
+      "opening_min": {
+       "n": 961,
+       "min": 0,
+       "p05": 300,
+       "p10": 330,
+       "p25": 360,
+       "p50": 420,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 1020
+      },
+      "closing_min": {
+       "n": 961,
+       "min": 720,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1080,
+       "p50": 1260,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1560,
+       "max": 1770
+      }
+     },
+     "sat": {
+      "places": 985,
+      "closed": 37,
+      "closed_share": 0.038,
+      "open_all_day": 24,
+      "closes_after_midnight": 100,
+      "share_open_by_0600": 0.303,
+      "opening_min": {
+       "n": 924,
+       "min": 240,
+       "p05": 300,
+       "p10": 330,
+       "p25": 360,
+       "p50": 450,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 924,
+       "min": 720,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1125,
+       "p50": 1290,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1560,
+       "max": 1860
+      }
+     },
+     "sun": {
+      "places": 985,
+      "closed": 87,
+      "closed_share": 0.088,
+      "open_all_day": 21,
+      "closes_after_midnight": 80,
+      "share_open_by_0600": 0.264,
+      "opening_min": {
+       "n": 877,
+       "min": 0,
+       "p05": 300,
+       "p10": 330,
+       "p25": 390,
+       "p50": 480,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 877,
+       "min": 120,
+       "p05": 840,
+       "p10": 900,
+       "p25": 1110,
+       "p50": 1260,
+       "p75": 1380,
+       "p90": 1440,
+       "p95": 1500,
+       "max": 1860
+      }
+     }
+    },
+    "cafe": {
+     "mon": {
+      "places": 320,
+      "closed": 18,
+      "closed_share": 0.056,
+      "open_all_day": 3,
+      "closes_after_midnight": 2,
+      "share_open_by_0600": 0.295,
+      "opening_min": {
+       "n": 299,
+       "min": 240,
+       "p05": 270,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 450,
+       "p90": 600,
+       "p95": 660,
+       "max": 720
+      },
+      "closing_min": {
+       "n": 299,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1230,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1665
+      }
+     },
+     "tue": {
+      "places": 320,
+      "closed": 13,
+      "closed_share": 0.041,
+      "open_all_day": 3,
+      "closes_after_midnight": 2,
+      "share_open_by_0600": 0.29,
+      "opening_min": {
+       "n": 304,
+       "min": 240,
+       "p05": 270,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 450,
+       "p90": 600,
+       "p95": 660,
+       "max": 900
+      },
+      "closing_min": {
+       "n": 304,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1230,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1665
+      }
+     },
+     "wed": {
+      "places": 320,
+      "closed": 2,
+      "closed_share": 0.006,
+      "open_all_day": 3,
+      "closes_after_midnight": 2,
+      "share_open_by_0600": 0.28,
+      "opening_min": {
+       "n": 315,
+       "min": 240,
+       "p05": 270,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 450,
+       "p90": 630,
+       "p95": 660,
+       "max": 900
+      },
+      "closing_min": {
+       "n": 315,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1230,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1665
+      }
+     },
+     "thu": {
+      "places": 320,
+      "closed": 1,
+      "closed_share": 0.003,
+      "open_all_day": 3,
+      "closes_after_midnight": 2,
+      "share_open_by_0600": 0.279,
+      "opening_min": {
+       "n": 316,
+       "min": 240,
+       "p05": 270,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 450,
+       "p90": 630,
+       "p95": 660,
+       "max": 990
+      },
+      "closing_min": {
+       "n": 316,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1245,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1665
+      }
+     },
+     "fri": {
+      "places": 320,
+      "closed": 1,
+      "closed_share": 0.003,
+      "open_all_day": 2,
+      "closes_after_midnight": 2,
+      "share_open_by_0600": 0.279,
+      "opening_min": {
+       "n": 317,
+       "min": 0,
+       "p05": 270,
+       "p10": 300,
+       "p25": 360,
+       "p50": 420,
+       "p75": 480,
+       "p90": 630,
+       "p95": 660,
+       "max": 990
+      },
+      "closing_min": {
+       "n": 317,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1260,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1665
+      }
+     },
+     "sat": {
+      "places": 320,
+      "closed": 15,
+      "closed_share": 0.047,
+      "open_all_day": 2,
+      "closes_after_midnight": 3,
+      "share_open_by_0600": 0.226,
+      "opening_min": {
+       "n": 303,
+       "min": 240,
+       "p05": 300,
+       "p10": 300,
+       "p25": 390,
+       "p50": 420,
+       "p75": 480,
+       "p90": 630,
+       "p95": 660,
+       "max": 900
+      },
+      "closing_min": {
+       "n": 303,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1260,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1860
+      }
+     },
+     "sun": {
+      "places": 320,
+      "closed": 33,
+      "closed_share": 0.103,
+      "open_all_day": 2,
+      "closes_after_midnight": 4,
+      "share_open_by_0600": 0.223,
+      "opening_min": {
+       "n": 285,
+       "min": 240,
+       "p05": 300,
+       "p10": 300,
+       "p25": 390,
+       "p50": 420,
+       "p75": 480,
+       "p90": 660,
+       "p95": 660,
+       "max": 900
+      },
+      "closing_min": {
+       "n": 285,
+       "min": 780,
+       "p05": 840,
+       "p10": 900,
+       "p25": 960,
+       "p50": 1080,
+       "p75": 1200,
+       "p90": 1320,
+       "p95": 1380,
+       "max": 1860
+      }
+     }
+    },
+    "fast_food": {
+     "mon": {
+      "places": 665,
+      "closed": 6,
+      "closed_share": 0.009,
+      "open_all_day": 19,
+      "closes_after_midnight": 74,
+      "share_open_by_0600": 0.334,
+      "opening_min": {
+       "n": 640,
+       "min": 240,
+       "p05": 300,
+       "p10": 360,
+       "p25": 360,
+       "p50": 480,
+       "p75": 600,
+       "p90": 645,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 640,
+       "min": 600,
+       "p05": 840,
+       "p10": 1140,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "tue": {
+      "places": 665,
+      "closed": 6,
+      "closed_share": 0.009,
+      "open_all_day": 20,
+      "closes_after_midnight": 75,
+      "share_open_by_0600": 0.335,
+      "opening_min": {
+       "n": 639,
+       "min": 240,
+       "p05": 300,
+       "p10": 360,
+       "p25": 360,
+       "p50": 480,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 639,
+       "min": 720,
+       "p05": 870,
+       "p10": 1140,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "wed": {
+      "places": 665,
+      "closed": 4,
+      "closed_share": 0.006,
+      "open_all_day": 20,
+      "closes_after_midnight": 75,
+      "share_open_by_0600": 0.334,
+      "opening_min": {
+       "n": 641,
+       "min": 240,
+       "p05": 300,
+       "p10": 360,
+       "p25": 360,
+       "p50": 480,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 641,
+       "min": 720,
+       "p05": 870,
+       "p10": 1140,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "thu": {
+      "places": 665,
+      "closed": 3,
+      "closed_share": 0.005,
+      "open_all_day": 20,
+      "closes_after_midnight": 76,
+      "share_open_by_0600": 0.334,
+      "opening_min": {
+       "n": 642,
+       "min": 240,
+       "p05": 300,
+       "p10": 360,
+       "p25": 360,
+       "p50": 480,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 642,
+       "min": 720,
+       "p05": 840,
+       "p10": 1140,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1500,
+       "max": 1740
+      }
+     },
+     "fri": {
+      "places": 665,
+      "closed": 1,
+      "closed_share": 0.002,
+      "open_all_day": 20,
+      "closes_after_midnight": 98,
+      "share_open_by_0600": 0.333,
+      "opening_min": {
+       "n": 644,
+       "min": 240,
+       "p05": 300,
+       "p10": 360,
+       "p25": 360,
+       "p50": 480,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 1020
+      },
+      "closing_min": {
+       "n": 644,
+       "min": 720,
+       "p05": 840,
+       "p10": 1080,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1380,
+       "p90": 1530,
+       "p95": 1560,
+       "max": 1770
+      }
+     },
+     "sat": {
+      "places": 665,
+      "closed": 22,
+      "closed_share": 0.033,
+      "open_all_day": 22,
+      "closes_after_midnight": 97,
+      "share_open_by_0600": 0.339,
+      "opening_min": {
+       "n": 621,
+       "min": 240,
+       "p05": 300,
+       "p10": 360,
+       "p25": 360,
+       "p50": 480,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 621,
+       "min": 720,
+       "p05": 900,
+       "p10": 1140,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1410,
+       "p90": 1530,
+       "p95": 1560,
+       "max": 1740
+      }
+     },
+     "sun": {
+      "places": 665,
+      "closed": 54,
+      "closed_share": 0.081,
+      "open_all_day": 19,
+      "closes_after_midnight": 76,
+      "share_open_by_0600": 0.283,
+      "opening_min": {
+       "n": 592,
+       "min": 0,
+       "p05": 300,
+       "p10": 330,
+       "p25": 360,
+       "p50": 510,
+       "p75": 600,
+       "p90": 660,
+       "p95": 660,
+       "max": 960
+      },
+      "closing_min": {
+       "n": 592,
+       "min": 120,
+       "p05": 900,
+       "p10": 1140,
+       "p25": 1260,
+       "p50": 1320,
+       "p75": 1380,
+       "p90": 1500,
+       "p95": 1560,
+       "max": 1740
+      }
+     }
+    }
+   }
+  }
+ ]
+}
