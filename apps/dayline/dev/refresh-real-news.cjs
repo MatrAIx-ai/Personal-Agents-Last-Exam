@@ -4,7 +4,7 @@
 // public sources whose terms permit reuse. It is the only file in the package that opens a network connection, and
 // nothing that tests, verifies or runs Dayline loads it (tests/business.test.cjs checks that).
 //
-//   DAYLINE_REFRESH_CONTACT='<contact URL>' node dev/refresh-real-news.cjs [--days 3] [--now ISO] [--raw DIR] [--dry-run]
+//   DAYLINE_REFRESH_CONTACT='<contact URL>' node dev/refresh-real-news.cjs [--days 3] [--history] [--anonymous] [--now ISO] [--raw DIR] [--dry-run]
 //
 // Run from the package directory, with network. Review `git diff --stat` and data/real-news/refresh-report.json before
 // committing: that review is the reviewed refresh mode. The contact goes into the User-Agent, as Wikimedia requires; it
@@ -15,6 +15,11 @@
 // fields cannot fit Dayline's limits without rewriting is dropped and reported. Pictures are taken only when their
 // licence is free and stated (Wikimedia Commons) or the agency credits itself; every other edition gets a Dayline
 // illustration, labelled as such. Validation runs on a temporary copy; on any failure nothing is replaced.
+//
+// --history adds the archive: from the Wikipedia source's `history.from`, a few fixed days of every earlier month, and from
+// each month's pages a fixed number of items chosen by a hash (never by content). Later refreshes keep the archive; items
+// removed at a review are in `declined_items` of dev/real-news-sources.json and are never chosen again. The Wikimedia
+// request rate is one a second by default; an archive run asks about a hundred day pages.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 
 const PKG = path.resolve(__dirname, '..');
@@ -183,14 +188,20 @@ const UNCLEAR = /copyright|no machine-readable author|unknown author|author unkn
 const credit = html => space(stripHtml(String(html).replace(/<a[^>]*\/wiki\/User_talk:[^>]*>[\s\S]*?<\/a>/gi, '')).replace(/\(\s*(talk|discussion|contribs)?\s*\)/gi, '')
   .replace(/\(\s*\)/g, '')).replace(/^(.+?) \( ?\1 ?\)$/, '$1').replace(/\s+,/g, ',');
 // ---------- the refresh ----------
-async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null, dryRun = false, contact = null, interval = CONFIG.limits.request_interval_ms, log = () => {}}) {
+async function refresh({fetch: get, now: nowArg, days, history = false, previous, out, raw = null, dryRun = false, contact = null, interval = CONFIG.limits.request_interval_ms, log = () => {}}) {
   // Whole seconds: every time the snapshot writes has the form 2026-12-03T20:52:18Z.
   const L = CONFIG.limits, nowMs = Math.floor(Date.parse(nowArg) / 1000) * 1000, now = iso(nowMs);
   if (!Number.isFinite(nowMs)) throw Error('--now must be a date-time');
   const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
-  const cutoff = nowMs - L.retention_days * 86400000;
+  const recentCutoff = nowMs - L.retention_days * 86400000;
+  // A source with a `history` window keeps its items back to that date (the archive: sampled Wikipedia day pages, a few
+  // items a month); every other source keeps the retention window only.
+  const cutoffOf = src => src.history ? Date.parse(src.history.from + 'T00:00:00Z') : recentCutoff;
+  const cutoff = recentCutoff;
   // Commons files a reviewer declined (dev/real-news-sources.json, blocked_commons_files): never taken again.
   const BLOCKED = new Map((CONFIG.blocked_commons_files || []).map(b => [b.file, b.reason]));
+  // Items declined at a review (dev/real-news-sources.json, declined_items): never taken again, and never chosen for the archive.
+  const DECLINED = new Map((CONFIG.declined_items || []).map(d => [d.id, d.reason]));
   let last = 0;
   async function fetchOnce(url, binary) {
     for (let attempt = 0; ; attempt++) {
@@ -222,17 +233,55 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
     try {
       if (src.kind === 'mediawiki-portal') {
         const pages = [];
-        for (let d = 0; d < (days ?? src.days); d++) {
-          const t = new Date(nowMs - d * 86400000), y = t.getUTCFullYear(), m = MONTHS[t.getUTCMonth()], day = t.getUTCDate();
+        const dayPage = async t => {
+          const y = t.getUTCFullYear(), m = MONTHS[t.getUTCMonth()], day = t.getUTCDate();
           const title = src.day_page.replace('{year}', y).replace('{month}', m).replace('{day}', day);
           const url = src.feed_url + '?action=parse&format=json&formatversion=2&prop=wikitext%7Crevid&page=' + encodeURIComponent(title);
           const data = JSON.parse(await fetchOnce(url));
-          if (!data.parse) { report.dropped.push({source: src.id, item: title, reason: 'no such day page'}); continue; }
+          if (!data.parse) { report.dropped.push({source: src.id, item: title, reason: 'no such day page'}); return null; }
           const revid = data.parse.revid, date = t.toISOString().slice(0, 10);
           report.requests.at(-1).revid = revid;
           const pageUrl = 'https://en.wikipedia.org/wiki/' + encodeURI(title.replace(/ /g, '_'));
           dayPages.push({title, url: pageUrl, revid, date});
-          pages.push({title, url: pageUrl, revid, date, label: day + ' ' + m + ' ' + y, items: portalItems(data.parse.wikitext, src.headings)});
+          return {title, url: pageUrl, revid, date, label: day + ' ' + m + ' ' + y, items: portalItems(data.parse.wikitext, src.headings)};
+        };
+        const recentDays = days ?? src.days;
+        for (let d = 0; d < recentDays; d++) { const page = await dayPage(new Date(nowMs - d * 86400000)); if (page) pages.push(page); }
+        // The archive (--history): a few fixed days of every earlier month back to the source's `history.from`, and from each
+        // month's pages the same number of items, one front page after another, chosen by a hash of the item and never by its
+        // content. Only these chosen items enter `fresh`; the rest are counted, not listed.
+        const archive = [];
+        if (history && src.history) {
+          const H = src.history, firstDay = Date.UTC(new Date(nowMs).getUTCFullYear(), new Date(nowMs).getUTCMonth(), new Date(nowMs).getUTCDate()) - (recentDays - 1) * 86400000;
+          const byMonth = new Map(), months = [];
+          for (let t = new Date(Date.parse(H.from + 'T00:00:00Z')); t.getTime() < firstDay; t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1))) {
+            const y = t.getUTCFullYear(), mo = t.getUTCMonth(), key = y + '-' + String(mo + 1).padStart(2, '0'), dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+            months.push(key); byMonth.set(key, []);
+            for (const day of H.days) {
+              if (day > dim || Date.UTC(y, mo, day) >= firstDay) continue;
+              const page = await dayPage(new Date(Date.UTC(y, mo, day)));
+              if (page) byMonth.get(key).push(page);
+            }
+          }
+          report.history = {from: H.from, per_month: H.per_month, days: H.days, months: {}};
+          for (const [mi, key] of months.entries()) {
+            const candidates = [];
+            for (const p of byMonth.get(key)) for (const it of p.items) {
+              if (!it.front) continue;
+              const headline = firstSentence(it.text), cited = it.cited.filter(c => https(c.url) && c.publisher).slice(0, 5);
+              if (!cited.length || !headline || headline.length > 300 || it.text.length > 20000 || [headline, it.text].some(t => MARKUP_LEFT.test(t))) continue;
+              const key = p.title + '|' + it.cited.map(c => c.url).sort().join(' ');
+              if (DECLINED.has(src.id + '-' + short(key))) continue;
+              candidates.push({page: p, it, headline, cited, key});
+            }
+            // Fronts in a rotating order, so every month does not start with the same one.
+            const fronts = [...new Set(CONFIG.fronts.map(f => f.front_page_id))], order = fronts.slice(mi % fronts.length).concat(fronts.slice(0, mi % fronts.length));
+            const lanes = order.map(f => candidates.filter(c => c.it.front === f).sort((a, b) => short(key + a.key).localeCompare(short(key + b.key))));
+            const chosen = [];
+            for (let i = 0; chosen.length < H.per_month && lanes.some(l => i < l.length); i++) for (const l of lanes) if (i < l.length && chosen.length < H.per_month) chosen.push(l[i]);
+            report.history.months[key] = {pages: byMonth.get(key).length, candidates: candidates.length, chosen: chosen.length};
+            archive.push(...chosen);
+          }
         }
         for (const p of pages) for (const it of p.items) {
           const key = p.title + '|' + (it.cited.length ? it.cited.map(c => c.url).sort().join(' ') : it.text);
@@ -240,6 +289,13 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
           const headline = firstSentence(it.text), cited = it.cited.filter(c => https(c.url) && c.publisher).slice(0, 5);
           fresh.push({src, key, headline, text: it.text, byline: src.byline, published_at: p.date + 'T00:00:00Z', date_precision: 'day', updated_at: null,
             url: p.url, cited, section: it.front, front: it.front, topic: it.topic,
+            attribution: "From Wikipedia's Current events portal, " + p.label + ' (revision ' + p.revid + '), by Wikipedia contributors, under CC BY-SA 4.0. Changes: wiki markup and citation links removed; the first sentence is used as the headline.'});
+          payload.set(key, [it.text]);
+        }
+        for (const c of archive) {
+          const p = c.page, it = c.it, key = c.key;
+          fresh.push({src, key, headline: c.headline, text: it.text, byline: src.byline, published_at: p.date + 'T00:00:00Z', date_precision: 'day', updated_at: null,
+            url: p.url, cited: c.cited, section: it.front, front: it.front, topic: it.topic, archive: true,
             attribution: "From Wikipedia's Current events portal, " + p.label + ' (revision ' + p.revid + '), by Wikipedia contributors, under CC BY-SA 4.0. Changes: wiki markup and citation links removed; the first sentence is used as the headline.'});
           payload.set(key, [it.text]);
         }
@@ -283,7 +339,7 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
     const reason = !x.headline || x.headline.length > 300 ? 'headline over 300 characters' : x.text.length > 20000 ? 'text over 20000 characters'
       : x.byline.length > 200 ? 'byline over 200 characters'
       : [x.headline, x.text, x.byline].some(t => MARKUP_LEFT.test(t)) ? 'markup left in the text after cleaning'
-      : Date.parse(x.published_at) < cutoff ? 'older than ' + L.retention_days + ' days' : null;
+      : Date.parse(x.published_at) < cutoffOf(x.src) ? (x.src.history ? 'before ' + x.src.history.from : 'older than ' + L.retention_days + ' days') : null;
     if (reason) report.dropped.push({source: x.src.id, item: x.key, reason});
     return !reason;
   });
@@ -296,13 +352,15 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
   const seen = new Set();
   const bySource = new Map();
   for (const x of usable.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || a.key.localeCompare(b.key))) {
-    const n = bySource.get(x.src.id) || 0;
-    if (n >= (x.src.limit ?? Infinity)) { report.dropped.push({source: x.src.id, item: x.key, reason: 'over the source limit'}); continue; }
+    const n = bySource.get(x.src.id) || 0, archived = x.src.history && Date.parse(x.published_at) < recentCutoff;   // the archive is outside the per-source limit
+    if (!archived && n >= (x.src.limit ?? Infinity)) { report.dropped.push({source: x.src.id, item: x.key, reason: 'over the source limit'}); continue; }
     const id = base(x);
+    if (DECLINED.has(id)) { report.dropped.push({source: x.src.id, item: x.key, reason: 'declined at a review: ' + DECLINED.get(id)}); continue; }
     if (seen.has(id)) continue;
-    seen.add(id); bySource.set(x.src.id, n + 1);
+    seen.add(id); if (!archived) bySource.set(x.src.id, n + 1);
     const chain = chainOf(id).map(e => structuredClone(e)), latest = chain.at(-1);
-    const story = x.topic ? 'wp-' + (slug(x.topic) || short(x.topic)) : id;
+    // An archive item's story group is its topic within its month, so one topic is not a group spanning two years.
+    const story = x.topic ? 'wp-' + (slug(x.topic) || short(x.topic)) + (archived ? '-' + x.published_at.slice(0, 7) : '') : id;
     // A story group's title is Dayline's own label (at most 200 characters): the topic or the headline, or for a longer
     // headline the publisher and the date. The edition's headline itself is never shortened.
     const day = new Date(Date.parse(x.published_at));
@@ -326,16 +384,18 @@ async function refresh({fetch: get, now: nowArg, days, previous, out, raw = null
     // A source no longer listed in dev/real-news-sources.json takes its items with it.
     if (CONFIG.sources.some(s => s.id === e.outlet_id)) chains.set(b, chainOf(b).map(x => structuredClone(x)));
   }
-  for (const [b, chain] of chains) if (Date.parse(chain.at(-1).published_at) < cutoff) {
-    chains.delete(b); report.dropped.push({source: chain.at(-1).outlet_id, item: b, reason: 'older than ' + L.retention_days + ' days'});
+  for (const [b, chain] of chains) {
+    const src = CONFIG.sources.find(s => s.id === chain.at(-1).outlet_id);
+    if (Date.parse(chain.at(-1).published_at) < cutoffOf(src)) { chains.delete(b); report.dropped.push({source: src.id, item: b, reason: src.history ? 'before ' + src.history.from : 'older than ' + L.retention_days + ' days'}); }
   }
   // Per-source limits again over everything kept, then the snapshot's edition limit, newest first.
   const ordered = [...chains.entries()].sort(([, a], [, c]) => Date.parse(c.at(-1).published_at) - Date.parse(a.at(-1).published_at) || a.at(-1).edition_id.localeCompare(c.at(-1).edition_id));
   const counts = new Map(); let total = 0;
   for (const [b, chain] of ordered) {
-    const src = CONFIG.sources.find(s => s.id === chain.at(-1).outlet_id), n = counts.get(src.id) || 0;
-    if (n >= src.limit || total + chain.length > L.editions) { chains.delete(b); report.dropped.push({source: src.id, item: b, reason: 'over the snapshot limits'}); continue; }
-    counts.set(src.id, n + 1); total += chain.length;
+    const src = CONFIG.sources.find(s => s.id === chain.at(-1).outlet_id), n = counts.get(src.id) || 0, archived = src.history && Date.parse(chain.at(-1).published_at) < recentCutoff;
+    if ((!archived && n >= src.limit) || total + chain.length > L.editions) { chains.delete(b); report.dropped.push({source: src.id, item: b, reason: 'over the snapshot limits'}); continue; }
+    if (!archived) counts.set(src.id, n + 1);
+    total += chain.length;
   }
   const editions = [...chains.values()].flat();
 
@@ -387,7 +447,7 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
           else image = {got, meta: {file: 'real/' + name + '.' + got.ext, kind: 'photo', label: 'Photo: ' + x.src.image_credit, credit: x.image.credit,
             licence: 'Public domain (17 U.S.C. §105)', licence_url: null, source_url: x.image.url}};
         }
-      } else if (x && x.src.images === 'commons' && x.topic) {
+      } else if (x && x.src.images === 'commons' && x.topic && !x.archive) {   // an archive item gets a stock photograph from dev/collect-pictures.cjs, not a lookup here
         const api = x.src.feed_url, pi = JSON.parse(await fetchOnce(api + '?action=query&format=json&formatversion=2&prop=pageimages&piprop=name&titles=' + encodeURIComponent(x.topic)));
         const file = pi.query?.pages?.[0]?.pageimage;
         if (file) {
@@ -476,7 +536,7 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     description: 'A dated snapshot of real, recent news from public sources whose terms permit reuse (Wikipedia\'s Current events portal, U.S. federal agencies, Global Voices), collected ' + now + ' by dev/refresh-real-news.cjs. Loaded only by examples/web.cjs --data real-news; never part of an evaluation dataset. The reader\'s reads and saves are synthetic.',
     record_source_ids: [...live.map(s => s.id), 'reader-state'],
     sources: [...live.map(s => ({source_id: s.id, kind: 'collected', description: s.description, uri: s.feed_url, license: spdx(s), usage: 'permitted',
-      collection: {method: s.kind === 'mediawiki-portal' ? 'MediaWiki API (action=parse), day pages of the last ' + (days ?? s.days) + ' days' : 'RSS feed', collected_at: now}, generation: null})),
+      collection: {method: s.kind === 'mediawiki-portal' ? 'MediaWiki API (action=parse), day pages of the last ' + (days ?? s.days) + ' days' + (s.history ? ', and from ' + s.history.from + ' on days ' + s.history.days.join(', ') + ' of each earlier month (the archive: ' + s.history.per_month + ' items a month)' : '') : 'RSS feed', collected_at: now}, generation: null})),
       {source_id: 'reader-state', kind: 'synthetic', description: 'Three reads and two saves for reader Ana Torres, picked with a fixed seed from the snapshot date and timed between the refresh and the run clock.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null,
         generation: {method: 'template', tool: 'dev/refresh-real-news.cjs', tool_version: '1.0.0', seed: now.slice(0, 10), parameters: {clock: clock.initial_time,
@@ -611,14 +671,14 @@ module.exports = {refresh, repair, rssItems, portalItems, postAuthors, stripWiki
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-  const contact = process.env.DAYLINE_REFRESH_CONTACT;
-  if (!contact) { console.error('Set DAYLINE_REFRESH_CONTACT to a contact URL or e-mail: Wikimedia asks every client to identify itself.'); process.exit(2); }
+  const contact = process.env.DAYLINE_REFRESH_CONTACT || null;
+  if (!contact && !args.includes('--anonymous')) { console.error('Set DAYLINE_REFRESH_CONTACT to a contact URL or e-mail: Wikimedia asks every client to identify itself (or pass --anonymous to send the client name only).'); process.exit(2); }
   const raw = opt('--raw') ? path.resolve(opt('--raw')) : null, repo = path.resolve(PKG, '../..');
   if (raw && (raw + path.sep).startsWith(repo + path.sep)) { console.error('--raw must point outside the repository: raw payloads are never committed.'); process.exit(2); }
   if (raw) fs.mkdirSync(raw, {recursive: true});
   const out = {data: path.join(PKG, 'data/real-news'), pictures: path.join(PKG, 'gui/public/real')};
   const previous = fs.existsSync(path.join(out.data, 'seed.json')) ? JSON.parse(fs.readFileSync(path.join(out.data, 'seed.json'), 'utf8')) : null;
-  refresh({fetch, now: opt('--now') || new Date().toISOString(), days: opt('--days') ? Number(opt('--days')) : undefined, previous, out, raw,
+  refresh({fetch, now: opt('--now') || new Date().toISOString(), days: opt('--days') ? Number(opt('--days')) : undefined, history: args.includes('--history'), previous, out, raw,
     dryRun: args.includes('--dry-run'), contact, log: summary => console.log(JSON.stringify(summary, null, 1))})
     .then(r => { console.log((args.includes('--dry-run') ? 'dry run: nothing replaced; ' : 'wrote data/real-news/ and gui/public/real/; ') + r.seed.editions.length + ' editions'); })
     .catch(e => { console.error(e.message); process.exit(1); });

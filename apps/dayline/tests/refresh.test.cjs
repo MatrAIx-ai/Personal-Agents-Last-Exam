@@ -345,3 +345,55 @@ test('the maintainer script refuses to run without a contact for the User-Agent'
   assert.equal(r.status, 2);
   assert.match(r.stderr, /Set DAYLINE_REFRESH_CONTACT/);
 });
+
+// ---------- the archive (--history): a few items from every earlier month, kept by later refreshes ----------
+// A fake Wikipedia that serves a generated day page for every day asked for, in the portal's format: three sections, three
+// cited items each, every item and citation different. Nothing is fetched from a network.
+function archiveFetch() {
+  const base = fakeFetch(), asked = [];
+  const dayPage = (title) => {
+    const m = /(\d{4}) (\w+) (\d+)$/.exec(title), tag = m[1] + '-' + m[2] + '-' + m[3];
+    const section = (name, k) => "'''" + name + "'''\n" + [1, 2, 3].map(i => '* Item ' + i + ' of ' + name.toLowerCase() + ' on ' + tag + '. ([https://news.example.org/' + k + '-' + tag + '-' + i + ' Example News])').join('\n');
+    return '{{Current events|content=\n' + section('Sports', 's') + '\n' + section('Business and economy', 'b') + '\n' + section('Health and environment', 'h') + '\n}}';
+  };
+  async function fetch(url, options) {
+    const u = new URL(url);
+    if (u.hostname === 'en.wikipedia.org' && u.searchParams.get('action') === 'parse' && u.searchParams.get('page') !== 'Portal:Current events/2026 December 3') {
+      const page = u.searchParams.get('page'); asked.push(page);
+      const b = Buffer.from(JSON.stringify({parse: {title: page, pageid: 1, revid: 7, wikitext: dayPage(page)}}));
+      return {ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length)};
+    }
+    return base.fetch(url, options);
+  }
+  return {fetch, asked};
+}
+const monthsOf = seed => { const m = {}; for (const e of seed.editions.filter(x => x.outlet_id === 'wikipedia-current-events')) { const k = e.published_at.slice(0, 7); m[k] = (m[k] || 0) + 1; } return m; };
+
+test('the archive keeps a fixed number of items from every month back to the window start, from fixed days, and nothing is limited by the recent window', async () => {
+  const f = archiveFetch(), out = outIn(tmp());
+  const {seed, report} = await refresh({fetch: f.fetch, now: NOW, days: 1, history: true, previous: null, out, interval: 0, contact: null});
+  const H = CONFIG.sources.find(s => s.id === 'wikipedia-current-events').history;
+  // Every month from the window start to the one before the recent window has per_month editions, dated in that month.
+  const months = []; for (let y = 2025, m = 1; y < 2026 || m <= 11; m++) { if (m > 12) { y++; m = 1; } months.push(y + '-' + String(m).padStart(2, '0')); if (y === 2026 && m === 11) break; }
+  const counts = monthsOf(seed);
+  for (const k of months) assert.equal(counts[k], H.per_month, k + ' has ' + H.per_month + ' archive editions');
+  assert.equal(months.length, 23);
+  assert.ok(report.history && report.history.per_month === H.per_month && Object.keys(report.history.months).length === 24 && report.history.months['2026-12'].chosen === 0 && report.history.months['2026-11'].chosen === H.per_month, 'the report summarises the archive by month (December has no archive day before the recent window)');
+  // Only the fixed days were asked for (plus the recent window's day).
+  const days = new Set(f.asked.map(p => Number(/(\d+)$/.exec(p)[1]))); for (const d of days) assert.ok(H.days.includes(d), 'day ' + d + ' is a fixed archive day');
+  assert.equal(f.asked.length, 23 * H.days.length, 'one request per fixed day of every month');
+  // The front pages hold sports, business and health items; each month's items are spread over the three, one after another.
+  for (const k of months) { const sections = new Set(seed.editions.filter(e => e.outlet_id === 'wikipedia-current-events' && e.published_at.startsWith(k)).map(e => e.section)); assert.equal(sections.size, 3, k + ' draws on all three sections'); }
+  // A story group is its topic within its month (here every item has no topic: its own edition); no group spans months.
+  const spans = new Map(); for (const e of seed.editions) { const s = spans.get(e.story_id) || new Set(); s.add(e.published_at.slice(0, 7)); spans.set(e.story_id, s); }
+  assert.ok([...spans.values()].every(s => s.size === 1));
+  // The choice is made by a hash and never by content: the same pages give the same editions.
+  const again = await refresh({fetch: archiveFetch().fetch, now: NOW, days: 1, history: true, previous: null, out: outIn(tmp()), interval: 0, contact: null});
+  assert.deepEqual(again.seed.editions.map(e => e.edition_id), seed.editions.map(e => e.edition_id));
+  // An ordinary refresh afterwards (no --history) keeps the archive: it is not older than the window start.
+  const ordinary = await refresh({fetch: fakeFetch().fetch, now: LATER, days: 1, history: false, previous: seed, out, interval: 0, contact: null});
+  const kept = monthsOf(ordinary.seed);
+  for (const k of months) assert.equal(kept[k], H.per_month, k + ' kept by the next ordinary refresh');
+  // The archive and the recent window fit the snapshot's limits and validate.
+  assert.ok(ordinary.seed.editions.length <= CONFIG.limits.editions);
+});

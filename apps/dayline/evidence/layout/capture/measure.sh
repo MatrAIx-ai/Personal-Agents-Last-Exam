@@ -34,17 +34,22 @@ D="--width 1360 --height 900" P="--width 390 --height 844"
 #    the lead story's More menu open, and Saved stories with five and then three. The desktop page with the menu open
 #    is not measured: the menu is placed by script and does not appear when the saved page is rendered. The empty Saved
 #    stories page (2026-12-02) is measured on its own, in saved-empty/: the skill cannot score an empty page.
+#    The Home page (2026-12-11, desktop only: folder $MHTML/2026-12-11/home-desktop.mhtml, saved signed in) is the `home`
+#    pair: its Local news, Picks for you, For you and Your topics sections, the weather chip and the account button are
+#    blurred by step 2 as well.
 facts . reference.json $D --shots shots-ref \
   section="file://$NEW/sports-desktop.mhtml" full-coverage="file://$NEW/full-coverage-desktop.mhtml" \
   saved="file://$NEW/saved-4-desktop.mhtml" saved-after-remove="file://$NEW/saved-3-desktop.mhtml"
 facts phone reference.json $P --shots shots-ref \
   section="file://$NEW/sports-phone.mhtml" save-menu="file://$NEW/sports-menu-phone.mhtml" full-coverage="file://$NEW/full-coverage-phone.mhtml" \
   saved="file://$NEW/saved-4-phone.mhtml" saved-after-remove="file://$NEW/saved-3-phone.mhtml"
+facts . .part-home-ref.json $D --shots shots-ref home="file://$MHTML/2026-12-11/home-desktop.mhtml"
+(cd $L && "$PY" capture/merge_facts.py reference.json reference.json .part-home-ref.json && rm .part-home-ref.json)
 facts saved-empty reference.json $D --shots shots-ref saved-empty="file://$MHTML/saved-empty.mhtml"
 
 # 2. Blur the account, other people's posts, bylines, news photos and the contributor's saved stories in the reference
 #    pictures, and drop local paths from the facts (the facts are unchanged).
-(cd $L && "$PY" capture/prepare_reference.py "$NEW:$MHTML" capture/blur-regions.json reference.json phone/reference.json saved-empty/reference.json)
+(cd $L && "$PY" capture/prepare_reference.py "$NEW:$MHTML/2026-12-11:$MHTML" capture/blur-regions.json reference.json phone/reference.json saved-empty/reference.json)
 
 # 3. Dayline at this commit, each page in the state its Google News counterpart was saved in (capture/dayline-hosts.cjs):
 #    run A as shipped, for the Sports front page (and its lead edition's More actions menu on a phone) and the Gulls story
@@ -53,7 +58,7 @@ facts saved-empty reference.json $D --shots shots-ref saved-empty="file://$MHTML
 #    front page is kept as context in valley/.
 start "$TMP/after.json" 4400 4401 4402 4403 4404
 facts . .part-a.json $D --shots shots-app --first "$(link $TMP/after.json a)" \
-  section="http://127.0.0.1:4400/#/front/sports" full-coverage="http://127.0.0.1:4400/#/story/gulls-owls"
+  section="http://127.0.0.1:4400/#/front/sports" full-coverage="http://127.0.0.1:4400/#/story/gulls-owls" home="http://127.0.0.1:4400/#/front"
 facts . .part-s4.json $D --shots shots-app --first "$(link $TMP/after.json s4)" saved="http://127.0.0.1:4401/#/saved"
 facts . .part-s3.json $D --shots shots-app --first "$(link $TMP/after.json s3)" saved-after-remove="http://127.0.0.1:4403/#/saved"
 merge candidate.json .part-a.json .part-s4.json .part-s3.json --dedupe
@@ -83,6 +88,7 @@ stop
 merge valley/reference.json reference.json --only section
 compare reference.json candidate.json --title "Dayline and Google News at 1360x900" > $L/layout-compare.txt
 compare phone/reference.json phone/candidate.json --title "Dayline and Google News at 390x844" > $L/phone/layout-compare.txt
-compare reference.json before/candidate.json --title "Dayline before the GUI iteration and Google News" --no-report > $L/before/layout-compare.txt
+merge before/reference.json reference.json --only section,full-coverage,saved,saved-after-remove
+compare before/reference.json before/candidate.json --title "Dayline before the GUI iteration and Google News" --no-report > $L/before/layout-compare.txt
 compare valley/reference.json valley/candidate.json --title "Dayline's Valley front page and Google News's Sports section (context)" --no-report > $L/valley/layout-compare.txt
 compare saved-empty/reference.json saved-empty/candidate.json --title "Empty Saved stories (not scored)" --no-report > $L/saved-empty/layout-compare.txt

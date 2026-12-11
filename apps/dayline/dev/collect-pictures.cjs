@@ -19,6 +19,9 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const Q = require('./pictures/queries.cjs');
 
 const pkg = path.resolve(__dirname, '..'), out = path.join(pkg, 'gui/public/img'), realDir = path.join(pkg, 'gui/public/real');
+// ONLY=new: assign photographs to the real-news editions that have none and touch nothing else: every picture already
+// shipped (evaluation and real-news) stays as it is, its Commons title counts as used, and no download cache is needed for it.
+const ONLY_NEW = process.env.ONLY === 'new';
 const cache = process.env.PICTURE_CACHE || path.join(os.tmpdir(), 'dayline-pictures');
 fs.mkdirSync(path.join(cache, 'q'), {recursive: true}); fs.mkdirSync(path.join(cache, 'raw'), {recursive: true});
 const UA = 'PALE-Dayline-picture-collector/1.0 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam)';
@@ -31,7 +34,7 @@ const W = 640, H = 384;
 const seed = read('data/evaluation/seed.json'), realSeed = read('data/real-news/seed.json');
 const editions = [...seed.editions].sort((a, b) => a.edition_id < b.edition_id ? -1 : 1);
 // A real edition needs a stock photograph when it has no picture or a drawn one (or one this collector took earlier).
-const needsStock = e => !e.source.image || e.source.image.credit === 'Dayline' || e.source.image.kind === 'stock';
+const needsStock = e => ONLY_NEW ? !e.source.image : !e.source.image || e.source.image.credit === 'Dayline' || e.source.image.kind === 'stock';
 const realEditions = realSeed.editions.filter(needsStock).sort((a, b) => a.edition_id < b.edition_id ? -1 : 1);
 const slug = name => name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -160,8 +163,10 @@ function previous() {
 }
 async function main() {
   const jobs = [];
-  const kept = previous();
-  for (const e of editions) jobs.push(['e/' + e.edition_id + '.jpg', Q.editionPhrases(e)]);
+  const kept = ONLY_NEW ? {} : previous();
+  const shipped = ONLY_NEW ? JSON.parse(fs.readFileSync(path.join(out, 'credits.json'), 'utf8')).pictures : null;
+  if (shipped) for (const c of Object.values(shipped)) used.add('File:' + c.title);
+  if (!ONLY_NEW) for (const e of editions) jobs.push(['e/' + e.edition_id + '.jpg', Q.editionPhrases(e)]);
   for (const e of realEditions) jobs.push(['real/' + e.edition_id + '.jpg', Q.realPhrases(e)]);
   // Real-news items first: their section settings are narrow.
   jobs.sort((a, b) => (a[0][0] === 'e') - (b[0][0] === 'e'));
@@ -178,10 +183,10 @@ async function main() {
   for (const [key, phrases] of todo) { await pick(key, phrases); if (++n % 50 === 0) console.log(n + '/' + todo.length + ' assigned'); }
 
   // ---------- download and resize ----------
-  fs.rmSync(path.join(out, 'e'), {recursive: true, force: true});
+  if (!ONLY_NEW) fs.rmSync(path.join(out, 'e'), {recursive: true, force: true});
   // Commons gives some licence addresses as http; every link the page and the snapshot show is https.
   for (const c of assigned.values()) if (c.license_url) c.license_url = c.license_url.replace(/^http:\/\//, 'https://');
-  const credits = {}, index = {schema: 'dayline.pictures.v2', editions: {}, stories: {}}, alts = {};
+  const credits = ONLY_NEW ? shipped : {}, index = {schema: 'dayline.pictures.v2', editions: {}, stories: {}}, alts = {};
   let done = 0;
   const realNew = new Map();
   for (const [key, c] of assigned) {
@@ -220,10 +225,12 @@ async function main() {
   for (const e of realSeed.editions) {
     const i = e.source.image;
     if (i && /^https:\/\/commons\.wikimedia\.org\//.test(i.source_url || '')) credits['real/' + i.file.replace(/^real\//, '')] = realNew.has(e.edition_id) ? credits['real/' + e.edition_id + '.jpg']
-      : {title: decodeURIComponent(i.source_url.split('/File:')[1] || '').replace(/_/g, ' '), source_url: i.source_url, author: i.credit, license: i.licence, license_url: i.licence_url, collected: null, from: 'Wikimedia Commons'};
+      : (ONLY_NEW && credits['real/' + i.file.replace(/^real\//, '')]) || {title: decodeURIComponent(i.source_url.split('/File:')[1] || '').replace(/_/g, ' '), source_url: i.source_url, author: i.credit, license: i.licence, license_url: i.licence_url, collected: null, from: 'Wikimedia Commons'};
   }
+  // A credit of a picture no edition names any more (its edition left the snapshot) goes with it.
+  if (ONLY_NEW) { const live = new Set(realSeed.editions.filter(e => e.source.image).map(e => e.source.image.file)); for (const k of Object.keys(credits)) if (k.startsWith('real/') && !live.has(k)) delete credits[k]; }
   fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'dayline.credits.v1', note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence.', pictures: credits}, null, 1) + '\n');
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
+  if (!ONLY_NEW) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   console.log('wrote ' + assigned.size + ' pictures (' + editions.length + ' evaluation, ' + realNew.size + ' real-news), credits.json and index.json');
 }
 main().catch(e => { console.error(e); process.exit(1); });

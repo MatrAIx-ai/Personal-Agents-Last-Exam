@@ -584,6 +584,20 @@ test('the revision test snapshot (tests/fixtures/real-news/revision/) is valid, 
   for (const s of [...seed.outlets.map(o => o.source), ...seed.editions.map(e => e.source)]) assert.equal(s.licence, 'none (hand-written test fixture)');
 });
 
+test('the real-news snapshot has real editions in every month from January 2025 to the month of its clock, counted from the seed the page loads', () => {
+  const {load} = require('../dev/real-news-months.cjs'), {rows, seed, clock, from} = load();
+  assert.equal(from, '2025-01-01');
+  assert.ok(clock.startsWith('2026-12'), 'the snapshot runs to December 2026');
+  assert.equal(rows[0].month, '2025-01'); assert.equal(rows.at(-1).month, '2026-12'); assert.equal(rows.length, 24);
+  for (const r of rows) assert.ok(r.editions >= 3, r.month + ' has at least 3 editions (has ' + r.editions + ')');
+  // Every counted edition is a real one with its own source link and a publication date inside its month: none is a synthetic fixture.
+  for (const e of seed.editions) {
+    assert.ok(e.source && /^https:\/\//.test(e.source.url) && e.source.licence, e.edition_id + ' is a sourced edition');
+    assert.ok(Date.parse(e.published_at) <= Date.parse(clock), e.edition_id + ' is not dated after the snapshot clock');
+  }
+  assert.equal(rows.reduce((n, r) => n + r.editions, 0), seed.editions.length, 'every edition falls inside the window');
+});
+
 test('every snapshot picture is local, free and labelled', () => {
   const fs = require('node:fs'), path = require('node:path'), {sniff} = require('../dev/refresh-real-news.cjs');
   const dir = path.join(__dirname, '../gui/public/real'), seed = require('../data/real-news/seed.json');

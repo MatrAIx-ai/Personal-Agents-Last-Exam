@@ -747,6 +747,59 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return (await text(pageC, '#records')).replace(/\n+/g, ' — ');
     });
 
+    // W8. The side column of the landing front (reviewer request on PR #213: a populated second column on the comparable
+    // desktop page, with its cards' actions, Back, and save, reload and the same item in the reading list).
+    sequence('w8', 'Side column of the landing front', {product: 'Google News', page: 'Home: Top stories beside Local news and Picks for you', url: 'https://news.google.com/'});
+    const sd = await host('browser-dayline-side');
+    const pageS = await open(sd);
+    const sideFront = (await sd.agent.call('dayline.front_page.get', {front_page_id: firstFront.front_page_id})).entries.map(e => e.edition_id);
+    const sideNewest = (await sd.agent.call('dayline.search', {query: '', limit: 50})).editions.filter(e => !sideFront.includes(e.edition_id));
+    const wantLatest = sideNewest.slice(0, 3).map(e => e.edition_id), wantUnread = sideNewest.slice(3).filter(e => !e.read).slice(0, 3).map(e => e.edition_id);
+    const sideRows = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.side-card')].map(c => [c.getAttribute('aria-label'), [...c.querySelectorAll('[data-record-id]')].map(x => x.dataset.recordId)])));
+    await step(pageS, 'Open the landing front (the first section) at 1360×900.', 'A second column beside the stories, 336 px wide: "Latest elsewhere" with the three newest editions that are not on this page and "Not read yet" with the next three unread ones, each row with its outlet, headline, time, byline, picture, Save and More actions.', async () => {
+      await pageS.waitForSelector('.side-card'); await pageS.waitForSelector('#records [data-record-id]');
+      const rows = await sideRows(pageS), box = await pageS.evaluate(() => { const m = document.querySelector('.story-list').getBoundingClientRect(), s = document.querySelector('.side-col').getBoundingClientRect(); return {mainRight: m.right, sideLeft: s.left, sideWidth: s.width, sideTop: s.top, mainTop: m.top}; });
+      const ids = await pageS.locator('#records [data-record-id]').evaluateAll(xs => xs.map(x => x.dataset.recordId));
+      check('W8 the side column holds the three newest editions not on the page and the next three unread ones, as dayline.search returns them', same(rows['Latest elsewhere'], wantLatest) && same(rows['Not read yet'], wantUnread) && wantLatest.length === 3 && wantUnread.length === 3);
+      check('W8 the side column is 336 px wide, right of the stories, and starts level with them', Math.abs(box.sideWidth - 336) <= 1 && box.sideLeft >= box.mainRight && Math.abs(box.sideTop - box.mainTop) <= 2);
+      check('W8 no edition appears twice on the page', new Set(ids).size === ids.length);
+      return 'Side column ' + Math.round(box.sideWidth) + ' px wide at x ' + Math.round(box.sideLeft) + '; Latest elsewhere: ' + rows['Latest elsewhere'].join(', ') + '; Not read yet: ' + rows['Not read yet'].join(', ');
+    });
+    await step(pageS, 'Click the first row of "Latest elsewhere", then Back.', 'The edition opens on its own page (as dayline.edition.get returns it); Back returns to the front page with the same side column.', async () => {
+      await pageS.click('.side-card[aria-label="Latest elsewhere"] [data-record-id="' + wantLatest[0] + '"]');
+      await pageS.waitForSelector('[data-view=edition] .detail h2');
+      const opened = await text(pageS, '.detail h2'), mcp = (await sd.agent.call('dayline.edition.get', {edition_id: wantLatest[0]})).edition;
+      check('W8 the side row opens the edition, with the headline MCP returns', opened === mcp.headline);
+      await pageS.goBack(); await pageS.waitForSelector('.side-card', {state: 'visible'});
+      const rows = await sideRows(pageS);
+      check('W8 Back returns to the front page with the same side column', /#\/front$/.test(pageS.url()) && same(rows['Latest elsewhere'], wantLatest) && same(rows['Not read yet'], wantUnread));
+      return 'Opened "' + opened + '"; after Back: ' + pageS.url().replace(/^.*#/, '#') + ' with the same six rows';
+    });
+    let sideBefore;
+    await step(pageS, 'Click Save on the second row of "Latest elsewhere".', 'A notice confirms the save; the row reads "Saved"; Dayline commits one save.', async () => {
+      sideBefore = await sd.agent.call('dayline.saved.list');
+      check('W8 the edition starts unsaved', !sideBefore.entries.some(x => x.edition.edition_id === wantLatest[1]));
+      await write(pageS, '.item:has([data-record-id="' + wantLatest[1] + '"]) [data-action=card-save]', 'Saved to your reading list.');
+      const after = await sd.agent.call('dayline.saved.list'), mark = await text(pageS, '.item:has([data-record-id="' + wantLatest[1] + '"]) [data-action=card-unsave]');
+      check('W8 the save is committed once and the row reads Saved', mark === 'Saved' && after.entries.length === sideBefore.entries.length + 1 && after.entries[0].edition.edition_id === wantLatest[1]);
+      return 'Notice "' + (await text(pageS, '#status')) + '"; the row reads "' + mark + '"; MCP saved.list: ' + after.entries.length + ' entries, ' + wantLatest[1] + ' first';
+    });
+    await step(pageS, 'Reload the browser tab, then click the Reading list tab.', 'The row still reads "Saved" after the reload, and the same edition is the first card of the Reading list, as dayline.saved.list returns it.', async () => {
+      await reload(pageS); await pageS.waitForSelector('.side-card');
+      const mark = await text(pageS, '.item:has([data-record-id="' + wantLatest[1] + '"]) [data-action=card-unsave]');
+      await tab(pageS, 'Reading list');
+      const first = await pageS.locator('#records .record').first().getAttribute('data-record-id'), list = await sd.agent.call('dayline.saved.list');
+      check('W8 after a reload the row still reads Saved and the edition is first in the reading list, as MCP lists it', mark === 'Saved' && first === wantLatest[1] && list.entries[0].edition.edition_id === wantLatest[1]);
+      return 'After the reload the row reads "' + mark + '"; Reading list first card: ' + first;
+    });
+    await step(pageS, 'Narrow the window to 1024×800 and open the landing front.', 'The side column sits under the stories in one column, with no sideways scroll.', async () => {
+      await pageS.setViewportSize({width: 1024, height: 800}); await route(pageS, '#/front'); await pageS.waitForSelector('.side-card', {state: 'visible'});
+      const g = await pageS.evaluate(() => ({sw: document.documentElement.scrollWidth, iw: innerWidth, mainBottom: document.querySelector('.story-list').getBoundingClientRect().bottom, sideTop: document.querySelector('.side-col').getBoundingClientRect().top}));
+      check('W8 at 1024 px the side column is under the stories and the page does not scroll sideways', g.sideTop >= g.mainBottom - 1 && g.sw <= g.iw);
+      return 'Side column top ' + Math.round(g.sideTop) + ' px, stories end ' + Math.round(g.mainBottom) + ' px; page width ' + g.sw + ' of ' + g.iw;
+    });
+    await pageS.setViewportSize(DESKTOP);
+
     // S4. Read-only (scenario) run.
     sequence('s4', 'Read-only account (scenario profile)', null);
     const d = await host('browser-dayline-read-only', {profile: 'scenario'});
@@ -1210,7 +1263,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       let cards = 0, credits = 0; const wrong = [];
       for (const f of realFronts) {
         await route(pageR, '#/front/' + f.front_page_id);
-        const shown = await pageR.evaluate(() => [...document.querySelectorAll('#records .item')].map(it => {
+        const shown = await pageR.evaluate(() => [...document.querySelectorAll('#records .story-list .item')].map(it => {
           const a = it.querySelector('[data-record-id]'), o = it.querySelector('[data-action=original]'), t = a.querySelector('.record-meta time'), chip = a.querySelector('[data-material]');
           return {id: a.dataset.recordId, lead: it.classList.contains('lead-item'), outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent,
             material: chip?.dataset.material, original: o?.getAttribute('href'), target: o?.getAttribute('target'), rel: o?.getAttribute('rel'), time: t?.textContent,
@@ -1229,6 +1282,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
             || (x.lead ? x.credit !== credit : x.credit !== null)) wrong.push(x.id);
         }
       }
+      // The landing front's side column holds editions of other fronts: each row has its Original link, as MCP returns it.
+      await route(pageR, '#/front/' + realFronts[0].front_page_id);
+      const sideRows = await pageR.evaluate(() => [...document.querySelectorAll('.side-card .item')].map(it => {
+        const o = it.querySelector('[data-action=original]'); return {id: it.querySelector('[data-record-id]').dataset.recordId, original: o?.getAttribute('href'), target: o?.getAttribute('target'), rel: o?.getAttribute('rel')};
+      }));
+      const sideWrong = [];
+      for (const x of sideRows) { const e = (await rn.agent.call('dayline.edition.get', {edition_id: x.id})).edition; if (x.original !== e.source.url || !httpsLink(x.original) || x.target !== '_blank' || !/noopener/.test(x.rel || '')) sideWrong.push(x.id); }
+      check('R1 on the landing front, each side-column row\'s Original link is a clean https link in a new tab, as MCP returns it', sideRows.length === 6 && sideWrong.length === 0);
       check('R1 on every real front page, each card\'s publisher, material, Original link (a clean https link, new tab, noopener), published time or day, "Updated" mark, picture label and Commons credit match MCP',
         cards > 0 && credits > 0 && wrong.length === 0);
       return cards + ' cards on ' + realFronts.length + ' front pages, ' + credits + ' with a Commons picture and its credit' + (wrong.length ? '; differ: ' + wrong.join(', ') : ', each matching MCP');
@@ -1353,6 +1414,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
           if (fr.credit !== want || !fr.inside || !fr.whole) uncredited.push(hash + ' ' + fr.src + (fr.whole ? '' : ' (name broken)'));
         }
       }
+      if (uncredited.length || !credited) console.error('R2 credit check:', credited, uncredited.slice(0, 5));
       check('R2 at 390×844 every Commons picture on the real-news front pages, reading list, History and search results carries its author and licence under it, inside the screen, with the author\'s name never broken inside a word, and no other picture does',
         credited > 0 && uncredited.length === 0);
       // A real-news row has Original ↗ besides Save and More actions; on a phone and in a full-coverage tile they sit
@@ -1378,6 +1440,39 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return menuNote(menus) + '. Widths ' + frontWidth + ' and ' + pos.width + ' px; Source block at ' + Math.round(pos.source) + ' px, Original link at ' + Math.round(pos.original) + ' px, picture credit at ' + Math.round(pos.credit) + ' px; '
         + credited + ' Commons pictures credited under the picture' + (uncredited.length ? '; wrong: ' + uncredited.join(', ') : '') + (narrow.length ? '; narrow headlines: ' + narrow.join(', ') : '');
     });
+
+    // R4. The archive: real editions from every month, January 2025 to December 2026 (reviewer request on PR #213).
+    sequence('r4', 'Real news from January 2025 to December 2026 (1360×900)', null);
+    const realSeed = require('../data/real-news/seed.json');
+    const monthKey = iso => iso.slice(0, 7);
+    const monthStart = key => key + '-01T00:00:00Z', nextMonth = key => { const [y, m] = key.split('-').map(Number); return (m === 12 ? y + 1 : y) + '-' + String(m === 12 ? 1 : m + 1).padStart(2, '0'); };
+    // Both bounds of dayline.search are inclusive: a month ends one second before the next begins.
+    const monthEnd = key => new Date(Date.parse(monthStart(nextMonth(key))) - 1000).toISOString().replace('.000Z', 'Z');
+    const wantMonths = []; for (let y = 2025, m = 1; y < 2026 || m <= 12; m++) { if (m > 12) { y++; m = 1; } wantMonths.push(y + '-' + String(m).padStart(2, '0')); if (y === 2026 && m === 12) break; }
+    await step(pageR, 'Ask Dayline (an Agent MCP client on the same run) how many editions were published in each month from January 2025 to December 2026.', 'Every month has editions, and each count equals the count in the seed the page loads (data/real-news/seed.json).', async () => {
+      const got = {};
+      for (const key of wantMonths) got[key] = (await rn.agent.call('dayline.search', {query: '', limit: 1, published_after: monthStart(key), published_before: monthEnd(key)})).total;
+      const fromSeed = {}; for (const e of realSeed.editions) fromSeed[monthKey(e.published_at)] = (fromSeed[monthKey(e.published_at)] || 0) + 1;
+      check('R4 every month from 2025-01 to 2026-12 has real editions, and MCP counts equal the seed\'s', wantMonths.length === 24 && wantMonths.every(k => got[k] >= 3 && got[k] === (fromSeed[k] || 0)));
+      return wantMonths.map(k => k + ': ' + got[k]).join(', ') + ' (' + Object.values(got).reduce((a, b) => a + b, 0) + ' editions)';
+    }, {shot: false});
+    for (const [label, key, pick] of [['January 2025', '2025-01', (a, b) => a.published_at < b.published_at], ['December 2026', '2026-12', (a, b) => a.published_at > b.published_at]]) {
+      await step(pageR, 'In the running App, open a ' + label + ' item: its section\'s front page, the card, then its page.', 'The edition shows its day in ' + label + ', its publisher and Source block with the original link (the Wikipedia day page or the agency\'s release), its licence and credit, as MCP returns it.', async () => {
+        const month = (await rn.agent.call('dayline.search', {query: '', limit: 50, published_after: monthStart(key), published_before: monthEnd(key)})).editions;
+        const e = [...month].sort((a, b) => pick(a, b) ? -1 : 1)[0], mcp = (await rn.agent.call('dayline.edition.get', {edition_id: e.edition_id})).edition;
+        await route(pageR, '#/front/' + mcp.section);
+        const card = pageR.locator('#records [data-record-id="' + e.edition_id + '"]');
+        await card.scrollIntoViewIfNeeded();
+        await card.click(); await pageR.waitForSelector('[data-view=edition] .detail h2');
+        const shown = await pageR.evaluate(() => ({headline: document.querySelector('.detail h2').textContent, byline: document.querySelector('.byline')?.textContent, original: document.querySelector('[data-action=source-original]')?.getAttribute('href'),
+          licence: document.querySelector('[data-licence]')?.textContent ?? [...document.querySelectorAll('.source-block p')].find(p => p.textContent.startsWith('Licence: '))?.textContent.slice(9), published: [...document.querySelectorAll('.source-dates dt')].find(d => d.textContent === 'Published')?.nextElementSibling.textContent}));
+        const day = mcp.source.date_precision === 'day' ? utcDate(mcp.published_at) : shownTime(mcp.published_at);
+        check('R4 the ' + label + ' item opens from its front page with its headline, original link, licence and publication day as MCP returns them',
+          shown.headline === mcp.headline && shown.original === mcp.source.url && shown.licence.replace(/\s*↗$/, '') === mcp.source.licence && shown.published === day && mcp.published_at.startsWith(key));
+        // No source text in the report (it would carry a CC BY-SA text): the edition's id, its dates and its links only.
+        return label + ': edition ' + e.edition_id + ' (' + shown.headline.length + '-character headline as MCP returns it), published ' + shown.published + ', original ' + shown.original + ', licence ' + shown.licence;
+      });
+    }
 
     sequence('r3', 'Every picture of the evaluation run says it is a stock photograph', null);
     const EVAL_PICTURES = ['#/front/sports', '#/story/gulls-owls', '#/edition/gulls-recap-1', '#/saved'];

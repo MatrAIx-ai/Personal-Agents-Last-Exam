@@ -61,6 +61,20 @@ a{color:var(--ink)}
 .detail{display:none}
 [data-view=edition] .detail{display:block}
 .dl-content{min-width:0}
+[data-side=true] .dl-page{max-width:1040px}
+.front-grid{display:grid;grid-template-columns:minmax(0,688px) 336px;gap:16px;align-items:start}
+.side-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.side-card{padding:0 16px 6px;background:#fff;border-radius:16px}
+.side-title{margin:0;padding:16px 0 12px;border-bottom:1px solid var(--line);font-size:20px;font-weight:400;line-height:1.3}
+.side-title a{color:var(--accent);text-decoration:none;border-radius:4px}
+.side-title a:hover{text-decoration:underline}
+.side-card .item{flex-direction:column;align-items:stretch;gap:0}
+.side-card .item+.item{border-top:1px solid var(--line)}
+#records .record.side{display:grid!important;grid-template-columns:minmax(0,1fr) 64px;gap:0 12px;padding:12px 0 2px}
+.record.side .pic-thumb{width:64px;height:64px}
+.record.side .pic-frame-thumb .pic-label{top:2px;left:2px;padding:0 4px;font-size:9px;white-space:nowrap}
+.side-card .item>.row-actions{margin:0 0 6px -6px}
+.side-card .menu{left:0;right:auto}
 .page-head{display:flex;align-items:center;gap:16px;padding:12px 0 20px;min-width:0}
 .page-heading{min-width:0}
 .page-head [hidden]{display:none}
@@ -107,6 +121,7 @@ a{color:var(--ink)}
 .pic-frame-hero .pic-label{top:28px;left:10px}
 .pic-credit-compact{display:block;width:0;min-width:100%;margin-top:4px;font-size:11px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
 .pic-credit-name{overflow-wrap:normal;word-break:keep-all}
+.pic-frame-thumb .pic-credit-compact{font-size:10px}
 .pic-credit{margin:0 0 10px;font-size:12px;color:var(--muted)}
 .credit-row{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .credit-list,.credit-row{min-width:0}
@@ -248,7 +263,7 @@ dialog{border-radius:18px;padding:26px 28px}
 dialog h2{font-size:20px;font-weight:500;margin-bottom:14px}
 dialog p{color:#475266}
 dialog .form-actions button{border-radius:999px;padding:8px 18px}
-@media(max-width:1180px){.dl-page,[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page{padding-left:16px;padding-right:16px}.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dl-topbar{grid-template-columns:auto minmax(0,1fr) auto}}
+@media(max-width:1180px){[data-side=true] .dl-page{max-width:840px}.front-grid{grid-template-columns:minmax(0,1fr)}.dl-page,[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page{padding-left:16px;padding-right:16px}.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dl-topbar{grid-template-columns:auto minmax(0,1fr) auto}}
 @media(max-width:760px){
 .pic-frame-lead{width:100%}
 .dl-header{position:static}
@@ -766,7 +781,20 @@ async function showFront(r) {
   for (const e of result.entries) stories.set(e.story_id, [...(stories.get(e.story_id) || []), e]);
   head({symbol: initial(result.front_page.title), title: result.front_page.title,
     count: plural(stories.size, 'story', 'stories') + ' · ' + plural(result.entries.length, 'edition')});
-  list.replaceChildren(el('div', {class: 'story-list'}, ...[...stories].map(([storyId, entries]) => storyCard(storyId, entries, {...r, arg: id}))));
+  const main = el('div', {class: 'story-list'}, ...[...stories].map(([storyId, entries]) => storyCard(storyId, entries, {...r, arg: id})));
+  // The landing front (the first section, as Google News's Home is its landing page) has a second column at desktop width:
+  // the newest editions that are not on this page, and, after them, those the reader has not read. Both come from
+  // dayline.search, so the column holds nothing the Agent cannot see; below 1181 px it sits under the stories.
+  if (id !== fronts[0]?.front_page_id || !can(T.search)) { list.replaceChildren(main); return; }
+  const onPage = new Set(result.entries.map(e => e.edition_id));
+  const elsewhere = (await call(T.search, {query: '', limit: 50})).editions.filter(e => !onPage.has(e.edition_id));
+  const latest = elsewhere.slice(0, 3), unread = elsewhere.slice(3).filter(e => !e.read).slice(0, 3);
+  const card = (title, to, editions) => editions.length ? el('section', {class: 'side-card', 'aria-label': title},
+    el('h3', {class: 'side-title'}, to ? link(to, {}, title, el('span', {class: 'chev', 'aria-hidden': 'true'}, '›')) : title),
+    ...editions.map(e => item(e, {...r, arg: id}, {kind: 'side', thumb: true, lazy: true}))) : null;
+  root.dataset.side = 'true';
+  list.replaceChildren(el('div', {class: 'front-grid'}, main,
+    el('aside', {class: 'side-col', 'aria-label': 'More from Dayline'}, card('Latest elsewhere', ['search', '*'], latest), card('Not read yet', null, unread))));
 }
 async function showStory(r) {
   const result = await call(T.story, {story_id: r.arg});
@@ -904,7 +932,7 @@ async function refresh({keepStatus = false} = {}) {
   // page never sits under the new tab while Dayline answers.
   if (drawnPage !== null && pageOf(r) !== drawnPage) {
     closeMenu(); renderTabs(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'front'; root.dataset.loading = 'true';
+    root.dataset.view = VIEWS[r.view] ? r.view : 'front'; root.dataset.loading = 'true'; delete root.dataset.side;
     head({title: ''}); filters.replaceChildren(); list.replaceChildren(loadingBlock());
     detail.removeAttribute('data-selected-id'); detail.replaceChildren(loadingBlock());
   }
@@ -919,7 +947,7 @@ async function refresh({keepStatus = false} = {}) {
     const shown = () => { shownVersion = newer(pageVersion, saved.version) ? pageVersion : saved.version; };
     closeMenu();
     renderTabs(r); renderRunLine();
-    root.dataset.view = VIEWS[r.view] ? r.view : 'front';
+    root.dataset.view = VIEWS[r.view] ? r.view : 'front'; delete root.dataset.side;
     if (r.view !== 'search') { filters.replaceChildren(); searchBox.value = ''; }
     if (r.view !== 'edition') { detail.removeAttribute('data-selected-id'); detail.replaceChildren(); }
     try { await (VIEWS[r.view] || noSuchPage)(r); }

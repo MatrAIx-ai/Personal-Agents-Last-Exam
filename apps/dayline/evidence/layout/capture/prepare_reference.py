@@ -15,6 +15,9 @@ published. This script does three things, and nothing else, so the facts stay ex
    - every journalist's byline ("By ..."), and the open menu's items that name a byline's journalist ("Go to ...");
    - every news photo: each article picture Google News serves (from news.google.com) at least 80 px wide and high
      (outlet marks and icons are smaller), since the publishers' photos are not ours to republish;
+   - on the Home page, what its signed-in state shows about the contributor: the weather chip (it names the town), the
+     whole body of the "Local news" card (stories chosen for the town), of the "Picks for you" card and of the "For you" and "Your topics"
+     sections (stories chosen for the contributor's interests); the headings stay readable;
    - on Saved stories, the contributor's own saved stories: the whole block that holds them (photos, outlets,
      headlines, times and bylines).
    Headlines elsewhere, outlet names, Google News's own interface (its empty Saved stories illustration included)
@@ -43,6 +46,8 @@ SOURCES = {
     "sports-desktop.mhtml": SPORTS, "sports-phone.mhtml": SPORTS, "sports-menu-desktop.mhtml": SPORTS, "sports-menu-phone.mhtml": SPORTS,
     "full-coverage-desktop.mhtml": STORY_2026_12_03, "full-coverage-phone.mhtml": STORY_2026_12_03,
     "saved-4-desktop.mhtml": SAVED, "saved-4-phone.mhtml": SAVED, "saved-3-desktop.mhtml": SAVED, "saved-3-phone.mhtml": SAVED,
+    # Saved 2026-12-11 (folder 2026-12-11/), desktop only: the Home page, with its side column.
+    "home-desktop.mhtml": "https://news.google.com/home?hl=en-US&gl=US&ceid=US%3Aen",
     # Saved 2026-12-02.
     "section.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
     "save-menu.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
@@ -84,9 +89,9 @@ FIND = r"""() => {
     const t = (n.textContent || '').trim();
     if (t.startsWith('Go to ') && names.has(t.slice(6))) out.push({what: 'menu item naming a journalist', ...box(n)});
   }
-  // News photos: every article picture Google News serves, at least 80 px each way.
+  // News photos: every article picture Google News serves, at least 48 px each way (80 px before the Home page's small thumbnails).
   const host = n => { try { return new URL(n.currentSrc || n.src).host; } catch (e) { return ''; } };
-  const photos = [...document.querySelectorAll('img')].filter(n => { const b = box(n); return b.w >= 80 && b.h >= 80 && /(^|\.)news\.google\.com$/.test(host(n)); });
+  const photos = [...document.querySelectorAll('img')].filter(n => { const b = box(n); return b.w >= 48 && b.h >= 48 && /(^|\.)news\.google\.com$/.test(host(n)); });
   for (const n of photos) out.push({what: 'news photo', ...box(n)});
   // Saved stories: the contributor's own saved items, the smallest block holding every saved story's photo and link.
   const savedTab = leaves.find(n => (n.textContent || '').trim() === 'Saved stories');
@@ -96,6 +101,21 @@ FIND = r"""() => {
     let block = items[0] || null;
     while (block && !items.every(n => block.contains(n))) block = block.parentElement;
     if (block) out.push({what: 'saved stories (the contributor\'s saved items)', ...box(block)});
+  }
+  // Home: the weather chip names the town; "Local news" and "Picks for you" are chosen for the town and the contributor.
+  // Each card is blurred from below its heading to its end, so the heading stays.
+  const weather = leaves.find(n => (n.textContent || '').trim() === 'Google Weather');
+  if (weather) {
+    let chip = weather; while (chip.parentElement && box(chip).w < 300) chip = chip.parentElement;
+    out.push({what: 'weather chip (names the contributor\'s town)', ...box(chip)});
+  }
+  for (const [title, what] of [['Local news', 'Local news card (stories chosen for the contributor\'s town)'], ['Picks for you', 'Picks for you card (stories chosen for the contributor\'s interests)'],
+    ['For you', 'For you section (stories chosen for the contributor\'s interests)'], ['Your topics', 'Your topics section (stories chosen for the contributor\'s interests)']]) {
+    const h = [...document.querySelectorAll('h2, h3, h4')].find(n => shown(n) && (n.innerText || '').trim().startsWith(title));
+    if (!h) continue;
+    let card = h; while (card.parentElement && box(card).h < 200) card = card.parentElement;
+    const hb = box(h), cb = box(card), top = hb.y + hb.h + 14;
+    out.push({what, x: cb.x, y: top, w: cb.w, h: cb.y + cb.h - top});
   }
   // An open menu covers what lies under it; the blur must not reach into the menu.
   const menus = [...document.querySelectorAll('[role="menu"]')].filter(shown).map(box);
