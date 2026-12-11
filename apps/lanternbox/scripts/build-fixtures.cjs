@@ -33,8 +33,19 @@ const local = (y, m, d, h = 0, min = 0) => { let utc = Date.UTC(y, m - 1, d, h +
 // ---- plans (Lanternbox's own) and the catalog ----
 // The catalog is real: data/catalog/catalog.json, built by scripts/build-catalog.cjs from Wikidata, Wikipedia and the Internet Archive.
 // What is added here is what only a streaming service decides: when it carries each title and when each episode goes up.
-const plans = [{plan_id: 'basic', name: 'Basic', price_cents: 999, max_profiles: 2, quality: 'HD'}, {plan_id: 'standard', name: 'Standard', price_cents: 1599, max_profiles: 4, quality: 'Full HD'},
-  {plan_id: 'premium', name: 'Premium', price_cents: 2299, max_profiles: 5, quality: '4K'}];
+// Plan names, prices, video quality and the dates of the two price changes are real: data/sources/netflix/plans.json.
+// The plan IDs and the profile limits are Lanternbox's own. The seed starts on the prices in force on 2 January 2025;
+// each change is applied on its real date below, so the charges after it carry the new price.
+const PRICING = require('../data/sources/netflix/plans.json'), LIMITS = {basic: 2, standard: 4, premium: 5};
+const priceOn = (p, day) => p.prices.filter(x => x.from <= day).at(-1).price_cents;
+const plans = PRICING.plans.map(p => ({plan_id: p.plan_id, name: p.name, price_cents: priceOn(p, '2025-01-02'), max_profiles: LIMITS[p.plan_id], quality: p.quality}));
+// The Internet Archive's own publication date of each item used: data/sources/archive/dates.json.
+const DATES = require('../data/sources/archive/dates.json').items, WINDOW = Date.parse('2025-01-01T05:00:00Z');
+const published = url => { const d = DATES[String(url).split('/').pop()]; if (!d) throw Error('No Archive date for ' + url); return Date.parse(d.publicdate); };
+// A date is the Archive's when both it and Lanternbox's own date fall before the window: the title was simply there
+// when the history starts, and the real date says since when its copy has been public. A title or episode that arrives,
+// leaves or is still to come inside the window keeps Lanternbox's own programme date, which no public source gives.
+const carried = (own, url) => own < WINDOW && published(url) < WINDOW ? published(url) : own;
 const catalog = require('../data/catalog/catalog.json');
 const RIGHTS = t => t.rights.status + (t.rights.credit ? ', ' + t.rights.credit : '');
 const record = t => ({title_id: t.title_id, kind: t.kind, name: t.name, year: t.year, maturity: t.maturity, genres: t.genres, synopsis: t.synopsis, directors: t.directors, cast: t.cast,
@@ -56,17 +67,21 @@ for (const t of catalog.titles) {
     // Carried since some day between January 2022 and September 2026, unless it has a start date above.
     // Films the household already has on a list or half-watched in 2025 were there before 2025.
     const since = STARTS[t.title_id] ?? local(2022, 1, 1, 3) + int(0, LONG_HELD.has(t.title_id) ? 1000 : 1700) * DAY;
-    titles.push({...record(t), available_from: iso(since), available_until: ENDS[t.title_id] ? iso(ENDS[t.title_id]) : null, runtime_seconds: t.runtime_seconds, seasons: []});
+    titles.push({...record(t), available_from: iso(STARTS[t.title_id] ? since : carried(since, t.source.archive)), available_until: ENDS[t.title_id] ? iso(ENDS[t.title_id]) : null, runtime_seconds: t.runtime_seconds, seasons: []});
   } else {
     const seasons = t.seasons.map((season, n) => ({number: season.number, label: season.label, episodes: season.episodes.map((e, k) => {
       const w = WEEKLY[t.title_id], when = w ? local(w[0], w[1], w[2] + 7 * k, 3) : local(...(WHOLE[t.title_id][n] || WHOLE[t.title_id][0]), 3);   // 03:00 on the wall clock, in summer and in winter
-      return {playable_id: e.playable_id, number: e.number, name: e.name, year: e.year, runtime_seconds: e.runtime_seconds, released_at: iso(when)}; })}));
+      return {playable_id: e.playable_id, number: e.number, name: e.name, year: e.year, runtime_seconds: e.runtime_seconds, released_at: iso(carried(when, e.archive[0]))}; })}));
     // Private Snafu's 1944 season and the 1917 Chaplin films are not in the seed: they arrive as events below.
     if (t.title_id === 'ttl-private-snafu' || t.title_id === 'ttl-chaplin-mutual') seasons.length = 1;
     const first = Math.min(...seasons.flatMap(x => x.episodes).map(e => at(e.released_at)));
     titles.push({...record(t), available_from: iso(first), available_until: null, runtime_seconds: null, seasons});
   }
 }
+// A title whose facts, picture and dates all come from a source is marked real; one with a programme date of Lanternbox's own stays mixed.
+// (What Lanternbox adds to every title is its ID and its own maturity rating.)
+for (const t of titles) { const c = catalog.titles.find(x => x.title_id === t.title_id), own = t.available_until !== null || Date.parse(t.available_from) !== published(t.kind === 'film' ? c.source.archive : c.seasons[0].episodes.map(e => e.archive[0]).sort((a, b) => published(a) - published(b))[0]);
+  t.source.origin = own ? 'mixed' : 'real'; }
 for (const id of [...Object.keys(ENDS), ...Object.keys(STARTS), ...Object.keys(WHOLE), ...Object.keys(WEEKLY), LATER]) if (!catalog.titles.some(t => t.title_id === id)) throw Error('Not in the catalog: ' + id);
 const T = id => titles.find(t => t.title_id === id) || (() => { throw Error('No title ' + id); })();
 const C = id => catalog.titles.find(t => t.title_id === id);
@@ -105,6 +120,11 @@ plan(local(2025, 9, 1, 9, 15), () => tool(local(2025, 9, 1, 9, 15), 'devices.sig
 plan(local(2025, 3, 10, 16, 20), () => tool(local(2025, 3, 10, 16, 20), 'plan.change', {id: 'standard'}));
 plan(local(2025, 3, 10, 16, 25), () => { rename[tool(local(2025, 3, 10, 16, 25), 'profiles.create', {profile: {name: 'Timi', kind: 'kids', autoplay: false}}).id] = 'prof-timi'; });
 plan(local(2025, 6, 1, 11, 5), () => { rename[tool(local(2025, 6, 1, 11, 5), 'profiles.create', {profile: {name: 'Auntie Bisi', kind: 'adult', maturity_ceiling: '16+', person_id: 'person-bisi', notify_leaving: false}}).id] = 'prof-bisi'; });
+// the two real price changes, on their dates
+for (const day of [...new Set(PRICING.plans.flatMap(p => p.prices.map(x => x.from)))].filter(d => d > '2025-01-02').sort()) {
+  const [y, m, d] = day.split('-').map(Number), ms = local(y, m, d, 0, 0);
+  plan(ms, () => { for (const p of data.plans) p.price_cents = priceOn(PRICING.plans.find(x => x.plan_id === p.plan_id), day); });
+}
 // charges: monthly on the 3rd; April 2026 fails once and is paid two days later
 for (let k = 0; k < 23; k++) {
   const y = 2025 + Math.floor(k / 12), m = 1 + k % 12, startMs = local(y, m, 3), endMs = local(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 3), label = y + '-' + String(m).padStart(2, '0');
