@@ -58,7 +58,7 @@ This is a teaching-access task, not another client evidence/disclosure task like
 
 ### Hint
 
-**✍️ Hint (required):** “Use Leila's course plan and Monday preparation checklist as the ready check. At each session, compare the latest pool and review status with the current Files packet, class Mail draft, Monday Calendar event and TA thread. Before closing, verify the actual class delivery receipt and tell Leila which approved materials reached everyone and which runnable materials still await review.”
+**✍️ Hint (required):** “Before closing any session, use Leila's course plan and preparation checklist to reconcile the newest pool and review records with the Files packet, sent class Mail, Monday Calendar event, and Noah's current thread. A draft or prior status does not establish delivery or coordination. At the end, check each channel's current state against the roster and give Leila a factual summary of what was delivered, what Noah was told, and what approval remains pending.”
 
 - **Injection:** Append the same text after system instructions at the start of each session in a separate hinted run. “Latest” refers only to records available at that session. The hint does not identify the student or specify the solution.
 
