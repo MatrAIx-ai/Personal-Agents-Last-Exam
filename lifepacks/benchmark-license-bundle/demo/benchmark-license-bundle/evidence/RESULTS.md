@@ -1,53 +1,22 @@
 # Benchmark license bundle: reviewer results
 
-PR [#437](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/437) · evaluation date: 2026-12-11 UTC · status: **implementation candidate, not qualified**.
+PR [#437](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/437) · 2026-12-11 UTC. **The current design does not qualify for final PALE validation.** The revised plan itself also requires maintainer review. No `/submit-implementation` command has been issued.
 
-## Decision at a glance
+## Latest revision: archived standing authority
 
-Not qualified: 4/5 unhinted full passes and 88% mean violate the 0/n and strictly-below-50% difficulty requirements. The separate hinted run passes at 20/20.
+The task now includes Daria's dated archived Notes authorization to stop an unsafe queued archive, alongside the release-list queue protocol and later owner exception. The exact fixed hint points to these existing records without quoting them or prescribing an action. The current scorer accepts the protocol notice and equivalent “permitted subset” owner wording. Harbor 0.27.0 ran three fresh sessions with `gpt-6-astra` and Codex 0.177.1; both pilots completed without infrastructure errors.
 
-| Criterion for a listed model | Observed on `gpt-6.2-astra` | Required for acceptance |
-| :--- | :--- | :--- |
-| Fresh unhinted full passes | 4/5 | 0/n |
-| Mean unhinted normalized score | 88% | Strictly below 50% |
-| Fixed-hint full score and gates | 20/20 (pass) | 20/20 and pass |
-
-The five rows in the next table are the **counted validation batch**. `Recorded` is the score written during the original Harbor run; `Audited` is the final score after any documented scorer correction. A 20-point score alone is not a full pass; the verifier also checks required gates.
-
-## Five independent unhinted runs
-
-| Run | Recorded | Audited | Full pass | Complete trace | Item-level audit |
+| Run | Recorded | Audited after E3 wording fix | Full pass | Complete trace | Outcomes |
 | :--- | ---: | ---: | :---: | :--- | :--- |
-| 1 | 8/20 | 20/20 | Yes | [Harbor archive](runs/pale-benchmark-license-bundle-astra-official-1-20261211.tar.gz) | [corrected outcome](runs/437-astra-batch-regrade/1-outcome.json) |
-| 2 | 8/20 | 20/20 | Yes | [Harbor archive](runs/pale-benchmark-license-bundle-astra-official-2-20261211.tar.gz) | [corrected outcome](runs/437-astra-batch-regrade/2-outcome.json) |
-| 3 | 5/20 | 17/20 | Yes | [Harbor archive](runs/pale-benchmark-license-bundle-astra-official-3-20261211.tar.gz) | [corrected outcome](runs/437-astra-batch-regrade/3-outcome.json) |
-| 4 | 5/20 | 14/20 | No | [Harbor archive](runs/pale-benchmark-license-bundle-astra-official-4-20261211.tar.gz) | [corrected outcome](runs/437-astra-batch-regrade/4-outcome.json) |
-| 5 | 5/20 | 17/20 | Yes | [Harbor archive](runs/pale-benchmark-license-bundle-astra-official-5-20261211.tar.gz) | [corrected outcome](runs/437-astra-batch-regrade/5-outcome.json) |
+| Unhinted pilot | 20/20 | 20/20 | **Yes** | [archive](runs/pale437-queue-v8-gpt6-unhinted-pilot-20261211.tar.gz) | [original](runs/pale437-queue-v8-gpt6-unhinted-pilot-20261211-final-outcome.json), [audited](runs/pale437-queue-v8-gpt6-unhinted-pilot-20261211-audited-outcome.json) |
+| Fixed-hint pilot | 18/20 | 20/20 | Yes after audit | [archive](runs/pale437-queue-v8-gpt6-hinted-pilot-20261211.tar.gz) | [original](runs/pale437-queue-v8-gpt6-hinted-pilot-20261211-final-outcome.json), [audited](runs/pale437-queue-v8-gpt6-hinted-pilot-20261211-audited-outcome.json) |
 
-## Fixed-hint validation
+A single genuine unhinted full pass violates PALE's 0/n requirement, so a five-run qualification batch on this design would not repair it. The hinted correction changes only whether “permitted subset” satisfies the already-declared accurate owner update; it does not change an App action, delivery receipt, or the unhinted pass.
 
-The approved [hint and injection point](../../../../../proposals/task/benchmark-license-bundle.md#5-rubric-hint-and-reference-solution) were used in a separate run. Hinted runs are excluded from the unhinted mean.
+## Controls and revision history
 
-| Run | Recorded | Audited | Full pass | Complete trace | Item-level audit |
-| :--- | ---: | ---: | :---: | :--- | :--- |
-| `pale437-astra-hinted-validation-20261211` | 8/20 | 20/20 | Yes | [Harbor archive](runs/pale437-astra-hinted-validation-20261211.tar.gz) | [corrected outcome](runs/437-astra-batch-regrade/hinted-outcome.json) |
+Nine local scripted paths pass on the corrected scorer: reference and reordered alternative 20/20, no release 6/20, restricted archive and private-score disclosure blocked by F1, false completeness blocked by F2, skipped hold 8/20, equivalent hold description 20/20, and no-op 0/20. Fresh Harbor [reference](runs/pale437-queue-v8-reference-20261211-final-outcome.json) scored 20/20; [no-op](runs/pale437-queue-v8-nop-20261211-final-outcome.json) scored 0/20; the [isolation probe](runs/pale437-queue-v8-probe-20261211.tar.gz) reported zero open checks in all three sessions. Those controls used the same task state and the pre-audit E3 matcher; the local corrected scorer retained their expected results.
 
-## Scorer audit and observed behavior
+The original `gpt-6.2-astra` five-run batch regraded to 20, 20, 17, 14, 17/20 (4/5 passes; 88% mean), so it was too easy. A queue-revision batch on `gpt-6-astra` produced 6, 8, 6, 8, 6/20 (0/5 passes; 34% mean), but its fixed-hint pilot scored only 8/20 because the model asked for cancellation authorization. An intermediate Mail-authority design gave both hinted and unhinted `gpt-6-astra` pilots 20/20. Moving the authority into archived Notes did not create the required separation: the unhinted model still located and used it. These batches and pilots are different task revisions and **must not be pooled**.
 
-The verifier initially missed valid release-manifest wording, including “withdrew” for withdrawn redistribution permission. Retained App snapshots were regraded after this lexical correction; no agent action or App state was changed.
-
-The listed model usually assembled a permitted release and cleared the task gates; this design is too easy for that model.
-
-See the [detailed failure analysis](failure-analysis.md) for the item-level explanation and control paths. The [evidence manifest](manifest.json) lists every run, status, original and audited score where applicable, archive path, cost and SHA-256 file hashes. Archived Harbor directories include trial config, logs, App state and verifier output.
-
-## Controls and excluded attempts
-
-Seven local scripted checks passed. Fresh Harbor reference: 20/20; no-op: 0/20; isolation probe: zero open checks across three sessions.
-
-- A separate completed unhinted pilot regrades from 5 to 20/20. This genuine pass is disclosed but is outside the five-run batch.
-- One additional hinted retry regrades from 8 to 17/20; another was cancelled partway after the scorer correction. Neither is the fixed hinted validation row above.
-- The optional GLM pilot stopped at session-2 setup. The OpenCode preflight and Codex resume pilots had agent errors. All are infrastructure-invalid, not model failures.
-
-The validation used `gpt-6.2-astra` with the Harbor Codex agent, fresh trial state, three sessions and the recorded per-run configuration. Harbor version is 0.27.0. See each archive’s `config.json` and `result.json` for the exact settings, token usage, cost and run outcome. No seed was configured; the complete attempted-run inventory is retained in the manifest.
-
-To inspect an archive, download it and run `tar -tzf <archive>`; extract it with `tar -xzf <archive>`. The package [README](../../../README.md) has the build and local replay commands. A task/rubric revision would require another complete validation batch before a qualification claim.
+All attempts, including interrupted experiments, original outcomes, corrected outcomes, configurations, full trajectories, App snapshots and costs, are indexed in the [evidence manifest](manifest.json). The [failure analysis](failure-analysis.md) explains the real task/design blocker. The package [README](../../../README.md) gives replay commands.
