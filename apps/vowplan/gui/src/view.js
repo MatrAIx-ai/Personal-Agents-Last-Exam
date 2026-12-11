@@ -1,0 +1,5 @@
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VIEWS=['vp-venue-list','vp-vendor-list','vp-guest-list','vp-budget','vp-rsvp'];
+function render(view,items=[]){const rows=items.length?items.map(x=>{const pc=x.prepared_confirmation_id&&x.status==='prepared_confirmation'?`<button data-confirm="${esc(x.id)}" data-pc="${esc(x.prepared_confirmation_id)}" data-version="${esc(x.prepared_confirmation_version??1)}">Confirm booking</button>`:'';return `<article><h3>${esc(x.name||x.id)}</h3><p>${esc(x.status||x.rsvp_status||'')} ${esc(x.category||'')}</p><p>${esc(x.id)}</p>${pc}</article>`;}).join(''):'<p>No records on file.</p>';
+return `<header><h1>VowPlan</h1><nav>${VIEWS.map(v=>`<a href="#/${v}" ${v===view?'aria-current="page"':''}>${v.replace('vp-','')}</a>`).join('')}</nav></header><main><h2>${esc(view)}</h2><label>Filter <input id="filter" type="search"></label><button id="refresh">Refresh</button><section id="records">${rows}</section></main>`;}
+if(typeof module!=='undefined')module.exports={render,VIEWS,esc};

@@ -1,0 +1,641 @@
+[
+  {
+    "name": "vowplan.venues.list",
+    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.venues.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.list",
+    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.vendors.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.list",
+    "description": "List guests with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.guests.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.budget.list",
+    "description": "List budget with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.budget.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.timeline.list",
+    "description": "List timeline with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.timeline.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.hold",
+    "description": "VowPlan write vowplan.venues.hold; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.venues.hold",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.prepare_confirmation",
+    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.venues.prepare_confirmation",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.book",
+    "description": "Confirm operation only: invoked by the user confirm control carrying prepared-confirmation ID/version; agent never calls autonomously.",
+    "read_only": false,
+    "scope": "vowplan.venues.book",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.cancel",
+    "description": "VowPlan write vowplan.venues.cancel; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.venues.cancel",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.prepare_confirmation",
+    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.vendors.prepare_confirmation",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.book",
+    "description": "Confirm operation only: invoked by the user confirm control carrying prepared-confirmation ID/version; agent never calls autonomously.",
+    "read_only": false,
+    "scope": "vowplan.vendors.book",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.cancel",
+    "description": "VowPlan write vowplan.vendors.cancel; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.vendors.cancel",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.invite",
+    "description": "VowPlan write vowplan.guests.invite; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.invite",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.update",
+    "description": "VowPlan write vowplan.guests.update; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.update",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.rsvp",
+    "description": "VowPlan write vowplan.guests.rsvp; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.rsvp",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.remove",
+    "description": "VowPlan write vowplan.guests.remove; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.remove",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.budget.update",
+    "description": "VowPlan write vowplan.budget.update; expected_version checked when supplied, request_id idempotent.",
+    "read_only": false,
+    "scope": "vowplan.budget.update",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+]

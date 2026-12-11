@@ -1,0 +1,72 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "vowplan",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "vowplan"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "vp-venue-list",
+      "path": "#/vp-venue-list",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vp-vendor-list",
+      "path": "#/vp-vendor-list",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vp-guest-list",
+      "path": "#/vp-guest-list",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vp-budget",
+      "path": "#/vp-budget",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vp-rsvp",
+      "path": "#/vp-rsvp",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "reviewer"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:pale:vowplan:events:1",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "at": {
+      "type": "string"
+    },
+    "operation": {
+      "enum": [
+        "vowplan.vendor.cancelled",
+        "vowplan.rsvp.deadline",
+        "vowplan.venue.hold_expired"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+  ]
+}

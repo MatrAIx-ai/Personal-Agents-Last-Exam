@@ -1,0 +1,62 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "vowplan-evaluation",
+  "version": "1.0.0",
+  "description": "20 one-wedding seed bundles 2025-01-01..2026-12-31; Nov 2026 Zola anchor counts (8/12 venues, 18/30 vendors labelled mixed), histories synthetic, fictional people only.",
+  "record_source_ids": [
+    "zola-anchor",
+    "synthetic-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "zola-anchor",
+      "kind": "collected",
+      "description": "Public Nov 2026 Zola venue/vendor listing structure and starting-price anchor facts; no real names/prices copied into records.",
+      "uri": "https://www.zola.com/wedding-vendors",
+      "license": "terms as stated by source; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "public web page facts",
+        "collected_at": "2026-11-15T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-generator",
+      "kind": "synthetic",
+      "description": "Seeded generator; fictional couples/guests only.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded-generator",
+        "tool": "scripts/generate-dataset.py",
+        "tool_version": "1.0.0",
+        "seed": 345,
+        "parameters": {
+          "couples": 20,
+          "venues": 12,
+          "vendors": 30
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Anchor venues/vendors labelled mixed; remaining records synthetic."
+  ],
+  "expected_counts": {
+    "records": 6,
+    "assets": 24
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human provenance/media review pending; fictional data only."
+  }
+}

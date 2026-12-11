@@ -1,0 +1,1 @@
+24 synthetic contract PDFs (12 venue, 12 vendor) in the catalog. The 48 real static pictures from Zola public pages are not yet collected; none are fabricated or shipped as placeholders in picture slots.
