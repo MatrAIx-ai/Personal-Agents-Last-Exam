@@ -95,9 +95,16 @@ async function main() {
   const policies = readJson('fixtures/policies.json');
   const dataset = readJson('contribution/dataset.json');
   const catalog = readJson('contribution/assets.catalog.json');
+  const evalDataset = {
+    ...dataset,
+    expected_counts: {
+      records: evalSeed.products.length,
+      assets: catalog.assets.length,
+    },
+  };
   const bundle = assetsHelper.fromPackage({
     dir: APP_DIR,
-    dataset,
+    dataset: evalDataset,
     resources: { catalog, directory: path.join(APP_DIR, 'assets') },
   }, inside);
 
@@ -124,10 +131,10 @@ async function main() {
 
     await agent.init('benchguide-eval-agent');
     const searchAll = await agent.callTool('benchguide.catalog.search', {});
-    assert.equal(searchAll.items.length, 30, 'expected 30 products from full eval fixture');
+    assert.equal(searchAll.items.length, evalSeed.products.length, 'expected all products from full eval fixture');
     const realItems = searchAll.items.filter(p => p.provenance?.product_origin === 'real_sourced');
     const synthItems = searchAll.items.filter(p => p.provenance?.product_origin === 'synthetic');
-    assert.equal(realItems.length, 8, 'expected 8 real sourced products');
+    assert.ok(realItems.length >= 130, 'expected >= 130 real sourced products, got ' + realItems.length);
     assert.equal(synthItems.length, 22, 'expected 22 synthetic evaluation products');
 
     const revLevoit = await agent.callTool('benchguide.review.get', { product_id: 'purifier-levoit-core-300' });

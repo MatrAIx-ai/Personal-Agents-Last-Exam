@@ -195,12 +195,16 @@ async function startBenchGuide() {
   async function call(name, args = {}) {
     const r = await request('/api/call', 'POST', { name, arguments: args });
     if (!['ok', 'committed', 'ready'].includes(r.status)) {
+      let msg = r.message || '';
+      if (/inputSchema|additionalProperties|does not match/i.test(msg)) {
+        msg = 'Please check the entered values and try again.';
+      }
       const friendly = {
         stale_version: 'Data changed in another session. Close this dialog and click Refresh before retrying.',
         permission_denied: 'This action is restricted by the active workspace policy.',
-        invalid_arguments: r.message || 'Check your inputs and try again.',
-        not_found: r.message || 'Requested record was not found.',
-      }[r.status] || r.message || r.status;
+        invalid_arguments: msg || 'Please check your inputs and try again.',
+        not_found: msg || 'The requested product or review could not be found.',
+      }[r.status] || msg || 'Request could not be completed.';
       throw Object.assign(Error(friendly), { code: r.status });
     }
     return r;
@@ -305,6 +309,7 @@ async function startBenchGuide() {
     if (replace) history.replaceState(null, '', url);
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
+    if (!replace) window.scrollTo(0, 0);
     renderCurrentRoute().catch(showError);
   }
 
@@ -662,7 +667,26 @@ async function startBenchGuide() {
 
   // ─── VIEW 2: Product Lab Review (/reviews/:product_id) ───────────────────
   async function renderReviewView(ticket) {
-    const res = await call(TOOLS.reviewGet, { product_id: route.productId });
+    let res;
+    try {
+      res = await call(TOOLS.reviewGet, { product_id: route.productId });
+    } catch (err) {
+      if (ticket !== renderTicket) return;
+      document.title = 'Product Not Found · BenchGuide';
+      mainEl.className = 'page-main page-main-narrow';
+      mainEl.replaceChildren(
+        el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Not found')),
+        el(
+          'section',
+          { class: 'panel-card' },
+          el('h1', {}, 'Product review not found'),
+          el('p', {}, 'We could not find a lab review matching “' + route.productId + '”.'),
+          el('div', { class: 'toc-actions' }, el('a', { href: '/', class: 'btn btn-blue', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to all guides'))
+        )
+      );
+      showError(err);
+      return;
+    }
     if (ticket !== renderTicket) return;
     version = res.version;
     const p = res.product;
@@ -1695,6 +1719,8 @@ async function startBenchGuide() {
 
   async function renderCurrentRoute() {
     const ticket = ++renderTicket;
+    if (route.view !== 'catalog') searchInput.value = '';
+    showStatus('');
     renderHeader();
     if (route.view === 'review') await renderReviewView(ticket);
     else if (route.view === 'compare') await renderCompareView(ticket);
@@ -1720,6 +1746,7 @@ async function startBenchGuide() {
 
   window.addEventListener('popstate', () => {
     route = parseRoute();
+    window.scrollTo(0, 0);
     renderCurrentRoute().catch(showError);
   });
 

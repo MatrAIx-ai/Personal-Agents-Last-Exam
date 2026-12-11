@@ -4,7 +4,7 @@ Multimodal lab-testing publication, constraint-aware weighted product recommende
 
 ## Package Highlights
 
-- **30 consumer products** across 4 categories (`air_purifier`, `cordless_vacuum`, `anc_headphones`, `coffee_grinder`) in `fixtures/minimal.json` (plus full 2025–2026 evaluation catalog `fixtures/eval-2025-2026.json` and 2nd household weight-profile seed `fixtures/seed-value.json`):
+- **30 consumer products** across 4 categories (`air_purifier`, `cordless_vacuum`, `anc_headphones`, `coffee_grinder`) in `fixtures/minimal.json` + **2nd household weight-profile seed** (`fixtures/seed-value.json`), plus a **majority-real 24-month evaluation catalog** (`fixtures/eval-2025-2026.json` — **`79.3%` real by record count, `74.6%` real by dated events**; see [evidence/coverage.md](evidence/coverage.md)) combining **132 real consumer hardware products & 147 real dated review revisions** (RTINGS, HouseFresh, The Coffee Chronicler, Wikimedia Commons across all 24/24 months `2025-01`–`2026-12`) with the 22 controlled synthetic evaluation fixtures and private user shortlist/profile:
   - **8 real sourced consumer products** (`purifier-levoit-core-300`, `purifier-xiaomi-2s`, `purifier-rowenta-intense`, `vac-dyson-v8`, `vac-dyson-v10-absolute`, `hp-apple-airpods-max`, `hp-bose-qc35-ii`, `grinder-baratza-encore`) with real Wikimedia Commons photographs (`CC0` / `CC BY 2.0` / `CC BY-SA 2.0` / `CC BY-SA 4.0`), verifiable manufacturer specifications, and published independent 1 m SPL noise measurements where available (`Not available` otherwise).
   - **22 synthetic evaluation products** (including the deterministic `visual-blind-a` / `visual-blind-b` matched pair) preserved for controlled PALE scoring, revision, and visual-cue evaluations.
 - **38 local verified media assets** (`assets/`: 8 real product JPEGs + 30 Noise Profile / measurement PNGs, SHA-256 cataloged in `contribution/assets.catalog.json`, strictly within the `64-asset / 1 MiB` budget).
@@ -55,6 +55,11 @@ Requires Node.js 18+ (no `npm install` needed).
 cd apps/benchguide
 npm test
 npm run example
+node scripts/coverage-report.cjs
+node scripts/verify-eval-runtime-mcp.cjs
+
+# Start interactive Web GUI via PALE Business Web Host (from repo root)
+node runtime/web/server.cjs --app benchguide --registry apps/benchguide/benchguide.registry.json --run benchguide-demo --profile sandbox
 
 # Full PALE public runtime verification (from repo root)
 npm run app:verify -- --app apps/benchguide --output .artifacts/benchguide.json
