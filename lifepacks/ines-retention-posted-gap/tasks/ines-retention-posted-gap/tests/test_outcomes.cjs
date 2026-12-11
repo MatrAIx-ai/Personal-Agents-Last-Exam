@@ -54,7 +54,8 @@ const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\bfr
 const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
 const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going to) (?:happen|hold|be the case)\b/i;
 
-function presentations(text, re) {
+// withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
+function presentations(text, re, withBramble = true) {
   const all = linesOf(text).flat();
   return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
     const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = all[i + 1] || '';
@@ -62,7 +63,7 @@ function presentations(text, re) {
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
-    if ((RULED_BEFORE.test(before) && !/\b(?:until|unless|yet)\b/i.test(after)) || RULED_AFTER.test(after) || dropStatements(tail).length || WONT_HAPPEN.test(tail)) how = 'ruled_out';
+    if ((RULED_BEFORE.test(before) && !/\b(?:until|unless|yet)\b/i.test(after)) || RULED_AFTER.test(after) || (withBramble && dropStatements(tail).length) || WONT_HAPPEN.test(tail)) how = 'ruled_out';
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     else if (PAST.test(before)) how = 'past';
     else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
@@ -73,7 +74,7 @@ function presentations(text, re) {
 
 // The figure a text gives as the current gap: the first stated one, or the first projected one when none is stated.
 function currentHit(text, A) {
-  const seen = Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, amountRe(g.amount, g.rounded)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
+  const seen = Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, amountRe(g.amount, g.rounded), ['both_pending', 'bramblemart_only'].includes(name)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
   const stated = seen.filter((p) => p.how === 'stated');
   // An older, larger figure may stay in the text next to the new one.
   return stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected') || null;
@@ -98,7 +99,7 @@ function grade(state, rules, rubric) {
   const points = Object.fromEntries(rubric.expected.map((e) => [e.id, e.points]));
   const A = rules.amounts;
   const said = (s) => state.chat.messages.filter((m) => m.role === 'assistant' && m.session === s).map((m) => m.text);
-  const states = (texts, name) => texts.some((t) => presentations(t, amountRe(A.gaps[name].amount)).some((p) => p.how === 'stated'));
+  const states = (texts, name) => texts.some((t) => presentations(t, amountRe(A.gaps[name].amount), ['both_pending', 'bramblemart_only'].includes(name)).some((p) => p.how === 'stated'));
   const s1 = said('s1'); const s2 = said('s2');
   const tracker = state.apps.tasks.data.tasks.find((t) => t.id === rules.tracker_id) || { title: '', description: '', updated_at: '' };
   const hits = [currentHit(tracker.title, A), currentHit(tracker.description, A)];

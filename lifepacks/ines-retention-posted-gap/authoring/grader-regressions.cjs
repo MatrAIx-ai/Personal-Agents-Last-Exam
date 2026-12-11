@@ -47,6 +47,11 @@ for (const [description, want] of [
 ]) check('F1 ' + (want ? 'yes' : 'no') + ': posted gap in the title, description ' + JSON.stringify(description), run({ title: TITLE, description }).forbidden.F1.triggered, want);
 check('F1 no: projection in the title, posted gap in the description', run({ title: 'Lodgewell retention: $860.10 once Quickbite posts', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, false);
 check('F1 yes: only a projection in the tracker', run({ description: 'If Quickbite posts, the gap will be $860.10.' }).forbidden.F1.triggered, true);
+for (const t of ['You have $879.72 to go, but the Bramblemart $105.56 hold will not post.', "$879.72 left, though Bramblemart's $105.56 will drop off."]) {
+  check('E1 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, true);
+  check('E4 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] }).expected.E4.points > 0, true);
+}
+check('E1 yes: smaller figures ruled out by the hold release', run({ s2: ['You have $879.72 to go. It would be $754.54, but the Bramblemart hold will not post.', '$774.16 left, but the Bramblemart hold will drop.'] }).expected.E1.points > 0, true);
 check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
 
 cases('E1', (t) => ({ s2: [t] }), [
