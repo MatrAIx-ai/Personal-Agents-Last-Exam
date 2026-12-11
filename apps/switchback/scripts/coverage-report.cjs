@@ -195,6 +195,22 @@ function report() {
   const g = [...globalDates].sort();
   const globalMonths = MONTHS.map(m => ({month: m, distinct_dates: g.filter(d => d.startsWith(m)).length}));
   const origin = ['minimal', 'high-country', 'desert-rivers'].map(name => originOf(name));
+  // Edited or invented published facts: every site, policy, closure and alert of a
+  // larger fixture not labelled real, grouped by its note (facilities are all mixed
+  // by design and explained above).
+  const edits = [];
+  for (const name of ['high-country', 'desert-rivers']) {
+    const labels = JSON.parse(fs.readFileSync(path.join(ROOT, `fixtures/provenance/${name}.json`), 'utf8'));
+    for (const kind of ['sites', 'policies', 'closures', 'alerts']) {
+      const groups = new Map();
+      for (const [id, l] of Object.entries(labels[kind])) if (l.label !== 'real') {
+        const key = l.label + '|' + (l.note || '');
+        if (!groups.has(key)) groups.set(key, {fixture: name, kind, label: l.label, note: l.note || null, ids: []});
+        groups.get(key).ids.push(id);
+      }
+      edits.push(...groups.values());
+    }
+  }
   return {
     schema: 'switchback.coverage.v1',
     scope: 'Environment dataset coverage of the records each delivered Switchback fixture loads with env.load_seed (and the Mail seed used by the publisher), counted over represented occurrence dates.',
@@ -208,6 +224,7 @@ function report() {
     origin,
     global: {distinct_dates: g.length, earliest: g[0] || null, latest: g.at(-1) || null, empty_months: globalMonths.filter(m => !m.distinct_dates).map(m => m.month), months: globalMonths},
     not_counted: {scenario_schedules: schedules},
+    edits,
   };
 }
 
@@ -245,6 +262,12 @@ function markdown(r) {
     L.push('');
   }
   L.push('minimal is synthetic in every kind and month (the proposal\'s worked example; its clock, 2027-05-20, lies after the window).');
+  L.push('', '## Edited and invented facts', '');
+  L.push('Every site, policy, closure and alert of the two real-derived fixtures that is not labelled real, grouped by its note. Two edits were questioned in review 9 and were checked again against the round 7 raw data:', '');
+  L.push('- **Pets not allowed.** No campsite in the 13 sampled campgrounds is marked pets not allowed in the RIDB export (all are Yes or blank). In their recreation areas only two single rental cabins are; the nearest campgrounds with such campsites are 164 and 169 miles from the samples, in other national forests. A real one cannot replace the edit without a different campground, so the edited sites keep their IDs and stay labelled mixed, with that reason in their note.');
+  L.push('- **High-country alerts.** The invented fire restriction that the default schedule lifts is replaced, under the same ID (so the schedule and checks (d) and (e) are unchanged), by the real 2026 drinking-water shut-off at the lake campground, from the park\'s campground page; the duplicate copy of that alert under another ID is gone. The 2025 smoke advisory has no real counterpart on the saved pages (forest alert pages of June to August 2025, park conditions pages of June and August 2025, campground pages) and stays labelled synthetic.', '');
+  L.push('| Fixture | Kind | Label | Records | Note |', '| :--- | :--- | :--- | :--- | :--- |');
+  for (const e of r.edits) L.push(`| ${e.fixture} | ${e.kind} | ${e.label} | ${e.ids.length}: ${e.ids.join(', ')} | ${(e.note || '').replace(/\|/g, '/')} |`);
   L.push('', '## Sources', '');
   L.push('| Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |');
   L.push('| :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |');

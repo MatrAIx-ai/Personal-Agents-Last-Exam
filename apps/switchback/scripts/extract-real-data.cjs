@@ -157,7 +157,7 @@ function extract() {
     const o = OVERRIDES[fixture];
     for (const [slot, n] of o.pets_false) {
       const list = fxOut.find(f => f.slot === slot).sites.filter(s => s.pets_allowed !== false);
-      for (const s of list.slice(-n)) Object.assign(s, {pets_allowed: false, label: 'mixed', override: 'pets_allowed set to false: no sampled site says pets are not allowed, and the proposal\'s pets filter needs sites to exclude'});
+      for (const s of list.slice(-n)) Object.assign(s, {pets_allowed: false, label: 'mixed', override: 'pets_allowed set to false: no campsite in the sampled campgrounds is marked pets not allowed in the RIDB export, and in their recreation areas only single rental cabins are; the nearest campgrounds with such campsites lie 164 to 169 miles away in other national forests, so no real one could take this place. The proposal\'s pets filter needs sites to exclude'});
     }
     for (const [slot, n] of o.ada_null) {
       const list = fxOut.find(f => f.slot === slot).sites.filter(s => s.label === 'real' && !s.ada_accessible);
