@@ -85,7 +85,7 @@ function applyEvent(ctx, data, event) {
         c.notify(ctx, data, 'plan.changed', 'Your plan changed from ' + d.plan(data, from).name + ' to ' + d.plan(data, a.plan_id).name + '.', {charge_id: id});
       } else if (a.pending?.kind === 'cancel') a.pending = null;
       a.paid_through = p.period_end;
-    } else c.notify(ctx, data, 'payment.failed', 'A payment of $' + (p.amount_cents / 100).toFixed(2) + ' could not be taken' + (p.reason ? ' (' + p.reason + ')' : '') + '.', {charge_id: id});
+    } else c.notify(ctx, data, 'payment.failed', 'A payment of $' + (p.amount_cents / 100).toFixed(2) + ' could not be taken' + (p.reason ? ' (' + p.reason.replace(/_/g, ' ') + ')' : '') + '.', {charge_id: id});
     done({object_id: id, replaced: before});
   } else if (name === 'device.signed_in') {
     const x = data.devices.find(x => x.device_id === p.device_id);

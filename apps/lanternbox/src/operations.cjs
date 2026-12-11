@@ -107,7 +107,7 @@ function write(ctx, s, data, name, args) {
       if (state === 'expired' || state === 'upcoming') fail('unavailable', 'The title reads ' + state + ' at ' + now + '.');
       if (!d.isReleased(e, now)) fail('unavailable', 'The episode is released on ' + e.released_at + '; now is ' + now + '.');
       const completed = patch.completed ?? false, position = patch.position_seconds ?? (completed ? e.runtime_seconds : 0);
-      if (!Number.isInteger(position) || position < 0 || position > e.runtime_seconds) fail('invalid_position', 'A position is from 0 to the runtime of ' + e.runtime_seconds + ' seconds.');
+      if (!Number.isInteger(position) || position < 0 || position > e.runtime_seconds) fail('invalid_position', 'A position is from 0 to the runtime of ' + e.runtime_seconds + ' seconds (' + Math.floor(e.runtime_seconds / 60) + ':' + String(e.runtime_seconds % 60).padStart(2, '0') + ').');
       const old = data.progress.find(r => r.profile_id === p.profile_id && r.playable_id === e.playable_id);
       const replaced = old ? {position_seconds: old.position_seconds, completed: old.completed, set_by: old.set_by, updated_at: old.updated_at} : {position_seconds: null, completed: null, set_by: null, updated_at: null};
       const row = {profile_id: p.profile_id, playable_id: e.playable_id, title_id: t.title_id, position_seconds: position, completed, set_by: 'agent', updated_at: now};
@@ -165,7 +165,7 @@ function write(ctx, s, data, name, args) {
         a.pending = null; effect = 'pending_cleared';
       } else if (target.price_cents > current.price_cents) { a.plan_id = target.plan_id; a.pending = null; effect = 'upgraded'; }
       else {
-        if (data.profiles.length > target.max_profiles) fail('too_many_profiles', 'The account has ' + data.profiles.length + ' profiles and ' + target.plan_id + ' allows ' + target.max_profiles + '.');
+        if (data.profiles.length > target.max_profiles) fail('too_many_profiles', 'The account has ' + data.profiles.length + ' profiles and the ' + target.name + ' plan allows ' + target.max_profiles + '.');
         // The downgrade takes effect by time at paid_through (at once when that has already passed).
         a.pending = {kind: 'downgrade', plan_id: target.plan_id, due_at: a.paid_through, requested_at: now}; effect = 'downgrade_pending'; at = ms(now) < ms(a.paid_through) ? a.paid_through : now;
       }
