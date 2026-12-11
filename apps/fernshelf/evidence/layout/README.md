@@ -4,10 +4,10 @@ How closely Fernshelf's pages reproduce the structure of the reference product's
 
 | Run | Pairs | Average | Result |
 | --- | ---: | ---: | --- |
-| Desktop 1280×900 | 14 of 14 | 0.70 | pass, complete; lowest P04 0.48, explained below |
+| Desktop 1280×900 | 14 of 14 | 0.74 | pass, complete; lowest P04 0.48, explained below |
 | Phone 390×844 | 3 | 0.76 | pass |
 
-Measured on 2026-12-11, 00:01–00:08 Pacific, all pairs at both widths (reference desktop 00:01:42–00:04:16, Fernshelf desktop 00:04:16–00:06:32, reference phone 00:06:32–00:07:19, Fernshelf phone 00:07:19–00:07:45, each side's pairs in the order of the tables below; each pair's URL is in `reference.json`), on commit `f9df6c9`, the final page commit of this round: the viewer is drawn as Immich's (the photo's actions are icon buttons over the photo; the picture element is the fitted photograph, centred in the whole area), the desktop grid's row height is 235 px (Immich's measured row height; it was 224 px), and P04 opens a portrait photograph, as the reference does. The previous committed run follows. Measured on 2026-12-08, 18:59–19:05 Pacific (reference states: desktop 18:59–19:02, phone 19:04–19:05; each pair's URL is in `reference.json`), on commit `32f3265`, the final page commit: the grid now lays out its rows as Immich's timeline (a row is filled at the row height and scaled down to fit; a wide photograph shares its row; no tile is drawn larger than its picture file), and the last days before the clock are two ordinary winter walks instead of two bus interiors. Earlier committed runs the same day: 17:39 (page of `230e589`, library to 2026-12-31) desktop 0.73 over 14 and phone 0.63 over 3; 07:01 (pages of `5cfcf76`, November library) desktop 0.77 over 13 of 14 and phone 0.63; before that 0.62 / 0.33 and, on 2026-12-01/02, 0.58 over 15 / 0.70 over 3. Nothing was created, changed or deleted on the demo; its trash held items at both evening runs.
+Measured on 2026-12-11: desktop 00:13–00:19 Pacific (reference 00:13:00–00:16:12, Fernshelf 00:16:12–00:18:33), phone 00:06:32–00:07:45 (reference 00:06:32–00:07:19, Fernshelf 00:07:19–00:07:45), each side's pairs in the order of the tables below; each pair's URL is in `reference.json`), on commit `f9df6c9`, the final page commit of this round: the viewer is drawn as Immich's (the photo's actions are icon buttons over the photo; the picture element is the fitted photograph, centred in the whole area), the desktop grid's row height is 235 px (Immich's measured row height; it was 224 px), and P04 opens a portrait photograph, as the reference does. P08–P10 use a re-chosen reference album (below). A first desktop run at 00:01–00:04 on the old album gave 0.70 (P08 0.67, P10 0.74); the committed desktop run is the second. The previous committed run follows. Measured on 2026-12-08, 18:59–19:05 Pacific (reference states: desktop 18:59–19:02, phone 19:04–19:05; each pair's URL is in `reference.json`), on commit `32f3265`, the final page commit: the grid now lays out its rows as Immich's timeline (a row is filled at the row height and scaled down to fit; a wide photograph shares its row; no tile is drawn larger than its picture file), and the last days before the clock are two ordinary winter walks instead of two bus interiors. Earlier committed runs the same day: 17:39 (page of `230e589`, library to 2026-12-31) desktop 0.73 over 14 and phone 0.63 over 3; 07:01 (pages of `5cfcf76`, November library) desktop 0.77 over 13 of 14 and phone 0.63; before that 0.62 / 0.33 and, on 2026-12-01/02, 0.58 over 15 / 0.70 over 3. Nothing was created, changed or deleted on the demo; its trash held items at both evening runs.
 
 | Pair | 07:01 (November library) | 17:39 (December library, old rows) | 2026-12-08 18:59 | 2026-12-11 (this round) | Why it moved |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -18,13 +18,13 @@ Measured on 2026-12-11, 00:01–00:08 Pacific, all pairs at both widths (referen
 | P05 storage | 0.77 | 0.78 | 0.56 | 0.56 | — |
 | P06 add to album | 0.87 | 0.97 | 0.70 | 0.74 | the grid behind the chooser (235 px rows) |
 | P07 albums | 0.92 | 0.93 | 0.93 | 0.93 | — |
-| P08 album page | 0.82 | 0.82 | 0.87 | 0.67 | demo album back to three photos on one day (ours seven): picture share 43 % vs 12 % |
-| P09 add items | 0.75 | 0.75 | 0.71 | 0.77 | picker rows at 235 px |
-| P10 create link | 0.84 | 0.84 | 0.87 | 0.74 | the demo's three-photo album behind the dialog |
+| P08 album page | 0.82 | 0.82 | 0.87 | 0.96 | reference album re-chosen: `51a75ac6…`, seven photographs on two days, unchanged since 2026-01-22 (the old album `1e7afa79…` was back to three photos: 0.67 at the 00:01 run) |
+| P09 add items | 0.75 | 0.75 | 0.71 | 0.77 | picker rows at 235 px (the picker's timeline is the same on both albums) |
+| P10 create link | 0.84 | 0.84 | 0.87 | 0.94 | the re-chosen album behind the dialog |
 | P11 change role | 0.91 | 0.91 | 0.84 | 0.87 | — |
 | P12 sharing | 0.62 | 0.60 | 0.60 | 0.61 | — |
 | P13 delete album | 0.65 | 0.65 | 0.59 | 0.63 | — |
-| P16 trash | unscored | 0.59 | 0.91 | 0.59 | demo trash shows no rows of tiles at this run; ours four per row |
+| P16 trash | unscored | 0.59 | 0.91 | 0.59 | demo trash shows no rows of tiles at this run; ours four per row (the demo's trash changes by the hour; kept as measured) |
 | P18 phone photos | 0.82 | 0.84 | 0.90 | 0.93 | — |
 | P19 phone info | 0.59 | 0.59 | 0.59 | 0.59 | — |
 | P20 phone album | 0.47 | 0.47 | 0.00 at 18:59 (Reunion 2026), **0.60** at 19:42 (Christmas trip north) | 0.74 | — |
@@ -58,7 +58,7 @@ Every photograph in the reference pictures of both reports is blurred (a CSS blu
 | Browser | Chromium headless shell 1217 through Python Playwright 1.59, Python 3.12; locale en-US, time zone America/Los_Angeles, device scale 1 |
 | Viewport | desktop 1280×900 on both sides; phone 390×844 with mobile emulation and touch on both sides |
 | Settle time | Immich: network idle, then 3 s (4.5 s for search results), then until every picture in the window is loaded and decoded (count recorded as `pictures_loaded`), then 1 s. Fernshelf: the page's own `#app[aria-busy=false]`, then a scroll through the whole page (or the open dialog) and back, and a wait until every picture box holds a decoded picture (a state with a picture box that does not is not measured), then 0.8 s |
-| Reference | https://demo.immich.app, server v3.4.2 (`GET /api/server/version` read in the same run), signed in with the "Login as demo user" link its login page publishes; measured 2026-12-11 00:01–00:08 Pacific. Nothing was created, changed or deleted on the demo: dialogs were opened, measured and cancelled |
+| Reference | https://demo.immich.app, server v3.4.2 (`GET /api/server/version` read in the same run), signed in with the "Login as demo user" link its login page publishes; measured 2026-12-11 00:06–00:19 Pacific. Nothing was created, changed or deleted on the demo: dialogs were opened, measured and cancelled |
 | States | reached by [`../../scripts/layout_states.py`](../../scripts/layout_states.py) (Python standard library and Playwright only) on both sides, following `scripts/capture-workflows.cjs` on the App side; facts are taken with the skill's own `FACTS` and pictures with its `shoot` |
 
 Commands, from the repository root (`PLAYWRIGHT_BROWSERS_PATH` pointing at a Playwright browser download):
@@ -90,9 +90,9 @@ Every state has its own address (`#/photos`, `#/albums/<id>`, `#/photos/<id>` �
 | p05-storage | https://demo.immich.app/user-settings?isOpen=user-usage-info | Storage | 0.56 |
 | p06-add-to-album | https://demo.immich.app/photos | Photos, the third tile ticked → Add to album | 0.74 |
 | p07-albums | https://demo.immich.app/albums | Albums | 0.93 |
-| p08-album-page | https://demo.immich.app/albums/1e7afa79-add2-4a7c-9139-00caea345068 (3 photos on one day at this run; 7 on two days on 2026-12-08) | "Gig Harbor" (made by P09) → Add items, filtered by "Gig Harbor", every photo picked and added (7 photos, 1 day) | 0.67 |
-| p09-add-items-picker | https://demo.immich.app/albums/1e7afa79-add2-4a7c-9139-00caea345068 | Albums → New album "Gig Harbor" → Add items, filtered by "Gig Harbor", every photo picked | 0.77 |
-| p10-create-link-form | https://demo.immich.app/albums/1e7afa79-add2-4a7c-9139-00caea345068 | "Gig Harbor" with its 7 photos → Share → Create link | 0.74 |
+| p08-album-page | https://demo.immich.app/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f (“2019'06 - June's Pictures”, 7 photographs on two days, unchanged since 2026-01-22) | "Gig Harbor" (made by P09) → Add items, filtered by "Gig Harbor", every photo picked and added (7 photos, 1 day) | 0.96 |
+| p09-add-items-picker | https://demo.immich.app/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f | Albums → New album "Gig Harbor" → Add items, filtered by "Gig Harbor", every photo picked | 0.77 |
+| p10-create-link-form | https://demo.immich.app/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f | "Gig Harbor" with its 7 photos → Share → Create link | 0.94 |
 | p11-change-role | https://demo.immich.app/albums/c7e09884-c687-4ca3-8820-a5be692b1f37 | Reunion 2026 → Share → the role of Kofi Darrow → Contributor chosen | 0.87 |
 | p12-sharing | https://demo.immich.app/sharing | Sharing | 0.61 |
 | p13-delete-album-confirm | https://demo.immich.app/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d | Reunion 2026 → ⋮ → Delete album, "Also end access" ticked | 0.63 |

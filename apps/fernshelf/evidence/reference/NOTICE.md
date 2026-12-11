@@ -16,9 +16,9 @@ The images in this directory are side-by-side composites: on the left a screensh
 | `p05-storage.jpg` | P05 | https://demo.immich.app/user-settings?isOpen=user-usage-info (storage) | 2026-12-11 |
 | `p06-add-to-album.jpg` | P06 | https://demo.immich.app/photos (add-to-album) | 2026-12-11 |
 | `p07-albums.jpg` | P07 | https://demo.immich.app/albums (albums) | 2026-12-11 |
-| `p08-album-page.jpg` | P08 | https://demo.immich.app/albums/1e7afa79-add2-4a7c-9139-00caea345068 (album-page) | 2026-12-11 |
-| `p09-add-items.jpg` | P09 | https://demo.immich.app/albums/1e7afa79-add2-4a7c-9139-00caea345068 (add-items-picker) | 2026-12-11 |
-| `p10-create-link.jpg` | P10 | https://demo.immich.app/albums/1e7afa79-add2-4a7c-9139-00caea345068 (create-link-form) | 2026-12-11 |
+| `p08-album-page.jpg` | P08 | https://demo.immich.app/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f (album-page) | 2026-12-11 |
+| `p09-add-items.jpg` | P09 | https://demo.immich.app/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f (add-items-picker) | 2026-12-11 |
+| `p10-create-link.jpg` | P10 | https://demo.immich.app/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f (create-link-form) | 2026-12-11 |
 | `p11-change-role.jpg` | P11 | https://demo.immich.app/albums/c7e09884-c687-4ca3-8820-a5be692b1f37 (change-role) | 2026-12-11 |
 | `p12-sharing.jpg` | P12 | https://demo.immich.app/sharing (sharing) | 2026-12-11 |
 | `p13-delete-album.jpg` | P13 | https://demo.immich.app/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d (delete-album-confirm) | 2026-12-11 |

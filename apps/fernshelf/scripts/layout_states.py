@@ -26,11 +26,13 @@ import layout_facts as LF  # noqa: E402
 
 IM = 'https://demo.immich.app'
 SETTLE = 3000
-# Reference albums chosen to hold about as much as the Fernshelf album of the same pair: ALBUM_THREE held three
-# photos on 2026-12-08 morning and seven (two days) from noon on, like the new "Gig Harbor" album with the photos
-# of one day out; ALBUM_TWELVE holds 14 on three days, like Reunion 2026 (12). The demo's albums change when it is
-# reset; these were checked on the capture date.
-ALBUM_THREE = IM + '/albums/1e7afa79-add2-4a7c-9139-00caea345068'
+# Reference albums chosen to hold about as much as the Fernshelf album of the same pair. ALBUM_SEVEN (P08, P09, P10):
+# "2019'06 - June's Pictures", 7 photographs on two days (2019-06-28 and -29), not shared, created 2026-01-22 and not
+# modified since (album updatedAt 2026-01-22T11:37:10Z, read 2026-12-11), like "Gig Harbor" with the 7 photos of one day
+# out. Until the 2026-12-11 00:01 run these pairs used album 1e7afa79-..., which the demo's visitors keep editing (3 photos, then 7 on
+# two days on 2026-12-08, 3 again on 2026-12-11). ALBUM_TWELVE holds 14 on three days, like Reunion 2026 (12). The
+# demo's albums change when it is reset; these were checked on the capture date.
+ALBUM_SEVEN = IM + '/albums/51a75ac6-c945-4e45-87fe-ab753ec5063f'
 ALBUM_TWELVE = IM + '/albums/cebb37e1-5b4e-4dc9-b2e5-ec0ca97d264d'
 ALBUM_REDCARS = IM + '/albums/c7e09884-c687-4ca3-8820-a5be692b1f37'
 
@@ -110,7 +112,7 @@ async def ref_add_to_album(p):
 
 
 async def ref_add_photos_picker(p):
-    await go(p, ALBUM_THREE)
+    await go(p, ALBUM_SEVEN)
     await visible_click(p.get_by_role('button', name='Add photos'))
     await p.wait_for_timeout(3000)
 
@@ -124,7 +126,7 @@ def ref_share(url):
 
 
 async def ref_create_link(p):
-    await go(p, ALBUM_THREE)
+    await go(p, ALBUM_SEVEN)
     await visible_click(p.get_by_role('button', name='Share', exact=True))
     await p.wait_for_timeout(1200)
     await p.get_by_role('button', name='Create link').first.click(timeout=5000)
@@ -177,7 +179,7 @@ REF = {
     'p05-storage': url_state(IM + '/user-settings?isOpen=user-usage-info'),
     'p06-add-to-album': ref_add_to_album,
     'p07-albums': url_state(IM + '/albums'),
-    'p08-album-page': url_state(ALBUM_THREE),
+    'p08-album-page': url_state(ALBUM_SEVEN),
     'p09-add-items-picker': ref_add_photos_picker,
     'p10-create-link-form': ref_create_link,
     'p11-change-role': ref_share(ALBUM_REDCARS),
