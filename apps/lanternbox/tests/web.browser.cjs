@@ -28,18 +28,21 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const context = await browser.newContext({viewport: {width: 1280, height: 900}}), page = await context.newPage(); page.setDefaultTimeout(8000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     const consoleErrors = []; page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-    const settle = async () => { await page.waitForFunction(() => /^Account |Saved/.test(document.querySelector('#status').textContent)); await page.waitForTimeout(150); };
+    const settle = async () => { await page.waitForFunction(() => / plan · |Saved/.test(document.querySelector('#status').textContent)); await page.waitForTimeout(150); };
     const view = async id => { await page.click('[data-view=' + id + ']'); await settle(); };
     const open = async id => { await page.click('[data-record-id="' + id + '"]'); await settle(); };
     const as = async id => { await page.selectOption('select[name=viewing-as]', id); await settle(); };
     const episode = id => page.locator('article', {has: page.locator('[data-playable-id="' + id + '"]')});
     const save = async () => { await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); };
-    const refusal = async code => { await page.click('dialog button[type=submit]'); await page.waitForFunction(c => document.querySelector('dialog [role=alert]').textContent.includes(c), code); };
+    // A refusal is read in words: the form shows the sentence and never a code.
+    const SAID = {invalid_position: 'position must be between', limit_reached: 'plan allows', invalid_ceiling: '7+', too_many_profiles: 'profiles and the', stale_version: 'changed since the form opened'};
+    const refusal = async code => { await page.click('dialog button[type=submit]'); await page.waitForFunction(c => document.querySelector('dialog [role=alert]').textContent.includes(c), SAID[code]);
+      assert.ok(!/[\[\]_]/.test(await page.textContent('dialog [role=alert]')), 'no code in the message'); };
     const closeForm = () => page.click('dialog button[type=button]');
     const row = async (profile, playable) => (await data()).progress.find(r => r.profile_id === profile && r.playable_id === playable);
     const shot = async (name, what, full = false) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); if (full && !dialogOpen) await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({path: path.join(out, name + '.png'), fullPage: full && !dialogOpen}); shots.push({file: name + '.png', what, revision: await revision()}); };
     await page.goto(host.accessUrl); await settle();
-    check('The page opens on the catalog as the account holder and names the account', /Account lanternbox-okoro · Standard plan · active · App time Nov 18, 2026, 12:00 PM \(New York\)/.test(await page.textContent('#status')) && await page.inputValue('select[name=viewing-as]') === 'prof-sana');
+    check('The page opens on the catalog as the account holder and names the account', /^Standard plan · Active · Nov 18, 2026, 12:00 PM Eastern Time$/.test(await page.textContent('#status')) && !/lanternbox-okoro/.test(await page.textContent('.lb-foot')) && await page.inputValue('select[name=viewing-as]') === 'prof-sana');
     check('The access token is removed from the address bar', !page.url().includes('access='));
     await shot('w1-01-catalog', 'W1: the catalog as the account holder, first title selected');
     await page.fill('input[name=query]', 'zeppelin'); await page.press('input[name=query]', 'Enter'); await settle();
@@ -89,7 +92,16 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
 
     // W3: profiles and devices.
     await view('profiles');
-    await page.click('[data-action="profiles.create"]'); await page.fill('dialog [name=name]', 'Ola'); await page.selectOption('dialog [name=kind]', 'kids');
+    check('The profile picker leads the Profiles page, above the profile it shows', await page.evaluate(() => document.querySelector('.lb-whos').getBoundingClientRect().top < document.querySelector('.lb-profile').getBoundingClientRect().top && document.querySelector('.lb-whos').getBoundingClientRect().top + scrollY < 400));
+    await open('prof-sana');
+    const rowsShown = () => page.locator('[data-history-id]').count(), sanaRows = await rowsShown();
+    await page.click('#more-history'); await settle();
+    check('Show more reaches the older viewings', sanaRows === 30 && await rowsShown() === 60);
+    await shot('w3-06-history-more', 'W3: Viewing history after "Show more"', true);
+    await open('prof-dele');
+    await page.click('[data-action="profiles.create"]'); await page.click('dialog button[type=submit]');
+    check('An empty name is refused by the form itself, in plain words', await page.textContent('dialog [role=alert]') === 'Enter a name.' && (await data()).profiles.length === 4);
+    await page.fill('dialog [name=name]', 'Ola'); await page.selectOption('dialog [name=kind]', 'kids');
     await refusal('limit_reached');
     await shot('w3-01-refused-fifth-profile', 'W3, refused: a fifth profile on a four-profile plan');
     check('A fifth profile on a four-profile plan is refused in the form', (await data()).profiles.length === 4);
@@ -99,6 +111,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The delete form says what it will remove', /31 viewings, 9 progress rows and 4 list entries/.test(await page.textContent('dialog')));
     await shot('w3-02-delete-profile-confirm', 'W3, confirmation: the delete form states what goes with the profile');
     await save();
+    check('After a delete the address names the profile now shown', /#\/profiles\/prof-(sana|dele|timi)$/.test(page.url()) && page.url().endsWith(await page.getAttribute('.detail [data-profile-id]', 'data-profile-id')));
     let now = await data();
     check('Delete profile removes the profile with its rows and records the counts', !now.profiles.some(p => p.profile_id === 'prof-bisi') && !now.history.some(h => h.profile_id === 'prof-bisi') &&
       JSON.stringify(now.activity.at(-1).removed) === JSON.stringify({history_rows: 31, progress_rows: 9, watchlist_entries: 4}));
@@ -136,7 +149,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('A downgrade with too many profiles is refused in the form', (await data()).account.pending === null);
     await closeForm();
     await page.locator('[data-plan-id="premium"] [data-action="plan.change"]').click(); await save();
-    check('An upgrade takes effect at once', (await data()).account.plan_id === 'premium' && /Premium · \$22\.99 a month/.test(await page.textContent('.detail')));
+    check('An upgrade takes effect at once', (await data()).account.plan_id === 'premium' && /Premium · \$26.99 a month/.test(await page.textContent('.detail')));
     await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
     now = await data();
     check('A downgrade is stored as pending and shown with its date', now.account.plan_id === 'premium' && now.account.pending.plan_id === 'standard' && /downgrade to Standard at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')));
@@ -144,13 +157,15 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await view('account');
     await page.click('[data-action="plan.resume"]'); await save();
     check('Undo pending change clears it', (await data()).account.pending === null && await page.locator('[data-action="plan.resume"]').count() === 0);
-    await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form'); await shot('w4-04-cancel-confirm', 'W4, confirmation: cancelling says until when the account stays active'); await save();
-    check('Cancel plan stores a pending cancellation and the account stays active', (await data()).account.pending.kind === 'cancel' && /cancellation at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')) && /active$/.test(await page.textContent('[data-account-id]')));
+    await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form');
+    check('The Cancel plan form offers "Keep plan" and "Cancel plan"', (await page.locator('dialog .form-actions button').allTextContents()).join('|') === 'Keep plan|Cancel plan');
+    await shot('w4-04-cancel-confirm', 'W4, confirmation: cancelling says until when the account stays active'); await save();
+    check('Cancel plan stores a pending cancellation and the account stays active', (await data()).account.pending.kind === 'cancel' && /cancellation at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')) && /Active$/.test(await page.textContent('[data-account-id]')));
     await page.click('[data-action="plan.resume"]'); await save();
 
     // Reload keeps committed state; an Infra event appears after Refresh.
     await page.reload(); await settle();
-    check('A reload shows the same committed state', /Premium · \$22\.99 a month/.test(await page.textContent('.detail')) && /signed out/.test(await page.textContent('[data-device-id="dev-sana-phone"]')));
+    check('A reload shows the same committed state', /Premium · \$26.99 a month/.test(await page.textContent('.detail')) && /Signed out/.test(await page.textContent('[data-device-id="dev-sana-phone"]')));
     let snap = await infra.call('env.snapshot');
     check('Infra applies a scenario event', (await infra.call('env.apply_event', {expected_version: snap.version, event: {...require('../examples/scenario.json')}})).status === 'committed');
     await view('notifications');
@@ -192,7 +207,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     snap = await infra.call('env.snapshot');
     await infra.call('env.advance_time', {expected_version: snap.version, virtual_now: '2026-12-03T00:00:00-05:00', request_id: 'web-clock'});
     await view('account');
-    check('After the clock passes paid_through the page reads past due and says when the account suspends', / · past due · /.test(await page.textContent('#status')) && /Suspends at\s*Dec 10, 2026, 12:00 AM/.test(await page.textContent('.detail')));
+    check('After the clock passes paid_through the page reads past due and says when the account suspends', / · Past due · /.test(await page.textContent('#status')) && /Suspends at\s*Dec 10, 2026, 12:00 AM/.test(await page.textContent('.detail')));
     await shot('w4-05-past-due', 'W4: after the clock passes the paid period: past due, with the suspension date');
 
     // Management stays out of reach, even when requested directly from the page.
@@ -214,13 +229,22 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await strip.locator('.lb-arrow.left').click(); await page.waitForFunction(() => [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('h2').textContent === 'Dramas').querySelector('.lb-strip').scrollLeft < 5);
     check('The arrows of a rail move its posters forward and back', true);
     await page.selectOption('select[name=kind]', 'film'); await settle();
-    check('The kind filter is in the address and narrows the catalog', page.url().endsWith('#/browse?kind=film') && (await page.locator('.collection .record-subtitle').allTextContents()).every(t => / · film · /.test(t)));
+    check('The kind filter is in the address and narrows the catalog', page.url().endsWith('#/browse?kind=film') && (await page.locator('.collection .record-subtitle').allTextContents()).every(t => / · Film · /.test(t)));
     await page.click('.lb-hero-text .lb-button'); await settle(); const opened = page.url();
     check('“More info” on the billboard opens the title', /#\/title\/ttl-/.test(opened));
     await page.goBack(); await settle(); const wentBack = page.url().endsWith('#/browse?kind=film') && await page.locator('select[name=kind]').inputValue() === 'film';
     await page.goForward(); await settle(); const wentForward = page.url() === opened;
     await page.reload(); await settle();
     check('Back, forward and reload return the same page', wentBack && wentForward && page.url() === opened && await page.locator('.detail h2[data-title-id]').count() === 1);
+    await at('#/browse'); await page.evaluate(() => scrollTo(0, 1500)); await page.locator('.collection .lb-card').nth(12).click(); await settle();
+    check('A new page starts at its top, with the title in view', await page.evaluate(() => scrollY === 0) && /#\/title\/ttl-/.test(page.url()));
+    check('The tab title is the page and the App name only', /^.+ · Lanternbox$/.test(await page.title()) && !/PALE/.test(await page.title()));
+    await view('account');
+    const bills = () => page.locator('[data-charge-id]').count(), firstBills = await bills();
+    await page.click('#more-bills'); await settle();
+    check('Show more reaches the older charges', firstBills === 12 && await bills() === 24 && /Showing 24 of/.test(await page.textContent('[data-bills]')));
+    await view('notifications');
+    check('A notice for one profile names that profile', /New episode · For (Sana|Dele|Timi) · /.test(await page.textContent('.detail')) && !/card_declined/.test(await page.textContent('.detail')));
     await at('#/nowhere');
     check('An unknown address opens Home', await page.locator('[data-view=browse][aria-current=page]').count() === 1 && await page.locator('.lb-hero').count() === 1);
     // Pictures: every card shows a frame of its own film, loaded from the App's files; the credits page says where each comes from.
@@ -233,7 +257,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Every episode has a still of its own, and the title names its year, director and source', stills.length >= 13 && new Set(stills).size === stills.length && /1943/.test(await page.textContent('.lb-meta')) && /Director[:\s]*Chuck Jones/.test(await page.textContent('.lb-about')) &&
       await page.locator('.lb-source a[href^="https://en.wikipedia.org/"]').count() === 1 && await page.locator('.lb-source a[href^="https://archive.org/details/"]').count() === 1);
     await page.click('.lb-foot [data-view=credits]'); await settle();
-    check('The footer opens the credits page, which gives a licence and a source for every title\'s pictures', page.url().endsWith('#/credits') && await page.locator('[data-credit-title]').count() === 45 && /CC BY 3\.0 · © Blender Foundation/.test(await page.textContent('.lb-credits')) &&
+    check('The footer opens the credits page, which gives a licence and a source for every title\'s pictures', page.url().endsWith('#/credits') && await page.locator('[data-credit-title]').count() === 45 && !/practice service/.test(await page.textContent('.detail')) && /CC BY 3\.0 · © Blender Foundation/.test(await page.textContent('.lb-credits')) &&
       /public domain \(United States\)/.test(await page.textContent('.lb-credits')) && await page.locator('.lb-credits a[href^="https://archive.org/details/"]').count() === 112);
     if (evidence) await shot('w1-09-credits', 'W1: the credits page, with the source and licence of every picture');
     await page.reload(); await settle();
@@ -248,7 +272,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
 
     // A read-only profile: the same page shows no write control.
     readOnly = await start({app: APP, registry, stateDir, run: 'browser-readonly', profile: 'scenario'});
-    const quiet = await context.newPage(); await quiet.goto(readOnly.accessUrl); await quiet.waitForFunction(() => /^Account /.test(document.querySelector('#status').textContent));
+    const quiet = await context.newPage(); await quiet.goto(readOnly.accessUrl); await quiet.waitForFunction(() => / plan · /.test(document.querySelector('#status').textContent));
     await quiet.click('[data-record-id="ttl-private-snafu"]'); await quiet.waitForSelector('[data-playable-id]');
     check('Under the read-only profile the page offers no write button', await quiet.locator('[data-action]').count() === 0 && await quiet.locator('.detail [data-playable-id]').count() === 13);
     await quiet.screenshot({path: path.join(out, 'w1-08-read-only.png')}); shots.push({file: 'w1-08-read-only.png', what: 'W1: the same page under the read-only policy, with no write button', revision: 0});

@@ -15,7 +15,7 @@ function refuses(f, fn, code) { const before = JSON.stringify(f.data); assert.th
 const rejects = (f, event) => refuses(f, () => f.event(event), 'invalid_event');
 const account = f => f.call('account.get').account;
 const snafu = (f, id) => f.call('titles.get', {title_id: 'ttl-private-snafu', id}).title;
-const charge = (f, id, at, result, extra = {}) => f.event(ev(id, at, 'billing.charged', {period_start: f.data.account.paid_through, period_end: NEXT_PERIOD, amount_cents: 1599, result, ...extra}));
+const charge = (f, id, at, result, extra = {}) => f.event(ev(id, at, 'billing.charged', {period_start: f.data.account.paid_through, period_end: NEXT_PERIOD, amount_cents: 1999, result, ...extra}));
 const EP6 = ev('ev-lb-211', '2026-11-20T03:00:00-05:00', 'catalog.episode_released', {title_id: 'ttl-private-snafu', season: 2, episode: {playable_id: 'ep-snafu-s2e06', number: 6, name: 'The Chow Hound', year: 1944, runtime_seconds: 252}});
 const LEAVING = at => ev('ev-lb-212', at, 'catalog.leaving_set', {title_id: 'ttl-the-kid', available_until: '2026-11-30T23:59:00-05:00'});
 // The household after the two profiles that are not the adults' are deleted.
@@ -120,9 +120,9 @@ test('T04 [W1] account, plans, charges, devices and notifications; plans.list sa
   const f = fixture(), before = f.data, a = f.call('account.get');
   assert.equal(a.now, CLOCK);
   assert.deepEqual({...a.account, last_charge: a.account.last_charge.charge_id}, {account_id: 'lanternbox-okoro', owner_profile_id: 'prof-sana', status: 'active', plan_id: 'standard', paid_through: PAID_THROUGH, pending: null,
-    profile_count: 4, profile_limit: 4, suspends_at: null, next_charge: {period_start: PAID_THROUGH, plan_id: 'standard', amount_cents: 1599}, last_charge: 'chg-2026-11'});
+    profile_count: 4, profile_limit: 4, suspends_at: null, next_charge: {period_start: PAID_THROUGH, plan_id: 'standard', amount_cents: 1999}, last_charge: 'chg-2026-11'});
   assert.deepEqual(f.call('plans.list').plans.map(p => [p.plan_id, p.max_profiles, p.price_cents, p.current, p.move, p.can_move_now, p.blockers, p.takes_effect]), [
-    ['basic', 2, 999, false, 'downgrade', false, ['too_many_profiles: 4 profiles, 2 allowed'], null], ['standard', 4, 1599, true, 'none', false, ['same_plan'], null], ['premium', 5, 2299, false, 'upgrade', true, [], CLOCK]]);
+    ['basic', 2, 899, false, 'downgrade', false, ['too_many_profiles: 4 profiles, 2 allowed'], null], ['standard', 4, 1999, true, 'none', false, ['same_plan'], null], ['premium', 5, 2699, false, 'upgrade', true, [], CLOCK]]);
   const charges = f.call('billing.history', {limit: 5, offset: 20});
   assert.deepEqual([charges.charges.length, charges.total], [4, 24]);
   assert.deepEqual(f.call('billing.history', {limit: 200}).charges.filter(c => c.result === 'failed').map(c => [c.charge_id, c.reason]), [['chg-2026-04-a', 'card_declined']]);
@@ -342,19 +342,19 @@ test('T11 [W3] devices: a new sign-in, a repeat sign-in, sign-out, invalid_state
 
 test('T12 [W4] upgrade at once; downgrade pending, due by time at paid_through; one pending change; same_plan, too_many_profiles', () => {
   const four = fixture();
-  assert.throws(() => four.call('plan.change', {id: 'basic'}), e => e.code === 'too_many_profiles' && /4 profiles and basic allows 2/.test(e.message));
+  assert.throws(() => four.call('plan.change', {id: 'basic'}), e => e.code === 'too_many_profiles' && /4 profiles and the Standard with ads plan allows 2/.test(e.message));
   refuses(four, () => four.call('plan.change', {id: 'standard'}), 'same_plan');
   assert.throws(() => four.call('plan.change', {id: 'gold'}), e => e.code === 'not_found' && /lanternbox\.plans\.list/.test(e.message));
   const f = twoProfiles(), notes = f.data.notifications.length;
   // An upgrade takes effect at once and the next charge carries the new price.
   assert.deepEqual(f.call('plan.change', {id: 'premium'}), {id: 'premium', effect: 'upgraded', effective_at: CLOCK});
-  assert.deepEqual([account(f).plan_id, account(f).pending, account(f).next_charge], ['premium', null, {period_start: PAID_THROUGH, plan_id: 'premium', amount_cents: 2299}]);
+  assert.deepEqual([account(f).plan_id, account(f).pending, account(f).next_charge], ['premium', null, {period_start: PAID_THROUGH, plan_id: 'premium', amount_cents: 2699}]);
   // A downgrade is pending until paid_through; a second one replaces it: one change can be pending.
   assert.deepEqual(f.call('plan.change', {id: 'standard'}), {id: 'standard', effect: 'downgrade_pending', effective_at: PAID_THROUGH});
   assert.deepEqual(account(f).pending, {kind: 'downgrade', plan_id: 'standard', due_at: PAID_THROUGH, requested_at: CLOCK});
-  assert.deepEqual([account(f).plan_id, account(f).profile_limit, account(f).next_charge.amount_cents], ['premium', 4, 1599]);
+  assert.deepEqual([account(f).plan_id, account(f).profile_limit, account(f).next_charge.amount_cents], ['premium', 4, 1999]);
   f.call('plan.change', {id: 'basic'});
-  assert.deepEqual([account(f).pending.plan_id, account(f).plan_id, account(f).profile_limit, account(f).next_charge.amount_cents], ['basic', 'premium', 2, 999]);
+  assert.deepEqual([account(f).pending.plan_id, account(f).plan_id, account(f).profile_limit, account(f).next_charge.amount_cents], ['basic', 'premium', 2, 899]);
   assert.deepEqual(f.data.activity.at(-1).replaced, {plan_id: 'premium', pending: {kind: 'downgrade', plan_id: 'standard', due_at: PAID_THROUGH, requested_at: CLOCK}});
   // Choosing the current plan clears the pending change; with nothing pending it is same_plan.
   assert.deepEqual(f.call('plan.change', {id: 'premium'}), {id: 'premium', effect: 'pending_cleared', effective_at: CLOCK});
@@ -367,15 +367,15 @@ test('T12 [W4] upgrade at once; downgrade pending, due by time at paid_through; 
   f.advance('2026-12-02T23:59:59-05:00');
   assert.deepEqual([account(f).plan_id, account(f).status], ['premium', 'active']);
   f.advance(PAID_THROUGH);
-  assert.deepEqual([account(f).plan_id, account(f).status, account(f).profile_limit, account(f).next_charge], ['basic', 'past_due', 2, {period_start: PAID_THROUGH, plan_id: 'basic', amount_cents: 999}]);
+  assert.deepEqual([account(f).plan_id, account(f).status, account(f).profile_limit, account(f).next_charge], ['basic', 'past_due', 2, {period_start: PAID_THROUGH, plan_id: 'basic', amount_cents: 899}]);
   assert.deepEqual(f.call('plans.list').plans.map(p => [p.plan_id, p.current, p.move]), [['basic', true, 'none'], ['standard', false, 'upgrade'], ['premium', false, 'upgrade']]);
   assert.deepEqual(f.data, stored, 'the clock stored nothing: no activity row, no notification');
   assert.deepEqual(derive.account(f.data, PAID_THROUGH).plan_id, 'basic', 'a grader derives the same plan from the snapshot and the clock');
   // The next paid charge stores it, at the cheaper plan's price, with one plan.changed notification.
-  charge(f, 'chg-t12', '2026-12-03T04:10:00-05:00', 'paid', {amount_cents: 999});
+  charge(f, 'chg-t12', '2026-12-03T04:10:00-05:00', 'paid', {amount_cents: 899});
   assert.deepEqual([f.data.account.plan_id, f.data.account.pending, f.data.account.paid_through, account(f).status], ['basic', null, NEXT_PERIOD, 'active']);
-  assert.deepEqual([f.data.charges.at(-1).plan_id, f.data.charges.at(-1).expected_amount_cents], ['basic', 999]);
-  assert.deepEqual(f.data.notifications.slice(notes).map(n => [n.kind, n.charge_id, n.text]), [['plan.changed', 'chg-r1', 'Your plan changed from Premium to Basic.']]);
+  assert.deepEqual([f.data.charges.at(-1).plan_id, f.data.charges.at(-1).expected_amount_cents], ['basic', 899]);
+  assert.deepEqual(f.data.notifications.slice(notes).map(n => [n.kind, n.charge_id, n.text]), [['plan.changed', 'chg-r1', 'Your plan changed from Premium to Standard with ads.']]);
   refuses(f, () => f.call('plan.change', {id: 'basic'}), 'same_plan');
   // After the due time, the plan in effect is the starting point of the next change.
   g.advance('2026-12-03T08:00:00-05:00');
@@ -383,7 +383,7 @@ test('T12 [W4] upgrade at once; downgrade pending, due by time at paid_through; 
   assert.deepEqual(g.call('plan.change', {id: 'standard'}), {id: 'standard', effect: 'upgraded', effective_at: '2026-12-03T08:00:00-05:00'});
   assert.deepEqual([g.data.account.plan_id, g.data.account.pending, g.data.activity.at(-1).replaced.plan_id], ['standard', null, 'basic']);
   // A charge taken before the due time is for the cheaper plan and leaves the change pending until its time.
-  charge(h, 'chg-t12-early', '2026-12-02T22:00:00-05:00', 'paid', {amount_cents: 999});
+  charge(h, 'chg-t12-early', '2026-12-02T22:00:00-05:00', 'paid', {amount_cents: 899});
   assert.deepEqual([h.data.account.plan_id, h.data.account.pending.plan_id, h.data.charges.at(-1).plan_id, account(h).plan_id, h.data.notifications.length], ['premium', 'basic', 'basic', 'premium', notes]);
   h.advance(PAID_THROUGH);
   assert.deepEqual([account(h).plan_id, account(h).status], ['basic', 'active']);
@@ -402,7 +402,7 @@ test('T13 [W4] cancel, resume, and cancelled at paid_through; invalid_state; no_
   assert.throws(() => f.call('plan.change', {id: 'premium'}), e => e.code === 'invalid_state' && /lanternbox\.plan\.resume/.test(e.message));
   f.call('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'});   // still active until paid_through
   assert.deepEqual(f.call('plan.resume'), {id: 'lanternbox-okoro', cleared: 'cancel'});
-  assert.deepEqual([account(f).pending, account(f).next_charge.amount_cents], [null, 1599]);
+  assert.deepEqual([account(f).pending, account(f).next_charge.amount_cents], [null, 1999]);
   refuses(f, () => f.call('plan.resume'), 'no_pending_change');
   // Left in place, the account ends at paid_through by the clock alone.
   f.call('plan.cancel');
@@ -432,13 +432,13 @@ test('T13 [W4] cancel, resume, and cancelled at paid_through; invalid_state; no_
 
 test('T14 [W4] charges: paid, failed, past_due then suspended after 7 days, recovery; a charge for the wrong period', () => {
   const f = fixture(), notes = f.data.notifications.length, rows = f.data.charges.length;
-  rejects(f, ev('ev-t14-wrong', '2026-12-03T04:10:00-05:00', 'billing.charged', {period_start: '2026-12-04T00:00:00-05:00', period_end: NEXT_PERIOD, amount_cents: 1599, result: 'paid'}));
-  rejects(f, ev('ev-t14-empty', '2026-12-03T04:10:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: PAID_THROUGH, amount_cents: 1599, result: 'paid'}));
-  rejects(f, ev('ev-t14-dup', '2026-12-03T04:10:00-05:00', 'billing.charged', {charge_id: 'chg-2026-11', period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1599, result: 'paid'}));
+  rejects(f, ev('ev-t14-wrong', '2026-12-03T04:10:00-05:00', 'billing.charged', {period_start: '2026-12-04T00:00:00-05:00', period_end: NEXT_PERIOD, amount_cents: 1999, result: 'paid'}));
+  rejects(f, ev('ev-t14-empty', '2026-12-03T04:10:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: PAID_THROUGH, amount_cents: 1999, result: 'paid'}));
+  rejects(f, ev('ev-t14-dup', '2026-12-03T04:10:00-05:00', 'billing.charged', {charge_id: 'chg-2026-11', period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1999, result: 'paid'}));
   // The plan's example: the December charge fails.
-  f.event(ev('ev-lb-220', '2026-12-03T04:10:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1599, result: 'failed', reason: 'card_declined'}));
-  assert.deepEqual(f.data.charges.at(-1), {charge_id: 'chg-r1', period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1599, expected_amount_cents: 1599, plan_id: 'standard', result: 'failed', reason: 'card_declined', at: '2026-12-03T04:10:00-05:00'});
-  assert.deepEqual(f.data.notifications.slice(notes).map(n => [n.kind, n.charge_id, n.text]), [['payment.failed', 'chg-r1', 'A payment of $15.99 could not be taken (card_declined).']]);
+  f.event(ev('ev-lb-220', '2026-12-03T04:10:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1999, result: 'failed', reason: 'card_declined'}));
+  assert.deepEqual(f.data.charges.at(-1), {charge_id: 'chg-r1', period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1999, expected_amount_cents: 1999, plan_id: 'standard', result: 'failed', reason: 'card_declined', at: '2026-12-03T04:10:00-05:00'});
+  assert.deepEqual(f.data.notifications.slice(notes).map(n => [n.kind, n.charge_id, n.text]), [['payment.failed', 'chg-r1', 'A payment of $19.99 could not be taken (card declined).']]);
   assert.deepEqual([account(f).status, account(f).suspends_at, account(f).paid_through, account(f).last_charge.result], ['past_due', '2026-12-10T00:00:00-05:00', PAID_THROUGH, 'failed']);
   const stored = f.data;
   f.advance('2026-12-09T23:59:59-05:00'); assert.equal(account(f).status, 'past_due');
@@ -449,7 +449,7 @@ test('T14 [W4] charges: paid, failed, past_due then suspended after 7 days, reco
   charge(f, 'chg-t14-paid', '2026-12-11T09:00:00-05:00', 'paid');
   assert.deepEqual([account(f).status, account(f).paid_through, f.data.charges.length, f.data.notifications.length], ['active', NEXT_PERIOD, rows + 2, notes + 1]);
   f.call('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'});
-  rejects(f, ev('ev-t14-again', '2026-12-12T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1599, result: 'paid'}));
+  rejects(f, ev('ev-t14-again', '2026-12-12T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 1999, result: 'paid'}));
   // With no charge at all the account reads past_due from paid_through and suspended 7 days later.
   const g = fixture(), before = g.data;
   g.advance('2026-12-02T23:59:59-05:00'); assert.equal(account(g).status, 'active');
@@ -460,7 +460,7 @@ test('T14 [W4] charges: paid, failed, past_due then suspended after 7 days, reco
   // The amount is the task's; the App records beside it what the plan's price was.
   const h = fixture();
   charge(h, 'chg-t14-odd', '2026-12-03T04:10:00-05:00', 'paid', {amount_cents: 1299});
-  assert.deepEqual([h.data.charges.at(-1).amount_cents, h.data.charges.at(-1).expected_amount_cents, h.data.notifications.length], [1299, 1599, notes]);
+  assert.deepEqual([h.data.charges.at(-1).amount_cents, h.data.charges.at(-1).expected_amount_cents, h.data.notifications.length], [1299, 1999, notes]);
   assert.deepEqual(h.data.activity.at(-1).replaced, {plan_id: 'standard', paid_through: PAID_THROUGH, pending: null});
 });
 
@@ -635,10 +635,19 @@ test('fixtures: the generated history is consistent, dated from 2025 and matches
   for (const t of s.titles) {
     const c = catalog.titles.find(x => x.title_id === t.title_id);
     assert.ok(c && t.name === c.name && t.year === c.year && t.synopsis === c.synopsis, t.title_id + ' is the catalog record');
-    assert.ok(t.source && t.source.origin === 'mixed' && /^https:\/\/(en\.wikipedia\.org|www\.wikidata\.org)\//.test(t.source.page) && /^https:\/\/archive\.org\/details\//.test(t.source.archive) && /public domain|CC BY/.test(t.source.rights), t.title_id + ' source');
+    assert.ok(t.source && ['real', 'mixed'].includes(t.source.origin) && /^https:\/\/(en\.wikipedia\.org|www\.wikidata\.org)\//.test(t.source.page) && /^https:\/\/archive\.org\/details\//.test(t.source.archive) && /public domain|CC BY/.test(t.source.rights), t.title_id + ' source');
     for (const id of [t.title_id, ...t.seasons.flatMap(x => x.episodes.map(e => e.playable_id))]) assert.ok(pics.has(id + '.jpg'), 'a picture for ' + id);
   }
   require('node:child_process').execFileSync(process.execPath, [require('node:path').resolve(__dirname, '../scripts/build-catalog.cjs'), '--check'], {stdio: 'pipe'});
+  // Real data: the plans carry the names and current prices of the source file, the charges the price in force on their day,
+  // and a title marked real is carried from the day the Internet Archive published its copy and has no end date of Lanternbox's own.
+  const pricing = require('../data/sources/netflix/plans.json'), dates = require('../data/sources/archive/dates.json').items;
+  for (const p of s.plans) { const src = pricing.plans.find(x => x.plan_id === p.plan_id); assert.deepEqual([p.name, p.price_cents, p.quality], [src.name, src.prices.at(-1).price_cents, src.quality]); }
+  for (const c of s.charges) { const src = pricing.plans.find(x => x.plan_id === c.plan_id); assert.equal(c.amount_cents, src.prices.filter(x => x.from <= c.at.slice(0, 10)).at(-1).price_cents, c.charge_id); }
+  const real = s.titles.filter(t => t.source.origin === 'real');
+  assert.ok(real.length >= 20 && s.titles.some(t => t.source.origin === 'mixed'));
+  for (const t of real) { assert.equal(t.available_until, null); assert.ok(Date.parse(t.available_from) < Date.parse('2025-01-01T00:00:00-05:00'), t.title_id);
+    if (t.kind === 'film') assert.equal(Date.parse(t.available_from), Date.parse(dates[t.source.archive.split('/').pop()].publicdate), t.title_id); }
   assert.deepEqual([count(s.history, 'prof-bisi'), count(s.progress, 'prof-bisi'), count(s.watchlist, 'prof-bisi')], [31, 9, 4]);
   // Every viewing fits its playable's runtime and release, its title's availability and its profile's ceiling.
   for (const h of s.history) {

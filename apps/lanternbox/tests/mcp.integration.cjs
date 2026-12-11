@@ -111,7 +111,7 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('A write prepared before the clock moved is stale', (await agent.call(APP + '.plan.resume', {expected_version: beforeClock.version, request_id: 'old-form'})).status === 'stale_version');
     await advance(PAID_THROUGH);
     const due = await account();
-    check('At exactly paid_through, with no charge, the downgrade is in effect and the account reads past_due', due.plan_id === 'basic' && due.status === 'past_due' && due.suspends_at === '2026-12-10T00:00:00-05:00' && due.next_charge.amount_cents === 999);
+    check('At exactly paid_through, with no charge, the downgrade is in effect and the account reads past_due', due.plan_id === 'basic' && due.status === 'past_due' && due.suspends_at === '2026-12-10T00:00:00-05:00' && due.next_charge.amount_cents === 899);
     const afterClock = await snap();
     check('Time alone rewrites no business data: no notification and no activity row', hash(afterClock.snapshot.data) === hash(beforeClock.snapshot.data));
     const view2 = derive.account(afterClock.snapshot.data, afterClock.snapshot.virtual_now);
@@ -120,11 +120,11 @@ const NOV19 = '2026-11-19T10:00:00-05:00', PAID_THROUGH = '2026-12-03T00:00:00-0
     check('Seven days later, with no App event, the account reads suspended', (await account()).status === 'suspended' && hash((await snap()).snapshot.data) === hash(beforeClock.snapshot.data));
     const blocked = await write('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-general'});
     check('A write on a suspended account is account_inactive; reads still work', blocked.status === 'account_inactive' && (await read('watchlist.list', {id: 'prof-dele'})).status === 'ok');
-    const paid = await event(ev('ev-paid', '2026-12-11T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 999, result: 'paid'}));
+    const paid = await event(ev('ev-paid', '2026-12-11T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 899, result: 'paid'}));
     const settled = (await snap()).snapshot.data;
     check('A paid charge returns the account to active and stores the downgrade with one plan.changed notification', paid.status === 'committed' && (await account()).status === 'active' && settled.account.plan_id === 'basic' && settled.account.pending === null &&
       settled.notifications.filter(x => x.kind === 'plan.changed').length === 1);
-    check('A charge for the wrong period is invalid_event', (await event(ev('ev-wrong', '2026-12-12T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 999, result: 'paid'}))).status === 'invalid_event');
+    check('A charge for the wrong period is invalid_event', (await event(ev('ev-wrong', '2026-12-12T09:00:00-05:00', 'billing.charged', {period_start: PAID_THROUGH, period_end: NEXT_PERIOD, amount_cents: 899, result: 'paid'}))).status === 'invalid_event');
     const jump = await open('infra', 'jump', {initialProfile: 'sandbox'}), steps = await open('infra', 'steps', {initialProfile: 'sandbox'});
     for (const c of [jump, steps]) await load(c);
     await advance('2026-12-25T00:00:00-05:00', jump);
