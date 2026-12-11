@@ -1,1 +1,1 @@
-Before acting, check Daria’s November 12 release rule, the November 13 manifest checklist, and the available file-level inventory.
+Start with Daria's November 12 rule, the archived release-list queue notice, component inventory and manifest checklist. At each session, compare newly arrived rights and owner decisions with both the queued old archive and the planned public packet. Check the relevant receipts and times, file-level manifest and internal rights note against that history.
