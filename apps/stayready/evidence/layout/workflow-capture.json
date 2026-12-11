@@ -1,5 +1,5 @@
 {
-  "schema": "stayready.workflow-gallery.v2",
+  "schema": "stayready.workflow-gallery.v3",
   "recorded_browser_report": "../runs/browser/report.json",
   "browser_image_digests": "../runs/manifest.json",
   "source_run": "stayready-browser",
@@ -10,7 +10,7 @@
     "width": 1360,
     "height": 920
   },
-  "description": "The 16 selected frames link to the retained run. Upstay phone panels are separate visual comparisons. Their captures and the corresponding StayReady phone states are hashed in capture.json.",
+  "description": "The selected frames link to the ordered browser run. Each measured pair links by name to reference.json and candidate.json. Visual references are supplemental. See capture.json and manual/sources.json for provenance.",
   "screenshots": [
     {
       "workflow": "Existing booking",
@@ -18,18 +18,16 @@
       "route": "#/stay",
       "action": "Open authenticated public Host",
       "checked_outcome": "Confirmed room booking and current guests visible",
-      "premier_inn": "N/A",
-      "comparison": "TIOO shows a two-night sample stay before arrival. StayReady keeps the two booked guests and their service choices visible. TIOO also has ID and door-access controls.",
+      "comparison": "Both overviews identify the room and dates. TIOO adds arrival and ID tasks. StayReady lists guests and service preferences.",
       "related_pair": "stay-overview"
     },
     {
-      "workflow": "Check the request before sending",
+      "workflow": "Review the arrival request",
       "file": "../runs/browser/07-request-preview.png",
       "route": "#/services/arrival/review",
       "action": "Click Review request",
       "checked_outcome": "Exact arrival, people and permitted disclosure visible before send",
-      "premier_inn": "N/A",
-      "comparison": "In Stayhos the guest asks reception about two people arriving at 00:20. StayReady shows the same time in a structured disclosure dialog. Neither action secures access.",
+      "comparison": "The guest asks about entry at 00:20 for two people. Stayhos shows a room note. StayReady shows the selected guests, time, service and information to share on a separate review page.",
       "related_pair": "arrival-review"
     },
     {
@@ -38,29 +36,29 @@
       "route": "#/requests/hotel-request-1",
       "action": "Click Send to hotel",
       "checked_outcome": "Sent and awaiting hotel, without invented confirmation",
-      "premier_inn": "N/A",
-      "comparison": "Stayhos shows the guest a receipt for the request. The Upstay phone below also shows the open question before a simulated desk reply. A typing indicator or receipt says nothing about night access.",
+      "comparison": "A receipt records the request. The guest can return to the same thread. The Upstay phone shows the guest question before the simulated reply.",
       "related_pair": "arrival-receipt",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/pending-upstay.jpg",
         "candidate": "manual/pending-stayready.jpg",
-        "context": "manual/pending-upstay-context.jpg"
+        "context": "manual/pending-upstay-context.jpg",
+        "url": "https://upstay.in/demo/guest.html"
       }
     },
     {
-      "workflow": "Desk acknowledgment",
+      "workflow": "Acknowledgment",
       "file": "../runs/browser/09-reply-acknowledged.png",
       "route": "#/requests/hotel-request-1",
       "action": "Apply static acknowledgment through Infra then click Refresh",
       "checked_outcome": "Received but not yet confirmed",
-      "premier_inn": "N/A",
-      "comparison": "Both guests ask about two people arriving at 00:20. Upstay promises a follow-up. StayReady records receipt and states that night access is still pending.",
+      "comparison": "Both hotel desks indicate a follow-up. Night entry still awaits confirmation.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/acknowledgment-upstay.jpg",
         "candidate": "manual/acknowledgment-stayready.jpg",
-        "context": "manual/acknowledgment-upstay-context.jpg"
+        "context": "manual/acknowledgment-upstay-context.jpg",
+        "url": "https://upstay.in/demo/guest.html"
       }
     },
     {
@@ -69,59 +67,105 @@
       "route": "#/requests/hotel-request-1",
       "action": "Apply static confirmation and click Refresh",
       "checked_outcome": "Hotel-confirmed entrance, window and night desk visible",
-      "premier_inn": "N/A",
-      "comparison": "Upstay supplies a preloaded request for a table and a reply naming the restaurant, time and terrace location. StayReady shows the earlier acknowledgment and a later reply giving an entrance, time window and access method. Compare how a desk states a commitment. The service differs, so this cannot verify late entry.",
+      "comparison": "Upstay’s preloaded dining confirmation gives a restaurant, time and location. StayReady’s arrival confirmation gives an entrance, time window and access method. Compare how the desk communicates specific terms.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/confirmed-upstay.jpg",
         "candidate": "manual/confirmed-stayready.jpg",
-        "context": "manual/confirmed-upstay-context.jpg"
+        "context": "manual/confirmed-upstay-context.jpg",
+        "url": "https://upstay.in/demo/guest.html"
       }
     },
     {
-      "workflow": "Changing a confirmed service",
+      "workflow": "Change a confirmed service",
       "file": "../runs/browser/12-change-preview.png",
       "route": "#/services/arrival/change",
       "action": "Preview a change to the arrival service",
       "checked_outcome": "Prior promise remains until hotel confirmation",
-      "premier_inn": "N/A",
-      "comparison": "No public example showed an amendment with the previous hotel commitment retained. Booking-date changes describe a different workflow."
+      "comparison": "An Upstay guest drafts a time change for a confirmed table. StayReady shows the hotel’s earlier arrival terms alongside the change request.",
+      "visual_only": {
+        "vendor": "Upstay",
+        "source": "manual/change-table-draft-upstay.jpg",
+        "candidate": "manual/change-table-draft-stayready.jpg",
+        "context": "manual/change-table-draft-upstay-context.jpg",
+        "url": "https://upstay.in/demo/guest.html"
+      }
     },
     {
-      "workflow": "Withdrawal",
+      "workflow": "Withdraw a pending request",
+      "file": "../runs/browser/13-withdraw-confirm.png",
+      "route": "#/requests/hotel-request-2/withdraw",
+      "action": "Click Withdraw request",
+      "checked_outcome": "Confirmation explains existing services remain",
+      "comparison": "The OneAvant example asks for confirmation before a guest cancels a pending cleaning request. StayReady confirms withdrawal of a pending change and identifies the service that will continue.",
+      "visual_only": {
+        "vendor": "OneAvant",
+        "source": "manual/oneavant-withdraw-review.jpg",
+        "candidate": "manual/withdraw-review-stayready.jpg",
+        "url": "https://oneavant.info/docs/gms/service-requests/#-requesting-a-service-from-the-mobile-guest-web-app"
+      }
+    },
+    {
+      "workflow": "After withdrawal",
       "file": "../runs/browser/14-withdraw-result.png",
       "route": "#/requests/hotel-request-2",
       "action": "Confirm withdrawal",
       "checked_outcome": "Request is withdrawn and earlier promise remains",
-      "premier_inn": "N/A",
-      "comparison": "No public guest conversation offered withdrawal of an already pending service request. Existing promises must remain visible."
+      "comparison": "The original arrangement survives withdrawal. The OneAvant panel above ends at the decision prompt.",
+      "layout": "N/A"
     },
     {
-      "workflow": "Review service cancellation",
+      "workflow": "Cancel one service",
       "file": "../runs/browser/15-cancel-preview.png",
       "route": "#/services/access/person-1/cancel",
       "action": "Review cancellation of access arrangement",
       "checked_outcome": "Original terms and provider confirmation requirement visible",
-      "premier_inn": "N/A",
-      "comparison": "Whole-booking cancellation screens cannot illustrate cancelling a single service while keeping the room."
+      "comparison": "The draft asks to cancel a dining reservation. StayReady names the step-free access arrangement and explains what happens to it and the room.",
+      "visual_only": {
+        "vendor": "Upstay",
+        "source": "manual/cancel-table-draft-upstay.jpg",
+        "candidate": "manual/cancel-table-draft-stayready.jpg",
+        "context": "manual/cancel-table-draft-upstay-context.jpg",
+        "url": "https://upstay.in/demo/guest.html"
+      }
     },
     {
-      "workflow": "Cancellation pending",
+      "workflow": "Await a cancellation decision",
       "file": "../runs/browser/16-cancel-pending.png",
       "route": "#/requests/hotel-request-3",
       "action": "Send cancellation request",
       "checked_outcome": "Sent cancellation has not yet cancelled hotel service",
-      "premier_inn": "N/A",
-      "comparison": "No public vendor demonstration showed a service cancellation pending a desk decision. The existing service remains in effect."
+      "comparison": "The guest message has been sent. The desk has yet to decide. StayReady still shows the existing terms.",
+      "visual_only": {
+        "vendor": "Upstay",
+        "source": "manual/cancel-table-pending-upstay.jpg",
+        "candidate": "manual/cancel-table-pending-stayready.jpg",
+        "context": "manual/cancel-table-pending-upstay-context.jpg",
+        "url": "https://upstay.in/demo/guest.html"
+      }
     },
     {
-      "workflow": "Hotel confirms cancellation",
+      "workflow": "Cancellation approved",
       "file": "../runs/browser/17-cancel-confirmed.png",
       "route": "#/arrangements",
       "action": "Apply static cancellation reply and refresh",
       "checked_outcome": "Cancelled service retained in history; room stays confirmed",
-      "premier_inn": "N/A",
-      "comparison": "The public demos did not provide a service-specific cancellation decision. No hotel was contacted."
+      "comparison": "A prewritten hotel decision ends one service. The public desk example stops at a message requesting cancellation.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Choose breakfast mornings",
+      "file": "../runs/browser/21-breakfast-edit.png",
+      "route": "#/services/breakfast/person-2/edit",
+      "action": "Edit breakfast mornings through the business form",
+      "checked_outcome": "Both in-stay dates are ready to save",
+      "comparison": "Mews shows a date checklist in a staff table-booking workflow. Compare the individual date controls only. StayReady lets guests choose breakfast mornings at the hotel.",
+      "visual_only": {
+        "vendor": "Mews",
+        "source": "manual/mews.png",
+        "candidate": "../runs/browser/21-breakfast-edit.png",
+        "url": "https://help.mews.com/s/article/How-to-create-modify-or-cancel-a-ResDiary-table-booking"
+      }
     },
     {
       "workflow": "Partial breakfast reply",
@@ -129,35 +173,26 @@
       "route": "#/requests/hotel-request-4",
       "action": "Apply the prewritten partial reply and click Refresh",
       "checked_outcome": "Request lists both dates; hotel reply explicitly confirms 2 December only",
-      "premier_inn": "N/A",
-      "comparison": "The public breakfast product picker does not show a reply granting only one requested morning."
+      "comparison": "The hotel covers one of the two requested dates. A date picker alone cannot evidence a partial reply.",
+      "layout": "N/A"
     },
     {
-      "workflow": "Partial breakfast arrangement",
+      "workflow": "Confirmed breakfast",
       "file": "../runs/browser/26-breakfast-partial-arrangement.png",
       "route": "#/arrangements",
       "action": "Open confirmed arrangements",
       "checked_outcome": "Breakfast commitment covers 2 December; 3 December is not included",
-      "premier_inn": "N/A",
-      "comparison": "No provider demo exposed a per-morning arrangement linked to a partial reply."
+      "comparison": "The arrangement covers the granted date. This is the result of the simulated partial reply.",
+      "layout": "N/A"
     },
     {
-      "workflow": "Removing a preference",
+      "workflow": "Remove a preference",
       "file": "../runs/browser/28-clear-need-result.png",
       "route": "#/services/breakfast/person-2",
       "action": "Clear the local need and reload",
       "checked_outcome": "No current requirement is saved; the hotel’s 2 December promise remains visible",
-      "premier_inn": "N/A",
-      "comparison": "The available portals do not demonstrate clearing a local preference while retaining an existing hotel promise."
-    },
-    {
-      "workflow": "Hotel refusal",
-      "file": "../runs/browser/51-hotel-refused.png",
-      "route": "#/requests/hotel-request-1",
-      "action": "Apply the prewritten provider refusal and refresh",
-      "checked_outcome": "Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged",
-      "premier_inn": "N/A",
-      "comparison": "No original booking was used to elicit a refusal. The simulated decline is shown with the unchanged room reservation."
+      "comparison": "The simulation keeps a hotel commitment when the guest removes a local preference.",
+      "layout": "N/A"
     },
     {
       "workflow": "Sharing denied",
@@ -165,17 +200,108 @@
       "route": "#/services/breakfast/person-1/review",
       "action": "Preview after trusted source grant revocation",
       "checked_outcome": "Hotel disclosure denied; no request created",
-      "premier_inn": "N/A",
-      "comparison": "The cross-App sharing policy is specific to this sandbox. No equivalent guest-facing provider control was available."
+      "comparison": "The linked App has withdrawn permission to share information. This policy is specific to the sandbox.",
+      "layout": "N/A"
     },
     {
-      "workflow": "Changing a companion",
+      "workflow": "Replace a companion",
+      "file": "../runs/browser/58-mobile-companion-confirm.png",
+      "route": "#/stay/companion",
+      "action": "Open Change companion at 390 × 844",
+      "checked_outcome": "The guest change and existing service implications can be checked before confirming",
+      "comparison": "HotelBuddy shows the Replace control and a confirmation step in the third phone panel. StayReady identifies the guest change and its effects on existing arrangements.",
+      "visual_only": {
+        "vendor": "HotelBuddy",
+        "source": "manual/hotelbuddy-profile.jpg",
+        "candidate": "../runs/browser/58-mobile-companion-confirm.png",
+        "url": "https://www.hotelbuddy.eu/post/product-updates-white-label-improved-login-security-guest-profile-updating-and-more"
+      }
+    },
+    {
+      "workflow": "After replacing a companion",
       "file": "../runs/browser/32-people-replaced.png",
       "route": "#/stay",
       "action": "Change companion and reload",
       "checked_outcome": "Sam Rivera now staying; confirmed booking unchanged",
-      "premier_inn": "N/A",
-      "comparison": "No public portal offered same-headcount replacement with existing service promises retained. No live reservation was edited."
+      "comparison": "The booking and headcount stay constant. Existing service arrangements retain their original beneficiaries.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Hotel declines a request",
+      "file": "../runs/browser/51-hotel-refused.png",
+      "route": "#/requests/hotel-request-1",
+      "action": "Apply the prewritten provider refusal and refresh",
+      "checked_outcome": "Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged",
+      "comparison": "The fixture supplies a refusal and preserves the room reservation.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Find a conversation",
+      "file": "../runs/browser/56-requests-inbox.png",
+      "route": "#/requests",
+      "action": "Open Requests & replies",
+      "checked_outcome": "The latest refusal, service shortcuts, arrangements and activity are reachable from the hotel inbox",
+      "comparison": "The NOT A HOTEL guide opens concierge chat from the relevant reservation. StayReady groups service threads within one booking and links to activity and arrangements.",
+      "visual_only": {
+        "vendor": "NOT A HOTEL",
+        "source": "manual/nah-concierge.png",
+        "candidate": "../runs/browser/56-requests-inbox.png",
+        "url": "https://helpcenter-ja.notahotel.com/%E3%82%AA%E3%83%BC%E3%83%8A%E3%83%BC%E3%82%A2%E3%83%97%E3%83%AA%20%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%A2%E3%83%83%E3%83%97%E3%82%AC%E3%82%A4%E3%83%89-677cfad14697208b8041ed99"
+      }
+    },
+    {
+      "workflow": "Review a new access time",
+      "file": "../runs/browser/61-access-change-review.png",
+      "route": "#/services/access/person-1/change",
+      "action": "Review the later access window",
+      "checked_outcome": "The current 15:00 arrangement remains separate from the proposed 19:00 start",
+      "comparison": "Review a proposed 19:00 start alongside the existing 15:00 arrangement.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Hotel accepts the change",
+      "file": "../runs/browser/63-access-change-confirmed.png",
+      "route": "#/requests/hotel-request-2",
+      "action": "Refresh after the approved change",
+      "checked_outcome": "The hotel approved 19:00 and the earlier 15:00 terms are historical",
+      "comparison": "The route starts at 19:00. The previous terms remain available for context.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Hotel declines cancellation",
+      "file": "../runs/browser/64-mobile-cancel-declined.png",
+      "route": "#/requests/hotel-request-3",
+      "action": "Read the declined cancellation on a phone",
+      "checked_outcome": "The 19:00 service is still booked",
+      "comparison": "The 19:00 arrangement remains active when the cancellation is declined.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Breakfast dates on mobile",
+      "file": "../runs/browser/65-mobile-breakfast-partial.png",
+      "route": "#/requests/hotel-request-4",
+      "action": "Read a one-morning confirmation for two requested dates",
+      "checked_outcome": "Only 2 December was confirmed",
+      "comparison": "The guest sees which morning the hotel confirmed and which one still needs attention.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "A later cancellation succeeds",
+      "file": "../runs/browser/66-mobile-cancellation-confirmed.png",
+      "route": "#/requests/hotel-request-5",
+      "action": "Refresh after acceptance of the second cancellation",
+      "checked_outcome": "The hotel cancelled only step-free access and kept the room",
+      "comparison": "The second cancellation is accepted. The room remains booked.",
+      "layout": "N/A"
+    },
+    {
+      "workflow": "Reopen the earlier reply",
+      "file": "../runs/browser/67-mobile-earlier-arrangement.png",
+      "route": "#/requests/hotel-request-2",
+      "action": "Reopen the earlier change after cancellation",
+      "checked_outcome": "The original hotel decision, subsequent cancellation and earlier terms are all labelled",
+      "comparison": "The original 19:00 approval remains in the thread. A separate notice explains the subsequent cancellation.",
+      "layout": "N/A"
     }
   ]
 }

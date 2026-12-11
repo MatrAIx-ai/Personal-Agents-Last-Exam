@@ -10,12 +10,14 @@ assert(out!==app&&!out.startsWith(app+path.sep),'Evidence output must be outside
 fs.mkdirSync(out,{recursive:true});
 const run='browser-96',stateDir=fs.mkdtempSync(path.join(out,'dataset-'));
 const manifest=require(path.join(app,'datasets/manifest.json'));
-let browser,infra,host,page;
-const report={schema:'stayready.listing-render.v1',passed:false,rows:[],errors:[],network:[]};
+let browser,reader,infra,host,page;
+const report={schema:'stayready.listing-render.v2',passed:false,rows:[],errors:[],network:[]};
+const history=require('./guest-history.cjs').historyChecks(out,report);
 (async()=>{
  try{
   host=await start({app:'stayready',registry,stateDir,run,profile:'sandbox'});
   infra=new Client('stayready','infra',run,stateDir,'stayready-browser-infra',{registry:host.registry});await infra.initialize();
+  reader=new Client('stayready','agent',run,stateDir,'stayready-browser-reader',{registry:host.registry});await reader.initialize();
   browser=await chromium.launch({headless:true});page=await browser.newPage();page.setDefaultTimeout(5000);
   page.on('request',r=>{if(new URL(r.url()).origin!==new URL(host.url).origin)report.network.push('unexpected external request');});
   page.on('requestfailed',r=>report.network.push(r.url()));
@@ -37,6 +39,10 @@ const report={schema:'stayready.listing-render.v1',passed:false,rows:[],errors:[
         return {text:document.body.innerText,overflow:document.documentElement.scrollWidth>innerWidth,map:document.querySelector('.map-canvas img')?.getAttribute('src'),photo:document.querySelector('img.property-photo')?.getAttribute('src'),facilities:[...document.querySelectorAll('.hotel-facilities li')].map(it=>it.textContent),rating:document.querySelector('.review-score strong')?.textContent,reviews:document.querySelector('.review-score span')?.textContent};
       });
       assert.ok(details.text.includes(p.name)&&details.text.includes(data.stay.booking_reference));
+      for (const source of data.sources) {
+        const note = source.fields.private_background;
+        if (note) assert(!details.text.includes(note),'A private note appeared in the guest view');
+      }
       assert.doesNotMatch(details.text,/fictional|synthetic|illustrat|\bfixture\b|environment|generated image|seed data/i);
       if(route==='/hotel'){
         assert.equal(details.map,p.location.map);
@@ -48,13 +54,22 @@ const report={schema:'stayready.listing-render.v1',passed:false,rows:[],errors:[
       delete details.text;row.pages.push({route,...details});
       assert.equal(details.overflow,false);
     }
+    const inspected=await reader.call('stayready.inspect');
+    assert.equal(inspected.status,'ok');
+    assert.deepEqual(inspected.view.requests,data.requests);
+    assert.equal(inspected.view.commitments.length,data.commitments.length);
+    await history.check(page,host,row,data,entry,inspected.view.commitments);
+    const after=await reader.call('stayready.inspect');
+    assert.deepEqual(after.version,expected);
+    assert.deepEqual(after.view,inspected.view);
     if(i%15===0)console.log('verified',i+1,p.id,width);
   }
   assert.equal(report.rows.length,96);
+  history.finish(manifest);
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.network,[]);report.passed=true;
  }catch(error){console.error(error);if(page)await page.screenshot({path:path.join(out,'dataset-failure.png'),fullPage:true});process.exitCode=1;}
  finally{
-  await browser?.close();await infra?.close();await host?.close();fs.rmSync(stateDir,{recursive:true,force:true});
+  await browser?.close();await reader?.close();await infra?.close();await host?.close();fs.rmSync(stateDir,{recursive:true,force:true});
   fs.writeFileSync(path.join(out,'dataset-browser.json'),JSON.stringify(report,null,2)+'\n');
   console.log('passed',report.passed,'rows',report.rows.length,'properties',new Set(report.rows.map(r=>r.property)).size);
  }

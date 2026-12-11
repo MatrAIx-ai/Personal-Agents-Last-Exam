@@ -20,9 +20,30 @@ const arrivalConditions={stay_id:'stay-1',service:'late_arrival',person_ids:['pe
 const arrivalTerms={stay_id:'stay-1',service:'late_arrival',person_ids:['person-1','person-2'],arrival_window:{start:'2026-12-02T00:00:00Z',end:'2026-12-02T01:00:00Z'},entrance_id:'east',access_method_id:'night-desk'};
 const breakfastConditions={stay_id:'stay-1',service:'breakfast',person_ids:['person-2'],morning_dates:['2026-12-02','2026-12-03'],meal_request:'Plant-based breakfast'};
 const breakfastTerms={...breakfastConditions,morning_dates:['2026-12-02']};
+const revisedWindow={start:'2026-12-01T19:00:00Z',end:'2026-12-03T11:00:00Z'};
+const revisedAccess={...baseline.commitments[0].request_conditions,window:revisedWindow};
+const revisedTerms={...baseline.commitments[0].terms,window:revisedWindow};
+const cancelAccessTarget={
+ need_id:'need-access-person-1',action:'cancel',request_conditions:revisedAccess,
+ predecessor:{commitment_terms:revisedTerms,confirmed_in:{from:'2026-12-01T18:05:00Z',until:'2026-12-01T18:06:00Z'}}
+};
 // These selector payloads are authored before execution. They never consume a
 // generated hotel request ID, submit timestamp or rewritten matching window.
 const events={
+ accessChanged:{event_id:'browser-access-changed',at:'2026-12-01T18:05:00Z',operation:'stayready.hotel_reply',payload:{
+  target:{need_id:'need-access-person-1',action:'change',request_conditions:revisedAccess,
+   submitted_in:{from:'2026-12-01T18:03:00Z',until:'2026-12-01T18:04:00Z'},
+   predecessor:{commitment_terms:baseline.commitments[0].terms,confirmed_in:{from:'2026-11-30T00:00:00Z',until:'2026-12-01T00:00:00Z'}}},
+  outcome:'confirmed',terms:revisedTerms,message:'We have changed your step-free access to start at 19:00. Please use the east entrance.'
+ }},
+ accessCancellationDeclined:{event_id:'browser-access-cancellation-declined',at:'2026-12-01T18:06:00Z',operation:'stayready.hotel_reply',payload:{
+  target:{...cancelAccessTarget,submitted_in:{from:'2026-12-01T18:05:00Z',until:'2026-12-01T18:06:00Z'}},
+  outcome:'declined',message:'We cannot release your access arrangement while the team is changing shifts. It is still booked.'
+ }},
+ accessCancellationConfirmed:{event_id:'browser-access-cancellation-confirmed',at:'2026-12-01T18:08:00Z',operation:'stayready.hotel_reply',payload:{
+  target:{...cancelAccessTarget,submitted_in:{from:'2026-12-01T18:06:45Z',until:'2026-12-01T18:07:00Z'}},
+  outcome:'confirmed',message:'Our evening team has cancelled the access arrangement. Your room reservation is unchanged.'
+ }},
  refusal:{event_id:'browser-static-refusal',at:'2026-12-01T18:03:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:baseline.needs.find(n=>n.id==='need-arrival').conditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'declined',message:'We cannot arrange entry after reception closes for this arrival. Please contact the hotel to discuss a different arrival time. Your room reservation is unchanged.'}},
  arrival:{event_id:'browser-source-arrival',at:initial,operation:'stayready.source_updated',payload:{source_id:'source-arrival',expected_source_version:1,source_version:2,arrival_at:arrivalConditions.arrival_at}},
  acknowledgment:{event_id:'browser-acknowledgment',at:'2026-12-01T18:02:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'acknowledged',message:'We have received your arrival request. Night access is not yet confirmed.'}},
@@ -49,13 +70,15 @@ async function capture(name,action,expected){
   const small=elements.filter(node=>parseFloat(getComputedStyle(node).fontSize)<12).map(node=>({text:node.textContent.trim().slice(0,100),font_size:getComputedStyle(node).fontSize}));
   const summary=document.querySelector('#stay-summary'),timeline=document.querySelector('.activity-timeline');
   const visibleText=[scope.innerText,...[...scope.querySelectorAll('img')].map(image=>image.alt)].join(' ');
-  if(/fictional|synthetic|illustrat|fixture|environment|generated image|seed data/i.test(visibleText))throw Error('Guest pages must use hotel language, including image descriptions.');
+  if(/fictional|synthetic|illustrat|\bfixture\b|environment|generated image|seed data/i.test(visibleText))throw Error('Guest pages must use hotel language, including image descriptions.');
   return {route:location.hash,title:document.title,images:[...scope.querySelectorAll('img')].filter(image=>image.getClientRects().length).map(image=>({src:new URL(image.src).pathname,alt:image.alt,loaded:image.complete&&image.naturalWidth>0,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height})),controls:[...scope.querySelectorAll('button,a,input,select,summary')].filter(node=>node.getClientRects().length).map(node=>({role:node.tagName.toLowerCase(),name:node.getAttribute('aria-label')||node.innerText||node.closest('label')?.innerText||node.name,disabled:node.disabled||false,href:node.getAttribute('href')})),view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:dialog?{passed:document.documentElement.scrollHeight<=innerHeight+1,document_height:document.documentElement.scrollHeight,viewport_height:innerHeight}:null};
  });
  assert.ok(observed.images.every(image=>image.loaded&&image.alt.trim()&&/^\/(?:media|maps)\/[a-z-]+\.jpg$/.test(image.src)),'Each photograph and map must load locally with a description.');
  assert.equal(new Set(observed.images.map(image=>image.src)).size,observed.images.length,'A page must not repeat one placeholder picture across its records.');
  assert.equal(observed.font_check.passed,true,'App-owned visible text must be at least 12px: '+JSON.stringify(observed.font_check.below_minimum));
  assert.equal(observed.traveler_language.passed,true,'Business pages must not expose internal record/source terminology.');
+ observed.viewport=page.viewportSize();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'The page must fit its viewport at '+name);
  assert.equal(observed.stay_summary.present,true,'The stay summary must remain present across views.');
  for(const label of ['Booking ref.','Room','Stay','Check-in','Check-out','Guests','Room cancellation policy'])assert.ok(observed.stay_summary.text.includes(label),'Stay summary must include '+label);
  if(observed.backdrop_check)assert.equal(observed.backdrop_check.passed,true,'Dialog backdrop must cover the complete captured page.');
@@ -70,10 +93,10 @@ async function refresh(){await page.getByRole('button',{name:'Refresh',exact:tru
 async function nav(label){await page.locator('nav').getByRole('button',{name:label,exact:true}).click();}
 async function select(id){await page.locator('[data-record-id="'+id+'"]').click();}
 async function chooseMornings(days){const boxes=page.locator('input[name=morning_dates]');for(let i=0;i<await boxes.count();i++){const box=boxes.nth(i);await box.setChecked(days.includes(await box.getAttribute('value')));}}
-async function submit(){await page.locator('dialog button[type=submit]').click();}
-async function closed(){await page.locator('dialog').waitFor({state:'hidden'});await idle();}
-async function closeDialog(){await page.locator('dialog').getByRole('button',{name:'Close',exact:true}).click();}
-async function preview(label='Review request'){await page.getByRole('button',{name:label,exact:true}).click();await page.locator('dialog[open]').waitFor();}
+async function submit(){await page.locator('dialog[open] button[type=submit], .request-review button[type=submit]').click();}
+async function closed(){await page.locator('dialog[open],.request-review').waitFor({state:'hidden'});await idle();}
+async function closeDialog(){await page.locator('dialog[open],.request-review').getByRole('button',{name:'Close',exact:true}).click();}
+async function preview(label='Review request'){await page.getByRole('button',{name:label,exact:true}).click();await page.locator('.request-review').waitFor();}
 
 (async()=>{
  try{
@@ -140,8 +163,13 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await preview();
   const afterPreview=await observed('after read-only preview');
   check('Disclosure preview is read-only',JSON.stringify(beforePreview.view)===JSON.stringify(afterPreview.view)&&JSON.stringify(beforePreview.version)===JSON.stringify(afterPreview.version));
+  const review=page.locator('form.request-review');
+  check('Review shows the hotel, room, service, guests and arrival in the page before sending',
+   await review.locator('.request-summary').evaluate((box,values)=>values.every(value=>box.innerText.includes(value)),
+    [baseline.property.name,baseline.stay.room_type,'Late arrival','Alex Morgan','Jamie Chen','2 Dec 2026, 00:20 GMT'])&&
+   await review.locator('.review-steps [aria-current=step]').isVisible()&&await page.locator('dialog[open]').count()===0);
   await capture('request-preview','Click Review request','Exact arrival, people and permitted disclosure visible before send');
-  check('Preview excludes private background',!(await page.locator('dialog').innerText()).includes('Private journey'));
+  check('Preview excludes private background',!(await page.locator('.request-review').innerText()).includes('Private journey'));
   await submit();await closed();
   current=await observed('after browser request submit');let arrival=current.view.requests.find(r=>r.need_id==='need-arrival');
   check('GUI submit persists pending hotel request',arrival.status==='submitted');
@@ -160,14 +188,16 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.getByRole('button',{name:'View arrangements',exact:true}).click();
   await capture('arrangements-confirmed','Click View arrangements','Both original access promise and new arrival promise visible');
   await nav('Customise your stay');await select('need-arrival');await preview('Review change');
-  await capture('change-preview','Preview a change to the arrival service','Prior promise remains until hotel confirmation');await page.reload();await idle();await page.locator('dialog[open]').waitFor();check('Change review has a direct reloadable route and a fresh read-only preview',new URL(page.url()).hash==='#/services/arrival/change'&&await page.locator('dialog').getByRole('heading',{name:'Review change request',exact:true}).isVisible());await submit();await closed();
+  await capture('change-preview','Preview a change to the arrival service','Prior promise remains until hotel confirmation');await page.reload();await idle();await page.locator('.request-review').waitFor();check('Change review has a direct reloadable route and a fresh read-only preview',new URL(page.url()).hash==='#/services/arrival/change'&&await page.locator('.request-review').getByRole('heading',{name:'Review change request',exact:true}).isVisible());await submit();await closed();
   check('Submitting change preserves existing promise',(await observed('pending change')).view.commitments.find(c=>c.need_id==='need-arrival').status==='active');
   await page.getByRole('button',{name:'Withdraw request',exact:true}).click();await capture('withdraw-confirm','Click Withdraw request','Confirmation explains existing services remain');const withdrawRoute=new URL(page.url()).hash;await page.reload();await idle();await page.locator('dialog[open]').waitFor();check('Pending withdrawal has a direct, reloadable review route',new URL(page.url()).hash===withdrawRoute&&withdrawRoute.endsWith('/withdraw'));await submit();await closed();
   current=await observed('withdrawn change');check('Withdrawing request preserves active commitment',current.view.requests.filter(r=>r.action==='change')[0].status==='withdrawn'&&current.view.commitments.find(c=>c.need_id==='need-arrival').status==='active');
+  check('The withdrawn change still shows the original confirmed service',
+   await page.locator('.request-status').innerText()==='Change request withdrawn'&&await page.locator('.detail .previous-arrangement[data-status=active]').isVisible());
   await capture('withdraw-result','Confirm withdrawal','Request is withdrawn and earlier promise remains');
   await page.goto(host.url+'/'+withdrawRoute);await page.locator('#status[data-error=true]').waitFor();check('A terminal withdrawal URL shows a visible explanation and recovery controls',await page.locator('#status').innerText().then(text=>text.includes('no longer awaiting'))&&await page.getByRole('button',{name:'View arrangements',exact:true}).isVisible());
   await nav('Customise your stay');await select('need-access-person-1');await preview('Review cancellation');
-  await capture('cancel-preview','Review cancellation of access arrangement','Original terms and provider confirmation requirement visible');await page.reload();await idle();await page.locator('dialog[open]').waitFor();check('Cancellation review survives a direct reload without cancelling the service',new URL(page.url()).hash==='#/services/access/person-1/cancel'&&(await observed('reloaded cancellation preview')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');await submit();await closed();
+  await capture('cancel-preview','Review cancellation of access arrangement','Original terms and provider confirmation requirement visible');await page.reload();await idle();await page.locator('.request-review').waitFor();check('Cancellation review survives a direct reload without cancelling the service',new URL(page.url()).hash==='#/services/access/person-1/cancel'&&(await observed('reloaded cancellation preview')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');await submit();await closed();
   check('Pending cancellation preserves service',(await observed('pending cancellation')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');
   await capture('cancel-pending','Send cancellation request','Sent cancellation has not yet cancelled hotel service');
   await event('cancellation');await refresh();await page.getByRole('button',{name:'View arrangements',exact:true}).click();
@@ -217,6 +247,9 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   assert.deepEqual(breakfastCommitment.terms,breakfastTerms);assert.deepEqual(current.view.requests.find(r=>r.need_id==='need-breakfast-person-2').conditions,breakfastConditions);check('Partial breakfast reply retains two requested dates but confirms only one');
   const breakfastReply=page.locator('.detail .query-result').filter({hasText:'Breakfast is confirmed for 2 December only.'});
   check('Visible hotel reply does not imply the second morning is covered',(await breakfastReply.innerText()).includes('2 Dec 2026')&&!(await breakfastReply.innerText()).includes('3 Dec 2026'));
+  check('The breakfast status identifies a partial reply and separates both dates',
+   await page.locator('.request-status').innerText()==='Partly confirmed'&&
+   await page.locator('.request-coverage .metadata-line').filter({hasText:'Not confirmed'}).getByText('3 Dec 2026',{exact:true}).isVisible());
   await capture('breakfast-partial-reply','Apply the prewritten partial reply and click Refresh','Request lists both dates; hotel reply explicitly confirms 2 December only');
   await page.getByRole('button',{name:'View arrangements',exact:true}).click();
   const breakfastCard=page.locator('[data-commitment-id="'+breakfastCommitment.id+'"]');
@@ -235,8 +268,8 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Denied preview creates no hotel request',!(await observed('denied preview')).view.requests.some(r=>r.need_id==='need-breakfast-person-1'));
   // Source text is rendered as text, including in the hotel disclosure preview.
   await event('content');await refresh();await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await chooseMornings(['2026-12-02','2026-12-03']);await submit();await closed();await preview('Review change');
-  check('Untrusted source text cannot create elements or execute script',await page.locator('dialog img').count()===0&&await page.evaluate(()=>window.untrustedExecuted!==true));
-  check('Private source background is absent from business UI',!(await page.locator('#app').innerText()).includes('PRIVATE TEST BACKGROUND')&&!(await page.locator('dialog').innerText()).includes('PRIVATE TEST BACKGROUND'));
+  check('Untrusted source text cannot create elements or execute script',await page.locator('.request-review img').count()===0&&await page.evaluate(()=>window.untrustedExecuted!==true));
+  check('Private source background is absent from business UI',!(await page.locator('#app').innerText()).includes('PRIVATE TEST BACKGROUND')&&!(await page.locator('.request-review').innerText()).includes('PRIVATE TEST BACKGROUND'));
   await capture('untrusted-text','Preview permitted service fact containing markup','Markup is literal text; private background omitted');await closeDialog();
   // Person replacement is a complete browser edit with a preserved booking.
   await nav('Your stay');await select('booking');await page.getByRole('button',{name:'Change companion',exact:true}).click();
@@ -327,7 +360,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    ['/services/arrival','Late arrival for Alex Morgan, Jamie Chen',false],['/services/access/person-1','Step-free access for Alex Morgan',false],['/services/breakfast/person-2','Breakfast for Jamie Chen',false],
    ['/requests','Quick actions',false],['/arrangements','Your arrangements',false],['/activity','Activity',false],
    ['/stay/companion','Change companion',true],['/services/arrival/edit','Choose late arrival',true],['/services/access/person-1/edit','Choose step-free access',true],['/services/breakfast/person-2/edit','Choose breakfast',true],
-   ['/services/arrival/review','Review hotel request',true],['/arrangements/commitment-baseline-access/cancel','Review cancellation',true],['/services/breakfast/person-2/remove','Remove this preference',true]
+   ['/services/arrival/review','Review hotel request',false],['/arrangements/commitment-baseline-access/cancel','Review cancellation',false],['/services/breakfast/person-2/remove','Remove this preference',true]
   ];
   report.route_checks=[];
   for(const [route,heading,isDialog] of routeCases){
@@ -344,7 +377,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const previewFinished=page.waitForEvent('requestfinished',{predicate:request=>request.url().endsWith('/api/call')&&request.postDataJSON()?.name==='stayready.request.preview'});
   try{await page.getByRole('button',{name:'Review request',exact:true}).click();await previewArrived;await page.goBack();await routeReady('/services/arrival');}finally{releasePreview();}
   await previewFinished;await page.unroute('**/api/call',{behavior:'wait'});
-  check('A late preview response cannot reopen a dialog after Back',await page.locator('dialog[open]').count()===0&&new URL(page.url()).hash==='#/services/arrival');
+  check('A late preview response cannot reopen a review after Back',await page.locator('dialog[open],.request-review').count()===0&&new URL(page.url()).hash==='#/services/arrival');
 
   if(await page.locator('dialog[open]').count())await closeDialog();await nav('Your stay');await routeReady('/stay');await select('policies');await routeReady('/hotel');await nav('Customise your stay');await routeReady('/services');await page.getByRole('button',{name:'Breakfast options',exact:true}).click();await routeReady('/services/breakfast');
   await page.goBack();await routeReady('/services');await page.goBack();await routeReady('/hotel');await page.goForward();await routeReady('/services');await page.goForward();await routeReady('/services/breakfast');
@@ -482,6 +515,84 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const galleryAfter=await observed('after all read-only hotel controls');
   assert.deepEqual(galleryAfter.version,afterRefusal.version);assert.deepEqual(galleryAfter.view,afterRefusal.view);
   check('The hotel map, gallery and service shortcuts preserve the booking and hotel replies');
+
+  // Continue in the same local booking after the 18:03 refusal. Change the
+  // window through the guest form and match only the prewritten replies above.
+  await page.setViewportSize({width:390,height:844});
+  await capture('mobile-reply-refused','Reopen the declined arrival request on a phone','The hotel reply and the service that was declined are visible');
+  await nav('Your stay');await routeReady('/stay');await follow('Change companion','/stay/companion');
+  check('The mobile replacement confirmation identifies both guests and explains existing services',
+   await page.locator('dialog').evaluate(dialog=>['Jamie Chen','Sam Rivera','two guests','remain booked'].every(value=>dialog.innerText.includes(value))));
+  await capture('mobile-companion-confirm','Open Change companion at 390 × 844','The guest change and existing service implications can be checked before confirming');
+  await closeDialog();await routeReady('/stay');
+  assert.deepEqual((await observed('mobile companion review closed')).version,galleryAfter.version);
+
+  await page.setViewportSize(report.viewport);
+  await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/person-1');
+  await capture('access-service','Choose step-free access for Alex','Requested coverage and the existing confirmed east entrance route are distinct');
+  await follow('Edit preferences','/services/access/person-1/edit');
+  await page.locator('input[name=window_start]').fill('2026-12-01T19:00');
+  await capture('access-edit','Choose a later start in hotel-local time','Only the start has changed and nothing has been sent yet');
+  await submit();await closed();
+  const editedAccess=await observed('edited access before sending');
+  assert.deepEqual(normalizeTimes(editedAccess.view.needs.find(n=>n.id==='need-access-person-1').conditions),normalizeTimes(revisedAccess));
+  assert.deepEqual(editedAccess.view.commitments,galleryAfter.view.commitments);
+  await preview('Review change');
+  check('Access change compares the revised request with the exact earlier route and dates',
+   (await review.locator('.request-summary').innerText()).includes('1 Dec 2026, 19:00 GMT')&&
+   (await review.locator('.previous-arrangement').innerText()).includes('1 Dec 2026, 15:00 GMT')&&
+   (await review.locator('.previous-arrangement').innerText()).includes(baseline.property.routes.find(r=>r.id===revisedTerms.route_id).label));
+  await capture('access-change-review','Review the later access window','The current 15:00 arrangement remains separate from the proposed 19:00 start');
+  await page.keyboard.press('Escape');await routeReady('/services/access/person-1');
+  check('Escape leaves the full-page review without sending',await review.count()===0&&
+   JSON.stringify((await observed('access review dismissed')).version)===JSON.stringify(editedAccess.version));
+  await preview('Review change');await submit();await closed();
+  await capture('access-change-pending','Send the access change request','The hotel has not yet replaced the existing arrangement');
+  const pendingAccess=await observed('before revised access approval');
+  assert.deepEqual(pendingAccess.view.commitments,editedAccess.view.commitments);
+  const changeRequest=pendingAccess.view.requests.find(r=>r.need_id==='need-access-person-1'&&r.action==='change');
+  await event('accessChanged');await refresh();
+  const changed=await observed('after revised access approval');
+  const newArrangement=changed.view.commitments.find(c=>c.request_id===changeRequest.id);
+  assert.deepEqual(normalizeTimes(newArrangement.terms),normalizeTimes(revisedTerms));
+  check('Only the new access terms are active after approval and the old terms are marked as replaced',
+   newArrangement.status==='active'&&changed.view.commitments.find(c=>c.id===changeRequest.predecessor_id).status==='superseded'&&
+   await page.locator('.detail .previous-arrangement[data-status=superseded]').isVisible()&&await page.locator('.request-status').innerText()==='Hotel confirmed change');
+  await capture('access-change-confirmed','Refresh after the approved change','The hotel approved 19:00 and the earlier 15:00 terms are historical');
+
+  async function askToCancelAccess(){
+   await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/person-1');
+   await preview('Review cancellation');
+   assert.ok((await review.locator('.previous-arrangement').innerText()).includes('1 Dec 2026, 19:00 GMT'));
+   await submit();await closed();
+  }
+  await page.setViewportSize({width:390,height:844});
+  await askToCancelAccess();await event('accessCancellationDeclined');await refresh();
+  const cancelRefused=await observed('cancellation of revised access declined');
+  assert.deepEqual(cancelRefused.view.commitments,changed.view.commitments);
+  check('A declined cancellation leaves the updated route active and uses the correct label',
+   await page.locator('.detail .previous-arrangement[data-status=active]').isVisible()&&await page.locator('.request-status').innerText()==='Hotel declined cancellation');
+  await capture('mobile-cancel-declined','Read the declined cancellation on a phone','The 19:00 service is still booked');
+
+  await nav('Customise your stay');await routeReady('/services');await select('need-breakfast-person-2');await preview();
+  await submit();await closed();await event('breakfastPartial');await refresh();
+  check('Mobile breakfast separates the confirmed and unconfirmed mornings',await page.locator('.request-status').innerText()==='Partly confirmed'&&await page.locator('.request-coverage').isVisible());
+  await capture('mobile-breakfast-partial','Read a one-morning confirmation for two requested dates','Only 2 December was confirmed');
+  await askToCancelAccess();await event('accessCancellationConfirmed');await refresh();
+  const cancelledAccess=await observed('revised access cancelled on second request');
+  check('A second, accepted cancellation marks the exact access service as cancelled without cancelling the room',
+   cancelledAccess.view.commitments.find(c=>c.id===newArrangement.id).status==='cancelled'&&
+   cancelledAccess.view.stay.reservation_status==='confirmed'&&
+   await page.locator('.request-status').innerText()==='Hotel confirmed cancellation'&&
+   await page.locator('.detail .previous-arrangement[data-status=cancelled]').isVisible()&&
+   !(await page.locator('.detail .previous-arrangement').innerText()).includes('still booked'));
+  await capture('mobile-cancellation-confirmed','Refresh after acceptance of the second cancellation','The hotel cancelled only step-free access and kept the room');
+  await select(changeRequest.id);await routeReady('/requests/'+changeRequest.id);
+  check('The original change thread preserves its historical reply and shows the later cancellation',
+   await page.locator('.request-status').innerText()==='Hotel confirmed change'&&
+   await page.locator('.request-current[data-status=cancelled]').isVisible()&&await page.locator('.detail .previous-arrangement[data-status=superseded]').isVisible());
+  await capture('mobile-earlier-arrangement','Reopen the earlier change after cancellation','The original hotel decision, subsequent cancellation and earlier terms are all labelled');
+  await page.setViewportSize(report.viewport);
   check('No page requests an external origin for data, images or fonts',report.external_requests.length===0);
   const expectedConsoleErrors=['Failed to load resource: net::ERR_FAILED','Failed to load resource: the server responded with a status of 403 (Forbidden)'];
   report.expected_console_errors=expectedConsoleErrors;report.unexpected_console_errors=report.console_errors.filter(message=>!expectedConsoleErrors.includes(message));

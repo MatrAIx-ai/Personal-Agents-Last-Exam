@@ -44,6 +44,24 @@ const peopleNames = ids => (ids || []).map(personName).join(', ');
 const needTitle = need => serviceLabels[need.service] || human(need.service);
 const currentCommitment = id => state.commitments.find(c => c.need_id === id && ['active','unavailable'].includes(c.effective_status || c.status));
 const pendingRequest = id => state.requests.find(r => r.need_id === id && pendingStatuses.has(r.status));
+const requestLabels = {
+  change:{confirmed:'Hotel confirmed change',declined:'Hotel declined change',withdrawn:'Change request withdrawn'},
+  cancel:{confirmed:'Hotel confirmed cancellation',declined:'Hotel declined cancellation',withdrawn:'Cancellation request withdrawn'}
+};
+const arrangementLabels={active:'Confirmed arrangement',superseded:'Replaced arrangement',cancelled:'Cancelled arrangement',unavailable:'Service unavailable'};
+const arrangementStatus = commitment=>commitment.effective_status||commitment.status;
+const earlierTerms = request=>state.commitments.find(c=>c.id===request.predecessor_id);
+const resultingTerms = request=>state.commitments.find(c=>c.request_id===request.id);
+function breakfastCoverage(request) {
+  const requested=request.conditions.morning_dates,confirmed=request.final_reply?.terms?.morning_dates;
+  if(!requested||!confirmed)return null;
+  const missing=requested.filter(day=>!confirmed.includes(day));
+  return missing.length?{confirmed,missing}:null;
+}
+function requestLabel(request,outcome=request.status) {
+  if(outcome==='confirmed'&&breakfastCoverage(request))return 'Partly confirmed';
+  return requestLabels[request.action]?.[outcome]||statusLabels[outcome]||human(outcome);
+}
 const can = name => tools.has('stayready.' + name);
 const button = (label, action, attrs={}) => el('button', {type:'button', onclick:()=>Promise.resolve(action()).catch(showError), ...attrs}, label);
 const status = el('p', {id:'status', role:'status', 'aria-live':'polite'}, 'Connecting to your stay…');
@@ -60,6 +78,9 @@ const summary = el('aside',{class:'stay-summary',id:'stay-summary','aria-label':
 const refreshButton = button('Refresh', async()=>{await refresh('Your booking is up to date.');if(!dialog.open)await applyRoute();});
 const dialog = el('dialog', {'aria-labelledby':'operation-title'});
 dialog.addEventListener('cancel', event=>{event.preventDefault();if(!busy)go(modalBase);});
+addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!busy&&detail.querySelector('.request-review'))go(modalBase);
+});
 document.querySelector('#app').replaceChildren(el('header',{class:'booking-header'},el('div',{class:'brand'},el('span',{class:'brand-mark','aria-hidden':'true'},'S'),el('h1',{},'StayReady')),nav),
   el('main',{class:'booking-layout'},banner,el('section',{class:'booking-content'},el('div',{class:'booking-toolbar'},toolbarTitle,refreshButton),status,workspace),summary),dialog);
 
@@ -295,9 +316,9 @@ function hotelPage(photos) {
           el('p',{},'Ask the hotel to confirm a step-free route for the hours you need.'),
           button('Review your arrangements',()=>navigate('replies','arrangements')))))));
 }
-function renderBanner() {
+function renderBanner(review=false) {
   const booking=view==='stay'&&selected==='booking',inbox=view==='replies'&&selected==='requests';
-  const service=view==='needs'&&selected==='overview';
+  const service=review||(view==='needs'&&selected==='overview');
   banner.hidden=!booking&&!inbox&&!service;
   banner.replaceChildren();
   if(banner.hidden)return;
@@ -333,7 +354,7 @@ function facts(value) {
   if (value.arrival_at) rows.push(metadata('Arrival', displayTime(value.arrival_at)));
   if (value.arrival_window) rows.push(metadata('Arrival window', displayTime(value.arrival_window.start) + ' – ' + displayTime(value.arrival_window.end)));
   if (value.window) rows.push(metadata('Coverage', displayTime(value.window.start) + ' – ' + displayTime(value.window.end)));
-  if (value.functional_need) rows.push(metadata('Access needed', 'Step-free route to lodging'));
+  if (value.functional_need) rows.push(metadata('Access needed', 'Step-free route to your room'));
   if (value.route_id) rows.push(metadata('Confirmed route', state.property.routes.find(r => r.id === value.route_id)?.label || value.route_id));
   if (value.entrance_id) rows.push(metadata('Entrance', state.property.entrances.find(e => e.id === value.entrance_id)?.label || value.entrance_id));
   if (value.access_method_id) rows.push(metadata('Arrival method', human(value.access_method_id)));
@@ -420,9 +441,53 @@ function timeline() {
   }
   let index=0;
   return [...groups].map(([day,events])=>el('section',{},el('h3',{class:'timeline-date'},day),el('ol',{class:'activity-timeline'},events.map(h=>{
-    const result=h.outcome?.startsWith('history_only/')?'Reply kept for reference':h.operation==='stayready.hotel_reply'?(statusLabels[h.outcome]||'Hotel updated the request'):activityLabels[h.operation]||'Booking updated';
+    const request=state.requests.find(r=>r.id===h.target_id);
+    const result=h.outcome?.startsWith('history_only/')?'Reply kept for reference':h.operation==='stayready.hotel_reply'?
+      (request&&statusLabels[h.outcome]?requestLabel(request,h.outcome):'Hotel updated the request'):activityLabels[h.operation]||'Booking updated';
     return el('li',{'data-history-index':index++},el('time',{datetime:h.at},new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:hotelZone()}).format(new Date(h.at))),el('span',{},el('strong',{},result),el('span',{},' · '+historySubject(h))));
   }))));
+}
+// A past reply never changes. Show separately what happened to the actual
+// commitment, which may have been replaced, cancelled or made unavailable.
+function arrangementNote(commitment,previous=false) {
+  if(!commitment)return null;
+  const status=arrangementStatus(commitment);
+  if(!previous&&status==='active'&&!commitment.unavailability?.length)return null;
+  const notes={
+    active:'This service is still booked.',
+    cancelled:'The hotel cancelled this service. Your room booking is unchanged.',
+    superseded:'The hotel replaced these terms with a newer arrangement.',
+    unavailable:'The hotel has reported that this service is unavailable.'
+  };
+  return el('section',{class:previous?'previous-arrangement':'request-current','data-status':status},
+    el('h3',{},previous?'Earlier arrangement':'Current status'),el('p',{},notes[status]),
+    (commitment.unavailability||[]).map(n=>el('p',{},n.reason+' · from '+displayTime(n.effective_at))),
+    previous?facts(commitment.terms):null);
+}
+function requestThread(request) {
+  const {status,action,conditions,replies}=request;
+  const heading=action==='change'?'Change request':action==='cancel'?'Cancellation request':'Your request';
+  const service=needTitle(conditions),partial=breakfastCoverage(request);
+  const pending=pendingStatuses.has(status);
+  const guidance=pending?{
+    arrange:'We’re waiting for the hotel to confirm this service.',
+    change:'Your request has not changed the earlier arrangement yet.',
+    cancel:'A cancellation request does not cancel the service until the hotel confirms.'
+  }[action]:status==='withdrawn'?'You withdrew this request. This did not cancel any booked service.':null;
+  return article(heading,service+' for '+peopleNames(conditions.person_ids),
+    el('div',{class:'request-status','data-status':status},requestLabel(request)),
+    guidance?el('p',{class:'request-guidance'},guidance):null,
+    arrangementNote(resultingTerms(request)),
+    partial?el('section',{class:'request-coverage'},
+      metadata('Confirmed',partial.confirmed.map(displayMorning).join(', ')),
+      metadata('Not confirmed',partial.missing.map(displayMorning).join(', '))):null,
+    el('section',{class:'request-summary'},metadata('Sent',displayTime(request.submitted_at)),facts(conditions)),
+    arrangementNote(earlierTerms(request),true),
+    section('Hotel replies',replies.length?replies.map(reply=>el('section',{class:'query-result hotel-reply','data-outcome':reply.outcome},
+      el('header',{},icon('hotel'),el('strong',{},state.property.name),el('time',{datetime:reply.at},displayTime(reply.at))),
+      tag(requestLabel(request,reply.outcome)),reply.message?textBlock(reply.message):null,
+      reply.terms?facts(reply.terms):null)):textBlock('No hotel reply yet.')),
+    el('div',{class:'reader-footer actions'},pending&&can('request.withdraw')?button('Withdraw request',()=>withdraw(request)):null,button('View arrangements',()=>navigate('replies','arrangements'))));
 }
 function renderReplies() {
   collectionTitle.textContent='Your hotel requests';count.textContent=state.requests.length+(state.requests.length===1?' request':' requests');list.dataset.layout='cards';
@@ -432,8 +497,10 @@ function renderReplies() {
       const need=state.needs.find(n=>n.id===request.need_id);
       const action=request.action==='change'?' · change':request.action==='cancel'?' · cancellation':'';
       const people=request.conditions?.person_ids||[],past=people.some(id=>!state.stay.guest_person_ids.includes(id));
-      const subtitle=peopleNames(people)+(past?' · previous guest':'')+' · '+displayTime(request.submitted_at);
-      list.append(record(request.id,needTitle(need||request)+action,subtitle,statusLabels[request.status]||human(request.status),()=>navigate('replies',request.id)));
+      const result=resultingTerms(request),current=result&&arrangementStatus(result);
+      const subtitle=peopleNames(people)+(past?' · previous guest':'')+' · '+displayTime(request.submitted_at)+
+        (current&&current!=='active'?' · '+arrangementLabels[current]:'');
+      list.append(record(request.id,needTitle(need||request)+action,subtitle,requestLabel(request),()=>navigate('replies',request.id)));
     }
     if(!state.requests.length)list.append(el('p',{class:'empty-inbox'},'No requests sent yet. Choose a service to get started.'));
   }
@@ -456,32 +523,44 @@ function renderReplies() {
     ...state.commitments.map(c=>el('section',{class:'query-result','data-commitment-id':c.id},el('h3',{},needTitle(state.needs.find(n=>n.id===c.need_id)||c)),el('div',{class:'tags'},tag(statusLabels[c.effective_status||c.status]||human(c.status))),facts(c.terms),metadata('Confirmed',displayTime(c.confirmed_at)),...(c.unavailability||[]).map(n=>textBlock((n.reason||'Service unavailable')+' · from '+displayTime(n.effective_at))),
       ['active','unavailable'].includes(c.effective_status||c.status)&&can('request.preview')?el('div',{class:'reader-footer actions'},button('Review cancellation',()=>previewRequest(state.needs.find(n=>n.id===c.need_id),'cancel',c))):null)),
     state.commitments.length?null:el('p',{class:'empty'},'The hotel has not confirmed any service arrangements yet.')));return;}
-  const action=req.action==='change'?'Change request':req.action==='cancel'?'Cancellation request':'Your request';
-  detail.replaceChildren(article(action,needTitle(state.needs.find(n=>n.id===req.need_id)||req)+' for '+peopleNames(req.conditions?.person_ids),el('div',{class:'tags'},tag(statusLabels[req.status]||human(req.status))),metadata('Sent',displayTime(req.submitted_at)),facts(req.conditions),
-    pendingStatuses.has(req.status)?textBlock('Waiting for the hotel. A receipt or a question does not confirm the service.'):null,
-    req.predecessor?section('Your earlier hotel arrangement',facts(req.predecessor.terms),textBlock('This stays booked until the hotel confirms a change or cancellation.')):null,
-    section('Hotel replies',req.replies.length?req.replies.map(r=>el('section',{class:'query-result hotel-reply'},
-      el('header',{},icon('hotel'),el('strong',{},state.property.name),el('time',{datetime:r.at},displayTime(r.at))),
-      tag(statusLabels[r.outcome]||human(r.outcome)),r.message?textBlock(r.message):null,r.terms?facts(r.terms):null)):textBlock('No hotel reply yet.')),
-    el('div',{class:'reader-footer actions'},pendingStatuses.has(req.status)&&can('request.withdraw')?button('Withdraw request',()=>withdraw(req)):null,button('View arrangements',()=>navigate('replies','arrangements')))));
+  detail.replaceChildren(requestThread(req));
 }
 function field(label, input, hint) { return el('label',{class:'field'},el('span',{},label),input,hint ? el('small',{},hint) : null); }
 function select(options, current) { const input = el('select'); for (const [value,label] of options) input.append(el('option',{value,selected:value===current},label)); return input; }
-function openForm(title, content, label, operation, values, after) {
-  const capturedVersion = structuredClone(version); let pending = null;
+function openForm(title, content, label, operation, values, after, formVersion=version) {
+  const capturedVersion = structuredClone(formVersion); let pending = null;
+  const reviewing=operation==='request.submit';
   const error = el('p',{class:'form-error',role:'alert'}), submit = el('button',{type:'submit',class:'primary'},label);
   const close = button('Close',()=>go(modalBase));
-  const form = el('form',{},el('h2',{id:'operation-title'},title),el('div',{class:'fields'},content),error,el('div',{class:'form-actions'},close,submit));
-  dialog.dataset.operation = operation; dialog.replaceChildren(form); dialog.showModal();
+  const form = el('form',{'aria-labelledby':'operation-title'},el('h2',{id:'operation-title',tabindex:-1},title),el('div',{class:'fields'},content),error,el('div',{class:'form-actions'},close,submit));
+  if(reviewing){
+    // This review can contain two sets of terms and a disclosure. Keep all
+    // three in the normal page flow alongside the real booking summary.
+    dialog.replaceChildren();
+    form.className='request-review';
+    form.dataset.operation=operation;
+    collection.hidden=true;
+    renderBanner(true);
+    document.body.dataset.page='review';
+    document.title=title+' · StayReady';
+    detail.replaceChildren(form);
+    form.querySelector('h2').focus({preventScroll:true});
+    scrollTo({top:0,left:0,behavior:'instant'});
+  }else{
+    dialog.dataset.operation = operation; dialog.replaceChildren(form); dialog.showModal();
+  }
   form.addEventListener('submit', async event=>{
     event.preventDefault(); if(busy)return; busy=true; error.textContent='';
     let committed=false;
     const controls=[...form.querySelectorAll('input,select,textarea,button')].map(control=>({control,disabled:control.disabled}));
+    if(reviewing)for(const control of [refreshButton,...nav.querySelectorAll('button')])controls.push({control,disabled:control.disabled});
     controls.forEach(({control})=>{control.disabled=true;});
     try {
       const args={...values(),expected_version:capturedVersion}; const signature=JSON.stringify(args);
       if(!pending || pending.signature !== signature) pending={signature,id:'stayready-web-'+crypto.randomUUID()};
-      const result=await call(operation,{...args,request_id:pending.id});committed=true;dialog.close();
+      const result=await call(operation,{...args,request_id:pending.id});committed=true;
+      if(reviewing)detail.replaceChildren(article(null,'Request sent',textBlock('Your request has been sent. The hotel will reply separately.')));
+      else dialog.close();
       const destination=(after&&after(result))||modalBase;
       history.replaceState(null,'','#'+destination);await refresh('Saved. Your booking is up to date.');await applyRoute();
     } catch(e) { if(committed){showError(Object.assign(Error('Your change was saved, but the latest hotel record could not be loaded. Select Refresh to load it; do not send the change again.'),{code:'refresh_failed_after_commit'}));return;} error.textContent=e instanceof TypeError && !e.code ? 'The reply could not be received. Retry this unchanged form to check the same operation without sending it twice.' : e.message; error.dataset.code=e.code || 'request_failed'; }
@@ -532,20 +611,34 @@ function renderEditNeed(need) {
 async function renderPreview(need, action, predecessor, serial) {
   const args={need_id:need.id,action,...(predecessor ? {predecessor_id:predecessor.id} : {})};
   const result=await call('request.preview',args); if(serial!==routeSerial||location.hash.slice(1)!==routePath)return; const preview=result.preview;
-  // The preview and form version are captured together. Later refreshes never
-  // silently change this disclosure or turn a stale attempt into a fresh write.
-  const previousVersion=version; version=result.version;
-  const disclosures = Array.isArray(preview.disclosures) ? preview.disclosures : Object.entries(preview.disclosures || {}).map(([field,value])=>({field,value}));
+  // Bind this form to the version returned with this precise preview.
+  const descriptions={
+    arrange:'Check your details before you send. The hotel will let you know whether it can provide this service.',
+    change:'Compare your new request with the earlier arrangement. The change takes effect when the hotel confirms it.',
+    cancel:'You’re asking the hotel to cancel this service only. Wait for a reply before assuming it is cancelled. Your room stays booked.'
+  };
+  const fields={arrival_at:'Arrival time',functional_need:'Access need',meal_request:'Breakfast request'};
+  const shared=preview.disclosures.map(({field,value})=>metadata(fields[field],preferenceLabel(need.service,value)));
   openForm('Review '+(action === 'cancel' ? 'cancellation' : action === 'change' ? 'change request' : 'hotel request'),[
-    textBlock(action === 'cancel' ? 'Ask the hotel to cancel this service. The existing promise remains until the hotel confirms cancellation.' : 'These are the exact service details for the hotel. Sending creates a pending request; the hotel must confirm the arrangement.'),
-    facts(preview.request_conditions),section('Details shared with the hotel',disclosures.length ? disclosures.map(d=>metadata(({arrival_at:'Arrival time',functional_need:'Access need',meal_request:'Breakfast request'})[d.field] || human(d.field || d.name || d.source_id),d.field === 'arrival_at' ? displayTime(d.value) : d.field === 'functional_need' && d.value === 'step_free' ? 'Step-free route to lodging' : String(d.value ?? d.text ?? 'Selected service fact'))) : textBlock('Only the service conditions shown above.')),
+    textBlock(descriptions[action]),
+    el('ol',{class:'review-steps','aria-label':'Request progress'},['Service','Details','Review'].map((label,index)=>
+      el('li',{'aria-current':index===2?'step':null},el('small',{},'Step '+(index+1)),label))),
+    el('section',{class:'request-summary'},
+      el('h3',{},action==='cancel'?'Service requested for cancellation':action==='change'?'Requested changes':'Your request'),
+      metadata('Hotel',state.property.name),metadata('Room',state.stay.room_type||'Reserved room'),
+      metadata('Service',needTitle(need)),facts(preview.request_conditions)),
+    predecessor?arrangementNote(predecessor,true):null,
+    section('Details shared with the hotel',shared.length?shared:textBlock('Only the service details shown above.')),
     pendingRequest(need.id) ? textBlock('This will replace your pending request for this service. You can still see earlier requests and replies in Activity.') : null
-  ],action === 'cancel' ? 'Send cancellation request' : 'Send to hotel','request.submit',()=>({...args,preview_token:preview.preview_token}),r=>'/requests/'+encodeURIComponent(r.hotel_request_id));
-  version=previousVersion;
+  ],action === 'cancel' ? 'Send cancellation request' : 'Send to hotel','request.submit',()=>({...args,preview_token:preview.preview_token}),r=>'/requests/'+encodeURIComponent(r.hotel_request_id),result.version);
 }
 function renderWithdraw(req) {
   if(!pendingStatuses.has(req.status)){showError(Error('This request is no longer awaiting a hotel reply and cannot be withdrawn.'));return;}
-  openForm('Withdraw request',[textBlock('Withdraw this request before the hotel confirms it. Services already confirmed by the hotel stay booked.'),facts(req.conditions)],'Withdraw request','request.withdraw',()=>({hotel_request_id:req.id}));
+  openForm('Withdraw request',[
+    textBlock('This stops the hotel from processing your pending request. It does not cancel a service you have already booked.'),
+    metadata('Request',needTitle(req.conditions)+(req.action==='change'?' change':req.action==='cancel'?' cancellation':'')),
+    metadata('Sent',displayTime(req.submitted_at)),facts(req.conditions),arrangementNote(earlierTerms(req),true)
+  ],'Withdraw request','request.withdraw',()=>({hotel_request_id:req.id}));
 }
 try {
   const token = new URLSearchParams(location.hash.slice(1)).get('access');

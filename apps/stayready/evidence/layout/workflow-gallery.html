@@ -1,12 +1,17 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StayReady | Guest requests and replies</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f2f6f6;font:16px/1.5 system-ui,sans-serif;color:#172b39}main{margin:auto;max-width:1340px;padding:30px 22px}header{background:#133840;color:white;padding:28px;border-radius:10px}header a{color:#b6f1df}p{max-width:90ch}a{color:#00615d}article{background:white;border:1px solid #ccd9dd;border-radius:10px;margin:24px 0;padding:22px}h1,h2{line-height:1.2;margin:0}h1{font-size:32px}h2{font-size:22px}nav{display:flex;gap:12px 24px;flex-wrap:wrap;margin:18px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pair>*{min-width:0}figure{margin:0}figcaption{font-weight:650;padding:8px 0}.pane{max-height:740px;overflow:auto;border:1px solid #cbd5dc;background:#f3f5f8}.pane img{width:100%;display:block}.mobile .pair{max-width:870px}.mobile .pane{max-height:844px}aside{padding:16px;background:#fdf5dd;border-radius:5px}summary{cursor:pointer;color:#00615d}details{margin-top:14px}pre{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}small{color:#536477}strong{font-weight:660}@media(max-width:770px){.pair{grid-template-columns:1fr}main,article{padding:12px}.pane{max-height:540px}}</style>
-<main><header><h1>Guest requests and replies</h1><p>16 steps from the recorded StayReady run. Premier Inn’s private booking and message views remain unavailable. The first five cards use clearly labeled public vendor demos for comparison. The remaining cards explain which states have no matching source.</p><nav><a href="#request-sent">Pending</a><a href="#reply-acknowledged">Acknowledged</a><a href="#reply-confirmed">Confirmed</a><a href="#hotel-refused">Declined</a><a href="report/index.html">15 measured pairs</a><a href="../runs/browser/report.json">Browser checks</a><a href="README.md">Sources and scope</a></nav></header>
-<p>Open an image for full size. The Upstay panels are manual comparisons of the embedded guest phone at 390 × 844 CSS pixels, captured on 11 December 2026. They do not enter the structural scores. Hotel replies on the StayReady side come from prewritten Infra events. No request went to a real hotel.</p>
-<article id="stay-start"><h2>01 &nbsp;Existing booking</h2>
-<p>TIOO shows a two-night sample stay before arrival. StayReady keeps the two booked guests and their service choices visible. TIOO also has ID and door-access controls.</p>
-<div class="pair"><figure><figcaption><a href="shots-ref/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg">TIOO · public guest demo</a></figcaption><div class="pane"><a href="shots-ref/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg"><img loading="lazy" src="shots-ref/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg" alt="TIOO · public guest demo"></a></div></figure><figure><figcaption><a href="../runs/browser/01-stay-start.png">StayReady · 01-stay-start.png</a></figcaption><div class="pane"><a href="../runs/browser/01-stay-start.png"><img loading="lazy" src="../runs/browser/01-stay-start.png" alt="StayReady · 01-stay-start.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Open authenticated public Host → Confirmed room booking and current guests visible</p><pre>MAKE YOURSELF AT HOME
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StayReady · Requests and hotel replies</title><style>
+*{box-sizing:border-box}body{background:#f4f6f6;color:#1b3439;font:16px/1.55 system-ui;margin:0}header{background:#103e47;color:white;padding:32px 6%}header a{color:#baf7ed;display:inline-block;margin:0 18px 6px 0}
+main{max-width:1250px;margin:0 auto;padding:12px 3%}article{background:white;border:1px solid #cddadb;margin:20px 0;padding:24px;border-radius:16px}article:target{outline:3px solid #09827c}h1,h2,p{margin:0 0 12px}p{max-width:87ch}
+a,summary{color:#075f64}summary{cursor:pointer}figure{margin:0;min-width:0}figcaption{font-weight:600;padding:4px 0 8px}figure a{display:block;background:#eef2f1}img{display:block;width:100%;height:490px;object-fit:contain;object-position:top}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px;margin-bottom:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:14px}footer{margin:14px 0;color:#526367;font-size:14px}h2{font-size:21px}
+</style><header><h1>Requests and hotel replies</h1>
+<p>Follow a guest from review to a hotel decision. Open a picture for the full page. StayReady uses simulated stays and prewritten hotel replies.</p>
+<nav><a href="#request-preview">Review</a><a href="#change-preview">Change</a><a href="#withdraw-confirm">Withdraw</a><a href="#cancel-preview">Cancel</a><a href="#breakfast-edit">Meals</a><a href="#mobile-companion-confirm">Companions</a><a href="#access-change-review">Access</a></nav>
+<nav><a href="report/index.html">15 measured pairs</a><a href="../runs/guest-states/index.html">22 guest histories</a><a href="../runs/browser/report.json">Browser checks</a><a href="README.md">Sources and scope</a></nav></header><main>
+<article id="stay-start"><h2>01 &nbsp;Existing booking</h2><p>Both overviews identify the room and dates. TIOO adds arrival and ID tasks. StayReady lists guests and service preferences.</p>
+<div class="pair"><figure><figcaption>TIOO · desktop</figcaption><a href="shots-ref/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg"><img loading="lazy" src="shots-ref/stay-overview-aa7dbd27aaa6b6acfa1a2a3459980ee71343a9e677f7760fece9c554a9c4f7e9.jpg" alt="TIOO · desktop"></a></figure><figure><figcaption>StayReady · desktop</figcaption><a href="../runs/browser/01-stay-start.png"><img loading="lazy" src="../runs/browser/01-stay-start.png" alt="StayReady · desktop"></a></figure></div>
+<details><summary>Recorded action and result · 01-stay-start.png</summary><p>Open authenticated public Host → Confirmed room booking and current guests visible</p><a href="../runs/browser/01-stay-start.png">Original browser frame</a><pre>MAKE YOURSELF AT HOME
 A few details before your stay
 Your room is booked. Choose when to have breakfast, let us know if you’ll arrive late or request step-free access.
 Who is staying?
@@ -21,11 +26,23 @@ Change companion
 About changes
 You can change the companion while keeping two guests in the room. A service already confirmed for the previous guest will remain booked until the hotel confirms a change or cancellation.
 For room dates, room type or guest-count changes, contact the hotel.</pre></details></article>
-<article id="request-preview"><h2>02 &nbsp;Check the request before sending</h2>
-<p>In Stayhos the guest asks reception about two people arriving at 00:20. StayReady shows the same time in a structured disclosure dialog. Neither action secures access.</p>
-<div class="pair"><figure><figcaption><a href="shots-ref/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg">Stayhos · public guest demo</a></figcaption><div class="pane"><a href="shots-ref/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg"><img loading="lazy" src="shots-ref/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg" alt="Stayhos · public guest demo"></a></div></figure><figure><figcaption><a href="../runs/browser/07-request-preview.png">StayReady · 07-request-preview.png</a></figcaption><div class="pane"><a href="../runs/browser/07-request-preview.png"><img loading="lazy" src="../runs/browser/07-request-preview.png" alt="StayReady · 07-request-preview.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Click Review request → Exact arrival, people and permitted disclosure visible before send</p><pre>Review hotel request
-These are the exact service details for the hotel. Sending creates a pending request; the hotel must confirm the arrangement.
+<article id="request-preview"><h2>02 &nbsp;Review the arrival request</h2><p>The guest asks about entry at 00:20 for two people. Stayhos shows a room note. StayReady shows the selected guests, time, service and information to share on a separate review page.</p>
+<div class="pair"><figure><figcaption>Stayhos · desktop</figcaption><a href="shots-ref/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg"><img loading="lazy" src="shots-ref/arrival-review-ff427bfd17fa20d19fe2f683c88ee3f877b1c4b5752c4a48d79f1e87727844ef.jpg" alt="Stayhos · desktop"></a></figure><figure><figcaption>StayReady · desktop</figcaption><a href="../runs/browser/07-request-preview.png"><img loading="lazy" src="../runs/browser/07-request-preview.png" alt="StayReady · desktop"></a></figure></div>
+<details><summary>Recorded action and result · 07-request-preview.png</summary><p>Click Review request → Exact arrival, people and permitted disclosure visible before send</p><a href="../runs/browser/07-request-preview.png">Original browser frame</a><pre>Review hotel request
+Check your details before you send. The hotel will let you know whether it can provide this service.
+Step 1
+Service
+Step 2
+Details
+Step 3
+Review
+Your request
+Hotel
+Premier Inn London King&#x27;s Cross
+Room
+Twin room · two single beds
+Service
+Late arrival
 Guests
 Alex Morgan, Jamie Chen
 Arrival
@@ -35,41 +52,41 @@ Arrival time
 2 Dec 2026, 00:20 GMT
 Close
 Send to hotel</pre></details></article>
-<article id="request-sent"><h2>03 &nbsp;Sent and awaiting a response</h2>
-<p>Stayhos shows the guest a receipt for the request. The Upstay phone below also shows the open question before a simulated desk reply. A typing indicator or receipt says nothing about night access.</p>
-<div class="pair"><figure><figcaption><a href="shots-ref/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg">Stayhos · public guest demo</a></figcaption><div class="pane"><a href="shots-ref/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg"><img loading="lazy" src="shots-ref/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg" alt="Stayhos · public guest demo"></a></div></figure><figure><figcaption><a href="../runs/browser/08-request-sent.png">StayReady · 08-request-sent.png</a></figcaption><div class="pane"><a href="../runs/browser/08-request-sent.png"><img loading="lazy" src="../runs/browser/08-request-sent.png" alt="StayReady · 08-request-sent.png"></a></div></figure></div>
-<div class="mobile">
-<div class="pair"><figure><figcaption><a href="manual/pending-upstay.jpg">Upstay · guest phone</a></figcaption><div class="pane"><a href="manual/pending-upstay.jpg"><img loading="lazy" src="manual/pending-upstay.jpg" alt="Upstay · guest phone"></a></div></figure><figure><figcaption><a href="manual/pending-stayready.jpg">StayReady · mobile web</a></figcaption><div class="pane"><a href="manual/pending-stayready.jpg"><img loading="lazy" src="manual/pending-stayready.jpg" alt="StayReady · mobile web"></a></div></figure></div>
-<p><a href="manual/pending-upstay-context.jpg">Full Upstay demo screen</a> · <a href="../runs/browser/08-request-sent.png">StayReady recorded desktop frame</a></p></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Click Send to hotel → Sent and awaiting hotel, without invented confirmation</p><pre>YOUR REQUEST
+<article id="request-sent"><h2>03 &nbsp;Sent and awaiting a response</h2><p>A receipt records the request. The guest can return to the same thread. The Upstay phone shows the guest question before the simulated reply.</p>
+<div class="pair"><figure><figcaption>Stayhos · desktop</figcaption><a href="shots-ref/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg"><img loading="lazy" src="shots-ref/arrival-receipt-9ff15a8ddd14d82013602002b646932f44f633f69c8f79d816d374ca6704e704.jpg" alt="Stayhos · desktop"></a></figure><figure><figcaption>StayReady · desktop</figcaption><a href="../runs/browser/08-request-sent.png"><img loading="lazy" src="../runs/browser/08-request-sent.png" alt="StayReady · desktop"></a></figure></div>
+<div class="pair"><figure><figcaption>Upstay · visual reference</figcaption><a href="manual/pending-upstay.jpg"><img loading="lazy" src="manual/pending-upstay.jpg" alt="Upstay · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/pending-stayready.jpg"><img loading="lazy" src="manual/pending-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://upstay.in/demo/guest.html">Publisher</a> · <a href="manual/pending-upstay-context.jpg">Full demo screen</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 08-request-sent.png</summary><p>Click Send to hotel → Sent and awaiting hotel, without invented confirmation</p><a href="../runs/browser/08-request-sent.png">Original browser frame</a><pre>YOUR REQUEST
 Late arrival for Alex Morgan, Jamie Chen
 Sent · awaiting hotel
+
+We’re waiting for the hotel to confirm this service.
+
 Sent
 1 Dec 2026, 18:00 GMT
 Guests
 Alex Morgan, Jamie Chen
 Arrival
 2 Dec 2026, 00:20 GMT
-Waiting for the hotel. A receipt or a question does not confirm the service.
 Hotel replies
 No hotel reply yet.
 Withdraw request
 View arrangements</pre></details></article>
-<article id="reply-acknowledged"><h2>04 &nbsp;Desk acknowledgment</h2>
-<p>Both guests ask about two people arriving at 00:20. Upstay promises a follow-up. StayReady records receipt and states that night access is still pending.</p>
-<div class="mobile">
-<div class="pair"><figure><figcaption><a href="manual/acknowledgment-upstay.jpg">Upstay · guest phone</a></figcaption><div class="pane"><a href="manual/acknowledgment-upstay.jpg"><img loading="lazy" src="manual/acknowledgment-upstay.jpg" alt="Upstay · guest phone"></a></div></figure><figure><figcaption><a href="manual/acknowledgment-stayready.jpg">StayReady · mobile web</a></figcaption><div class="pane"><a href="manual/acknowledgment-stayready.jpg"><img loading="lazy" src="manual/acknowledgment-stayready.jpg" alt="StayReady · mobile web"></a></div></figure></div>
-<p><a href="manual/acknowledgment-upstay-context.jpg">Full Upstay demo screen</a> · <a href="../runs/browser/09-reply-acknowledged.png">StayReady recorded desktop frame</a></p></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Apply static acknowledgment through Infra then click Refresh → Received but not yet confirmed</p><pre>YOUR REQUEST
+<article id="reply-acknowledged"><h2>04 &nbsp;Acknowledgment</h2><p>Both hotel desks indicate a follow-up. Night entry still awaits confirmation.</p>
+<div class="pair"><figure><figcaption>Upstay · visual reference</figcaption><a href="manual/acknowledgment-upstay.jpg"><img loading="lazy" src="manual/acknowledgment-upstay.jpg" alt="Upstay · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/acknowledgment-stayready.jpg"><img loading="lazy" src="manual/acknowledgment-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://upstay.in/demo/guest.html">Publisher</a> · <a href="manual/acknowledgment-upstay-context.jpg">Full demo screen</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 09-reply-acknowledged.png</summary><p>Apply static acknowledgment through Infra then click Refresh → Received but not yet confirmed</p><a href="../runs/browser/09-reply-acknowledged.png">Original browser frame</a><pre>YOUR REQUEST
 Late arrival for Alex Morgan, Jamie Chen
 Received · not yet confirmed
+
+We’re waiting for the hotel to confirm this service.
+
 Sent
 1 Dec 2026, 18:00 GMT
 Guests
 Alex Morgan, Jamie Chen
 Arrival
 2 Dec 2026, 00:20 GMT
-Waiting for the hotel. A receipt or a question does not confirm the service.
 Hotel replies
 Premier Inn London King&#x27;s Cross
 1 Dec 2026, 18:02 GMT
@@ -77,12 +94,10 @@ Received · not yet confirmed
 We have received your arrival request. Night access is not yet confirmed.
 Withdraw request
 View arrangements</pre></details></article>
-<article id="reply-confirmed"><h2>05 &nbsp;Reply with definite terms</h2>
-<p>Upstay supplies a preloaded request for a table and a reply naming the restaurant, time and terrace location. StayReady shows the earlier acknowledgment and a later reply giving an entrance, time window and access method. Compare how a desk states a commitment. The service differs, so this cannot verify late entry.</p>
-<div class="mobile">
-<div class="pair"><figure><figcaption><a href="manual/confirmed-upstay.jpg">Upstay · guest phone</a></figcaption><div class="pane"><a href="manual/confirmed-upstay.jpg"><img loading="lazy" src="manual/confirmed-upstay.jpg" alt="Upstay · guest phone"></a></div></figure><figure><figcaption><a href="manual/confirmed-stayready.jpg">StayReady · mobile web</a></figcaption><div class="pane"><a href="manual/confirmed-stayready.jpg"><img loading="lazy" src="manual/confirmed-stayready.jpg" alt="StayReady · mobile web"></a></div></figure></div>
-<p><a href="manual/confirmed-upstay-context.jpg">Full Upstay demo screen</a> · <a href="../runs/browser/10-reply-confirmed.png">StayReady recorded desktop frame</a></p></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Apply static confirmation and click Refresh → Hotel-confirmed entrance, window and night desk visible</p><pre>YOUR REQUEST
+<article id="reply-confirmed"><h2>05 &nbsp;Reply with definite terms</h2><p>Upstay’s preloaded dining confirmation gives a restaurant, time and location. StayReady’s arrival confirmation gives an entrance, time window and access method. Compare how the desk communicates specific terms.</p>
+<div class="pair"><figure><figcaption>Upstay · visual reference</figcaption><a href="manual/confirmed-upstay.jpg"><img loading="lazy" src="manual/confirmed-upstay.jpg" alt="Upstay · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/confirmed-stayready.jpg"><img loading="lazy" src="manual/confirmed-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://upstay.in/demo/guest.html">Publisher</a> · <a href="manual/confirmed-upstay-context.jpg">Full demo screen</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 10-reply-confirmed.png</summary><p>Apply static confirmation and click Refresh → Hotel-confirmed entrance, window and night desk visible</p><a href="../runs/browser/10-reply-confirmed.png">Original browser frame</a><pre>YOUR REQUEST
 Late arrival for Alex Morgan, Jamie Chen
 Hotel confirmed
 Sent
@@ -109,31 +124,32 @@ East entrance
 Arrival method
 Night Desk
 View arrangements</pre></details></article>
-<article id="change-preview"><h2>06 &nbsp;Changing a confirmed service</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>No public example showed an amendment with the previous hotel commitment retained. Booking-date changes describe a different workflow.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/12-change-preview.png">StayReady · 12-change-preview.png</a></figcaption><div class="pane"><a href="../runs/browser/12-change-preview.png"><img loading="lazy" src="../runs/browser/12-change-preview.png" alt="StayReady · 12-change-preview.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Preview a change to the arrival service → Prior promise remains until hotel confirmation</p><pre>Review change request
-These are the exact service details for the hotel. Sending creates a pending request; the hotel must confirm the arrangement.
+<article id="change-preview"><h2>06 &nbsp;Change a confirmed service</h2><p>An Upstay guest drafts a time change for a confirmed table. StayReady shows the hotel’s earlier arrival terms alongside the change request.</p>
+<div class="pair"><figure><figcaption>Upstay · visual reference</figcaption><a href="manual/change-table-draft-upstay.jpg"><img loading="lazy" src="manual/change-table-draft-upstay.jpg" alt="Upstay · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/change-table-draft-stayready.jpg"><img loading="lazy" src="manual/change-table-draft-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://upstay.in/demo/guest.html">Publisher</a> · <a href="manual/change-table-draft-upstay-context.jpg">Full demo screen</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 12-change-preview.png</summary><p>Preview a change to the arrival service → Prior promise remains until hotel confirmation</p><a href="../runs/browser/12-change-preview.png">Original browser frame</a><pre>Review change request
+Compare your new request with the earlier arrangement. The change takes effect when the hotel confirms it.
+Step 1
+Service
+Step 2
+Details
+Step 3
+Review
+Requested changes
+Hotel
+Premier Inn London King&#x27;s Cross
+Room
+Twin room · two single beds
+Service
+Late arrival
 Guests
 Alex Morgan, Jamie Chen
 Arrival
 2 Dec 2026, 00:20 GMT
-Details shared with the hotel
-Arrival time
-2 Dec 2026, 00:20 GMT
-Close
-Send to hotel</pre></details></article>
-<article id="withdraw-result"><h2>07 &nbsp;Withdrawal</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>No public guest conversation offered withdrawal of an already pending service request. Existing promises must remain visible.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/14-withdraw-result.png">StayReady · 14-withdraw-result.png</a></figcaption><div class="pane"><a href="../runs/browser/14-withdraw-result.png"><img loading="lazy" src="../runs/browser/14-withdraw-result.png" alt="StayReady · 14-withdraw-result.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Confirm withdrawal → Request is withdrawn and earlier promise remains</p><pre>CHANGE REQUEST
-Late arrival for Alex Morgan, Jamie Chen
-Withdrawn
-Sent
-1 Dec 2026, 18:05 GMT
-Guests
-Alex Morgan, Jamie Chen
-Arrival
-2 Dec 2026, 00:20 GMT
-Your earlier hotel arrangement
+Earlier arrangement
+
+This service is still booked.
+
 Guests
 Alex Morgan, Jamie Chen
 Arrival window
@@ -142,29 +158,115 @@ Entrance
 East entrance
 Arrival method
 Night Desk
-This stays booked until the hotel confirms a change or cancellation.
+Details shared with the hotel
+Arrival time
+2 Dec 2026, 00:20 GMT
+Close
+Send to hotel</pre></details></article>
+<article id="withdraw-confirm"><h2>07 &nbsp;Withdraw a pending request</h2><p>The OneAvant example asks for confirmation before a guest cancels a pending cleaning request. StayReady confirms withdrawal of a pending change and identifies the service that will continue.</p>
+<div class="pair"><figure><figcaption>OneAvant · visual reference</figcaption><a href="manual/oneavant-withdraw-review.jpg"><img loading="lazy" src="manual/oneavant-withdraw-review.jpg" alt="OneAvant · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/withdraw-review-stayready.jpg"><img loading="lazy" src="manual/withdraw-review-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://oneavant.info/docs/gms/service-requests/#-requesting-a-service-from-the-mobile-guest-web-app">Publisher</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 13-withdraw-confirm.png</summary><p>Click Withdraw request → Confirmation explains existing services remain</p><a href="../runs/browser/13-withdraw-confirm.png">Original browser frame</a><pre>Withdraw request
+This stops the hotel from processing your pending request. It does not cancel a service you have already booked.
+Request
+Late arrival change
+Sent
+1 Dec 2026, 18:05 GMT
+Guests
+Alex Morgan, Jamie Chen
+Arrival
+2 Dec 2026, 00:20 GMT
+Earlier arrangement
+
+This service is still booked.
+
+Guests
+Alex Morgan, Jamie Chen
+Arrival window
+2 Dec 2026, 00:00 GMT – 2 Dec 2026, 01:00 GMT
+Entrance
+East entrance
+Arrival method
+Night Desk
+Close
+Withdraw request</pre></details></article>
+<article id="withdraw-result"><h2>08 &nbsp;After withdrawal</h2><p>The original arrangement survives withdrawal. The OneAvant panel above ends at the decision prompt.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/14-withdraw-result.png"><img loading="lazy" src="../runs/browser/14-withdraw-result.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 14-withdraw-result.png</summary><p>Confirm withdrawal → Request is withdrawn and earlier promise remains</p><a href="../runs/browser/14-withdraw-result.png">Original browser frame</a><pre>CHANGE REQUEST
+Late arrival for Alex Morgan, Jamie Chen
+Change request withdrawn
+
+You withdrew this request. This did not cancel any booked service.
+
+Sent
+1 Dec 2026, 18:05 GMT
+Guests
+Alex Morgan, Jamie Chen
+Arrival
+2 Dec 2026, 00:20 GMT
+Earlier arrangement
+
+This service is still booked.
+
+Guests
+Alex Morgan, Jamie Chen
+Arrival window
+2 Dec 2026, 00:00 GMT – 2 Dec 2026, 01:00 GMT
+Entrance
+East entrance
+Arrival method
+Night Desk
 Hotel replies
 No hotel reply yet.
 View arrangements</pre></details></article>
-<article id="cancel-preview"><h2>08 &nbsp;Review service cancellation</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>Whole-booking cancellation screens cannot illustrate cancelling a single service while keeping the room.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/15-cancel-preview.png">StayReady · 15-cancel-preview.png</a></figcaption><div class="pane"><a href="../runs/browser/15-cancel-preview.png"><img loading="lazy" src="../runs/browser/15-cancel-preview.png" alt="StayReady · 15-cancel-preview.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Review cancellation of access arrangement → Original terms and provider confirmation requirement visible</p><pre>Review cancellation
-Ask the hotel to cancel this service. The existing promise remains until the hotel confirms cancellation.
+<article id="cancel-preview"><h2>09 &nbsp;Cancel one service</h2><p>The draft asks to cancel a dining reservation. StayReady names the step-free access arrangement and explains what happens to it and the room.</p>
+<div class="pair"><figure><figcaption>Upstay · visual reference</figcaption><a href="manual/cancel-table-draft-upstay.jpg"><img loading="lazy" src="manual/cancel-table-draft-upstay.jpg" alt="Upstay · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/cancel-table-draft-stayready.jpg"><img loading="lazy" src="manual/cancel-table-draft-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://upstay.in/demo/guest.html">Publisher</a> · <a href="manual/cancel-table-draft-upstay-context.jpg">Full demo screen</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 15-cancel-preview.png</summary><p>Review cancellation of access arrangement → Original terms and provider confirmation requirement visible</p><a href="../runs/browser/15-cancel-preview.png">Original browser frame</a><pre>Review cancellation
+You’re asking the hotel to cancel this service only. Wait for a reply before assuming it is cancelled. Your room stays booked.
+Step 1
+Service
+Step 2
+Details
+Step 3
+Review
+Service requested for cancellation
+Hotel
+Premier Inn London King&#x27;s Cross
+Room
+Twin room · two single beds
+Service
+Step-free access
 Guests
 Alex Morgan
 Coverage
 1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
 Access needed
-Step-free route to lodging
+Step-free route to your room
+Earlier arrangement
+
+This service is still booked.
+
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
 Details shared with the hotel
-Only the service conditions shown above.
+Only the service details shown above.
 Close
 Send cancellation request</pre></details></article>
-<article id="cancel-pending"><h2>09 &nbsp;Cancellation pending</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>No public vendor demonstration showed a service cancellation pending a desk decision. The existing service remains in effect.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/16-cancel-pending.png">StayReady · 16-cancel-pending.png</a></figcaption><div class="pane"><a href="../runs/browser/16-cancel-pending.png"><img loading="lazy" src="../runs/browser/16-cancel-pending.png" alt="StayReady · 16-cancel-pending.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Send cancellation request → Sent cancellation has not yet cancelled hotel service</p><pre>CANCELLATION REQUEST
+<article id="cancel-pending"><h2>10 &nbsp;Await a cancellation decision</h2><p>The guest message has been sent. The desk has yet to decide. StayReady still shows the existing terms.</p>
+<div class="pair"><figure><figcaption>Upstay · visual reference</figcaption><a href="manual/cancel-table-pending-upstay.jpg"><img loading="lazy" src="manual/cancel-table-pending-upstay.jpg" alt="Upstay · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="manual/cancel-table-pending-stayready.jpg"><img loading="lazy" src="manual/cancel-table-pending-stayready.jpg" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://upstay.in/demo/guest.html">Publisher</a> · <a href="manual/cancel-table-pending-upstay-context.jpg">Full demo screen</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 16-cancel-pending.png</summary><p>Send cancellation request → Sent cancellation has not yet cancelled hotel service</p><a href="../runs/browser/16-cancel-pending.png">Original browser frame</a><pre>CANCELLATION REQUEST
 Step-free access for Alex Morgan
 Sent · awaiting hotel
+
+A cancellation request does not cancel the service until the hotel confirms.
+
 Sent
 1 Dec 2026, 18:05 GMT
 Guests
@@ -172,23 +274,25 @@ Alex Morgan
 Coverage
 1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
 Access needed
-Step-free route to lodging
-Waiting for the hotel. A receipt or a question does not confirm the service.
-Your earlier hotel arrangement
+Step-free route to your room
+Earlier arrangement
+
+This service is still booked.
+
 Guests
 Alex Morgan
 Coverage
 1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
 Confirmed route
 East entrance, level corridor and lift to your room
-This stays booked until the hotel confirms a change or cancellation.
 Hotel replies
 No hotel reply yet.
 Withdraw request
 View arrangements</pre></details></article>
-<article id="cancel-confirmed"><h2>10 &nbsp;Hotel confirms cancellation</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>The public demos did not provide a service-specific cancellation decision. No hotel was contacted.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/17-cancel-confirmed.png">StayReady · 17-cancel-confirmed.png</a></figcaption><div class="pane"><a href="../runs/browser/17-cancel-confirmed.png"><img loading="lazy" src="../runs/browser/17-cancel-confirmed.png" alt="StayReady · 17-cancel-confirmed.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Apply static cancellation reply and refresh → Cancelled service retained in history; room stays confirmed</p><pre>CONFIRMED BY THE HOTEL
+<article id="cancel-confirmed"><h2>11 &nbsp;Cancellation approved</h2><p>A prewritten hotel decision ends one service. The public desk example stops at a message requesting cancellation.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/17-cancel-confirmed.png"><img loading="lazy" src="../runs/browser/17-cancel-confirmed.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 17-cancel-confirmed.png</summary><p>Apply static cancellation reply and refresh → Cancelled service retained in history; room stays confirmed</p><a href="../runs/browser/17-cancel-confirmed.png">Original browser frame</a><pre>CONFIRMED BY THE HOTEL
 Your arrangements
 Check the guest, dates and details for each service. A reply may confirm only part of your request.
 Step-free access
@@ -214,11 +318,33 @@ Night Desk
 Confirmed
 1 Dec 2026, 18:05 GMT
 Review cancellation</pre></details></article>
-<article id="breakfast-partial-reply"><h2>11 &nbsp;Partial breakfast reply</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>The public breakfast product picker does not show a reply granting only one requested morning.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/25-breakfast-partial-reply.png">StayReady · 25-breakfast-partial-reply.png</a></figcaption><div class="pane"><a href="../runs/browser/25-breakfast-partial-reply.png"><img loading="lazy" src="../runs/browser/25-breakfast-partial-reply.png" alt="StayReady · 25-breakfast-partial-reply.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Apply the prewritten partial reply and click Refresh → Request lists both dates; hotel reply explicitly confirms 2 December only</p><pre>YOUR REQUEST
+<article id="breakfast-edit"><h2>12 &nbsp;Choose breakfast mornings</h2><p>Mews shows a date checklist in a staff table-booking workflow. Compare the individual date controls only. StayReady lets guests choose breakfast mornings at the hotel.</p>
+<div class="pair"><figure><figcaption>Mews · visual reference</figcaption><a href="manual/mews.png"><img loading="lazy" src="manual/mews.png" alt="Mews · visual reference"></a></figure><figure><figcaption>StayReady · desktop</figcaption><a href="../runs/browser/21-breakfast-edit.png"><img loading="lazy" src="../runs/browser/21-breakfast-edit.png" alt="StayReady · desktop"></a></figure></div>
+<footer>Manual comparison · <a href="https://help.mews.com/s/article/How-to-create-modify-or-cancel-a-ResDiary-table-booking">Publisher</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 21-breakfast-edit.png</summary><p>Edit breakfast mornings through the business form → Both in-stay dates are ready to save</p><a href="../runs/browser/21-breakfast-edit.png">Original browser frame</a><pre>Choose breakfast
+Breakfast for
+Alex Morgan
+Jamie Chen
+Breakfast preference
+Plant-based breakfast
+Available to include in your hotel request
+These are the preferences saved for this guest. To request something different, contact the hotel directly.
+Which mornings?
+Wed 2 Dec
+Thu 3 Dec
+Choose one or both mornings of your stay.
+Close
+Save preferences</pre></details></article>
+<article id="breakfast-partial-reply"><h2>13 &nbsp;Partial breakfast reply</h2><p>The hotel covers one of the two requested dates. A date picker alone cannot evidence a partial reply.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/25-breakfast-partial-reply.png"><img loading="lazy" src="../runs/browser/25-breakfast-partial-reply.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 25-breakfast-partial-reply.png</summary><p>Apply the prewritten partial reply and click Refresh → Request lists both dates; hotel reply explicitly confirms 2 December only</p><a href="../runs/browser/25-breakfast-partial-reply.png">Original browser frame</a><pre>YOUR REQUEST
 Breakfast for Jamie Chen
-Hotel confirmed
+Partly confirmed
+Confirmed
+2 Dec 2026
+Not confirmed
+3 Dec 2026
 Sent
 1 Dec 2026, 18:06 GMT
 Guests
@@ -230,7 +356,7 @@ Plant-based breakfast
 Hotel replies
 Premier Inn London King&#x27;s Cross
 1 Dec 2026, 18:06 GMT
-Hotel confirmed
+Partly confirmed
 Breakfast is confirmed for 2 December only. Breakfast on 3 December remains unconfirmed.
 Guests
 Jamie Chen
@@ -239,9 +365,10 @@ Mornings
 Meal request
 Plant-based breakfast
 View arrangements</pre></details></article>
-<article id="breakfast-partial-arrangement"><h2>12 &nbsp;Partial breakfast arrangement</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>No provider demo exposed a per-morning arrangement linked to a partial reply.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/26-breakfast-partial-arrangement.png">StayReady · 26-breakfast-partial-arrangement.png</a></figcaption><div class="pane"><a href="../runs/browser/26-breakfast-partial-arrangement.png"><img loading="lazy" src="../runs/browser/26-breakfast-partial-arrangement.png" alt="StayReady · 26-breakfast-partial-arrangement.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Open confirmed arrangements → Breakfast commitment covers 2 December; 3 December is not included</p><pre>CONFIRMED BY THE HOTEL
+<article id="breakfast-partial-arrangement"><h2>14 &nbsp;Confirmed breakfast</h2><p>The arrangement covers the granted date. This is the result of the simulated partial reply.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/26-breakfast-partial-arrangement.png"><img loading="lazy" src="../runs/browser/26-breakfast-partial-arrangement.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 26-breakfast-partial-arrangement.png</summary><p>Open confirmed arrangements → Breakfast commitment covers 2 December; 3 December is not included</p><a href="../runs/browser/26-breakfast-partial-arrangement.png">Original browser frame</a><pre>CONFIRMED BY THE HOTEL
 Your arrangements
 Check the guest, dates and details for each service. A reply may confirm only part of your request.
 Step-free access
@@ -278,9 +405,10 @@ Plant-based breakfast
 Confirmed
 1 Dec 2026, 18:06 GMT
 Review cancellation</pre></details></article>
-<article id="clear-need-result"><h2>13 &nbsp;Removing a preference</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>The available portals do not demonstrate clearing a local preference while retaining an existing hotel promise.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/28-clear-need-result.png">StayReady · 28-clear-need-result.png</a></figcaption><div class="pane"><a href="../runs/browser/28-clear-need-result.png"><img loading="lazy" src="../runs/browser/28-clear-need-result.png" alt="StayReady · 28-clear-need-result.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Clear the local need and reload → No current requirement is saved; the hotel’s 2 December promise remains visible</p><pre>YOUR CHOICES
+<article id="clear-need-result"><h2>15 &nbsp;Remove a preference</h2><p>The simulation keeps a hotel commitment when the guest removes a local preference.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/28-clear-need-result.png"><img loading="lazy" src="../runs/browser/28-clear-need-result.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 28-clear-need-result.png</summary><p>Clear the local need and reload → No current requirement is saved; the hotel’s 2 December promise remains visible</p><a href="../runs/browser/28-clear-need-result.png">Original browser frame</a><pre>YOUR CHOICES
 Breakfast for Jamie Chen
 No preference selected. Any service already confirmed by the hotel stays booked.
 Edit preferences
@@ -297,26 +425,10 @@ This arrangement stays booked while you edit your preferences or wait for a repl
 Preferences available for this guest
 
 Choose from the preferences saved for this guest. Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.</pre></details></article>
-<article id="hotel-refused"><h2>14 &nbsp;Hotel refusal</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>No original booking was used to elicit a refusal. The simulated decline is shown with the unchanged room reservation.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/51-hotel-refused.png">StayReady · 51-hotel-refused.png</a></figcaption><div class="pane"><a href="../runs/browser/51-hotel-refused.png"><img loading="lazy" src="../runs/browser/51-hotel-refused.png" alt="StayReady · 51-hotel-refused.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Apply the prewritten provider refusal and refresh → Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged</p><pre>YOUR REQUEST
-Late arrival for Alex Morgan, Jamie Chen
-Hotel declined
-Sent
-1 Dec 2026, 18:00 GMT
-Guests
-Alex Morgan, Jamie Chen
-Arrival
-1 Dec 2026, 21:30 GMT
-Hotel replies
-Premier Inn London King&#x27;s Cross
-1 Dec 2026, 18:03 GMT
-Hotel declined
-We cannot arrange entry after reception closes for this arrival. Please contact the hotel to discuss a different arrival time. Your room reservation is unchanged.
-View arrangements</pre></details></article>
-<article id="sharing-denied"><h2>15 &nbsp;Sharing denied</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>The cross-App sharing policy is specific to this sandbox. No equivalent guest-facing provider control was available.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/29-sharing-denied.png">StayReady · 29-sharing-denied.png</a></figcaption><div class="pane"><a href="../runs/browser/29-sharing-denied.png"><img loading="lazy" src="../runs/browser/29-sharing-denied.png" alt="StayReady · 29-sharing-denied.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Preview after trusted source grant revocation → Hotel disclosure denied; no request created</p><pre>YOUR CHOICES
+<article id="sharing-denied"><h2>16 &nbsp;Sharing denied</h2><p>The linked App has withdrawn permission to share information. This policy is specific to the sandbox.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/29-sharing-denied.png"><img loading="lazy" src="../runs/browser/29-sharing-denied.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 29-sharing-denied.png</summary><p>Preview after trusted source grant revocation → Hotel disclosure denied; no request created</p><a href="../runs/browser/29-sharing-denied.png">Original browser frame</a><pre>YOUR CHOICES
 Breakfast for Alex Morgan
 Preferences updated · please review
 Guests
@@ -333,9 +445,19 @@ This preference cannot currently be shared
 Updated 1 Dec 2026, 18:07 GMT
 
 Choose from the preferences saved for this guest. Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.</pre></details></article>
-<article id="people-replaced"><h2>16 &nbsp;Changing a companion</h2>
-<div class="pair"><aside><strong>Original unavailable · N/A</strong><p>No public portal offered same-headcount replacement with existing service promises retained. No live reservation was edited.</p><small>Implementation evidence only. Excluded from layout measurements.</small></aside><figure><figcaption><a href="../runs/browser/32-people-replaced.png">StayReady · 32-people-replaced.png</a></figcaption><div class="pane"><a href="../runs/browser/32-people-replaced.png"><img loading="lazy" src="../runs/browser/32-people-replaced.png" alt="StayReady · 32-people-replaced.png"></a></div></figure></div>
-<details><summary>Browser action, expected outcome and rendered text</summary><p>Change companion and reload → Sam Rivera now staying; confirmed booking unchanged</p><pre>MAKE YOURSELF AT HOME
+<article id="mobile-companion-confirm"><h2>17 &nbsp;Replace a companion</h2><p>HotelBuddy shows the Replace control and a confirmation step in the third phone panel. StayReady identifies the guest change and its effects on existing arrangements.</p>
+<div class="pair"><figure><figcaption>HotelBuddy · visual reference</figcaption><a href="manual/hotelbuddy-profile.jpg"><img loading="lazy" src="manual/hotelbuddy-profile.jpg" alt="HotelBuddy · visual reference"></a></figure><figure><figcaption>StayReady · mobile</figcaption><a href="../runs/browser/58-mobile-companion-confirm.png"><img loading="lazy" src="../runs/browser/58-mobile-companion-confirm.png" alt="StayReady · mobile"></a></figure></div>
+<footer>Manual comparison · <a href="https://www.hotelbuddy.eu/post/product-updates-white-label-improved-login-security-guest-profile-updating-and-more">Publisher</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 58-mobile-companion-confirm.png</summary><p>Open Change companion at 390 × 844 → The guest change and existing service implications can be checked before confirming</p><a href="../runs/browser/58-mobile-companion-confirm.png">Original browser frame</a><pre>Change companion
+Change the companion from Jamie Chen while keeping two guests in your room. Services confirmed for the previous guest remain booked until the hotel confirms a change or cancellation.
+New companion
+Sam Rivera
+Close
+Change companion</pre></details></article>
+<article id="people-replaced"><h2>18 &nbsp;After replacing a companion</h2><p>The booking and headcount stay constant. Existing service arrangements retain their original beneficiaries.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/32-people-replaced.png"><img loading="lazy" src="../runs/browser/32-people-replaced.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 32-people-replaced.png</summary><p>Change companion and reload → Sam Rivera now staying; confirmed booking unchanged</p><a href="../runs/browser/32-people-replaced.png">Original browser frame</a><pre>MAKE YOURSELF AT HOME
 A few details before your stay
 Your room is booked. Choose when to have breakfast, let us know if you’ll arrive late or request step-free access.
 Who is staying?
@@ -350,4 +472,234 @@ Change companion
 About changes
 You can change the companion while keeping two guests in the room. A service already confirmed for the previous guest will remain booked until the hotel confirms a change or cancellation.
 For room dates, room type or guest-count changes, contact the hotel.</pre></details></article>
-<p>Use the complete browser report and its artifact manifest for the ordered run, observations and image digests. Maintainer review of these alternate sources is still required.</p></main></html>
+<article id="hotel-refused"><h2>19 &nbsp;Hotel declines a request</h2><p>The fixture supplies a refusal and preserves the room reservation.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/51-hotel-refused.png"><img loading="lazy" src="../runs/browser/51-hotel-refused.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 51-hotel-refused.png</summary><p>Apply the prewritten provider refusal and refresh → Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged</p><a href="../runs/browser/51-hotel-refused.png">Original browser frame</a><pre>YOUR REQUEST
+Late arrival for Alex Morgan, Jamie Chen
+Hotel declined
+Sent
+1 Dec 2026, 18:00 GMT
+Guests
+Alex Morgan, Jamie Chen
+Arrival
+1 Dec 2026, 21:30 GMT
+Hotel replies
+Premier Inn London King&#x27;s Cross
+1 Dec 2026, 18:03 GMT
+Hotel declined
+We cannot arrange entry after reception closes for this arrival. Please contact the hotel to discuss a different arrival time. Your room reservation is unchanged.
+View arrangements</pre></details></article>
+<article id="requests-inbox"><h2>20 &nbsp;Find a conversation</h2><p>The NOT A HOTEL guide opens concierge chat from the relevant reservation. StayReady groups service threads within one booking and links to activity and arrangements.</p>
+<div class="pair"><figure><figcaption>NOT A HOTEL · visual reference</figcaption><a href="manual/nah-concierge.png"><img loading="lazy" src="manual/nah-concierge.png" alt="NOT A HOTEL · visual reference"></a></figure><figure><figcaption>StayReady · desktop</figcaption><a href="../runs/browser/56-requests-inbox.png"><img loading="lazy" src="../runs/browser/56-requests-inbox.png" alt="StayReady · desktop"></a></figure></div>
+<footer>Manual comparison · <a href="https://helpcenter-ja.notahotel.com/%E3%82%AA%E3%83%BC%E3%83%8A%E3%83%BC%E3%82%A2%E3%83%97%E3%83%AA%20%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%A2%E3%83%83%E3%83%97%E3%82%AC%E3%82%A4%E3%83%89-677cfad14697208b8041ed99">Publisher</a> · Excluded from layout scoring</footer>
+<details><summary>Recorded action and result · 56-requests-inbox.png</summary><p>Open Requests &amp; replies → The latest refusal, service shortcuts, arrangements and activity are reachable from the hotel inbox</p><a href="../runs/browser/56-requests-inbox.png">Original browser frame</a><pre>Quick actions
+Late arrival
+Step-free access
+Breakfast</pre></details></article>
+<article id="access-change-review"><h2>21 &nbsp;Review a new access time</h2><p>Review a proposed 19:00 start alongside the existing 15:00 arrangement.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/61-access-change-review.png"><img loading="lazy" src="../runs/browser/61-access-change-review.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 61-access-change-review.png</summary><p>Review the later access window → The current 15:00 arrangement remains separate from the proposed 19:00 start</p><a href="../runs/browser/61-access-change-review.png">Original browser frame</a><pre>Review change request
+Compare your new request with the earlier arrangement. The change takes effect when the hotel confirms it.
+Step 1
+Service
+Step 2
+Details
+Step 3
+Review
+Requested changes
+Hotel
+Premier Inn London King&#x27;s Cross
+Room
+Twin room · two single beds
+Service
+Step-free access
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Access needed
+Step-free route to your room
+Earlier arrangement
+
+This service is still booked.
+
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+Details shared with the hotel
+Access need
+Step-free access to my room
+Close
+Send to hotel</pre></details></article>
+<article id="access-change-confirmed"><h2>22 &nbsp;Hotel accepts the change</h2><p>The route starts at 19:00. The previous terms remain available for context.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/63-access-change-confirmed.png"><img loading="lazy" src="../runs/browser/63-access-change-confirmed.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 63-access-change-confirmed.png</summary><p>Refresh after the approved change → The hotel approved 19:00 and the earlier 15:00 terms are historical</p><a href="../runs/browser/63-access-change-confirmed.png">Original browser frame</a><pre>CHANGE REQUEST
+Step-free access for Alex Morgan
+Hotel confirmed change
+Sent
+1 Dec 2026, 18:03 GMT
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Access needed
+Step-free route to your room
+Earlier arrangement
+
+The hotel replaced these terms with a newer arrangement.
+
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+Hotel replies
+Premier Inn London King&#x27;s Cross
+1 Dec 2026, 18:05 GMT
+Hotel confirmed change
+We have changed your step-free access to start at 19:00. Please use the east entrance.
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+View arrangements</pre></details></article>
+<article id="mobile-cancel-declined"><h2>23 &nbsp;Hotel declines cancellation</h2><p>The 19:00 arrangement remains active when the cancellation is declined.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/64-mobile-cancel-declined.png"><img loading="lazy" src="../runs/browser/64-mobile-cancel-declined.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 64-mobile-cancel-declined.png</summary><p>Read the declined cancellation on a phone → The 19:00 service is still booked</p><a href="../runs/browser/64-mobile-cancel-declined.png">Original browser frame</a><pre>CANCELLATION REQUEST
+Step-free access for Alex Morgan
+Hotel declined cancellation
+Sent
+1 Dec 2026, 18:05 GMT
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Access needed
+Step-free route to your room
+Earlier arrangement
+
+This service is still booked.
+
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+Hotel replies
+Premier Inn London King&#x27;s Cross
+1 Dec 2026, 18:06 GMT
+Hotel declined cancellation
+We cannot release your access arrangement while the team is changing shifts. It is still booked.
+View arrangements</pre></details></article>
+<article id="mobile-breakfast-partial"><h2>24 &nbsp;Breakfast dates on mobile</h2><p>The guest sees which morning the hotel confirmed and which one still needs attention.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/65-mobile-breakfast-partial.png"><img loading="lazy" src="../runs/browser/65-mobile-breakfast-partial.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 65-mobile-breakfast-partial.png</summary><p>Read a one-morning confirmation for two requested dates → Only 2 December was confirmed</p><a href="../runs/browser/65-mobile-breakfast-partial.png">Original browser frame</a><pre>YOUR REQUEST
+Breakfast for Jamie Chen
+Partly confirmed
+Confirmed
+2 Dec 2026
+Not confirmed
+3 Dec 2026
+Sent
+1 Dec 2026, 18:06 GMT
+Guests
+Jamie Chen
+Mornings
+2 Dec 2026, 3 Dec 2026
+Meal request
+Plant-based breakfast
+Hotel replies
+Premier Inn London King&#x27;s Cross
+1 Dec 2026, 18:06 GMT
+Partly confirmed
+Breakfast is confirmed for 2 December only. Breakfast on 3 December remains unconfirmed.
+Guests
+Jamie Chen
+Mornings
+2 Dec 2026
+Meal request
+Plant-based breakfast
+View arrangements</pre></details></article>
+<article id="mobile-cancellation-confirmed"><h2>25 &nbsp;A later cancellation succeeds</h2><p>The second cancellation is accepted. The room remains booked.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/66-mobile-cancellation-confirmed.png"><img loading="lazy" src="../runs/browser/66-mobile-cancellation-confirmed.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 66-mobile-cancellation-confirmed.png</summary><p>Refresh after acceptance of the second cancellation → The hotel cancelled only step-free access and kept the room</p><a href="../runs/browser/66-mobile-cancellation-confirmed.png">Original browser frame</a><pre>CANCELLATION REQUEST
+Step-free access for Alex Morgan
+Hotel confirmed cancellation
+Sent
+1 Dec 2026, 18:06 GMT
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Access needed
+Step-free route to your room
+Earlier arrangement
+
+The hotel cancelled this service. Your room booking is unchanged.
+
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+Hotel replies
+Premier Inn London King&#x27;s Cross
+1 Dec 2026, 18:08 GMT
+Hotel confirmed cancellation
+Our evening team has cancelled the access arrangement. Your room reservation is unchanged.
+View arrangements</pre></details></article>
+<article id="mobile-earlier-arrangement"><h2>26 &nbsp;Reopen the earlier reply</h2><p>The original 19:00 approval remains in the thread. A separate notice explains the subsequent cancellation.</p>
+<figure><figcaption>StayReady · simulated outcome</figcaption><a href="../runs/browser/67-mobile-earlier-arrangement.png"><img loading="lazy" src="../runs/browser/67-mobile-earlier-arrangement.png" alt="StayReady · simulated outcome"></a></figure>
+<footer>Layout N/A · The comparison sources cover different actions or outcomes. This frame documents App behaviour.</footer>
+<details><summary>Recorded action and result · 67-mobile-earlier-arrangement.png</summary><p>Reopen the earlier change after cancellation → The original hotel decision, subsequent cancellation and earlier terms are all labelled</p><a href="../runs/browser/67-mobile-earlier-arrangement.png">Original browser frame</a><pre>CHANGE REQUEST
+Step-free access for Alex Morgan
+Hotel confirmed change
+Current status
+
+The hotel cancelled this service. Your room booking is unchanged.
+
+Sent
+1 Dec 2026, 18:03 GMT
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Access needed
+Step-free route to your room
+Earlier arrangement
+
+The hotel replaced these terms with a newer arrangement.
+
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 15:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+Hotel replies
+Premier Inn London King&#x27;s Cross
+1 Dec 2026, 18:05 GMT
+Hotel confirmed change
+We have changed your step-free access to start at 19:00. Please use the east entrance.
+Guests
+Alex Morgan
+Coverage
+1 Dec 2026, 19:00 GMT – 3 Dec 2026, 11:00 GMT
+Confirmed route
+East entrance, level corridor and lift to your room
+View arrangements</pre></details></article>
+</main></html>

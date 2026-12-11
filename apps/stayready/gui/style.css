@@ -56,6 +56,54 @@ body[data-route="/requests"] .detail h2{font-size:18px;margin-bottom:16px}
 .hotel-reply header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .hotel-reply .hotel-icon{font-size:19px;color:var(--accent)}
 .hotel-reply time{font-size:13px;margin-left:auto;color:#536169}
+.request-status{display:inline-block;margin:12px 0 0;border-radius:6px;font-weight:600;background:#e8f2f7;color:#205773;padding:6px 10px}
+.request-status[data-status=confirmed]{background:#e6f6eb;color:#195846}
+.request-status[data-status=declined],.hotel-reply[data-outcome=declined] .tag{background:#fcece4;color:#903722}
+.request-status[data-status=withdrawn],.request-status[data-status=superseded]{background:#efeff2;color:#4b5460}
+.request-guidance{margin:12px 0;color:#475766;line-height:1.6}
+.request-summary,.request-coverage,.previous-arrangement,.request-current{padding:16px 18px;border-radius:8px;background:#f6f8fa;border:1px solid var(--line)}
+.detail article>:is(.request-summary,.request-coverage,.previous-arrangement,.request-current){margin-top:16px}
+.request-coverage,.request-current,.previous-arrangement[data-status=unavailable]{background:#fff8ed;border-color:#efd9b8}
+.request-coverage .metadata-line:last-child{color:#913d12}
+.request-summary h3,.previous-arrangement h3,.request-current h3{font-size:16px;margin:0 0 6px}
+.request-summary .metadata-line,.previous-arrangement .metadata-line,.request-coverage .metadata-line{font-size:14px;line-height:1.5;border-bottom:1px solid #e0e6ea;padding:11px 0}
+.request-summary .metadata-line>span,.previous-arrangement .metadata-line>span,.request-coverage .metadata-line>span{color:#4b6073}
+.request-summary>div:last-child .metadata-line:last-child,.previous-arrangement>div:last-child .metadata-line:last-child,.request-coverage>.metadata-line:last-child{border:0}
+.previous-arrangement p,.request-current p{line-height:1.6;margin:0 0 6px}
+
+/* The complete request review stays in the page flow, including on phones. */
+body[data-page=review] .booking-photo{margin:0}
+body[data-page=review] .booking-photo>div{position:static;background:#183643;padding:32px 38px}
+body[data-page=review] .booking-photo strong{font-size:32px}
+body[data-page=review] .booking-toolbar{margin:12px 0 6px}
+body[data-page=review] .booking-toolbar strong{font-size:16px}
+body[data-page=review] #status{padding-bottom:12px}
+.request-review{padding:28px 32px}
+.request-review h2{font-size:27px}
+.request-review .body-text{font-size:15px;margin:10px 0}
+.request-review .attachments{margin-top:4px}
+body[data-page=review] #app .request-review .attachments h3{color:inherit;font-size:16px}
+.review-steps{display:flex;gap:8px;list-style:none;margin:0;padding:8px;border-radius:8px;background:#f4f7f9}
+.review-steps li{flex:1;text-align:center;background:#e4f4f1;color:#22564d;padding:8px;border-radius:5px;font-weight:600}
+.review-steps li[aria-current=step]{background:#183643;color:white}
+.review-steps small{color:inherit}
+.request-review .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.request-review .form-actions button{min-height:46px;font-size:15px;font-weight:600}
+.request-review .form-error:not(:empty){margin:16px 0;font-size:14px}
+body[data-page=review] .summary-content .metadata-line{min-height:110px;gap:12px}
+body[data-page=review] .summary-content .metadata-line strong{font-size:16px;font-weight:600}
+@media(max-width:680px){
+  .request-review{padding:18px 14px}
+  .request-review h2{font-size:23px}
+  .review-steps{gap:5px;padding:5px}
+  .review-steps li{padding:7px 4px}
+  .request-summary,.request-coverage,.previous-arrangement,.request-current{padding:14px}
+  .request-summary .metadata-line,.previous-arrangement .metadata-line,.request-coverage .metadata-line{display:block;padding:10px 0}
+  .request-summary .metadata-line>span,.previous-arrangement .metadata-line>span,.request-coverage .metadata-line>span{display:block;font-size:13px;margin-bottom:4px}
+  body[data-page=review] .booking-photo>div{padding:22px}
+  body[data-page=review] .booking-photo strong{font-size:23px}
+  body[data-page=review] .request-review .form-actions{grid-template-columns:1fr 1.4fr}
+}
 
 /* A single task is the focus while choosing, reviewing or tracking services.
    Keep the full booking and cancellation policy directly below it. */

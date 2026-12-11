@@ -80,6 +80,10 @@ try {
   // The platform's own suite requires its official examples and contracts. It
   // is a separate regression check, not part of package isolation certification.
   run('platform', node22, [path.join(runtime, 'tests/run.cjs')], { PALE_REPORT_DIR: path.join(output, 'platform') }, checkout);
+  // The platform also saves its own command list, including absolute output
+  // paths. Use the same portable paths as commands.json before hashing it.
+  const platformSummary = path.join(output, 'platform/summary.json');
+  fs.writeFileSync(platformSummary, normalize(fs.readFileSync(platformSummary, 'utf8')));
   run('upstream-mail-reset', node22, [path.join(runtime, 'tests/mail-source-reset.cjs')], {}, checkout);
   run('upstream-business-web-browser', node22, [path.join(runtime, 'web/browser.test.cjs')], { PALE_WEB_REPORT_DIR: path.join(output, 'upstream-web') }, checkout);
   // Reproduce the GUI reference job on the independently pinned checkout. Its
@@ -111,7 +115,9 @@ try {
   }
   const browser = read(path.join(output, 'browser/report.json'));
   const dataset = read(path.join(output, 'dataset-mcp.json'));
-  const summary = { schema: 'stayready.delivery-summary.v2', passed: true, recorded_at: new Date().toISOString(),
+  const rendered = read(path.join(output, 'dataset-browser.json'));
+  const {examples, ...historyChecks} = rendered.history;
+  const summary = { schema: 'stayready.delivery-summary.v3', passed: true, recorded_at: new Date().toISOString(),
     isolation: { passed: true, contents: ['apps/stayready (excluding generated evidence/runs)', 'runtime', 'apps/contacts', 'apps/notes'],
       absent: ['repository root package.json', 'root registry', 'other Apps', 'root evidence directory'], browser_tooling: 'Playwright 1.56.1 supplied through NODE_PATH; no runtime App dependency' },
     input_sha256: digest, checks: { business_tests: Number(commands.find(c => c.name === 'business').output.match(/# tests (\d+)/)[1]),
@@ -120,7 +126,8 @@ try {
       public_verifiers: ['verify-node18', 'verify-node22', 'verify-base'].map(name => ({ name, checks: read(path.join(output, name + '.json')).checks.length })),
       mcp: read(path.join(output, 'mcp-flow.json')).checks.length, dependencies: read(path.join(output, 'dependencies.json')).checks.length,
       browser: browser.checks.length, screenshots: browser.screenshots.length, dataset_scenarios: dataset.scenarios.length,
-      dataset_browser_pages: read(path.join(output, 'dataset-browser.json')).rows.reduce((n, row) => n + row.pages.length, 0),
+      dataset_browser_pages: rendered.rows.reduce((n, row) => n + row.pages.length, historyChecks.routes),
+      guest_history: { ...historyChecks, illustrated_workflows: examples.length },
       platform_stages: read(path.join(output, 'platform/summary.json')).stages.length,
       upstream_browser_apps: read(path.join(output, 'upstream-web/report.json')).apps.length,
       upstream_lyra_browser_checks: read(path.join(output, 'lyra/report.json')).checks.length } };

@@ -97,6 +97,32 @@ async def measure(browser, out, host, urls, facts):
         await page.wait_for_timeout(2000)
         await page.screenshot(path=str(out / "manual" / (name + "-stayready.jpg")),
                               full_page=True, type="jpeg", quality=92)
+    async def manual(name):
+        await page.evaluate("document.fonts.ready")
+        await page.evaluate("Promise.all([...document.images].map(img => img.decode()))")
+        await page.screenshot(path=str(out / "manual" / (name + "-stayready.jpg")),
+                              full_page=True, animations="disabled", type="jpeg", quality=92)
+
+    await page.goto(urls["url"] + "/#/services/arrival/change")
+    await button("Send to hotel").wait_for()
+    await manual("change-table-draft")
+    await button("Send to hotel").click()
+    await page.wait_for_url("**/#/requests/*")
+    await button("Withdraw request").click()
+    dialog = page.locator("dialog[open]")
+    await dialog.wait_for()
+    await manual("withdraw-review")
+    await dialog.get_by_role("button", name="Withdraw request", exact=True).click()
+    await dialog.wait_for(state="hidden")
+    await page.locator(".request-status[data-status=withdrawn]").wait_for()
+
+    await page.goto(urls["url"] + "/#/services/access/person-1/cancel")
+    await button("Send cancellation request").wait_for()
+    await manual("cancel-table-draft")
+    await button("Send cancellation request").click()
+    await page.wait_for_url("**/#/requests/*")
+    await page.locator(".request-status[data-status=submitted]").wait_for()
+    await manual("cancel-table-pending")
     await context.close()
 
 
