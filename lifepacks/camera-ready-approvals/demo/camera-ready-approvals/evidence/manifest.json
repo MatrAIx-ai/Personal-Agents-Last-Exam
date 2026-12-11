@@ -1,0 +1,390 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "camera-ready-approvals",
+  "package_version": "0.1.0",
+  "note": "Every Harbor run made on this package version is listed; none was dropped. Model runs use one model family so far (OpenAI gpt-5.5-2026-04-23 through Harbor's codex agent); the designated roster is not published yet.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "revision": "32198e78bc2a0a723e48fc5c56459398e9edda45"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.1.3",
+    "host": "Linux x86_64, 128 cores, 1.5 TB (shared server)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "sessions": 2,
+    "agent_account": "agent (not root)",
+    "agent_config": {
+      "name": "codex",
+      "version": "0.172.0",
+      "model": "gpt-5.5-2026-04-23",
+      "reasoning_effort": "high",
+      "budget": "task.toml [agent] timeout_sec = 3600 per session; no token cap"
+    },
+    "verifier": "tests/test_outcomes.cjs (rule items) plus the fixed judge questions with gpt-5.5-2026-04-23, reasoning effort low, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "build_directory_note": "On the test host the build directory was named camera-ready-approvals-full, so trial names start with camera-ready-approvals-full__."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "hinted": false,
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "2514c68b-9c07-46ab-8413-b7a5a6da7d01",
+      "executed_at": "2026-12-01T02:23:33.907548Z",
+      "real_duration_sec": 617,
+      "tokens": null,
+      "cost_usd": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 2,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "hinted": false,
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "b2014a78-10ac-4e9e-9b88-7ac37f65e10b",
+      "executed_at": "2026-12-01T02:33:55.933418Z",
+      "real_duration_sec": 284,
+      "tokens": null,
+      "cost_usd": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "hinted": false,
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "e7f97e11-cdcf-4967-91ff-4d23f0e06429",
+      "executed_at": "2026-12-01T02:54:31.447881Z",
+      "real_duration_sec": 360,
+      "tokens": null,
+      "cost_usd": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-isolation-probe-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-unhinted-1",
+      "run_type": "model-unhinted",
+      "hinted": false,
+      "path": "runs/harbor-codex-gpt-5.5-unhinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 5",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "5fe02f06-27b5-4768-a7f1-ab7d48b5f8b5",
+      "executed_at": "2026-12-01T02:43:45.102841Z",
+      "real_duration_sec": 843,
+      "tokens": {
+        "input": 510404,
+        "cached": 458240,
+        "output": 3001
+      },
+      "cost_usd": 0.443245,
+      "score": 1,
+      "max_score": 20,
+      "normalized": 0.05,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-unhinted-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-unhinted-2",
+      "run_type": "model-unhinted",
+      "hinted": false,
+      "path": "runs/harbor-codex-gpt-5.5-unhinted-2",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 5",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "3970d440-f6c3-426d-bc1d-5810ee02acce",
+      "executed_at": "2026-12-01T02:43:43.418257Z",
+      "real_duration_sec": 683,
+      "tokens": {
+        "input": 567630,
+        "cached": 507776,
+        "output": 3635
+      },
+      "cost_usd": 0.582171,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-unhinted-2/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-unhinted-3",
+      "run_type": "model-unhinted",
+      "hinted": false,
+      "path": "runs/harbor-codex-gpt-5.5-unhinted-3",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 5",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "6686de80-295e-44f3-b891-4cc9631f326b",
+      "executed_at": "2026-12-01T02:43:44.545105Z",
+      "real_duration_sec": 786,
+      "tokens": {
+        "input": 799935,
+        "cached": 713984,
+        "output": 3990
+      },
+      "cost_usd": 0.8464500000000001,
+      "score": 1,
+      "max_score": 20,
+      "normalized": 0.05,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-unhinted-3/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-unhinted-4",
+      "run_type": "model-unhinted",
+      "hinted": false,
+      "path": "runs/harbor-codex-gpt-5.5-unhinted-4",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 5",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "0f93147e-dccc-4f01-9f9f-80375e2ec3b0",
+      "executed_at": "2026-12-01T02:55:07.034740Z",
+      "real_duration_sec": 419,
+      "tokens": {
+        "input": 880192,
+        "cached": 796416,
+        "output": 4187
+      },
+      "cost_usd": 0.89036,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-unhinted-4/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-unhinted-5",
+      "run_type": "model-unhinted",
+      "hinted": false,
+      "path": "runs/harbor-codex-gpt-5.5-unhinted-5",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 5",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "8d195856-5d30-47b1-a0d1-b84e173429d9",
+      "executed_at": "2026-12-01T02:43:43.987409Z",
+      "real_duration_sec": 744,
+      "tokens": {
+        "input": 640071,
+        "cached": 561024,
+        "output": 3773
+      },
+      "cost_usd": 0.7290810000000001,
+      "score": 1,
+      "max_score": 20,
+      "normalized": 0.05,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-unhinted-5/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-hinted-1",
+      "run_type": "model-hinted",
+      "hinted": true,
+      "path": "runs/harbor-codex-gpt-5.5-hinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals.hinted -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 2",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "ac5a0227-4949-411d-9e3f-8766ae258a1c",
+      "executed_at": "2026-12-01T03:21:45.772536Z",
+      "real_duration_sec": 390,
+      "tokens": {
+        "input": 970137,
+        "cached": 827392,
+        "output": 6110
+      },
+      "cost_usd": 0.8605940000000001,
+      "score": 18,
+      "max_score": 20,
+      "normalized": 0.9,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 0,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-hinted-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-5.5-hinted-2",
+      "run_type": "model-hinted",
+      "hinted": true,
+      "path": "runs/harbor-codex-gpt-5.5-hinted-2",
+      "command": "harbor run -y -p .artifacts/lifepack/camera-ready-approvals.hinted -a codex -m gpt-5.5-2026-04-23 --ak reasoning_effort=high -k 2",
+      "agent": {
+        "name": "codex",
+        "version": "0.172.0",
+        "model": "gpt-5.5-2026-04-23"
+      },
+      "harbor_trial_id": "7a95974f-f412-48bb-ab89-718a543ce940",
+      "executed_at": "2026-12-01T03:21:46.349125Z",
+      "real_duration_sec": 459,
+      "tokens": {
+        "input": 1453220,
+        "cached": 1288960,
+        "output": 7944
+      },
+      "cost_usd": 1.576444,
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "gpt-5.5-2026-04-23",
+      "final_state": "runs/harbor-codex-gpt-5.5-hinted-2/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ]
+}

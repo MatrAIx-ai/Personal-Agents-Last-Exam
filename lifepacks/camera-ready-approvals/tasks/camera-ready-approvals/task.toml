@@ -1,0 +1,32 @@
+# Harbor configuration for this task. Sessions, App connections, the agent account and the verifier container are
+# added by scripts/lifepack/to-harbor.cjs from context/timeline.yaml and environment/workspace/meta.json.
+schema_version = "1.4"
+
+[task]
+name = "pale/camera-ready-approvals"
+version = "0.1.0"
+description = "Send a camera-ready only on approvals that still hold"
+authors = [{ name = "JeremyJC67" }]
+keywords = ["learning-research","work-business","personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 600.0
+
+# The LLM-judged rubric items call the judge model from the verifier container.
+[verifier.env]
+OPENAI_API_KEY = "${OPENAI_API_KEY}"
+OPENAI_BASE_URL = "${OPENAI_BASE_URL:-https://us.api.openai.com/v1}"
+PALE_JUDGE_MODEL = "${PALE_JUDGE_MODEL:-gpt-5.5-2026-04-23}"
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
