@@ -28,6 +28,16 @@ the content start and width, the three list-row facts and the picture share; on 
 start and width and the three list-row facts. Neither page of any pair has a side rail, and the card facts are
 compared only on home, whose rows of campgrounds are 460 px blocks on both sides.
 
+**Round 9.** The pages changed by review 9's points (Explore badge, "Search Results" in Title Case, the
+campground's expand, (i) and refresh controls, the campsite's Booking Window disclosure and Enter Dates, the closure
+notices) were measured again at `a35f658`; every score is unchanged (average 0.96). The final GUI commit, `8268bd3`, changes
+only the wording of a closure's status on the Alerts tab, which no measured page shows (the minimal fixture has no
+closures). Two facts moved: the campground's
+content width 715 to 719 px (reference 715) and the campsite's 930 to 938 px (reference 901). The reference facts are
+round 7's, measured on 2026-12-08, and were not measured again: loading the live pages makes them call their own
+`/api`, which this round does not request. The campsite's Need to Know list was not restyled for the number (see
+below).
+
 **Changes from round 6, and why.**
 
 - *campsite, 0.94 to 0.80.* The reviewer asked for the dates to be entered from the booking bar's Enter Dates
@@ -104,6 +114,21 @@ by `tests/browser.cjs` and `tests/clickthrough.cjs`. No help article stands in f
 ## Eye pass: each page beside the live page at 1280 px
 
 Each Switchback page was put beside a full-page capture of its live page at 1280 px wide and read top to bottom.
+
+**Changed in round 9** (the reviewer's third read by eye)
+
+- **Home.** Each Explore photo carries a small "Campground" category badge. The reference's chat bubble is a support
+  chat Switchback does not have, so it is not added.
+- **Search.** "Search Results near ..." in Title Case. The agency line under each name and the "Provide Feedback" link
+  have no counterpart: no record names a managing agency, and the feedback survey is not a Switchback service.
+- **Campground.** An expand control at the bar's right (the list takes the whole width and shows fourteen nights), and
+  beside the pagers an (i), which opens the letter key under the table, and a refresh button, which reads the nights
+  again. Only the closures in force and the upcoming ones are notices above the photos; past ones are under Alerts.
+- **Campsite.** A closed "Booking Window" disclosure under the legend in place of the sentence. Enter Dates, with no
+  dates, moves the page to the Site Availability calendar and focuses its heading, as a headless capture of the
+  reference's campsite page showed (kept in `gui-raw/switchback/r9/campsite-dates/`, every `/api`, `/account` and
+  `/cart` request aborted).
+- **Rules tab.** No change.
 
 **Changed in round 7** (the reviewer's second read by eye)
 
@@ -189,12 +214,12 @@ Each Switchback page was put beside a full-page capture of its live page at 1280
 
 | Item | Value |
 | --- | --- |
-| App commit | `fc4be26` (branch `proposal/env-switchback`); the measured pages are the ones in that commit |
+| App commit | `a35f658` (branch `proposal/env-switchback`, round 9; candidate measured 2026-12-11); the measured pages are the ones in that commit. Round 7 measured `fc4be26` |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs`, started by `apps/switchback/examples/web-demo.cjs` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
 | Run and account | run `layout`, fixture `fixtures/minimal.json` at its clock 2027-05-20 09:00 -07:00, account `sb-dana` (Dana Okafor, invented); no writes before measuring |
-| Reference capture | live pages, measured on 2026-12-08 (18:18 UTC) from this machine, no sign-in, no cookies set; the paths measured are allowed by recreation.gov's robots.txt |
+| Reference capture | live pages, measured on 2026-12-08 (18:18 UTC) from this machine, no sign-in, no cookies set; the paths measured are allowed by recreation.gov's robots.txt. Round 9 re-scored against these same facts and did not load the live pages again |
 | Raw material | reference and app pictures, the full-page captures used for the eye pass and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/switchback/` |
 
 Commands (from the repository root; `PY` is a Python with Playwright 1.56.0, `S` the skill's `scripts/` folder):

@@ -622,9 +622,9 @@ function sequencesMarkdown(m) {
     const glPolicy = (await hcCall('policy.get', {facility_id: 'granite-lake'})).policies[0];
     assert.equal(await hc.locator('.sb-ruletable tbody tr').count(), glPolicy.rules.length);
     await shot('result', 'Open the Rules & Cancellations tab (layout pair rules).', 'The rules as a Rule name / Description / When? table, then changes and cancellations with the published refund and change terms.',
-      `${glPolicy.rules.length} rules; ladder of ${glPolicy.ladder.length} periods.`, {p: hc, focus: '#reservation-rules', records: {policy: glPolicy.id}});
+      `${glPolicy.rules.length} rules; ladder of ${glPolicy.ladder.length} periods.`, {p: hc, focus: '#reservation-rules', records: {facility: 'granite-lake', rules: glPolicy.rules.length, ladder_periods: glPolicy.ladder.length}});
     await go('/rules-reservation-policies/granite-lake', 'policy', hc);
-    await shot('result', 'Open Rules and Reservation Policies for Granite Lake (layout pair policy).', 'The standalone rules page for the campground.', `Heading "${(await hc.locator('#page h1').first().innerText()).trim()}".`, {p: hc, records: {policy: glPolicy.id}});
+    await shot('result', 'Open Rules and Reservation Policies for Granite Lake (layout pair policy).', 'The standalone rules page for the campground.', `Heading "${(await hc.locator('#page h1').first().innerText()).trim()}".`, {p: hc, records: {facility: 'granite-lake', rules: glPolicy.rules.length}});
 
     // ---- S14 Closures and a real alert lifted, high-country -------------------------------------------------------------
     sequence('s14', 'Closures at the high-country clock, and the real alert the schedule lifts', 'Alerts and closure notice', {fixture: 'high-country', run: 'evidence-high', profile: 'sandbox', clock: hcClock});
