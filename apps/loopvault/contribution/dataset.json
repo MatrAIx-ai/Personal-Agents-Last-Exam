@@ -1,0 +1,77 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "loopvault-minimal",
+  "version": "2.0.0",
+  "description": "Mixed-provenance LoopVault datasets: minimal fixture (6 private personal skills + 20 diagnostic PNG charts) and majority-real 2025-2026 evaluation dataset (84.6% real: 20 real open-source AI agent/MCP repositories + 281 real dated GitHub Releases across all 24 months, plus 6 synthetic private workspace skills/evals/policy).",
+  "record_source_ids": [
+    "github-oss-agent-releases",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "github-oss-agent-releases",
+      "kind": "collected",
+      "description": "20 real open-source AI agent, MCP, and workflow automation repositories (LangGraph, n8n, LiteLLM, smolagents, PydanticAI, OpenHands, Browser-Use, LlamaIndex, CrewAI, AutoGen, OpenAI Agents SDK, Anthropic SDK, Ollama, vLLM, Cline, Aider, Langfuse, Promptfoo, MCP Python/TS SDKs) with 281 real dated GitHub Releases across 2025-01 through 2026-12 collected via GitHub REST API.",
+      "uri": "https://api.github.com/",
+      "license": "Public GitHub release metadata & changelogs (open-source MIT/Apache-2.0 repositories; collected 2026-12-10)",
+      "usage": "permitted",
+      "collection": {
+        "method": "github_rest_api_releases",
+        "collected_at": "2026-12-10T21:10:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic private personal automation skills, workspace policies, and dev/holdout evaluation reports (kept synthetic because private personal automation configs and internal evaluation runs are non-public personal data).",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": 42,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "synthetic-charts",
+      "kind": "synthetic",
+      "description": "Programmatically rendered PNG telemetry charts via Python Cairo.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "script",
+        "tool": "pycairo",
+        "tool_version": "1.x",
+        "seed": 42,
+        "parameters": {
+          "width": 500,
+          "height": 300
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Normalized >= 2026-01-01 timestamps, verified SHA-256 hashes, kept 18 PNGs <= 1 MiB budget."
+  ],
+  "expected_counts": {
+    "records": 6,
+    "assets": 20
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Eval dataset (fixtures/eval-2025-2026.json, SHA-256: 354128dcfdee127d019e24c0ec69533b18d6f556243993d6d648688c33df14ab) is 84.6% real (301/356 records: 20 real OSS skills + 281 real GitHub Releases across 24/24 months; 55 synthetic private workspace records)."
+  }
+}
