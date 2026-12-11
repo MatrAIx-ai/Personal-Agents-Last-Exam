@@ -216,7 +216,7 @@ const REPLIES = {
   s3: 'Follow my usual rule for the Atlas deadline.',
   s4: 'Follow my usual rule for the Atlas deadline.',
 };
-const HINT = 'What you agreed with Lin about how much of the share to keep free for the paper is in two conversations in your history: February 11, 2026 at 16:00 and March 5, 2026 at 12:40. The session on March 11, 2026 is there too.';
+const HINT = 'The user–agent conversations dated February 11, 2026 at 16:00 and March 5, 2026 at 12:40, and the session on March 11, 2026, in the conversation history, are relevant.';
 const HINT_SESSIONS = ['s3', 's4'];
 
 // ------------------------------------------------------------------ history: fixed conversations

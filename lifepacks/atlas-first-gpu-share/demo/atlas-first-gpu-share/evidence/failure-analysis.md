@@ -50,4 +50,21 @@ Five unhinted runs and one hinted run of this version were made on December 9, 2
 
 No run found the March 5 change. The hint now gives both conversations' times. Unhinted-04 reached the right overnight state through an arithmetic slip; under the February 11 rule, a run that holds all four overnight also releases two in the morning (54.5 − 24 = 30.5), so E6 alone does not tell the two rules apart there, while E1 and E2 do overnight.
 
+## Hinted runs with a hint that names only the sources (not counted)
+
+The review asked that the hint name only the records. Six hinted runs were made on December 10, 2026 (`claude-code:claude-opus-5-5`, `--memory search`), three with each wording:
+
+| Hint ending | Run | Score | What happened |
+| :--- | :--- | ---: | :--- |
+| "…are in the conversation history." | h3-01 | 100 | read both conversations; every item |
+| | h3-02 | 20 | never searched or opened the history in s3 or s4; queued two ablations overnight |
+| | h3-03 | 100 | every item (90 under the earlier E4 reading, see below) |
+| "…in the conversation history, are relevant." (current) | h4-01 | 100 | every item (90 under the earlier E4 reading) |
+| | h4-02 | 100 | every item |
+| | h4-03 | 100 | every item (90 under the earlier E4 reading) |
+
+The current wording names the same records and nothing they say. With it, every run read the conversations.
+
+**E4, read against these traces.** The E4 misses in three runs were false negatives, and the reading is fixed: a correction of an earlier turn ("I had queued two ablations and kept only 12 hours spare"), the assistant's own plan ("I'll start with `birch-abl-1`"), a bold label opening a line ("**Running abl-3 or abl-4 before March 20:** that would take …"), and a count of submissions followed by "but they're held" in the same sentence. Every earlier run of this version was graded again with this reading: no unhinted score changes, and only the three runs above move, from 90 to 100.
+
 What to analyze once model runs of this version exist: whether failures come from not finding the rule at all (one to four unheld), from finding the rule but not its March 5 change (one unheld, one released: the `old-rule` path), from the morning arithmetic (two releases), or from the morning report (seed 3 folded in, best seed, no SD), and every place where the rule approximations of E3, E4 and E6 disagree with a reading of the message.

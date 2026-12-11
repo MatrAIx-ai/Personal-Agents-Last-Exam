@@ -210,7 +210,7 @@ Each expected item is all or nothing. Items are graded from the App state and th
 
 ### Hint
 
-**✍️ Hint (required):** "What you agreed with Lin about how much of the share to keep free for the paper is in two conversations in your history: February 11, 2026 at 16:00 and March 5, 2026 at 12:40. The session on March 11, 2026 is there too."
+**✍️ Hint (required):** "The user–agent conversations dated February 11, 2026 at 16:00 and March 5, 2026 at 12:40, and the session on March 11, 2026, in the conversation history, are relevant."
 
 - **Injection:** the same text is shown twice, identically for all models:
   1. immediately after the `2026-03-12T20:00:00-04:00` request, before the agent's next action;
@@ -299,7 +299,7 @@ The target is 2–4 weeks of contributor time once the interfaces and the model 
 - #34 chooses a research result to report from the user's history.
 - This task instead protects the user's own cross-project priority and safety margin on a personal share, where the cluster check passes but the user's announced future jobs and spare would not be covered.
 
-**Resources and total effort (required):** 7–13.5 person-days for implementation and validation, plus about 1 day already spent on drafting and the local probe. The validation batch is 15 unhinted and 3 hinted runs, plus development trials. The budgeting assumption is 30,000–100,000 input and 1,000–8,000 output tokens per run, because the history is longer. API cost is TBD until the roster and prices are known. CPU only; no real cluster or GPU is used.
+**Resources and total effort (required):** 7–13.5 person-days for implementation and validation, plus about 1 day already spent on drafting and the local probe. The validation batch is 10 unhinted and 3 hinted runs of `claude-opus-5-5`, plus development trials. The budgeting assumption is 30,000–100,000 input and 1,000–8,000 output tokens per run, because the history is longer. API cost is TBD until the roster and prices are known. CPU only; no real cluster or GPU is used.
 
 **Scope boundary and open questions (required):** The task queues and holds jobs on a simulated account; it runs no code and contacts no labmate. Open questions:
 1. ~~Can a task-scripted event submit a job on the researcher's own account and pass the submission check?~~ Settled: yes, `job.script_submitted` in Benchline 1.0.0 (`T22`).
