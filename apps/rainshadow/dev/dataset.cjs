@@ -6,15 +6,23 @@
 // Builds the full-window evaluation dataset: the fixture's scripted history (January 2025 to
 // 20 November 2026, dev/history.cjs and the three detailed days of dev/build-fixture.cjs),
 // continued to 31 December 2026, with the steady records a weather app keeps in between:
-// the Regional Air Board's daily air-quality forecast for Marrowby (the account holder's
-// mother's town), a forecast-office issuance for Quillmere every other Monday, and the
-// advisories the office issues for the zones nobody in the account has saved. Everything is
-// replayed in time order through the App's own business functions, like the fixture.
-// Deterministic: a seeded generator for the steady records, no wall clock. Every place, zone,
-// source and person is fictional, and no number is observed weather.
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+// the Regional Air Board's air-quality outlooks for Marrowby (the account holder's mother's
+// town) and Tamsin Heights, and a forecast-office issuance for Quillmere every other Monday.
+// Everything is replayed in time order through the App's own business functions, like the fixture.
+//
+// Real records: before REAL_END (10 December 2026, 17:00 in Denver, the day the records were
+// collected) every forecast issuance, observation and air-quality forecast of that timeline is
+// replaced by the real one for its place and time, and the alerts are the weather service's real
+// watches, warnings and advisories for the places' zones (dev/noaa.cjs converts them from NOAA/NWS
+// and AirNow archives into datasets/full-window/sources/noaa-records.json.gz). Each fictional
+// place stands for one real forecast point, station and air-quality area; places, zones and
+// people stay invented. What no source covers stays synthetic: the account's saved places,
+// preferences, watches and acknowledgements (and the notices the App writes from them), records
+// a source does not have, and everything after REAL_END. datasets/full-window/sources/provenance.json
+// names the source of every real record. Deterministic: a seeded generator, no wall clock.
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const { fixture, plugin } = require('../tests/harness.cjs');
-const { HOUR, isoAt, localToInstant, addDays } = require('../src/util.cjs');
+const { HOUR, isoAt, localDate, localMinutes, localToInstant, addDays } = require('../src/util.cjs');
 const { alertStatus, watchOpen } = require('../src/model.cjs');
 const fx = require('./build-fixture.cjs'), H = require('./history.cjs');
 
@@ -27,6 +35,11 @@ const START = '2025-01-01', END = '2026-12-31', CLOCK = iso(END, '20:00', A);
 const { P } = fx;
 const compact = date => date.replace(/-/g, '');
 
+// ---- the real records -----------------------------------------------------------------------
+const REAL = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'sources/noaa-records.json.gz'))).toString('utf8'));
+const REAL_END = Date.parse('2026-12-11T00:00:00Z');
+const synthetic = t => t >= REAL_END;   // a scripted record at instant t stays synthetic
+
 // ---- a small seeded generator ---------------------------------------------------------------
 let state = SEED;
 function rand() { state = (state + 0x6D2B79F5) | 0; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -36,24 +49,60 @@ const between = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
 
 // ---- the steps: the fixture's, then the steady records, then the last six weeks ---------------
 // A step is { t, group, order, run(app, id) }. The fixture's steps keep their own IDs
-// (seed-ev-NNN, seed-req-NNN); the others are numbered per group.
+// (seed-ev-NNN, seed-req-NNN); the others are numbered per group: bg- for the steady records,
+// ext- for the last six weeks, noaa- for the real alert messages and acc- for the account's
+// acknowledgements of them. The history's scripted watch outcomes (its unnumbered check steps)
+// were written for its toy weather and are not checked against the real weather.
 function timeline() {
   state = SEED;
   const all = [], fixtureSteps = [...fx.steps].sort((a, b) => a.t - b.t || a.order - b.order);
   let n = 0;
-  for (const s of fixtureSteps) all.push({ t: s.t, group: 0, order: all.length, id: s.numbered ? 'seed-ev-' + String(++n).padStart(3, '0') : null, run: s.run });
-  const counters = { 1: 0, 2: 0 }, prefix = { 1: 'bg-ev-', 2: 'ext-ev-' };
+  for (const s of fixtureSteps) if (s.numbered) all.push({ t: s.t, group: 0, order: all.length, id: 'seed-ev-' + String(++n).padStart(3, '0'), run: s.run });
+  const counters = { 1: 0, 2: 0, 3: 0, 4: 0 }, prefix = { 1: 'bg-ev-', 2: 'ext-ev-', 3: 'noaa-ev-', 4: 'acc-ev-' };
   const push = (group, t, run, numbered = true) => all.push({ t, group, order: all.length, id: numbered ? prefix[group] + String(++counters[group]).padStart(4, '0') : null, run });
   const evt = group => (t, tz, operation, payload) => push(group, t, (app, id) => app.event({ event_id: id, at: isoAt(t, tz), operation: 'rainshadow.' + operation, payload }));
   const me = group => (t, name, args) => push(group, t, (app, id) => { app.advance(isoAt(t, A)); app.call(name, { ...(typeof args === 'function' ? args(app) : args), request_id: id.replace('-ev-', '-req-') }); });   // the account holder acts on Denver time
-  background(evt(1), fixtureSteps, me(1));
+  background(evt(1), fixtureSteps);
   extension(evt(2), me(2), (t, run) => push(2, t, run, false));
+  realAlerts(evt(3));
+  accountAcknowledgements(me(4));
   return all.sort((a, b) => a.t - b.t || a.group - b.group || a.order - b.order);
+}
+
+// The real alerts: every message of every thread dev/noaa.cjs kept, as the App's alert events.
+function realAlerts(event) {
+  for (const a of REAL.alerts) {
+    const tz = a.id.includes('-bou-') ? A : B;
+    a.messages.forEach((m, k) => {
+      const t = Date.parse(m.sent_at);
+      if (k === 0) event(t, tz, 'alert.issued', { alert_id: a.id, source_id: a.source_id, category: a.category, zone_ids: a.zone_ids, message: m });
+      else event(t, tz, m.type === 'cancel' ? 'alert.cancelled' : 'alert.updated', { alert_id: a.id, message: m });
+    });
+  }
+}
+
+// The account holder's acknowledgements of real alerts, as the history has her do: every flood
+// alert for her mother's house, and the winter storm and blizzard warnings for the pass her cabin
+// road crosses, a few hours after they arrive (at 07:30 when they arrive at night); never one that
+// has ended or been cancelled by then. The delay comes from the seeded generator.
+function accountAcknowledgements(me) {
+  const MOM = ['z-marrow', 'z-saltgrass-coast'], CABIN = ['z-cinder', 'z-quill-high'];
+  for (const a of REAL.alerts) {
+    const first = a.messages[0], shares = list => a.zone_ids.some(z => list.includes(z));
+    if (!((a.category === 'flood' && shares(MOM)) || (a.category === 'winter' && ['severe', 'extreme'].includes(first.severity) && shares(CABIN)))) continue;
+    let t = Date.parse(first.sent_at) + between(60, 240) * 60000;
+    const minute = localMinutes(t, A);
+    if (minute >= 22 * 60 || minute < 7 * 60 + 30) t = localToInstant(minute >= 22 * 60 ? addDays(localDate(t, A), 1) : localDate(t, A), '07:30', A);
+    const last = a.messages.filter(m => Date.parse(m.sent_at) <= t).at(-1);
+    if (synthetic(t) || last.type === 'cancel' || Date.parse(last.ends) <= t) continue;
+    me(t, 'alerts.acknowledge', { id: a.id, message_id: last.message_id });
+  }
 }
 
 // An alert thread: the first message, updates, at most one cancel. Same wording as the history.
 function threadOf(event) {
   return (id, tz, [date, hhmm], name, zones, onset, ends, more = {}) => {
+    if (!synthetic(at(date, hhmm, tz))) return;   // before REAL_END the alerts are the real ones
     const [category, severity, description, instruction] = H.WORDING[name];
     const fields = (n, sev, on, off, extra = {}) => ({
       event: n, severity: sev, urgency: extra.urgency ?? 'expected', certainty: extra.certainty ?? 'likely', onset: iso(on[0], on[1], tz), ends: iso(off[0], off[1], tz),
@@ -70,7 +119,9 @@ function threadOf(event) {
 }
 
 // ---- steady records -----------------------------------------------------------------------------
-// Smoke episodes along the coast, as the history's air-quality alerts describe them: [first, last, peak].
+// The times are the history's; before REAL_END each record is replaced by the real one (realize()),
+// so the scripted values below are used only from 11 December 2026 on.
+// Smoke episodes along the coast, as the history's air-quality alerts described them: [first, last, peak].
 const SMOKE = [['2025-08-19', '2025-08-23', 135], ['2025-09-03', '2025-09-05', 110], ['2025-09-17', '2025-09-20', 150], ['2026-07-29', '2026-08-01', 120], ['2026-08-19', '2026-08-21', 95], ['2026-09-16', '2026-09-19', 105]];
 function aqiOn(date) {
   const month = +date.slice(5, 7), smoke = SMOKE.find(([a, b]) => date >= a && date <= b);
@@ -78,10 +129,10 @@ function aqiOn(date) {
   const base = month === 12 || month <= 2 ? 42 : month <= 5 ? 30 : month <= 9 ? 46 : 36;   // winter inversions, clean spring, summer ozone
   return Math.max(12, base + between(-12, 14));
 }
-function background(event, fixtureSteps, me) {
+function background(event, fixtureSteps) {
   // Times at which the scripted history already issues something (an air-quality forecast for Marrowby at 10:00, say).
   const taken = new Set(fixtureSteps.map(s => s.t));
-  // 1. The Regional Air Board's weekly outlook for Marrowby: every Monday at 10:00, seven days.
+  // 1. The Regional Air Board's weekly outlook for Marrowby: every Monday at 10:00 (seven days when scripted).
   for (let date = '2025-01-06'; date <= '2026-12-28'; date = addDays(date, 7)) {
     const t = at(date, '10:00', B);
     if (taken.has(t)) continue;
@@ -101,43 +152,6 @@ function background(event, fixtureSteps, me) {
     const sys = chance(0.4) ? { center: at(date, '03:00', A) + between(6, 60) * HOUR, width: between(3, 8), pop: between(35, 80), thunder: summer ? 0.45 : 0.1, wind: between(3, 9), gust: between(4, 12), cool: winter ? 5 : 3 } : { base: 5, warm: winter ? -1 : 0 };
     event(at(date, '03:00', A), A, 'forecast.issued', H.archIssuance(P, 'quill', 'src-pfo', date, '03:00', sys));
   }
-  // 3. Routine advisories through the seasons, two or three a month: for the Quillmere valley and
-  //    the inland heights, which no saved place covers, for Mom's bay shore and, in the ski
-  //    season, for the pass. The last two reach the account as notices; she acknowledges some.
-  const thread = threadOf(event), used = new Set();
-  const winterRule = date => (date >= '2025-01-01' && date < '2025-04-12') || (date >= '2025-11-22' && date < '2026-04-11') || (date >= '2026-11-12' && date <= '2026-11-15');
-  const KINDS = [
-    [m => m === 12 || m <= 2, 'Dense Fog Advisory', ['z-quill-valley'], A, '05:00', 0, 5, { urgency: 'immediate', certainty: 'observed', description: 'Patchy dense fog may reduce visibility in the valley.' }],
-    [m => m === 12 || m <= 2, 'Cold Weather Advisory', ['z-quill-valley', 'z-tamsin'], A, '14:00', 8, 12, { urgency: 'future' }],
-    [m => m === 12 || m <= 3, 'Winter Weather Advisory', ['z-cinder'], A, '10:00', 10, 18, {}, winterRule],
-    [m => m === 12 || m <= 3 || m === 11, 'Coastal Flood Advisory', ['z-marrow'], B, '14:00', 18, 6, {}],
-    [m => m === 3 || m === 4 || m === 10 || m === 11, 'Freeze Warning', ['z-tamsin'], B, '13:00', 13, 8, { urgency: 'future', description: 'Temperatures near or below freezing are expected in the heights.' }],
-    [m => m >= 3 && m <= 5, 'Wind Advisory', ['z-quill-valley'], A, '10:00', 4, 10, { description: 'West winds with strong gusts are expected in the valley.' }],
-    [m => m >= 9 && m <= 11, 'Wind Advisory', ['z-marrow'], B, '09:00', 6, 12, { description: 'Gusty winds are expected along the bay shore.' }],
-    [m => m >= 6 && m <= 8, 'Heat Advisory', ['z-saltgrass-inland', 'z-tamsin'], B, '12:00', 23, 33, {}],
-    [m => m >= 6 && m <= 8, 'Severe Thunderstorm Warning', ['z-quill-valley'], A, '15:00', 0, 2, { urgency: 'immediate', certainty: 'observed', description: 'A storm with large hail and damaging gusts is moving through the valley.' }],
-    [m => m >= 9 && m <= 11, 'Dense Fog Advisory', ['z-saltgrass-inland'], B, '05:30', 0, 4, { urgency: 'immediate', certainty: 'observed', description: 'Patchy dense fog may reduce visibility in the inland valleys.' }],
-  ];
-  for (let month = '2025-01'; month <= '2026-11'; month = addDays(month + '-28', 5).slice(0, 7)) {
-    const m = +month.slice(5, 7);
-    for (let i = between(3, 4); i > 0; i--) {
-      const day = month + '-' + String(between(2, month === '2026-11' ? 14 : 27)).padStart(2, '0'), fits = KINDS.filter(k => k[0](m) && (!k[8] || k[8](day)));
-      if (!fits.length) continue;
-      const [, name, zones, tz, hhmm, leadHours, lengthHours, more] = pick(fits), id = 'al-' + compact(day) + '-' + (zones[0] === 'z-quill-valley' ? 3 : zones[0] === 'z-marrow' ? 4 : zones[0] === 'z-cinder' ? 5 : 6);
-      if (used.has(id)) continue;
-      used.add(id);
-      const issued = at(day, hhmm, tz), onset = issued + leadHours * HOUR, end = onset + lengthHours * HOUR;
-      const local = t => [isoAt(t, tz).slice(0, 10), isoAt(t, tz).slice(11, 16)];
-      const cancel = name === 'Wind Advisory' && chance(0.3) ? { at: local(onset + 2 * HOUR), description: 'Winds stayed below advisory levels.' } : undefined;
-      thread(id, tz, [day, hhmm], name, zones, local(onset), local(end), { ...more, ...(cancel ? { cancel } : {}) });
-      // Alerts for her places reach her. As in the history, she acknowledges every flood alert for
-      // her mother's house within hours, and no wind alert; pass alerts only when a drive is planned.
-      if (name === 'Coastal Flood Advisory') {
-        const when = Math.min(issued + between(1, 4) * HOUR, end - HOUR);
-        me(when, 'alerts.acknowledge', app => { const a = app.data.alerts.find(x => x.id === id); return { id, message_id: a.messages.at(-1).message_id }; });
-      }
-    }
-  }
 }
 
 // ---- 21 November to 31 December 2026 --------------------------------------------------------------
@@ -147,7 +161,7 @@ function extension(event, me, step) {
   const observe = (key, date, hhmm, sys, change) => event(at(date, hhmm, P[key].tz), P[key].tz, 'observation.recorded', H.archObservation(P, key, date, hhmm, sys, change));
   const air = (key, date, values) => event(at(date, '10:00', P[key].tz), P[key].tz, 'forecast.issued', H.archAir(P, key, date, values));
   const watchOf = (app, label, start) => { const w = app.data.watches.find(x => x.label === label && x.start === start); if (!w) throw Error('No watch ' + label + ' ' + start); return w; };
-  const ack = (date, hhmm, id) => me(at(date, hhmm, A), 'alerts.acknowledge', app => { const a = app.data.alerts.find(x => x.id === id); return { id, message_id: a.messages.at(-1).message_id }; });
+  const ack = (date, hhmm, id) => synthetic(at(date, hhmm, A)) && me(at(date, hhmm, A), 'alerts.acknowledge', app => { const a = app.data.alerts.find(x => x.id === id); return { id, message_id: a.messages.at(-1).message_id }; });
   const CABIN = P.cinder.id, MOM = P.marrow.id, LAKE = P.wren.id, PASS = ['z-cinder'], HIGH = ['z-quill-high', 'z-cinder'], COAST = ['z-saltgrass-coast'], BAY = ['z-marrow'];
 
   // Saturday 21 November: the hike and Mom's walk the fixture's last afternoon set watches for.
@@ -224,13 +238,62 @@ function extension(event, me, step) {
 }
 
 // ---- replay -----------------------------------------------------------------------------------
+// Before REAL_END each scripted forecast issuance, observation and air-quality forecast is replaced
+// by the real record for its place and time (or left out when no source has one), and the scripted
+// alerts and their acknowledgements are left out: the alerts are the real ones of realAlerts().
+// Every replacement and omission is written to the provenance record.
+function realize(app) {
+  const event = app.event.bind(app), call = app.call.bind(app), realIds = new Set(REAL.alerts.map(a => a.id)), dropped = new Set();
+  const prov = { issuances: {}, observations: {}, alerts: {}, left_out: [] };
+  const leave = (ev, reason) => { prov.left_out.push({ event_id: ev.event_id, at: ev.at, operation: ev.operation.replace('rainshadow.', ''), id: ev.payload.issuance_id || ev.payload.observation_id || ev.payload.alert_id, reason }); };
+  app.event = ev => {
+    const t = Date.parse(ev.at), op = ev.operation.replace('rainshadow.', ''), p = ev.payload;
+    if (op.startsWith('alert.')) {
+      if (realIds.has(p.alert_id)) return event(ev);
+      if (synthetic(t) && !dropped.has(p.alert_id)) { if (op === 'alert.issued') prov.alerts[p.alert_id] = { kind: 'synthetic' }; return event(ev); }
+      dropped.add(p.alert_id); return leave(ev, 'scripted alert before the real-records date: the alerts are the real ones');
+    }
+    if (synthetic(t) || !['forecast.issued', 'observation.recorded'].includes(op)) {
+      if (op === 'forecast.issued') prov.issuances[p.issuance_id] = { kind: 'synthetic' };
+      if (op === 'observation.recorded') prov.observations[p.observation_id] = { kind: 'synthetic' };
+      return event(ev);
+    }
+    if (op === 'observation.recorded') {
+      const r = REAL.observations[p.place_id + '|' + new Date(t).toISOString()];
+      if (!r) return leave(ev, 'no station report in the three hours before it');
+      prov.observations[p.observation_id] = { kind: 'real', station: r.station, report_utc: r.report_utc, sources: r.urls };
+      const tz = P[Object.keys(P).find(k => P[k].id === p.place_id)].tz;
+      return event({ ...ev, payload: { observation_id: p.observation_id, place_id: p.place_id, source_id: p.source_id, observed_at: isoAt(Date.parse(r.report_utc), tz), temp_c: r.temp_c, wind_kph: r.wind_kph, gust_kph: r.gust_kph, conditions: r.conditions, ...(r.humidity !== undefined ? { humidity: r.humidity } : {}) } });
+    }
+    const key = p.place_id + '|' + new Date(Date.parse(p.issued_at)).toISOString();
+    if (p.source_id === 'src-aqb') {
+      const r = REAL.air[p.place_id + '|' + p.issued_at.slice(0, 10)];
+      if (!r) return leave(ev, REAL.problems.some(x => x.startsWith('only categories') && x.includes(p.place_id + '|' + p.issued_at.slice(0, 10))) ? 'AirNow gave only AQI categories, no AQI number, that day' : 'no AirNow forecast for the reporting area that day');
+      prov.issuances[p.issuance_id] = { kind: r.derived.length ? 'mixed' : 'real', area: r.area, sources: r.urls, ...(r.derived.length ? { category_only_days: r.derived } : {}) };
+      return event({ ...ev, payload: { ...p, daily: r.rows } });
+    }
+    const r = (p.source_id === 'src-pfo' ? REAL.forecasts : REAL.guidance)[key];
+    if (!r) return leave(ev, 'no forecast products for the point at that time');
+    prov.issuances[p.issuance_id] = p.source_id === 'src-pfo' ? { kind: 'real', products: [r.pfm, r.zfp], sources: r.urls } : { kind: 'mixed', station: r.station, runtime: r.runtime, sources: r.urls };
+    const [h, d] = [p.hourly.length, p.daily.length];
+    return event({ ...ev, payload: { ...p, hourly: r.hourly.slice(0, h), daily: r.daily.slice(0, d) } });
+  };
+  app.call = (name, args) => {
+    if (name === 'alerts.acknowledge' && (dropped.has(args.id) || !args.message_id)) return null;
+    return call(name, args);
+  };
+  for (const a of REAL.alerts) prov.alerts[a.id] = { kind: 'real', vtec: a.vtec, event: a.event_url, zones: a.real_zones, messages: Object.fromEntries(a.sources.map(x => [x.message_id, { action: x.action, source: x.url }])) };
+  return prov;
+}
+
 function build() {
   const app = fixture({ seed: fx.base(), now: iso(START, '00:00', A), binding: fx.binding, deferStateSchema: true });
-  const steps = timeline(), stats = { fixture: 0, background: 0, extension: 0 };
-  for (const s of steps) { s.run(app, s.id); if (s.id) stats[['fixture', 'background', 'extension'][s.group]]++; }
+  const prov = realize(app);
+  const steps = timeline(), stats = { fixture: 0, background: 0, extension: 0, real_alerts: 0, acknowledgements: 0 };
+  for (const s of steps) { s.run(app, s.id); if (s.id) stats[['fixture', 'background', 'extension', 'real_alerts', 'acknowledgements'][s.group]]++; }
   app.advance(CLOCK);
   app.verify();
-  return { data: app.data, stats };
+  return { data: app.data, stats, prov };
 }
 
 function describe(data) {
@@ -244,23 +307,54 @@ function describe(data) {
   };
 }
 function files() {
-  const { data, stats } = build(), seed = JSON.stringify(data) + '\n', sha = crypto.createHash('sha256').update(seed).digest('hex');
+  const { data, stats, prov } = build(), seed = JSON.stringify(data) + '\n', sha = crypto.createHash('sha256').update(seed).digest('hex');
+  const records = zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'sources/noaa-records.json.gz')));
+  const count = (map, kind) => Object.values(map).filter(x => x.kind === kind).length, kinds = map => ({ real: count(map, 'real'), mixed: count(map, 'mixed'), synthetic: count(map, 'synthetic') });
+  const provenance = {
+    schema: 'rainshadow.provenance.v1',
+    description: 'Where every forecast issuance, observation and alert of seed.json comes from. kind "real": converted from the source records named; "mixed": real numbers with words written from them (Skyline Weather); "synthetic": written by dev/dataset.cjs (records after the real-records date). Every other record (places, zones, sources, saved places, preferences, watches, acknowledgements, notices, activity) is synthetic: the account and the App\'s own log of it.',
+    real_records_until: new Date(REAL_END).toISOString(),
+    collection: { ...REAL.raw, kept: 'outside the repository, as docs/gui-standard.md allows for raw material' },
+    conversion: { tool: 'dev/noaa.cjs', file: 'sources/noaa-records.json.gz', json_sha256: crypto.createHash('sha256').update(records).digest('hex'), problems: REAL.problems },
+    mapping: REAL.mapping, names: REAL.names,
+    counts: { issuances: kinds(prov.issuances), observations: kinds(prov.observations), alerts: kinds(prov.alerts), left_out: prov.left_out.length },
+    records: { issuances: prov.issuances, observations: prov.observations, alerts: prov.alerts },
+    left_out: prov.left_out,
+  };
+  const collected = REAL.collected_at, raw = REAL.raw.file + ' (' + REAL.raw.bytes + ' bytes, sha256 ' + REAL.raw.sha256 + ')';
   const dataset = {
     schema_version: 'pale.dataset.v1', dataset_id: 'rainshadow-full-window', version: VERSION,
-    description: 'Full-window evaluation dataset for Rainshadow: an invented two-region world and one account\'s use of the app from 1 January 2025 to 31 December 2026 (the fixture\'s scripted history continued to the end of 2026), with the daily air-quality forecast for one place, a forecast issuance for another every other Monday, and the advisories for the zones the account does not save. Synthetic; separate from the smoke fixture (fixtures/minimal.json).',
-    record_source_ids: ['rainshadow-full-window-generator'],
+    description: 'Full-window evaluation dataset for Rainshadow: one account\'s use of the app from 1 January 2025 to 31 December 2026 in a two-region world of invented places, each standing for a real forecast point, station and air-quality area. Until 10 December 2026 the forecasts, observations, air-quality forecasts and alerts are real NOAA/National Weather Service and AirNow records for those points and zones (place names anonymised); the account\'s saved places, preferences, watches and acknowledgements, and every record after 10 December 2026, are synthetic. Separate from the smoke fixture (fixtures/minimal.json).',
+    record_source_ids: ['noaa-nws-iem', 'epa-airnow', 'rainshadow-full-window-generator'],
     sources: [{
+      source_id: 'noaa-nws-iem', kind: 'collected',
+      description: 'National Weather Service records for the forecast points, stations and zones the fictional places stand for (Granby, Rocky Mountain Metropolitan Airport and Copper Mountain for the Denver/Boulder office; San Francisco, Oakland and Livermore airports for the San Francisco Bay Area office), 1 January 2025 to 10 December 2026: Point Forecast Matrices and Zone Forecast Products (the forecast office\'s issuances), GFS MOS guidance (Skyline Weather\'s numbers), ASOS station reports (observations) and the watch, warning and advisory products of the VTEC events for the eight zones (alerts), from the Iowa Environmental Mesonet\'s archive. Per-record sources: sources/provenance.json.',
+      uri: 'https://mesonet.agron.iastate.edu/', license: 'Public domain: works of the U.S. National Weather Service (U.S. Government works, 17 U.S.C. 105), as archived by the Iowa Environmental Mesonet', usage: 'permitted',
+      collection: { method: 'Requested with the account owner\'s browser from the archive (cgi-bin/afos/retrieve.py, api/1/nwstext, json/vtec_events_byugc.py, json/vtec_event.py, cgi-bin/request/asos.py, api/1/mos.json) into the raw file ' + raw + ', kept outside the repository; converted by dev/noaa.cjs into sources/noaa-records.json.gz.', collected_at: collected },
+      generation: null,
+    }, {
+      source_id: 'epa-airnow', kind: 'collected',
+      description: 'Air-quality forecasts (AQI) of the AirNow reporting areas the places stand for (Rocky Mountain National Park, Denver-Boulder, San Francisco, Oakland, Livermore), issued on the days of the Regional Air Board\'s outlooks, from the daily reportingarea.dat files; the days forecast with an AQI number (the days given only a category are left out).',
+      uri: 'https://files.airnowtech.org/airnow/', license: 'Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary, not fully verified data; credit to the reporting air-quality agencies and the EPA AirNow program', usage: 'permitted',
+      collection: { method: 'Requested with the account owner\'s browser (range requests on files.airnowtech.org/airnow/YYYY/YYYYMMDD/reportingarea.dat) into the same raw file ' + raw + '; converted by dev/noaa.cjs.', collected_at: collected },
+      generation: null,
+    }, {
       source_id: 'rainshadow-full-window-generator', kind: 'synthetic',
-      description: 'Generated by dev/dataset.cjs: the scripted history of dev/history.cjs and dev/build-fixture.cjs (watches, alert threads, places, preferences, the three detailed days), a scripted continuation to 31 December 2026, and seeded steady records (daily air-quality forecasts for Marrowby, fortnightly Quillmere issuances, advisories for unsaved zones), all applied through the App\'s own events and tools. Forecast numbers come from closed-form toy models with seeded weather systems; no observed weather, no real place, source or person; nothing collected.',
+      description: 'Generated by dev/dataset.cjs: the invented places, zones and sources; the account\'s history (dev/history.cjs and dev/build-fixture.cjs: saved places, preferences, watches, acknowledgements) and the notices and activity rows the App writes from it; the words of Skyline Weather\'s days (from its real numbers); and every record after 10 December 2026 (a scripted continuation to 31 December 2026 from closed-form toy models with seeded weather systems). No real person.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: { method: 'scripted history plus seeded steady records, replayed through the App business functions (mulberry32 generator for the steady records)', tool: 'dev/dataset.cjs with dev/build-fixture.cjs and dev/history.cjs', tool_version: VERSION, seed: SEED, parameters: { ...describe(data), events: stats } },
+      generation: { method: 'scripted history and continuation, with the real records in place of the scripted ones until 10 December 2026, replayed through the App business functions (mulberry32 generator)', tool: 'dev/dataset.cjs with dev/build-fixture.cjs, dev/history.cjs and dev/noaa.cjs', tool_version: VERSION, seed: SEED, parameters: { ...describe(data), events: stats, provenance: provenance.counts } },
     }],
-    transformations: ['None: seed.json is the App state exactly as the replay leaves it, written as compact JSON (sha256 ' + sha + ').'],
+    transformations: [
+      'Conversion (dev/noaa.cjs): numbers from degrees F, mph, knots and inches to degrees C, km/h and mm; the Point Forecast Matrices\' 3-hourly columns interpolated to hours, an hour\'s chance of precipitation from its column\'s chance category and the 12-hour amount shared over the hours that name a precipitation type; daily rows from the Zone Forecast Product\'s periods (its own words, in its units) with the Matrices\' highs, lows and 12-hour chances; issuances before November 2026 keep the core hourly fields. Skyline Weather\'s issuances are GFS MOS numbers with day words written from them (mixed). An observation is the station\'s newest report at most three hours before the scripted time. An alert is the products that started, extended, upgraded or cancelled a VTEC event (continuations left out), with CAP severity, urgency and certainty set from the product type and the texts cut to the App\'s limits.',
+      'Anonymisation: real place, county, road and agency names in the words are replaced by fictional ones (the list is in sources/provenance.json), an alert\'s WHERE names the fictional zones and links become plain words. No person is named in the kept texts.',
+      'Selection: the issuances, observations and air-quality forecasts are those of the scripted timeline (its places, dates and times); the alerts are those for a zone of a place saved when they were issued: every warning and watch, and the advisories in a category of that place\'s alert rule (' + REAL.counts.alerts + ' of ' + REAL.counts.alert_events + ' events). Scripted records no source covers are left out, not invented: sources/provenance.json lists ' + prov.left_out.length + '.',
+      'None for the seed: seed.json is the App state exactly as the replay leaves it, written as compact JSON (sha256 ' + sha + ').',
+    ],
     expected_counts: { records: plugin.objects(data).length, assets: 0 },
     quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
-    review: { status: 'pending', reviewer: null, notes: 'Automated checks (seed rules after every step, the state schema at the end, the scripted watch outcomes, dev/coverage.cjs, tests/dataset.integration.cjs) do not replace human review of realism: forecast numbers, alert wording, the account\'s two years, and that every place, source and person is fictional.' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks (seed rules after every step, the state schema at the end, dev/noaa.cjs --check against the raw file, dev/coverage.cjs with real, mixed and synthetic shares by family and month, tests/dataset.integration.cjs) do not replace human review: the conversion of the real records, the anonymisation of their words, and that the account and every person are fictional. The account\'s actions were written for the history\'s toy weather, so some of them no longer follow from the real forecasts.' },
   };
-  return { 'seed.json': seed, 'clock.json': JSON.stringify({ initial_time: CLOCK }, null, 2) + '\n', 'dataset.json': JSON.stringify(dataset, null, 2) + '\n' };
+  return { 'seed.json': seed, 'clock.json': JSON.stringify({ initial_time: CLOCK }, null, 2) + '\n', 'dataset.json': JSON.stringify(dataset, null, 2) + '\n', 'sources/provenance.json': JSON.stringify(provenance, null, 1) + '\n' };
 }
 
 function main() {
@@ -271,9 +365,10 @@ function main() {
     console.log('datasets/full-window matches dev/dataset.cjs.');
     return;
   }
-  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(path.join(OUT, 'sources'), { recursive: true });
   for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(OUT, name), text);
-  console.log('Wrote datasets/full-window: seed.json ' + Buffer.byteLength(out['seed.json']) + ' bytes; ' + JSON.stringify(JSON.parse(out['dataset.json']).sources[0].generation.parameters.events));
+  const d = JSON.parse(out['dataset.json']).sources[2].generation.parameters;
+  console.log('Wrote datasets/full-window: seed.json ' + Buffer.byteLength(out['seed.json']) + ' bytes; ' + JSON.stringify(d.events) + '; provenance ' + JSON.stringify(d.provenance));
 }
 
 module.exports = { build, CLOCK, START, END };

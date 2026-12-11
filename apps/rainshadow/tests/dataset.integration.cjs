@@ -78,9 +78,10 @@ async function main() {
     equal('month by month, the weather and air-quality issuances the coverage report counts', [byMonth('weather'), byMonth('air_quality')], [coverage.monthly.map(m => [m.month, m.weather_issuances]), coverage.monthly.map(m => [m.month, m.air_quality_issuances])]);
     const first = issuances.filter(i => i.issued_at.slice(0, 10) <= '2025-01-31').length, last = issuances.filter(i => i.issued_at.startsWith('2026-12-31')).length;
     check('issuances at both ends of the window (January 2025: ' + first + '; 31 December 2026: ' + last + ')', first > 0 && last > 0);
-    // A past issuance is read by its ID: the outlook issued on Monday 15 September 2025, during the smoke.
-    const outlook = issuances.find(i => i.id === 'aq-marrow-20250915-10'), smoke = (await read('forecast.daily', { id: 'pl-marrowby', issuance_id: outlook.id, start: '2025-09-17T00:00:00-07:00', end: '2025-09-21T00:00:00-07:00' })).rows;
-    check('the Marrowby outlook of 15 September 2025 reads back and forecasts unhealthy smoke for the 17th to the 20th', smoke.length === 4 && smoke.some(d => d.aqi > 100));
+    // A past issuance is read by its ID: the real AirNow forecast for Marrowby issued on Monday 15 September 2025.
+    const outlook = seed.issuances.find(i => i.id === 'aq-marrow-20250915-10'), real = JSON.parse(fs.readFileSync(path.join(dir, 'sources/provenance.json'), 'utf8')).records.issuances[outlook.id];
+    const back = (await read('forecast.daily', { id: 'pl-marrowby', issuance_id: outlook.id, start: '2025-09-15T00:00:00-07:00', end: '2025-09-22T00:00:00-07:00' })).rows;
+    check('the real Marrowby air-quality forecast of 15 September 2025 (' + real.kind + ', ' + real.sources[0] + ') reads back day by day', real.kind === 'real' && JSON.stringify(back.map(d => [d.date, d.aqi])) === JSON.stringify(outlook.daily.map(d => [d.date, d.aqi])));
 
     // Every alert thread, through the places it covers.
     const threads = new Map();

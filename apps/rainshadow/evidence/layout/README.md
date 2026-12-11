@@ -35,7 +35,7 @@ The lowest rows and why the pages differ are in [`../README.md`](../README.md#la
 
 ## What was measured, and how
 
-- **App.** `rainshadow` 1.0.0, package digest without `evidence/` `94f559e5d487b09f6bb50028d48f84ec493cdc1e10ad1e8601e0c2ea84d4e31f`, the same package as the evidence sequences (see [`../README.md`](../README.md)).
+- **App.** `rainshadow` 1.0.0, measured on the package whose digest without `evidence/` is `94f559e5d487b09f6bb50028d48f84ec493cdc1e10ad1e8601e0c2ea84d4e31f` (commit `0094475`). The pages (`gui/`), the fixture they show and the Web starter are unchanged since; only the evaluation dataset, its scripts and its tests changed after it, so the evidence sequences (see [`../README.md`](../README.md)) were recorded again on the current package and these measurements stand.
 - **Host.** The public runtime 1.6.0 Web Host (`runtime/web/server.cjs`, as on `main` 4d815e7) on loopback, started with `node apps/rainshadow/examples/web.cjs --runtime runtime --port 4317`, which serves a copy of the package on a fresh copy of the fixture.
 - **Run and account** (synthetic): sandbox profile, `fixtures/minimal.json`, account `rainshadow-maya` (Maya Chen), clock 2026-11-20T20:00:00-07:00. The pages show each place's times in its own zone, whatever the browser's. Nothing is written: every page is only opened.
 - **Rainshadow's browser.** `layout_facts.py` itself: Google Chrome for Testing 153.0.8010.12, headless, through Python Playwright 1.63.0 (`channel="chrome"`), device scale 1. At 390 px the tool keeps a desktop user agent; the App lays its pages out by the window's width.

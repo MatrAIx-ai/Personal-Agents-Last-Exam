@@ -871,24 +871,34 @@ test('the web pages are declared, cover every tool and render text only', () => 
   assert.doesNotMatch(controller, /\bfetch\(|XMLHttpRequest|WebSocket|Date\.now\(|new Date\(\)/, 'the controller calls tools only through the shared client and never reads the browser clock');
 });
 
-test('the full-window dataset is valid at its clock, declared, and counted by its coverage report', () => {
+test('the full-window dataset is valid at its clock, declared, mostly real, and counted by its coverage report', () => {
   // datasets/full-window is the evaluation dataset (2025-01-01 to 2026-12-31); fixtures/minimal.json
-  // stays the smoke fixture. `node dev/dataset.cjs --check` rebuilds it, and
-  // tests/dataset.integration.cjs loads it through the public runtime.
+  // stays the smoke fixture. `node dev/dataset.cjs --check` rebuilds it (from the real records of
+  // sources/noaa-records.json.gz), and tests/dataset.integration.cjs loads it through the public runtime.
   const dir = path.join(__dirname, '../datasets/full-window'), bytes = fs.readFileSync(path.join(dir, 'seed.json')), seed = JSON.parse(bytes);
   const clock = JSON.parse(fs.readFileSync(path.join(dir, 'clock.json'), 'utf8')).initial_time, declared = JSON.parse(fs.readFileSync(path.join(dir, 'dataset.json'), 'utf8'));
   const app = fixture({ seed, now: clock, binding: require('../dev/build-fixture.cjs').binding });   // seed schema and seed rules at the dataset clock
   const { compile } = require('./schema-validator.cjs');
   assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(declared), 'dataset.json matches the dataset contract');
-  assert.deepEqual([declared.dataset_id, declared.sources.map(s => s.kind), declared.expected_counts], ['rainshadow-full-window', ['synthetic'], { records: plugin.objects(seed).length, assets: 0 }]);
-  assert.ok(declared.transformations[0].includes(require('node:crypto').createHash('sha256').update(bytes).digest('hex')), 'dataset.json names the SHA-256 of seed.json');
-  assert.ok(bytes.length < 1.6 * 1024 * 1024, 'one env.load_seed request stays well inside the 2 MiB MCP message limit');
-  assert.ok(seed.issuances.length <= 350 && seed.alerts.length <= 150, 'room is left under the seed caps (400 issuances, 200 alerts) for a Task\'s own records');
+  assert.deepEqual([declared.dataset_id, declared.sources.map(s => s.kind), declared.expected_counts], ['rainshadow-full-window', ['collected', 'collected', 'synthetic'], { records: plugin.objects(seed).length, assets: 0 }]);
+  assert.ok(declared.transformations.at(-1).includes(require('node:crypto').createHash('sha256').update(bytes).digest('hex')), 'dataset.json names the SHA-256 of seed.json');
+  assert.ok(bytes.length < 1.9 * 1024 * 1024, 'one env.load_seed request stays inside the 2 MiB MCP message limit');
+  assert.ok(seed.issuances.length <= 350 && seed.alerts.length <= 170, 'room is left under the seed caps (400 issuances, 200 alerts) for a Task\'s own records');
+  // Every forecast issuance, observation and alert is named in the provenance record; real ones carry their sources.
+  const prov = JSON.parse(fs.readFileSync(path.join(dir, 'sources/provenance.json'), 'utf8')).records;
+  for (const [list, map] of [[seed.issuances, prov.issuances], [seed.observations, prov.observations], [seed.alerts, prov.alerts]]) {
+    for (const x of list) {
+      assert.ok(map[x.id], x.id + ' has a provenance record');
+      if (map[x.id].kind !== 'synthetic') assert.ok((map[x.id].sources || Object.values(map[x.id].messages || {})).length, x.id + ' names its sources');
+      if (map[x.id].kind !== 'synthetic' && !x.id.startsWith('al-')) assert.ok(Date.parse(x.issued_at || x.observed_at) < Date.parse('2026-12-11T00:00:00Z'), x.id + ' is real only before the collection date');
+    }
+  }
   // The coverage report is current: a fresh count over these files gives the committed report.
   const coverage = require('../dev/coverage.cjs').count().json;
   assert.deepEqual(coverage, JSON.parse(fs.readFileSync(path.join(dir, 'coverage.json'), 'utf8')));
   assert.ok(coverage.global.actions_only.distinct_dates >= 300 && coverage.global.actions_only.earliest === '2025-01-01' && coverage.global.actions_only.latest === '2026-12-31');
   assert.deepEqual(coverage.invalid_or_missing_dates, []);
+  assert.ok(coverage.real_share.all_sourced.real_percent >= 80, 'real records are the bulk of the forecasts, observations and alerts');
   // Reads at the clock: the New Year storm is in effect and the watch for New Year's Day is open.
   const storm = app.call('alerts.get', { id: 'al-20261229-1' }).alert, open = app.call('watches.list', {}).watches;
   assert.deepEqual([storm.status, open.map(w => w.label)], ['active', ['Drive up New Year\'s Day']]);
