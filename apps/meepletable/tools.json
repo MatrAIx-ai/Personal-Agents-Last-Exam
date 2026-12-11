@@ -1,0 +1,2110 @@
+[
+  {
+    "name": "meepletable.games.list",
+    "description": "MeepleTable read: games.list",
+    "read_only": true,
+    "scope": "meepletable.games.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "player_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "max_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "complexity": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.games.get",
+    "description": "MeepleTable read: games.get",
+    "read_only": true,
+    "scope": "meepletable.games.get",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.tables.list",
+    "description": "MeepleTable read: tables.list",
+    "read_only": true,
+    "scope": "meepletable.tables.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "capacity_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.list",
+    "description": "MeepleTable read: reservations.list",
+    "read_only": true,
+    "scope": "meepletable.reservations.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "table_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.waitlist.list",
+    "description": "MeepleTable read: waitlist.list",
+    "read_only": true,
+    "scope": "meepletable.waitlist.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.list",
+    "description": "MeepleTable read: sessions.list",
+    "read_only": true,
+    "scope": "meepletable.sessions.list",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "reservation_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.create",
+    "description": "MeepleTable write: reservations.create",
+    "read_only": false,
+    "scope": "meepletable.reservations.create",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "table_id",
+        "starts_at",
+        "group_size",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.update",
+    "description": "MeepleTable write: reservations.update",
+    "read_only": false,
+    "scope": "meepletable.reservations.update",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.reservations.cancel",
+    "description": "MeepleTable write: reservations.cancel",
+    "read_only": false,
+    "scope": "meepletable.reservations.cancel",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.games.hold",
+    "description": "MeepleTable write: games.hold",
+    "read_only": false,
+    "scope": "meepletable.games.hold",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.games.release_hold",
+    "description": "MeepleTable write: games.release_hold",
+    "read_only": false,
+    "scope": "meepletable.games.release_hold",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.check_in",
+    "description": "MeepleTable write: sessions.check_in",
+    "read_only": false,
+    "scope": "meepletable.sessions.check_in",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "reservation_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.extend",
+    "description": "MeepleTable write: sessions.extend",
+    "read_only": false,
+    "scope": "meepletable.sessions.extend",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "session_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.sessions.end",
+    "description": "MeepleTable write: sessions.end",
+    "read_only": false,
+    "scope": "meepletable.sessions.end",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "session_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.waitlist.join",
+    "description": "MeepleTable write: waitlist.join",
+    "read_only": false,
+    "scope": "meepletable.waitlist.join",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "group_size",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.waitlist.leave",
+    "description": "MeepleTable write: waitlist.leave",
+    "read_only": false,
+    "scope": "meepletable.waitlist.leave",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "waitlist_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.incidents.report",
+    "description": "MeepleTable write: incidents.report",
+    "read_only": false,
+    "scope": "meepletable.incidents.report",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "copy_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "meepletable.incidents.resolve",
+    "description": "MeepleTable write: incidents.resolve",
+    "read_only": false,
+    "scope": "meepletable.incidents.resolve",
+    "resource_target": "current cafe",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "waitlist_id": {
+          "type": "string"
+        },
+        "copy_id": {
+          "type": "string"
+        },
+        "incident_id": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "complexity": {
+          "type": "string"
+        },
+        "game_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "ends_at": {
+          "type": "string"
+        },
+        "hold_id": {
+          "type": "string"
+        },
+        "new_ends_at": {
+          "type": "string"
+        },
+        "desired_at": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "organiser_person_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "extend_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        }
+      },
+      "required": [
+        "incident_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "meepletable"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+]

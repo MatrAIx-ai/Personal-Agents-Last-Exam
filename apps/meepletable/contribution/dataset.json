@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "meepletable-evaluation",
+  "version": "1.0.0",
+  "description": "One-cafe seed bundle 2025-01-01..2026-12-31; Nov 2026 public anchor pages recorded, all business records synthetic fictional.",
+  "record_source_ids": [
+    "snakes-and-lattes-anchor",
+    "synthetic-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "snakes-and-lattes-anchor",
+      "kind": "collected",
+      "description": "Public Nov 2026 anchor pages (game library, reservations); workflow/field anchor only, no records copied.",
+      "uri": "https://www.snakesandlattes.com/library",
+      "license": "terms as stated by source; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "public web page facts",
+        "collected_at": "2026-12-04T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-generator",
+      "kind": "synthetic",
+      "description": "Seeded generator; fictional cafe, games, groups only.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded-generator",
+        "tool": "scripts/generate-dataset.py",
+        "tool_version": "1.0.0",
+        "seed": 356,
+        "parameters": {
+          "games": 300,
+          "copies": 600,
+          "tables": 40,
+          "reservations": 4800,
+          "sessions": 3900,
+          "waitlist": 700,
+          "incidents": 240
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Anchor pages used for workflow and field shape only; counts and records synthetic."
+  ],
+  "expected_counts": {
+    "records": 13,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Real picture/box-art collection and provenance review pending."
+  }
+}
