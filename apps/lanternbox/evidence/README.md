@@ -3,8 +3,8 @@
 What a reviewer needs to compare the page with the original and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `4d815e7` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). `w4-01` shows the whole page; the others show the first screen.
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `40393ae` (runtime 1.6.0).
+- **Browser and viewport:** Chromium 158, 1280 × 900 (390 × 800 for the narrow one). `w4-01` shows the whole page; the others show the first screen.
 - **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person and every viewing in the screenshots is invented; the films, their pictures and their credits are real (see `data/` and the Credits page).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -49,7 +49,7 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | the access link | open it | status line names the account, plan, status and App time with its zone | "The page opens on the catalog as the account holder and names the account" (0) | `w1-01-catalog.png` |
+| 1 | the access link | open it | status line names the plan, the status and the time with its zone in words | "The page opens on the catalog as the account holder and names the account" (0) | `w1-01-catalog.png` |
 | 2, empty | Home | search "zeppelin" | "No titles match.", count 0 | "A search with no match says so" (0) | `w1-02-empty-search.png` |
 | 3 | Home, viewing as Sana | select Private Snafu | "Next up: nothing new to watch" | "As Sana, every released episode is watched: nothing is next" (0) | `w1-03-series-as-sana.png` |
 | 4 | the same title | Viewing as → Dele | "Next up: Season 2, episode 4 · A Lecture on Camouflage" | "As Dele, the same series is next up at season 2, episode 4" (0) | `w1-04-series-as-dele.png` |
@@ -67,7 +67,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 3 | episode 5 | Set position → 2:00 | the form takes minutes:seconds | — | `w2-02-set-position-form.png` |
 | 4 | the form | Save | episode reads "at 2:00 of 5 min (set by hand)" | "Set position stores the position for that profile only" (2) | `w2-03-progress-after.png` |
 | 5, refused | episode 5 | Set position → "ten minutes" → Save | the form asks for minutes:seconds; no request is made | "A position that is not minutes:seconds is refused in the form before any request" (2) | — |
-| 6, refused | episode 5 | Set position → 999:59 → Save | the form stays open with `invalid_position` | "A refused write stays visible in the form and changes nothing" (2) | `w2-04-refused-position.png` |
+| 6, refused | episode 5 | Set position → 999:59 → Save | the form stays open and says the position must be between 0:00 and the length of the episode | "A refused write stays visible in the form and changes nothing" (2) | `w2-04-refused-position.png` |
 | 7 | The Kid as Dele | Add to watchlist → Add | the button becomes Remove from watchlist | "Add to watchlist stores the entry on the chosen profile" (3) | — |
 | 8 | the same title | Remove from watchlist → Remove | — | "Remove from watchlist removes it" (4) | — |
 | 9 | Profiles, Sana | Hide on the newest viewing | the row leaves the default list | "Hide stores the flag and takes the viewing out of the default list" (8) | — |
@@ -78,22 +78,26 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1, refused | Profiles (4 of 4) | New profile → Ola, Kids → Create | the form stays open with `limit_reached` | "A fifth profile on a four-profile plan is refused in the form" (4) | `w3-01-refused-fifth-profile.png` |
+| 1, refused | Profiles (4 of 4) | New profile → Ola, Kids → Create | the form stays open and says how many profiles the plan allows | "A fifth profile on a four-profile plan is refused in the form" (4) | `w3-01-refused-fifth-profile.png` |
 | 2, confirmation | Auntie Bisi | Delete profile | "This removes 31 viewings, 9 progress rows and 4 list entries. It cannot be undone." | "The delete form says what it will remove" (4) | `w3-02-delete-profile-confirm.png` |
 | 3 | the form | Delete profile | — | "Delete profile removes the profile with its rows and records the counts" (5) | — |
 | 4 | Profiles (3 of 4) | New profile → Kids → Create | the new profile has the 7+ ceiling | "New profile creates a kids profile with the 7+ ceiling" (`prof-r1`, 6) | — |
-| 5, refused then saved | the new profile | Edit profile → ceiling 13+ → Save; then 7+, name Ola, autoplay Off → Save | first `invalid_ceiling` in the form, then saved | "Edit profile refuses a kids ceiling above 7+ and then saves the corrected form" (7) | — |
+| 5, refused then saved | the new profile | Edit profile → ceiling 13+ → Save; then 7+, name Ola, autoplay Off → Save | first the form says a kids profile cannot go above 7+, then saved | "Edit profile refuses a kids ceiling above 7+ and then saves the corrected form" (7) | — |
 | 6 | Profiles | select Sana | settings, watchlist, Continue watching, Viewing history | — | `w3-03-profile.png` |
-| 7 | Plan and billing | Sign out on Sana's phone | the device reads "signed out" and has no button | "Sign out is stored and the button goes away" (10) | — |
-| 8, stale | Dele, Edit profile open | Infra applies an event, then Save | the form stays open with `stale_version` | "A form opened before another change reports the conflict and saves nothing" (17) | `w3-05-stale-form.png` |
+| 7 | Plan and billing | Sign out on Sana's phone | the device reads "Signed out" and has no button | "Sign out is stored and the button goes away" (10) | — |
+| 6a | Profiles, Sana | Show more under Viewing history | 60 rows instead of 30 | "Show more reaches the older viewings" (4) | `w3-06-history-more.png` |
+| 6b | Profiles | New profile → Create with no name | "Enter a name."; nothing is sent | "An empty name is refused by the form itself, in plain words" (4) | — |
+| 6c | Profiles | read | the picker of faces is at the top, above the profile | "The profile picker leads the Profiles page, above the profile it shows" | — |
+| 6d | after Delete profile | read the address | it names the profile now shown | "After a delete the address names the profile now shown" | — |
+| 8, stale | Dele, Edit profile open | Infra applies an event, then Save | the form stays open and says it changed since the form opened | "A form opened before another change reports the conflict and saves nothing" (17) | `w3-05-stale-form.png` |
 
 ### W4 Plan and billing
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Plan and billing | read, then Change plan | status, devices, the last 12 charges; Change plan opens the plans side by side at `#/plans`, each with why a move is or is not possible | "Change plan opens the plans page at its own address" | `w4-01-plan-and-billing.png` |
-| 2, refused | the plans | Move to Basic → Confirm | the form stays open with `too_many_profiles` | "A downgrade with too many profiles is refused in the form" (10) | `w4-02-refused-downgrade.png` |
-| 3 | the plans | Move to Premium → Confirm | "Premium · $22.99 a month" | "An upgrade takes effect at once" (11) | — |
+| 2, refused | the plans | Move to Standard with ads → Confirm | the form stays open and says the account has 4 profiles and the plan allows 2 | "A downgrade with too many profiles is refused in the form" (10) | `w4-02-refused-downgrade.png` |
+| 3 | the plans | Move to Premium → Confirm | "Premium · $26.99 a month" | "An upgrade takes effect at once" (11) | — |
 | 4 | the plans | Move to Standard → Confirm | "Pending change: downgrade to Standard at Dec 3, 2026, 12:00 AM"; the plan is still Premium | "A downgrade is stored as pending and shown with its date" (12) | `w4-03-pending-downgrade.png` |
 | 5 | Account | Undo pending change → Undo | "Pending change: none" | "Undo pending change clears it" (13) | — |
 | 6, confirmation | Account | Cancel plan | "The account stays active until Dec 3, 2026, 12:00 AM." | — | `w4-04-cancel-confirm.png` |
@@ -119,6 +123,8 @@ No screenshot of its own; each step is a browser check of `tests/web.browser.cjs
 | 7b | a series | read the episode cards and the facts | "Every episode has a still of its own, and the title names its year, director and source" |
 | 7c | the foot of any page | Credits and licences, then Reload | "The footer opens the credits page, which gives a licence and a source for every title's pictures"; "The credits page survives a reload and no picture or file was missing" (`w1-09-credits.png`) |
 | 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
+
+Added after the review of 9 December 2026, each a browser check: "A new page starts at its top, with the title in view"; "The tab title is the page and the App name only"; "Show more reaches the older charges" (Billing History, 12 then 24); "A notice for one profile names that profile"; "The Cancel plan form offers "Keep plan" and "Cancel plan"". Every refusal check also asserts that the message holds no code.
 
 ## Other evidence
 
