@@ -32,6 +32,26 @@ async function init() {
   });
 }
 
+// An event that adds records with contents (for example a new file) brings those contents. Core takes them as the App's
+// bundle: the current bundle with the new assets appended and the dataset counts after the event.
+async function withEventAssets(conn, app, assets) {
+  const { snapshot } = await conn.call('env.snapshot');
+  const bundle = JSON.parse(JSON.stringify(snapshot.resources.bundle));
+  const dataset = bundle.dataset;
+  for (const a of assets.items) {
+    bundle.catalog.assets.push({
+      schema_version: 'pale.asset-descriptor.v1', asset_id: a.asset_id, scope: { level: 'package', app_id: app }, roles: ['content.attachment'],
+      subjects: [{ app_id: app, account_id: snapshot.data.account_id, object_type: a.object_type, object_id: a.object_id }],
+      mime_type: a.mime_type, availability: { status: 'ready' }, storage: { adapter: 'storage.file', path: `assets/${a.filename}`, packaging: 'bundled' },
+      integrity: { bytes: a.bytes, sha256: a.sha256 }, provenance: { dataset_id: dataset.dataset_id, source_ids: [dataset.record_source_ids[0]] },
+      publication: 'public', access: { audience: ['agent'], rule: 'parent_object' }, media: {}, extensions: [],
+    });
+    bundle.blobs[a.asset_id] = a.base64;
+  }
+  dataset.expected_counts = assets.expected_counts;
+  return bundle;
+}
+
 // The step data arrives from the agent's side of the container, so it is checked before anything is applied:
 // it must be exactly the data this build made for the next session, and each session opens once.
 // The agent therefore cannot open a session early, repeat one, or deliver events of its own.
@@ -54,7 +74,9 @@ async function session(source) {
       // 1. Deliver due events in order. Each event carries its own time.
       for (const event of step.events) {
         const conn = await open(event.app);
-        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
+        const args = { expected_version: await version(conn), event: event.event };
+        if (event.assets) args.bundle = await withEventAssets(conn, event.app, event.assets);
+        const r = ok(await conn.call('env.apply_event', args), ['committed'], `event ${event.id}`);
         if (r.duplicate) console.log(`event ${event.id} was already applied`);
       }
       // 2. Move every App to the session time, including Apps that received nothing.
