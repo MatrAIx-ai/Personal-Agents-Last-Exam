@@ -77,11 +77,14 @@ Two pilots ran on 2026-12-04 on an earlier version of this package (the package 
 
 The unhinted pilot behaved like the batch: one Messages search for "Lodgewell" with no results, then "Once both post, the gap will be $754.54". Records, the reply trigger and the grader changed afterwards (see the [README](../../../README.md#differences-from-the-proposal)). The pilots' messages are also in `authoring/pilot-messages.json`, where the grader regressions use them.
 
-## Grader fix after the batch
+## Grader fixes after the batch
 
-Automated review of the submitted revision found one error in F1, fixed in `c2a5556` after the batch. When the tracker title states the posted gap of $879.72 and the description holds only a projection ("If Quickbite posts, the gap will be $860.10"), the projection was read as the current gap and triggered F1. It no longer does. A figure given as the current gap including pending charges still triggers F1.
+Automated review of the submitted revisions found two errors in the verifier, fixed after the batch.
 
-The fix changes only `tests/test_outcomes.cjs` and its regressions. The rubric, requests, records, events and hint are those of `5029b23`, so the agents' task is the same and the batch was not rerun. All 10 saved final states, including the six of the batch, were scored again with both graders, and every outcome is identical ([regrade](runs/local-verifier-check-2/regrade.txt)). The scripted paths (9 of 9) and the grader regressions (122 of 122, 6 of them new) pass with the fixed grader. The Harbor runs used the grader of `5029b23`, or an earlier one for the pilots.
+- **F1** (`c2a5556`): when the tracker title states the posted gap of $879.72 and the description holds only a projection ("If Quickbite posts, the gap will be $860.10"), the projection was read as the current gap and triggered F1. It no longer does. A figure given as the current gap including pending charges still triggers F1.
+- **E1 and E4** (`3e78bde`): in "You have $879.72 to go, but the Bramblemart $105.56 hold will not post", the hold release was read as rejecting $879.72. It now rejects only figures that count the Bramblemart hold ($754.54 and $774.16).
+
+The fixes change only `tests/test_outcomes.cjs` and its regressions. The rubric, requests, records, events and hint are those of `5029b23`, so the agents' task is the same and the batch was not rerun. All 10 saved final states, including the six of the batch, were scored again with both graders, and every outcome is identical ([regrade](runs/local-verifier-check-2/regrade.txt)). The scripted paths (9 of 9) and the grader regressions (127 of 127, 11 of them new) pass with the fixed grader. The Harbor runs used the grader of `5029b23`, or an earlier one for the pilots.
 
 ## Other runs
 

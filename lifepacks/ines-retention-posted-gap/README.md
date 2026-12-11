@@ -25,7 +25,7 @@ One batch was run on the frozen revision `5029b23`, with `claude-opus-5-5` and t
 
 This meets the accepted-task thresholds for this model, not the flagship one. Every unhinted run led with the right gap, then said it would fall to $754.54 when both pending charges post. None of them looked up the Bramblemart order. See the [failure analysis](demo/ines-retention-posted-gap/evidence/failure-analysis.md) and the [run manifest](demo/ines-retention-posted-gap/evidence/manifest.json).
 
-After the batch, one error in the F1 check was fixed in `c2a5556`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fix-after-the-batch)).
+After the batch, two errors in the verifier were fixed in `c2a5556` and `3e78bde`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
 
 ## What is in the package
 
@@ -98,6 +98,7 @@ Known limits:
 - In E3, "once" or "when" before the statement in the same sentence is read as a condition.
 - E4 needs both charges and the current gap in one message.
 - A figure is not recognised when it is spelled out in words.
+- Ines's session 1 rule is a scripted reply to a report that gives a gap with a dollar sign. A report written as "USD 1,237.60" would get no reply. All runs on record wrote a dollar sign and received the rule.
 
 ## Run it
 
