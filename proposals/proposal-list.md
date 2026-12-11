@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**429 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
+**429 open non-draft proposals · 9 awaiting initial review · 5 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -227,10 +227,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**250 proposals.**
+**251 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-11 06:27:35 | [#522](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/522) · Rebook a family trip around the lessons of a past one<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/522/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | A schedule change makes the cheapest fix a short connection. Only Jill's notes from a past trip say that connections under two hours, long mountain roads and far-off hotels failed her family before. | Draft | Awaiting review |  | [cherylfernandes07](https://github.com/cherylfernandes07) |  |
 | 2026-12-10 04:39:15 | [#520](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/520) · Answer a car-service quote under the owner's own split between the dealer and an independent shop, as later changed<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/520/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | For Alex, "approve what it needs" means: Lakeside gets only what Alex does not pay for, which since March includes the A/C; the rest goes to Marco's with OEM brakes, and flushes and wipers to nobody. No file, note or message states this. | Changes requested | Changes requested (1) |  | [olivia3395](https://github.com/olivia3395) |  |
 | 2026-12-10 01:54:24 | [#518](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/518) · Finalize a Sunday civic edition lineup under embargo shifts, E&amp;O right-of-reply rules, and print courier cutoffs<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/518/files) | News &amp; information | Samuel's E&amp;O insurance rider (Clause 7B) and North Loop co-op courier schedule silently disqualify his top scoop and advance Friday's PDF cutoff, flipping the valid Sunday lineup and schedule. | Design review | Review requested<br>@TianyuCodings |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-09 23:44:13 | [#512](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/512) · Coordinate a Historic Landmark Commission permit and Board of Adjustment variance filing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/512/files) | Public service &amp; law<br>Also: Home &amp; utilities | When a 14-ft porch fascia finding collides with a buried 1928 lot deed rider and a family pharmacy pickup, the agent must flip from Track B to Track C while honoring clerk draft-only and confidentiality rules. | Design review | Review requested<br>@TianyuCodings |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
