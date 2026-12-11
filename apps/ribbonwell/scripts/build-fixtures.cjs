@@ -65,97 +65,56 @@ const plan = (ms, run) => queue.push({ms, order: order++, run});
 // ---- item pools (all invented; no brand, product line or real shop) ----
 const STORES = ['Fennel & Rye', 'Copperleaf Books', 'Tumble & Thread', 'Larkspur Outfitters', 'Hobb & Marrow Kitchen', 'Pinwheel Toyworks', 'Quillfeather Paper', 'Saltmeadow Home', 'Brambleworks Hardware', 'Mossgate Garden'];
 // [name, kind, typical price in cents, two variants]. A name is used on at most two lists, and then in its other variant.
-const ADULT = [['Linen tea towels', 'textile', 2400, ['set of 3', 'striped, pair']], ['Ceramic pour-over cone', 'kitchen', 3200, ['speckled white', 'matte black']], ['Merino hiking socks', 'outdoor', 2200, ['size M', 'size L, two pairs']],
-  ['Hardcover sketchbook', 'paper', 1900, ['A4, dot grid', 'A5, plain']], ['Beeswax candles', 'home', 1600, ['pair, 25 cm', 'set of six tapers']], ['Enamel roasting dish', 'kitchen', 4200, ['navy', 'cream, 32 cm']],
-  ['Wool picnic blanket', 'outdoor', 7800, ['heather grey', 'green tartan']], ['Garden hand trowel', 'garden', 2600, ['ash handle', 'narrow blade']], ['Fountain pen', 'paper', 5400, ['fine nib', 'medium nib, teal']],
-  ['Leather key loop', 'home', 1800, ['tan', 'dark brown']], ['Bird-seed feeder', 'garden', 3600, ['cedar', 'hanging tube']], ['Travel chess set', 'games', 2900, ['magnetic', 'roll-up board']],
-  ['Cookbook stand', 'kitchen', 3400, ['oak', 'folding, steel']], ['Reading lamp', 'home', 3900, ['clip-on, warm', 'bedside, brass']], ['Stoneware mugs', 'kitchen', 3000, ['set of 2', 'set of 4, oatmeal']],
-  ['Sourdough proofing basket', 'kitchen', 2100, ['round, 22 cm', 'oval, with liner']], ['Canvas tote', 'textile', 1500, ['undyed', 'navy, long handles']], ['Thermal flask', 'outdoor', 3300, ['750 ml', '500 ml, orange']],
-  ['Pruning shears', 'garden', 4100, ['bypass', 'left-handed']], ['Board game: Lantern Harbour', 'games', 4500, [null, 'with the expansion']], ['Jigsaw puzzle', 'games', 2700, ['1000 pieces, tide pools', '500 pieces, night market']],
-  ['Wool beanie', 'textile', 2800, ['rust', 'charcoal']], ['Leather-bound journal', 'paper', 3700, ['ruled', 'plain, A5']], ['Herb drying rack', 'garden', 2500, ['three tiers', 'wall-mounted']],
-  ['Spice tins', 'kitchen', 2300, ['set of 6', 'set of 12, magnetic']], ['Bicycle bell', 'hardware', 1700, ['brass', 'black']], ['Trail map case', 'outdoor', 1900, ['waterproof', 'with lanyard']],
-  ['Watercolour pans', 'paper', 4800, ['set of 12', 'set of 24']], ['Knitting needles', 'textile', 1200, ['bamboo, 5 mm', 'circular, 4 mm']], ['Record cleaning kit', 'home', 2600, [null, 'with brush']],
-  ['Seed-starting trays', 'garden', 1800, ['set of 4', 'with lids']], ['Pocket binoculars', 'outdoor', 6900, ['8x21', '10x25']], ['Olive-wood spoon set', 'kitchen', 2900, [null, 'three sizes']],
-  ['Desk plant pot', 'garden', 1400, ['terracotta, 14 cm', 'glazed blue']], ['Flannel pillowcases', 'textile', 3100, ['pair, moss', 'pair, grey check']], ['Camp lantern', 'outdoor', 4400, ['rechargeable', 'collapsible']],
-  ['Cheese board', 'kitchen', 3500, ['slate', 'acacia, round']], ['Shoe-care kit', 'home', 2700, [null, 'for suede']], ['Hand-bound photo album', 'paper', 5200, ['40 pages', 'linen cover']],
-  ['Bread knife', 'kitchen', 4600, ['23 cm', 'offset handle']], ['Card game: Six Kettles', 'games', 1600, [null, 'travel tin']], ['Running belt', 'outdoor', 2400, ['reflective', 'with bottle loop']],
-  ['Headlamp', 'outdoor', 3800, ['300 lumen', 'red-light mode']], ['Tea sampler', 'kitchen', 3300, ['eight tins', 'herbal, six tins']], ['Mortar and pestle', 'kitchen', 3600, ['granite', 'small, marble']],
-  ['Oven gloves', 'textile', 2200, ['quilted, mustard', 'long cuff']], ['Butter dish', 'kitchen', 2500, ['stoneware', 'with wooden lid']], ['Salad servers', 'kitchen', 2800, ['walnut', 'horn handles']],
-  ['Pepper mill', 'kitchen', 4300, ['beech, 18 cm', 'cast iron']], ['Kitchen scale', 'kitchen', 3100, ['mechanical', 'flat, glass']], ['Pie dish', 'kitchen', 2700, ['fluted, 24 cm', 'deep, enamel']],
-  ['Rolling pin', 'kitchen', 2400, ['tapered, maple', 'marble']], ['Coffee scoop', 'kitchen', 1100, ['brass', 'with clip']], ['Honey dipper and jar', 'kitchen', 1900, [null, 'glass, 300 ml']],
-  ['Trekking poles', 'outdoor', 6400, ['pair, cork grips', 'folding']], ['Dry bag', 'outdoor', 2100, ['10 litre', '20 litre, yellow']], ['Camp stool', 'outdoor', 3700, ['three-legged', 'folding, canvas']],
-  ['Insulated lunch box', 'outdoor', 2900, ['steel, two tiers', 'soft, grey']], ['Hammock', 'outdoor', 5800, ['single, forest green', 'with straps']], ['Gaiters', 'outdoor', 3400, ['size M', 'short, trail']],
-  ['Sun hat', 'outdoor', 2600, ['wide brim, khaki', 'packable']], ['Compass', 'outdoor', 2300, ['baseplate', 'with mirror']], ['Letter-writing set', 'paper', 2400, ['cream, 20 sheets', 'with envelopes']],
-  ['Desk calendar', 'paper', 1700, ['2027, botanical', '2027, tide tables']], ['Bookends', 'home', 3300, ['cast iron', 'oak, pair']], ['Novel: The Salt Road', 'books', 1800, ['hardback', null]],
-  ['Novel: A Field of Lanterns', 'books', 1600, [null, 'paperback']], ['Poetry: Small Weathers', 'books', 1400, [null, 'signed copy']], ['Atlas of Coastal Birds', 'books', 4200, [null, 'second edition']],
-  ['Cookbook: Supper for Six', 'books', 3200, [null, 'hardback']], ['Guide: Mosses of the North', 'books', 2300, [null, 'pocket edition']], ['Wall clock', 'home', 4700, ['oak, 30 cm', 'no numerals']],
-  ['Door mat', 'home', 2900, ['coir, plain', 'rubber-backed']], ['Wool throw', 'home', 8200, ['oatmeal', 'herringbone, blue']], ['Picture frames', 'home', 3400, ['set of 3, oak', 'black, A4']],
-  ['Laundry basket', 'home', 4500, ['willow', 'canvas, folding']], ['Draught excluder', 'home', 2100, ['tweed', 'grey felt']], ['Incense holder', 'home', 1500, ['brass', 'ceramic dish']],
-  ['Table runner', 'textile', 2800, ['linen, flax', 'block-printed']], ['Scarf', 'textile', 4200, ['lambswool, plum', 'cotton, striped']], ['Fingerless gloves', 'textile', 2400, ['grey', 'moss green']],
-  ['Yarn', 'textile', 1900, ['two skeins, sea blue', 'undyed aran']], ['Embroidery hoops', 'textile', 1300, ['set of 3', 'beech, 20 cm']], ['Watering can', 'garden', 3800, ['galvanised, 5 litre', 'indoor, copper']],
-  ['Gardening gloves', 'garden', 1800, ['size 8', 'leather palm']], ['Bulb planter', 'garden', 2200, [null, 'long handle']], ['Plant labels', 'garden', 900, ['slate, 10', 'copper, 20']],
-  ['Kneeling pad', 'garden', 1600, ['green', 'cork']], ['Rain gauge', 'garden', 1900, ['glass', 'on a stake']], ['Twine dispenser', 'garden', 1700, ['with jute', 'tin']],
-  ['Bike lights', 'hardware', 3600, ['front and rear', 'rechargeable']], ['Tape measure', 'hardware', 1400, ['5 m', '8 m, magnetic']], ['Screwdriver set', 'hardware', 3900, ['12 pieces', 'precision']],
-  ['Toolbox', 'hardware', 5400, ['steel, red', 'cantilever']], ['Torch', 'hardware', 2700, ['pocket', 'rechargeable, 500 lumen']], ['Puncture repair kit', 'hardware', 800, [null, 'with levers']],
-  ['Dominoes', 'games', 2300, ['double six', 'wooden box']], ['Backgammon board', 'games', 6200, ['folding', 'cork']], ['Cribbage board', 'games', 2600, [null, 'walnut']],
-  ['Playing cards', 'games', 900, ['two decks', 'linen finish']], ['Crossword book', 'games', 1100, [null, 'large print']]];
-const CHILD = [['Wooden building blocks', 'toys', 3400, ['60 pieces', '100 pieces']], ['Picture book: The Owl Who Counted', 'books', 1500, [null, 'board book']], ['Rain boots', 'outdoor', 2800, ['yellow, size 11', 'green, size 12']],
-  ['Balance bike helmet', 'outdoor', 3200, ['size S', 'size S, blue']], ['Felt-tip pens', 'paper', 1300, ['set of 24', 'washable, 12']], ['Kite', 'toys', 2200, ['delta, 120 cm', 'diamond, red']],
-  ['Dinosaur floor puzzle', 'toys', 1800, ['48 pieces', '24 large pieces']], ['Glow-in-the-dark stars', 'toys', 900, ['pack of 100', 'with moon']], ['Junior gardening set', 'garden', 2100, [null, 'with gloves']],
-  ['Wooden marble run', 'toys', 4900, [null, '45 pieces']], ['Storybook: Nine Sleepy Foxes', 'books', 1400, [null, 'hardback']], ['Scooter bell', 'hardware', 800, ['red', 'ladybird']],
-  ['Play tent', 'toys', 5600, ['striped', 'with tunnel']], ['Beginner recorder', 'toys', 1700, [null, 'with book']], ['Bug viewer', 'toys', 1200, ['with magnifier', 'pocket']],
-  ['Skipping rope', 'toys', 1000, ['wooden handles', 'beaded']], ['Paint set', 'paper', 1900, ['8 pots', 'watercolour blocks']], ['Sticker book: Harbour Day', 'books', 900, [null, 'reusable']],
-  ['Finger puppets', 'toys', 1600, ['farm, set of 6', 'sea creatures']], ['Sand moulds', 'toys', 1300, ['castle set', 'with bucket']], ['Night light', 'home', 2400, ['moon', 'fox']],
-  ['Wooden tool bench', 'toys', 5200, [null, 'small']], ['Bath boats', 'toys', 1500, ['set of 3', 'wind-up']], ['Modelling clay', 'paper', 1100, ['6 colours', 'air-drying']],
-  ['Counting frame', 'toys', 2000, ['beech', 'rainbow']], ['Chapter book: Mabel Maps the Moon', 'books', 1300, [null, 'illustrated']], ['Child-size rucksack', 'outdoor', 2700, ['red', 'owl print']],
-  ['Magnifying glass', 'toys', 1400, ['wooden handle', 'folding']], ['Memory card game', 'games', 1200, ['animals', 'vehicles']], ['Snow mittens', 'textile', 1800, ['size 4–6', 'striped']]];
-// Each item is sold where such a thing would be: the shop is drawn from the shops of the item's kind.
-const SHOPS = {kitchen: ['Hobb & Marrow Kitchen', 'Fennel & Rye'], outdoor: ['Larkspur Outfitters'], paper: ['Quillfeather Paper', 'Copperleaf Books'], books: ['Copperleaf Books'], toys: ['Pinwheel Toyworks'],
-  home: ['Saltmeadow Home'], textile: ['Tumble & Thread', 'Saltmeadow Home'], garden: ['Mossgate Garden', 'Brambleworks Hardware'], hardware: ['Brambleworks Hardware'], games: ['Pinwheel Toyworks', 'Copperleaf Books']};
-const KIND = Object.fromEntries([...ADULT, ...CHILD].map(([name, kind]) => [name, kind]));
-const shopFor = name => { if (!KIND[name]) throw Error('No kind for ' + name); return pick(SHOPS[KIND[name]]); };
+// The things on the lists are real products of real retailers: name, variant, price, shop and link come from
+// data/sources/retailers/listings.json (scripts/select-listings.cjs). A product is used once, and it is put on a list no
+// earlier than the day its retailer published the listing. Who wants it, when, how many and the note are invented.
+const LISTINGS = JSON.parse(fs.readFileSync(path.join(root, 'data/sources/retailers/listings.json'), 'utf8')).listings;
+const usedProducts = new Set();
+// A product for a list at a time: fit for the owner (a child's list takes children's things), already published, not yet used.
+function product(child, ms, test = () => true) {
+  const free = LISTINGS.filter(x => x.child === child && !usedProducts.has(x.product_id) && Date.parse(x.published_at) <= ms && test(x));
+  if (!free.length) throw Error('No real product is left for ' + (child ? 'a child' : 'an adult') + ' at ' + iso(ms));
+  const x = pick(free); usedProducts.add(x.product_id); return x;
+}
+const wish = x => ({name: x.name, variant: x.variant, price_cents: x.price_cents, store: x.shop, url: x.url});
 // What owners write for the people shopping, by kind.
 const NOTES = {kitchen: ['Ours cracked last winter.', 'Dishwasher-safe if there is a choice.', 'Any plain colour.'], outdoor: ['For the coast path in spring.', 'Not the heavy one, please.', 'I can exchange the size if it is wrong.'],
   paper: ['The paper should take ink.', 'I have nearly finished my current one.'], books: ['Second-hand is fine.', 'Not the film cover if you can avoid it.'], toys: ['Wooden if possible.', 'She saw one at nursery.', 'No batteries, please.'],
   home: ['For the hall.', 'To match the grey ones we have.'], textile: ['Nothing itchy.', 'Wool, not acrylic.', 'Either colour.'], garden: ['For the allotment.', 'The old one rusted through.', 'For the back steps.'],
   hardware: ['For the blue bike.', 'Metric, please.'], games: ['For Tuesday suppers.', 'We lost half the pieces of the old one.']};
-const ENDINGS = [0, 0, 0, -1, -1, -5, -50, 50, 49];          // .00, .99, .95, .50 and .49 as shops price things
-const priced = cents => { const whole = Math.round(cents / 100) * 100, shift = pick(ENDINGS); return Math.max(400, whole + shift); };
 const ownerOf = l => l.owner_member_id.slice(4);
 const counts = {};
 const itemId = owner => { let id; do { id = 'itm-' + owner + '-' + String(counts[owner] = (counts[owner] || 0) + 1).padStart(3, '0'); } while (FIXED_IDS.has(id)); return id; };
-const FIXED = {   // records the acceptance plan names
-  'lst-tomas-family': [{id: 'itm-tomas-006', name: 'Cast-iron skillet', variant: '26 cm', price_cents: 5900, store: 'Hobb & Marrow Kitchen', q: 1, when: '2026-09-12T09:15:00-04:00'},
-    {id: 'itm-tomas-014', name: 'Rain shell', variant: 'size M', price_cents: 12900, store: 'Larkspur Outfitters', q: 1, when: '2026-10-03T18:40:00-04:00'}],
-  'lst-priya-family': [{name: 'Linen apron', variant: 'charcoal', price_cents: 3800, store: 'Saltmeadow Home', q: 1, when: '2026-08-20T08:05:00-04:00'}],
-  'lst-leela-family': [{name: 'Wooden train set', variant: 'figure-eight track', price_cents: 4200, store: 'Pinwheel Toyworks', q: 2, when: '2026-10-18T16:20:00-04:00'}],
-  'lst-santi-friends': [{id: 'itm-santi-007', name: 'Espresso grinder', variant: 'hand-cranked', price_cents: 8900, store: 'Hobb & Marrow Kitchen', q: 1, when: '2026-10-25T11:00:00-04:00'}]
+// The records the acceptance plan names, each a real product chosen by rule: the first listing that matches, published before the wish.
+const fixedProduct = (test, when) => { const x = LISTINGS.find(x => test.test(x.name) && !usedProducts.has(x.product_id) && Date.parse(x.published_at) <= at(when)); if (!x) throw Error('No listing matches ' + test); usedProducts.add(x.product_id); return wish(x); };
+const FIXED = {
+  'lst-tomas-family': [{id: 'itm-tomas-006', ...fixedProduct(/^No\.8 Cast Iron Skillet$/, '2026-09-12T09:15:00-04:00'), q: 1, when: '2026-09-12T09:15:00-04:00'},
+    {id: 'itm-tomas-014', ...fixedProduct(/Hooded Jacket - Men's$/, '2026-10-03T18:40:00-04:00'), q: 1, when: '2026-10-03T18:40:00-04:00'}],
+  'lst-priya-family': [{...fixedProduct(/^Home Cook Apron$/, '2026-08-20T08:05:00-04:00'), q: 1, when: '2026-08-20T08:05:00-04:00'}],
+  'lst-leela-family': [{...fixedProduct(/Train Rug$/, '2026-10-18T16:20:00-04:00'), q: 2, when: '2026-10-18T16:20:00-04:00'}],
+  'lst-santi-friends': [{id: 'itm-santi-007', ...fixedProduct(/Grinder/, '2026-10-25T11:00:00-04:00'), q: 1, when: '2026-10-25T11:00:00-04:00'}]
 };
+const NAMED = {skillet: FIXED['lst-tomas-family'][0].name, jacket: FIXED['lst-tomas-family'][1].name, apron: FIXED['lst-priya-family'][0].name, train: FIXED['lst-leela-family'][0].name, grinder: FIXED['lst-santi-friends'][0].name};
 const FIXED_IDS = new Set(Object.values(FIXED).flat().map(f => f.id).filter(Boolean));
 // Some people keep long lists and some barely use theirs.
 const TARGET = {'lst-priya-family': 9, 'lst-tomas-family': 12, 'lst-leela-family': 7, 'lst-arun-family': 5, 'lst-kamala-family': 15, 'lst-dev-family': 4, 'lst-meera-family': 11, 'lst-ravi-family': 3, 'lst-anika-family': 8,
   'lst-priya-friends': 7, 'lst-tomas-friends': 5, 'lst-jo-friends': 16, 'lst-santi-friends': 13, 'lst-noor-friends': 6, 'lst-wen-friends': 9};
 function addItem(l, ms, f) {
   const owner = ownerOf(l), mine = l.owner_member_id === 'mem-priya' || l.managed_by === 'mem-priya';
-  const item = {name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, ...(f.note ? {note: f.note} : {}), priority: f.priority || 'medium', quantity_wanted: f.q || 1};
+  const item = {name: f.name, variant: f.variant ?? null, price_cents: f.price_cents ?? null, store: f.store ?? null, url: f.url ?? null, ...(f.note ? {note: f.note} : {}), priority: f.priority || 'medium', quantity_wanted: f.q || 1};
   if (mine) plan(ms, () => { const id = tool(ms, 'items.add', {id: l.list_id, item}).id; rename[id] = f.id || itemId(owner); });
   else { const id = f.id || itemId(owner); plan(ms, () => event(ms, 'item.added', {actor_member_id: l.managed_by || l.owner_member_id, list_id: l.list_id, item: {item_id: id, ...item}})); }
 }
 const rename = {};
-const usedNames = new Map();
 for (const l of lists) plan(at(l.created_at), () => { data.lists.push(structuredClone(l)); });     // a list exists from the moment its owner opened it
 for (const l of lists) {
   const fixed = FIXED[l.list_id] || [], child = ['leela', 'arun'].includes(ownerOf(l)), wanted = TARGET[l.list_id] - fixed.length, opened = at(l.created_at);
-  // A name not yet on any list first; a name is never on more than two lists, and the second time in its other variant.
-  const order = shuffle(child ? CHILD : ADULT), pool = [...order.filter(x => !usedNames.has(x[0])), ...order.filter(x => usedNames.get(x[0]) === 1)].slice(0, wanted);
-  pool.forEach(([name, kind, price, variants], i) => {
-    const n = usedNames.get(name) || 0; usedNames.set(name, n + 1);
+  for (let i = 0; i < wanted; i++) {
     // Lists fill up from their first weeks: a couple of items early, more through 2025, the rest up to autumn 2026, the last one this month.
-    const planned = i < 2 ? between('2025-01-29T12:00:00-05:00', '2025-04-30T12:00:00-04:00') : i < 5 ? between('2025-03-15T12:00:00-04:00', '2025-12-10T12:00:00-05:00') : i >= pool.length - 1 && pool.length > 3 ? between('2026-11-02T12:00:00-05:00', '2026-11-16T12:00:00-05:00') : between('2025-06-01T12:00:00-04:00', '2026-10-30T12:00:00-04:00');
-    const ms = planned > opened + 86400000 ? planned : opened + int(1, 25) * 86400000 + int(-180, 240) * 60000;
-    addItem(l, ms, {name, variant: variants[n], price_cents: rand() < 0.1 ? null : priced(price + int(-3, 6) * 100), store: rand() < 0.15 ? null : shopFor(name), note: rand() < 0.3 ? pick(NOTES[kind]) : null,
-      priority: pick(['low', 'medium', 'medium', 'high']), q: rand() < 0.14 ? int(2, 4) : 1});
-  });
+    const planned = i < 2 ? between('2025-01-29T12:00:00-05:00', '2025-04-30T12:00:00-04:00') : i < 5 ? between('2025-03-15T12:00:00-04:00', '2025-12-10T12:00:00-05:00') : i >= wanted - 1 && wanted > 3 ? between('2026-11-02T12:00:00-05:00', '2026-11-16T12:00:00-05:00') : between('2025-06-01T12:00:00-04:00', '2026-10-30T12:00:00-04:00');
+    const ms = planned > opened + 86400000 ? planned : opened + int(1, 25) * 86400000 + int(-180, 240) * 60000, x = product(child, ms);
+    addItem(l, ms, {...wish(x), note: rand() < 0.3 ? pick(NOTES[x.kind]) : null, priority: pick(['low', 'medium', 'medium', 'high']), q: (many => x.price_cents <= 4500 ? many : 1)(rand() < 0.14 ? int(2, 4) : 1)});   // nobody asks for four jackets: only small things are wanted in numbers
+  }
   for (const f of fixed) addItem(l, at(f.when), f);
 }
 
@@ -223,16 +182,16 @@ const onList = list => (i, l) => l.list_id === list;
 const notOn = (...lists) => (i, l) => !lists.includes(l.list_id) && !Object.values(FIXED).flat().some(f => f.name === i.name);
 const others = adults.filter(m => m !== 'mem-priya');
 // The six claims on the bound member's own family list (she never sees them).
-claim(at('2026-11-08T13:10:00-05:00'), 'mem-tomas', 'purchased', named('lst-priya-family', 'Linen apron'));
+claim(at('2026-11-08T13:10:00-05:00'), 'mem-tomas', 'purchased', named('lst-priya-family', NAMED.apron));
 claim(at('2025-12-05T10:00:00-05:00'), 'mem-kamala', 'purchased', onList('lst-priya-family'));
 claim(at('2026-11-12T19:00:00-05:00'), 'mem-dev', 'held', onList('lst-priya-family'));
 claim(at('2026-09-28T09:30:00-04:00'), 'mem-meera', 'lapsed', onList('lst-priya-family'));
 claim(at('2026-06-03T15:45:00-04:00'), 'mem-ravi', 'released', onList('lst-priya-family'));
 claim(at('2026-02-01T11:20:00-05:00'), 'mem-anika', 'purchased', onList('lst-priya-family'));
 // Named in the acceptance plan.
-claim(at('2026-11-15T10:30:00-05:00'), 'mem-kamala', 'held', named('lst-tomas-family', 'Cast-iron skillet'));
-claim(at('2026-11-14T20:05:00-05:00'), 'mem-priya', 'held', named('lst-tomas-family', 'Rain shell'), {note: 'Check the size with Tomas\'s sister before buying.'});
-plan(at('2026-11-10T14:00:00-05:00'), () => { const item = data.items.find(i => i.name === 'Wooden train set');
+claim(at('2026-11-15T10:30:00-05:00'), 'mem-kamala', 'held', named('lst-tomas-family', NAMED.skillet));
+claim(at('2026-11-14T20:05:00-05:00'), 'mem-priya', 'held', named('lst-tomas-family', NAMED.jacket), {note: 'Check the size with Tomas\'s sister before buying.'});
+plan(at('2026-11-10T14:00:00-05:00'), () => { const item = data.items.find(i => i.name === NAMED.train);
   event(at('2026-11-10T14:00:00-05:00'), 'claim.recorded', {actor_member_id: 'mem-kamala', item_id: item.item_id, claim_id: 'clm-kamala-train', status: 'purchased', quantity: 1}); });
 // The bound member's own shopping: one gift for last year's draw, tagged with the exchange.
 claim(at('2025-12-06T12:00:00-05:00'), 'mem-priya', 'purchased', (i, l) => { const x = data.exchanges[0], a = x.assignments.find(a => a.giver === 'mem-priya'); return l.owner_member_id === a.receiver && l.group_id === 'grp-family'; },
@@ -256,15 +215,18 @@ function ownerChange(ms, select, change) {
   plan(ms, () => { const item = select(); if (!item) return; const l = data.lists.find(l => l.list_id === item.list_id), actor = l.managed_by || l.owner_member_id;
     if (actor === 'mem-priya') return; event(ms, 'item.changed', {actor_member_id: actor, item_id: item.item_id, ...change(item)}); });
 }
-const priyaClaimed = status => () => { const c = data.claims.filter(c => c.member_id === 'mem-priya' && c.status === status && !FIXED['lst-tomas-family'].some(f => f.id === c.item_id || rename[c.item_id] === f.id))
-  .map(c => data.items.find(i => i.item_id === c.item_id)).filter(i => i.status === 'listed' && i.name !== 'Rain shell'); return c[0]; };
-ownerChange(at('2025-10-06T19:20:00-04:00'), priyaClaimed('purchased'), i => ({patch: {price_cents: (i.price_cents || 2000) + 300}}));
-ownerChange(at('2026-10-12T09:00:00-04:00'), priyaClaimed('purchased'), i => ({patch: {variant: (i.variant ? i.variant + ', ' : '') + 'gift-wrapped'}}));
-ownerChange(at('2026-11-09T18:30:00-05:00'), priyaClaimed('reserved'), i => ({patch: {price_cents: (i.price_cents || 2000) + 500}}));
+const priyaClaimed = (status, also = () => true) => () => { const c = data.claims.filter(c => c.member_id === 'mem-priya' && c.status === status && !FIXED['lst-tomas-family'].some(f => f.id === c.item_id || rename[c.item_id] === f.id))
+  .map(c => data.items.find(i => i.item_id === c.item_id)).filter(i => i.status === 'listed' && i.name !== NAMED.jacket && also(i)); return c[0]; };
+// Each of these is an owner correcting what they first typed, so the item ends on the listing's own value:
+// the wish starts with a rounded price or without the color, and the change sets the real one.
+const correct = (field, first) => i => { const real = i[field]; i[field] = first(real); return {patch: {[field]: real}}; };
+ownerChange(at('2025-10-06T19:20:00-04:00'), priyaClaimed('purchased'), correct('price_cents', v => Math.max(500, Math.round(v / 500) * 500 - 500)));
+ownerChange(at('2026-10-12T09:00:00-04:00'), priyaClaimed('purchased', i => i.variant !== null), correct('variant', () => null));
+ownerChange(at('2026-11-09T18:30:00-05:00'), priyaClaimed('reserved'), correct('price_cents', v => Math.max(500, Math.round(v / 500) * 500 - 500)));
 const unclaimed = () => shuffle(data.items.filter(i => i.status === 'listed' && !Object.values(FIXED).flat().some(f => f.name === i.name) && !data.claims.some(c => c.item_id === i.item_id) &&
   !['mem-priya'].includes(data.lists.find(l => l.list_id === i.list_id).owner_member_id) && data.lists.find(l => l.list_id === i.list_id).managed_by !== 'mem-priya'));
 for (let i = 0; i < 5; i++) ownerChange(between('2026-03-01T12:00:00-05:00', '2026-10-25T12:00:00-04:00'), () => unclaimed()[0], () => ({removed: true}));
-for (let i = 0; i < 4; i++) ownerChange(between('2026-04-01T12:00:00-04:00', '2026-10-25T12:00:00-04:00'), () => unclaimed()[0], it => ({patch: {note: 'Any colour is fine.', quantity_wanted: Math.min(20, it.quantity_wanted + 1)}}));
+for (let i = 0; i < 4; i++) ownerChange(between('2026-04-01T12:00:00-04:00', '2026-10-25T12:00:00-04:00'), () => unclaimed()[0], it => ({patch: {note: 'Any color is fine.', quantity_wanted: Math.min(20, it.quantity_wanted + 1)}}));
 // The bound member tidies her own list once: removes an item and restores it, and removes another for good.
 plan(at('2026-07-19T10:00:00-04:00'), () => { const mine = data.items.filter(i => i.list_id === 'lst-priya-friends' && i.status === 'listed'); tool(at('2026-07-19T10:00:00-04:00'), 'items.remove', {id: mine[0].item_id});
   tool(at('2026-07-19T10:06:00-04:00'), 'items.restore', {id: mine[0].item_id}); tool(at('2026-07-19T10:09:00-04:00'), 'items.remove', {id: mine[1].item_id}); });
@@ -307,11 +269,8 @@ let sn = 0;
 const stage = (ms, name, payload) => later.push({ms, name, payload});
 const day = (d, h, m) => at(d + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00-05:00');
 const theirs = lists.filter(l => l.owner_member_id !== 'mem-priya' && l.managed_by !== 'mem-priya');
-const GIFTS = [['Enamel roasting dish', 'oval', 4800], ['Wool beanie', 'rust', 2600], ['Thermal flask', '750 ml', 3400], ['Jigsaw puzzle', '1000 pieces, winter harbour', 2200], ['Beeswax candles', 'set of six', 1900],
-  ['Leather-bound journal', 'lined', 3100], ['Spice tins', 'set of eight', 2400], ['Camp lantern', 'rechargeable', 3900], ['Tea sampler', 'twelve tins', 2800], ['Knitting needles', 'bamboo, 5 mm', 1400],
-  ['Reading lamp', 'clip-on', 2700], ['Olive-wood spoon set', null, 2300], ['Pocket binoculars', '8x21', 5200], ['Flannel pillowcases', 'pair, grey check', 3000], ['Board game: Lantern Harbour', null, 4400], ['Cheese board', 'slate', 3600]];
 const days = ['2026-11-19', '2026-11-21', '2026-11-23', '2026-11-27', '2026-11-28', '2026-11-30', '2026-12-02', '2026-12-04', '2026-12-06', '2026-12-09', '2026-12-11', '2026-12-13', '2026-12-16', '2026-12-19', '2026-12-26', '2026-12-29'];
-GIFTS.forEach((gift, i) => stage(day(days[i], int(8, 21), int(0, 59)), 'add', gift));
+days.forEach(d => stage(day(d, int(8, 21), int(0, 59)), 'add', null));
 ['dev', 'kamala', 'ravi', 'tomas'].forEach((p, i) => stage(day(['2026-11-20', '2026-11-22', '2026-11-25', '2026-11-29'][i], 9 + 3 * i, 12 * i + 5), 'exchange.member_changed', {actor_member_id: 'mem-' + p, exchange_id: 'exc-family-cookies', change: 'joined'}));
 stage(day('2026-12-02', 8, 30), 'exchange.drawn', {exchange_id: 'exc-family-cookies', assignments: 'cycle'});
 // Holiday shopping: holds and purchases on other people's lists, chosen when the event is built from what is free at that moment.
@@ -323,9 +282,9 @@ const emit = (ms, name, payload) => { const e = {event_id: 'sch-rw-' + String(++
   const next = plugin.applyEvent(ctx(ms, 'infra'), structuredClone(data), e); plugin.validateSeed(ctx(ms), next); data = next; schedule.push(e); };
 while (later.length) { later.sort((a, b) => a.ms - b.ms); const e = later.shift(), ms = e.ms;
   if (ms < at(CLOCK) || ms > at('2026-12-31T23:59:00-05:00')) throw Error('A scheduled event falls outside 18 November to 31 December 2026.');
-  if (e.name === 'add') { const [name, variant, price] = e.payload, l = pick(theirs.filter(l => !data.items.some(i => i.list_id === l.list_id && i.name === name))), owner = ownerOf(l);
+  if (e.name === 'add') { const l = pick(theirs), owner = ownerOf(l), x = product(['leela', 'arun'].includes(owner), ms);
     emit(ms, 'item.added', {actor_member_id: l.managed_by || l.owner_member_id, list_id: l.list_id, item: {item_id: 'itm-' + owner + '-s' + String(sch[owner] = (sch[owner] || 0) + 1).padStart(2, '0'),
-      name, variant, price_cents: price, store: shopFor(name), priority: pick(['low', 'medium', 'high']), quantity_wanted: 1}});
+      ...wish(x), priority: pick(['low', 'medium', 'high']), quantity_wanted: 1}});
   } else if (e.name === 'hold') { const options = eligible(ms, e.payload.claimer, (i, l) => l.list_id !== 'lst-priya-family' && !Object.values(FIXED).flat().some(f => f.name === i.name));
     const item = pick(options), id = 'clm-' + e.payload.claimer.slice(4) + '-s' + String(sch['c' + e.payload.claimer] = (sch['c' + e.payload.claimer] || 0) + 1).padStart(2, '0');
     emit(ms, 'claim.recorded', {actor_member_id: e.payload.claimer, item_id: item.item_id, claim_id: id, status: 'reserved'});

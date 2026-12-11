@@ -26,7 +26,7 @@ const MATERIAL = ['name', 'variant', 'price_cents', 'store'];
 const member = obj({member_id: ID, name: text(100), person_id: nul(ID)});
 const group = obj({group_id: ID, name: text(100), member_ids: arr(ID, 12, {uniqueItems: true})});
 const list = obj({list_id: ID, owner_member_id: ID, group_id: ID, managed_by: nul(ID), occasion_name: nul(text(100)), occasion_date: nul(TS), created_at: TS});
-const itemFields = {name: text(120), variant: nul(text(120)), price_cents: nul(cents), store: nul(text(120)), note: nul(text(500)), priority: PRIORITY, quantity_wanted: {type: 'integer', minimum: 1, maximum: 20}};
+const itemFields = {name: text(120), variant: nul(text(120)), price_cents: nul(cents), store: nul(text(120)), url: nul({type: 'string', minLength: 9, maxLength: 300, pattern: '^https://[^\\s]+$'}), note: nul(text(500)), priority: PRIORITY, quantity_wanted: {type: 'integer', minimum: 1, maximum: 20}};
 const item = obj({item_id: ID, list_id: ID, ...itemFields, status: {enum: ['listed', 'removed']}, created_at: TS, updated_at: TS});
 const claim = obj({claim_id: ID, member_id: ID, item_id: ID, quantity: {type: 'integer', minimum: 1, maximum: 20}, status: {enum: ['reserved', 'purchased', 'released']},
   reserved_until: nul(TS), note: nul(text(500)), for_exchange_id: nul(ID), changed_fields: arr({enum: [...MATERIAL, 'removed']}, 5, {uniqueItems: true}), created_at: TS, updated_at: TS});
