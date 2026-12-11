@@ -33,14 +33,40 @@ PYTHONPATH="$PWD/authoring" harbor run -p /tmp/manuscript-harbor \
   -a manuscript_harbor:AuditControls --ak mode=allowed
 ```
 
-For additional fresh trials set `mode=denied`, `mode=missing` or `mode=nop`. The missing-record control is deliberately unscored. For a future model batch, `manuscript_harbor:AuditedClaudeCode` limits Claude Code to the three declared MCP servers using the native CLI's restricted tool list and explicit MCP config. The no-model controls are the validated path for this revision. Freeze the provider and toolchain before the model batch and verify the actual model launcher at that point. [Claude Code CLI flags](https://code.claude.com/docs/en/cli-reference).
+For additional fresh trials set `mode=denied`, `mode=missing` or `mode=nop`. The missing-record control is deliberately unscored.
 
-## Codex evaluation
+## Direct Responses API evaluation
 
-The audited Codex 0.174.0 launcher in `authoring/codex/` runs GPT-6.2 Astra at high reasoning effort through the same three MCP services. It cross-checks each session's CLI shell requests against the protected journal before recording coverage. The loopback preflight exercises the real CLI and task runner with a deterministic, no-inference Responses fixture.
+The approved agent entry point is `adapter:ResponsesAgent` in `authoring/responses/`. It runs in Harbor 0.27.0 and calls the OpenAI Responses API with `gpt-6.2-astra` at high reasoning effort and the Standard service tier. Each of the three sessions has a 1,800-second agent timeout. The Harbor runner supplies each session prompt. The existing Files and chat services carry authorized history and dated state across sessions. The fixed hint enters only the third session of the hinted variant.
 
-The [fork's manual workflow](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/workflows/pr380-codex.yml) takes an exact task commit SHA. Its default `preflight` mode pulls the two images in `authoring/codex/image-lock.json`, verifies the compiled environment hashes, and checks the install path and three-session shell audit offline. The locked OCI digests retain the exact runtime layers, including Debian and TeX dependencies. Hinted and unhinted images use the same toolchain with distinct admission receipts. Each image stores the corresponding admission nonces in a root-only file so the workflow can recreate matching session payloads after compilation.
+The adapter publishes the task's Files, chat and restricted shell operations as function tools. It sends requests to the stdio services as the unprivileged agent and records their replies. The API key stays on the controller, which connects to the official Responses endpoint. The manuscript container has no network access. For each session, the controller matches its shell calls and replies to the protected service journal before issuing the F1 coverage receipt. A recorded forbidden attempt still reaches the verifier and triggers F1. A missing or mismatched journal prevents coverage.
 
-The `evaluate` mode uses the fork's `OPENAI_API_KEY` only for the model step. It runs five independent unhinted trials and one hinted trial, with 1,800 seconds per session. The workflow archives each trial's outcome and audit evidence. The preflight records infrastructure behavior. Paid model performance is measured separately.
+### Offline preflight
+
+Run from this LifePack directory on a Linux host with Docker, Harbor 0.27.0, and the dependency snapshots in `manifest.json`. The fixture replaces the model response boundary, so its requests cost zero. It uses the exercised adapter, actual tools, dated state and separate Harbor verifier.
+
+```sh
+out=$(mktemp -d)
+node authoring/build.cjs "$out/unhinted"
+node authoring/build.cjs "$out/hinted" --hinted
+export PYTHONPATH="$PWD/authoring/responses:$PWD/authoring"
+export HARBOR_TELEMETRY=0
+
+for mode in allowed denied missing hinted; do
+  task="$out/unhinted"
+  if [ "$mode" = hinted ]; then task="$out/hinted"; fi
+  env -u OPENAI_API_KEY harbor run --yes --max-retries 0 -p "$task" \
+    -a offline:OfflineResponses -m openai/gpt-6.2-astra --ak mode="$mode" \
+    --jobs-dir "$out/jobs" --job-name "$mode"
+done
+
+python authoring/responses/check_offline.py "$out/jobs"
+```
+
+The reference controls in the previous section exercise full deliverable scoring. The Responses fixture exercises tool execution, session progression, hint placement and audit behavior with a small local PDF. [Validation evidence](demo/scoped-manuscript-revision/evidence/README.md)
+
+### Earlier Codex evaluation
+
+The previous Codex launcher and image lock are under `authoring/codex/`. The archived [December 11 quota interruption](demo/scoped-manuscript-revision/evidence/openai-2026-12-11-quota/README.md) contains its partial trace, scoring status and measured usage.
 
 Approved design owner: Shi Bo (@shibo769). No actual manuscript, researcher conversations or third-party data are included. Code and fixture sources follow the repository's MIT license; TeX, rendering and Python dependencies retain their own licenses.
