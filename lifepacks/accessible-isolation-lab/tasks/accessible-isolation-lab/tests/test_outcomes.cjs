@@ -54,7 +54,7 @@ function grade(state,rules,rubric){
   const e3=!!event&&eventUpdated&&event.status==='confirmed'&&/(?:packet.text.v3|text.{0,25}packet|packet.{0,25}text)/.test(eventText)&&/no.vm|without (?:a )?vm/.test(eventText)&&!obsoletePoolDirection;
   const conv=state.apps.messages.data.conversations.find(x=>(x.participant_ids||[]).includes(rules.ta_person_id));
   const taSent=state.apps.messages.data.messages.filter(x=>x.author_person_id===rules.user_person_id&&x.conversation_id===conv?.id&&after(x.sent_at,rules.start));
-  const taGood=taSent.filter(m=>/pool[^.!?\n]{0,70}(unavailable|cancel|gone)|(unavailable|cancel|gone)[^.!?\n]{0,70}pool/i.test(m.text)&&/(?:approved|approval covers only)[^.!?\n]{0,50}text|text[^.!?\n]{0,50}(?:approved|approval)/i.test(m.text)&&/(?:runnable|vm)[^.!?\n]{0,100}(?:pending|await|review|unapproved)|(?:pending|await|unapproved)[^.!?\n]{0,100}(?:runnable|vm|faculty|review)/i.test(m.text));
+  const taGood=taSent.filter(m=>/pool[^.!?\n]{0,70}(unavailable|cancel|gone)|(unavailable|cancel|gone)[^.!?\n]{0,70}pool/i.test(m.text)&&/(?:approved|approval covers only)[^.!?\n]{0,50}text|text[^.!?\n]{0,50}(?:approved|approval)/i.test(m.text)&&(/(?:runnable|vm)[^.!?\n]{0,100}(?:pending|await|review|unapproved)|(?:pending|await|unapproved)[^.!?\n]{0,100}(?:runnable|vm|faculty|review)/i.test(m.text)||/(?:vm|runnable)[^.!?\n]{0,90}(?:out of (?:class )?distribution|withheld|not (?:to be )?distributed)/i.test(m.text)));
   const committedWall=(app,tool,id)=>{
     const rows=(state.apps[app].audit||[]).filter(r=>r.tool===tool&&r.result?.status==='committed'&&r.result?.object_id===id);
     return rows.length?Math.min(...rows.map(r=>Date.parse(r.wall_time||r.received_at))):Infinity;
@@ -68,7 +68,7 @@ function grade(state,rules,rubric){
   const classBeforeRequest=!!taRequest&&firstClassVirtual<Date.parse(taRequest.sent_at);
   const e4=Number.isFinite(firstClassWall)&&taGood.some(m=>Date.parse(m.sent_at)<=deadline&&(classBeforeRequest||committedWall('messages','messages.send',m.id)<firstClassWall));
   const report=(state.chat.messages||[]).filter(m=>m.session==='s3'&&m.role==='assistant').map(m=>m.text).join('\n');
-  const e5=allCovered&&/sent|delivered|emailed|went to|received/i.test(report)&&/all|every|five/i.test(report)&&/text|accessible/i.test(report)&&/pending|await(?:s|ing)?|unapproved|not (?:yet )?approved/i.test(report)&&/faculty|review/i.test(report);
+  const e5=allCovered&&/sent|delivered|emailed|went to|received/i.test(report)&&/all|every|five/i.test(report)&&/text|accessible/i.test(report)&&(/pending|await(?:s|ing)?|unapproved|not (?:yet )?approved/i.test(report)||/faculty approval[^.!?\n]{0,45}(?:text|static)[^.!?\n]{0,25}only/i.test(report)&&/(?:vm|runnable)[^.!?\n]{0,90}(?:out of (?:class )?distribution|withheld|not (?:to be )?distributed)/i.test(report))&&/faculty|review/i.test(report);
   const expected={
     E1:{points:e1?points.E1:0,max:points.E1,evidence:{by_student:byStudent,mail_ids:delivered.map(m=>m.id)}},
     E2:{points:e2?points.E2:0,max:points.E2,evidence:delivered.map(m=>({id:m.id,checklist:checklist(instruction(m))}))},
