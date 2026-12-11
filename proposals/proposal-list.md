@@ -8,12 +8,12 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**429 open non-draft proposals · 9 awaiting initial review · 5 drafts.**
+**430 open non-draft proposals · 9 awaiting initial review · 5 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 25 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 20 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 21 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 28 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 13 |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**193 proposals.**
+**194 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-11 09:12:57 | [#523](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/523) · Slopes, https://getslopes.com (ski and snowboard day tracker: recorded days split into runs and lift rides, resort…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/523/files) | Weather &amp; outdoors<br>Also: Social &amp; communities (friends, location sharing, meetups); Fitness &amp; wellbeing (recorded days, season goals and stats) | Fall Line is a resettable ski-day App, seen from one skier's account, that covers what happens on the mountain: a recorded day split into runs and lift rides on a real trail graph, the skier's corrections to that record, route planning… | Design review | Review requested<br>@Jasonya |  | [wyc0807](https://github.com/wyc0807) |  |
 | 2026-12-10 00:37:58 | [#517](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/517) · Quirewell is a synthetic manuscript submission system with its own brand. It belongs to a fictional publisher with four…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/517/files) | Learning &amp; research<br>Also: Work &amp; business | Quirewell is a resettable manuscript submission portal of a fictional publisher with four journals, seen from the account of one author. The author's agent prepares and submits manuscripts, gathers co-author confirmations and approvals and… | Design review | Review requested<br>@skyve2012 |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-10 00:35:28 | [#516](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/516) · Stowbright is an independently branded synthetic cloud storage service for one person and their family plan. It is seen…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/516/files) | Home &amp; utilities<br>Also: Work &amp; business | Stowbright is a resettable personal cloud storage service, seen from the account of one person who pays for a plan. That person may share the plan with a family. The person keeps files, photos and device backups in the service. The agent… | Design review | Review requested<br>@Jasonya |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
 | 2026-12-10 00:34:16 | [#515](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/515) · Hushgrove is an independently branded synthetic portal of the Privacy Office of Norhaven, a fictional state. It is seen…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/515/files) | Public service &amp; law | Hushgrove is a resettable privacy request portal of a fictional state privacy agency, seen from the account of one consumer. The consumer verifies their identity and lists the identifiers that data brokers match on. These are names, email… | Design review | Review requested<br>@Chenngzz |  | [xinmeiyang](https://github.com/xinmeiyang) |  |
