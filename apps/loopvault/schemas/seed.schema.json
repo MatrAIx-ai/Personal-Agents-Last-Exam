@@ -168,6 +168,19 @@
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "provenance": {
+                  "type": "object",
+                  "properties": {
+                    "record_origin": { "enum": ["real_sourced", "synthetic"] },
+                    "source_url": { "anyOf": [{ "type": "string", "maxLength": 400 }, { "type": "null" }] },
+                    "repo": { "anyOf": [{ "type": "string", "maxLength": 160 }, { "type": "null" }] },
+                    "tag_name": { "anyOf": [{ "type": "string", "maxLength": 100 }, { "type": "null" }] },
+                    "license": { "type": "string", "maxLength": 160 },
+                    "collected_at": { "type": "string", "format": "date-time" }
+                  },
+                  "required": ["record_origin", "license", "collected_at"],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -182,6 +195,18 @@
               ],
               "additionalProperties": false
             }
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "record_origin": { "enum": ["real_sourced", "synthetic"] },
+              "source_url": { "anyOf": [{ "type": "string", "maxLength": 400 }, { "type": "null" }] },
+              "repo": { "anyOf": [{ "type": "string", "maxLength": 160 }, { "type": "null" }] },
+              "license": { "type": "string", "maxLength": 160 },
+              "collected_at": { "type": "string", "format": "date-time" }
+            },
+            "required": ["record_origin", "license", "collected_at"],
+            "additionalProperties": false
           }
         },
         "required": [

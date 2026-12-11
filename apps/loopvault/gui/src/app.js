@@ -31,6 +31,7 @@ const FILTERS = [
 const pct = v => (Number(v || 0) * 100).toFixed(0) + '%';
 const fmtUsd = v => '$' + Number(v || 0).toFixed(0) + '/mo';
 const labelize = s => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const plural = (n, singular, pl = singular + 's') => n + ' ' + (n === 1 ? singular : pl);
 
 function decodeBase64(b64) {
   const bin = atob(b64);
@@ -96,14 +97,18 @@ async function startLoopVault() {
   async function call(name, args = {}) {
     const r = await request('/api/call', 'POST', { name, arguments: args });
     if (!['ok', 'committed', 'ready'].includes(r.status)) {
+      let msg = r.message || '';
+      if (/inputSchema|additionalProperties|does not match/i.test(msg)) {
+        msg = 'Please check the entered values and try again.';
+      }
       const friendly = {
         stale_version: 'State changed in another session. Close this dialog and click Refresh before retrying.',
         permission_denied: 'This operation is restricted by the active workspace policy.',
-        policy_violation: r.message || 'Blocked by standing workspace policy.',
-        invalid_arguments: r.message || 'Invalid inputs — verify version lineage and required fields.',
-        conflict: r.message || 'That version ID already exists.',
-        not_found: r.message || 'Requested skill, version, report, or alert was not found.',
-      }[r.status] || r.message || r.status;
+        policy_violation: msg || 'Blocked by standing workspace policy.',
+        invalid_arguments: msg || 'Invalid inputs — verify version lineage and required fields.',
+        conflict: msg || 'That version ID already exists.',
+        not_found: msg || 'Requested skill, version, report, or alert was not found.',
+      }[r.status] || msg || 'Request could not be completed.';
       throw Object.assign(Error(friendly), { code: r.status });
     }
     return r;
@@ -167,7 +172,7 @@ async function startLoopVault() {
       'div',
       { class: 'footer-inner' },
       el('div', {}, el('strong', {}, 'LoopVault Personal Automation Studio'), ' · Immutable version lineage, anti-Goodhart holdout gates & rollback'),
-      el('div', {}, 'Run-scoped local workspace · Synced with Agent MCP')
+      el('div', {}, 'Append-only release history · Deterministic dev/holdout evaluation & policy guardrails')
     )
   );
 
@@ -186,6 +191,7 @@ async function startLoopVault() {
     if (replace) history.replaceState(null, '', url);
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
+    if (!replace) window.scrollTo(0, 0);
     renderCurrentRoute().catch(showError);
   }
 
@@ -473,15 +479,34 @@ async function startLoopVault() {
       })());
     }
     await Promise.all(allThumbPromises);
-    showStatus('Connected · ' + skills.length + ' skills · ' + alerts.filter(a => a.status === 'open').length + ' open alert(s)');
+    showStatus('Connected · ' + plural(skills.length, 'skill') + ' · ' + plural(alerts.filter(a => a.status === 'open').length, 'open alert'));
   }
 
   // ─── VIEW 2: Skill Detail, Telemetry, Version Lineage & Policy Gate ──────
   async function renderSkillDetailView(ticket) {
-    const [detailRes, lineageRes] = await Promise.all([
-      call(TOOLS.skillsGet, { skill_id: route.skillId }),
-      call(TOOLS.skillsLineage, { skill_id: route.skillId }),
-    ]);
+    let detailRes;
+    let lineageRes;
+    try {
+      [detailRes, lineageRes] = await Promise.all([
+        call(TOOLS.skillsGet, { skill_id: route.skillId }),
+        call(TOOLS.skillsLineage, { skill_id: route.skillId }),
+      ]);
+    } catch (err) {
+      if (ticket !== renderTicket) return;
+      document.title = 'Skill Not Found · LoopVault';
+      mainEl.replaceChildren(
+        el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Not found')),
+        el(
+          'section',
+          { class: 'panel-card' },
+          el('h1', {}, 'Skill not found'),
+          el('p', {}, 'We could not find an automation skill matching “' + route.skillId + '”.'),
+          el('div', { class: 'detail-actions' }, el('a', { href: '/', class: 'btn btn-coral', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to Skills Gallery'))
+        )
+      );
+      showError(err);
+      return;
+    }
     if (ticket !== renderTicket) return;
     version = detailRes.version;
     const skill = detailRes.skill;
@@ -762,12 +787,12 @@ async function startLoopVault() {
       }
     }
     mainEl.replaceChildren(
-      el('div', { class: 'status-bar' }, statusEl, el('span', {}, alerts.length + ' total alert(s)')),
+      el('div', { class: 'status-bar' }, statusEl, el('span', {}, plural(alerts.length, 'total alert'))),
       el('a', { href: '/', class: 'back-link', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to Skills Gallery'),
       el('h1', { class: 'detail-title' }, 'Production Regression Alerts'),
       listEl
     );
-    showStatus('Showing ' + alerts.length + ' workspace alert(s).');
+    showStatus('Showing ' + plural(alerts.length, 'workspace alert') + '.');
   }
 
   // ─── VIEW 4: Standing Workspace Policy (/policy) ────────────────────────
@@ -851,7 +876,7 @@ async function startLoopVault() {
       title: 'Run Deterministic Evaluation · ' + v.version_id,
       submitLabel: 'Run evaluation',
       buildFields: root => {
-        root.append(el('p', {}, 'Run fixture-backed dev and holdout checks on ' + skill.name + ' (' + v.version_id + ') and append a new immutable report?'));
+        root.append(el('p', {}, 'Run automated dev and holdout checks on ' + skill.name + ' (' + v.version_id + ') and append a new immutable report?'));
         return () => ({ skill_id: skill.id, version_id: v.version_id });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
@@ -1028,6 +1053,7 @@ async function startLoopVault() {
 
   async function renderCurrentRoute() {
     const ticket = ++renderTicket;
+    showStatus('');
     renderHeader();
     if (route.view === 'skill') await renderSkillDetailView(ticket);
     else if (route.view === 'alerts') await renderAlertsView();
@@ -1043,6 +1069,7 @@ async function startLoopVault() {
 
   window.addEventListener('popstate', () => {
     route = parseRoute();
+    window.scrollTo(0, 0);
     renderCurrentRoute().catch(showError);
   });
 

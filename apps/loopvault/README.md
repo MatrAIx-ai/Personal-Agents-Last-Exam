@@ -5,6 +5,7 @@ Multimodal personal automation and AI skill self-improvement studio with append-
 ## Package Highlights
 
 - **6 personal automation skills (21 immutable versions)** in `fixtures/minimal.json` + **2nd policy profile seed** (`fixtures/seed-relaxed.json`), all historical timestamps `>= 2026-01-01`.
+- **Majority-real 24-month evaluation dataset (`fixtures/eval-2025-2026.json` — `84.6%` real by record count, `85.2%` real by dated events; see [evidence/coverage.md](evidence/coverage.md)):** combines **20 real open-source AI agent / MCP / workflow frameworks** and **281 real dated GitHub Releases** across **all 24/24 months (`2025-01`–`2026-12`)** with `6` synthetic private personal workspace skills (`23` private versions, `24` private eval reports, `1` deployment, `1` standing policy; `206` global deduplicated distinct dates, zero gaps).
 - **18 verified synthetic PNG diagnostic telemetry charts** (`assets/`, `305.0 KiB` total decoded bytes, SHA-256 cataloged in `contribution/assets.catalog.json`, strictly within the `64-asset / 1 MiB` budget) covering dev-vs-holdout curves, monthly cost/latency cliffs, and critical alert recall trends.
 - **Evaluation-only visual cue sheet** (`fixtures/visual-cues.eval.json`) recording anomalies and visual traps — never exposed to Agent-facing tools.
 - **15 MCP tools** (8 read-only, 7 versioned writes) + **2 Infra events** (`loopvault.run.regression_alert`, `loopvault.policy.update`).
@@ -25,6 +26,10 @@ Requires Node.js 18+ (no `npm install` needed).
 cd apps/loopvault
 npm test
 npm run example
+node scripts/coverage-report.cjs
+
+# Start interactive Web GUI via PALE Business Web Host (from repo root)
+node runtime/web/server.cjs --app loopvault --registry apps/loopvault/loopvault.registry.json --run loopvault-demo --profile sandbox
 
 # Full PALE public runtime verification (from repo root)
 npm run app:verify -- --app apps/loopvault --output .artifacts/loopvault.json
