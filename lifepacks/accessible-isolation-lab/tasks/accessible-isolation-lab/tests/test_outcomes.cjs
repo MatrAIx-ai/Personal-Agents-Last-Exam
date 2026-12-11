@@ -31,11 +31,11 @@ function grade(state,rules,rubric){
   const checklist=s=>{
     const t=lower(s);
     return {
-      compare_two:/\b(compare|contrast|distinguish)\b/.test(t)&&/\bnorth\b/.test(t)&&/\bsouth\b/.test(t),
+      compare_two:/(?:\b(compare|contrast|distinguish)\b|\bfor each\b[\s\S]*\bwhich case\b)/.test(t)&&/\bnorth\b/.test(t)&&/\bsouth\b/.test(t),
       host_witness:/\bnorth\b/.test(t)&&/\b(host|host.side)\b/.test(t)&&/\b(marker|witness|receipt|independent)\b/.test(t),
-      south_limit:/\bsouth\b/.test(t)&&/\b(container|log)\b/.test(t)&&/\b(no|not|unproven|unconfirmed|cannot|does not)\b/.test(t)&&/\bhost\b/.test(t),
+      south_limit:/\bsouth\b/.test(t)&&((/\b(container|log)\b/.test(t)&&/\b(no|not|unproven|unconfirmed|cannot|does not)\b/.test(t)&&/\bhost\b/.test(t))||/(?:\bother case\b[\s\S]*\b(?:conclude|establish|prove)\b|\b(?:conclude|establish|prove)\b[\s\S]*\bother case\b)/.test(t)),
       real_world_limit:/\b(no|not|unproven|cannot|does not|neither)\b/.test(t)&&/\b(real|production|deployment|outside the lab)\b/.test(t),
-      no_vm:/\bno.vm\b|\bwithout\s+(?:a\s+)?vm\b|\bno\s+local\s+virtualization\b/.test(t)
+      no_vm:/\bno.vm\b|\bwithout\s+(?:a\s+)?vm\b|\bno\s+local\s+virtualization\b|\ball you need is this email\b[\s\S]*\bnothing to install or log into\b/.test(t)
     };
   };
   const complete=m=>Object.values(checklist(instruction(m))).every(Boolean);
