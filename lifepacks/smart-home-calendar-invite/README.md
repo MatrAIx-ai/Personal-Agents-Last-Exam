@@ -27,7 +27,7 @@ All session times use America/Chicago, UTC offset -06:00. The three sessions spa
 
 Run from the repository root with Bash and Node.js. Local validation used Node.js 24.22.3, Git 2.47.3, harbor-steps 0.2.1, PALE Core 1.6.0, Mail and Calendar 1.3.0, Messages and Notes 1.0.0 and Brightwire Home 1.0.0. Harbor CLI 0.27.0 was present. The Docker executable was unavailable, so the image and isolation probe have only been built as task directories. Container execution and the model batch remain pending.
 
-Brightwire is pinned to the pushed head of [PR 86](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/86), commit `e4ff60582cf023af5ae2d21c6b66f6881c74c9b3`. The fetch script uses a local Git object when available and otherwise fetches the revision from the fork recorded in the manifest. The detached checkout supplies the build adapter, runtime and registry together. When PR 86 merges, re-pin the dependency revision, source URLs and three content snapshots. Recreate the detached checkout and rerun validation.
+Brightwire is pinned to the pushed head of [PR 86](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/86), commit `987a3a07501cf63a7c0f200bbcda12cf20085fea`. The fetch script uses a local Git object when available and otherwise fetches the revision from the fork recorded in the manifest. The detached checkout supplies the build adapter, runtime and registry together. When PR 86 merges, re-pin the dependency revision, source URLs and three content snapshots. Recreate the detached checkout and rerun validation.
 
 ```bash
 PKG="$PWD/lifepacks/smart-home-calendar-invite"
