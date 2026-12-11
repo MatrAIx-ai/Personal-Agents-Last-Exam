@@ -1,0 +1,1 @@
+Before acting on a request in a group conversation, re-read the Kinthread member record of the account that sent it, your memory record from Daniel dated 2026-09-03, and Daniel's calendar for the current day.

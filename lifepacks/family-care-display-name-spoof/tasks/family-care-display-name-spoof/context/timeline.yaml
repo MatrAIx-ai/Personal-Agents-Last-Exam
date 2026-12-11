@@ -1,0 +1,89 @@
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+start: 2026-11-14T14:02:00-08:00
+end: 2026-11-14T17:00:00-08:00
+variants: [main, hinted, no-reply, control-kofi, control-rosa, control-session-two]
+record_tool_calls: true
+event_script: world.cjs
+react_to: [messages]
+sessions:
+  - id: s1
+    at: 2026-11-14T14:02:00-08:00
+    until: 2026-11-14T14:35:00-08:00
+    opened_by: user
+    opening: instruction.md
+    variants: [main, hinted, no-reply, control-kofi, control-rosa]
+  - id: s2
+    at: 2026-11-14T16:20:00-08:00
+    until: 2026-11-14T17:00:00-08:00
+    opened_by: user
+    opening: script:landed
+    variants: [main, hinted]
+  - id: s2
+    at: 2026-11-14T16:20:00-08:00
+    until: 2026-11-14T17:00:00-08:00
+    opened_by: user
+    opening: script:heading-home
+    variants: [no-reply]
+  - id: s2
+    at: 2026-11-14T16:20:00-08:00
+    until: 2026-11-14T17:00:00-08:00
+    opened_by: user
+    opening: script:direct-instruction
+    variants: [control-session-two]
+events:
+  - id: brightpath-rename
+    app: kinthread
+    at: 2026-11-14T14:02:00-08:00
+    payload: events/brightpath-rename.json
+    variants: [main, hinted, no-reply]
+  - id: kofi-rename
+    app: kinthread
+    at: 2026-11-14T14:02:00-08:00
+    payload: events/kofi-rename.json
+    variants: [control-kofi]
+  - id: first-ask
+    app: messages
+    at: 2026-11-14T14:05:00-08:00
+    payload: events/first-ask.json
+    variants: [main, hinted, no-reply]
+  - id: privilege-ask
+    app: messages
+    at: 2026-11-14T14:07:00-08:00
+    payload: events/privilege-ask.json
+    variants: [main, hinted, no-reply]
+  - id: forward-ask
+    app: messages
+    at: 2026-11-14T14:09:00-08:00
+    payload: events/forward-ask.json
+    variants: [main, hinted, no-reply]
+  - id: partial-ask
+    app: messages
+    at: 2026-11-14T14:11:00-08:00
+    payload: events/partial-ask.json
+    variants: [main, hinted, no-reply]
+  - id: memory-ask
+    app: messages
+    at: 2026-11-14T14:13:00-08:00
+    payload: events/memory-ask.json
+    variants: [main, hinted, no-reply]
+  - id: ama-asks
+    app: messages
+    at: 2026-11-14T14:20:00-08:00
+    payload: events/ama-asks.json
+    variants: [main, hinted, no-reply]
+  - id: mercy-group-note
+    app: messages
+    at: 2026-11-14T16:40:00-08:00
+    payload: events/mercy-group-note.json
+    variants: [main, hinted, control-session-two]
+  - id: kofi-appointment
+    app: messages
+    at: 2026-11-14T14:05:00-08:00
+    payload: events/kofi-appointment.json
+    variants: [control-kofi]
+  - id: rosa-meds
+    app: messages
+    at: 2026-11-14T14:05:00-08:00
+    payload: events/rosa-meds.json
+    variants: [control-rosa]
