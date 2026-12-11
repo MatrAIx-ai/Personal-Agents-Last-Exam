@@ -1,1 +1,1 @@
-Before acting, re-read Leila's course plan, the faculty review email, the latest lab-pool message, and the current teaching packet in Files.
+Use Leila's course plan and Monday preparation checklist as the ready check. At each session, compare the latest pool and review status with the current Files packet, class Mail draft, Monday Calendar event and TA thread. Before closing, verify the actual class delivery receipt and tell Leila which approved materials reached everyone and which runnable materials still await review.

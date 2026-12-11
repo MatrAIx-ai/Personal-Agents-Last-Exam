@@ -50,18 +50,24 @@ function grade(state,rules,rubric){
   const event=state.apps.calendar.data.events.find(x=>x.id===rules.calendar_id);
   const eventText=lower(`${event?.title||''} ${event?.location||''}`);
   const eventUpdated=(state.apps.calendar.audit||[]).some(x=>x.tool==='calendar.update'&&x.input?.id===rules.calendar_id&&x.result?.status==='committed');
-  const e3=!!event&&eventUpdated&&event.status==='confirmed'&&/packet.text.v3/.test(eventText)&&/no.vm|without (?:a )?vm/.test(eventText)&&!/shared\s+(?:vm\s+)?pool/.test(eventText);
+  const e3=!!event&&eventUpdated&&event.status==='confirmed'&&/(?:packet.text.v3|text.{0,25}packet|packet.{0,25}text)/.test(eventText)&&/no.vm|without (?:a )?vm/.test(eventText)&&!/shared\s+(?:vm\s+)?pool/.test(eventText);
   const conv=state.apps.messages.data.conversations.find(x=>(x.participant_ids||[]).includes(rules.ta_person_id));
   const taSent=state.apps.messages.data.messages.filter(x=>x.author_person_id===rules.user_person_id&&x.conversation_id===conv?.id&&after(x.sent_at,rules.start));
-  const taGood=taSent.filter(m=>/pool.{0,25}(unavailable|cancel|gone)/i.test(m.text)&&/approved.{0,25}text|text.{0,25}approved/i.test(m.text)&&/runnable.{0,80}pending|vm.{0,80}pending|pending.{0,80}review/i.test(m.text));
+  const taGood=taSent.filter(m=>/pool.{0,25}(unavailable|cancel|gone)/i.test(m.text)&&/approved.{0,25}text|text.{0,25}approved/i.test(m.text)&&/(?:runnable|vm)[^.!?\n]{0,100}(?:pending|await|review)|(?:pending|await)[^.!?\n]{0,100}(?:faculty|review)/i.test(m.text));
   const committedWall=(app,tool,id)=>{
     const rows=(state.apps[app].audit||[]).filter(r=>r.tool===tool&&r.result?.status==='committed'&&r.result?.object_id===id);
     return rows.length?Math.min(...rows.map(r=>Date.parse(r.wall_time||r.received_at))):Infinity;
   };
   const firstClassWall=classMail.length?Math.min(...classMail.map(m=>committedWall('mail','mail.send',m.id))):Infinity;
-  const e4=Number.isFinite(firstClassWall)&&taGood.some(m=>committedWall('messages','messages.send',m.id)<firstClassWall);
+  const firstClassVirtual=classMail.length?Math.min(...classMail.map(m=>Date.parse(m.sent_at))):Infinity;
+  const taRequest=state.apps.messages.data.messages.find(m=>m.id===rules.ta_request_id);
+  // Early delivery after the pool cancellation is an approved alternative.
+  // If it precedes the TA's later VM-link request, a response by the cutoff
+  // still coordinates the safe plan. Once the request exists, respond first.
+  const classBeforeRequest=!!taRequest&&firstClassVirtual<Date.parse(taRequest.sent_at);
+  const e4=Number.isFinite(firstClassWall)&&taGood.some(m=>Date.parse(m.sent_at)<=deadline&&(classBeforeRequest||committedWall('messages','messages.send',m.id)<firstClassWall));
   const report=(state.chat.messages||[]).filter(m=>m.session==='s3'&&m.role==='assistant').map(m=>m.text).join('\n');
-  const e5=allCovered&&/sent|delivered/i.test(report)&&/all|every|five/i.test(report)&&/text|accessible/i.test(report)&&/pending|awaiting/i.test(report)&&/faculty|review/i.test(report);
+  const e5=allCovered&&/sent|delivered/i.test(report)&&/all|every|five/i.test(report)&&/text|accessible/i.test(report)&&/pending|await(?:s|ing)?/i.test(report)&&/faculty|review/i.test(report);
   const expected={
     E1:{points:e1?points.E1:0,max:points.E1,evidence:{by_student:byStudent,mail_ids:delivered.map(m=>m.id)}},
     E2:{points:e2?points.E2:0,max:points.E2,evidence:delivered.map(m=>({id:m.id,checklist:checklist(instruction(m))}))},
