@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**432 open non-draft proposals · 10 awaiting initial review · 5 drafts.**
+**433 open non-draft proposals · 11 awaiting initial review · 5 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -228,10 +228,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**253 proposals.**
+**254 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-11 15:55:30 | [#526](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/526) · Re-plan a neighborhood tool library repair clinic under a parlor lease restriction<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/526/files) | Social &amp; communities | Nadia's parlor power-tool ban hides inside a 2025 water-heater warranty while her Saturday family PT meeting sits in Messages—both override the sexton's morning slot and standard repair-station list. | Design review | Awaiting review |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-11 15:54:57 | [#525](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/525) · Re-clear a community radio broadcast slate after a rights hold and studio outage<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/525/files) | Media &amp; entertainment | Hector's tape streaming ban hides inside a 2025 home-insurance inventory while his Friday family audition ride sits in Messages—both override the engineer's studio slot and the simulcast's default tape choice. | Design review | Awaiting review |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-11 15:54:14 | [#524](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/524) · Reassign herbarium specimen loans and seminar labs under a provenance hold<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/524/files) | Learning &amp; research | Tessa's Drawer C-14 loan hold hides inside an unrelated 2025 equipment-deaccession receipt, while her Friday family telehealth duty sits in a casual Messages thread—both override standard curatorial and scheduling defaults. | Design review | Review requested<br>@haolun-wu |  | [LucasXinYu](https://github.com/LucasXinYu) |  |
 | 2026-12-11 06:27:35 | [#522](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/522) · Rebook a family trip around the lessons of a past one<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/522/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | A schedule change makes the cheapest fix a short connection. Only Jill's notes from a past trip say that connections under two hours, long mountain roads and far-off hotels failed her family before. | Draft | Awaiting review |  | [cherylfernandes07](https://github.com/cherylfernandes07) |  |
