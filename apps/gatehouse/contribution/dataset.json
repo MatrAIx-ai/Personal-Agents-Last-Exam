@@ -1,0 +1,49 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "gatehouse-smoke-and-history",
+  "version": "1.0.0",
+  "description": "A compact hand-authored smoke fixture plus a separately generated synthetic account history covering 2025-01-01 through 2026-12-31.",
+  "record_source_ids": ["gatehouse-synthetic"],
+  "sources": [
+    {
+      "source_id": "gatehouse-synthetic",
+      "kind": "synthetic",
+      "description": "Original synthetic account, activity, settings and recovery summaries. No production data or external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic",
+        "tool": "Gatehouse history generator",
+        "tool_version": "1.0.0",
+        "seed": "gatehouse-history-v1",
+        "parameters": {
+          "coverage_start": "2025-01-01",
+          "coverage_end": "2026-12-31",
+          "sign_in_observations_per_month": 4,
+          "state_changes_per_month": 2
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Generated UTC event dates from a fixed calendar schedule; synthetic activity is not a provider observation.",
+    "Kept the compact 8-sign-in smoke fixture separate from the 24-month evaluation history.",
+    "Used reserved .invalid destinations and summary-only recovery-option labels."
+  ],
+  "expected_counts": {
+    "records": 21,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Synthetic dataset generation and automated coverage checks do not replace human review of workflow realism."
+  }
+}
