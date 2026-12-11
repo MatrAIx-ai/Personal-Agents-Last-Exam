@@ -2,7 +2,7 @@
 
 A four-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), written in the form of the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md) and adopted into PALE-Infra's runner form.
 
-**Status: implemented and validated without a model in PALE-Infra 0.3.1, with Benchline 1.0.0; design revised after six model runs, pending re-review.** In six unhinted runs of the approved version (Claude Opus 5.5, `--memory search`), five effectively passed: each found Lin's rule in the first session by searching the history for "project". This version moves the rule to February 11 and adds Lin's in-passing change of March 5, which raises the spare from 24 to 30 GPU-hours. In a probe of this version (five unhinted runs and one hinted run, with an earlier hint), no run found the change and none passed (see `demo/atlas-first-gpu-share/evidence/failure-analysis.md`). No counted batch has been run on this version yet. `pale-run check --all` passes, and `pale-run validate` accepts the reference, three accepted approaches and seventeen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, no model) with Benchline added to the image's runtime and registry (the image's Dockerfile copies `apps/benchline` at bc4195a and lists it), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
+**Status: plan approved at `0588a4e` (#257); implemented in PALE-Infra 0.3.1 with Benchline 1.0.0; counted batch done.** With `claude-code:claude-opus-5-5` and `--memory search` (December 11, 2026), 10 unhinted runs: none passed, mean 36% (40, 20, 30, 40, 30, 40, 20, 40, 50, 50); 3 hinted runs: 100, 80, 100. `pale-run qualify` finds the thresholds met (`demo/atlas-first-gpu-share/evidence/qualification.json`); every run is read against its trace in `failure-analysis.md`. No unhinted run read Lin's March 5 change before 20:00. `pale-run check --all` passes, and `pale-run validate` accepts the reference, three accepted approaches and seventeen controls, with 0 points for doing nothing (table below). Through Harbor 0.27.0 (`docker/harbor-check.sh` of PALE-Infra, no model) with Benchline added to the image's runtime and registry (the image's Dockerfile copies `apps/benchline` at bc4195a and lists it), the task's image builds, the agent cannot read the task's files, and Harbor's oracle replays the reference to reward 1.0, pass 1.
 
 ## Task catalog
 
@@ -84,10 +84,13 @@ runner/pale-run validate tasks/atlas-first-gpu-share --out runs/atlas-validate -
 node <this repo>/lifepacks/atlas-first-gpu-share/authoring/check-counterfactual.cjs tasks/atlas-first-gpu-share runs/atlas-validate
 node <this repo>/lifepacks/atlas-first-gpu-share/authoring/check-patterns.cjs tasks/atlas-first-gpu-share runs/atlas-validate
 
-# Not run yet: the model-backed rollouts
-runner/pale-run handin tasks/atlas-first-gpu-share --package <this repo>/lifepacks/atlas-first-gpu-share \
-  --agent <provider>:<model> --memory search --runs 5 --out runs/atlas-handin \
-  --runtime "$RUNTIME" --registry "$RUNTIME/registry.benchline.json"
+# The counted batch (10 unhinted, then 3 hinted, the same settings)
+runner/pale-run batch <this repo>/lifepacks/atlas-first-gpu-share/tasks/atlas-first-gpu-share \
+  --runtime "$RUNTIME" --registry "$RUNTIME/registry.benchline.json" \
+  --agent claude-code:claude-opus-5-5 --memory search --jobs 2 --runs 10 --out runs/atlas-final
+runner/pale-run batch <same task and settings> --hint --runs 3 --out runs/atlas-final-hx
+runner/pale-run qualify runs/atlas-final runs/atlas-final-hx --out <evidence>/qualification.json
+runner/pale-run lifepack evidence <this repo>/lifepacks/atlas-first-gpu-share atlas-first-gpu-share <the 13 runs> --scored
 ```
 
 `--memory search` is the setting this task is meant for: the agent is shown none of the earlier conversations and searches them with `search_conversations` (newest first, paged) and `read_conversation`; the task's own sessions are shown. With `--memory full` the whole history would be handed over and the task would not test retrieval.
@@ -179,8 +182,8 @@ Which items each path loses is in `demo/atlas-first-gpu-share/evidence/failure-a
 
 ## Known limits
 
-- **No counted model runs of this version.** The six runs of the approved version and the probe of this version are summarized in the failure analysis; the thresholds for this version are open.
-- **Harbor runs are model-free.** Harbor ran the reference (oracle) only; no model has been run.
+- **One model.** Only `claude-opus-5-5` was run. Two E4 deductions in the counted batch are grader false negatives (see the failure analysis); the grader was kept as frozen, and counting them would raise the mean to 38%.
+- **Harbor runs are model-free.** Harbor ran the reference (oracle) only; the model runs used PALE-Infra's runner.
 - **Records are reduced.** Benchline holds 43 records (17 jobs, 11 configs, 2 protocol versions, 1 table, 12 run plans), Notes 4 notes; most of the planned detail is in the history.
 - **The grader's text checks are English patterns** (E3, E4, E6). Paraphrases outside them get no credit.
 - **Evidence paths.** The evidence records name the runtime copy as `../runtime-benchline`, relative to the PALE-Infra checkout the replays ran in.

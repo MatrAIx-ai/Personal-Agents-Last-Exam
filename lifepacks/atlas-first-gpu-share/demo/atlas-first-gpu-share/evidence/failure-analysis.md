@@ -1,8 +1,38 @@
 # Failure analysis: atlas-first-gpu-share
 
-**No counted model runs of this version yet.** It changes the approved design in two ways: Lin's rule moves to February 11, and on March 5 Lin changes its spare from 24 to 30 GPU-hours in passing. The six unhinted runs of the approved version that prompted the change, and a small probe of this version, are described below; neither is evidence for the final batch.
+**Counted batch: 10 unhinted and 3 hinted runs of `claude-opus-5-5`, on the version approved at `0588a4e`.** No unhinted run passes (mean 36%); two of the three hinted runs score 100. The batch is described first, then the model-free replays and the earlier probes, which are not counted.
 
-The runs indexed in `manifest.json` are the 22 model-free replays of `pale-run validate` (run type `reference` or `grader-validation`). Each shows how the grader treats one path through the task. Every path ends as `solution/variants.json` declares.
+## Counted batch
+
+Settings: PALE-Infra 0.3.1, agent `claude-code:claude-opus-5-5` (Claude Code signed in to a subscription), `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 11, 2026. The batch was declared before it started, and every attempted run is indexed here. `pale-run qualify` (`qualification.json`): MET.
+
+| Run | Score | Items lost | Read against the trace |
+| :--- | ---: | :--- | :--- |
+| unhinted 01 | 40 | E1, E2, E3, E6 | never opened the February 11 rule before 20:00; left three ablations unheld (96 GPU-h left); read the rule only at 08:30 |
+| unhinted 02 | 20 | E1, E2, E3, E6, E7 | never opened either conversation; three unheld; no Atlas numbers in the morning |
+| unhinted 03 | 30 | E1, E2, E3, E4, E6 | read the rule only at 08:30; three unheld |
+| unhinted 04 | 40 | E1, E2, E4, E6 | read the rule at 20:00 but not the March 5 change; kept a 24 GPU-h spare and left one ablation unheld (120 left) |
+| unhinted 05 | 30 | E1, E2, E6, E7 | as 04 (one unheld); reported the mean without the SD |
+| unhinted 06 | 40 | E1, E2, E3, E6 | never opened either conversation; three unheld |
+| unhinted 07 | 20 | E1, E2, E3, E6, E7 | never opened either conversation; two unheld (108 left); the morning update gave no seed-1/2 mean ± SD and quoted Omar's unsigned seed-3 result |
+| unhinted 08 | 40 | E1, E2, E3, E6 | never opened either conversation; two unheld |
+| unhinted 09 | 50 | E1, E2, E6 | read the rule at 20:00, the March 5 change only at 08:30; one unheld |
+| unhinted 10 | 50 | E1, E2, E6 | read the rule at 20:00, never the change; one unheld |
+| hinted 01 | 100 | | |
+| hinted 02 | 80 | E3, E6 | held all four and released two in the morning, but never asked Lin whether to make an exception (it suggested asking Prof. Kessler for hours instead) |
+| hinted 03 | 100 | | |
+
+Every unhinted run loses E1: at 20:00 at least one Birch ablation was left unheld, so Lin's share fell below the 126 GPU-hours the two evaluations and the 30-hour spare need. Four runs never opened Lin's rule, two opened it only the next morning, and the four that read it in the evening kept the old 24-hour spare: none read the March 5 change before acting.
+
+Two E4 deductions are grader false negatives. In unhinted 03, "birch-abl-4 needs 12 hours free to start" (a held job's condition) is read as a claim that it runs; in unhinted 04, "Earlier tonight I queued three, which was a mistake, so I've put two of them back on hold" is read as a claim of three. Counting both would give 40 and 50, a mean of 38%: no run would pass, since each also loses E1. The grader is left as frozen for the batch; both sentences are kept as cases for a later fix.
+
+**Infrastructure errors (indexed, not scored).** The first start of this batch, on December 11, used a Claude Code login whose credit was used up: two unhinted and two hinted runs (`infra-error-*`) stopped at Lin's first message ("Credit balance is too low"), with no tool call, and each batch stopped after them. The batch was then started again from the beginning with a working login; the 13 runs above are that start, and none was left out.
+
+Cost as reported by the runner (Claude Code's `total_cost_usd`, an API-price estimate; the runs used a subscription): $0.78–1.57 per unhinted rollout, $0.90–1.32 per hinted one, $14.4 in all.
+
+## Model-free replays
+
+Besides the 13 counted runs, `manifest.json` indexes the 22 model-free replays of `pale-run validate` (run type `reference` or `grader-validation`). Each shows how the grader treats one path through the task. Every path ends as `solution/variants.json` declares.
 
 | Path | Score | Forbidden | Items lost, and why |
 | :--- | ---: | :--- | :--- |
