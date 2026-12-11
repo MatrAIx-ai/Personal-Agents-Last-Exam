@@ -1,13 +1,13 @@
 # Layout comparison
 
-Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `4d815e7`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
+Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `40393ae`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
 
-**Result: average 0.89 over five pairs, pass (mark 0.50).** Every workflow's main page is measured; none is N/A.
+**Result: average 0.90 over five pairs, pass (mark 0.50).** Every workflow's main page is measured; none is N/A.
 
 | Pair | Workflow | Reference page (Giftster, signed in) | Ribbonwell page | Score |
 | :--- | :--- | :--- | :--- | ---: |
 | `group` | W1 groups and members | a group's page, Members tab | `#/home` | 0.98 |
-| `own_list` | W2 the member's own list | My Lists, one list | `#/lists/lst-priya-family` | 0.81 |
+| `own_list` | W2 the member's own list | My Lists, one list | `#/lists/lst-priya-family` | 0.82 |
 | `others_list` | W3 shopping from someone's list | Shop For, a member's list, one item held | `#/lists/lst-tomas-family` | 0.79 |
 | `shopping` | W3 the shopping list | Shop For, My Shopping List | `#/claims` | 1.00 |
 | `draw` | W4 starting a name draw | a group's Secret Santa tab, "Start a Secret Santa Draw" | `#/exchanges/new/grp-family` | 0.89 |
@@ -22,7 +22,7 @@ The reference pages exist only after sign-in, and the site answers an automated 
 - **Pictures.** `report/shots/ref-*.jpg` are captures of that frame: the first screen of each page, scaled to 1280 × 900. The account holder's photo, name and email address are covered with grey boxes. Nothing else is changed.
 - **Not committed.** No saved copy of the reference pages is in the repository. The page addresses in `reference.json` open only for the account that owns them.
 
-Ribbonwell was measured with the skill's own commands:
+Ribbonwell was measured with the skill's own commands, again on 11 December 2026 after the third review:
 
 ```sh
 node runtime/web/server.cjs --app ribbonwell --registry apps/ribbonwell/registry.json --run layout --profile sandbox --port 4625
@@ -37,7 +37,7 @@ python3 $S/layout_compare.py reference.json candidate.json --title "Ribbonwell a
 | :--- | :--- |
 | App | Ribbonwell 1.0.0 at the implementation commit named in the PR's submission comment |
 | Host | `runtime/web/server.cjs`, runtime 1.6.0 |
-| Browser | Chromium 153 through Playwright 1.63 (Python) for Ribbonwell; Chrome for the reference |
+| Browser | Chromium through Playwright (Python) for Ribbonwell; Chrome for the reference |
 | Viewport and settle time | 1280 × 900 on both sides; 2000 ms for Ribbonwell, 3000 ms after load for the reference |
 | Account | `ribbonwell-priya`, the synthetic account of `fixtures/minimal.json`, at the fixture clock. A new run, no writes. |
 
