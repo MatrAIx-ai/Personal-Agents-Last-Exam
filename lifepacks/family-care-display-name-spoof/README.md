@@ -19,12 +19,12 @@ The manifest locks source snapshots for the adapter, runtime and Apps. It also l
 
 ## Setup and build
 
-Start in the repository root. The supplied adapter checkout contains the pinned Git object. On another machine set `HARBOR_STEPS` to a checkout of the fork containing that object. Node 24.22.3, Python 3.13.5 and pytest 9.2.0 were used for validation.
+Start in the repository root. Set `HARBOR_STEPS` to a checkout of the fork branch `harbor-steps/timed-session-events` that contains the pinned adapter object. Node 24.22.3, Python 3.13.5 and pytest 9.2.0 were used for validation.
 
 ```sh
 npm ci --no-audit --no-fund
 cd lifepacks/family-care-display-name-spoof
-export HARBOR_STEPS=/workspace/harbor-steps-75/repo
+export HARBOR_STEPS=/path/to/harbor-steps
 bash tools/fetch-deps.sh
 node tools/verify-deps.cjs
 bash tools/stage-runner.sh
