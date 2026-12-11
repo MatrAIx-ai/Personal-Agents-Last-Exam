@@ -14,3 +14,5 @@ uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/benchmark-license-bu
 ```
 
 See `demo/benchmark-license-bundle/evidence/` for complete run records and the scorer corrections. Five unhinted `gpt-6.2-astra` runs regrade to 20, 20, 17, 14 and 17 out of 20, with 4/5 full passes and an 88% mean. The separate hinted run scores 20/20. The task therefore fails PALE's unhinted difficulty requirement and is not an accepted benchmark contribution.
+
+The [Reviewer results](demo/benchmark-license-bundle/evidence/RESULTS.md) page separates counted trials, scorer regrades, hinted runs and excluded attempts, with a trace link for every row.
