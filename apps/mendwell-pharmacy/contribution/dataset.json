@@ -2,28 +2,65 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "mendwell-pharmacy-minimal",
   "version": "1.0.0",
-  "description": "Synthetic Mendwell fixture for one household of four (account holder, spouse, a child and an elderly parent living separately): three invented stores, twelve generic drugs with facts cited from public DailyMed labels, two drug plans with price tables and four cards; a task timeline in 2026 with twelve current prescriptions and twenty fills in every state; and a generated history from 2025-01-01. For package validation and examples; not an evaluation task. The full-window delivery dataset for evaluation, 2025-01-01 to 2026-12-31, is the source delivery-dataset in dataset/; it is not loaded as the package fixture.",
+  "description": "Synthetic Mendwell fixture for one household of four (account holder, spouse, a child and an elderly parent living separately): three stores whose pharmacy hours, lunch closure and in-store services were observed on three public store pages on 2026-12-08 and on archived snapshots of them from 2025 and 2026 (their names, addresses and stock are synthetic), twelve generic drugs with facts cited from public DailyMed labels, two drug plans with price tables and four cards; a task timeline in 2026 with twelve current prescriptions and twenty fills in every state; and a generated history from 2025-01-01. For package validation and examples; not an evaluation task. The full-window delivery dataset for evaluation, 2025-01-01 to 2026-12-31, is the source delivery-dataset in dataset/; it is not loaded as the package fixture.",
   "record_source_ids": [
     "authored",
     "generated-history",
+    "store-page-st-1",
+    "store-page-st-2",
+    "store-page-st-3",
+    "store-archive-st-1-2025-06-21",
+    "store-archive-st-1-2026-08-12",
+    "store-archive-st-2-2025-02-10",
+    "store-archive-st-2-2025-12-29",
+    "store-archive-st-2-2026-07-13",
+    "store-archive-st-3-2025-08-14",
+    "store-archive-st-3-2026-07-13",
     "label-d-atorvastatin-40",
+    "label-archive-d-atorvastatin-40-v12",
+    "label-archive-d-atorvastatin-40-v13",
     "label-d-donepezil-5",
+    "label-archive-d-donepezil-5-v14",
+    "label-archive-d-donepezil-5-v15",
     "label-d-warfarin-5",
+    "label-archive-d-warfarin-5-v13",
+    "label-archive-d-warfarin-5-v14",
     "label-d-lisinopril-10",
+    "label-archive-d-lisinopril-10-v26",
     "label-d-levothyroxine-50",
+    "label-archive-d-levothyroxine-50-v6",
+    "label-archive-d-levothyroxine-50-v7",
+    "label-archive-d-levothyroxine-50-v8",
+    "label-archive-d-levothyroxine-50-v9",
+    "label-archive-d-levothyroxine-50-v11",
     "label-d-sertraline-50",
+    "label-archive-d-sertraline-50-v21",
+    "label-archive-d-sertraline-50-v22",
+    "label-archive-d-sertraline-50-v23",
+    "label-archive-d-sertraline-50-v24",
+    "label-archive-d-sertraline-50-v27",
     "label-d-omeprazole-20",
+    "label-archive-d-omeprazole-20-v6",
     "label-d-metformin-500",
+    "label-archive-d-metformin-500-v6",
     "label-d-amlodipine-5",
+    "label-archive-d-amlodipine-5-v24",
+    "label-archive-d-amlodipine-5-v25",
+    "label-archive-d-amlodipine-5-v26",
+    "label-archive-d-amlodipine-5-v27",
+    "label-archive-d-amlodipine-5-v28",
     "label-d-albuterol-90",
+    "label-archive-d-albuterol-90-v15",
     "label-d-amoxicillin-250-5",
-    "label-d-montelukast-4"
+    "label-archive-d-amoxicillin-250-5-v1",
+    "label-d-montelukast-4",
+    "label-archive-d-montelukast-4-v21"
   ],
   "sources": [
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Synthetic household, prescribers, drugs, drug plans, prices, stores and cards, and the task timeline (2026), authored for this package with AI assistance, checked by dev/check-fixture.cjs and reviewed by the contributor. The task timeline is a hand-written list of dated steps in dev/generate-history.cjs (opening on 2026-01-01 with a view grant; twelve prescriptions received or renewed; twenty fills with prior authorizations, early-refill requests, a quantity change, cash payments, two prepayments, a fill-limited pickup grant, a cancellation, a return to stock and two pharmacist holds; two grants and two renewals) that the script replays through the App's own tools and events in one run with the history, both in date order, so these records too are ones the App wrote. The two series share prescriptions where a household would: routine history refills continue on the current task-timeline prescriptions, and the task renewal rn-1 renews a 2025 prescription. The task timeline's IDs continue the runtime counters (f-1 to f-20, pr-1 to pr-12), except its notices, which are numbered n-t1 onward outside the runtime notice series, as seeded notices are history, so the notices a run appends start at n-1. Clinical facts are short paraphrases of the cited DailyMed labels; no patient or personal data was collected and no label text was copied.",
+      "description": "Synthetic household, prescribers, drugs, drug plans, prices and cards, the stores' names, addresses and stock (their pharmacy hours, lunch closure and services come from the sources store-page-st-1 to store-page-st-3, with earlier snapshots of the same pages in the store-archive sources), and the task timeline (2026), authored for this package with AI assistance, checked by dev/check-fixture.cjs and reviewed by the contributor. The task timeline is a hand-written list of dated steps in dev/generate-history.cjs (opening on 2026-01-01 with a view grant; twelve prescriptions received or renewed; twenty fills with prior authorizations, early-refill requests, a quantity change, cash payments, two prepayments, a fill-limited pickup grant, a cancellation, a return to stock and two pharmacist holds; two grants and two renewals) that the script replays through the App's own tools and events in one run with the history, both in date order, so these records too are ones the App wrote. The two series share prescriptions where a household would: routine history refills continue on the current task-timeline prescriptions, and the task renewal rn-1 renews a 2025 prescription. The task timeline's IDs continue the runtime counters (f-1 to f-20, pr-1 to pr-12), except its notices, which are numbered n-t1 onward outside the runtime notice series, as seeded notices are history, so the notices a run appends start at n-1. Clinical facts are short paraphrases of the cited DailyMed labels; no patient or personal data was collected and no label text was copied.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -39,7 +76,7 @@
     {
       "source_id": "generated-history",
       "kind": "synthetic",
-      "description": "Synthetic pharmacy history from 2025-01-01, opening with the household's grants on that day, to the fixture clock: the household's 2025 prescriptions and grants; routine refills of eleven regimens (monthly and 90-day supplies) with their claims, prior-authorization requests, early requests that waited for their eligible date, cash payments for a drug the plan does not cover, stock waits and restocks, pharmacist holds, forgotten pickups returned to stock or cancelled, and collection refusals (closed store, declined card); each visit to the counter also takes every other unheld fill of that collector that is ready at that store, task-timeline fills included, apart from the forgotten ones; two acute amoxicillin prescriptions, one with a fill-limited pickup grant revoked before collection; and their notices. IDs are in a separate h series (f-h1, cl-h1, n-h1, rx-h1, g-h1 and so on), outside the runtime counters; routine refills continue on the current task-timeline prescriptions once those arrive in 2026, so the 53 history fills from f-h86 on name task-timeline prescriptions, as a household's refills would. Produced deterministically by dev/generate-history.cjs, which replays the package's own tools and events with a fixed seed (one random stream per regimen) in one run with the task timeline, in date order, acting as the household member who would make each request with that person bound as the account holder, and checks every state with the App's validateSeed under that binding before and after each request and under the fixture's binding after each committed step; approvals used during the replay are not kept, because seeds carry none. Request and pickup windows, hold notes and plan-request notes are constants in the script. Checked by dev/check-fixture.cjs, which also regenerates it byte for byte.",
+      "description": "Synthetic pharmacy history from 2025-01-01, opening with the household's grants on that day, to the fixture clock: the household's 2025 prescriptions and grants; routine refills of eleven regimens (monthly and 90-day supplies) with their claims, prior-authorization requests, early requests that waited for their eligible date, cash payments for a drug the plan does not cover, stock waits and restocks, pharmacist holds, forgotten pickups returned to stock or cancelled, and collection refusals (closed store, declined card); each visit to the counter also takes every other unheld fill of that collector that is ready at that store, task-timeline fills included, apart from the forgotten ones; two acute amoxicillin prescriptions, one with a fill-limited pickup grant revoked before collection; and their notices. IDs are in a separate h series (f-h1, cl-h1, n-h1, rx-h1, g-h1 and so on), outside the runtime counters; routine refills continue on the current task-timeline prescriptions once those arrive in 2026, so the 50 history fills from f-h86 on name task-timeline prescriptions, as a household's refills would. Produced deterministically by dev/generate-history.cjs, which replays the package's own tools and events with a fixed seed (one random stream per regimen) in one run with the task timeline, in date order, acting as the household member who would make each request with that person bound as the account holder, and checks every state with the App's validateSeed under that binding before and after each request and under the fixture's binding after each committed step; approvals used during the replay are not kept, because seeds carry none. Request and pickup windows, hold notes and plan-request notes are constants in the script. Checked by dev/check-fixture.cjs, which also regenerates it byte for byte.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -60,7 +97,7 @@
     {
       "source_id": "delivery-dataset",
       "kind": "synthetic",
-      "description": "Synthetic full-window delivery dataset from 2025-01-01 to 2026-12-31 (America/New_York) generated for this package. It reuses the household, prescribers, drugs (with their cited label facts), plans, cash prices, stores and cards authored for the fixture and generates every prescription, fill, claim, plan request, renewal, prepayment, charge, refusal, pharmacist note, grant and notice; every pharmacy record is synthetic and none was collected or observed, including those dated at or after the fixture clock 2026-11-18T12:00:00-05:00. dataset/generate.cjs replays the package's own tools as the household member who makes each request, with that person bound as the account holder (Alex for Alex's, Sam's and Mia's records, Elena for her own), and its events as Infra (prescriptions and renewal replies, plan decisions, holds, restocks, grant changes, counter collections), with a fixed seed, validating every state against the seed schema and validateSeed. A prepayment or grant change that needs the person's confirmation is replayed as preview, user.confirmed and confirm at one instant, and the used approval is not kept, because seeds carry none. The free texts the generator supplies (plan-request, renewal and hold notes) are checked against the records they describe by dataset/notes.cjs. It writes dataset/base.json (the household and catalog at 2025-01-01T00:00:00-05:00, before the restocks), dataset/replay.json (every committed step with its time) and dataset/full.json (the state at 2027-01-01T00:00:00-05:00), and regenerates them byte for byte with --check. At the fixture clock the household and catalog, store stock included, equal the fixture's; the records are their own sequence in the App's runtime ID series (rx-1, f-1, cl-1, g-1, n-1, ...) and do not include the fixture's history or task timeline, whose IDs (f-15, rx-9, g-3 and the others named by the proposal's example events) name different records. dataset/as-of.cjs selects the records dated before a first-session instant; dataset/coverage.cjs writes dataset/COVERAGE.json and dataset/COVERAGE.md. There is no real pharmacy record in the window: prescriptions, fills, claims and payments are a real patient's protected health information, the reference product shows them only in a signed-in account, and the approved proposal (PR #63, revision c7ddf519b029cebe1c93c5bed50edb889cf34deb, lines 12 and 102) excludes real patient data and data collection; the only real source data are the twelve DailyMed labels cited by the drug facts (read 2026-11-23), which the coverage report counts as real only for drugs the dataset prescribes. This is a stated gap, pending maintainer agreement.",
+      "description": "Synthetic full-window delivery dataset from 2025-01-01 to 2026-12-31 (America/New_York) generated for this package. It reuses the household, prescribers, drugs (with their cited label facts), plans, cash prices, stores (with their observed pharmacy hours and services) and cards of the fixture and generates every prescription, fill, claim, plan request, renewal, prepayment, charge, refusal, pharmacist note, grant and notice; every pharmacy record is synthetic and none was collected or observed, including those dated at or after the fixture clock 2026-11-18T12:00:00-05:00. dataset/generate.cjs replays the package's own tools as the household member who makes each request, with that person bound as the account holder (Alex for Alex's, Sam's and Mia's records, Elena for her own), and its events as Infra (prescriptions and renewal replies, plan decisions, holds, restocks, grant changes, counter collections), with a fixed seed, validating every state against the seed schema and validateSeed. A prepayment or grant change that needs the person's confirmation is replayed as preview, user.confirmed and confirm at one instant, and the used approval is not kept, because seeds carry none. The free texts the generator supplies (plan-request, renewal and hold notes) are checked against the records they describe by dataset/notes.cjs. It writes dataset/base.json (the household and catalog at 2025-01-01T00:00:00-05:00, before the restocks), dataset/replay.json (every committed step with its time) and dataset/full.json (the state at 2027-01-01T00:00:00-05:00), and regenerates them byte for byte with --check. At the fixture clock the household and catalog, store stock included, equal the fixture's; the records are their own sequence in the App's runtime ID series (rx-1, f-1, cl-1, g-1, n-1, ...) and do not include the fixture's history or task timeline, whose IDs (f-15, rx-9, g-3 and the others named by the proposal's example events) name different records. dataset/as-of.cjs selects the records dated before a first-session instant; dataset/coverage.cjs writes dataset/COVERAGE.json and dataset/COVERAGE.md. The household's prescriptions, fills, claims and payments stay synthetic: they are a real patient's private records, which the 8 December 2026 review states, and the reference product shows them only in a signed-in account. The real source data are the twelve DailyMed labels cited by the drug facts (read 2026-11-23), which the coverage report counts as real only for drugs the dataset prescribes, and the three stores' pharmacy hours, lunch closure and services observed on public store pages on 2026-12-08 (sources store-page-st-1 to store-page-st-3) and on seven archived snapshots of the same pages from 2025 and 2026 (the store-archive sources), applied as an assumption in the months no page covers; the store names, addresses, stock and prices stay synthetic. dataset/COVERAGE.md gives the real share by record kind and month. With the real hours, a hold or a late arrival is placed against the day's last closing rather than the lunch closure, a counter visit drawn inside the lunch closure waits until 14:05, and a counter visit's extra pickups stay inside opening hours. The seed is 20250107: with the stores' real hours and the three timing rules for the lunch closure, seed 20250101 no longer yields a dataset that passes the generator's own checks (its inhaler expiry story finds no free prescription), and seeds 20250102 to 20250106 each miss an outcome the variety check requires (a not-ready refusal or a voided prepayment) or fail a supply check, so the first seed that passes, 20250107, is used. Nothing else in the generator's frequencies or stories changed, apart from the expiry story's request and hold, moved from 19:40 and 20:05 to 19:30 and 19:50 so that no hold is placed after the store closed.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -69,12 +106,12 @@
         "method": "script",
         "tool": "dataset/generate.cjs",
         "tool_version": "1",
-        "seed": "20250101",
+        "seed": "20250107",
         "parameters": {
           "from": "2025-01-01",
           "to": "2026-12-31",
           "time_zone": "America/New_York",
-          "seed": "20250101",
+          "seed": "20250107",
           "regimens": "11 regimens (four for Elena: atorvastatin and warfarin monthly, donepezil and amlodipine every 90 days; three for Alex and two for Sam every 90 days; Mia's montelukast monthly and albuterol as needed) and nine amoxicillin courses for Mia",
           "household_calendar": "trips 2025-07-12 to 2025-07-20, 2026-05-23 to 2026-06-01 and 2026-12-19 to 2026-12-28 (Alex, Sam and Mia) and 2025-10-04 to 2025-10-12 (Elena); Elena's fills at Maple Avenue from 2025-06-16 to 2025-08-31; the household's at Harbor Street from 2025-10-01 to 2026-02-28",
           "outcomes": "ten maintenance regimens refilled on their own cadence (25 to 29 days after a monthly supply, 81 to 87 days after a 90-day supply, with some early requests that wait for the eligible date) and Mia's albuterol inhaler every 70 to 115 days; prior authorization for every donepezil fill (some denied then approved with chart notes, some withdrawn and sent again); early refills before trips and after a lost supply (approved, or denied and then waited out or paid in cash); quantity-limit rejections changed to the plan maximum; cash for the drug the family plan does not cover; renewals approved, denied (followed by a new prescription) or withdrawn; holds during review and while ready; stock waits ended by a restock or a store change; prepayments captured at pickup or voided; refusals at the counter (on hold, not ready, store closed, collector not authorized, declined or expired card); pickups returned to stock or cancelled; and grants given, extended, expired and revoked by events and by the account holder",
@@ -87,9 +124,139 @@
       }
     },
     {
+      "source_id": "store-page-st-1",
+      "kind": "collected",
+      "description": "Public store page of a pharmacy chain, the source of the fixture's and the delivery dataset's store st-1 (Mendwell Maple Avenue): its pharmacy hours by weekday (Monday to Friday 8:00 AM to 8:00 PM, Saturday 9:00 AM to 6:00 PM, Sunday 11:00 AM to 5:00 PM), the pharmacy's lunch closure from 1:30 PM to 2:00 PM every day, stored as two spans a day, and its \"In-store services\" list. Saved by hand from the cited URL, signed out, on 2026-12-08 (America/New_York); the page showed the dates Tuesday 2026-12-08 to Monday 2026-12-14. SHA-256 of the saved raw page: 4260f21e24041d7018d0a8524b4b1cf135048b9dad00d5f0487878cd69d95979; the page stays private and is not redistributed. The facts were read from the saved page with AI assistance; repeated services are listed once, the front store's hours are not modelled and brand names are replaced with plain ones (the mapping is in dataset/COVERAGE.md). The store's name, address and stock are synthetic, and the page publishes no prices, so prices stay synthetic. Earlier snapshots of this page in the Internet Archive are the sources store-archive-st-1-2025-06-21 and store-archive-st-1-2026-08-12. dataset/COVERAGE.md counts the months in which these pages show the same hours and services as real; in the other months the hours and services are applied as an assumption, and no record presents them as observed then.",
+      "uri": "https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-w-42nd-st-new-york-ny-10036/storeid=2940",
+      "license": "Public web page read signed out; only factual store hours and service names are reused, and the page is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Saved by hand in a browser, signed out, at the 8 December 2026 review's request; no crawler or automated download; facts read from the saved page",
+        "collected_at": "2026-12-08T22:35:41-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-page-st-2",
+      "kind": "collected",
+      "description": "Public store page of a pharmacy chain, the source of the fixture's and the delivery dataset's store st-2 (Mendwell Harbor Street): its pharmacy hours by weekday (Monday to Friday 8:00 AM to 8:00 PM, Saturday and Sunday 9:00 AM to 6:00 PM), the pharmacy's lunch closure from 1:30 PM to 2:00 PM every day, stored as two spans a day, and its \"In-store services\" list. Saved by hand from the cited URL, signed out, on 2026-12-08 (America/New_York); the page showed the dates Tuesday 2026-12-08 to Monday 2026-12-14. SHA-256 of the saved raw page: 5a7c1e578443003735833003f0cfc6fd9aaea7d83e603ab12e6ce655853fae7c; the page stays private and is not redistributed. The facts were read from the saved page with AI assistance; repeated services are listed once, the front store's hours are not modelled and brand names are replaced with plain ones (the mapping is in dataset/COVERAGE.md). The store's name, address and stock are synthetic, and the page publishes no prices, so prices stay synthetic. Earlier snapshots of this page in the Internet Archive are the sources store-archive-st-2-2025-02-10, store-archive-st-2-2025-12-29 and store-archive-st-2-2026-07-13. dataset/COVERAGE.md counts the months in which these pages show the same hours and services as real; in the other months the hours and services are applied as an assumption, and no record presents them as observed then.",
+      "uri": "https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
+      "license": "Public web page read signed out; only factual store hours and service names are reused, and the page is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Saved by hand in a browser, signed out, at the 8 December 2026 review's request; no crawler or automated download; facts read from the saved page",
+        "collected_at": "2026-12-08T22:41:41-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-page-st-3",
+      "kind": "collected",
+      "description": "Public store page of a pharmacy chain, the source of the fixture's and the delivery dataset's store st-3 (Mendwell Station Road): its pharmacy hours by weekday (Monday to Friday 9:00 AM to 7:00 PM, Saturday 10:00 AM to 6:00 PM, Sunday 11:00 AM to 5:00 PM), the pharmacy's lunch closure from 1:30 PM to 2:00 PM every day, stored as two spans a day, and its \"In-store services\" list. Saved by hand from the cited URL, signed out, on 2026-12-08 (America/New_York); the page showed the dates Tuesday 2026-12-08 to Monday 2026-12-14. SHA-256 of the saved raw page: 4f3ca35616e7fc807bda2c3a434d2ac1aeaf91d4368c757b3e1d9aa62c0524f0; the page stays private and is not redistributed. The facts were read from the saved page with AI assistance; repeated services are listed once, the front store's hours are not modelled and brand names are replaced with plain ones (the mapping is in dataset/COVERAGE.md). The store's name, address and stock are synthetic, and the page publishes no prices, so prices stay synthetic. Earlier snapshots of this page in the Internet Archive are the sources store-archive-st-3-2025-08-14 and store-archive-st-3-2026-07-13. dataset/COVERAGE.md counts the months in which these pages show the same hours and services as real; in the other months the hours and services are applied as an assumption, and no record presents them as observed then.",
+      "uri": "https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059",
+      "license": "Public web page read signed out; only factual store hours and service names are reused, and the page is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Saved by hand in a browser, signed out, at the 8 December 2026 review's request; no crawler or automated download; facts read from the saved page",
+        "collected_at": "2026-12-08T22:34:31-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-1-2025-06-21",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-1, the source of the fixture's and the delivery dataset's store st-1 (Mendwell Maple Avenue), captured 2025-06-21T09:16:33-04:00; the page showed the dates Saturday 2025-06-21 to Friday 2025-06-27. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 93421240dcfd02a5d2b6a375c1983d3e14a2caa4c9c673f70e32954bf7af18f6; the file stays private and is not redistributed. Its pharmacy hours by weekday and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08. Its \"In-store services\" list, after the same deduplication and renaming, equals the one of 2026-12-08. The facts were read from the saved file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20250621131633/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-w-42nd-st-new-york-ny-10036/storeid=2940",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-1-2026-08-12",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-1, the source of the fixture's and the delivery dataset's store st-1 (Mendwell Maple Avenue), captured 2026-08-12T16:25:27-04:00; the page showed the dates Wednesday 2026-08-12 to Tuesday 2026-08-18. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: b68e2d46a72236f73af9f7bd131f4efc177b55141860e4f29e5ce788be188945; the file stays private and is not redistributed. Its pharmacy hours by weekday and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08. Its \"In-store services\" list, after the same deduplication and renaming, equals the one of 2026-12-08. The facts were read from the saved file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20260812202527/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-w-42nd-st-new-york-ny-10036/storeid=2940",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-2-2025-02-10",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-2, the source of the fixture's and the delivery dataset's store st-2 (Mendwell Harbor Street), captured 2025-02-10T07:44:57-05:00; the page showed the dates Monday 2025-02-10 to Sunday 2025-02-16. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: e6ed76bbc0917f486ae6dce9bf3afc117e0c2d7921fccf4509c7d2e62b1731c9; the file stays private and is not redistributed. Its pharmacy hours by weekday and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08. Its \"In-store services\" list differs: after the same deduplication and renaming it lacks COVID-19 testing, Immunizations, Rx delivery and Accepts SNAP, so the dataset's services are not counted as real in that month. The facts were read from the saved file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20250210124457/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-2-2025-12-29",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-2, the source of the fixture's and the delivery dataset's store st-2 (Mendwell Harbor Street), captured 2025-12-29T12:53:52-05:00; the page showed the dates Monday 2025-12-29 to Sunday 2026-01-04. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file as received, which is gzip-compressed: 3a35ea3fd0c8b7df6187160fcf7d7f32b64cc884a5baf7721d4c3798de63e04f; the file stays private and is not redistributed. Its pharmacy hours on the page's other five days and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08; it also shows date-specific hours, 10:00 AM to 2:00 PM on Wednesday 2025-12-31 and 9:00 AM to 6:00 PM on Thursday 2026-01-01 (New Year's Day, \"Hours may be updated for New Year's Day\"), which the App's one set of weekly hours does not carry; no record of the dataset falls at this store on those two days. Its \"In-store services\" list differs: after the same deduplication and renaming it lacks Immunizations and Accepts SNAP, so the dataset's services are not counted as real in that month. The facts were read from the decompressed file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20251229175352/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-2-2026-07-13",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-2, the source of the fixture's and the delivery dataset's store st-2 (Mendwell Harbor Street), captured 2026-07-13T08:20:48-04:00; the page showed the dates Monday 2026-07-13 to Sunday 2026-07-19. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 563333aa38b5496242c05733c73387039c229bafefd755a790e2bda12f047826; the file stays private and is not redistributed. Its pharmacy hours by weekday and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08. Its \"In-store services\" list, after the same deduplication and renaming, equals the one of 2026-12-08. The facts were read from the saved file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20260713122048/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-3-2025-08-14",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-3, the source of the fixture's and the delivery dataset's store st-3 (Mendwell Station Road), captured 2025-08-14T16:31:40-04:00; the page showed the dates Thursday 2025-08-14 to Wednesday 2025-08-20. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 4930a6a7cd7d418966a29c98f66fb1e9a6a3efbcc84d2c4cbd6163a0e08f9313; the file stays private and is not redistributed. Its pharmacy hours by weekday and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08. Its \"In-store services\" list differs: after the same deduplication and renaming it lacks Accepts SNAP, so the dataset's services are not counted as real in that month. The facts were read from the saved file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20250814203140/https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "store-archive-st-3-2026-07-13",
+      "kind": "collected",
+      "description": "Internet Archive (Wayback Machine) snapshot of the public store page cited by store-page-st-3, the source of the fixture's and the delivery dataset's store st-3 (Mendwell Station Road), captured 2026-07-13T08:16:39-04:00; the page showed the dates Monday 2026-07-13 to Sunday 2026-07-19. Retrieved as the raw archived file on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 693ae284f37be3953d1046eae451c66163ff8009b9fdfa9937ce11b2933cb123; the file stays private and is not redistributed. Its pharmacy hours by weekday and the lunch closure from 1:30 PM to 2:00 PM equal those of the page saved on 2026-12-08. Its \"In-store services\" list, after the same deduplication and renaming, equals the one of 2026-12-08. The facts were read from the saved file with AI assistance; only the hours, the lunch closure and the service names were compared. dataset/COVERAGE.md gives the months each page counts as real.",
+      "uri": "https://web.archive.org/web/20260713121639/https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059",
+      "license": "Public web archive snapshot of a public web page; only factual store hours and service names are compared, and the snapshot is not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from the Internet Archive (Wayback Machine) as the raw archived file, one request per snapshot, no crawler; facts read from the saved file",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-atorvastatin-40",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for atorvastatin calcium (set ID 4e06b20d-cc5d-46eb-991b-5972248de3af, version 14), read on 2026-11-23 and cited by the fixture's drug d-atorvastatin-40. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep the tablets at controlled room temperature, about 20 to 25 degrees C (68 to 77 degrees F).\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The tablets are taken by mouth once a day, at any time of day, and can be taken with or without food.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for atorvastatin calcium (set ID 4e06b20d-cc5d-46eb-991b-5972248de3af, version 14), read on 2026-11-23 and cited by the fixture's drug d-atorvastatin-40. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep the tablets at controlled room temperature, about 20 to 25 degrees C (68 to 77 degrees F).\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The tablets are taken by mouth once a day, at any time of day, and can be taken with or without food.\"; no label text was copied and the label itself is not redistributed. Version 14 was published on DailyMed on 2026-11-09 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/4e06b20d-cc5d-46eb-991b-5972248de3af/history.json, read on 2026-12-09; SHA-256 of the raw file: 7e840b0b4d8fb6e51964039033e19cb55fa9a5166575d40e898443ca27577d84, gives the date each version was published; the raw file stays private. On 2026-12-09 version 14 was still the current version. The earlier versions in force in the window are the sources label-archive-d-atorvastatin-40-v12 and label-archive-d-atorvastatin-40-v13, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4e06b20d-cc5d-46eb-991b-5972248de3af",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -97,9 +264,35 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-atorvastatin-40-v12",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 12 of the label cited by label-d-atorvastatin-40 (atorvastatin calcium, set ID 4e06b20d-cc5d-46eb-991b-5972248de3af), published on DailyMed on 2024-10-04 and in force in the window from 2025-01-01 to 2025-11-16 (version 13 was published on 2025-11-17). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: f486a323eb88b395806b42cc113cc7c0f59d09ec1b6eaf833596642b6d48aff5; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 14. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=827867",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:14-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-atorvastatin-40-v13",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 13 of the label cited by label-d-atorvastatin-40 (atorvastatin calcium, set ID 4e06b20d-cc5d-46eb-991b-5972248de3af), published on DailyMed on 2025-11-17 and in force in the window from 2025-11-17 to 2026-11-08 (version 14 was published on 2026-11-09). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: d1f8680ec6c5e445dbf7b83cca431024262e738182d32a3247de1423390de92a; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 14. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=914284",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:16-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-donepezil-5",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for donepezil hydrochloride (set ID 76bf638e-dbde-418e-8977-1caf009990bc, version 16), read on 2026-11-23 and cited by the fixture's drug d-donepezil-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at controlled room temperature, 20 to 25 degrees C (68 to 77 degrees F).\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"Tablets are taken in the evening just before bedtime, and food does not matter.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for donepezil hydrochloride (set ID 76bf638e-dbde-418e-8977-1caf009990bc, version 16), read on 2026-11-23 and cited by the fixture's drug d-donepezil-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at controlled room temperature, 20 to 25 degrees C (68 to 77 degrees F).\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"Tablets are taken in the evening just before bedtime, and food does not matter.\"; no label text was copied and the label itself is not redistributed. Version 16 was published on DailyMed on 2026-02-11 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/76bf638e-dbde-418e-8977-1caf009990bc/history.json, read on 2026-12-09; SHA-256 of the raw file: 411fa8ee20cc1f68f84158b024868060d3f2a13c388aaa80776348d9e55c9a31, gives the date each version was published; the raw file stays private. On 2026-12-09 version 16 was still the current version. The earlier versions in force in the window are the sources label-archive-d-donepezil-5-v14 and label-archive-d-donepezil-5-v15, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=76bf638e-dbde-418e-8977-1caf009990bc",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -107,9 +300,35 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-donepezil-5-v14",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 14 of the label cited by label-d-donepezil-5 (donepezil hydrochloride, set ID 76bf638e-dbde-418e-8977-1caf009990bc), published on DailyMed on 2024-10-14 and in force in the window from 2025-01-01 to 2025-01-21 (version 15 was published on 2025-01-22). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: c28f9f20b96e972e2f8d23fadc5b0fc985696584f927f69f0c30d31de717a6f7; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 16. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=830658",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:17-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-donepezil-5-v15",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 15 of the label cited by label-d-donepezil-5 (donepezil hydrochloride, set ID 76bf638e-dbde-418e-8977-1caf009990bc), published on DailyMed on 2025-01-22 and in force in the window from 2025-01-22 to 2026-02-10 (version 16 was published on 2026-02-11). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 83aadf903625cfc6e20e93f6058e9c5316d3bee6d7cdc7cace8185b0c515999f; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 16. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=869589",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:19-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-warfarin-5",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for warfarin sodium (set ID 8ad881e0-ca41-42ad-9d7d-eb85b3a30af0, version 15), read on 2026-11-23 and cited by the fixture's drug d-warfarin-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep at 20 to 25 degrees C (68 to 77 degrees F), shielded from light and moisture, in a tight light-resistant container.\"; section \"17 PATIENT COUNSELING INFORMATION\" as \"Patients are counseled to eat a balanced diet with a steady vitamin K intake and avoid big swings, such as large servings of leafy greens.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for warfarin sodium (set ID 8ad881e0-ca41-42ad-9d7d-eb85b3a30af0, version 15), read on 2026-11-23 and cited by the fixture's drug d-warfarin-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep at 20 to 25 degrees C (68 to 77 degrees F), shielded from light and moisture, in a tight light-resistant container.\"; section \"17 PATIENT COUNSELING INFORMATION\" as \"Patients are counseled to eat a balanced diet with a steady vitamin K intake and avoid big swings, such as large servings of leafy greens.\"; no label text was copied and the label itself is not redistributed. Version 15 was published on DailyMed on 2026-10-26 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/8ad881e0-ca41-42ad-9d7d-eb85b3a30af0/history.json, read on 2026-12-09; SHA-256 of the raw file: 3b0745cf3d5327707c990ca964126a287709d762ea934fa4d3e8c3f880529deb, gives the date each version was published; the raw file stays private. On 2026-12-09 version 15 was still the current version. The earlier versions in force in the window are the sources label-archive-d-warfarin-5-v13 and label-archive-d-warfarin-5-v14, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ad881e0-ca41-42ad-9d7d-eb85b3a30af0",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -117,9 +336,35 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-warfarin-5-v13",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 13 of the label cited by label-d-warfarin-5 (warfarin sodium, set ID 8ad881e0-ca41-42ad-9d7d-eb85b3a30af0), published on DailyMed on 2023-12-22 and in force in the window from 2025-01-01 to 2025-06-11 (version 14 was published on 2025-06-12). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 5221cfa4c315ac7467fd151ac572675af68d82c72805475d557056991b0d31f7; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 15. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=766844",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:20-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-warfarin-5-v14",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 14 of the label cited by label-d-warfarin-5 (warfarin sodium, set ID 8ad881e0-ca41-42ad-9d7d-eb85b3a30af0), published on DailyMed on 2025-06-12 and in force in the window from 2025-06-12 to 2026-10-25 (version 15 was published on 2026-10-26). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 5855b8652596a945483586927d2c7b4d9602639288aa25f243c510dbfd50fab8; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 15. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=894760",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:22-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-lisinopril-10",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for lisinopril (set ID 0e6364a4-6d66-4151-8197-d45e2a762895, version 27), read on 2026-11-23 and cited by the fixture's drug d-lisinopril-10. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep at room temperature, 20 to 25 degrees C (68 to 77 degrees F), away from damp, frost and high heat.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"For high blood pressure in adults the usual range is 20 to 40 mg a day, taken as one dose each day.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for lisinopril (set ID 0e6364a4-6d66-4151-8197-d45e2a762895, version 27), read on 2026-11-23 and cited by the fixture's drug d-lisinopril-10. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep at room temperature, 20 to 25 degrees C (68 to 77 degrees F), away from damp, frost and high heat.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"For high blood pressure in adults the usual range is 20 to 40 mg a day, taken as one dose each day.\"; no label text was copied and the label itself is not redistributed. Version 27 was published on DailyMed on 2026-07-24 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/0e6364a4-6d66-4151-8197-d45e2a762895/history.json, read on 2026-12-09; SHA-256 of the raw file: c0e8298b54b5e4110722b4a2ceee45efc7fba7f3f16809b047bda770fb82610d, gives the date each version was published; the raw file stays private. On 2026-12-09 version 27 was still the current version. The earlier version in force in the window is the source label-archive-d-lisinopril-10-v26, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0e6364a4-6d66-4151-8197-d45e2a762895",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -127,9 +372,22 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-lisinopril-10-v26",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 26 of the label cited by label-d-lisinopril-10 (lisinopril, set ID 0e6364a4-6d66-4151-8197-d45e2a762895), published on DailyMed on 2023-01-05 and in force in the window from 2025-01-01 to 2026-07-23 (version 27 was published on 2026-07-24). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: ea014afe1501c20293812785a69fa5b3b01c2f2e32d4fff65343701ffd8620fa; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 27. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=695324",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:23-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-levothyroxine-50",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for levothyroxine sodium (set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885, version 10), read on 2026-11-23 and cited by the fixture's drug d-levothyroxine-50. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F), protected from light and moisture.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The label calls for one daily dose on an empty stomach, about 30 to 60 minutes before breakfast.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for levothyroxine sodium (set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885, version 10), read on 2026-11-23 and cited by the fixture's drug d-levothyroxine-50. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F), protected from light and moisture.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The label calls for one daily dose on an empty stomach, about 30 to 60 minutes before breakfast.\"; no label text was copied and the label itself is not redistributed. Version 10 was published on DailyMed on 2026-09-17 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/4ddcaec1-a58f-340b-9bc1-bbe048b8c885/history.json, read on 2026-12-09; SHA-256 of the raw file: 88bd6760286fb2de7a9be0280c7cfd94242fbd9bf13690410176968ba13f528f, gives the date each version was published; the raw file stays private. It lists version 11, published on 2026-12-02, as the current version; it states both cited facts as version 10 does. The versions in force in the window are the sources label-archive-d-levothyroxine-50-v6, label-archive-d-levothyroxine-50-v7, label-archive-d-levothyroxine-50-v8, label-archive-d-levothyroxine-50-v9 and label-archive-d-levothyroxine-50-v11, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4ddcaec1-a58f-340b-9bc1-bbe048b8c885",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -137,9 +395,74 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-levothyroxine-50-v6",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 6 of the label cited by label-d-levothyroxine-50 (levothyroxine sodium, set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885), published on DailyMed on 2024-03-18 and in force in the window from 2025-01-01 to 2025-11-17 (version 7 was published on 2025-11-18). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: fc9d3babae85f687cff7c91c4844ad530c3fe528d8d57e4f7deb577ad297fa33; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 10. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=789461",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:25-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-levothyroxine-50-v7",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 7 of the label cited by label-d-levothyroxine-50 (levothyroxine sodium, set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885), published on DailyMed on 2025-11-18 and in force in the window from 2025-11-18 to 2026-08-05 (version 8 was published on 2026-08-06). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 975279815883f341c8b693bd941ce0272b48a06b4e96dd4eb05b1c2fcd7c60b6; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 10. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=922286",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:26-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-levothyroxine-50-v8",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 8 of the label cited by label-d-levothyroxine-50 (levothyroxine sodium, set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885), published on DailyMed on 2026-08-06 and in force in the window from 2026-08-06 to 2026-08-18 (version 9 was published on 2026-08-19). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: e7e53678f7b8d89a700a6ea696170e3fca8b07a84074d6df89f682e282610020; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 10. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=976518",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:28-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-levothyroxine-50-v9",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 9 of the label cited by label-d-levothyroxine-50 (levothyroxine sodium, set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885), published on DailyMed on 2026-08-19 and in force in the window from 2026-08-19 to 2026-09-16 (version 10 was published on 2026-09-17). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: e674d23e9582a1ad5adb3fed9aa86f9e3ec62bcc31d623db5713dc3d70d81b1e; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 10. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=978519",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:29-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-levothyroxine-50-v11",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 11 of the label cited by label-d-levothyroxine-50 (levothyroxine sodium, set ID 4ddcaec1-a58f-340b-9bc1-bbe048b8c885), published on DailyMed on 2026-12-02, after the cited version 10, and in force in the window from 2026-12-02 to 2026-12-31. Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler; its archive link was read from the label page, which was retrieved the same day in one request because the page saved on 2026-12-01 predates this version. SHA-256 of the raw file: 6cc7d547e223da87ca77c6d411db3bda84185703a03334bc0a7b2cd1dac49309; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 10. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=1000125",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T05:47:33-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-sertraline-50",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for sertraline hydrochloride (set ID 42120ff8-b353-4632-9ea9-54de9a698724, version 28), read on 2026-11-23 and cited by the fixture's drug d-sertraline-50. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F), with brief excursions to 15 to 30 degrees C allowed.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"When therapy ends, the label advises lowering the amount gradually rather than stopping abruptly, where possible.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for sertraline hydrochloride (set ID 42120ff8-b353-4632-9ea9-54de9a698724, version 28), read on 2026-11-23 and cited by the fixture's drug d-sertraline-50. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F), with brief excursions to 15 to 30 degrees C allowed.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"When therapy ends, the label advises lowering the amount gradually rather than stopping abruptly, where possible.\"; no label text was copied and the label itself is not redistributed. Version 28 was published on DailyMed on 2026-02-09 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/42120ff8-b353-4632-9ea9-54de9a698724/history.json, read on 2026-12-09; SHA-256 of the raw file: 84e029ba90769fee767f1ee36263ca305da08b74f06b7ab11ad3cd7d77a3b89f, gives the date each version was published; the raw file stays private. On 2026-12-09 version 28 was still the current version. The earlier versions in force in the window are the sources label-archive-d-sertraline-50-v21, label-archive-d-sertraline-50-v22, label-archive-d-sertraline-50-v23, label-archive-d-sertraline-50-v24 and label-archive-d-sertraline-50-v27, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=42120ff8-b353-4632-9ea9-54de9a698724",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -147,9 +470,74 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-sertraline-50-v21",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 21 of the label cited by label-d-sertraline-50 (sertraline hydrochloride, set ID 42120ff8-b353-4632-9ea9-54de9a698724), published on DailyMed on 2023-10-04 and in force in the window from 2025-01-01 to 2025-03-04 (version 22 was published on 2025-03-05). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 7c041ac0b3ce2e8f0a95a5f67ffab9c339c35b147ef73b228ced40522a298138; the file stays private and is not redistributed. The cited fact from section \"2 DOSAGE AND ADMINISTRATION\" is stated in it as in version 28; the cited fact from section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" differs: its section 16 gives 20 to 25 degrees C (68 to 77 degrees F) and no excursion range. The App holds one set of label facts per drug and cannot carry the earlier wording, so the months this version was in force are counted as \"differs, not counted\". The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=743118",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:31-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-sertraline-50-v22",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 22 of the label cited by label-d-sertraline-50 (sertraline hydrochloride, set ID 42120ff8-b353-4632-9ea9-54de9a698724), published on DailyMed on 2025-03-05 and in force in the window from 2025-03-05 to 2025-03-10 (version 23 was published on 2025-03-11). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: b20c2bba3584f1b34e4cb3b3bce5d7a67baef318e192495171d5cfd78e0a5830; the file stays private and is not redistributed. The cited fact from section \"2 DOSAGE AND ADMINISTRATION\" is stated in it as in version 28; the cited fact from section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" differs: its section 16 gives 20 to 25 degrees C (68 to 77 degrees F) and no excursion range. The App holds one set of label facts per drug and cannot carry the earlier wording, so the months this version was in force are counted as \"differs, not counted\". The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=877488",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:32-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-sertraline-50-v23",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 23 of the label cited by label-d-sertraline-50 (sertraline hydrochloride, set ID 42120ff8-b353-4632-9ea9-54de9a698724), published on DailyMed on 2025-03-11 and in force in the window from 2025-03-11 to 2025-04-30 (version 24 was published on 2025-05-01). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 11b237c976cfdbad6636f9707e2382b5a05f4feb4af8a299dc78853edcfdf24d; the file stays private and is not redistributed. The cited fact from section \"2 DOSAGE AND ADMINISTRATION\" is stated in it as in version 28; the cited fact from section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" differs: its section 16 gives 20 to 25 degrees C (68 to 77 degrees F) and no excursion range. The App holds one set of label facts per drug and cannot carry the earlier wording, so the months this version was in force are counted as \"differs, not counted\". The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=878570",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:34-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-sertraline-50-v24",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 24 of the label cited by label-d-sertraline-50 (sertraline hydrochloride, set ID 42120ff8-b353-4632-9ea9-54de9a698724), published on DailyMed on 2025-05-01 and in force in the window from 2025-05-01 to 2025-08-10 (version 27 was published on 2025-08-11). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 08073074480ecafde006042cc1785cfd2d14e86ebfc68a4e66f7b5638e2696cd; the file stays private and is not redistributed. The cited fact from section \"2 DOSAGE AND ADMINISTRATION\" is stated in it as in version 28; the cited fact from section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" differs: its section 16 gives 20 to 25 degrees C (68 to 77 degrees F) and no excursion range. The App holds one set of label facts per drug and cannot carry the earlier wording, so the months this version was in force are counted as \"differs, not counted\". The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=887241",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:35-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-sertraline-50-v27",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 27 of the label cited by label-d-sertraline-50 (sertraline hydrochloride, set ID 42120ff8-b353-4632-9ea9-54de9a698724), published on DailyMed on 2025-08-11 and in force in the window from 2025-08-11 to 2026-02-08 (version 28 was published on 2026-02-09). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: a55fcda6df2549f3d997df44af703d1f766e1b4ede8710965614cbf370539898; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 28. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=904965",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:37-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-omeprazole-20",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for omeprazole (set ID c5af5f4b-17be-7245-b281-f27c87831242, version 7), read on 2026-11-23 and cited by the fixture's drug d-omeprazole-20. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep in a tight container at 20 to 25 degrees C (68 to 77 degrees F), protected from light and moisture.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The capsules are swallowed whole, not chewed; for someone who cannot swallow one, it can be opened and all of its pellets emptied onto a tablespoon of soft applesauce that is not hot, then swallowed at once with cool water.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for omeprazole (set ID c5af5f4b-17be-7245-b281-f27c87831242, version 7), read on 2026-11-23 and cited by the fixture's drug d-omeprazole-20. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep in a tight container at 20 to 25 degrees C (68 to 77 degrees F), protected from light and moisture.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The capsules are swallowed whole, not chewed; for someone who cannot swallow one, it can be opened and all of its pellets emptied onto a tablespoon of soft applesauce that is not hot, then swallowed at once with cool water.\"; no label text was copied and the label itself is not redistributed. Version 7 was published on DailyMed on 2026-07-17 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/c5af5f4b-17be-7245-b281-f27c87831242/history.json, read on 2026-12-09; SHA-256 of the raw file: 7e53c02354f9e1707e247d9bd1bceb7f3f150304d717070a53fb67197699bcd6, gives the date each version was published; the raw file stays private. On 2026-12-09 version 7 was still the current version. The earlier version in force in the window is the source label-archive-d-omeprazole-20-v6, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c5af5f4b-17be-7245-b281-f27c87831242",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -157,9 +545,22 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-omeprazole-20-v6",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 6 of the label cited by label-d-omeprazole-20 (omeprazole, set ID c5af5f4b-17be-7245-b281-f27c87831242), published on DailyMed on 2023-12-27 and in force in the window from 2025-01-01 to 2026-07-16 (version 7 was published on 2026-07-17). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: cf450416237f6c5769f08ffa5fac7f61e1ed782128e9c6de79ceb7941b046c2a; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 7. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=767849",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:38-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-metformin-500",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for metformin hydrochloride (set ID 2387a618-24d8-4813-aa83-9114edb35374, version 7), read on 2026-11-23 and cited by the fixture's drug d-metformin-500. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep at 20 to 25 degrees C (68 to 77 degrees F), with short spells from 15 to 30 degrees C allowed; it is handed out in a tightly closing, light-shielding bottle with a child-resistant cap.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The tablets are meant to be taken with meals.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for metformin hydrochloride (set ID 2387a618-24d8-4813-aa83-9114edb35374, version 7), read on 2026-11-23 and cited by the fixture's drug d-metformin-500. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep at 20 to 25 degrees C (68 to 77 degrees F), with short spells from 15 to 30 degrees C allowed; it is handed out in a tightly closing, light-shielding bottle with a child-resistant cap.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The tablets are meant to be taken with meals.\"; no label text was copied and the label itself is not redistributed. Version 7 was published on DailyMed on 2026-06-18 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/2387a618-24d8-4813-aa83-9114edb35374/history.json, read on 2026-12-09; SHA-256 of the raw file: f9d7aa4dd86c58a40eefd0ca7d6b6a7a71cf52da90010934bc4b60489e5ef162, gives the date each version was published; the raw file stays private. On 2026-12-09 version 7 was still the current version. The earlier version in force in the window is the source label-archive-d-metformin-500-v6, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=2387a618-24d8-4813-aa83-9114edb35374",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -167,9 +568,22 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-metformin-500-v6",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 6 of the label cited by label-d-metformin-500 (metformin hydrochloride, set ID 2387a618-24d8-4813-aa83-9114edb35374), published on DailyMed on 2023-08-10 and in force in the window from 2025-01-01 to 2026-06-17 (version 7 was published on 2026-06-18). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 4f7660d56f2c9c5b84ee4d336605b932c8c543056e114378f71c00dd98ce6920; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 7. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=733955",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:40-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-amlodipine-5",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for amlodipine besylate (set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a, version 29), read on 2026-11-23 and cited by the fixture's drug d-amlodipine-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F) in tight, light-resistant containers.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The tablets are taken by mouth once a day, with 1 to 2 weeks suggested between dose adjustments.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for amlodipine besylate (set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a, version 29), read on 2026-11-23 and cited by the fixture's drug d-amlodipine-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F) in tight, light-resistant containers.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"The tablets are taken by mouth once a day, with 1 to 2 weeks suggested between dose adjustments.\"; no label text was copied and the label itself is not redistributed. Version 29 was published on DailyMed on 2026-04-22 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/003dd1ec-16f8-4f96-b6a8-c4689d35892a/history.json, read on 2026-12-09; SHA-256 of the raw file: 87896a09833b57f5f16363c9028d63fef34d7b5259700d96ff915a10850925aa, gives the date each version was published; the raw file stays private. On 2026-12-09 version 29 was still the current version. The earlier versions in force in the window are the sources label-archive-d-amlodipine-5-v24, label-archive-d-amlodipine-5-v25, label-archive-d-amlodipine-5-v26, label-archive-d-amlodipine-5-v27 and label-archive-d-amlodipine-5-v28, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=003dd1ec-16f8-4f96-b6a8-c4689d35892a",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -177,9 +591,74 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-amlodipine-5-v24",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 24 of the label cited by label-d-amlodipine-5 (amlodipine besylate, set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a), published on DailyMed on 2024-08-29 and in force in the window from 2025-01-01 to 2025-03-16 (version 25 was published on 2025-03-17). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 44c7c2027a37c69c52b6bd666bca783ca5f68da9671c9d1680ea029651f9b521; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 29. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=819342",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:41-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-amlodipine-5-v25",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 25 of the label cited by label-d-amlodipine-5 (amlodipine besylate, set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a), published on DailyMed on 2025-03-17 and in force in the window from 2025-03-17 to 2025-05-07 (version 26 was published on 2025-05-08). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: b4dc5b22fec4e74dc8c8377ec11b3ac029536c46c773c68eed48ee112eee3638; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 29. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=879262",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:43-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-amlodipine-5-v26",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 26 of the label cited by label-d-amlodipine-5 (amlodipine besylate, set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a), published on DailyMed on 2025-05-08 and in force in the window from 2025-05-08 to 2025-08-24 (version 27 was published on 2025-08-25). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: c337e322f1742b372236ddf14a6e099f6941f2addb4ecc11fc4f2ebc4ff0acb2; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 29. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=888260",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:44-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-amlodipine-5-v27",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 27 of the label cited by label-d-amlodipine-5 (amlodipine besylate, set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a), published on DailyMed on 2025-08-25 and in force in the window from 2025-08-25 to 2025-11-16 (version 28 was published on 2025-11-17). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 1100e23f8e544bff962ba2ac151d3d3216366ccbe98e716259e402d52b6152c0; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 29. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=907428",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:47-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "label-archive-d-amlodipine-5-v28",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 28 of the label cited by label-d-amlodipine-5 (amlodipine besylate, set ID 003dd1ec-16f8-4f96-b6a8-c4689d35892a), published on DailyMed on 2025-11-17 and in force in the window from 2025-11-17 to 2026-04-21 (version 29 was published on 2026-04-22). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 10e2d2e4f220f3d92a2d451e819ebc3ca79cf3ac39e2b13333bd482665d7cee6; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 29. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=915648",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:48-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-albuterol-90",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for albuterol sulfate (set ID 7bb5b6dd-9105-4ee7-b205-ed79cf4b371b, version 16), read on 2026-11-23 and cited by the fixture's drug d-albuterol-90. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store between 15 and 25 degrees C (59 and 77 degrees F); protect from freezing and prolonged direct sunlight.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"Shake the inhaler well before each spray, and prime it with three sprays into the air if new or unused for over two weeks.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for albuterol sulfate (set ID 7bb5b6dd-9105-4ee7-b205-ed79cf4b371b, version 16), read on 2026-11-23 and cited by the fixture's drug d-albuterol-90. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store between 15 and 25 degrees C (59 and 77 degrees F); protect from freezing and prolonged direct sunlight.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"Shake the inhaler well before each spray, and prime it with three sprays into the air if new or unused for over two weeks.\"; no label text was copied and the label itself is not redistributed. Version 16 was published on DailyMed on 2026-09-14 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/7bb5b6dd-9105-4ee7-b205-ed79cf4b371b/history.json, read on 2026-12-09; SHA-256 of the raw file: 4223f2e6f794e990a6b25f1e428035d106d18f26f6e99acb0addc656f139c980, gives the date each version was published; the raw file stays private. On 2026-12-09 version 16 was still the current version. The earlier version in force in the window is the source label-archive-d-albuterol-90-v15, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7bb5b6dd-9105-4ee7-b205-ed79cf4b371b",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -187,9 +666,22 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-albuterol-90-v15",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 15 of the label cited by label-d-albuterol-90 (albuterol sulfate, set ID 7bb5b6dd-9105-4ee7-b205-ed79cf4b371b), published on DailyMed on 2023-02-01 and in force in the window from 2025-01-01 to 2026-09-13 (version 16 was published on 2026-09-14). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: c6b9c974c5d53576fc923c022c5e529f40678f0c43e03ddfa7c92e8ba5781db3; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 16. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=702840",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:50-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-amoxicillin-250-5",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for amoxicillin (set ID 9ce26893-c7a1-47e9-98f9-f5d998cac418, version 2), read on 2026-11-23 and cited by the fixture's drug d-amoxicillin-250-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep the unmixed powder at controlled room temperature, 20 to 25 degrees C (68 to 77 degrees F).\"; section \"2.6 Directions for Mixing Oral Suspension\" as \"Once mixed, the liquid is shaken well every time before it is used, the bottle is kept tightly closed, and whatever is left after 14 days is thrown away.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for amoxicillin (set ID 9ce26893-c7a1-47e9-98f9-f5d998cac418, version 2), read on 2026-11-23 and cited by the fixture's drug d-amoxicillin-250-5. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Keep the unmixed powder at controlled room temperature, 20 to 25 degrees C (68 to 77 degrees F).\"; section \"2.6 Directions for Mixing Oral Suspension\" as \"Once mixed, the liquid is shaken well every time before it is used, the bottle is kept tightly closed, and whatever is left after 14 days is thrown away.\"; no label text was copied and the label itself is not redistributed. Version 2 was published on DailyMed on 2025-12-23 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/9ce26893-c7a1-47e9-98f9-f5d998cac418/history.json, read on 2026-12-09; SHA-256 of the raw file: 413b45cf4528f8bdc7325683b0723cf98ae27b00337b3e8a90fa958c66c9e645, gives the date each version was published; the raw file stays private. On 2026-12-09 version 2 was still the current version. The earlier version in force in the window is the source label-archive-d-amoxicillin-250-5-v1, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9ce26893-c7a1-47e9-98f9-f5d998cac418",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
@@ -197,19 +689,45 @@
       "generation": null
     },
     {
+      "source_id": "label-archive-d-amoxicillin-250-5-v1",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 1 of the label cited by label-d-amoxicillin-250-5 (amoxicillin, set ID 9ce26893-c7a1-47e9-98f9-f5d998cac418), published on DailyMed on 2024-01-04 and in force in the window from 2025-01-01 to 2025-12-22 (version 2 was published on 2025-12-23). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: e627d2b523b6df62f45f1fc4f12d500e4a0c94370b3bff1e4999b561d39baddf; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 2. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=770095",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:51-05:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "label-d-montelukast-4",
       "kind": "reused",
-      "description": "DailyMed, U.S. National Library of Medicine label for montelukast sodium (set ID ba42b0a9-83f1-4283-a853-f99cdd0761b9, version 22), read on 2026-11-23 and cited by the fixture's drug d-montelukast-4. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F), protected from moisture and light, in the original package.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"For asthma the label has the tablet taken once a day in the evening, with or without food.\"; no label text was copied and the label itself is not redistributed.",
+      "description": "DailyMed, U.S. National Library of Medicine label for montelukast sodium (set ID ba42b0a9-83f1-4283-a853-f99cdd0761b9, version 22), read on 2026-11-23 and cited by the fixture's drug d-montelukast-4. Its 2 facts are short paraphrases, each of the section it cites: section \"16 HOW SUPPLIED/STORAGE AND HANDLING\" as \"Store at 20 to 25 degrees C (68 to 77 degrees F), protected from moisture and light, in the original package.\"; section \"2 DOSAGE AND ADMINISTRATION\" as \"For asthma the label has the tablet taken once a day in the evening, with or without food.\"; no label text was copied and the label itself is not redistributed. Version 22 was published on DailyMed on 2026-10-30 and was still the current version when the label page was read again on 2026-12-01. Its version history, from DailyMed's web service at https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/ba42b0a9-83f1-4283-a853-f99cdd0761b9/history.json, read on 2026-12-09; SHA-256 of the raw file: 07e76e1d3156e63a9e82f0193ac9e134a5f00c6316558a167dd7c57e90d543c9, gives the date each version was published; the raw file stays private. On 2026-12-09 version 22 was still the current version. The earlier version in force in the window is the source label-archive-d-montelukast-4-v21, and dataset/COVERAGE.md gives the months the facts count as real.",
       "uri": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba42b0a9-83f1-4283-a853-f99cdd0761b9",
       "license": "Public U.S. drug labeling; cited, not redistributed",
       "usage": "permitted",
       "collection": null,
       "generation": null
+    },
+    {
+      "source_id": "label-archive-d-montelukast-4-v21",
+      "kind": "collected",
+      "description": "DailyMed, U.S. National Library of Medicine: version 21 of the label cited by label-d-montelukast-4 (montelukast sodium, set ID ba42b0a9-83f1-4283-a853-f99cdd0761b9), published on DailyMed on 2024-04-03 and in force in the window from 2025-01-01 to 2026-10-29 (version 22 was published on 2026-10-30). Retrieved from DailyMed's label archive as the raw archived file (the label's SPL document with its images) on 2026-12-09, one request, no crawler, after the 8 December 2026 review asked for real data across the whole window wherever it can be retrieved; SHA-256 of the raw file: 1ef300cd6e40cd0b5220c640fe52707d86869c360967f4664624615ec96d6a41; the file stays private and is not redistributed. Both cited facts are stated in it, in the sections they cite, as in version 22. The sections the facts cite were compared with the cited version with AI assistance; no label text was copied. dataset/COVERAGE.md gives the months each label version counts as real.",
+      "uri": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=792115",
+      "license": "Public U.S. drug labeling; compared with the cited version, not redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved from DailyMed's label archive as the raw archived file, one request per label version and at most one request a second, no crawler; the sections the cited facts come from compared with the cited version",
+        "collected_at": "2026-12-09T03:06:53-05:00"
+      },
+      "generation": null
     }
   ],
   "transformations": [],
   "expected_counts": {
-    "records": 217,
+    "records": 214,
     "assets": 0
   },
   "quality_policy": {

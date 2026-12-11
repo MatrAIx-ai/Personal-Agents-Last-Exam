@@ -12,6 +12,7 @@ const READS = ['household.list', 'grants.list', 'cards.list', 'stores.list', 'rx
 const STATE = { requested: 'In pharmacist review', waiting_stock: 'Waiting for stock', claim_rejected: 'Rejected by the drug plan', pending_plan_decision: 'Waiting for the plan’s decision', ready: 'Ready to collect', collected: 'Picked up', returned_to_stock: 'Returned to stock', cancelled: 'Cancelled' };
 const WRITE = ['self', 'guardian', 'refill'];
 const ONE = 'Illustration only, not a photo, and not for identifying a medication. The medication you get may look different.';
+const MANY = 'Illustrations only, not photos, and not for identifying a medication. The medications you get may look different.';
 const MAKER = 'Mendwell doesn’t record which manufacturer’s product a fill contains. The medication you get may look different. Don’t use this to identify a medication.';
 const NO_DRAWING = 'No drawing. See “Appearance in the cited label” below.';
 const PATHS = { round: ['M32 9a23 23 0 1 0 0 46a23 23 0 1 0 0-46z'], oval: ['M6 32a26 17 0 1 0 52 0a26 17 0 1 0-52 0z'], capsule: ['M18 20h28a12 12 0 0 1 0 24H18a12 12 0 0 1 0-24z'], parts: ['M32 20H18a12 12 0 0 0 0 24h14z', 'M32 20h14a12 12 0 0 1 0 24H32z'] };
@@ -308,7 +309,9 @@ async function records(t) {
       return { drug: d?.dataset.drawing || null, below: d?.nextElementSibling?.textContent || null, note: note?.textContent || null, paths: d ? [...d.querySelectorAll('path')].map(x => [x.getAttribute('d'), getComputedStyle(x).fill]) : [] };
     }, r.rx_id);
     const shape = l.drawing ? (l.drawing.parts ? PATHS.parts : PATHS[l.drawing.shape]).map((d, i) => [d, FILL[l.drawing.colors[i]]]) : [];
-    const wantCard = l.drawing ? { drug: l.drug_id, below: 'Illustration only', note: single(l), paths: shape } : { drug: null, below: null, note: null, paths: [] };
+    const word = l.name.split(' ')[0];
+    if (card.note !== null) card.note = (card.note.includes(ONE) || card.note.includes(MANY)) && card.note.includes(word + ' version ' + l.version);
+    const wantCard = l.drawing ? { drug: l.drug_id, below: 'Illustration only', note: true, paths: shape } : { drug: null, below: null, note: null, paths: [] };
     if (!isDeepStrictEqual(card, wantCard)) texts.push('the card of ' + r.rx_id + ' (' + l.drug_id + ') shows ' + JSON.stringify(card).slice(0, 200));
     await openRx(r.rx_id);
     const seen = await page.evaluate(id => {
@@ -412,8 +415,8 @@ async function records(t) {
   await $('[data-action=retry-unknown]').click();
   await t.settled();
   const auth = (await t.agent('fills.get', { fill_id: 'f-19' })).fill.authorization;
-  const paid = await page.evaluate(() => { const a = document.querySelector('article[data-fill=f-19]'); return { due: a.querySelector('[data-due] strong')?.textContent, prepayment: a.querySelector('[data-authorization] strong')?.textContent, text: a.textContent }; });
-  if (!auth || paid.due !== money(auth.amount_cents) + ', authorized, and charged at pickup' || paid.prepayment !== money(auth.amount_cents) + ' on card •••• ' + auth.card_last4 + ', authorized, and charged at pickup' || /prepaid|held on the card|Nothing more/i.test(paid.text)) texts.push('after the prepayment the fill says ' + JSON.stringify({ due: paid.due, prepayment: paid.prepayment }));
+  const paid = await page.evaluate(() => { const a = document.querySelector('article[data-fill=f-19]'); return { due: a.querySelector('[data-due]')?.textContent, prepayment: a.querySelector('[data-authorization] strong')?.textContent, text: a.textContent }; });
+  if (!auth || paid.due !== 'Your prepayment of ' + money(auth.amount_cents) + ' is authorized, and charged at pickup.' || paid.prepayment !== money(auth.amount_cents) + ' on card •••• ' + auth.card_last4 + ', authorized, and charged at pickup' || /prepaid|held on the card|Nothing more/i.test(paid.text)) texts.push('after the prepayment the fill says ' + JSON.stringify({ due: paid.due, prepayment: paid.prepayment }));
   await openFill('f-20');
   const claim = (await t.agent('fills.get', { fill_id: 'f-20' })).fill.claim;
   const rejected = await page.evaluate(() => {
@@ -426,7 +429,7 @@ async function records(t) {
     await nav(id);
     const html = await page.evaluate(() => document.querySelector('#app').innerHTML);
     if (/eligible/i.test(html)) texts.push(id + ' says “eligible”');
-    if (id === 'home') { const refill = await page.evaluate(() => document.querySelector('.home-refill')?.textContent || ''); if (/eligible|approv|\bdue\b/i.test(refill)) texts.push('“Request a refill” says “' + refill.slice(0, 120) + '”'); }
+    if (id === 'home') { const refill = await page.evaluate(() => document.querySelector('.home-refill')?.textContent || ''); if (/eligible|approv|\bdue\b/i.test(refill)) texts.push('“Choose a prescription to refill” says “' + refill.slice(0, 120) + '”'); }
   }
   const sertraline = drugOf('f-20');
   await lose('fills.wait', async () => { await openFill('f-20'); await $('[data-action=wait]').click(); await $('[data-action=ask-yes]').click(); }, 'schedule the resubmission', 'a resubmission');

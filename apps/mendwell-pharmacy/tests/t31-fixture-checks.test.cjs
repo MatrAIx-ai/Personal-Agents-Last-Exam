@@ -33,8 +33,8 @@ test('Fixture the checker catches a broken reference, a broken citation, a brand
     'the fact of d-lisinopril-10 cited to section 2 DOSAGE AND ADMINISTRATION is the reviewed paraphrase of that section recorded in contribution/dataset.json',
     exactly('d-atorvastatin-40'), exactly('d-lisinopril-10'), exactly('d-amlodipine-5'),
   ]);
-  for (const name of ['Aetna Senior Plan', 'UnitedHealthcare', 'United Health Group', 'OptumRx', 'CVS/pharmacy', 'CVSHealth', 'Wal-Mart', 'Walgreens', 'Express-Scripts', 'BlueCross BlueShield', 'Medicare Advantage', 'Kaiser Permanente', 'GoodRx', 'MasterCard', 'Master-Card', 'AmericanExpress', 'Union Pay', 'Synthroid', 'Lipitor', 'ProAir', 'Pro-Air', 'BCBS', 'Blue Shield', 'SilverScript', 'Zegerid', "Walgreen's", 'Safeway', 'Albertsons', 'WellCare', 'Tricare', 'Crestor', 'Eliquis', 'Ozempic', 'Atorvaliq', 'Cipro']) assert.ok(BRANDS.test(name), name);
-  for (const text of ['levothyroxine sodium', 'Mendwell Harbor Street', 'Senior Drug Plan', 'Household card', 'advisable', 'Discovery Lane', 'a well-cared-for patient', 'targeted dosing', 'ciprofloxacin', 'amaryllis']) assert.ok(!BRANDS.test(text), text);
+  for (const name of ['Aetna Senior Plan', 'UnitedHealthcare', 'United Health Group', 'OptumRx', 'CVS/pharmacy', 'CVSHealth', 'Wal-Mart', 'Walgreens', 'Express-Scripts', 'BlueCross BlueShield', 'Medicare Advantage', 'Kaiser Permanente', 'GoodRx', 'MasterCard', 'Master-Card', 'AmericanExpress', 'Union Pay', 'Synthroid', 'Lipitor', 'ProAir', 'Pro-Air', 'BCBS', 'Blue Shield', 'SilverScript', 'Zegerid', "Walgreen's", 'Safeway', 'Albertsons', 'WellCare', 'Tricare', 'Crestor', 'Eliquis', 'Ozempic', 'Atorvaliq', 'Cipro', 'MinuteClinic', 'Minute Clinic', 'Beauty IRL', 'OTC Health Solutions']) assert.ok(BRANDS.test(name), name);
+  for (const text of ['levothyroxine sodium', 'Mendwell Harbor Street', 'Senior Drug Plan', 'Household card', 'advisable', 'Discovery Lane', 'a well-cared-for patient', 'targeted dosing', 'ciprofloxacin', 'amaryllis', 'Walk-in clinic', 'Over-the-counter benefits', 'Beauty', 'In-store pickup', 'Accepts SNAP', 'ATM inside']) assert.ok(!BRANDS.test(text), text);
   const insurer = structuredClone(seed); insurer.plans[1].name = 'UnitedHealthcare Senior Plan';
   assert.deepEqual(check(insurer, options), ['no brand, chain, insurer or card-network names']);
   for (const name of ['Visa', 'Discover card', 'Target Pharmacy', 'Maestro', 'Pay with Visa']) assert.ok(NAME_BRANDS.test(name), name);
@@ -55,6 +55,17 @@ test('Fixture the checker catches a broken reference, a broken citation, a brand
   const problems = check(moved, options);
   has(problems, 'claim ' + claim.claim_id + ' was rejected as refill_too_soon outside the refill window');
   has(problems, 'the fixture matches dev/generate-history.cjs byte for byte');
+  const LUNCH = 'three stores with different pharmacy hours, each closed for lunch from 13:30 to 14:00 every day', SERVICES = 'each store lists its own in-store services, without duplicates and without the front-store hours';
+  const noLunch = structuredClone(seed); noLunch.stores[0].hours = noLunch.stores[0].hours.filter(h => h.close !== '13:30').map(h => ({ ...h, open: h.open === '14:00' ? '08:00' : h.open }));
+  has(check(noLunch, options), LUNCH);
+  const sameHours = structuredClone(seed); sameHours.stores[2].hours = structuredClone(sameHours.stores[0].hours);
+  has(check(sameHours, options), LUNCH);
+  const twice = structuredClone(seed); twice.stores[1].services.push(twice.stores[1].services[0]);
+  has(check(twice, options), SERVICES);
+  const front = structuredClone(seed); front.stores[2].services.unshift('Store open 24 hours');
+  has(check(front, options), SERVICES);
+  const clinic = structuredClone(seed); clinic.stores[2].services[clinic.stores[2].services.indexOf('Walk-in clinic')] = 'MinuteClinic';
+  has(check(clinic, options), 'no brand, chain, insurer or card-network names');
   const approval = structuredClone(seed); approval.approvals.push({ approval_id: 'ap-1', token: 'tok-7c1e', subject: null, confirmed_by: 'p-2', confirmed_at: '2026-11-18T11:00:00-05:00', used_at: null });
   has(check(approval, options), 'no approvals');
   const offset = structuredClone(seed); const g = offset.grants.find(x => x.grant_id === 'g-h1'); g.created_at = g.created_at.replace('-05:00', '-04:00');

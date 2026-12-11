@@ -175,7 +175,7 @@ test('T11 store change in each allowed state, with and without stock at the targ
   assert.equal(g.call(P + 'fills.change_store', { fill_id: o.fill.fill_id, store_id: 'st-2' }).status, 'invalid_state');
   const w = reviewed(null, { store_id: 'st-2' }, false);
   assert.equal(get(w.f, w.id).state, 'waiting_stock');
-  const s2 = base(s => { s.stores.push({ store_id: 'st-3', name: 'Mendwell Third', address: '3 Third Street', hours: s.stores[0].hours, stock: {} }); }, false);
+  const s2 = base(s => { s.stores.push({ store_id: 'st-3', name: 'Mendwell Third', address: '3 Third Street', hours: s.stores[0].hours, services: [], stock: {} }); }, false);
   const x = fixture({ seed: s2 });
   const xo = x.call(P + 'fills.request', { rx_id: 'rx-1', store_id: 'st-2', quantity: 30 });
   x.setNow('2026-11-30T11:00:00-05:00');

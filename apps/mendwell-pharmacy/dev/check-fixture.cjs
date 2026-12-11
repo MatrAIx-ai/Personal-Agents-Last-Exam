@@ -15,7 +15,7 @@ const SEP = "[\\s.&'\u2019/-]*";
 const NAMES = [
   'lipitor', 'aricept', 'adlarity', 'coumadin', 'jantoven', 'zestril', 'prinivil', 'qbrelis', 'synthroid', 'levoxyl', 'unithroid', 'euthyrox', 'tirosint', 'levothroid', 'thyquidity', 'ermeza',
   'zoloft', 'prilosec', 'glucophage', 'fortamet', 'glumetza', 'riomet', 'norvasc', 'katerzia', 'norliqva', 'pro air', 'ventolin', 'proventil', 'accuneb', 'amoxil', 'moxatag', 'singulair', 'zegerid', 'atorvaliq', 'konvomep',
-  'cvs', 'walgreen', 'wal mart', 'rite aid', 'kroger', 'costco', 'publix', 'duane reade', 'safeway', 'albertsons', 'meijer', 'hy vee', 'giant eagle', 'pillpack', 'amazon pharmacy', "sam'?s club",
+  'cvs', 'minute clinic', 'beauty irl', 'otc health solutions', 'walgreen', 'wal mart', 'rite aid', 'kroger', 'costco', 'publix', 'duane reade', 'safeway', 'albertsons', 'meijer', 'hy vee', 'giant eagle', 'pillpack', 'amazon pharmacy', "sam'?s club",
   'express scripts', 'optum', 'caremark', 'cigna', 'evernorth', 'aetna', 'humana', 'united health', 'elevance', 'centene', 'wellcare', 'molina', 'tricare', 'highmark', 'navitus', 'medimpact', 'prime therapeutics',
   'blue cross', 'blue shield', 'bcbs', 'silverscript', 'kaiser', 'medicare', 'medicaid', 'good rx', 'master card', 'american express', 'amex', 'jcb', 'union pay', 'diners club',
 ];
@@ -103,7 +103,9 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(rules.some(r => !r.covered) && rules.some(r => r.prior_auth_required) && rules.some(r => r.covered && r.copay_cents === 0) && seed.plans.some(p => seed.drugs.some(d => p.rules[d.drug_id].max_quantity !== null && d.quantities.some(q => q > p.rules[d.drug_id].max_quantity))), 'plan rules include not covered, prior authorization, a zero copay and a quantity limit');
   const timelineRx = seed.prescriptions.filter(r => !history(r.rx_id));
   expect(timelineRx.length === 12 && new Set(timelineRx.map(r => r.drug_id)).size === 12, 'twelve task-timeline prescriptions, one for each drug');
-  expect(seed.stores.length === 3 && new Set(seed.stores.map(s => JSON.stringify(s.hours))).size === 3 && seed.stores.some(s => new Set(s.hours.map(h => h.day)).size < 7), 'three stores with different hours, one closed on a weekday');
+  const lunch = s => [0, 1, 2, 3, 4, 5, 6].every(d => { const spans = s.hours.filter(h => h.day === d).map(h => h.open + '-' + h.close).sort(); return spans.length === 2 && spans[0].endsWith('-13:30') && spans[1].startsWith('14:00-'); });
+  expect(seed.stores.length === 3 && new Set(seed.stores.map(s => JSON.stringify(s.hours))).size === 3 && seed.stores.every(lunch), 'three stores with different pharmacy hours, each closed for lunch from 13:30 to 14:00 every day');
+  expect(seed.stores.every(s => s.services.length > 0 && new Set(s.services).size === s.services.length && !s.services.includes('Store open 24 hours')) && new Set(seed.stores.map(s => JSON.stringify(s.services))).size === 3, 'each store lists its own in-store services, without duplicates and without the front-store hours');
   const usable = c => cardUsable(c, t);
   const ended = c => c.exp_year * 12 + c.exp_month < Number(localDate(t).slice(0, 4)) * 12 + Number(localDate(t).slice(5, 7));
   expect(seed.cards.length === 4, 'four cards');

@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { frame } = require('./frame.cjs');
 
 const appDir = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -190,8 +191,8 @@ async function reading(t) {
     await t.settled();
     at = await where();
     cards = await page.evaluate(() => [...document.querySelectorAll('[data-list=prescriptions] [data-rx-id]')].filter(n => n.checkVisibility()).map(n => n.dataset.rxId));
-    if (at.hash !== '#/refill' || at.who !== '' || !sameSet(cards, offered)) problems.push('“Request a refill” with a person chosen in Prescriptions opens ' + JSON.stringify(at) + ' with ' + JSON.stringify(cards) + ', not ' + JSON.stringify(offered));
-    check(said('reading-home-shortcuts: Home’s household-wide “See all”, “See fills” and “Request a refill” open every fill or prescription Home counted, with the person menu of Fills or Prescriptions back on “Everyone” and no person in the address, even when a person was chosen there before', problems), problems.length === 0);
+    if (at.hash !== '#/refill' || at.who !== '' || !sameSet(cards, offered)) problems.push('“Choose a prescription to refill” with a person chosen in Prescriptions opens ' + JSON.stringify(at) + ' with ' + JSON.stringify(cards) + ', not ' + JSON.stringify(offered));
+    check(said('reading-home-shortcuts: Home’s household-wide “See all”, “See fills” and “Choose a prescription to refill” open every fill or prescription Home counted, with the person menu of Fills or Prescriptions back on “Everyone” and no person in the address, even when a person was chosen there before', problems), problems.length === 0);
   }
 
   {
@@ -371,6 +372,7 @@ async function reading(t) {
   await oneRefill(t, k);
   await pickupLabel(t, k);
   await topBar(t, k);
+  await frame(t, k);
 }
 
 async function searchEverywhere(t, k) {
@@ -477,10 +479,10 @@ async function storeChoice(t, k) {
       if (!missing && c.off) problems.push(label + ': ' + where + ' is disabled');
     };
     await nav('home');
-    look('Home’s “Request a refill”', await control('[data-action=home-refill]'));
+    look('Home’s “Choose a prescription to refill”', await control('[data-action=home-refill]'));
     let r = await press('[data-action=home-refill]');
-    if (missing && (r.moved || r.forms)) problems.push(label + ': Home’s “Request a refill” opened ' + JSON.stringify(r));
-    if (!missing && !r.moved) problems.push(label + ': Home’s “Request a refill” opened nothing');
+    if (missing && (r.moved || r.forms)) problems.push(label + ': Home’s “Choose a prescription to refill” opened ' + JSON.stringify(r));
+    if (!missing && !r.moved) problems.push(label + ': Home’s “Choose a prescription to refill” opened nothing');
     await nav('prescriptions');
     look('the card’s “Request a fill”', await control('[data-list=prescriptions] [data-card-action=request]'));
     r = await press('[data-list=prescriptions] [data-card-action=request]');
@@ -501,7 +503,7 @@ async function storeChoice(t, k) {
     }
     if ((await count()) !== before) problems.push(label + ': a fill was requested or moved');
   }
-  check(said('reading-no-store-choice: without stores.list, Home’s “Request a refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with the reason “' + REASON + '” and open no form; with stores.list they open forms with stores to choose', problems), problems.length === 0);
+  check(said('reading-no-store-choice: without stores.list, Home’s “Choose a prescription to refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with the reason “' + REASON + '” and open no form; with stores.list they open forms with stores to choose', problems), problems.length === 0);
 }
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -509,7 +511,9 @@ const MOVABLE = ['requested', 'waiting_stock', 'claim_rejected', 'pending_plan_d
 const NO_REFILL = 'Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.';
 const NO_STORES = 'Store details are not allowed by the current policy.';
 const twelve = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
-const dayHours = (s, d) => { const h = s.hours.filter(x => x.day === d); return h.length ? h.map(x => twelve(x.open) + '–' + twelve(x.close)).join(', ') : 'Closed'; };
+const spans = (s, d) => s.hours.filter(x => x.day === d).sort((a, b) => a.open < b.open ? -1 : 1);
+const gaps = (s, d) => { const h = spans(s, d); return h.slice(1).map((x, i) => h[i].close + '-' + x.open); };
+const dayHours = (s, d) => { const h = spans(s, d), days = WEEK.filter(x => spans(s, x).length), shared = days.every(x => gaps(s, x).join() === gaps(s, days[0]).join()); return !h.length ? 'Closed' : shared ? twelve(h[0].open) + ' – ' + twelve(h[h.length - 1].close) : h.map(x => twelve(x.open) + ' – ' + twelve(x.close)).join(', '); };
 const mayRefill = (people, pid) => (people.find(p => p.person_id === pid)?.powers || []).some(x => ['self', 'guardian', 'refill'].includes(x));
 const hash = page => page.evaluate(() => location.hash);
 const stepper = problems => async (label, fn) => { try { await fn(); } catch (e) { problems.push(label + ': ' + String(e.message).split('\n')[0]); } };
@@ -551,8 +555,9 @@ async function storesPage(t, k) {
   const tab = $('nav [data-section=stores]');
   if ((await tab.count()) !== 1 || !(await tab.innerText()).trim().startsWith('Stores')) problems.push('the menu has no Stores item');
   else if (phone === await tab.isVisible()) problems.push('the menu’s Stores item is ' + (phone ? 'in the phone bar' : 'hidden on a wide page'));
-  const ways = [['home', '[data-list=home] [data-goto=stores]'], ['home', '[data-action=all-stores]'], ['account', '[data-list=account] [data-goto=stores]'], ['fills', '[data-list=fills] [data-goto=stores]']];
-  if (!phone) ways.unshift(['home', 'nav [data-section=stores]']);
+  const ways = [['home', '[data-action=all-stores]'], ['account', '[data-list=account] [data-goto=stores]']];
+  if (phone) ways.unshift(['home', '[data-list=home] [data-goto=stores]'], ['fills', '[data-list=fills] [data-goto=stores]']);
+  else ways.unshift(['home', 'nav [data-section=stores]']);
   for (const [from, sel] of ways) await step(from + ': ' + sel, async () => {
     await nav(from);
     await $(sel).first().click();
@@ -570,7 +575,8 @@ async function storesPage(t, k) {
   });
   await step('the list', async () => {
   await toStores();
-  const cards = await page.evaluate(() => [...document.querySelectorAll('[data-list=stores] [data-store-card]')].map(n => ({ id: n.dataset.storeCard, text: n.innerText })));
+  const cards = await page.evaluate(() => [...document.querySelectorAll('[data-list=stores] [data-store-card]')].map(n => ({ id: n.dataset.storeCard, text: n.innerText + (n.dataset.spot === 'true' ? '\n' + (document.querySelector('[data-store-preview="' + n.dataset.storeCard + '"]')?.innerText || '') : '') })));
+  const today = (await t.agent('stores.list')).today.day;
   if (JSON.stringify(cards.map(c => c.id)) !== JSON.stringify(stores.map(s => s.store_id))) problems.push('the list shows ' + JSON.stringify(cards.map(c => c.id)) + ', stores.list ' + JSON.stringify(stores.map(s => s.store_id)));
   const counted = flat(await page.evaluate(() => document.querySelector('[data-list=stores] [data-store-count]')?.textContent || ''));
   if (!counted.startsWith(stores.length + ' stores')) problems.push('the count says “' + counted + '”');
@@ -578,7 +584,8 @@ async function storesPage(t, k) {
     const c = cards.find(x => x.id === s.store_id);
     if (!c) continue;
     const text = flat(c.text), open = fills.filter(f => f.store_id === s.store_id && ACTIVE.includes(f.state)).length;
-    for (const w of [s.name, s.address, s.open_now ? 'Open now' : 'Closed now', ...WEEK.map(d => dayHours(s, d))]) if (!text.includes(w)) problems.push(s.store_id + ' card lacks “' + w + '”');
+    const week = phone || s.store_id === stores[0].store_id ? WEEK.map(d => dayHours(s, d)) : [];
+    for (const w of [s.name, s.address, s.open_now ? 'Open now' : 'Closed now', 'Pharmacy hours today: ' + dayHours(s, today), ...week]) if (!text.includes(w)) problems.push(s.store_id + ' card lacks “' + w + '”');
     if (open ? !text.includes(open + (open === 1 ? ' open fill' : ' open fills') + ' here') : /open fills? here/.test(text)) problems.push(s.store_id + ' card says “' + (text.match(/\d+ open fills? here[^.]*/) || ['nothing'])[0] + '” for ' + open + ' open fills');
   }
   });
@@ -600,7 +607,7 @@ async function storesPage(t, k) {
     const here = fills.filter(f => f.store_id === s.store_id && ACTIVE.includes(f.state)).map(f => f.fill_id).sort();
     if (JSON.stringify(seen.open) !== JSON.stringify(here)) problems.push(s.store_id + ': the open fills are ' + JSON.stringify(seen.open) + ', not ' + JSON.stringify(here));
     s.request = seen.request;
-    if (/phone|miles|pharmacy hours|today/i.test(seen.text)) problems.push(s.store_id + ': the page shows a field the data doesn’t have');
+    if (/phone|miles|clinic hours|store hours/i.test(seen.text)) problems.push(s.store_id + ': the page shows a field the data doesn’t have');
   });
   await step('the actions', async () => {
   await nav('prescriptions');
@@ -664,7 +671,7 @@ async function storesPage(t, k) {
   const miss = flat(await page.evaluate(() => document.querySelector('[data-miss]')?.innerText || ''));
   if (!miss.includes(NO_STORES) || /Maple|Harbor|Station/.test(miss)) problems.push('without stores.list, a store’s address shows “' + miss + '”');
   });
-  check(said('reading-stores-page: Stores has its own page and one page per store, reached from the menu (on a phone from Home, Account and Fills) and from every store card; the list shows exactly stores.list’s stores with address, open now and the week’s hours, a store’s page shows each day’s hours as the data gives them, the actions open the request or store form with that store chosen and send nothing, open fills of others show only while access lasts, and without stores.list both pages say so', problems), problems.length === 0);
+  check(said('reading-stores-page: Stores has its own page and one page per store, reached from the menu (on a phone from Home, Account and Fills) and from every store card; the list shows exactly stores.list’s stores with address, open now, today’s hours and the week’s hours (on a wide page the week of the highlighted store, beside the list), a store’s page shows each day’s hours as the data gives them, the actions open the request or store form with that store chosen and send nothing, open fills of others show only while access lasts, and without stores.list both pages say so', problems), problems.length === 0);
 }
 
 async function refillNeedsFills(t, k) {
@@ -731,9 +738,9 @@ async function storeChoiceSeeds(t, k) {
   const before0 = (await t.data()).fills.length;
   if ((await t.agent('stores.list')).stores.length !== 0) problems.push('the zero-store seed lists stores');
   await nav('home');
-  look('no store: Home’s “Request a refill”', await control(page, '[data-action=home-refill]'), NO_STORE);
+  look('no store: Home’s “Choose a prescription to refill”', await control(page, '[data-action=home-refill]'), NO_STORE);
   let r = await press('[data-action=home-refill]');
-  if (r.moved || r.forms) problems.push('no store: Home’s “Request a refill” opened ' + JSON.stringify(r));
+  if (r.moved || r.forms) problems.push('no store: Home’s “Choose a prescription to refill” opened ' + JSON.stringify(r));
   await nav('prescriptions');
   look('no store: the card’s “Request a fill”', await control(page, '[data-list=prescriptions] [data-card-action=request]'), NO_STORE);
   r = await press('[data-list=prescriptions] [data-card-action=request]');
@@ -750,7 +757,7 @@ async function storeChoiceSeeds(t, k) {
   const fills = (await t.agent('fills.list')).fills, before1 = JSON.stringify((await t.data()).fills.map(f => f.fill_id + f.store_id));
   await nav('home');
   const c = await control(page, '[data-action=home-refill]');
-  if (!c || c.off) problems.push('one store: Home’s “Request a refill” is ' + JSON.stringify(c));
+  if (!c || c.off) problems.push('one store: Home’s “Choose a prescription to refill” is ' + JSON.stringify(c));
   await nav('prescriptions');
   const one = await page.evaluate(() => document.querySelector('[data-list=prescriptions] [data-card-action=request]')?.closest('.rx-card').querySelector('[data-rx-id]').dataset.rxId);
   if (one) {
@@ -772,7 +779,7 @@ async function storeChoiceSeeds(t, k) {
     if (r.forms) problems.push('one store: “Change store” opened a form');
   } else problems.push('one store: no fill can be moved');
   if (JSON.stringify((await t.data()).fills.map(f => f.fill_id + f.store_id)) !== before1) problems.push('one store: a fill was requested or moved');
-  check(said('reading-store-choice-seeds: with stores.list allowed, Home’s “Request a refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with a reason (“' + NO_STORE + '”, “' + NO_OTHER + '”) and open no form when the store choices are empty (a seed without stores, a seed with only the fill’s store); with one store, a request still offers it', problems), problems.length === 0);
+  check(said('reading-store-choice-seeds: with stores.list allowed, Home’s “Choose a prescription to refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with a reason (“' + NO_STORE + '”, “' + NO_OTHER + '”) and open no form when the store choices are empty (a seed without stores, a seed with only the fill’s store); with one store, a request still offers it', problems), problems.length === 0);
 }
 
 async function searchAddress(t, k) {
@@ -1004,12 +1011,12 @@ async function oneRefill(t, k) {
   await $('[data-action=home-refill]').click();
   await t.settled();
   const at = await hash(page);
-  if (at !== '#/prescriptions/' + only.rx_id) problems.push('“Request a refill” with one prescription opens ' + at);
-  await $('[data-back]').click();
+  if (at !== '#/prescriptions/' + only.rx_id) problems.push('“Choose a prescription to refill” with one prescription opens ' + at);
+  await $('[data-back]:visible, [data-crumbs] [data-crumb]:not([data-crumb=home]):visible').click();
   await t.settled();
   const s = await page.evaluate(() => ({ hash: location.hash, who: document.querySelector('[data-field=rx-person-filter]')?.value ?? null, ids: [...document.querySelectorAll('[data-list=prescriptions] [data-rx-id]')].filter(n => n.checkVisibility()).map(n => n.dataset.rxId) }));
   if (s.hash !== '#/prescriptions' || s.who !== '' || !s.ids.includes(only.rx_id) || s.ids.length !== rxs.length) problems.push('its “All prescriptions” shows ' + JSON.stringify(s) + ' after a person was chosen on Prescriptions');
-  check(said('reading-one-refill-shortcut: with one prescription to refill, Home’s “Request a refill” opens it, and its “All prescriptions” shows every prescription with the person menu back on “Everyone” and no person in the address, even when a person was chosen on Prescriptions before', problems), problems.length === 0);
+  check(said('reading-one-refill-shortcut: with one prescription to refill, Home’s “Choose a prescription to refill” opens it, and its “All prescriptions” shows every prescription with the person menu back on “Everyone” and no person in the address, even when a person was chosen on Prescriptions before', problems), problems.length === 0);
 }
 
 async function pickupLabel(t, k) {
@@ -1034,39 +1041,36 @@ async function pickupLabel(t, k) {
 async function topBar(t, k) {
   const { page, check } = t;
   const problems = [], size = page.viewportSize();
-  const WIDTHS = [1280, 1201, 1200, 1100, 1021], NARROW = [1020, 900, 761];
+  const WIDTHS = [1280, 1201, 1200, 1100, 1021, 1020, 900, 761];
   await k.build('four');
   const counted = await page.evaluate(() => document.querySelector('nav [data-section=fills] small').textContent);
   if (!counted.includes(',')) problems.push('Fills counts only “' + counted + '”');
-  const look = (label, two) => page.evaluate(([label, two]) => {
-    const box = n => n.getBoundingClientRect(), bar = box(document.querySelector('.sidebar')), nav = box(document.querySelector('nav')), brand = box(document.querySelector('.brand')), foot = box(document.querySelector('.sidebar-foot'));
+  const look = label => page.evaluate(label => {
+    const box = n => n.getBoundingClientRect(), nav = box(document.querySelector('nav')), brand = box(document.querySelector('.brand')), chip = box(document.querySelector('[data-store-chip]')), search = box(document.querySelector('.toolbar input[type=search]')), foot = box(document.querySelector('.sidebar-foot'));
     const tops = [...new Set([...document.querySelectorAll('nav button')].map(b => Math.round(box(b).top)))];
     const broken = [...document.querySelectorAll('nav button > span:not(.nav-symbol)')].filter(s => box(s).height > parseFloat(getComputedStyle(s).fontSize) * 1.8).map(s => s.textContent);
-    const row = r => r.top < nav.bottom && r.bottom > nav.top, out = [];
-    if (two) {
-      if (!(brand.top < foot.bottom && brand.bottom > foot.top)) out.push('the account block is not in the name’s row');
-      if (nav.top < Math.max(brand.bottom, foot.bottom) - 1 || brand.right > foot.left) out.push('the name, the menu and the account block overlap');
-    } else {
-      if (!row(brand) || !row(foot)) out.push('the ' + (!row(foot) ? 'account block' : 'name') + ' is not in the bar’s row');
-      if (!(brand.right <= nav.left && nav.right <= foot.left)) out.push('the name, the menu and the account block overlap');
-    }
+    const row = [brand, chip, search, foot], mid = search.top + search.height / 2, out = [];
+    if (row.some(r => !r.width || r.top > mid || r.bottom < mid)) out.push('the name, the store chip, the search and the account block are not in one row');
+    if (!(brand.right <= chip.left && chip.right <= search.left && search.right <= foot.left)) out.push('the first row is not name, store chip, search, account block from left to right without overlap');
+    if (search.left - chip.right > 40 || foot.left - search.right > 40 || search.width < 150) out.push('the search does not fill the rest of the row (' + Math.round(search.width) + ' px)');
+    if (nav.top < Math.max(...row.map(r => r.bottom)) - 1) out.push('the menu is not under the first row');
     if (tops.length !== 1) out.push('the menu runs over ' + tops.length + ' rows');
     if (broken.length) out.push('menu items break: ' + broken.join(', '));
-    if (foot.right > bar.right + 1 || document.scrollingElement.scrollWidth > innerWidth) out.push('the bar is wider than the page');
+    if (document.scrollingElement.scrollWidth > innerWidth) out.push('the bar is wider than the page');
     return out.map(x => label + ': ' + x);
-  }, [label, two]);
+  }, label);
   for (const kind of ['as counted', 'with every count']) {
     if (kind === 'with every count') await page.evaluate(() => { const at = s => document.querySelector('nav [data-section=' + s + '] small'); at('fills').textContent = '3 ready, 1 on hold, 1 not confirmed, 2 rejected'; at('plan').textContent = '2 pending'; });
-    for (const w of [...WIDTHS, ...NARROW]) {
+    for (const w of WIDTHS) {
       await page.setViewportSize({ width: w, height: 900 });
       await page.waitForFunction(w => innerWidth === w, w);
-      problems.push(...await look(kind + ' at ' + w + ' px', NARROW.includes(w)));
+      problems.push(...await look(kind + ' at ' + w + ' px'));
     }
   }
   await page.setViewportSize(size);
   await page.waitForFunction(w => innerWidth === w, size.width);
   await t.refresh();
-  check(said('reading-top-bar: on a wide page (' + WIDTHS.join(', ') + ' px) the top bar keeps the name, the whole menu on one row and the account block on one row, and at ' + NARROW.join(', ') + ' px the name and the account block share the first row with the whole menu on one row under them, without breaking a menu item, when Fills counts two kinds of fills and when it counts every kind', problems), problems.length === 0);
+  check(said('reading-top-bar: from ' + WIDTHS[0] + ' to ' + WIDTHS[WIDTHS.length - 1] + ' px the first row holds the name, the store chip, the search filling the rest of the row and the account block, and the whole menu runs on one row under it, without breaking a menu item, when Fills counts two kinds of fills and when it counts every kind', problems), problems.length === 0);
 }
 
 module.exports = { reading, kit, searchEverywhere, storeChoice, storesPage, refillNeedsFills, storeChoiceSeeds, searchAddress, storesSearch, moveStock, oneRefill, pickupLabel, topBar };

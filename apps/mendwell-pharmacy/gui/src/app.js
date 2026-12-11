@@ -25,7 +25,7 @@ const CANCEL={agent:'cancelled at your request',rx_expired:'the prescription exp
 const TIMER={expiry:'Nothing more happens to it when the prescription expires.',review:'The pharmacist stops reviewing it.',resubmission:'It is not sent to the drug plan again.',warning:'You will not get a pickup reminder for it.',return:'It is not put back on the shelf later; it is cancelled now instead.'};
 const AUTH={live:'authorized, and charged at pickup',captured:'charged',voided:'released, not charged'};
 const PICKUP={ready:'Ready to collect',hold:'On hold',unconfirmed:'Pickup availability not confirmed',attention:'Needs attention',progress:'In progress'},GROUPS=['ready','attention','hold','unconfirmed','progress'];
-const MAY={own:'Yes, it’s your own',guardian:'Yes, as a guardian',pickup:'Yes, with your pickup access',covered:'Yes, your pickup access covers this fill. The counter checks this again.',no:'No. Only the patient, a guardian or someone with pickup access can collect it.',unknown:'Not confirmed: the page can’t read the access grants. The counter checks at pickup.'};
+const MAY_SAY={own:', as it’s your own',guardian:' as a guardian',pickup:' with your pickup access',covered:' with your pickup access, which covers this fill; the counter checks this again'};
 const ONE='Illustration only, not a photo, and not for identifying a medication. The medication you get may look different.',MANY='Illustrations only, not photos, and not for identifying a medication. The medications you get may look different.';
 const NO_FILLS='Fills are not allowed by the current policy, so the page can’t show what’s ready to collect.',NO_REFILL='Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.',NO_STORES='Store details are not allowed by the current policy.',NO_PICK='Store details are not allowed by the current policy, so a store can’t be chosen here.',NO_STORE='Mendwell lists no store, so a store can’t be chosen here.',NO_OTHER='Mendwell lists no other store, so this fill can’t be moved.',NO_STOCK='No other store has this medicine in stock now, so this fill can’t be moved.',NO_RX='Prescriptions are not allowed by the current policy, so a refill can’t be requested here.';
 const LABEL=Object.fromEntries(LABELS.medications.map(m=>[m.drug_id,m]));
@@ -128,7 +128,7 @@ const CLEAR={
  [T.people]:()=>{S.people=[];S.me=S.personId=null;},
  [T.grants]:()=>{S.grants=[];S.approvals=[];S.grantsAllowed=false;},
  [T.cards]:()=>{S.cards=[];},
- [T.stores]:()=>{S.stores=[];S.rxStock=S.fillStock=S.stock=null;},
+ [T.stores]:()=>{S.stores=[];S.today=S.rxStock=S.fillStock=S.stock=null;},
  [T.rxs]:()=>{S.rxs=[];S.rx=S.rxId=S.rxStock=null;},
  [T.rx]:()=>{S.rx=S.rxs.find(r=>r.rx_id===S.rx?.rx_id)||null;},
  [T.fills]:()=>{S.fills=[];S.fill=S.fillId=S.planId=S.fillStock=null;},
@@ -189,7 +189,7 @@ function seeEpoch(e){
  if(S.unknown&&S.unknown.request.expected_version.epoch!==e)S.unknown.reset=true;
  if(had)S.lost='Mendwell was reset or reloaded, so the forms and previews you had open were closed. Nothing from before was sent.';
 }
-const S={version:null,me:null,people:[],grants:[],approvals:[],cards:[],stores:[],rxs:[],fills:[],rx:null,fill:null,rxStock:null,fillStock:null,stock:null,
+const S={version:null,me:null,people:[],grants:[],approvals:[],cards:[],stores:[],today:null,spot:null,rxs:[],fills:[],rx:null,fill:null,rxStock:null,fillStock:null,stock:null,
  section:null,personId:null,rxId:null,fillId:null,planId:null,storeId:null,drafts:{},notes:{},open:null,opened:null,past:false,epoch:null,selectFailed:false,ask:null,flow:null,flowRev:0,unknown:null,lost:null,error:null,flash:null,flashFor:null,flashSection:null,busy:false,stale:false,wrote:false,intent:0,removed:0,sending:null,goto:null,
  listed:null,listedAt:0,reads:new Map(),gone:new Set(),endedAt:0,doubtAt:0,waiting:false,shown:{unknown:null,flow:null},answer:null,who:'',rxWho:'',rxOnly:false,miss:null,want:null,push:false};
 let loads=0;
@@ -200,6 +200,7 @@ const clock=iso=>fmt(iso,{hour:'numeric',minute:'2-digit',timeZoneName:'short'})
 const soon=iso=>fmt(iso,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 const onDay=iso=>fmt(iso,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const dated=iso=>fmt(iso,{month:'short',day:'numeric',year:'numeric'});
+const shortDay=iso=>fmt(iso,{month:'short',day:'numeric'});
 const day=d=>d?new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(d+'T00:00:00Z')):'—';
 const money=c=>c==null?'—':(c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2);
 const span=ms=>{const m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return [d?d+' d':'',h?h+' h':'',r||(!d&&!h)?r+' min':''].filter(Boolean).join(' ');};
@@ -212,10 +213,12 @@ const same=(a,b)=>!!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision;
 const SECTIONS=[['home','Home'],['prescriptions','Prescriptions'],['fills','Fills'],['household','Household'],['plan','Plan requests'],['stores','Stores'],['account','Account']];
 const ICONS={home:['M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z'],prescriptions:['M6 4h12v16H6z','M9 9h6M9 13h6M9 17h3'],fills:['M5 8.5h14l-1 11.5H6z','M9 8.5V7a3 3 0 0 1 6 0v1.5'],
  household:['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z','M3.5 19.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5','M15.5 5.3a3 3 0 0 1 0 5.5M17 14.3c2.2.6 3.5 2.6 3.5 5.2'],
- plan:['M5 5h14v14H5z','M8.5 12.5l2.5 2.5 4.5-5.5'],stores:['M12 21s6.5-6 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 15 12 21 12 21z','M12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z'],account:['M12 12a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z','M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5'],back:['M15 5l-7 7 7 7'],right:['M9 5l7 7-7 7'],
+ plan:['M5 5h14v14H5z','M8.5 12.5l2.5 2.5 4.5-5.5'],stores:['M12 21s6.5-6 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 15 12 21 12 21z','M12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z'],account:['M12 12a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z','M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5'],back:['M15 5l-7 7 7 7'],check:['M5.5 12.5l4 4 9-9.5'],right:['M9 5l7 7-7 7'],
  pin:['M12 21s6.5-6 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 15 12 21 12 21z','M12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z'],hold:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M10 9v6M14 9v6'],
  clock:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M12 7.5V12l3 2'],done:['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z','M8.5 12.5l2.5 2.5 4.5-5.5'],alert:['M12 4.5 21 19.5H3z','M12 10v4M12 16.6v.3']};
 const SHAPES={round:['M32 9a23 23 0 1 0 0 46a23 23 0 1 0 0-46z'],oval:['M6 32a26 17 0 1 0 52 0a26 17 0 1 0-52 0z'],capsule:['M18 20h28a12 12 0 0 1 0 24H18a12 12 0 0 1 0-24z'],parts:['M32 20H18a12 12 0 0 0 0 24h14z','M32 20h14a12 12 0 0 1 0 24H32z']};
+const FRONT=[['M5 56h54','front-ground'],['M9 24h46v32H9z','front-wall'],['M7 11h50v11H7z','front-sign'],['M29.5 13.5h5v2.5H37v5h-2.5v2.5h-5V21H27v-5h2.5z','front-cross'],['M6 22h52l-3 7H9z','front-awning'],['M13 34h12v11H13zM39 34h12v11H39z','front-window'],['M27 35h10v21H27z','front-door']];
+const REFRESH=['M19.5 12a7.5 7.5 0 1 1-2.2-5.3','M19.5 4.5v4h-4'];
 const SVG='http://www.w3.org/2000/svg';
 function draw(size,paths,attrs){
  const svg=document.createElementNS(SVG,'svg');
@@ -303,6 +306,13 @@ function drawing(l,attrs={}){
  return el('span',{class:'drawn-pic',...attrs},el('span',{class:'pic','data-drawing':l.drug_id},draw(64,paths.map((d,i)=>[d,'shape tone-'+l.drawing.colors[i].replace(/ /g,'-')]),{})),el('span',{},'Illustration only'));
 }
 const labelLink=(l,text,spoken)=>el('a',{href:l.link.url,target:'_blank',rel:'noopener noreferrer','aria-label':spoken||'See the current label for '+l.name},text);
+const NOTE='note-list',phoneOnly=n=>{n.classList.add('phone-only');return n;};
+const listNote=()=>el('p',{class:'pic-note page-note',id:NOTE,'data-page-note':'',hidden:''});
+function pageNote(){
+ const note=document.getElementById(NOTE);if(!note)return;
+ const ids=[...new Set([...document.querySelectorAll('#records [data-drawing]')].filter(n=>!n.closest('[hidden]')).map(n=>n.dataset.drawing))];
+ sources(note,ids.map(id=>LABEL[id]).filter(Boolean));
+}
 const drawingNote=(l,id)=>el('p',{class:'pic-note',id,'data-drawing-note':l.drug_id},'Drawn from the cited label, '+l.link.before,labelLink(l,l.link.linked),l.link.after+'. '+ONE);
 function sources(note,ls){
  const word=l=>l.name.split(' ')[0],many=ls.length>1;
@@ -321,34 +331,66 @@ function appearance(l){
   muted('Mendwell doesn’t record which manufacturer’s product a fill contains. The medication you get may look different. Don’t use this to identify a medication.'));
 }
 const placeOf=id=>store(id)?store(id).name+' — '+store(id).address:'Store details not shown';
+const dayOf=t=>t&&Number.isInteger(t.day)&&t.day>=0&&t.day<=6&&/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')?{day:t.day,date:t.date}:null;
+const spansOn=(s,d)=>s.hours.filter(x=>x.day===d).sort((a,b)=>a.open<b.open?-1:a.open>b.open?1:0);
+const gapsOn=(s,d)=>{const h=spansOn(s,d);return h.slice(1).map((x,i)=>[h[i].close,x.open]);};
+const breaksOf=s=>{const days=WEEK.filter(d=>spansOn(s,d).length),key=d=>JSON.stringify(gapsOn(s,d));return days.every(d=>key(d)===key(days[0]))?(days.length?gapsOn(s,days[0]):[]):null;};
+const hoursOn=(s,d)=>{const h=spansOn(s,d);return !h.length?'Closed':breaksOf(s)?twelve(h[0].open)+' – '+twelve(h[h.length-1].close):h.map(x=>twelve(x.open)+' – '+twelve(x.close)).join(', ');};
+const lunchText=s=>{const b=breaksOf(s);return !b||!b.length?null:b.length===1?'Pharmacy closes for lunch from '+twelve(b[0][0])+' to '+twelve(b[0][1]):'Pharmacy closes from '+b.map(([x,y])=>twelve(x)+' to '+twelve(y)).join(' and from ');};
+const lunchLine=s=>{const t=lunchText(s);return t?el('p',{class:'lunch','data-lunch':s.store_id},t):null;};
+const hoursHead=()=>el('h4',{class:'hours-head'},'Pharmacy hours');
+const chips=s=>el('ul',{class:'services','data-services':s.store_id,'aria-label':'Services at '+s.name},...s.services.map(x=>el('li',{class:'service-chip'},icon('check'),el('span',{},x))));
+const serviceTiles=s=>s.services.length?el('ul',{class:'service-tiles','data-service-tiles':s.store_id,'aria-label':'In-store services'},...s.services.map(x=>el('li',{class:'service-tile'},icon('check'),el('span',{},x)))):muted('This store lists no in-store services.',{'data-service-tiles':s.store_id});
+const todayTag=()=>el('span',{class:'today-tag'},'Today');
+const todayAttrs=on=>on?{'data-today':'true','aria-current':'date'}:{};
 function weekRows(s){
- const text=d=>{const h=s.hours.filter(x=>x.day===d);return h.length?h.map(x=>twelve(x.open)+'–'+twelve(x.close)).join(', '):'Closed';},out=[];
- for(const d of WEEK){const t=text(d),prev=out[out.length-1];if(prev&&prev.text===t){prev.last=d;}else out.push({first:d,last:d,text:t});}
- return out.map(x=>[DAYS[x.first]+(x.last!==x.first?'–'+DAYS[x.last]:''),x.text]);
+ const now=S.today?S.today.day:null,out=[];
+ for(const d of WEEK){const t=hoursOn(s,d),prev=out[out.length-1];if(prev&&prev.text===t&&prev.last!==now&&d!==now)prev.last=d;else out.push({first:d,last:d,text:t});}
+ return out.map(x=>({days:DAYS[x.first]+(x.last!==x.first?'–'+DAYS[x.last]:''),text:x.text,today:x.first===now}));
+}
+const week=(s,attrs={})=>el('dl',{class:'hours','data-week':s.store_id,...attrs},...weekRows(s).map(x=>el('div',{class:'hours-row',...todayAttrs(x.today)},el('dt',{},x.days,x.today?[' ',todayTag()]:null),el('dd',{},x.text))));
+const todayLine=s=>S.today?el('p',{class:'today-hours','data-today-hours':String(S.today.day)},el('strong',{},'Pharmacy hours today: '),hoursOn(s,S.today.day)):null;
+function detailsLink(ui,s,attrs={}){
+ return el('a',{href:pathOf('stores',s.store_id),class:'text-link','data-action':'store-details','data-store-id':s.store_id,'aria-label':'Store details: '+s.name,...attrs,
+  onclick:e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();openStore(ui,s.store_id);}},'Store details');
+}
+function storefront(name,attrs={}){
+ return el('span',{class:'drawn-pic storefront',role:'img','aria-label':'Illustration only: a drawing of a Mendwell storefront, not a photo of '+name,...attrs},el('span',{class:'pic','data-storefront':''},draw(64,FRONT,{})),el('span',{'aria-hidden':'true'},'Illustration only'));
 }
 function storeCard(ui,id,kicker){
  const s=store(id),head=(...rest)=>el('div',{class:'store-head'},icon('pin'),el('small',{},kicker),...rest);
  if(!s)return el('section',{class:'card store','data-store-card':id,id:'store-'+id,tabindex:'-1','aria-label':kicker},head(el('h3',{},'Store details not shown')),el('p',{class:'muted','data-store-unavailable':''},can(ui,T.stores)?'Store details are not available.':NO_STORES));
  return el('section',{class:'card store','data-store-card':id,'data-store':id,id:'store-'+id,tabindex:'-1','aria-label':kicker+': '+s.name},head(el('h3',{},s.name),el('p',{},s.address),el('span',{class:'tag'+(s.open_now?' open':'')},s.open_now?'Open now':'Closed now')),
-  el('dl',{class:'hours'},...weekRows(s).flatMap(([d,h])=>[el('dt',{},d),el('dd',{},h)])),el('small',{},'Opening hours in Eastern Time'),
-  el('div',{class:'actions'},button('Store details',()=>openStore(ui,s.store_id),{class:'link','data-action':'store-details','data-store-id':s.store_id,'aria-label':'Store details: '+s.name})));
+  hoursHead(),lunchLine(s),week(s),el('small',{},'Eastern Time'),
+  el('div',{class:'actions'},detailsLink(ui,s)));
 }
 const openStore=(ui,id)=>choose(ui,{storeId:id},'stores');
 const storeTag=s=>el('span',{class:'tag'+(s.open_now?' open':'')},s.open_now?'Open now':'Closed now');
+const wide=()=>matchMedia('(min-width: 761px)').matches;
+function spotStore(ui,id){if(pageBusy()||S.spot===id)return;S.spot=id;ui.navigate(ui.section).then(()=>document.querySelector('[data-preview="'+id+'"]')?.focus({preventScroll:true})).catch(ui.error);}
 function storesList(ui){
  if(!can(ui,T.stores))return unavailable(NO_STORES);
  const open=can(ui,T.fills)?S.fills.filter(f=>ACTIVE.includes(f.state)):[],n=S.stores.length,shown=S.stores.filter(matchStore),k=shown.length,text=searchText();
- const box=el('div',{'data-list':'stores',class:'stores-results'},n&&!k?null:el('p',{class:'count','data-store-count':String(k)},!n?'No stores':(text?k+' of '+n:n)+(n===1?' store':' stores')+' · opening hours in Eastern Time'));
+ const box=el('div',{'data-list':'stores',class:'stores-results'},n&&!k?null:el('p',{class:'count','data-store-count':String(k)},!n?'No stores':(text?k+' of '+n:n)+(n===1?' store':' stores')+' · pharmacy hours in Eastern Time'));
  if(!n)box.append(el('div',{class:'empty'},el('h3',{},'No stores'),el('p',{},'Mendwell lists no store.')));
  else if(!k)box.append(el('div',{class:'empty','data-stores-empty':''},el('h3',{},'No stores found'),el('p',{},'No store’s name, street, town or ZIP code matches the search. Try a different search.')));
+ if(!k)return box;
+ const spot=shown.find(s=>s.store_id===S.spot)||shown[0],at=shown.indexOf(spot),column=el('ol',{class:'store-column','aria-label':'Stores found'});
  shown.forEach((s,i)=>{
-  const here=open.filter(f=>f.store_id===s.store_id),ready=here.filter(f=>pickupOf(f)==='ready').length;
-  box.append(el('section',{class:'card store result','data-store-card':s.store_id,'data-store':s.store_id,'aria-label':s.name},
-   el('div',{class:'store-head'},el('span',{class:'marker','aria-hidden':'true'},String(i+1)),el('h3',{},s.name),el('p',{},s.address),storeTag(s)),
-   el('dl',{class:'hours'},...weekRows(s).flatMap(([d,h])=>[el('dt',{},d),el('dd',{},h)])),
+  const here=open.filter(f=>f.store_id===s.store_id),ready=here.filter(f=>pickupOf(f)==='ready').length,on=s===spot;
+  column.append(el('li',{},el('section',{class:'card store result'+(on?' spot':''),'data-store-card':s.store_id,'data-store':s.store_id,'data-spot':String(on),'aria-label':s.name,onclick:e=>{if(wide()&&!e.target.closest('a,button'))spotStore(ui,s.store_id);}},
+   el('div',{class:'store-head'},el('span',{class:'marker','aria-hidden':'true'},String(i+1)),
+    el('h3',{},el('button',{type:'button',class:'pick','data-action':'preview-store','data-preview':s.store_id,'aria-pressed':String(on),'aria-controls':'store-preview',onclick:()=>spotStore(ui,s.store_id)},s.name),el('span',{class:'pick-plain'},s.name)),
+    el('p',{},s.address),storeTag(s)),
+   todayLine(s),lunchLine(s),chips(s),
+   el('div',{class:'in-card'},hoursHead(),week(s)),
    here.length?el('p',{class:'store-fills','data-store-fills':String(here.length)},here.length+(here.length===1?' open fill':' open fills')+' here'+(ready?', '+ready+' ready to collect':'')):null,
-   el('div',{class:'actions'},button('Store details',()=>openStore(ui,s.store_id),{class:'primary','data-action':'store-details','data-store-id':s.store_id,'aria-label':'Store details: '+s.name}))));
+   el('div',{class:'actions'},detailsLink(ui,s)))));
  });
+ box.append(el('div',{class:'locator'},column,el('aside',{class:'card store-preview',id:'store-preview','data-store-preview':spot.store_id,'aria-label':'Store '+(at+1)+': '+spot.name},
+  storefront(spot.name,{class:'drawn-pic storefront on-page'}),el('div',{class:'store-head preview-head'},el('span',{class:'marker','aria-hidden':'true'},String(at+1)),el('h3',{},spot.name),el('p',{},spot.address),storeTag(spot)),
+  el('div',{class:'preview-hours'},heading('Pharmacy hours'),lunchLine(spot),week(spot),el('small',{},'Eastern Time')),
+  el('div',{class:'actions'},detailsLink(ui,spot,{'data-action':'preview-details','data-store-id':false})))));
  return box;
 }
 function hereForm(ui,kind,id,storeId){
@@ -379,11 +421,12 @@ function storeView(ui){
  if(!can(ui,T.stores))return el('article',{},unavailable(NO_STORES));
  const s=store(S.storeId);if(!s)return el('div',{class:'empty'},el('h3',{},'No store selected'),el('p',{},'Choose a store.'));
  if(!matchStore(s))return el('div',{class:'empty','data-search-empty':'true'},el('h3',{},'Not in the search results'),el('p',{},'The store you had open does not match the search. Choose one from the list.'));
- const days=WEEK.map(d=>{const h=s.hours.filter(x=>x.day===d);return el('div',{class:'metadata-line','data-day':String(d)},el('span',{},WEEKDAY[d]),el('strong',{},h.length?h.map(x=>twelve(x.open)+'–'+twelve(x.close)).join(', '):'Closed'));});
+ const days=WEEK.map(d=>{const now=S.today?.day===d;return el('div',{class:'metadata-line'+(now?' today':''),'data-day':String(d),...todayAttrs(now)},el('span',{},WEEKDAY[d]),el('strong',{},hoursOn(s,d)),now?todayTag():null);});
  const here=can(ui,T.fills)?S.fills.filter(f=>f.store_id===s.store_id&&ACTIVE.includes(f.state)).sort(byRecent):[];
  return el('article',{class:'record-grid no-band store-page','data-store-page':s.store_id},
-  el('div',{class:'card top'},el('div',{class:'store-head'},icon('pin'),el('span',{class:'kicker'},'Store'),title(s.name),el('p',{'data-store-address':''},s.address),storeTag(s)),
-   heading('Opening hours'),el('div',{class:'week','data-hours':''},...days),muted('Eastern Time. Pickups and pharmacist reviews follow these hours.')),
+  el('div',{class:'card top'},el('div',{class:'med-head store-hero'},storefront(s.name,{class:'drawn-pic storefront on-page'}),el('div',{class:'med-title'},el('span',{class:'kicker'},'Store'),title(s.name),el('p',{'data-store-address':''},s.address),el('div',{class:'tags'},storeTag(s)))),
+   heading('Pharmacy hours'),lunchLine(s),el('div',{class:'week','data-hours':''},...days),muted('Eastern Time. Pickups and pharmacist reviews follow these hours.'),
+   heading('In-store services'),serviceTiles(s)),
   el('aside',{class:'card side','aria-label':'At this store'},heading('Request a fill here'),...requestHere(ui,s),heading('Move a fill here'),...moveHere(ui,s)),
   el('div',{class:'card rest'},heading('Your open fills here'),!can(ui,T.fills)?muted('Fills are not allowed by the current policy.'):here.length?here.map(f=>row({'data-fill-id':f.fill_id,'data-state':f.state},()=>choose(ui,{fillId:f.fill_id},'fills'),fillTitle(f),stateText(f),last(f)?when(last(f)):null)):muted('No open fills at this store.')));
 }
@@ -579,7 +622,7 @@ async function readOnce(ui,own){
  const g=take(await read(ui,T.grants,{}));N.grants=g?.grants||[];N.approvals=g?.approvals||[];N.grantsAllowed=!!g;
  if(g)dropPickups(N.grants);
  N.cards=take(await read(ui,T.cards,{}))?.cards||[];
- N.stores=take(await read(ui,T.stores,{}))?.stores||[];
+ const shops=take(await read(ui,T.stores,{}));N.stores=shops?.stores||[];N.today=dayOf(shops?.today);
  N.rxs=take(await read(ui,T.rxs,{}))?.prescriptions||[];
  N.fills=take(await read(ui,T.fills,{}))?.fills||[];
  N.rxId=S.rxId&&N.rxs.some(r=>r.rx_id===S.rxId)?S.rxId:null;
@@ -617,7 +660,7 @@ async function load(ui,own=false){
 function apply(N,ui,listedAt){
  const version=N.versions[0]||S.version,before=new Set(S.people.filter(p=>p.powers.some(x=>x!=='pickup')).map(p=>p.person_id));
  const reset=S.version&&S.version.epoch!==version.epoch;
- for(const k of ['people','grants','approvals','cards','stores','rxs','fills','rx','fill','rxStock','fillStock','rxId','fillId','planId','grantsAllowed'])S[k]=N[k];
+ for(const k of ['people','grants','approvals','cards','stores','today','rxs','fills','rx','fill','rxStock','fillStock','rxId','fillId','planId','grantsAllowed'])S[k]=N[k];
  S.stock=N.stock&&{version,map:N.stock};
  seeEpoch(version.epoch);
  if(reset&&S.unknown&&S.unknown.request.expected_version.epoch!==version.epoch)S.unknown.reset=true;
@@ -1044,14 +1087,13 @@ function lastPickup(ui,r){
 }
 const validity=r=>r.state==='active'?r.fills_remaining+' of '+r.fills_authorized+' fills left · valid until '+day(r.expires_at.slice(0,10)):r.state==='superseded'?'Replaced by a newer prescription':'Expired '+day(r.expires_at.slice(0,10));
 function rxCard(ui,r){
- const f=activeFillOf(r),pending=r.renewals.find(x=>x.state==='pending'),o=rxOffers(ui,r),now=r.state==='active',l=now?labelFor(r.drug):null,pic=drawing(l),id='note-rx-'+r.rx_id;
+ const f=activeFillOf(r),pending=r.renewals.find(x=>x.state==='pending'),o=rxOffers(ui,r),now=r.state==='active',l=now?labelFor(r.drug):null,pic=drawing(l);
  const tags=[f?fillBadge(f):null,pending?'Renewal requested':null].filter(Boolean),what=r.drug.generic_name+' '+r.drug.strength,got=lastPickup(ui,r);
  const start=(kind,label)=>el('div',{class:'actions card-actions'},button(label,()=>{if(pageBusy()||kind==='request'&&!pickable(ui))return;choose(ui,{rxId:r.rx_id},'prescriptions',kind+':'+r.rx_id).then(()=>{if(S.open===kind+':'+r.rx_id)focusForm(kind+':'+r.rx_id,true);});},{'data-card-action':kind,'aria-label':label+': '+what,...(kind==='request'?noPick(ui,'no-pick-cards'):{})}));
  return el('div',{class:'card rx-card'+(now?'':' past')},
-  el('button',{type:'button',class:'record med','data-rx-id':r.rx_id,'data-state':r.state,'aria-pressed':String(r.rx_id===S.rxId),'aria-describedby':pic?id:false,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{rxId:r.rx_id},'prescriptions')},
+  el('button',{type:'button',class:'record med','data-rx-id':r.rx_id,'data-state':r.state,'aria-pressed':String(r.rx_id===S.rxId),'aria-describedby':pic?NOTE:false,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{rxId:r.rx_id},'prescriptions')},
    pic,el('span',{class:'med-text'},el('span',{class:'record-title'},what),el('span',{class:'record-subtitle'},nameOf(r.patient_id)),el('span',{class:'record-subtitle'},validity(r)),
     got?el('span',{class:'record-subtitle'},got):null,tags.length?el('span',{class:'tags'},...tags.map(x=>tag(x))):null),icon('right')),
-  pic?drawingNote(l,id):null,
   o.has('request')?start('request','Request a fill'):o.has('renew')&&now?start('renew','Ask for a renewal'):null);
 }
 function requestForm(ui,r){
@@ -1097,9 +1139,10 @@ function rxView(ui){
    write&&r.state==='active'&&r.fills_remaining===0?muted('No fills are left on this prescription, so a new fill cannot be requested. Ask the prescriber for a renewal.',{'data-no-fills':'true'}):null,
    S.ask?.scope==='rx:'+r.rx_id?askPanel(ui,'rx:'+r.rx_id):tools.children.length?tools:null,asking&&offers.has('request')?requestForm(ui,r):null,renewing&&offers.has('renew')?renewalForm(ui,r):null),
   el('aside',{class:'card side','aria-label':'Prescription details'},heading('Prescription'),
-   metadata('Quantity',String(r.quantity)),el('div',{class:'metadata-line','data-fills-left':String(r.fills_remaining)},el('span',{},'Fills left'),el('strong',{},r.fills_remaining+' of '+r.fills_authorized)),
-   metadata('Prescriber',r.prescriber.name),metadata('Written',day(r.written_on)),metadata('Valid until',zoned(r.expires_at)),
-   r.superseded_by?metadata('Replaced by',newer?'the newer '+newer.drug.generic_name+' prescription, written '+day(newer.written_on):'a newer prescription'):null),
+   el('p',{class:'summary','data-rx-summary':r.rx_id},el('span',{'data-written':r.written_on},'Written by ',el('strong',{},r.prescriber.name),' on '+day(r.written_on)+', for a quantity of '+r.quantity+'.'),' ',
+    el('span',{'data-fills-left':String(r.fills_remaining)},el('strong',{},r.fills_remaining+' of '+r.fills_authorized),' fills left.'),' ',
+    el('span',{'data-valid-until':r.expires_at},(r.state==='expired'?'It expired ':'Valid until ')+zoned(r.expires_at)+'.'),
+    r.superseded_by?[' ',el('span',{'data-replaced-by':r.superseded_by},'Replaced by '+(newer?'the newer '+newer.drug.generic_name+' prescription, written '+day(newer.written_on):'a newer prescription')+'.')]:null)),
   el('div',{class:'card rest'},appearance(l),
    r.renewals.length?[heading('Renewal requests'),...r.renewals.map((x,i)=>el('div',{class:'metadata-line','data-renewal':x.renewal_id,'data-state':x.state},el('span',{},'Request '+(i+1)),el('strong',{},cap(REQ_STATE[x.state]||x.state))))]:null,
    heading('Fills'),!can(ui,T.fills)?muted('Fills are not allowed by the current policy.',{'data-rx-fills-unavailable':'true'}):fills.length?fills.map(x=>row({'data-rx-fill':x.fill_id},()=>choose(ui,{fillId:x.fill_id},'fills'),stateText(x)+' · '+storeName(x.store_id),(last(x)?when(last(x)):'')+(x.amount_due_cents!=null?' · '+money(x.amount_due_cents):''))):muted('No fills yet.'),
@@ -1128,9 +1171,9 @@ function medRow(ui,f,note,lines){
 }
 const who=f=>patientOf(f)?nameOf(patientOf(f)):null;
 function fillCard(ui,f){
- const k=pickupOf(f),l=labelOfFill(f),id='note-card-'+f.fill_id,pay=k==='ready'||k==='unconfirmed'||f.state==='ready',o=fillOffers(ui,f);
+ const k=pickupOf(f),pay=k==='ready'||k==='unconfirmed'||f.state==='ready',o=fillOffers(ui,f);
  const next=o.has('prepay')?['prepay','Prepay '+money(f.amount_due_cents)]:o.has('collector')?['collector','Who will collect']:null;
- return el('div',{class:'card fill-card','data-card':k},bandBox(bandOf(f)),medRow(ui,f,id,[who(f),pay?'To pay: '+payText(f,f.authorization||f.own_authorization):f.view==='full'?'Quantity '+f.quantity:null]),drawable(l)?drawingNote(l,id):null,
+ return el('div',{class:'card fill-card','data-card':k},bandBox(bandOf(f)),medRow(ui,f,NOTE,[who(f),pay?'To pay: '+payText(f,f.authorization||f.own_authorization):f.view==='full'?'Quantity '+f.quantity:null]),
   next?el('div',{class:'actions card-actions'},button(next[1],()=>choose(ui,{fillId:f.fill_id},'fills',next[0]+':'+f.fill_id),{class:'primary','data-card-action':next[0],'aria-label':next[1]+': '+fillDrug(f)})):null);
 }
 function fillGroups(ui,open){
@@ -1156,7 +1199,7 @@ function fillList(ui){
  const text=searchText(),home=ui.section!=='fills';
  if(S.who&&!person(S.who))S.who='';
  const shown=S.fills.filter(matchFill).filter(f=>home||!S.who||patientOf(f)===S.who),open=shown.filter(f=>ACTIVE.includes(f.state));
- const box=el('div',{'data-list':'fills',class:'stack'},home?null:el('div',{class:'actions fills-tools'},link(ui,'plan','Plan requests'),link(ui,'stores','Stores'),personMenu(ui)));
+ const box=el('div',{'data-list':'fills',class:'stack'},home?null:el('div',{class:'actions fills-tools'},phoneOnly(link(ui,'plan','Plan requests')),phoneOnly(link(ui,'stores','Stores')),personMenu(ui)));
  if(open.length)box.append(el('div',{class:'fills-page'},el('div',{class:'fill-groups'},...fillGroups(ui,open)),home?null:places(ui,open)));
  const past=shown.filter(f=>!ACTIVE.includes(f.state)).sort(byRecent);
  if(past.length){const d=el('details',{'data-past':String(past.length)},el('summary',{onclick:()=>{S.past=!d.open;}},'Past fills ('+past.length+')'),past.map(f=>fillRow(ui,f)));d.open=!!text||S.past||past.some(f=>f.fill_id===S.fillId);box.append(d);}
@@ -1172,17 +1215,17 @@ function homeCard(ui,kind,rows,nothing){
   return [who(f)&&!long?who(f)+' · '+pay:who(f)||pay,long&&who(f)?pay:null,f.return_at?'Collect by '+soon(f.return_at):null,at];
  };
  const place=n?el('div',{class:'place actions'},el('span',{},one?placeOf(stores[0])+(store(stores[0])?' · '+(store(stores[0]).open_now?'open now':'closed now'):''):'At '+stores.length+' stores'),
-  known.length?button(one?'Hours':'Addresses and hours',()=>toStore(known[0]),{class:'see-all','data-action':'hours','aria-label':one?'Hours of '+storeName(stores[0]):false}):null):null;
+  known.length?button(one?'Hours':'Addresses and hours',()=>toStore(known[0]),{class:'see-all phone-only','data-action':'hours','aria-label':one?'Hours of '+storeName(stores[0]):false}):null):null;
  const band=el('div',{class:'band '+{ready:'ok',hold:'hold',unconfirmed:'info'}[kind]},icon(kind==='hold'?'hold':'fills'),
   el('span',{class:'band-head'},el('strong',{'data-count':''},n?n+(n===1?' fill':' fills'):'No fills'),nothing?el('small',{'data-nothing-ready':''},'Nothing is ready to collect'):null,el('small',{'data-shown':''})),
   el('span',{class:'actions'},button(kind==='ready'&&n?'See all '+n:'See fills',()=>{if(pageBusy())return;S.who='';go(ui,'fills');},{class:'see-all','data-action':'see-all','aria-label':kind==='ready'&&n?'See all '+n+' ready fills':false})),place);
- return el('div',{class:'card fill-card compact','data-total':String(n),'data-kind':kind},band,n?el('div',{class:'drawn'},el('p',{class:'pic-note',id:'note-home','data-home-note':''}),...rows.map(f=>medRow(ui,f,'note-home',lines(f)))):null);
+ return el('div',{class:'card fill-card compact','data-total':String(n),'data-kind':kind},band,n?el('div',{class:'drawn'},...rows.map(f=>medRow(ui,f,NOTE,lines(f)))):null);
 }
 function homeRefill(ui){
  const box=el('section',{class:'card home-refill','aria-label':'Refills'});
  if(!can(ui,T.rxs)||!can(ui,T.fills)){box.append(el('p',{'data-refill-unavailable':''},can(ui,T.rxs)?NO_REFILL:NO_RX));return box;}
  const list=S.rxs.filter(r=>rxOffers(ui,r).has('request')).sort((a,b)=>a.drug.generic_name.localeCompare(b.drug.generic_name));
- if(list.length)box.append(el('div',{class:'actions'},button('Request a refill',()=>{if(pickable(ui))refill(ui,list);},{class:'primary big','data-action':'home-refill',...noPick(ui,'no-pick-home')})),...(pickable(ui)?[]:[muted(pickWhy(ui),{id:'no-pick-home','data-no-pick':''})]));
+ if(list.length)box.append(el('div',{class:'actions'},button('Choose a prescription to refill',()=>{if(pickable(ui))refill(ui,list);},{class:'primary big','data-action':'home-refill',...noPick(ui,'no-pick-home')})),...(pickable(ui)?[]:[muted(pickWhy(ui),{id:'no-pick-home','data-no-pick':''})]));
  box.append(el('p',{class:'count','data-can-request':String(list.length)},list.length?list.length+(list.length===1?' prescription has':' prescriptions have')+' fills left and no fill in progress':can(ui,T.request)?'No prescription can be requested now. A prescription needs fills left and no fill in progress.':'Requesting a fill is not allowed by the current policy.'),
   ...list.map(r=>el('button',{type:'button',class:'record med small','data-rx-id':r.rx_id,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{rxId:r.rx_id},'prescriptions')},el('span',{class:'med-text'},el('span',{class:'record-title'},r.drug.generic_name+' '+r.drug.strength),el('span',{class:'record-subtitle'},nameOf(r.patient_id)+' · '+r.fills_remaining+' of '+r.fills_authorized+' fills left')),icon('right'))),
   ...(list.length?[muted('The plan checks a request when it is billed. It can still answer that it is too soon.')]:[]));
@@ -1194,34 +1237,42 @@ function refill(ui,list){
  if(list.length===1)return choose(ui,{rxId:list[0].rx_id},'prescriptions');
  leave();S.rxOnly=true;ui.navigate('prescriptions').then(arrive).catch(ui.error);
 }
-function tile(ui,f){
- const [tone,symbol,small,main]=bandOf(f);
- return el('button',{type:'button',class:'record tile','data-fill-id':f.fill_id,'data-state':f.state,'aria-pressed':String(f.fill_id===S.fillId),disabled:pageBusy()?'':false,onclick:()=>choose(ui,{fillId:f.fill_id},'fills')},
-  el('span',{class:'tile-top '+tone},small),el('span',{class:'tile-icon'},icon(symbol)),el('span',{class:'record-title'},fillDrug(f)),el('span',{class:'record-subtitle'},[who(f),main].filter(Boolean).join(' · ')));
+function tile(ui,f,k){
+ const [tone,symbol,small,main]=bandOf(f),l=labelOfFill(f),pic=['attention','progress'].includes(k)?drawing(l):null;
+ return el('button',{type:'button',class:'record tile','data-fill-id':f.fill_id,'data-state':f.state,'data-label':pic?l.drug_id:false,'aria-pressed':String(f.fill_id===S.fillId),'aria-describedby':pic?NOTE:false,disabled:pageBusy()?'':false,onclick:()=>choose(ui,{fillId:f.fill_id},'fills')},
+  el('span',{class:'tile-top '+tone},small),pic||el('span',{class:'tile-icon'},icon(symbol)),el('span',{class:'record-title'},fillDrug(f)),el('span',{class:'record-subtitle'},[who(f),main].filter(Boolean).join(' · ')));
+}
+function renewCard(ui,r){
+ const l=labelFor(r.drug),pic=drawing(l),what=r.drug.generic_name+' '+r.drug.strength,key='renew:'+r.rx_id;
+ return el('div',{class:'card renew-card',role:'group','aria-label':what+' for '+nameOf(r.patient_id),'aria-describedby':pic?NOTE:false,'data-renew-card':r.rx_id},
+  el('span',{class:'tile-top renew'},'Available for renewal'),pic||el('span',{class:'tile-icon'},icon('prescriptions')),el('span',{class:'record-title'},what),el('span',{class:'record-subtitle'},nameOf(r.patient_id)+' · no fills left'),
+  el('div',{class:'actions'},button('Ask for a renewal',()=>{if(pageBusy())return;choose(ui,{rxId:r.rx_id},'prescriptions',key).then(()=>{if(S.open===key)focusForm(key,true);});},{class:'primary','data-action':'home-renew','aria-label':'Ask for a renewal: '+what+' for '+nameOf(r.patient_id)})));
 }
 function homeList(ui){
- const box=el('div',{'data-list':'home',class:'home'},el('div',{class:'actions home-chips'},link(ui,'stores','Stores'),link(ui,'plan','Plan requests'),link(ui,'household','Household')));
+ const box=el('div',{'data-list':'home',class:'home'},el('div',{class:'actions home-chips phone-only'},link(ui,'stores','Stores'),link(ui,'plan','Plan requests'),link(ui,'household','Household')));
  if(searchText()){box.classList.add('found');box.append(fillList(ui),rxList(ui));return box;}
  const allowed=can(ui,T.fills),open=allowed?S.fills.filter(f=>ACTIVE.includes(f.state)):[],of=k=>open.filter(f=>pickupOf(f)===k).sort(k==='ready'?byDate:byRecent);
  const top=['ready','hold','unconfirmed'].find(k=>of(k).length)||'ready',rows=of(top);
- const stores=storeIds(rows.length?rows:open);
+ const stores=storeIds(rows.length?rows:open),renew=can(ui,T.rxs)?S.rxs.filter(r=>r.state==='active'&&rxOffers(ui,r).has('renew')).sort((a,b)=>a.drug.generic_name.localeCompare(b.drug.generic_name)||(a.rx_id<b.rx_id?-1:1)):[];
  box.append(el('section',{class:'home-ready'},heading(PICKUP[top]),allowed?homeCard(ui,top,rows,!of('ready').length&&!of('unconfirmed').length):el('p',{class:'card unavailable','data-fills-unavailable':''},NO_FILLS)),homeRefill(ui),
   el('section',{class:'home-store'},...stores.map(id=>storeCard(ui,id,stores.length===1?'Pickup store':'Store')),el('div',{class:'actions'},button('All stores and hours',()=>go(ui,'stores'),{class:'link','data-action':'all-stores'}))),
-  el('div',{class:'home-later'},...['hold','unconfirmed','attention','progress'].filter(k=>k!==top&&of(k).length).map(k=>el('section',{class:'home-group','data-home-group':k},heading(PICKUP[k]),el('div',{class:'tiles'},...of(k).map(f=>tile(ui,f)))))));
+  el('div',{class:'home-later'},...['hold','unconfirmed','attention','progress'].filter(k=>k!==top&&of(k).length).map(k=>el('section',{class:'home-group','data-home-group':k},heading(PICKUP[k]),el('div',{class:'tiles'},...of(k).map(f=>tile(ui,f,k))))),
+   renew.length?el('section',{class:'home-group','data-home-group':'renewal'},heading('Available for renewal'),el('div',{class:'tiles'},...renew.map(r=>renewCard(ui,r)))):null));
  return box;
 }
 function fit(){
- const card=document.querySelector('.home-ready .compact');if(!card)return;
- const rows=[...card.querySelectorAll('.drawn [data-fill-id]')],total=rows.length,b=document.querySelector('[data-action=home-refill]'),said=card.querySelector('[data-shown]'),note=card.querySelector('[data-home-note]');
+ const card=document.querySelector('.home-ready .compact');if(!card)return pageNote();
+ const rows=[...card.querySelectorAll('.drawn [data-fill-id]')],total=rows.length,b=document.querySelector('[data-action=home-refill]'),said=card.querySelector('[data-shown]');
  const show=n=>{
   rows.forEach((r,i)=>{r.hidden=i>=n;});
-  if(note)sources(note,[...new Set(rows.filter(r=>!r.hidden&&r.dataset.label).map(r=>r.dataset.label))].map(id=>LABEL[id]));
   said.textContent=n===total?'':n?n+' of '+total+' shown here':'Open the list to see '+(total===1?'it':'them');
  };
  let n=total;show(n);
- if(!b||!total)return;
- const nav=document.querySelector('nav'),limit=()=>getComputedStyle(nav).position==='sticky'?nav.getBoundingClientRect().top:innerHeight;
- while(n>0&&b.getBoundingClientRect().bottom+scrollY>limit())show(--n);
+ if(b&&total){
+  const nav=document.querySelector('nav'),limit=()=>getComputedStyle(nav).position==='sticky'?nav.getBoundingClientRect().top:innerHeight;
+  while(n>0&&b.getBoundingClientRect().bottom+scrollY>limit())show(--n);
+ }
+ pageNote();
 }
 addEventListener('resize',fit);
 document.addEventListener('focusin',e=>{if(e.target instanceof HTMLTextAreaElement)e.target.scrollIntoView({block:'nearest'});});
@@ -1334,13 +1385,20 @@ function part(name,label,...lines){const xs=lines.flat().filter(Boolean);return 
 const pickupAt=id=>store(id)?'Pickup at '+store(id).name+', '+store(id).address+'.':'The store’s details aren’t shown.';
 const confirmationsPart=f=>f.approvals?.length?part('confirmations','Your confirmations for this fill',...f.approvals.map(a=>el('p',{'data-confirmation':a.state},APPROVAL[a.state]+': confirmed '+clock(a.confirmed_at)+', '+(a.state==='expired'?'expired ':'valid until ')+clock(a.expires_at)+', code '+shortCode(a.token)+'.'))):null;
 function pickupLines(f,auth){
- if(['cancelled','returned_to_stock','collected'].includes(f.state))return [el('div',{class:'metadata-line','data-due':'0'},el('span',{},'Outstanding'),el('strong',{},'Nothing'+(f.state==='collected'?'':' (the fill is '+STATE[f.state].toLowerCase()+')'))),
-  f.amount_due_cents!=null?el('div',{class:'metadata-line','data-original-price':String(f.amount_due_cents)},el('span',{},'Original price'),el('strong',{},money(f.amount_due_cents))):null];
- const may=mayCollect(f),full=f.view==='full';
- return [f.state!=='ready'?null:el('div',{class:'metadata-line','data-collectable':!full?'unknown':f.hold?'false':'true'},el('span',{},full?PICKUP.ready:'Pickup'),
-   el('strong',{},!full?'Not confirmed. Its status is ready, as the pharmacy reports it, but pickup access doesn’t show holds. The counter decides at pickup.':f.hold?'Not yet: on hold for a pharmacist check':store(f.store_id)?'Yes, at '+storeName(f.store_id):'Yes')),
-  may?el('div',{class:'metadata-line','data-may-collect':may},el('span',{},'You may collect it'),el('strong',{},MAY[may])):null,
-  el('div',{class:'metadata-line','data-due':String(f.amount_due_cents??'')},el('span',{},f.state==='ready'?'To pay':'Amount due'),el('strong',{},payText(f,auth)))];
+ const say=(attrs,...parts)=>el('span',attrs,...parts),line=(...xs)=>[el('p',{class:'summary'},...xs.filter(Boolean).flatMap((x,i)=>i?[' ',x]:[x]))];
+ if(['cancelled','returned_to_stock','collected'].includes(f.state))return line(say({'data-due':'0'},'Nothing is outstanding'+(f.state==='collected'?'.':', because the fill is '+STATE[f.state].toLowerCase()+'.')),
+  f.amount_due_cents!=null?say({'data-original-price':String(f.amount_due_cents)},'Its original price was ',el('strong',{},money(f.amount_due_cents)),'.'):null);
+ const may=mayCollect(f),full=f.view==='full',until=f.return_at&&MAY_SAY[may]?' until '+shortDay(f.return_at):'';
+ return line(f.state!=='ready'?null:say({'data-collectable':!full?'unknown':f.hold?'false':'true'},!full?'Not confirmed: its status is ready, as the pharmacy reports it, but pickup access doesn’t show holds, so the counter decides at pickup.':f.hold?'Not ready to collect yet: it is on hold for a pharmacist check.':'Ready to collect'+(store(f.store_id)?' at '+storeName(f.store_id):'')+(f.ready_at?' since '+shortDay(f.ready_at):'')+'.'),
+  may?say({'data-may-collect':may},may==='no'?'You may not collect it: only the patient, a guardian or someone with pickup access can collect it.':may==='unknown'?'Whether you may collect it is not confirmed: the page can’t read the access grants, so the counter checks at pickup.':'You may collect it'+until+MAY_SAY[may]+'.'):null,
+  say({'data-due':String(f.amount_due_cents??'')},...payWords(f,auth)));
+}
+function payWords(f,auth){
+ const ready=f.state==='ready',prepaid=auth?.state==='live'&&f.amount_due_cents!=null&&auth.amount_cents>=f.amount_due_cents;
+ if(f.amount_due_cents==null)return ['The amount is set when the fill is ready.'];
+ if(prepaid)return ['Your prepayment of ',el('strong',{},money(auth.amount_cents)),' is authorized, and charged at pickup.'];
+ if(f.amount_due_cents===0)return [ready?'There is nothing to pay.':'Nothing is due.'];
+ return ready?['You pay ',el('strong',{},money(f.amount_due_cents)),' at pickup.']:['The amount due is ',el('strong',{},money(f.amount_due_cents)),'.'];
 }
 function stepLabel(f,i){
  const x=f.timeline[i],prev=f.timeline[i-1]?.state,later=f.timeline.slice(i+1).some(y=>y.state==='pending_plan_decision');
@@ -1426,12 +1484,41 @@ function shell(ui){
  if(S.version&&foot){const strong=foot.querySelector('strong'),small=foot.querySelector('small'),mark=foot.querySelector('.avatar');if(strong)strong.textContent=name;if(small)small.textContent='Signed in · account holder';if(mark)mark.textContent=name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();}
  document.querySelectorAll('nav button').forEach((b,i)=>{const id=SECTIONS[i][0];b.dataset.section=id;b.querySelector('.nav-symbol').replaceChildren(icon(id));b.querySelector('small').textContent=counted[id]||'';});
  document.querySelector('.section-title').tabIndex=-1;
+ chipView(ui);
+}
+function chipView(ui){
+ const chip=document.querySelector('[data-store-chip]');if(!chip)return;
+ const open=can(ui,T.fills)?S.fills.filter(f=>ACTIVE.includes(f.state)):[],ready=open.filter(f=>pickupOf(f)==='ready'),s=can(ui,T.stores)?store(storeIds(ready.length?ready:open).find(id=>store(id))):null;
+ chip.href=pathOf('stores',s?s.store_id:null);chip.dataset.storeChip=s?s.store_id:'';
+ chip.setAttribute('aria-label',s?'Pickup store: '+s.name+', '+(s.open_now?'open now':'closed now'):'Find a store');
+ chip.replaceChildren(icon('stores'),el('span',{class:'chip-text'},el('strong',{},s?s.name:'Find a store'),s?el('small',{},(s.open_now?'Open now':'Closed now')+(S.today?' · today '+hoursOn(s,S.today.day):'')):null));
+}
+const listHash=sec=>pathOf(sec,null)+query(FILTER[sec]&&person(S[FILTER[sec]])?S[FILTER[sec]]:'',searchValue());
+function crumbsView(ui,on,miss,hunting){
+ const box=document.querySelector('[data-crumbs]');if(!box)return;
+ const sec=ui.section;
+ if(!S.version||sec==='home'){box.replaceChildren();return;}
+ const rec=sec==='prescriptions'?S.rx&&S.rx.rx_id===S.rxId&&S.rx.drug.generic_name+' '+S.rx.drug.strength:sec==='stores'?store(S.storeId)?.name:['fills','plan'].includes(sec)?S.fill&&S.fill.fill_id===fillTarget()&&fillDrug(S.fill):null;
+ const leaf=hunting?null:miss?MISS[sec][1]:on?rec||null:sec==='prescriptions'&&S.rxOnly?'Choose a prescription to refill':sec==='household'&&S.personId!==S.me&&person(S.personId)?person(S.personId).name:null;
+ const trail=[['Home','#/','home'],[SECTIONS.find(([id])=>id===sec)[1],leaf||on?listHash(sec):null,sec],...(leaf?[[leaf,null,null]]:[])];
+ box.replaceChildren(el('ol',{},...trail.map(([text,href,id])=>el('li',{},href?el('a',{href,'data-crumb':id},text):el('span',{'aria-current':'page'},text)))));
+}
+function footView(ui){
+ const foot=document.querySelector('[data-site-foot]');if(!foot)return;
+ const col=(head,...links)=>el('div',{class:'foot-col'},el('p',{class:'foot-head'},head),el('ul',{'aria-label':head},...links.map(([text,href])=>el('li',{},el('a',{href},text)))));
+ foot.replaceChildren(el('div',{class:'foot-cols'},
+  col('Pharmacy',['Prescriptions','#/prescriptions'],['Choose a prescription to refill','#/refill'],['Fills','#/fills'],['Plan requests','#/plan-requests']),
+  col('Stores',['Find a store','#/stores'],...(S.version&&can(ui,T.stores)?S.stores.map(s=>[s.name,pathOf('stores',s.store_id)]):[])),
+  col('Your account',['Home','#/'],['Household','#/household'],['Account','#/account'])),
+  el('p',{class:'foot-line'},'© '+(S.today?S.today.date.slice(0,4)+' ':'')+'Mendwell Pharmacy'));
 }
 function list(shown,ui){
  shell(ui);
  if(!S.version)return el('div');
  S.section=document.body.dataset.section=ui.section;
- return ui.section==='home'?homeList(ui):searching(ui)?found(ui):ui.section==='household'?householdList(ui):ui.section==='prescriptions'?rxList(ui):ui.section==='plan'?planList(ui):ui.section==='account'?accountList(ui):ui.section==='stores'?storesList(ui):fillList(ui);
+ const view=ui.section==='home'?homeList(ui):searching(ui)?found(ui):ui.section==='household'?householdList(ui):ui.section==='prescriptions'?rxList(ui):ui.section==='plan'?planList(ui):ui.section==='account'?accountList(ui):ui.section==='stores'?storesList(ui):fillList(ui);
+ if(view.querySelector('[data-drawing]'))view.append(listNote());
+ return view;
 }
 function showMessages(){
  const box=document.querySelector('.messages');if(!box?.childElementCount)return false;
@@ -1533,6 +1620,7 @@ function detail(ui){
  messages(ui);
  const view=S.selectFailed||hunting?null:miss?missView(ui,miss):ui.section==='household'?personView(ui):ui.section==='account'?null:ui.section==='stores'?(on?storeView(ui):null):!on?null:ui.section==='prescriptions'?rxView(ui):ui.section==='plan'?planView(ui):fillView(ui);
  if(on&&['fills','plan'].includes(ui.section)&&S.fill?.fill_id!==fillTarget()&&!S.selectFailed)queueMicrotask(()=>sync(ui));
+ crumbsView(ui,on,miss,hunting);footView(ui);
  queueMicrotask(fit);queueMicrotask(mark);
  return page?el('div',{class:'record-page'},el('button',{type:'button',class:'back','data-back':'true',disabled:pageBusy()?'':false,onclick:()=>on?back(ui):go(ui,ui.section)},icon('back'),'All '+SECTIONS.find(([id])=>id===ui.section)[1].toLowerCase()),view):el('div',{},view);
 }
@@ -1548,6 +1636,13 @@ if(first?.q&&finder())finder().value=first.q;
 addEventListener('popstate',follow);
 addEventListener('hashchange',follow);
 const menu=document.querySelector('nav');
+{
+ const bar=document.querySelector('.toolbar'),again=bar?.querySelector('button');
+ document.querySelector('.brand')?.after(el('a',{class:'store-chip',href:'#/stores','data-store-chip':''},icon('stores'),el('span',{class:'chip-text'},el('strong',{},'Find a store'))));
+ bar?.after(el('div',{class:'crumbs',role:'navigation','aria-label':'Breadcrumb','data-crumbs':''}));
+ document.querySelector('.app-shell')?.append(el('footer',{class:'site-foot','data-site-foot':''}));
+ if(again){again.replaceChildren(draw(24,REFRESH.map(d=>[d,null]),{class:'icon'}));again.setAttribute('aria-label','Refresh');again.title='Refresh';again.classList.add('refresh');}
+}
 menu.addEventListener('click',e=>{if(e.target.closest('button'))leave();},true);
 menu.addEventListener('click',e=>{if(e.target.closest('button'))arrive();});
 const status=document.getElementById('status');
@@ -1559,3 +1654,6 @@ if(status)new MutationObserver(()=>{
  else if(status.textContent==='All changes saved'&&outcome()){status.textContent=outcome();status.dataset.error='true';}
  else if(UI&&status.dataset.error)messages(UI);
 }).observe(status,{childList:true,characterData:true,subtree:true});
+const NEUTRAL=['All changes saved','Up to date','Saved'];
+const hush=()=>{if(!status)return;if(NEUTRAL.includes(status.textContent.trim())&&status.dataset.error!=='true')status.dataset.quiet='';else delete status.dataset.quiet;};
+if(status){new MutationObserver(hush).observe(status,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-error']});hush();}

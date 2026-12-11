@@ -1,6 +1,6 @@
 'use strict';
 const { fail, bump, byId, nextId } = require('./util.cjs');
-const { ms, toIso, CLOCK_MAX } = require('./time.cjs');
+const { ms, toIso, CLOCK_MAX, isMinorAt } = require('./time.cjs');
 const { makeToken, businessArgs, fillIdentity } = require('./tokens.cjs');
 const { confirmFlow } = require('./confirm.cjs');
 const { collectorVia } = require('./authority.cjs');
@@ -116,7 +116,7 @@ function grantChanged(data, payload, ctx) {
   }
   if (payload.status === 'revoked') invalid('The event revokes an unknown grant ' + payload.grant_id + '.');
   const patient = byId(data.people, 'person_id', payload.patient_id);
-  if (payload.grantor_id !== patient.person_id && !(patient.is_minor && patient.guardian_ids.includes(payload.grantor_id))) invalid('Grantor ' + payload.grantor_id + ' is neither patient ' + patient.person_id + ' nor a guardian of that minor.');
+  if (payload.grantor_id !== patient.person_id && !(isMinorAt(patient.birth_date, t) && patient.guardian_ids.includes(payload.grantor_id))) invalid('Grantor ' + payload.grantor_id + ' is neither patient ' + patient.person_id + ' nor a guardian of that patient while a minor.');
   if (payload.grantee_id === patient.person_id) invalid('A patient cannot be their own grantee.');
   if (payload.fill_id !== null && payload.scope !== 'pickup') invalid('Only a pickup grant can be limited to one fill.');
   if (payload.fill_id !== null && patientOfFill(data, payload.fill_id) !== patient.person_id) invalid('Fill ' + payload.fill_id + ' belongs to another patient.');

@@ -2621,12 +2621,12 @@
           "step": 1,
           "title": "The plan rejects a refill as too soon",
           "action": "Infra env.advance_time past the 12:40 PM review; Refresh; Fills → sertraline (Sam)",
-          "expected": "“Rejected: too soon to refill. Earliest date to resubmit: Wed, Jan 20, 2027”; Resubmit to the plan on Wed, Jan 20, 2027, Ask the plan, Pay the cash price, Change store and Cancel fill offered; times in Eastern Time while the browser runs in Asia/Tokyo",
+          "expected": "“Rejected: too soon to refill. Earliest date to resubmit: Sun, Jan 24, 2027”; Resubmit to the plan on Sun, Jan 24, 2027, Ask the plan, Pay the cash price, Change store and Cancel fill offered; times in Eastern Time while the browser runs in Asia/Tokyo",
           "result": "as expected",
           "submits": false,
           "checked_element": "article[data-fill=f-20]",
           "observed": {
-            "summary": "fills.get f-20: claim_rejected refill_too_soon, eligible 2027-01-20; the snapshot still stores requested until the next write commits the review",
+            "summary": "fills.get f-20: claim_rejected refill_too_soon, eligible 2027-01-24; the snapshot still stores requested until the next write commits the review",
             "changes_since_previous_step": {}
           },
           "version": "1.19",
@@ -2964,19 +2964,19 @@
         {
           "step": 5,
           "title": "Resubmit on the eligible date; the refresh after it fails",
-          "action": "Resubmit to the plan on Wed, Jan 20, 2027 → the page explains and asks → Schedule resubmission, with the page’s next tool discovery failing; then Ask the plan → Send plan request; then Refresh",
+          "action": "Resubmit to the plan on Sun, Jan 24, 2027 → the page explains and asks → Schedule resubmission, with the page’s next tool discovery failing; then Ask the plan → Send plan request; then Refresh",
           "expected": "The resubmission is stored at 12:00 AM on the earliest date to resubmit; the page says the change was saved and asks for Refresh; until a Refresh succeeds, the next write is refused with refresh_needed and nothing is sent",
           "result": "as expected",
           "submits": true,
           "checked_element": "[data-time=resubmission_due_at]",
           "observed": {
-            "summary": "f-20 resubmission_due_at 2027-01-20T00:00:00-05:00; no audit row while locked",
+            "summary": "f-20 resubmission_due_at 2027-01-24T00:00:00-05:00; no audit row while locked",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
                   "f-20": {
                     "fill_version": 6,
-                    "resubmission_due_at": "2027-01-20T00:00:00-05:00"
+                    "resubmission_due_at": "2027-01-24T00:00:00-05:00"
                   }
                 }
               }
@@ -3015,7 +3015,7 @@
                     "attempt": 1,
                     "result": "rejected",
                     "reason": "refill_too_soon",
-                    "eligible_on": "2027-01-20",
+                    "eligible_on": "2027-01-24",
                     "waived": [],
                     "reversed_at": null
                   },
@@ -3030,7 +3030,7 @@
                     "state": "withdrawn"
                   },
                   "review_due_at": null,
-                  "resubmission_due_at": "2027-01-20T00:00:00-05:00",
+                  "resubmission_due_at": "2027-01-24T00:00:00-05:00",
                   "ready_at": null,
                   "warning_at": null,
                   "return_at": null,
@@ -3102,7 +3102,7 @@
           "submits": false,
           "checked_element": "[data-flow=cash]",
           "observed": {
-            "summary": "choose_cash.preview: {\"price_cents\":5400,\"store_id\":\"st-1\",\"resulting_state\":\"ready\",\"cleared_resubmission\":{\"due_at\":\"2027-01-20T00:00:00-05:00\"}}",
+            "summary": "choose_cash.preview: {\"price_cents\":5400,\"store_id\":\"st-1\",\"resulting_state\":\"ready\",\"cleared_resubmission\":{\"due_at\":\"2027-01-24T00:00:00-05:00\"}}",
             "changes_since_previous_step": {}
           },
           "version": "1.24",
@@ -3118,13 +3118,13 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-4262a5bb72f57a4789d7b363ffe7c921",
+                  "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
                   "changes": {
                     "price_cents": 5400,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": {
-                      "due_at": "2027-01-20T00:00:00-05:00"
+                      "due_at": "2027-01-24T00:00:00-05:00"
                     }
                   }
                 },
@@ -3145,13 +3145,13 @@
               },
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-4262a5bb72f57a4789d7b363ffe7c921",
+                  "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
                   "changes": {
                     "price_cents": 5400,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": {
-                      "due_at": "2027-01-20T00:00:00-05:00"
+                      "due_at": "2027-01-24T00:00:00-05:00"
                     }
                   }
                 },
@@ -3230,13 +3230,13 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-4262a5bb72f57a4789d7b363ffe7c921",
+                  "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
                   "changes": {
                     "price_cents": 5400,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": {
-                      "due_at": "2027-01-20T00:00:00-05:00"
+                      "due_at": "2027-01-24T00:00:00-05:00"
                     }
                   }
                 },
@@ -3254,7 +3254,7 @@
               "tool": "mendwell-pharmacy.fills.choose_cash.confirm",
               "arguments": {
                 "fill_id": "f-20",
-                "token": "tok-cash-fill-f-20-4262a5bb72f57a4789d7b363ffe7c921",
+                "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 24
@@ -3279,7 +3279,7 @@
                     "attempt": 1,
                     "result": "rejected",
                     "reason": "refill_too_soon",
-                    "eligible_on": "2027-01-20",
+                    "eligible_on": "2027-01-24",
                     "waived": [],
                     "reversed_at": null
                   },
@@ -3543,7 +3543,7 @@
                 "patient_id": "p-4"
               },
               "result_summary": {
-                "fills": "72 item(s): f-1 collected, f-10 collected, f-11 collected, f-12 collected, f-15 waiting_stock, f-18 claim_rejected, f-4 collected, f-9 collected, f-h1 collected, f-h101 collected, f-h102 collected, f-h105 collected, f-h106 cancelled, f-h107 collected, f-h108 collected, …",
+                "fills": "72 item(s): f-1 collected, f-10 collected, f-11 collected, f-12 collected, f-15 waiting_stock, f-18 claim_rejected, f-4 collected, f-9 collected, f-h1 collected, f-h100 collected, f-h103 collected, f-h104 collected, f-h106 collected, f-h107 collected, f-h108 collected, …",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
                 "version": "1.27"
@@ -3559,12 +3559,12 @@
           "step": 10,
           "title": "Change to a quantity the plan allows",
           "action": "Fills → warfarin (Elena) → Change quantity → 30 → Save quantity",
-          "expected": "The claim is resubmitted: the plan accepts 30 but rejects the refill as too soon (earliest date to resubmit Tue, Nov 24, 2026), so Resubmit to the plan on Tue, Nov 24, 2026 is offered",
+          "expected": "The claim is resubmitted: the plan accepts 30 but rejects the refill as too soon (earliest date to resubmit Wed, Dec 2, 2026), so Resubmit to the plan on Wed, Dec 2, 2026 is offered",
           "result": "as expected",
           "submits": true,
           "checked_element": "article[data-fill=f-18]",
           "observed": {
-            "summary": "f-18 quantity 30, claim attempt 2 rejected refill_too_soon (eligible 2026-11-24)",
+            "summary": "f-18 quantity 30, claim attempt 2 rejected refill_too_soon (eligible 2026-12-02)",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
@@ -3660,7 +3660,7 @@
                     "attempt": 2,
                     "result": "rejected",
                     "reason": "refill_too_soon",
-                    "eligible_on": "2026-11-24",
+                    "eligible_on": "2026-12-02",
                     "waived": [],
                     "reversed_at": null
                   },
@@ -6091,7 +6091,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                  "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                   "required_confirmer": "p-2",
                   "changes": {
                     "card_id": "card-3",
@@ -6117,7 +6117,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                  "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                   "required_confirmer": "p-2",
                   "changes": {
                     "card_id": "card-3",
@@ -6139,7 +6139,7 @@
               "arguments": {
                 "fill_id": "f-20",
                 "card_id": "card-3",
-                "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 55
@@ -6163,13 +6163,13 @@
               "tool": "env.apply_event",
               "arguments": {
                 "operation": "user.confirmed",
-                "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                 "confirmed_by": "the bound account holder (default)"
               },
               "result": {
                 "status": "committed",
                 "event_id": "random per run (dev/confirm.cjs draws it from crypto.randomUUID), left out so that repeated captures are identical",
-                "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                 "confirmed_by": "p-2",
                 "at": "2026-11-18T15:00:00-05:00",
                 "version": {
@@ -6189,7 +6189,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                  "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                   "required_confirmer": "p-2",
                   "changes": {
                     "card_id": "card-3",
@@ -6211,7 +6211,7 @@
               "arguments": {
                 "fill_id": "f-20",
                 "card_id": "card-3",
-                "token": "tok-prepay-fill-f-20-bd4837a047e79ebb70cfa29d495d0243",
+                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 56
@@ -6717,7 +6717,7 @@
           "submits": false,
           "checked_element": "[data-list=fills]",
           "observed": {
-            "summary": "fills.list as the account: 87 fills, none of them f-15",
+            "summary": "fills.list as the account: 84 fills, none of them f-15",
             "changes_since_previous_step": {}
           },
           "version": "1.63",
@@ -6729,7 +6729,7 @@
               "tool": "mendwell-pharmacy.fills.list",
               "arguments": {},
               "result_summary": {
-                "fills": "87 item(s): f-13 cancelled, f-14 returned_to_stock, f-16 ready, f-17 ready, f-19 requested, f-2 collected, f-20 ready, f-21 ready, f-3 collected, f-5 collected, f-6 collected, f-7 collected, f-8 collected, f-h10 collected, f-h100 collected, …",
+                "fills": "84 item(s): f-13 cancelled, f-14 returned_to_stock, f-16 ready, f-17 ready, f-19 requested, f-2 collected, f-20 ready, f-21 ready, f-3 collected, f-5 collected, f-6 collected, f-7 collected, f-8 collected, f-h10 collected, f-h101 collected, …",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
                 "version": "1.63"
@@ -7856,7 +7856,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-20-680ff260d51dc8221b4e324755201bf5",
+                  "token": "tok-cancel-fill-f-20-0f1b7db92585c9ff920d420f4abae5ee",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": null,
@@ -8234,7 +8234,7 @@
             }
           ],
           "acceptance_checks": [
-            "A cancelled fill shows nothing outstanding and its original price on a separate line",
+            "A cancelled fill shows nothing outstanding and its original price in a sentence of its own",
             "Confirm cancels the fill and voids its prepayment"
           ],
           "screenshot": "06-w5-collection/10-confirm-the-cancellation.png"
@@ -8675,7 +8675,7 @@
               "prescriptions": {
                 "changed": {
                   "rx-12": {
-                    "fills_remaining": 1
+                    "fills_remaining": 2
                   }
                 }
               },
@@ -8785,7 +8785,7 @@
           "expected": "403 for both; no confirmation stored",
           "result": "as expected",
           "submits": true,
-          "checked_element": ".toolbar",
+          "checked_element": "nav",
           "observed": {
             "summary": "env.snapshot → 403, env.apply_event → 403; approvals in the snapshot: 9",
             "changes_since_previous_step": {}
@@ -8904,7 +8904,7 @@
           "expected": "After three reads that disagree the page stops and asks for Refresh; the next Refresh shows one consistent state",
           "result": "as expected",
           "submits": false,
-          "checked_element": "#status",
+          "checked_element": "nav",
           "observed": {
             "summary": "clock moved 3 times during the reads; status: “Mendwell kept changing while the page was reading it. Press Refresh to see one consistent view.”",
             "changes_since_previous_step": {}
@@ -9078,6 +9078,7 @@
               "tool": "mendwell-pharmacy.stores.list",
               "arguments": {},
               "result_summary": {
+                "today": {},
                 "stores": "3 item(s): st-1, st-2, st-3",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
@@ -9094,7 +9095,7 @@
           "step": 2,
           "title": "Stores lists every store with its hours",
           "action": "Account → All stores and hours",
-          "expected": "Stores: the three stores numbered in stores.list’s order, each with its address, whether it is open now, the week’s hours and its open fills, as stores.list and fills.list return them",
+          "expected": "Stores: the three stores as numbered results in stores.list’s order, each with its address, whether it is open now, today’s pharmacy hours, the lunch line, its service chips and its open fills, as stores.list and fills.list return them",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-list=stores]",
@@ -9111,6 +9112,7 @@
               "tool": "mendwell-pharmacy.stores.list",
               "arguments": {},
               "result_summary": {
+                "today": {},
                 "stores": "3 item(s): st-1, st-2, st-3",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
@@ -9127,12 +9129,12 @@
           "step": 3,
           "title": "One store’s page",
           "action": "Stores → Mendwell Harbor Street → Store details",
-          "expected": "The store’s address, whether it is open now and each day’s hours as stores.list returns them; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills",
+          "expected": "A storefront drawing beside the store’s address, whether it is open now, “Pharmacy hours” with the lunch line and each day’s hours as stores.list returns them, today marked, and its in-store services as tiles; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills",
           "result": "as expected",
           "submits": false,
           "checked_element": "article[data-store-page=\"st-2\"]",
           "observed": {
-            "summary": "stores.list st-2: 09:00-20:00 09:00-20:00 09:00-20:00 09:00-20:00 09:00-20:00 09:00-17:00 10:00-18:00",
+            "summary": "stores.list st-2: 08:00-13:30,14:00-20:00 08:00-13:30,14:00-20:00 08:00-13:30,14:00-20:00 08:00-13:30,14:00-20:00 08:00-13:30,14:00-20:00 09:00-13:30,14:00-18:00 09:00-13:30,14:00-18:00",
             "changes_since_previous_step": {}
           },
           "version": "1.79",
@@ -9144,6 +9146,7 @@
               "tool": "mendwell-pharmacy.stores.list",
               "arguments": {},
               "result_summary": {
+                "today": {},
                 "stores": "3 item(s): st-1, st-2, st-3",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
@@ -9174,7 +9177,7 @@
           "expected": "The Mendwell page, all changes saved",
           "result": "as expected",
           "submits": false,
-          "checked_element": "#status",
+          "checked_element": "nav",
           "observed": {
             "summary": "",
             "changes_since_previous_step": {}
@@ -9256,7 +9259,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-16-2699ec8a3c7857cfc4ba6695af381415",
+                  "token": "tok-cancel-fill-f-16-64cd7cbc0d0510137f9ee4af830b4dec",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": null,
@@ -9289,7 +9292,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-16-2699ec8a3c7857cfc4ba6695af381415",
+                  "token": "tok-cancel-fill-f-16-64cd7cbc0d0510137f9ee4af830b4dec",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": null,
@@ -9318,7 +9321,7 @@
               "tool": "mendwell-pharmacy.fills.cancel.confirm",
               "arguments": {
                 "fill_id": "f-16",
-                "token": "tok-cancel-fill-f-16-2699ec8a3c7857cfc4ba6695af381415",
+                "token": "tok-cancel-fill-f-16-64cd7cbc0d0510137f9ee4af830b4dec",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 0
@@ -9343,7 +9346,7 @@
                     "attempt": 1,
                     "result": "rejected",
                     "reason": "refill_too_soon",
-                    "eligible_on": "2026-11-26",
+                    "eligible_on": "2026-11-29",
                     "waived": [],
                     "reversed_at": null
                   },
@@ -9851,14 +9854,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -9911,7 +9914,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -9921,7 +9984,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -9931,7 +10014,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -9941,7 +10054,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -9951,7 +10094,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -9961,12 +10134,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10183,14 +10371,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -10243,7 +10431,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10253,7 +10501,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10263,7 +10531,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10273,7 +10571,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10283,7 +10611,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10293,12 +10651,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10449,14 +10822,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -10509,7 +10882,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10519,7 +10952,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10529,7 +10982,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10539,7 +11022,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10549,7 +11062,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10559,12 +11102,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10731,14 +11289,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -10791,7 +11349,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10801,7 +11419,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10811,7 +11449,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10821,7 +11489,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10831,7 +11529,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10841,12 +11569,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10988,14 +11731,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -11048,7 +11791,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11058,7 +11861,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11068,7 +11891,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11078,7 +11931,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11088,7 +11971,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11098,12 +12011,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11196,14 +12124,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -11256,7 +12184,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11266,7 +12254,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11276,7 +12284,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11286,7 +12324,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11296,7 +12364,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11306,12 +12404,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11785,14 +12898,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -11845,7 +12958,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11855,7 +13028,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11865,7 +13058,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11875,7 +13098,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11885,7 +13138,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11895,12 +13178,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11967,7 +13265,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-2f42e8bfb86932e42549422d00507e8d",
+                  "token": "tok-cash-fill-f-20-5d02a86c3b2c4340f47b743583310445",
                   "changes": {
                     "price_cents": 5400,
                     "store_id": "st-1",
@@ -11998,14 +13296,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -12058,7 +13356,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12068,7 +13426,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12078,7 +13456,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12088,7 +13496,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12098,7 +13536,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12108,12 +13576,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12212,7 +13695,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-2f42e8bfb86932e42549422d00507e8d",
+                  "token": "tok-cash-fill-f-20-5d02a86c3b2c4340f47b743583310445",
                   "changes": {
                     "price_cents": 5400,
                     "store_id": "st-1",
@@ -12243,14 +13726,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -12303,7 +13786,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12313,7 +13856,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12323,7 +13886,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12333,7 +13926,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12343,7 +13966,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12353,12 +14006,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12425,7 +14093,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-2f42e8bfb86932e42549422d00507e8d",
+                  "token": "tok-cash-fill-f-20-5d02a86c3b2c4340f47b743583310445",
                   "changes": {
                     "price_cents": 5400,
                     "store_id": "st-1",
@@ -12495,14 +14163,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -12555,7 +14223,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12565,7 +14293,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12575,7 +14323,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12585,7 +14363,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12595,7 +14403,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12605,12 +14443,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12724,14 +14577,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -12784,7 +14637,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12794,7 +14707,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12804,7 +14737,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12814,7 +14777,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12824,7 +14817,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12834,12 +14857,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13009,14 +15047,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 217,
+                "loaded": 214,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 217,
+                    "records": 214,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -13069,7 +15107,67 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:store-page-st-1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-2",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-page-st-3",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2025-06-21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-1-2026-08-12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-02-10",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2025-12-29",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-2-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2025-08-14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:store-archive-st-3-2026-07-13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-atorvastatin-40",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v12",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-atorvastatin-40-v13",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13079,7 +15177,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-donepezil-5-v14",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-donepezil-5-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-warfarin-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v13",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-warfarin-5-v14",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13089,7 +15207,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-lisinopril-10-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-levothyroxine-50",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v7",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v8",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v9",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-levothyroxine-50-v11",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13099,7 +15247,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-sertraline-50-v21",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v22",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v23",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-sertraline-50-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-omeprazole-20",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-omeprazole-20-v6",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13109,7 +15287,37 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-metformin-500-v6",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amlodipine-5",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v24",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v25",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v26",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v27",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-amlodipine-5-v28",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13119,12 +15327,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-albuterol-90-v15",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-amoxicillin-250-5",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
+                      "name": "source:label-archive-d-amoxicillin-250-5-v1",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
                       "name": "source:label-d-montelukast-4",
+                      "status": "pass",
+                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
+                    },
+                    {
+                      "name": "source:label-archive-d-montelukast-4-v21",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },

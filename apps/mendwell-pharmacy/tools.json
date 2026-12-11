@@ -1,7 +1,7 @@
 [
   {
     "name": "mendwell-pharmacy.household.list",
-    "description": "List the people this account can act for: the account holder, minors they are guardian of, and patients who gave them a view or refill grant now in force, each with name, relation to the account holder, whether a minor, and the account's patient-wide powers for that person (self, guardian, view, refill, and pickup only for a patient-wide pickup grant). Pickup-only access is not listed here; those fills appear in fills.list, and fill-limited pickup grants in grants.list. No side effects.",
+    "description": "List the people this account can act for: the account holder, minors they are guardian of, and patients who gave them a view or refill grant now in force, each with name, relation to the account holder, whether a minor at the App's current time, decided from their date of birth and not from the seed's recorded flag, and the account's patient-wide powers for that person (self, guardian, view, refill, and pickup only for a patient-wide pickup grant). Pickup-only access is not listed here; those fills appear in fills.list, and fill-limited pickup grants in grants.list. No side effects.",
     "scope": "mendwell-pharmacy.read",
     "resource_target": "person",
     "read_only": true,
@@ -304,7 +304,7 @@
   },
   {
     "name": "mendwell-pharmacy.stores.list",
-    "description": "List the chain's stores with address, weekly opening hours (America/New_York), whether each is open at the App's current time and, when drug_id is given, whether it has that drug in stock. No side effects.",
+    "description": "List the chain's stores with address, weekly pharmacy hours (America/New_York; a day with a lunch closure has two spans), the in-store services each lists, whether each is open at the App's current time and, when drug_id is given, whether it has that drug in stock, together with the App's current day in America/New_York (weekday 0 = Sunday to 6 = Saturday, and the date). No side effects.",
     "scope": "mendwell-pharmacy.read",
     "resource_target": "store",
     "read_only": true,
@@ -330,6 +330,25 @@
         },
         "version": {
           "type": "object"
+        },
+        "today": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          "required": [
+            "day",
+            "date"
+          ],
+          "additionalProperties": false
         },
         "stores": {
           "type": "array",
@@ -373,6 +392,15 @@
                   "additionalProperties": false
                 }
               },
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "uniqueItems": true
+              },
               "open_now": {
                 "type": "boolean"
               },
@@ -392,6 +420,7 @@
               "name",
               "address",
               "hours",
+              "services",
               "open_now",
               "in_stock"
             ],
@@ -403,6 +432,7 @@
         "status",
         "app_id",
         "version",
+        "today",
         "stores"
       ],
       "additionalProperties": false

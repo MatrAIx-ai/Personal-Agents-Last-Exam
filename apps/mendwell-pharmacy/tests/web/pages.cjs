@@ -18,7 +18,7 @@ async function pages(t) {
   const row = id => $('#records [data-fill-id="' + id + '"]');
   const openFill = async id => { await nav('fills'); await row(id).click(); await $('article[data-fill="' + id + '"]').waitFor(); await t.settled(); };
   const openRx = async id => { await nav('prescriptions'); await $('#records [data-rx-id="' + id + '"]').click(); await $('article[data-rx="' + id + '"]').waitFor(); await t.settled(); };
-  const back = async () => { await $('[data-back]').click(); await t.settled(); };
+  const back = async () => { await $('[data-back]:visible, [data-crumbs] [data-crumb]:not([data-crumb=home]):visible').click(); await t.settled(); };
   const form = async (name, field, value) => { if (!(await count('[data-form=' + name + ']'))) await $('[data-action=open-' + name + ']').click(); await $('[data-field=' + field + ']').selectOption(value); };
   const version = () => t.version();
   const stored = async id => (await t.data()).fills.find(f => f.fill_id === id);
@@ -80,16 +80,17 @@ async function pages(t) {
   const places = await page.evaluate(async () => {
     const box = s => document.querySelector(s).getBoundingClientRect();
     const buttons = [...document.querySelectorAll('nav button')].filter(n => n.getClientRects().length).map(n => n.getBoundingClientRect());
-    const start = { nav: box('nav'), search: box('.toolbar input'), refresh: box('.toolbar button') };
+    const start = { nav: box('nav'), search: box('.toolbar input'), refresh: box('.toolbar button') }, home = !document.querySelector('[data-crumbs] ol') && document.body.dataset.section === 'home';
     scrollTo(0, 300);
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
     const later = box('nav');
     scrollTo(0, 0);
-    return { above: start.nav.bottom <= start.search.top && start.search.top <= start.refresh.bottom, oneRow: buttons.every(r => r.top < buttons[0].bottom && r.bottom > buttons[0].top), shown: buttons.length, bottom: innerHeight - start.nav.bottom, stays: Math.abs(later.bottom - start.nav.bottom) < 2, round: Math.abs(buttons[0].width - buttons[0].height) < 1 && buttons[0].right < buttons[1].left };
+    return { above: home && start.search.bottom <= start.nav.top && start.refresh.top >= start.nav.top - 1 && start.refresh.bottom <= start.nav.bottom + 1 && buttons.every(r => r.right <= start.refresh.left), oneRow: buttons.every(r => r.top < buttons[0].bottom && r.bottom > buttons[0].top), shown: buttons.length, bottom: innerHeight - start.nav.bottom, stays: Math.abs(later.bottom - start.nav.bottom) < 2, round: Math.abs(buttons[0].width - buttons[0].height) < 1 && buttons[0].right < buttons[1].left };
   });
   const ways = [];
-  for (const id of ['home', 'fills', 'account']) { await nav(id); await $('[data-goto=plan]').click(); await $('[data-list=plan]').waitFor(); ways.push((await $('.section-title').innerText()).trim()); }
-  check('frame: seven sections in order, above search and Refresh on a wide page and in a bar that stays at the bottom on a phone; Plan requests opens from Home, Fills and Account', parts.every(n => n === 1) && JSON.stringify(names) === JSON.stringify(SECTIONS.map(([, label]) => label)) && places.oneRow && (phone ? places.shown === 5 && places.round && places.bottom >= 0 && places.bottom <= 24 && places.stays : places.shown === 7 && places.above) && ways.every(title => title === 'Plan requests'));
+  for (const id of phone ? ['home', 'fills', 'account'] : ['account']) { await nav(id); await $('[data-list=' + id + '] [data-goto=plan]').click(); await $('[data-list=plan]').waitFor(); ways.push((await $('.section-title').innerText()).trim()); }
+  if (!phone) { await nav('home'); await $('nav [data-section=plan]').click(); await $('[data-list=plan]').waitFor(); ways.push((await $('.section-title').innerText()).trim()); }
+  check('frame: seven sections in order, under the search with Refresh at their right end on Home on a wide page and in a bar that stays at the bottom on a phone; Plan requests opens from Home, Fills and Account on a phone, and from Account and the menu on a wide page', parts.every(n => n === 1) && JSON.stringify(names) === JSON.stringify(SECTIONS.map(([, label]) => label)) && places.oneRow && (phone ? places.shown === 5 && places.round && places.bottom >= 0 && places.bottom <= 24 && places.stays : places.shown === 7 && places.above) && ways.every(title => title === 'Plan requests'));
 
   const counted = async () => (await $('nav [data-section=fills] small').textContent()).trim();
   const held = await counted();
@@ -396,7 +397,7 @@ async function pages(t) {
   check('dismiss: Dismiss removes the banner and sends nothing', calls.length === 0 && sent.length === 1 && end.revision === start.revision + 1);
   await t.refresh();
 
-  const splitWords = () => page.evaluate(() => [...document.querySelectorAll('.brand h1, .toolbar button, .section-title, nav button > span:not(.nav-symbol), nav button small')].filter(n => n.firstChild && n.getBoundingClientRect().width > 1 && [...n.firstChild.data.matchAll(/\S+/g)].some(word => {
+  const splitWords = () => page.evaluate(() => [...document.querySelectorAll('.brand h1, .toolbar button, .section-title, nav button > span:not(.nav-symbol), nav button small')].filter(n => n.firstChild?.nodeType === 3 && n.getBoundingClientRect().width > 1 && [...n.firstChild.data.matchAll(/\S+/g)].some(word => {
     const range = document.createRange();
     range.setStart(n.firstChild, word.index);
     range.setEnd(n.firstChild, word.index + word[0].length);
@@ -494,7 +495,7 @@ async function pages(t) {
       if (document.documentElement.scrollWidth > innerWidth) problems.push(width + ' px: too wide');
       for (const [text, r, cut] of boxes) if (cut || r.left < 0 || r.right > innerWidth) problems.push(width + ' px: ' + text + ' does not fit');
       boxes.forEach(([a, r], i) => boxes.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right - 0.5 && q.left < r.right - 0.5 && r.top < q.bottom - 0.5 && q.top < r.bottom - 0.5) problems.push(width + ' px: ' + a + ' overlaps ' + b); }));
-      if (document.querySelector('nav').getBoundingClientRect().bottom > document.querySelector('.toolbar input').getBoundingClientRect().top) problems.push(width + ' px: the menu covers the search');
+      if (document.querySelector('nav').getBoundingClientRect().top < document.querySelector('.toolbar input').getBoundingClientRect().bottom - 0.5) problems.push(width + ' px: the menu is not under the search');
       return problems;
     }, width), ...(await splitWords()).map(p => width + ' px: ' + p));
   }

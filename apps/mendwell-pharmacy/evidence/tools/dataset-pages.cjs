@@ -41,13 +41,13 @@ function pages(h) {
     { id: 'prescriptions', workflow: 'Prescriptions and renewals', action: 'Prescriptions', focus: '[data-list=prescriptions]',
       run: async () => { await h.nav('prescriptions'); const r = await rxs(), active = r.filter(x => x.state === 'active'), shown = await ids('[data-list=prescriptions] [data-rx-id]', 'data-rx-id');
         return { ok: same(shown, r.map(x => x.rx_id)) && (await text('[data-list=prescriptions] .count')) === plural(active.length, 'active prescription', 'active prescriptions'), check: 'Prescriptions shows one card for each prescription rx.list returns, with the active count', shows: 'Prescriptions: ' + plural(active.length, 'active prescription', 'active prescriptions') + ', then ' + plural(r.length - active.length, 'expired or replaced one', 'expired or replaced ones') }; } },
-    { id: 'refill', workflow: 'Refill requests', action: 'Home → Request a refill', focus: '.home-refill',
+    { id: 'refill', workflow: 'Refill requests', action: 'Home → Choose a prescription to refill', focus: '.home-refill',
       run: async () => { await h.nav('home'); const offered = await ids('.home-refill [data-rx-id]', 'data-rx-id');
         if (!offered.length) return { ok: (await text('.home-refill')).includes('No prescription can be requested now'), check: 'Without a prescription to request, Home says so', shows: 'Home’s refill card: no prescription can be requested now' };
         await h.click('[data-action=home-refill]'); await h.settled();
-        if (offered.length === 1) return { focus: 'article[data-rx="' + offered[0] + '"]', ok: (await $('article[data-rx="' + offered[0] + '"]').count()) === 1, check: 'With one prescription to request, “Request a refill” opens its page', shows: 'The page of the one prescription that can be requested' };
+        if (offered.length === 1) return { focus: 'article[data-rx="' + offered[0] + '"]', ok: (await $('article[data-rx="' + offered[0] + '"]').count()) === 1, check: 'With one prescription to request, “Choose a prescription to refill” opens its page', shows: 'The page of the one prescription that can be requested' };
         const shown = await ids('[data-list=prescriptions] [data-rx-id]', 'data-rx-id');
-        return { focus: '[data-list=prescriptions]', ok: same(shown, offered), check: '“Request a refill” lists exactly the prescriptions Home offers', shows: 'The prescriptions that can be requested now (' + offered.length + '), each with “Request a fill”' }; } },
+        return { focus: '[data-list=prescriptions]', ok: same(shown, offered), check: '“Choose a prescription to refill” lists exactly the prescriptions Home offers', shows: 'The prescriptions that can be requested now (' + offered.length + '), each with “Request a fill”' }; } },
     { id: 'fills', workflow: 'Fills, insurance claims and plan requests; holds and store changes', action: 'Fills', focus: '[data-list=fills]',
       run: async () => { await h.nav('fills'); const all = await fills(), o = all.filter(f => ACTIVE.includes(f.state)), past = all.length - o.length;
         const cards = await ids('[data-list=fills] .fill-card [data-fill-id]', 'data-fill-id'), shownPast = await $('[data-list=fills] [data-past]').getAttribute('data-past').catch(() => '0');
@@ -59,10 +59,14 @@ function pages(h) {
         return { ok: f.state !== 'ready' || f.hold || band.includes('Ready to collect'), check: 'The fill’s page says “Ready to collect” for a ready fill without a hold', shows: 'One fill’s page: its band, the medicine, what to pay, the actions, the store and the fill details' }; } },
     { id: 'plan-requests', workflow: 'Fills, insurance claims and plan requests', action: 'Plan requests', focus: '[data-list=plan]',
       run: async () => { await h.nav('plan'); const withPlan = (await fills()).filter(f => f.plan_request), shown = await ids('[data-list=plan] [data-fill-id]', 'data-fill-id');
-        return { ok: same(shown, withPlan.map(f => f.fill_id)), check: 'Plan requests lists every fill with a plan request that fills.list returns', shows: withPlan.length ? 'Plan requests: ' + plural(withPlan.length, 'fill', 'fills') + ' with a plan request, pending first' : 'Plan requests: no fill the account sees has a plan request at this time, so the page shows its empty state' }; } },
+        const pending = withPlan.filter(f => f.plan_request.state === 'pending'), decided = withPlan.length - pending.length;
+        const named = [[pending.length, 'Pending'], [decided, 'Decided or withdrawn']].filter(([n]) => n);
+        const groups = named.map(([n, w]) => n + ' under “' + w + '”').join(', ') + (pending.length && decided ? ', pending first' : '');
+        const headings = await $('[data-list=plan] h3.group').allInnerTexts();
+        return { ok: same(shown, withPlan.map(f => f.fill_id)) && JSON.stringify(headings.map(x => x.trim())) === JSON.stringify(named.map(([, w]) => w)), check: 'Plan requests lists every fill with a plan request that fills.list returns, under the group headings this row names', shows: withPlan.length ? 'Plan requests: ' + plural(withPlan.length, 'fill', 'fills') + ' with a plan request, ' + groups : 'Plan requests: no fill the account sees has a plan request at this time, so the page shows its empty state' }; } },
     { id: 'stores', workflow: 'Account and stores', action: 'Stores', focus: '[data-list=stores]',
       run: async () => { await h.nav('stores'); const s = (await h.agent('stores.list')).stores, shown = await ids('[data-list=stores] [data-store-card]', 'data-store-card');
-        return { ok: same(shown, s.map(x => x.store_id)), check: 'Stores shows a card for each store stores.list returns', shows: 'Stores: ' + plural(s.length, 'store', 'stores') + ' with their addresses, opening hours and the open fills there' }; } }
+        return { ok: same(shown, s.map(x => x.store_id)), check: 'Stores shows a card for each store stores.list returns', shows: 'Stores: ' + plural(s.length, 'store', 'stores') + ' as numbered results with their addresses, today’s pharmacy hours, the lunch line, their service chips and the open fills there' }; } }
   ];
 }
 

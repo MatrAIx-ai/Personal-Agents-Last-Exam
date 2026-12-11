@@ -4,10 +4,10 @@ const lib = require('./lib.cjs');
 const notes = require('./notes.cjs');
 const { inForceAt, collectorVia } = require('../src/authority.cjs');
 const { applyDueTimers } = require('../src/timers.cjs');
-const { ms, toIso, fromLocal, localDate, addDays, weekdayOf, isOpen, intervalsOn, rxExpiry, MINUTE, HOUR, DAY } = require('../src/time.cjs');
+const { ms, toIso, fromLocal, localDate, addDays, weekdayOf, isOpen, intervalsOn, nextOpening, rxExpiry, MINUTE, HOUR, DAY } = require('../src/time.cjs');
 const { P, START, END, FIRST, LAST, REFERENCE, FILES, SEED_IDS } = lib;
 
-const SEED = 20250101;
+const SEED = 20250107;
 const VERSION = '1';
 const RECORDS = ['prescriptions', 'fills', 'claims', 'authorizations', 'charges', 'grants', 'plan_requests', 'renewals', 'approvals', 'notices'];
 const RESTOCKED = [['st-3', 'd-donepezil-5'], ['st-1', 'd-montelukast-4'], ['st-1', 'd-albuterol-90']];
@@ -48,7 +48,7 @@ const VISIT = {
 const PINS = [
   { reg: 'p4-atorvastatin', from: '2026-11-22', store: 'st-2', restock: true, collector: 'p-2' },
 ];
-const EXPIRY = { patient: 'p-3', drugs: ['d-albuterol-90'], written: '2025-01-13', at: '2026-01-12 19:40', hold: '20:05', note: 2, store: 'st-1' };
+const EXPIRY = { patient: 'p-3', drugs: ['d-albuterol-90'], written: '2025-01-13', at: '2026-01-12 19:30', hold: '19:50', note: 2, store: 'st-1' };
 const STORY = [
   ['2025-01-01 10:00', 'grant', { patient: 'p-1', grantor: 'p-1', grantee: 'p-2', scope: 'refill', expires: null }],
   ['2025-01-01 10:01', 'grant', { patient: 'p-1', grantor: 'p-1', grantee: 'p-2', scope: 'pickup', expires: null }],
@@ -177,13 +177,14 @@ function simulate() {
     for (let d = soon ? 0 : rand.pick([0, 1, 1, 1, 2, 2, 3]); d < 40; d++) {
       const date = addDays(localDate(after), d), window = VISIT[person][weekdayOf(date)];
       if (!window || notes.away(person, date)) continue;
-      const t = fromLocal(date, clockOf(rand.between(...window)));
+      const drawn = fromLocal(date, clockOf(rand.between(...window))), reopen = isOpen(store, drawn) ? null : nextOpening(store, drawn);
+      const t = reopen !== null && reopen - drawn <= 30 * MINUTE ? reopen + 5 * MINUTE : drawn;
       if (t > after + 45 * MINUTE && isOpen(store, t)) return t;
     }
     throw Error('no visit time for ' + person + ' at ' + storeId + ' after ' + toIso(after));
   }
   function closingOf(store, t) {
-    for (const date of [addDays(localDate(t), -1), localDate(t)]) for (const [open, close] of intervalsOn(store, date)) if (open <= t && t < close) return close;
+    for (const date of [addDays(localDate(t), -1), localDate(t)]) for (const [open, close] of intervalsOn(store, date)) if (open <= t && t < close) return nextOpening(store, close) - close < HOUR ? closingOf(store, nextOpening(store, close)) : close;
     return null;
   }
   const homeStore = (reg, t) => {
@@ -455,7 +456,7 @@ function simulate() {
       if (done.has(g.fill_id) || g.store_id !== storeId) continue;
       const v = seen(t, g.fill_id);
       if (v.state !== 'ready' || v.hold !== null || !payable(v, who, t) || !collectorVia(data, g, who, t)) continue;
-      at += MINUTE;
+      if (isOpen(storeOf(storeId), at + MINUTE)) at += MINUTE;
       const id = g.fill_id;
       schedule(at, u => {
         if (done.has(id)) return;

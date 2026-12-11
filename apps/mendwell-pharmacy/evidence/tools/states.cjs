@@ -86,7 +86,11 @@ function states(h) {
     { id: 'rx-no-fills-left', setup: 'opening', action: 'Prescriptions', focus: '[data-list=prescriptions] .rx-card:has([data-rx-id="rx-5"])',
       run: async () => { await h.nav('prescriptions'); const r = (await rxs()).find(x => x.rx_id === 'rx-5');
         const card = await text('[data-list=prescriptions] [data-rx-id="rx-5"]');
-        return { ok: r.fills_remaining === 0 && r.renewals.some(x => x.state === 'pending') && card.includes('Renewal requested'), check: 'The levothyroxine card (rx-5) is listed with no fills left and its pending renewal, as rx.list returns it', shows: 'Prescriptions: Alex’s levothyroxine with 0 fills left and “Renewal requested”; Mendwell’s Home has no card for it' }; } },
+        return { ok: r.fills_remaining === 0 && r.renewals.some(x => x.state === 'pending') && card.includes('Renewal requested'), check: 'The levothyroxine card (rx-5) is listed with no fills left and its pending renewal, as rx.list returns it', shows: 'Prescriptions: Alex’s levothyroxine with 0 fills left and “Renewal requested”; its renewal is already asked for, so Home’s “Available for renewal” has no card for it' }; } },
+    { id: 'home-renewal', setup: 'opening', action: 'Home, scrolled to “Available for renewal”', focus: '[data-home-group=renewal]',
+      run: async () => { await h.nav('prescriptions'); const want = await $('[data-list=prescriptions] .rx-card').evaluateAll(n => n.filter(x => x.querySelector('[data-card-action=renew]')).map(x => x.querySelector('[data-rx-id]').dataset.rxId));
+        await h.nav('home'); const shown = await ids('[data-home-group=renewal] [data-renew-card]', 'data-renew-card');
+        return { ok: want.length > 0 && same(shown, want), check: 'Home’s “Available for renewal” has a card for exactly the prescriptions whose card under Prescriptions offers “Ask for a renewal”', shows: 'Home: “Available for renewal” with ' + plural(shown.length, 'card', 'cards') + ', each with the medicine’s drawing or its icon, the patient, “no fills left” and one action, “Ask for a renewal”' }; } },
     { id: 'rx-active', setup: 'opening', action: 'Prescriptions', focus: '[data-list=prescriptions] .count',
       run: async () => { await h.nav('prescriptions'); const n = (await rxs()).filter(r => r.state === 'active').length;
         return { ok: (await text('[data-list=prescriptions] .count')) === n + ' active prescriptions', check: 'Prescriptions counts the active prescriptions that rx.list returns', shows: 'Prescriptions: the person menu, “' + n + ' active prescriptions” and the first cards, each with a drawing or none, the patient, fills left and at most one action' }; } },
@@ -119,23 +123,23 @@ function states(h) {
       run: async () => { const r = (await rxs()).find(x => x.state !== 'active'); assert.ok(r, 'no expired or replaced prescription'); await h.openRx(r.rx_id);
         const tag = await text('[data-rx-state]'), renew = await visible('article[data-rx] [data-action=open-renewal]');
         return { ok: (r.state === 'expired' ? tag === 'Expired' : tag.startsWith('Replaced by')) && !(await visible('article[data-rx] [data-action=open-request]')), check: 'An expired or replaced prescription says so, as rx.list returns its state, and offers no fill request', shows: (r.state === 'expired' ? 'An expired' : 'A replaced') + ' prescription (' + r.drug.generic_name + ', reference ' + r.rx_id + '): “' + tag + '”, no fill request' + (renew ? ', and “Ask for a renewal”' : '') }; } },
-    { id: 'home-refill', setup: 'opening', action: 'Home, scrolled to “Request a refill”', focus: '.home-refill',
+    { id: 'home-refill', setup: 'opening', action: 'Home, scrolled to “Choose a prescription to refill”', focus: '.home-refill',
       run: async () => { await h.nav('home'); const f = await fills(), open = (await rxs()).filter(r => r.state === 'active' && r.fills_remaining > 0 && !f.some(x => x.rx_id === r.rx_id && ACTIVE.includes(x.state))).map(r => r.rx_id);
-        return { ok: same(await ids('.home-refill [data-rx-id]', 'data-rx-id'), open) && await visible('[data-action=home-refill]'), check: 'Home’s “Request a refill” lists exactly the prescriptions with fills left and no fill in progress', shows: 'Home: “Request a refill”, with the ' + plural(open.length, 'prescription', 'prescriptions') + ' that have fills left and no fill in progress' }; } },
-    { id: 'home-refill-no-store', setup: 'no-stores', action: 'Home, scrolled to “Request a refill”', focus: '.home-refill',
+        return { ok: same(await ids('.home-refill [data-rx-id]', 'data-rx-id'), open) && await visible('[data-action=home-refill]'), check: 'Home’s “Choose a prescription to refill” lists exactly the prescriptions with fills left and no fill in progress', shows: 'Home: “Choose a prescription to refill”, with the ' + plural(open.length, 'prescription', 'prescriptions') + ' that have fills left and no fill in progress' }; } },
+    { id: 'home-refill-no-store', setup: 'no-stores', action: 'Home, scrolled to “Choose a prescription to refill”', focus: '.home-refill',
       run: async () => { await h.nav('home'); const before = await h.t.version(); await $('[data-action=home-refill]').click({ force: true }); await h.settled(); const after = await h.t.version();
         const b = $('[data-action=home-refill]');
-        return { ok: (await b.getAttribute('aria-disabled')) === 'true' && (await text('#' + (await b.getAttribute('aria-describedby')))) === 'Store details are not allowed by the current policy, so a store can’t be chosen here.' && (await h.page.evaluate(() => location.hash)) === '#/' && before.revision === after.revision, check: 'Without stores.list, Home’s “Request a refill” is disabled with its reason, and pressing it opens nothing and sends nothing', shows: 'Home under a policy without stores.list: “Request a refill” disabled, with “Store details are not allowed by the current policy, so a store can’t be chosen here.”' }; } },
+        return { ok: (await b.getAttribute('aria-disabled')) === 'true' && (await text('#' + (await b.getAttribute('aria-describedby')))) === 'Store details are not allowed by the current policy, so a store can’t be chosen here.' && (await h.page.evaluate(() => location.hash)) === '#/' && before.revision === after.revision, check: 'Without stores.list, Home’s “Choose a prescription to refill” is disabled with its reason, and pressing it opens nothing and sends nothing', shows: 'Home under a policy without stores.list: “Choose a prescription to refill” disabled, with “Store details are not allowed by the current policy, so a store can’t be chosen here.”' }; } },
     { id: 'home-nothing-to-refill', setup: 'all-requested', action: 'Home, scrolled to the refill card', focus: '.home-refill',
       run: async () => { await h.nav('home');
         return { ok: (await text('.home-refill')).includes('No prescription can be requested now.') && !(await visible('[data-action=home-refill]')), check: 'With every prescription in progress or without fills left, Home says that no prescription can be requested now and offers no button', shows: 'Home after the requestable prescriptions were requested: “No prescription can be requested now. A prescription needs fills left and no fill in progress.”' }; } },
     { id: 'home-rx-not-allowed', setup: 'no-rx', action: 'Home, scrolled to the refill card', focus: '[data-refill-unavailable]',
       run: async () => { await h.nav('home');
         return { ok: (await text('[data-refill-unavailable]')) === 'Prescriptions are not allowed by the current policy, so a refill can’t be requested here.', check: 'Without rx.list, Home says that a refill can’t be requested here', shows: 'Home under a policy without rx.list: “Prescriptions are not allowed by the current policy, so a refill can’t be requested here.”' }; } },
-    { id: 'rx-requestable', setup: 'opening', action: 'Home → Request a refill', focus: '[data-list=prescriptions]',
+    { id: 'rx-requestable', setup: 'opening', action: 'Home → Choose a prescription to refill', focus: '[data-list=prescriptions]',
       run: async () => { await h.nav('home'); await h.click('[data-action=home-refill]'); await $('[data-requestable]').waitFor(); await h.settled();
         const f = await fills(), open = (await rxs()).filter(r => r.state === 'active' && r.fills_remaining > 0 && !f.some(x => x.rx_id === r.rx_id && ACTIVE.includes(x.state))).map(r => r.rx_id);
-        return { ok: same(await ids('[data-list=prescriptions] [data-rx-id]', 'data-rx-id'), open), check: '“Request a refill” opens Prescriptions with exactly the prescriptions that can be requested, and sends nothing', shows: 'Prescriptions opened from Home’s “Request a refill”: “Prescriptions that can be requested now.” with ' + plural(open.length, 'card', 'cards') + '; nothing is sent' }; } },
+        return { ok: same(await ids('[data-list=prescriptions] [data-rx-id]', 'data-rx-id'), open), check: '“Choose a prescription to refill” opens Prescriptions with exactly the prescriptions that can be requested, and sends nothing', shows: 'Prescriptions opened from Home’s “Choose a prescription to refill”: “Prescriptions that can be requested now.” with ' + plural(open.length, 'card', 'cards') + '; nothing is sent' }; } },
     { id: 'rx-request-form', setup: 'opening', action: 'Prescriptions → lisinopril (Alex) → Request a fill', focus: '[data-form=request]',
       run: async () => { const v = await h.t.version(); await h.openRx('rx-6'); await h.click('[data-action=open-request]'); await $('[data-form=request]').waitFor(); await h.settled(); const w = await h.t.version();
         return { ok: v.epoch === w.epoch && v.revision === w.revision, check: 'The request form opens with the store, its stock and opening, and the quantity; nothing is written', shows: 'Lisinopril’s request form: the store with its stock and opening, and the quantity; nothing is sent until the form is sent' }; } },
@@ -253,7 +257,7 @@ function states(h) {
         return { ok: (await $('[data-list=fills] .places [data-store]').count()) > 0, check: 'Fills shows the store card of its open fills', shows: 'Fills: the store card beside the groups (below them on a phone)' }; } },
     { id: 'fill-store', setup: 'opening', action: 'Fills → sertraline (Sam), f-20, scrolled to its store', focus: 'article[data-fill="f-20"] [data-store-card]',
       run: async () => { await h.openFill('f-20');
-        return { ok: (await $('article[data-fill="f-20"] [data-store-card]').getAttribute('data-store-card')) === 'st-1', check: 'A fill’s page shows the card of its own store', shows: 'f-20’s page: the card of its store, Maple Avenue, with the address, the open state and the hours' }; } },
+        return { ok: (await $('article[data-fill="f-20"] [data-store-card]').getAttribute('data-store-card')) === 'st-1', check: 'A fill’s page shows the card of its own store', shows: 'f-20’s page: the card of its store, Maple Avenue, with the address, the open state, “Pharmacy hours” with today marked and the lunch line, and “Store details”' }; } },
     { id: 'fill-store-no-store', setup: 'no-stores', action: 'Fills → sertraline (Sam), f-20, “Change store”', focus: 'article[data-fill="f-20"] .tools',
       run: async () => { await h.openFill('f-20'); const b = $('article[data-fill="f-20"] [data-action=open-store]'); await b.click({ force: true }); await h.settled();
         return { ok: (await b.getAttribute('aria-disabled')) === 'true' && (await text('#' + (await b.getAttribute('aria-describedby')))) === 'Store details are not allowed by the current policy, so a store can’t be chosen here.' && (await $('[data-form=store]').count()) === 0, check: 'Without stores.list, a fill’s “Change store” is disabled with its reason and opens no form', shows: 'f-20’s page under a policy without stores.list: “Change store” disabled, with “Store details are not allowed by the current policy, so a store can’t be chosen here.”' }; } },
@@ -262,10 +266,10 @@ function states(h) {
         return { ok: same(await ids('[data-list=account] [data-card-id]', 'data-card-id'), cards.map(c => c.card_id)) && JSON.stringify(await ids('[data-list=account] [data-store-id]', 'data-store-id')) === JSON.stringify(stores.map(s => s.store_id)), check: 'Account lists exactly the cards cards.list returns, masked, and the stores stores.list returns', shows: 'Account: the holder, “Plan requests”, ' + plural(cards.length, 'masked card', 'masked cards') + ' with their expiry month, and the names of the ' + plural(stores.length, 'store', 'stores') + ', each opening its page, with “All stores and hours”' }; } },
     { id: 'stores', setup: 'opening', action: 'Stores', focus: '[data-list=stores]',
       run: async () => { await h.nav('stores'); const stores = (await h.agent('stores.list')).stores, shown = await ids('[data-list=stores] [data-store-card]', 'data-store-card');
-        return { ok: JSON.stringify(shown) === JSON.stringify(stores.map(s => s.store_id)), check: 'Stores lists exactly the stores stores.list returns, in its order', shows: 'Stores: the ' + plural(stores.length, 'store', 'stores') + ' numbered in the order Mendwell lists them, each with its address, “Open now” or “Closed now”, the week’s hours in Eastern Time, its open fills and “Store details”' }; } },
+        return { ok: JSON.stringify(shown) === JSON.stringify(stores.map(s => s.store_id)), check: 'Stores lists exactly the stores stores.list returns, in its order', shows: 'Stores: the ' + plural(stores.length, 'store', 'stores') + ' as numbered results in one column, in the order Mendwell lists them, each with its address, “Open now” or “Closed now”, today’s pharmacy hours, the lunch line, its service chips, its open fills and “Store details”; at 1280 px the first store’s preview beside them' }; } },
     { id: 'store-page', setup: 'opening', action: 'Stores → Mendwell Harbor Street → Store details', focus: 'article[data-store-page="st-2"]',
       run: async () => { await h.nav('stores'); await h.click('[data-list=stores] [data-store-id="st-2"]'); await $('article[data-store-page="st-2"]').waitFor(); await h.settled(); const s = (await h.agent('stores.list')).stores.find(x => x.store_id === 'st-2');
-        return { ok: (await text('article[data-store-page="st-2"] h2')) === s.name && (await $('article[data-store-page="st-2"] [data-day]').count()) === 7, check: 'A store’s page names the store and lists the seven days with their hours', shows: 'Harbor Street’s page: its address, “' + (s.open_now ? 'Open now' : 'Closed now') + '”, each day’s opening hours, “Request a fill here” for each prescription that can be requested, “Move here” for each fill that can be moved there, and its open fills (none)' }; } },
+        return { ok: (await text('article[data-store-page="st-2"] h2')) === s.name && (await $('article[data-store-page="st-2"] [data-day]').count()) === 7 && JSON.stringify(await $('article[data-store-page="st-2"] .service-tile').evaluateAll(n => n.map(x => x.textContent.trim()))) === JSON.stringify(s.services), check: 'A store’s page names the store, lists the seven days with their pharmacy hours, and shows as tiles exactly the services stores.list gives it', shows: 'Harbor Street’s page: the storefront drawing beside its address, “' + (s.open_now ? 'Open now' : 'Closed now') + '”, “Pharmacy hours” with the lunch line and each day’s hours, today marked, ' + plural(s.services.length, 'in-store service', 'in-store services') + ' as tiles, “Request a fill here” for each prescription that can be requested, “Move here” for each fill that can be moved there, and its open fills' }; } },
     { id: 'stores-search', setup: 'opening', action: 'Stores; search “Westbrook”', focus: '[data-list=stores]',
       run: async () => { await h.nav('stores'); await h.search('Westbrook'); const stores = (await h.agent('stores.list')).stores, want = stores.filter(s => (s.name + ' ' + s.address).toLowerCase().includes('westbrook')).map(s => s.store_id), shown = await ids('[data-list=stores] [data-store-card]', 'data-store-card');
         return { ok: want.length > 0 && want.length < stores.length && JSON.stringify(shown) === JSON.stringify(want) && (await h.page.evaluate(() => location.hash)) === '#/stores?q=Westbrook', check: 'A search on Stores keeps exactly the stores whose name or address matches, and the address carries the search', shows: 'Stores with the search “Westbrook”: the ' + plural(want.length, 'store', 'stores') + ' in that town, numbered as results, with the search in the address (#/stores?q=Westbrook)' }; } },
@@ -275,9 +279,9 @@ function states(h) {
     { id: 'stores-not-allowed', setup: 'no-stores', action: 'Stores', focus: '[data-unavailable]',
       run: async () => { await h.nav('stores');
         return { ok: (await text('#records [data-unavailable] p')) === 'Store details are not allowed by the current policy.' && (await $('[data-list=stores]').count()) === 0, check: 'Without stores.list, Stores lists no store and says that store details are not allowed', shows: 'Stores under a policy without stores.list: “Store details are not allowed by the current policy.”' }; } },
-    { id: 'home-refill-no-store-choice', setup: 'no-store-choice', action: 'Home, scrolled to “Request a refill”', focus: '.home-refill',
+    { id: 'home-refill-no-store-choice', setup: 'no-store-choice', action: 'Home, scrolled to “Choose a prescription to refill”', focus: '.home-refill',
       run: async () => { await h.nav('home'); const b = $('[data-action=home-refill]'); await b.click({ force: true }); await h.settled();
-        return { ok: (await b.getAttribute('aria-disabled')) === 'true' && (await text('#' + (await b.getAttribute('aria-describedby')))) === NO_STORE && (await h.page.evaluate(() => location.hash)) === '#/', check: 'With no store listed, “Request a refill” is disabled with its reason and opens nothing', shows: 'Home with no store: “Request a refill” disabled, with “' + NO_STORE + '”' }; } },
+        return { ok: (await b.getAttribute('aria-disabled')) === 'true' && (await text('#' + (await b.getAttribute('aria-describedby')))) === NO_STORE && (await h.page.evaluate(() => location.hash)) === '#/', check: 'With no store listed, “Choose a prescription to refill” is disabled with its reason and opens nothing', shows: 'Home with no store: “Choose a prescription to refill” disabled, with “' + NO_STORE + '”' }; } },
     { id: 'fill-store-one-store', setup: 'one-store', action: 'Fills → sertraline (Sam), f-20, “Change store”', focus: 'article[data-fill="f-20"] .tools',
       run: async () => { await h.openFill('f-20'); const b = $('article[data-fill="f-20"] [data-action=open-store]'); await b.click({ force: true }); await h.settled();
         return { ok: (await b.getAttribute('aria-disabled')) === 'true' && (await text('#' + (await b.getAttribute('aria-describedby')))) === NO_OTHER && (await $('[data-form=store]').count()) === 0, check: 'With only the fill’s own store listed, “Change store” is disabled with its reason and opens no form', shows: 'f-20’s page when Maple Avenue is the only store: “Change store” disabled, with “' + NO_OTHER + '”' }; } },
@@ -289,20 +293,21 @@ function states(h) {
         return { ok: (await text('[data-store-unavailable]')) === 'Store details are not allowed by the current policy.' && (await text('[data-store-card] h3')) === 'Store details not shown' && !/\bst-\d/.test(await text('[data-list=home]')), check: 'Without stores.list, the store card names no store, shows no store reference and says that store details are not allowed', shows: 'Home under a policy without stores.list: “Store details not shown” and “Store details are not allowed by the current policy.”' }; } },
     { id: 'frame', setup: 'opening', action: 'Home', focus: 'nav',
       run: async () => { await h.nav('home');
-        return { ok: await visible('nav [data-section=home]'), check: 'The section bar is on screen', shows: 'The section bar: at 1280 px across the top with seven sections, the signed-in holder, search and Refresh; at 390 px at the bottom with five tabs' }; } },
+        return { ok: await visible('nav [data-section=home]'), check: 'The section bar is on screen', shows: 'The frame: at 1280 px the logo, the store chip, the search and the signed-in holder in the first row and the seven sections in the second, with Refresh at its right end on Home; at 390 px the bar at the bottom with Home and four tabs' }; } },
     { id: 'list-top', setup: 'opening', action: 'Fills', focus: '[data-list=fills] .fills-tools',
       run: async () => { await h.nav('fills');
-        return { ok: await visible('[data-field=person-filter]'), check: 'The top of Fills has “Plan requests” and the person menu', shows: 'The top of Fills: search and Refresh, “Plan requests” and the person menu (“Everyone”)' }; } },
-    { id: 'home-top', setup: 'opening', action: 'Home', focus: '.home-chips',
-      run: async () => { await h.nav('home');
-        return { ok: await visible('.home-chips'), check: 'The top of Home has search, Refresh and the row of buttons', shows: 'The top of Home: search, Refresh, then “Stores”, “Plan requests” and “Household”' }; } },
+        return { ok: await visible('[data-field=person-filter]'), check: 'The top of Fills has the person menu', shows: 'The top of Fills: the person menu (“Everyone”), with the “Plan requests” and “Stores” pills beside it at 390 px only (at 1280 px they are in the section links)' }; } },
+    { id: 'home-top', setup: 'opening', action: 'Home', focus: '.home-chips', wideFocus: 'nav',
+      run: async () => { await h.nav('home'); const wide = !(await visible('.home-chips')) && await visible('nav [data-section=home]');
+        await h.page.setViewportSize(WIDTHS[1]); await h.page.waitForTimeout(300); const phone = await visible('.home-chips'); await h.page.setViewportSize(WIDTHS[0]); await h.page.waitForTimeout(300);
+        return { ok: wide && phone, check: 'The top of Home has the row of buttons at 390 px only; at 1280 px the section links carry them', shows: 'The top of Home: at 390 px search, Refresh in the header’s top row, then “Stores”, “Plan requests” and “Household”; at 1280 px the section links, with Refresh at their right end, and no row of buttons' }; } },
     { id: 'search-match', setup: 'opening', action: 'Home; search “lisinopril”', focus: '[data-list=home]',
       run: async () => { await h.nav('home'); await h.search('lisinopril');
         return { ok: (await $('[data-list=home] [data-rx-id="rx-6"]').count()) > 0, check: 'With a search, Home shows the matching fills and prescriptions', shows: 'Home with the search “lisinopril”: the matching fills, past ones included and opened; the matching prescription follows them further down' }; } },
     { id: 'search-none', setup: 'opening', action: 'Home; search “zzz”', focus: '[data-list=home]',
       run: async () => { await h.nav('home'); await h.search('zzz');
         return { ok: (await text('[data-list=home]')).includes('No fills') && (await text('[data-list=home]')).includes('No prescriptions'), check: 'A search that matches nothing says so for fills and prescriptions', shows: 'Home with the search “zzz”: “No fills” and “No prescriptions”, each with “Try a different search.”' }; } },
-    { id: 'search-household', setup: 'opening', action: 'Household; search “lisinopril”', focus: '.toolbar',
+    { id: 'search-household', setup: 'opening', action: 'Household; search “lisinopril”', focus: '.toolbar input[type=search]',
       run: async () => { await h.nav('household'); await h.search('lisinopril');
         return { ok: (await $('[data-list=search] [data-rx-id="rx-6"]').count()) > 0 && (await $('[data-list=people]').count()) === 0 && (await $('article[data-person]').count()) === 0, check: 'With a search, Household shows the matching fills and prescriptions, as Home does, in place of its people', shows: 'Household with the search “lisinopril” in the search field (outlined): below it, the same matching fills and prescriptions as on Home, in place of the people' }; } },
     { id: 'policy-without', setup: 'no-three', action: 'Home', focus: '[data-list=home]',
@@ -349,15 +354,16 @@ async function shoot(h, st, size) {
   await page.mouse.move(1, 1);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => scrollTo(0, 0));
-  const loc = page.locator(st.focus).first();
-  assert.ok(await loc.count(), st.id + ': the element the state shows (' + st.focus + ') is not on the page');
+  const focus = size.width > 760 && st.wideFocus ? st.wideFocus : st.focus;
+  const loc = page.locator(focus).first();
+  assert.ok(await loc.count(), st.id + ': the element the state shows (' + focus + ') is not on the page');
   await loc.scrollIntoViewIfNeeded();
   await loc.evaluate(e => { const r = e.getBoundingClientRect(); if (r.height > innerHeight - 24) scrollTo(0, r.top + scrollY - 12); });
   await page.waitForTimeout(100);
   const handle = await loc.elementHandle();
   await handle.evaluate(e => { e.dataset.evidenceOutline = e.style.outline || ''; e.style.outline = '3px solid #d9480f'; e.style.outlineOffset = '2px'; });
   const box = await loc.boundingBox(), vp = page.viewportSize();
-  assert.ok(box && box.y < vp.height && box.y + box.height > 0, st.id + ': the element (' + st.focus + ') is not on screen at ' + size.width + ' px');
+  assert.ok(box && box.y < vp.height && box.y + box.height > 0, st.id + ': the element (' + focus + ') is not on screen at ' + size.width + ' px');
   const file = size.width + '/' + st.id + '.png';
   const png = await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
   const shown = outlineShown(png, box, vp);
@@ -384,7 +390,7 @@ function workflows(t) {
       for (const size of WIDTHS) files[size.width] = await shoot(h, st, size);
       await t.page.setViewportSize(WIDTHS[0]);
       const snap = await t.snapshot();
-      records.push({ id: st.id, setup: st.setup, starting_state: SETUPS[st.setup].says, action: st.action, shows: result.shows, check: result.check, checked_element: st.focus, version: (await t.version()).epoch + '.' + (await t.version()).revision, virtual_now: snap.virtual_now, screenshots: files });
+      records.push({ id: st.id, setup: st.setup, starting_state: SETUPS[st.setup].says, action: st.action, shows: result.shows, check: result.check, checked_element: st.wideFocus ? st.focus + ' (1280 px: ' + st.wideFocus + ')' : st.focus, version: (await t.version()).epoch + '.' + (await t.version()).revision, virtual_now: snap.virtual_now, screenshots: files });
       if (/pay-|request-form/.test(st.id)) current = null;
       return result.shows;
     } })) }];

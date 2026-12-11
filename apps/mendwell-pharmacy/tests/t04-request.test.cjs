@@ -1,8 +1,11 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { fixture } = require('./harness.cjs');
 const { baseSeed, rx } = require('./seeds.cjs');
+const { compile } = require('./schema-validator.cjs');
+const { isOpen, nextOpening } = require('../src/time.cjs');
 const minimal = require('./unit-seed.json');
 
 const P = 'mendwell-pharmacy.';
@@ -39,6 +42,70 @@ test('T04 review time: open → +2 h; closed → next opening + 2 h; DST fall-ba
   assert.equal(req(dst).fill.review_due_at, '2026-11-01T01:30:00-05:00');
   const spring = fixture({ seed: seed(s => { s.stores[0].hours = [{ day: 0, open: '02:15', close: '05:00' }]; }), now: '2027-03-13T23:00:00-05:00' });
   assert.equal(req(spring).fill.review_due_at, '2027-03-14T05:00:00-04:00');
+});
+
+test('T04 stores.list gives the App\'s current day and date in New York at the App\'s clock, with or without a drug', () => {
+  const f = fixture({ seed: seed(), now: '2026-11-30T23:30:00-05:00' });
+  const today = (args = {}) => f.call(P + 'stores.list', args).today;
+  assert.deepEqual(today(), { day: 1, date: '2026-11-30' });
+  assert.deepEqual(today({ drug_id: 'd-amoxicillin-250-5' }), { day: 1, date: '2026-11-30' });
+  f.setNow('2026-12-01T04:59:59Z');
+  assert.deepEqual(today(), { day: 1, date: '2026-11-30' });
+  f.setNow('2026-12-01T00:00:00-05:00');
+  assert.deepEqual(today(), { day: 2, date: '2026-12-01' });
+  f.setNow('2026-12-05T23:59:59-05:00');
+  assert.deepEqual(today(), { day: 6, date: '2026-12-05' });
+  f.setNow('2026-11-01T01:30:00-05:00');
+  assert.deepEqual(today(), { day: 0, date: '2026-11-01' });
+  assert.deepEqual(Object.keys(f.call(P + 'stores.list', {})).filter(k => ['today', 'stores'].includes(k)), ['today', 'stores']);
+});
+
+test('T04 a lunch closure splits the pharmacy day: open at 13:29, closed at 13:30 and 13:45, open again at 14:00 on a weekday', () => {
+  const lunch = require('../fixtures/minimal.json').stores.find(s => s.store_id === 'st-1').hours;
+  const store = { hours: lunch }, at = iso => Date.parse(iso);
+  assert.deepEqual(lunch.filter(h => h.day === 1), [{ day: 1, open: '08:00', close: '13:30' }, { day: 1, open: '14:00', close: '20:00' }]);
+  assert.deepEqual(['13:29:59', '13:30:00', '13:45:00', '13:59:59', '14:00:00'].map(t => isOpen(store, at('2026-11-30T' + t + '-05:00'))), [true, false, false, false, true]);
+  assert.equal(nextOpening(store, at('2026-11-30T13:45:00-05:00')), at('2026-11-30T14:00:00-05:00'));
+  assert.equal(nextOpening(store, at('2026-11-30T13:29:00-05:00')), at('2026-11-30T14:00:00-05:00'));
+  assert.equal(nextOpening(store, at('2026-11-30T20:00:00-05:00')), at('2026-12-01T08:00:00-05:00'));
+  const f = fixture({ seed: seed(s => { s.stores[0].hours = structuredClone(lunch); s.cards.push({ card_id: 'card-4', owner_id: 'p-4', label: 'Card card-4', last4: '7004', exp_month: 8, exp_year: 2028, status: 'active' }); }), now: '2026-11-30T13:29:00-05:00' });
+  const openNow = () => f.call(P + 'stores.list').stores.find(s => s.store_id === 'st-1').open_now;
+  assert.equal(openNow(), true);
+  f.setNow('2026-11-30T13:45:00-05:00');
+  assert.equal(openNow(), false);
+  const out = req(f);
+  assert.deepEqual([out.fill.state, out.fill.review_due_at], ['requested', '2026-11-30T16:00:00-05:00']);
+  f.setNow('2026-12-01T13:45:00-05:00');
+  assert.equal(f.call(P + 'fills.get', { fill_id: out.fill.fill_id }).fill.state, 'ready');
+  const attempt = (id, at) => f.event({ event_id: id, at, operation: 'fill.collection_attempted', payload: { fill_id: out.fill.fill_id, collector_id: 'p-4', card_id: 'card-4' } });
+  assert.equal(attempt('lunch-1', '2026-12-01T13:45:00-05:00').status, 'committed');
+  assert.deepEqual(f.data().fills[0].refusals.map(r => [r.reason, r.at]), [['store_closed', '2026-12-01T13:45:00-05:00']]);
+  f.setNow('2026-12-01T14:00:00-05:00');
+  assert.equal(openNow(), true);
+  attempt('lunch-2', '2026-12-01T14:00:00-05:00');
+  assert.deepEqual([f.data().fills[0].state, f.data().fills[0].closed_at], ['collected', '2026-12-01T14:00:00-05:00']);
+});
+
+test('T04 stores.list returns each store\'s services as its seed lists them, and the seed schema refuses a store without a list or with a repeated or empty service', () => {
+  const services = require('../fixtures/minimal.json').stores.map(s => [s.store_id, s.services]);
+  const f = fixture({ seed: require('../fixtures/minimal.json'), now: '2026-11-18T12:00:00-05:00' });
+  const listed = f.call(P + 'stores.list').stores;
+  assert.deepEqual(listed.map(s => [s.store_id, s.services]), services);
+  assert.deepEqual(listed.map(s => Object.keys(s)), listed.map(() => ['store_id', 'name', 'address', 'hours', 'services', 'open_now', 'in_stock']));
+  assert.ok(services.every(([, list]) => list.length > 0 && !list.some(x => /CVS|MinuteClinic|IRL|OTC Health|24 hours/.test(x))));
+  const seedValid = compile(require('../schemas/seed.schema.json'), path.join(__dirname, '..', 'schemas'));
+  const edited = fn => { const s = seed(); fn(s.stores[0]); return seedValid(s); };
+  assert.equal(edited(() => {}), true);
+  assert.equal(edited(s => { s.services = []; }), true);
+  assert.equal(edited(s => { delete s.services; }), false);
+  assert.equal(edited(s => { s.services = ['Photo', 'Photo']; }), false);
+  assert.equal(edited(s => { s.services = ['']; }), false);
+  assert.equal(edited(s => { s.services = [7]; }), false);
+  const output = compile(require('../tools.json').find(t => t.name === P + 'stores.list').outputSchema, path.join(__dirname, '..'));
+  const result = { status: 'ok', app_id: 'mendwell-pharmacy', version: { epoch: 1, revision: 0 }, ...f.callRaw(P + 'stores.list', {}) };
+  assert.equal(output(result), true);
+  result.stores[0].services = ['Photo', 'Photo'];
+  assert.equal(output(result), false);
 });
 
 test('T04 fills.request check order: not_found, not_authorized, superseded, expired, no fills, duplicate, quantity', () => {

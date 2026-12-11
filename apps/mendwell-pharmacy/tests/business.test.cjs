@@ -16,6 +16,7 @@ require('./t10-collection.test.cjs');
 require('./t12-cancel.test.cjs');
 require('./t14-notices.test.cjs');
 require('./t14b-authority.test.cjs');
+require('./t14c-minority.test.cjs');
 require('./t15-workflows.test.cjs');
 require('./t20b-integrity.test.cjs');
 require('./t16b-mail-message.test.cjs');

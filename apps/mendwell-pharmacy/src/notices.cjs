@@ -1,6 +1,6 @@
 'use strict';
 const { nextId, byId, money, textLength } = require('./util.cjs');
-const { ms, localParts } = require('./time.cjs');
+const { ms, localParts, isMinorAt } = require('./time.cjs');
 const { inForceAt } = require('./authority.cjs');
 
 const TITLE_LIMIT = 200, BODY_LIMIT = 20000;
@@ -33,7 +33,7 @@ function fillFacts(data, fill) {
 
 function recipients(data, patientId, fillId, at) {
   const t = ms(at), patient = byId(data.people, 'person_id', patientId);
-  const full = new Set([patientId, ...(patient.is_minor ? patient.guardian_ids : [])]);
+  const full = new Set([patientId, ...(isMinorAt(patient.birth_date, t) ? patient.guardian_ids : [])]);
   const pickup = new Set();
   for (const g of data.grants) {
     if (g.patient_id !== patientId || !inForceAt(g, t)) continue;

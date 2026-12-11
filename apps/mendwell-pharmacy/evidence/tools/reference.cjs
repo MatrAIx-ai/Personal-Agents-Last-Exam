@@ -8,7 +8,7 @@ const OUT = path.resolve(__dirname, '..', 'reference');
 const LIMIT = 400 * 1024;
 const MAX_HEIGHT = 1500;
 const CUTOFF = '20261117235959';
-const LABEL = 'archived copy of the public help page (text only, not a picture of the pages it describes); reviewer agreement pending';
+const LABEL = 'archived copy of the public help page (text only, not a picture of the pages it describes)';
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const help = slug => 'https://www.cvs.com/retail/help/' + slug;
 const archive = (stamp, url) => 'https://web.archive.org/web/' + stamp + '/' + url;

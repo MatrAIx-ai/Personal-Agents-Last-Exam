@@ -263,7 +263,7 @@ function accountWorkflow(t) {
         t.check('Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the names of the stores stores.list returns', (await page.locator('[data-list=account] .account-card h3').first().innerText()).trim() === 'Alex Rivera' && JSON.stringify(shownCards) === JSON.stringify(cards.map(c => c.card_id)) && JSON.stringify(shownStores) === JSON.stringify(stores.map(s => [s.store_id, s.name])));
         return 'cards.list: ' + cards.map(c => c.card_id + ' •••• ' + c.last4 + ' ' + String(c.exp_month).padStart(2, '0') + '/' + c.exp_year).join(', ') + '; stores.list: ' + stores.map(s => s.store_id).join(', ');
       } },
-    { title: 'Stores lists every store with its hours', action: 'Account → All stores and hours', expected: 'Stores: the three stores numbered in stores.list’s order, each with its address, whether it is open now, the week’s hours and its open fills, as stores.list and fills.list return them', focus: '[data-list=stores]',
+    { title: 'Stores lists every store with its hours', action: 'Account → All stores and hours', expected: 'Stores: the three stores as numbered results in stores.list’s order, each with its address, whether it is open now, today’s pharmacy hours, the lunch line, its service chips and its open fills, as stores.list and fills.list return them', focus: '[data-list=stores]',
       run: async () => {
         await page.locator('[data-list=account] [data-goto=stores]').click();
         await t.idle();
@@ -273,7 +273,7 @@ function accountWorkflow(t) {
         t.check('Evidence script only: Stores lists exactly the stores stores.list returns, in its order, each with its open-now state, at #/stores', await page.evaluate(() => location.hash) === '#/stores' && JSON.stringify(shown) === JSON.stringify(stores.map(s => [s.store_id, s.open_now])));
         return 'stores.list: ' + stores.map(s => s.store_id + (s.open_now ? ' open' : ' closed')).join(', ');
       } },
-    { title: 'One store’s page', action: 'Stores → Mendwell Harbor Street → Store details', expected: 'The store’s address, whether it is open now and each day’s hours as stores.list returns them; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills', focus: 'article[data-store-page="st-2"]',
+    { title: 'One store’s page', action: 'Stores → Mendwell Harbor Street → Store details', expected: 'A storefront drawing beside the store’s address, whether it is open now, “Pharmacy hours” with the lunch line and each day’s hours as stores.list returns them, today marked, and its in-store services as tiles; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills', focus: 'article[data-store-page="st-2"]',
       run: async () => {
         await page.locator('[data-list=stores] [data-store-id="st-2"]').click();
         await page.locator('article[data-store-page="st-2"]').waitFor();

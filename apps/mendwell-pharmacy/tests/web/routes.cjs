@@ -1,5 +1,6 @@
 'use strict';
 
+const BACK = '[data-back]:visible, [data-crumbs] [data-crumb]:not([data-crumb=home]):visible';
 const SHAPE = /^#\/(?:[a-z-]+(?:\/[A-Za-z0-9][A-Za-z0-9_.:-]*)?)?(?:\?person=[A-Za-z0-9][A-Za-z0-9_.:-]*)?$/;
 const ELENA = { grant_id: 'g-90', patient_id: 'p-4', grantor_id: 'p-4', grantee_id: 'p-2', scope: 'view', fill_id: null, expires_at: null };
 const SIG = () => {
@@ -59,18 +60,18 @@ async function routes(t) {
       ['Home', null, { hash: '#/', section: 'home', page: 'list' }],
       ['Prescriptions', () => nav('prescriptions'), { hash: '#/prescriptions', section: 'prescriptions', page: 'list' }],
       ['one prescription', () => $('#records [data-rx-id="rx-6"]').first().click(), { hash: '#/prescriptions/rx-6', record: 'rx-6', page: 'record' }],
-      ['the page’s own way back', () => $('[data-back]').click(), { hash: '#/prescriptions', page: 'list' }],
+      ['the page’s own way back', () => $(BACK).click(), { hash: '#/prescriptions', page: 'list' }],
       ['Fills', () => nav('fills'), { hash: '#/fills', section: 'fills', page: 'list' }],
       ['one fill', () => $('#records [data-fill-id="f-20"]').first().click(), { hash: '#/fills/f-20', record: 'f-20', page: 'record' }],
       ['Household', () => nav('household'), { hash: '#/household', section: 'household', record: 'p-2' }],
       ['one person', () => $('#records [data-person-id="p-1"]').click(), { hash: '#/household/p-1', record: 'p-1' }],
       ['Fills again', () => nav('fills'), { hash: '#/fills', section: 'fills', page: 'list' }],
-      ['Plan requests', () => $('[data-goto=plan]').first().click(), { hash: '#/plan-requests', section: 'plan', page: 'list' }],
+      ['Plan requests', () => $('[data-goto=plan]:visible, nav [data-section=plan]:visible').first().click(), { hash: '#/plan-requests', section: 'plan', page: 'list' }],
       ['one plan request', () => $('#records [data-plan-id="pr-12"]').click(), { hash: '#/plan-requests/f-16', section: 'plan', record: 'f-16', page: 'record' }],
       ['Account', () => nav('account'), { hash: '#/account', section: 'account' }],
       ['Stores', () => $('[data-list=account] [data-goto=stores]').click(), { hash: '#/stores', section: 'stores', page: 'list' }],
       ['one store', () => $('#records [data-store-id="st-2"]').first().click(), { hash: '#/stores/st-2', section: 'stores', record: 'st-2', page: 'record' }],
-      ['the store page’s own way back', () => $('[data-back]').click(), { hash: '#/stores', page: 'list' }],
+      ['the store page’s own way back', () => $(BACK).click(), { hash: '#/stores', page: 'list' }],
       ['Home again', () => nav('home'), { hash: '#/', section: 'home' }],
       ['the prescriptions that can be requested', () => $('[data-action=home-refill]').click(), { hash: '#/refill', section: 'prescriptions', only: true }],
       ['all prescriptions', () => $('[data-action=all-prescriptions]').click(), { hash: '#/prescriptions', section: 'prescriptions', only: false }]
@@ -260,7 +261,7 @@ async function routes(t) {
       if (s.miss !== kind || s.record) problems.push(where + ': ' + show(s));
       if (!/not available/.test(s.heading)) problems.push(where + ': the heading is “' + s.heading + '”');
       for (const w of [...words, id]) if (s.text.includes(w) || s.html.includes(w)) problems.push(where + ': the page shows “' + w + '”');
-      if (kind === 'person' ? !(await p.locator('[data-list=people]').isVisible()) : !(await p.locator('[data-back]').isVisible())) problems.push(where + ': no way back');
+      if (kind === 'person' ? !(await p.locator('[data-list=people]').isVisible()) : !(await p.locator(BACK).isVisible())) problems.push(where + ': no way back');
       if (asked.slice(since).some(c => c.includes('"' + id + '"'))) problems.push(where + ': the page asked Mendwell about ' + id);
     };
     const cases = [['#/fills/f-999', 'fill', [], 'f-999'], ['#/fills/f-18', 'fill', ['warfarin', 'Elena', 'Ortiz'], 'f-18'], ['#/prescriptions/rx-2', 'prescription', ['warfarin', 'Elena', 'Ortiz'], 'rx-2'], ['#/plan-requests/f-17', 'plan request', ['omeprazole', 'Sam Rivera'], 'f-17'], ['#/household/p-4', 'person', ['Elena', 'Ortiz'], 'p-4'], ['#/stores/st-99', 'store', [], 'st-99']];
@@ -285,7 +286,7 @@ async function routes(t) {
       await look(hash + ' after Back', kind, words, id, since);
       if (kind === 'fill' || kind === 'store') {
         const list = kind === 'fill' ? '#/fills' : '#/stores';
-        await $('[data-back]').click().catch(() => {});
+        await $(BACK).click().catch(() => {});
         const s = await until({ hash: list, page: 'list' });
         if (s.hash !== list || s.page !== 'list') problems.push(hash + ': the way back does not open ' + list + ': ' + show(s));
       }

@@ -1,10 +1,10 @@
 {
   "schema": "mendwell.dataset-pages.v1",
-  "captured_on": "2026-12-04",
+  "captured_on": "2026-12-10",
   "command": "node apps/mendwell-pharmacy/evidence/tools/dataset-pages.cjs",
   "app": "mendwell-pharmacy",
   "app_version": "1.0.0",
-  "app_load_digest": "b8548160a0929d3816a29a147dc0331563556b21c7cb5e52a0788a0f2f0800e5",
+  "app_load_digest": "b991727a1260d826d9cf04f8052a72b7dfd0ea7afbe22f6708c52c34ab021c7e",
   "host": {
     "runtime_version": "1.6.0",
     "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
@@ -26,11 +26,11 @@
   "as_of": "2026-10-10T20:30:00-04:00",
   "dataset": {
     "dataset_id": "mendwell-delivery-2025-2026",
-    "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-ecb6190670ef",
-    "fills": 146,
+    "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-f4ab7d9e20ba",
+    "fills": 147,
     "prescriptions": 30,
-    "full_sha256": "f8fe3332e079f1d99221fcc1869d1f25eebe96a8e56f1727b956444cf798f5b1",
-    "replay_sha256": "660d777f9e342129c3318ff2f7664ea4d7039862f7c54e55c3c8e18054e74710"
+    "full_sha256": "a12ae49c8c6f668e99a8aa3b42dc50b967f35f619715d00e7bd26b7866189c02",
+    "replay_sha256": "249521fc63794a38de20338d4e06d10dbcc231aae78428574ebe6d8f7cb3f542"
   },
   "load": {
     "tool": "env.load_seed",
@@ -48,7 +48,7 @@
       "id": "home",
       "workflow": "Every workflow",
       "action": "Home",
-      "shows": "Home: “Ready to collect” with 2 fills, then “Request a refill”, the stores and what is in progress",
+      "shows": "Home: “Ready to collect” with 1 fill, then “Request a refill”, the stores and what is in progress",
       "check": "Home’s first card counts the ready fills that fills.list returns",
       "checked_element": "[data-list=home]",
       "virtual_now": "2026-10-10T20:30:00-04:00",
@@ -86,9 +86,9 @@
     {
       "id": "refill",
       "workflow": "Refill requests",
-      "action": "Home → Request a refill",
+      "action": "Home → Choose a prescription to refill",
       "shows": "The prescriptions that can be requested now (4), each with “Request a fill”",
-      "check": "“Request a refill” lists exactly the prescriptions Home offers",
+      "check": "“Choose a prescription to refill” lists exactly the prescriptions Home offers",
       "checked_element": "[data-list=prescriptions]",
       "virtual_now": "2026-10-10T20:30:00-04:00",
       "screenshots": {
@@ -100,7 +100,7 @@
       "id": "fills",
       "workflow": "Fills, insurance claims and plan requests; holds and store changes",
       "action": "Fills",
-      "shows": "Fills: 3 open fills (ready, ready, requested) with their store, and “Past fills (79)”",
+      "shows": "Fills: 2 open fills (ready, requested) with their store, and “Past fills (80)”",
       "check": "Fills shows a card for every open fill and counts the past fills that fills.list returns",
       "checked_element": "[data-list=fills]",
       "virtual_now": "2026-10-10T20:30:00-04:00",
@@ -126,8 +126,8 @@
       "id": "plan-requests",
       "workflow": "Fills, insurance claims and plan requests",
       "action": "Plan requests",
-      "shows": "Plan requests: no fill the account sees has a plan request at this time, so the page shows its empty state",
-      "check": "Plan requests lists every fill with a plan request that fills.list returns",
+      "shows": "Plan requests: 1 fill with a plan request, 1 under “Decided or withdrawn”",
+      "check": "Plan requests lists every fill with a plan request that fills.list returns, under the group headings this row names",
       "checked_element": "[data-list=plan]",
       "virtual_now": "2026-10-10T20:30:00-04:00",
       "screenshots": {
@@ -139,7 +139,7 @@
       "id": "stores",
       "workflow": "Account and stores",
       "action": "Stores",
-      "shows": "Stores: 3 stores with their addresses, opening hours and the open fills there",
+      "shows": "Stores: 3 stores as numbered results with their addresses, today’s pharmacy hours, the lunch line, their service chips and the open fills there",
       "check": "Stores shows a card for each store stores.list returns",
       "checked_element": "[data-list=stores]",
       "virtual_now": "2026-10-10T20:30:00-04:00",

@@ -19,7 +19,7 @@ function base() {
 
 const RELATIONS = {
   self: () => ({ ...asActor(base(), binding, 'p-4'), card: 'card-4' }),
-  guardian: () => { const s = base(); Object.assign(s.people.find(p => p.person_id === 'p-4'), { is_minor: true, guardian_ids: ['p-2'] }); s.grants = []; return { seed: s, binding, card: 'card-3' }; },
+  guardian: () => { const s = base(); Object.assign(s.people.find(p => p.person_id === 'p-4'), { birth_date: '2010-04-18', is_minor: true, guardian_ids: ['p-2'] }); s.grants = []; return { seed: s, binding, card: 'card-3' }; },
   view: () => { const s = base(); g1(s).scope = 'view'; return { seed: s, binding, card: 'card-3' }; },
   refill: () => ({ seed: base(), binding, card: 'card-3' }),
   pickup_all: () => { const s = base(); g1(s).scope = 'pickup'; return { seed: s, binding, card: 'card-3' }; },

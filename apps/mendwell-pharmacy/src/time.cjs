@@ -79,7 +79,15 @@ const validDate = date => { if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) retu
 const rxExpiry = writtenOn => fromLocal(addDays(writtenOn, 365), '23:59', 'first');
 const startOfDay = date => fromLocal(date, '00:00', 'first');
 
+function eighteenthBirthday(birthDate) {
+  const [y, m, d] = birthDate.split('-').map(Number);
+  const u = new Date(Date.UTC(y + 18, m - 1, d));
+  return u.getUTCFullYear() + '-' + pad(u.getUTCMonth() + 1) + '-' + pad(u.getUTCDate());
+}
+
+const isMinorAt = (birthDate, t) => t < startOfDay(eighteenthBirthday(birthDate));
+
 const CLOCK_MIN = Date.parse('2000-01-01T00:00:00-05:00'), CLOCK_MAX = Date.parse('2199-12-31T23:59:59.999-05:00');
 const clockInRange = iso => { const t = Date.parse(iso); return Number.isFinite(t) && t >= CLOCK_MIN && t <= CLOCK_MAX; };
 
-module.exports = { CLOCK_MIN, CLOCK_MAX, clockInRange, ZONE, MINUTE, HOUR, DAY, ms, toIso, validDate, localParts, localDate, addDays, weekdayOf, fromLocal, intervalsOn, isOpen, nextOpening, rxExpiry, startOfDay };
+module.exports = { CLOCK_MIN, CLOCK_MAX, clockInRange, ZONE, MINUTE, HOUR, DAY, ms, toIso, validDate, localParts, localDate, addDays, weekdayOf, fromLocal, intervalsOn, isOpen, nextOpening, rxExpiry, startOfDay, eighteenthBirthday, isMinorAt };

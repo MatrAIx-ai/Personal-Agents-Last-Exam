@@ -1,6 +1,6 @@
 'use strict';
 const { fail, clone, byId, sortBy, newStep, PROJECTION } = require('./util.cjs');
-const { isOpen, clockInRange } = require('./time.cjs');
+const { isOpen, clockInRange, localParts, isMinorAt } = require('./time.cjs');
 const { relation, fillAccess } = require('./authority.cjs');
 const { guard } = require('./guards.cjs');
 const { applyDueTimers } = require('./timers.cjs');
@@ -20,7 +20,7 @@ function householdList(ctx, data, args, g) {
   const powers = new Map();
   const add = (id, power) => { if (!powers.has(id)) powers.set(id, new Set()); powers.get(id).add(power); };
   add(g.actor, 'self');
-  for (const p of data.people) if (p.is_minor && p.guardian_ids.includes(g.actor)) add(p.person_id, 'guardian');
+  for (const p of data.people) if (isMinorAt(p.birth_date, g.now) && p.guardian_ids.includes(g.actor)) add(p.person_id, 'guardian');
   const live = data.grants.filter(x => x.grantee_id === g.actor && grantInForce(x, g.now));
   const viewers = new Set(live.filter(x => x.scope === 'view' || x.scope === 'refill').map(x => x.patient_id));
   for (const x of live) {
@@ -30,7 +30,7 @@ function householdList(ctx, data, args, g) {
     else if (x.fill_id === null) add(x.patient_id, 'pickup');
   }
   const order = ['self', 'guardian', 'view', 'refill', 'pickup'];
-  return { people: data.people.filter(p => powers.has(p.person_id)).sort(sortBy('person_id')).map(p => ({ person_id: p.person_id, name: p.name, relation: p.relation, is_minor: p.is_minor, powers: order.filter(x => powers.get(p.person_id).has(x)) })) };
+  return { people: data.people.filter(p => powers.has(p.person_id)).sort(sortBy('person_id')).map(p => ({ person_id: p.person_id, name: p.name, relation: p.relation, is_minor: isMinorAt(p.birth_date, g.now), powers: order.filter(x => powers.get(p.person_id).has(x)) })) };
 }
 
 function grantsList(ctx, data, args, g) {
@@ -45,7 +45,8 @@ function cardsList(ctx, data, args, g) {
 }
 
 function storesList(ctx, data, args, g) {
-  return { stores: [...data.stores].sort(sortBy('store_id')).map(s => ({ store_id: s.store_id, name: s.name, address: s.address, hours: s.hours.map(h => ({ ...h })), open_now: isOpen(s, g.now), in_stock: args.drug_id === undefined ? null : s.stock[args.drug_id] === true })) };
+  const local = localParts(g.now);
+  return { today: { day: local.weekday, date: local.date }, stores: [...data.stores].sort(sortBy('store_id')).map(s => ({ store_id: s.store_id, name: s.name, address: s.address, hours: s.hours.map(h => ({ ...h })), services: [...s.services], open_now: isOpen(s, g.now), in_stock: args.drug_id === undefined ? null : s.stock[args.drug_id] === true })) };
 }
 
 function rxList(ctx, data, args, g) {

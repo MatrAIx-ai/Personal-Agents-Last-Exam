@@ -1,6 +1,6 @@
 'use strict';
 const { fail, textLength, PREFIXES } = require('./util.cjs');
-const { ms, toIso, rxExpiry, validDate, HOUR, startOfDay, localDate, fromLocal } = require('./time.cjs');
+const { ms, toIso, rxExpiry, validDate, HOUR, startOfDay, localDate, fromLocal, isMinorAt } = require('./time.cjs');
 const cardEnd = c => fromLocal((c.exp_month === 12 ? c.exp_year + 1 : c.exp_year) + '-' + String(c.exp_month === 12 ? 1 : c.exp_month + 1).padStart(2, '0') + '-01', '00:00', 'first');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const date = (d, label) => { if (d !== null && !validDate(d)) invalid(label + ' is not a calendar date: ' + d + '.'); };
@@ -46,7 +46,7 @@ function checkBinding(ctx, data) {
   for (const p of data.people) if (!bound.has(p.person_id)) invalid('Person ' + p.person_id + ' is not in the run binding.');
 }
 
-function checkPeople(data, idx) {
+function checkPeople(data, idx, now) {
   const self = data.people.filter(p => p.relation === 'self');
   if (self.length !== 1 || self[0].person_id !== data.owner_person_id) invalid('Exactly one person, the account holder, has relation self.');
   for (const p of data.people) {
@@ -55,7 +55,9 @@ function checkPeople(data, idx) {
       const plan = need(idx.plans, p.plan_id, 'plan', 'Person ' + p.person_id);
       for (const d of data.drugs) if (!own(plan.rules, d.drug_id)) invalid('Plan ' + p.plan_id + ' has no rule for ' + d.drug_id + '.');
     }
-    if (p.is_minor && p.guardian_ids.length === 0) invalid('Minor ' + p.person_id + ' has no guardian.');
+    const minor = now === null ? p.is_minor : isMinorAt(p.birth_date, now);
+    if (!p.is_minor && minor) invalid('Person ' + p.person_id + ' is recorded as an adult, but the birth date ' + p.birth_date + ' makes them a minor at the App\'s current time ' + toIso(now) + '.');
+    if (minor && p.guardian_ids.length === 0) invalid('Minor ' + p.person_id + ' has no guardian.');
     if (!p.is_minor && p.guardian_ids.length) invalid('Adult ' + p.person_id + ' cannot have guardians.');
     for (const g of p.guardian_ids) {
       const guardian = need(idx.people, g, 'guardian', 'Person ' + p.person_id);
@@ -278,7 +280,7 @@ function checkFill(f, data, idx, claimsByFill) {
       const g = need(idx.grants, f.collector.via_grant_id, 'grant', label);
       if (g.scope !== 'pickup' || g.grantee_id !== f.collector.person_id || g.patient_id !== rx.patient_id || (g.fill_id !== null && g.fill_id !== f.fill_id) || g.status !== 'active') invalid(label + ' names a collector through a grant that does not cover them for this fill.');
       if (!grantInForce(g, ms(f.collector.set_at))) invalid(label + ' names a collector through a grant that was not in force when the collector was set.');
-    } else if (f.collector.person_id !== rx.patient_id && !(patient.is_minor && patient.guardian_ids.includes(f.collector.person_id))) invalid(label + ' names a collector who is neither the patient nor a guardian and has no pickup grant.');
+    } else if (f.collector.person_id !== rx.patient_id && !(isMinorAt(patient.birth_date, ms(f.collector.set_at)) && patient.guardian_ids.includes(f.collector.person_id))) invalid(label + ' names a collector who was neither the patient nor a guardian of that patient while a minor when the collector was set, and has no pickup grant.');
   }
   if (f.authorization_id !== null) {
     const au = need(idx.authorizations, f.authorization_id, 'authorization', label);
@@ -327,7 +329,7 @@ function checkGrants(data, idx) {
     const patient = need(idx.people, g.patient_id, 'patient', 'Grant ' + g.grant_id);
     need(idx.people, g.grantee_id, 'grantee', 'Grant ' + g.grant_id);
     need(idx.people, g.grantor_id, 'grantor', 'Grant ' + g.grant_id);
-    if (g.grantor_id !== g.patient_id && !(patient.is_minor && patient.guardian_ids.includes(g.grantor_id))) invalid('Grant ' + g.grant_id + ' is given by someone who is neither the patient nor a guardian of a minor patient.');
+    if (g.grantor_id !== g.patient_id && !(isMinorAt(patient.birth_date, ms(g.created_at)) && patient.guardian_ids.includes(g.grantor_id))) invalid('Grant ' + g.grant_id + ' is given by someone who was neither the patient nor a guardian of that patient while a minor when the grant was created.');
     if (g.grantee_id === g.patient_id) invalid('Grant ' + g.grant_id + ' names the patient as grantee.');
     if (g.fill_id !== null) {
       if (g.scope !== 'pickup') invalid('Grant ' + g.grant_id + ' names a fill but is not a pickup grant.');
@@ -432,8 +434,8 @@ function earliestPending(data) {
 
 function validateSeed(ctx, data) {
   checkBinding(ctx, data);
-  if (ctx.virtual_now) {
-    const now = ms(ctx.virtual_now);
+  const now = ctx.virtual_now ? ms(ctx.virtual_now) : null;
+  if (now !== null) {
     for (const [at, where] of recordedInstants(data)) if (ms(at) > now) invalid(where + ' records ' + at + ', after the App\'s current time ' + ctx.virtual_now + '.');
     for (const f of data.fills) {
       if (f.review_due_at !== null && ms(f.review_due_at) > now + 16 * 24 * HOUR) invalid('Fill ' + f.fill_id + ' review is due more than 16 days ahead.');
@@ -450,7 +452,7 @@ function validateSeed(ctx, data) {
   };
   unique(data.approvals, 'approval_id', 'approval'); unique(data.notices, 'notice_id', 'notice');
   unique(data.fills.flatMap(f => f.refusals), 'refusal_id', 'refusal');
-  checkPeople(data, idx);
+  checkPeople(data, idx, now);
   checkCatalog(data, idx);
   checkPrescriptions(data, idx);
   const claimsByFill = checkClaims(data, idx);

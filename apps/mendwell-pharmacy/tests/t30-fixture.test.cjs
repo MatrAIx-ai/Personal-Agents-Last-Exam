@@ -61,7 +61,7 @@ test('Fixture the nine example events of the proposal apply in order, each with 
   };
   const ev = (n, at, operation, payload) => ({ event_id: 'ev-' + n, at, operation, payload });
   const f20 = { fill_id: 'f-20', store_id: 'st-1', state: 'claim_rejected', amount_due_cents: null, reason: 'refill_too_soon' };
-  const rejected = 'The plan rejected the claim for fill f-20 of sertraline hydrochloride 50 mg for Sam Rivera: it is too soon to refill; it can be refilled from 2027-01-20.';
+  const rejected = 'The plan rejected the claim for fill f-20 of sertraline hydrochloride 50 mg for Sam Rivera: it is too soon to refill; it can be refilled from 2027-01-24.';
   step(ev(1, '2026-12-01T09:00:00-05:00', 'rx.received', { rx_id: 'rx-9', patient_id: 'p-4', prescriber_id: 'dr-2', drug_id: 'd-atorvastatin-40', quantity: 30, fills_authorized: 3, written_on: '2026-12-01' }), [
     notice('n-1', 'notice.claim_rejected', 'p-1', 'full', fill('f-20'), '2026-11-18T12:40:00-05:00', 'Claim rejected', rejected, f20),
     notice('n-2', 'notice.claim_rejected', 'p-2', 'full', fill('f-20'), '2026-11-18T12:40:00-05:00', 'Claim rejected', rejected, f20),
@@ -70,7 +70,7 @@ test('Fixture the nine example events of the proposal apply in order, each with 
   const rx9 = find(d.prescriptions, 'rx_id', 'rx-9');
   assert.deepEqual([rx9.patient_id, rx9.prescriber_id, rx9.drug_id, rx9.fills_remaining, rx9.state, toIso(rxExpiry(rx9.written_on))], ['p-4', 'dr-2', 'd-atorvastatin-40', 3, 'active', '2027-12-01T23:59:00-05:00']);
   const f20Now = find(d.fills, 'fill_id', 'f-20'), f20Claim = find(d.claims, 'claim_id', f20Now.claim_id);
-  assert.deepEqual([f20Now.state, f20Claim.result, f20Claim.reason, f20Claim.eligible_on, f20Now.resubmission_due_at], ['claim_rejected', 'rejected', 'refill_too_soon', '2027-01-20', null]);
+  assert.deepEqual([f20Now.state, f20Claim.result, f20Claim.reason, f20Claim.eligible_on, f20Now.resubmission_due_at], ['claim_rejected', 'rejected', 'refill_too_soon', '2027-01-24', null]);
   const f17 = find(d.fills, 'fill_id', 'f-17');
   assert.deepEqual([f17.state, f17.hold !== null, find(d.authorizations, 'fill_id', 'f-17').state], ['ready', true, 'live']);
 

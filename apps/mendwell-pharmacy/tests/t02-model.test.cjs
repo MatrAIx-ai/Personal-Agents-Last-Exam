@@ -50,9 +50,13 @@ test('T02 people: one self, guardians only for minors and only adults, plans exi
   accepts(edit(s => { s.people.find(p => p.person_id === 'p-1').plan_id = null; }));
 });
 
-test('T02 guardianship is the stored flag, not the birth date', () => {
+test('T02 a person recorded as an adult whose birth date makes them a minor is refused; a flag left behind by the clock is not', () => {
+  rejects(edit(s => { Object.assign(s.people.find(p => p.person_id === 'p-1'), { birth_date: '2009-01-02' }); }), /Person p-1 is recorded as an adult, but the birth date 2009-01-02 makes them a minor at the App's current time 2026-11-30T09:00:00-05:00\./);
+  rejects(edit(s => { Object.assign(s.people.find(p => p.person_id === 'p-4'), { birth_date: '2026-11-29' }); }), /Person p-4 is recorded as an adult, but the birth date 2026-11-29 makes them a minor/);
   accepts(edit(s => { s.people.find(p => p.person_id === 'p-3').birth_date = '1990-01-01'; }));
-  accepts(edit(s => { s.people.find(p => p.person_id === 'p-3').birth_date = '2018-09-21'; }), ctx('2040-01-01T09:00:00-05:00'));
+  accepts(baseSeed(), ctx('2040-01-01T09:00:00-05:00'));
+  rejects(edit(s => { s.people.find(p => p.person_id === 'p-3').guardian_ids = []; }), /Minor p-3 has no guardian\./);
+  rejects(edit(s => { s.people.find(p => p.person_id === 'p-1').guardian_ids = ['p-2']; }), /Adult p-1 cannot have guardians\./);
 });
 
 test('T02 missing price, plan rule, drug or fact source is invalid_seed; an explicit zero price is valid', () => {

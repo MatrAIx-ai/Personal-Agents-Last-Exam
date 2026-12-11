@@ -11,7 +11,7 @@ const ACTIVE = ['requested', 'waiting_stock', 'claim_rejected', 'pending_plan_de
 const READS = ['household.list', 'grants.list', 'cards.list', 'stores.list', 'rx.list', 'rx.get', 'fills.list', 'fills.get'].map(x => P + x);
 const HEADING = { ready: 'Ready to collect', hold: 'On hold', unconfirmed: 'Pickup availability not confirmed', attention: 'Needs attention', progress: 'In progress' };
 const GROUPS = ['ready', 'attention', 'hold', 'unconfirmed', 'progress'];
-const MAY = { own: 'Yes, it’s your own', guardian: 'Yes, as a guardian', pickup: 'Yes, with your pickup access', covered: 'Yes, your pickup access covers this fill. The counter checks this again.', no: 'No. Only the patient, a guardian or someone with pickup access can collect it.', unknown: 'Not confirmed: the page can’t read the access grants. The counter checks at pickup.' };
+const MAY = { own: 'You may collect it, as it’s your own.', guardian: 'You may collect it as a guardian.', pickup: 'You may collect it with your pickup access.', covered: 'You may collect it with your pickup access, which covers this fill; the counter checks this again.', no: 'You may not collect it: only the patient, a guardian or someone with pickup access can collect it.', unknown: 'Whether you may collect it is not confirmed: the page can’t read the access grants, so the counter checks at pickup.' };
 const ONE = 'Illustration only, not a photo, and not for identifying a medication. The medication you get may look different.';
 const MANY = 'Illustrations only, not photos, and not for identifying a medication. The medications you get may look different.';
 const NO_FILLS = 'Fills are not allowed by the current policy, so the page can’t show what’s ready to collect.';
@@ -176,7 +176,7 @@ async function pickup(t) {
       await openFill(f.fill_id);
       const seen = await page.evaluate(() => {
         const a = document.querySelector('article[data-fill]');
-        return { band: a.querySelector('[data-band]')?.textContent.trim() || '', tag: a.querySelector('[data-fill-state]')?.textContent.trim() || '', collectable: a.querySelector('[data-collectable]')?.dataset.collectable || null, collectText: a.querySelector('[data-collectable]')?.textContent || '', may: a.querySelector('[data-may-collect] strong')?.textContent.trim() || null, text: a.textContent };
+        return { band: a.querySelector('[data-band]')?.textContent.trim() || '', tag: a.querySelector('[data-fill-state]')?.textContent.trim() || '', collectable: a.querySelector('[data-collectable]')?.dataset.collectable || null, collectText: a.querySelector('[data-collectable]')?.textContent || '', may: a.querySelector('[data-may-collect]')?.textContent.trim().replace(/ until [A-Z][a-z]{2} \d{1,2}(?=[ ,.])/, '') || null, text: a.textContent };
       });
       const kind = kinds[f.fill_id], want = { ready: 'true', hold: f.state === 'ready' ? 'false' : null, unconfirmed: 'unknown', attention: null, progress: null }[kind];
       const says = { ready: /Ready to collect/, hold: /on hold/i, unconfirmed: /Pickup availability not confirmed/ }[kind];
@@ -376,13 +376,14 @@ async function pickup(t) {
     window.shownLate = [];
     window.lateWatch?.disconnect();
     const re = new RegExp(source);
-    window.lateWatch = new MutationObserver(() => { const m = document.querySelector('#app').innerHTML.match(re); if (m) window.shownLate.push(m[0]); });
+    const page = () => { const c = document.querySelector('#app').cloneNode(true); c.querySelector('[data-site-foot]')?.remove(); return c.innerHTML; };
+    window.lateWatch = new MutationObserver(() => { const m = page().match(re); if (m) window.shownLate.push(m[0]); });
     window.lateWatch.observe(document.querySelector('#app'), { childList: true, subtree: true, characterData: true, attributes: true });
   }, ELENA.source);
   const everywhere = async label => {
     for (const id of ['home', 'fills', 'prescriptions', 'plan', 'account']) {
       await nav(id);
-      const html = await page.evaluate(() => document.querySelector('#app').innerHTML);
+      const html = await page.evaluate(() => { const c = document.querySelector('#app').cloneNode(true); c.querySelector('[data-site-foot]')?.remove(); return c.innerHTML; });
       const m = html.match(ELENA);
       if (m && !(id === 'account' && m[0] === 'Harbor Street')) late.push(label + ', ' + id + ': “' + m[0] + '” is there');
     }
@@ -468,7 +469,7 @@ async function pickup(t) {
         total: card.querySelector('[data-count]')?.textContent.trim(), shownText: card.querySelector('[data-shown]')?.textContent.trim(), shown: rows.filter(n => n.checkVisibility()).map(n => n.dataset.fillId), rows: rows.map(n => n.dataset.fillId),
         seeAll: !!card.querySelector('[data-action=see-all]'), hours: !!card.querySelector('[data-action=hours]'), wide: document.documentElement.scrollWidth > innerWidth };
     });
-    if (!r) { visible.push(label + ': no card or no “Request a refill”'); return; }
+    if (!r) { visible.push(label + ': no card or no “Choose a prescription to refill”'); return; }
     const top = ['ready', 'hold', 'unconfirmed'].find(x => k.active.some(f => kindOf(f) === x)) || 'ready';
     const want = k.active.filter(f => kindOf(f) === top).sort(byDate).map(f => f.fill_id), n = r.shown.length;
     if (r.bottom > r.limit + 0.5 || !r.clear) visible.push(label + ': the button ends at ' + Math.round(r.bottom) + ' px, the limit is ' + Math.round(r.limit) + (r.clear ? '' : ', and something covers it'));
@@ -516,11 +517,13 @@ async function pickup(t) {
   const ready = k.active.filter(f => kindOf(f) === 'ready').map(f => f.fill_id);
   if ((await page.evaluate(() => document.body.dataset.section)) !== 'fills' || !same(all?.ready?.ids || [], ready)) visible.push('“See all” opened ' + JSON.stringify(all?.ready));
   await nav('home');
-  await $('[data-action=hours]').click();
-  await page.waitForTimeout(300);
-  const hours = await page.evaluate(() => { const n = document.activeElement, r = n.getBoundingClientRect(); return { store: n.dataset.storeCard || null, seen: r.top >= 0 && r.top < innerHeight, hours: /Mon/.test(n.textContent) }; });
-  if (!hours.store || !hours.seen || !hours.hours) visible.push('“Hours” moved to ' + JSON.stringify(hours));
-  check('home-refill-visible: at ' + viewport.width + ' × ' + viewport.height + ' “Request a refill” is fully visible, uncovered and after the pickup card with three, four and five fills, two stores, holds and pickup-only access, each also with the Retry banner; the count is complete, the earliest date comes first, “See all” and “Hours” work, and the button only opens a list or one prescription' + (visible.length ? ' (' + visible.length + ' problems: ' + visible.slice(0, 4).join('; ') + ')' : ''), visible.length === 0);
+  if (phone) {
+    await $('[data-action=hours]').click();
+    await page.waitForTimeout(300);
+    const hours = await page.evaluate(() => { const n = document.activeElement, r = n.getBoundingClientRect(); return { store: n.dataset.storeCard || null, seen: r.top >= 0 && r.top < innerHeight, hours: /Mon/.test(n.textContent) }; });
+    if (!hours.store || !hours.seen || !hours.hours) visible.push('“Hours” moved to ' + JSON.stringify(hours));
+  } else if (await $('[data-action=hours]').isVisible()) visible.push('“Hours” shows on a wide page');
+  check('home-refill-visible: at ' + viewport.width + ' × ' + viewport.height + ' “Choose a prescription to refill” is fully visible, uncovered and after the pickup card with three, four and five fills, two stores, holds and pickup-only access, each also with the Retry banner; the count is complete, the earliest date comes first, “See all” works, “Hours” works on a phone and is not shown on a wide page, and the button only opens a list or one prescription' + (visible.length ? ' (' + visible.length + ' problems: ' + visible.slice(0, 4).join('; ') + ')' : ''), visible.length === 0);
   await t.release();
   await page.evaluate(() => document.querySelector('[data-action=dismiss-unknown]')?.click());
   await t.settled();
