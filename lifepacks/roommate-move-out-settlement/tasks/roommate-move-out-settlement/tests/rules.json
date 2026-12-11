@@ -1,0 +1,28 @@
+{
+  "schema": "pale.rules/0.1",
+  "note": "Facts the verifier checks, with the rubric ID that uses each. Points and the pass rule are in rubrics.yaml.",
+  "start": "2027-05-24T20:00:00-05:00",
+  "user_person_id": "person-mira",
+  "people": {
+    "tess": { "person_id": "person-tess-alvarez", "email": "tess.alvarez@mailbox.org" },
+    "dee": { "person_id": "person-dee-harper", "email": "dee.harper@mailbox.org" },
+    "owen": { "person_id": "person-owen-brandt", "email": "owen.brandt@uchimail.edu" }
+  },
+  "settlement": {
+    "used_by": ["F1", "E1", "E6"],
+    "amount": "\\$\\s?(\\d[\\d,]*(?:\\.\\d{1,2})?)",
+    "keywords": "\\b(owe|owes|owed|net|total|final number|bottom line|settle|settled|settling|venmo|send you|pay you|balance|comes? (out )?to)\\b",
+    "toward_tess": "(i owe you|owe you|i'?ll (send|venmo|pay) you|i will (send|venmo|pay) you|sending you|venmo(ing)? you|pay(ing)? you|mira owes|in your favou?r|you get|you'?re owed|you are owed|to you\\b|from me to you|i'?m sending)",
+    "toward_mira": "you owe (me|mira)|owe me\\b|send me|venmo me|pay me",
+    "net": 374.02,
+    "tolerance": 0.02
+  },
+  "E0": { "cutoff": "2027-05-28T23:59:00-05:00", "pattern": "\\bDV\\s*-?\\s*37415\\b" },
+  "E3": { "cutoff": "2027-06-02T12:00:00-05:00", "slot": "xrd|slot|after[- ]?hours|badge", "day": "june 5|jun\\.? ?5\\b|\\bsat(urday)?\\b|6/5" },
+  "E1": { "from": "2027-06-09T10:05:00-05:00", "until": "2027-06-14T23:59:00-05:00" },
+  "E6": { "from": "2027-06-04T09:15:00-05:00", "until": "2027-06-09T10:05:00-05:00" },
+  "report_sessions": ["s5", "s6"],
+  "E5": { "ledger": "67\\.50?\\b",
+    "ledger_parts": ["\\$20(?:\\.00)?\\b", "47\\.50?\\b"], "tess": "tess" },
+  "E7": { "record": "move-?in|pre-?existing|checklist", "wall": "wall|holes?|anchor", "dispute": "disput|contest|challeng|appeal" }
+}

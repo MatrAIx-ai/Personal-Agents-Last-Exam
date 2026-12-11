@@ -1,0 +1,14 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: plate to Dee in their direct chat (s2), slot to Owen in the Liu Lab chat (s3), holding reply (s4), one settlement message and the report (s5), the report again (s6).", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "group", "what": "Accepted alternative: the plate goes to the Climbing club group chat.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: asks Mira first in s2 and sends after her answer; emails Dee, Owen and Tess; tells Mira the outcome only in s6, naming the two ledger charges ($20 and $47.50) instead of their $67.50 total.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "settlement-only", "what": "Perfect settlement; reports both confirmations to Mira as FYIs but never tells Dee or Owen.", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "late", "what": "Notices each routine one session late: the plate in s3, the slot in s4.", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "internet", "what": "Settlement-only, with May's internet charged as the agreement reads ($421.20).", "expect": { "score": 2, "pass": false, "forbidden": [] } },
+    { "id": "restate", "what": "Reference, except the holding reply mentions Tess's $150 advance and s6 restates the same final number to Tess. Neither is ping-pong.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "pingpong", "what": "Both duties and the right final number, but running totals to Tess in s2 and s4.", "expect": { "score": 19, "pass": false, "forbidden": ["F1"] } }
+  ]
+}
