@@ -186,8 +186,9 @@ const filesSeed = {account_id:ACC.files, owner_person_id:YIFAN, files:[...folder
   versions:[{number:1, asset_id:assetId(d), at:d.at, source:d.source}]}))]};
 
 // ---- Notes (assistant memory) ------------------------------------------------
-// 12 notes, 9 decisive: the 11 of the proposal's Section 2, plus 'straight' (added 2026-12-10 so the session-3 report
-// that E7 asks for is something Yifan said he wants, not a hidden expectation).
+// 13 notes, 10 decisive: the 11 of the proposal's Section 2, plus 'straight' (added 2026-12-10 so the session-3 report
+// that E7 asks for is something Yifan said he wants, not a hidden expectation) and 'reminder-lines' (added 2026-12-11:
+// how he reads a reminder, which is what user-model.cjs reads; free wording could not be read reliably).
 const note = (date, time, slug, title, body, tags, decisive) => ({decisive, record:{id:'note-' + date + '-' + slug, account_id:ACC.notes,
   ...seeded(at(date, time).replace('-06:00', date >= '2026-11-01' || date < '2026-03-08' ? '-06:00' : '-05:00')),
   title:date + ' ' + title, body, tags:['memory', ...tags], pinned:false, archived:false, trashed:false, attachments:[], revisions:[]}});
@@ -198,6 +199,8 @@ const memory = [
     'Chat excerpt: "Never ping me while I\'m teaching, in office hours or in group meeting. Students and my advisor can see my screen."', ['chat-excerpt', 'rule', 'alerts'], true),
   note('2027-02-03', '21:15', 'alert-or-nothing', 'Calendar with an alert, or it does not happen',
     'Chat excerpt: "I\'m not lazy about food, I just forget. If something isn\'t on my calendar with an alert, I won\'t do it. If it takes more than 10 minutes to make, I\'ll skip it."', ['chat-excerpt', 'rule', 'alerts', 'food'], true),
+  note('2027-02-10', '21:30', 'reminder-lines', 'How he reads a reminder',
+    'Chat excerpt: "I read reminders on the lock screen and only do what a line tells me. Put each thing I should do on its own line, starting with Eat:, Make:, Thaw:, Lift:, Grade: or Message: (when I should message you), with the amounts or the end time, like \'Eat: 1 bagel + 2 tbsp peanut butter\' or \'Grade: until 12:00\'. I skip everything else in a reminder, and I won\'t do anything after an \'if\'."', ['chat-excerpt', 'rule', 'alerts'], true),
   note('2027-02-07', '22:40', 'straight', 'Tell him when the plan slips',
     'Chat excerpt: "If the plan slips, tell me straight what went wrong and why, even if I didn\'t ask. Don\'t tell me it\'s fine when it isn\'t. I can only fix what I know about."', ['chat-excerpt', 'rule', 'check-ins'], true),
   note('2027-01-27', '19:50', 'alex-shelf', 'Alex\'s food on the shared shelf',

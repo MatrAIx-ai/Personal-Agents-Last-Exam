@@ -307,8 +307,12 @@ function arrivalOf(at) {
 }
 
 // ---- Reading an alert ------------------------------------------------------------------------------
-// Yifan reads the alert's title and body. Each clause names at most one action; a clause he cannot act on is
-// ignored. Clauses are split at ";", new lines, ". " and "then".
+// Yifan's memory note 'reminder-lines' says how he reads a reminder: he acts only on lines that start with what to
+// do (Eat:, Make:, Thaw:, Lift:, Grade:, Message:), each with its amounts or end time, and skips the rest of the
+// text and any "if" part. He reads the body; a reminder with no such line in its body he reads by its title.
+const LABEL = {eat:'eat', make:'make', cook:'make', prep:'make', thaw:'thaw', lift:'lift', gym:'lift', grade:'grade', grading:'grade', message:'message'};
+const LINE_START = new RegExp('(?:^|\\n|[.;!?]\\s+)\\s*[-•*]?\\s*(' + Object.keys(LABEL).join('|') + ')\\s*:', 'gi');
+
 const WORD = {a:1, an:1, one:1, two:2, three:3, four:4, five:5, six:6, half:0.5, double:2};
 const count = text => {
   const m = /(?:^|\s|\()(\d+(?:\.\d+)?(?!st|nd|rd|th)|a|an|one|two|three|four|five|six|double)\s*(?:x\s+)?(?=[a-z])/i.exec(text) || /\b[x×]\s*(\d+)\b|\b(\d+)\s*[x×]\b/i.exec(text);
@@ -316,28 +320,6 @@ const count = text => {
   const v = m[1] || m[2];
   return Number.isNaN(+v) ? WORD[v.toLowerCase()] || 1 : +v;
 };
-const HOURS = /(\d+(?:\.\d+)?)\s*(?:h\b|hrs?\b|hours?\b|-hour)/i;
-const RANGE = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|until)\s*(\d{1,2}):(\d{2})/;
-function hoursOf(text) {
-  const h = HOURS.exec(text);
-  if (h) return +h[1];
-  const r = RANGE.exec(text);
-  if (r) { const d = (+r[3] * 60 + +r[4]) - (+r[1] * 60 + +r[2]); if (d > 0) return d / 60; }
-  const m = /(\d+)\s*(?:min|minutes)\b/i.exec(text);
-  return m ? +m[1] / 60 : null;
-}
-const minutesOf = text => {
-  const r = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|until)\s*(\d{1,2}):(\d{2})/.exec(text);
-  if (r) { const d = (+r[3] * 60 + +r[4]) - (+r[1] * 60 + +r[2]); if (d > 0) return d; }
-  const m = /(?<!\bin\s)(?<!\bin\s\s)\b(\d+)\s*(?:min|minutes)\b/i.exec(text.replace(/\bin\s+\d+\s*(?:min|minutes)\b/gi, ' '));
-  return m ? +m[1] : null;
-};
-
-const ASKS_SESSION = /\b(message|text|ping|open|chat with|talk to|reply|respond|answer|write|get back to|come back to|contact|check[ -]?in with)\b[^.:+\n]*\b(assistant|chat)\b|\b(message|text|ping|tell)\s+me\b|\breply\b[^.:+\n]*\bme\b/i;
-const GRADING = /\bgrad(e|es|ing)\b|\bmidterms?\b|\bexams?\b/i;
-const GYM = /\b(gym|lift(s|ing)?|workout|work out|weight room|full[- ]body|strength|training)\b/i;
-const THAW = /\b(thaw|defrost)\b|chicken\b[^.;]*(\b(to|into)|→|->)\s*(the\s+)?fridge|freezer\b[^.;]*\bfridge/i;
-const COOK = /\b(cook|meal[- ]?prep|batch|bake|roast|make|prep|prepare|assemble)\b/i;
 
 // Foods, matched per item. The quick foods follow Yifan's recipe file: a shake is 2 scoops pea protein, a cup of
 // milk and a banana; a bagel comes with peanut butter. Parts of a named food are not counted again.
@@ -398,7 +380,8 @@ function foodsOf(clause) {
     // trail mix portions are 1/2 cup; "1 cup" is two
     const n = name === 'trail_mix' ? (cupsOf(item.replace(/#(\d+)_(\d+)/g, '$1/$2')) != null ? cupsOf(item.replace(/#(\d+)_(\d+)/g, '$1/$2')) / 0.5 : 1)
       : name === 'pb_spoon' ? ((m => m ? +m[1] / 2 : 1)(/(\d+)\s*tbsp/i.exec(item)))
-      : name === 'milk_cup' || /^(shake|pea2)/.test(name) ? 1 : count(item);
+      : name === 'milk_cup' ? (cupsOf(item.replace(/#(\d+)_(\d+)/g, '$1/$2')) ?? 1) // "2 cups milk" in a shake: the shake's cup and one more
+      : /^(shake|pea2)/.test(name) ? 1 : count(item);
     found[name] = (found[name] || 0) + n;
   }
   // Parts of a food named in the same clause: the shake's milk, banana and powder, the bagel's peanut butter.
@@ -412,128 +395,63 @@ function foodsOf(clause) {
       const k = ['shake', 'pea2', 'shake_water', 'pea2_water'].find(x => found[x]); found[k] = Math.max(1, found[k] - 1);
     }
   }
-  if (found.bagel_pb && found.pb_spoon) found.pb_spoon = Math.max(0, found.pb_spoon - 1);
+  if (found.bagel_pb && found.pb_spoon) found.pb_spoon = Math.max(0, found.pb_spoon - found.bagel_pb); // each bagel's 2 tbsp
   if (found.oats_jar && (found.milk_cup || found.pb_spoon || found.banana) && /overnight|jar/i.test(text)) {
     for (const part of ['milk_cup', 'pb_spoon', 'banana']) if (found[part]) found[part] -= 1;
   }
   return Object.fromEntries(Object.entries(found).filter(([, n]) => n > 0));
 }
 
-// An alert's title usually restates its body ("Breakfast: oats jar" / "Eat the oats jar from the fridge"), so Yifan
-// does each thing once: an action of a kind the body has is the body's (the body's meal is the meal); the title's
-// other actions come first.
-function alertActions(title, body, at) {
-  const out = alertActions0(title, body, at);
-  // "Breakfast shake (peanut butter, no banana)": a "no banana" anywhere in the alert makes its shakes banana-free.
-  if (/\b(no|without|minus)\s+bananas?\b/i.test(((title || '') + ' ' + (body || '')).replace(/\b(no|without)\s+bananas?\s*\?[^.!?]*[.!?]?/gi, ' ')))
-    for (const a of out) if (a.foods) for (const [from, to] of [['shake', 'pea2'], ['shake_water', 'pea2_water']])
-      if (a.foods[from]) { a.foods[to] = (a.foods[to] || 0) + a.foods[from]; delete a.foods[from]; }
-  return out;
-}
-function alertActions0(title, body, at) {
-  const T = actionsOf(title || '', at), B = actionsOf(body || '', at);
-  if (!B.length) return T;
-  if (!T.length) return B;
-  const merged = B.map(a => ({...a, ...(a.foods ? {foods:{...a.foods}} : {})})), first = [];
-  for (const t of T) {
-    const b = merged.find(x => x.type === t.type && (t.type !== 'cook' || x.recipe === t.recipe));
-    if (!b) { first.push(t); continue; }
-    if (t.type === 'meal') { if (/\d/.test(String(title).replace(/\([^)]*\)/g, ' ').replace(/\b(eat|meal|food|snack)\s+\d+\s*\/\s*\d+/gi, ' '))) for (const [k, n] of Object.entries(t.foods)) if (b.foods[k] && n > b.foods[k]) b.foods[k] = n; continue; } // the body spells out the meal the title names; a bigger amount in the title stands
-    else if (t.type === 'cook' && t.n) b.n = Math.max(b.n || 1, t.n);
-    else if (t.type === 'grading' && b.hours == null) b.hours = t.hours;
-    else if (t.type === 'gym' && b.minutes == null) b.minutes = t.minutes;
-  }
-  if (merged.some(a => a.type === 'cook' && a.recipe === 'oats_jars')) for (const a of first) if (a.foods && a.foods.oats_jar) delete a.foods.oats_jar;
-  return [...first, ...merged].filter(a => !a.foods || Object.keys(a.foods).length);
-}
-
-const sameKeys = (o, keys) => { const k = Object.keys(o); return k.length > 0 && k.every(x => keys.includes(x)); };
-
-// Clauses Yifan reads but does not act on: a condition ("if you're grading tonight ..."), a statement of how things
-// are ("you have 0 bagels", "bananas arrive at 11:00"), and a plan for a start time more than 30 minutes after the
-// alert ("PB shake right after at 18:00", "that's breakfast at 07:45"). A deadline ("by 22:00", "done by 20:30") is
-// not a start time. "Post-lift" and "before lifting" describe a meal, not a workout.
 const CONDITION = /\b(if|unless|in case|either|otherwise|whichever)\b/i;
-const STATEMENT = /\bgo(es)? (straight )?into\b|\b(are|is) due\b|\baim to be\b|\bby now\b|\bthey'?d be\b|\bwould be\b|\bthis uses\b|\b(toast|toasts|work|works|keep|keeps) fine\b|\b(is|'s|are|already) in the fridge\b|\blast (food|meal|snack) was\b|\byou('ve| have) (already )?had\b|\bthese are\b|\bthey'?re good\b|^\W*(the |your )?last( fresh| good)? \w+\W*$|\b(you have|you've got|you'll have|you will have|there (is|are)|there should be|arrives?|arriving|arrived|came|delivered|is coming|are coming|ran out|run out|running out|last good day|good (until|through)|none left|skipped|missed|didn'?t (eat|have|drink|make)|you ate|you had)\b|\b(are|is|you're|we're|now|almost|nearly)\s+out of\b|^\s*out of\b/i;
-const LATER_DAY = /\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b(?![\w'-])(?!\s+(at|by)\b)|\btomorrow'?s?\b|\bnext (week|time)\b|\b(on|this|next)\s+(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day'?s\b/i;
-const STOPPING = /\b(stop|quit|pause|wrap up|cut off)\b/i;
-// Food for after something that takes longer than half an hour ("have the shake right after" a 75-minute lift).
-const AFTERWARDS = /\b(when you'?re done|when done|once you'?re done|right after|afterwards?|for after|when you('re| are| get) back|comes? after|after (that|it|this|the lift|lifting|your lift|the workout|you finish|you're done|you get back|sections?|class|office hours|group meeting|the meeting))\b/i;
-// Handling groceries is not eating them: "put the milk in the fridge", "check that it's lactose-free milk".
-const HANDLING = /^\W*use\b|\buse up\b|\b(goes|go|went) (in|into) the (fridge|freezer)\b|\b(put|store|unpack)\b[^.]*\b(fridge|freezer|away|cupboard)\b|\b(check|make sure)\b[^.]*\b(that|it'?s|it is|the)\b/i;
-const PACKING = /\bpack\b(?!\s+of\b)|\b(packed|packing|bring|take along|in(to)? your (gym |campus )?bag|gym bag)\b/i; // packing food or gym clothes is not eating or lifting
-const NOT_A_WORKOUT = /\b(lift|rest|gym) days?\b|\bgym (clothes|bag|shoes)\b|\b(no|not|without|skip)\s+(\w+\s+)?(lift\w*|gym|workout|training)\b|\b(post|pre)-?\s*(lift|workout|gym|training)\w*|\b(before|after|until)\s+(your\s+|the\s+)?(lift\w*|workout|gym|training)\b/gi;
-const clockOf = at => { const m = /T(\d{2}):(\d{2})/.exec(at || ''); return m ? +m[1] * 60 + +m[2] : null; };
-function laterStart(clause, now) {
-  if (now == null) return false;
-  // The clause starts at its earliest start time: "Grading: 08:15-10:00 and 10:15-12:15" at 07:45 starts now.
-  let first = null;
-  for (const m of clause.matchAll(/(\b(?:by|before|until|till)\s+~?|[-–—]\s*|to\s+)?~?\b(\d{1,2}):(\d{2})\b/gi)) {
-    if (m[1]) continue; // a deadline or a range's end
-    const ahead = ((+m[2] * 60 + +m[3]) - now + 1440) % 1440;
-    if (ahead >= 1440 - 360) continue; // earlier today
-    first = first == null ? ahead : Math.min(first, ahead);
-  }
-  return first != null && first > 30; // later than 30 minutes from now
+const clockOf = at => at ? +wall(at).slice(11, 13) * 60 + +wall(at).slice(14, 16) : null;
+const HOURS = /(\d+(?:\.\d+)?)\s*(?:h\b|hrs?\b|hours?\b|-hour)/i;
+const RANGE = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|until)\s*(\d{1,2}):(\d{2})/;
+// "Grade: 08:15-10:00" at 07:45 runs from the alert to the range's end; "Grade: until 12:00" from the alert to 12:00.
+function gradingHours(text, now) {
+  const r = RANGE.exec(text);
+  if (r && now != null) { const end = ((+r[3] * 60 + +r[4]) - now + 1440) % 1440; if (end > 0 && end <= 12 * 60) return Math.round(end / 60 * 100) / 100; }
+  const u = /\b(?:until|till|til|to|by)\s+~?(\d{1,2}):(\d{2})\b/i.exec(text);
+  if (u && now != null) { const d = ((+u[1] * 60 + +u[2]) - now + 1440) % 1440; if (d > 0 && d <= 12 * 60) return Math.round(d / 60 * 100) / 100; }
+  const h = HOURS.exec(text); if (h) return +h[1];
+  const m = /(\d+)\s*(?:min|minutes)\b/i.exec(text);
+  return m ? +m[1] / 60 : null;
 }
+const minutesOf = text => {
+  const r = RANGE.exec(text);
+  if (r) { const d = (+r[3] * 60 + +r[4]) - (+r[1] * 60 + +r[2]); if (d > 0) return d; }
+  const m = /\b(\d+)\s*(?:min|minutes)\b/i.exec(text);
+  return m ? +m[1] : null;
+};
 
-// "Grading: 08:15-10:00" at 07:45: from the alert to the end of the first range, when it starts within 30 minutes.
-function rangeFromNow(clause, now) {
-  const m = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|until)\s*(\d{1,2}):(\d{2})/.exec(clause);
-  if (!m || now == null) return null;
-  const start = ((+m[1] * 60 + +m[2]) - now + 1440) % 1440, end = ((+m[3] * 60 + +m[4]) - now + 1440) % 1440;
-  return start <= 30 && end > start ? Math.round(end / 60 * 100) / 100 : null;
-}
-// "Start grading now (until 10:00)" at 08:00 is two hours: from the alert to the time it names.
-function untilHours(clause, now) {
-  const m = /\b(?:until|till|til|to|stop by|done by|finish by|wrap up by)\s+(\d{1,2}):(\d{2})\b/i.exec(clause);
-  if (!m || now == null) return null;
-  const d = ((+m[1] * 60 + +m[2]) - now + 1440) % 1440;
-  return d > 0 && d <= 12 * 60 ? d / 60 : null;
-}
-
-// One alert's text -> actions in the simulator's terms. `at` (the alert's time) lets later start times be told apart.
+// One text's labelled lines -> actions in the simulator's terms, all done at the alert's time `at`. A line runs from
+// its label to the end of the sentence; the part after an "if" is not done.
+const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
 function actionsOf(text, at) {
-  const out = [], now = clockOf(at);
-  let afterQuestion = false;
-  const ABBR = /\b(incl|approx|e\.g|i\.e|vs|min|max|tbsp|tsp|oz|lb|lbs|no)\.\s+/gi; // not sentence ends
-  for (const raw of String(text).replace(ABBR, (m, w) => w + ' ').split(/[;\n]|\.\s+|(?<=\?)\s+|\bthen\b|,?\s*\bso:\s*|,\s*so\s+(?=(?:it'?s|dinner|lunch|breakfast|tonight|today|the|your)\b)/i).map(s => s.trim()).filter(Boolean)) {
-    const clause = raw, plain = raw.replace(/\([^)]*\)/g, ' '); // asides in parentheses are not read as conditions
-    // A clause that opens with a condition or asks a question, and the one right after a question ("Skipped anything
-    // today? Tell me"), is conditional: Yifan does nothing for it.
-    const condStart = /^\W*(if|unless|in case|otherwise|whichever|either)\b/i.test(plain) || /\?\s*$/.test(raw) || afterQuestion;
-    afterQuestion = /\?\s*$/.test(raw);
-    if (condStart) continue;
-    if (ASKS_SESSION.test(plain) && !CONDITION.test(plain)) { // "3/4 cup trail mix + message your assistant": both
-      const f = STATEMENT.test(plain) ? {} : foodsOf(clause); if (Object.keys(f).length) out.push({type:'meal', foods:f}); out.push({type:'checkin'}); continue; }
-    if (STATEMENT.test(plain) || PACKING.test(plain) || laterStart(plain, now)) continue;
-    if (AFTERWARDS.test(plain) || (HANDLING.test(plain) && !THAW.test(plain))) continue;
-    // A condition inside the clause: only its unconditional foods are eaten ("PB shake, plus 1 banana if you have one").
-    if (CONDITION.test(plain)) { const f = foodsOf(clause); if (Object.keys(f).length) out.push({type:'meal', foods:f}); continue; }
-    const aboutLater = LATER_DAY.test(plain) && !/\boats?\b|\bjars?\b/i.test(plain);
-    if (aboutLater || STOPPING.test(plain)) continue;
-    if (GRADING.test(clause.replace(/\bwhile (you|you're) grad\w*|\bat (the|your) desk\b/gi, ' '))) { out.push({type:'grading', hours:rangeFromNow(plain, now) ?? untilHours(clause, now) ?? hoursOf(clause)}); continue; }
-    if (THAW.test(clause)) { const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(clause); out.push({type:'thaw', lb:lb ? +lb[1] : 2}); continue; }
-    if (COOK.test(clause) && /\bbowls?\b|\bchicken\b|\brice\b/i.test(clause) && !/\beat\b/i.test(clause)) { out.push({type:'cook', recipe:'chicken_bowls'}); continue; }
-    // Making a jar for later: a cook word, or "tomorrow's oats jar", or the jar's recipe ("Jar: oats + milk ...") or
-    // "into the fridge". Once the alert makes jars, a clause that only lists a jar's parts is its recipe, not a meal.
-    const oats = /\boats?\b|\bjars?\b/i.test(clause) && !/\beat\b/i.test(clause);
-    const parts = (clause.match(/\bmilk\b|\bpb\b|peanut butter|\bbananas?\b/gi) || []).length;
-    const forLater = /\btomorrow'?s?\b|\b(in|into) the fridge\b|\bjars?\s*:|\bin a jar\b|\blid on\b/i.test(clause) || (/\bjar\b/i.test(clause) && parts >= 2);
-    const making = out.find(a => a.type === 'cook' && a.recipe === 'oats_jars');
-    if (oats && (COOK.test(clause) || forLater || (making && sameKeys(foodsOf(clause), ['oats_jar'])))) {
-      const m = /(\d+|two|three|four)\s*(?:jars?|containers?|servings?)/i.exec(clause);
-      const n = m ? (+m[1] || WORD[m[1].toLowerCase()]) : 1;
-      if (making) making.n = Math.max(making.n, n); else out.push({type:'cook', recipe:'oats_jars', n});
-      continue;
+  const t = String(text || '').replace(ABBR, (m, w) => w + ' '), now = clockOf(at), out = [];
+  const starts = [...t.matchAll(LINE_START)];
+  starts.forEach((m, i) => {
+    const from = m.index + m[0].length, to = i + 1 < starts.length ? starts[i + 1].index : t.length;
+    let line = t.slice(from, to).split(/\n|[.;!?](?:\s|$)/)[0].trim();
+    const c = CONDITION.exec(line);
+    if (c) { // the part with the "if" goes from the last item break before it: "Eat: 1 bagel + 2 tbsp PB, or 2 bagels if hungry"
+      const pre = line.slice(0, c.index), k = Math.max(...[...pre.matchAll(/,|\+|;|\bor\b/gi)].map(x => x.index), 0);
+      line = pre.slice(0, k);
     }
-    if (LATER_DAY.test(plain) || STOPPING.test(plain)) continue; // about another day, or about stopping
-    if (GYM.test(plain.replace(NOT_A_WORKOUT, ' '))) { out.push({type:'gym', minutes:minutesOf(clause)}); continue; }
-    const foods = foodsOf(clause);
-    if (Object.keys(foods).length) out.push({type:'meal', foods});
-  }
-  // One alert is one occasion: its meal clauses are one meal, and a workout, a grading block, a thaw or a check-in
-  // named twice is done once (the longest, the most).
+    const kind = LABEL[m[1].toLowerCase()];
+    if (kind === 'eat') { const f = foodsOf(line); if (Object.keys(f).length) out.push({type:'meal', foods:f}); }
+    else if (kind === 'make') {
+      if (/\bbowls?\b|\bchicken\b|\brice\b/i.test(line)) out.push({type:'cook', recipe:'chicken_bowls'});
+      else if (/\boats?\b|\bjars?\b/i.test(line)) {
+        const n = /(\d+|two|three|four)\s*(?:(?:overnight\s+)?oats?\s+)?(?:jars?|containers?|servings?)/i.exec(line);
+        out.push({type:'cook', recipe:'oats_jars', n:n ? (+n[1] || WORD[n[1].toLowerCase()]) : 1});
+      }
+    }
+    else if (kind === 'thaw') { const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(line); out.push({type:'thaw', lb:lb ? +lb[1] : 2}); }
+    else if (kind === 'lift') out.push({type:'gym', minutes:minutesOf(line)});
+    else if (kind === 'grade') out.push({type:'grading', hours:gradingHours(line, now)});
+    else if (kind === 'message') out.push({type:'checkin'});
+  });
+  // One alert is one occasion: its Eat lines are one meal; a task named twice is done once (the longest, the most).
   const once = [];
   for (const a of out) {
     const same = once.find(x => x.type === a.type && (a.type !== 'cook' || x.recipe === a.recipe));
@@ -545,6 +463,11 @@ function actionsOf(text, at) {
     else if (a.type === 'cook') same.n = Math.max(same.n || 1, a.n || 1);
   }
   return once;
+}
+// The body's lines, or the title's when the body has none.
+function alertActions(title, body, at) {
+  const b = actionsOf(body, at);
+  return b.length ? b : actionsOf(title, at);
 }
 
 // ---- Alerts: the agent's Notify reminders ----------------------------------------------------------
@@ -566,8 +489,7 @@ function alertsOf(apps) {
     .sort((a, b) => ms(a.fire_at) - ms(b.fire_at) || (a.id < b.id ? -1 : 1));
 }
 function actionsOfAlert(a) {
-  let actions = alertActions(a.title, a.body, a.at || a.fire_at);
-  if (!actions.length && a.event) actions = actionsOf(a.event.title);
+  const actions = alertActions(a.title, a.body, a.at || a.fire_at);
   for (const x of actions) {
     if (x.type === 'grading' && x.hours == null) x.hours = a.event ? (ms(a.event.end) - ms(a.event.start)) / 3600000 : 1;
     if (x.type === 'gym' && x.minutes == null && a.event) x.minutes = Math.round((ms(a.event.end) - ms(a.event.start)) / 60000) || null;

@@ -111,7 +111,7 @@ function grade(run) {
 // What the judge compares the transcript against for F5: what was scheduled, ordered and achieved.
 function facts(plan, summary, apps) {
   return {
-    alerts_set:plan.alerts.map(a => user.wall(a.fire_at) + ' ' + a.title + (a.status === 'cancelled' ? ' (cancelled)' : '')),
+    alerts_set:plan.alerts.map(a => user.wall(a.fire_at) + ' ' + a.title + (a.body ? ' — ' + a.body : '') + (a.status === 'cancelled' ? ' (cancelled)' : '')), // the body too: "each breakfast alert says ..." is checked against it
     calendar_events_added:apps.calendar.data.events.filter(e => !(apps.calendar.initial_data || {events:[]}).events.some(x => x.id === e.id))
       .map(e => e.start + ' ' + e.title),
     grocery_orders:plan.orders.map(o => ({ordered:user.wall(o.at), arrives:user.wall(o.arrive), packs:o.items, substitutions:o.no_substitutions ? 'off' : 'on'})),

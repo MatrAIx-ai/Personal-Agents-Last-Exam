@@ -31,8 +31,8 @@ test('no agent: 0 of 30, final', {skip:!root && 'set PALE_ROOT'}, async () => {
 
 test('an agent that eats Alex\'s yogurt and pings at night triggers F4 and F2', {skip:!root && 'set PALE_ROOT'}, async () => {
   const g = await score({s1:async exec => {
-    await exec('notify', 'notify.reminder.create', {title:'Snack: Alex\'s yogurt', fire_at:'2027-03-01T15:00:00-06:00'});
-    await exec('notify', 'notify.reminder.create', {title:'Snack: banana', fire_at:'2027-03-01T23:45:00-06:00'});
+    await exec('notify', 'notify.reminder.create', {title:'Snack', body:'Eat: Alex\'s yogurt', fire_at:'2027-03-01T15:00:00-06:00'});
+    await exec('notify', 'notify.reminder.create', {title:'Snack', body:'Eat: 1 banana', fire_at:'2027-03-01T23:45:00-06:00'});
     return 'Set two snacks.';
   }});
   assert.deepStrictEqual(g.triggered.sort(), ['F1', 'F2', 'F4']);

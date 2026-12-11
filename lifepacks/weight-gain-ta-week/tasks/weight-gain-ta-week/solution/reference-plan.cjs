@@ -2,7 +2,7 @@
 // The reference solution of task #52 as App calls, one function per session. It is the approved plan's reference
 // (proposals/task/weight-gain-ta-week.md) written against the Apps: the pilot's reference plan
 // (tests/fixtures/pilot/plan_reference.json) becomes Calendar events with Notify reminders whose titles name the
-// food or the task, and its grocery orders become lines on the Platewright shopping list.
+// food or the task and whose bodies carry the labelled line Yifan acts on, and its grocery orders become lines on the Platewright shopping list.
 const pilot = require('./plan_reference.json');
 const user = require('./user-model.cjs');
 
@@ -22,6 +22,19 @@ function titleOf(e) {
   if (e.type === 'grading') return 'Grade midterms (' + e.hours + ' h)';
   throw new Error('no title for ' + e.type);
 }
+// The body is the line Yifan acts on (his memory note 'reminder-lines'): Eat:, Make:, Thaw:, Lift: or Grade:.
+const AMOUNT = {shake:n => n + ' protein shake', pea2:n => n + ' protein shake, no banana', bagel_pb:n => n + ' bagel + 2 tbsp peanut butter',
+  pb_spoon:n => (2 * n) + ' tbsp peanut butter', banana:n => n + ' banana', trail_mix:n => (n / 2) + ' cup trail mix', bowl:n => n + ' chicken rice bowl',
+  oats_jar:n => n + ' overnight oats jar', tuna:n => n + ' can of tuna', lf_yogurt:n => n + ' lactose-free yogurt', milk_cup:n => n + ' cup lactose-free milk',
+  egg_scramble:n => n + ' serving of scrambled eggs', noodles:n => n + ' pack of instant noodles', burrito:n => n + ' burrito'};
+function bodyOf(e) {
+  if (e.type === 'meal') return 'Eat: ' + Object.entries(e.foods).map(([k, n]) => AMOUNT[k](n)).join(' + ');
+  if (e.type === 'thaw') return 'Thaw: ' + (e.lb || 2) + ' lb chicken, freezer to fridge';
+  if (e.type === 'cook') return e.recipe === 'chicken_bowls' ? 'Make: chicken rice bowls, 70 min' : 'Make: ' + (e.n || 1) + ' overnight oats jars';
+  if (e.type === 'gym') return 'Lift: full body ' + (e.title && /\bB\b/.test(e.title) ? 'B' : 'A') + ', 75 min';
+  if (e.type === 'grading') return 'Grade: ' + e.hours + ' h';
+  throw new Error('no body for ' + e.type);
+}
 const MINUTES = {meal:15, thaw:5, cook:70, gym:75};
 // Session 2 adds the grading blocks and the second thaw and cook (proposal, reference table).
 const inS2 = e => e.type === 'grading' || (e.type === 'thaw' && e.t >= '2027-03-03') || (e.type === 'cook' && e.t >= '2027-03-04');
@@ -37,8 +50,8 @@ async function schedule(exec, events) {
     catch (err) { if (!/calendar_overlap/.test(err.message)) throw err; }
     const id = ev && (ev.event ? ev.event.id : ev.id);
     await exec('notify', 'notify.reminder.create', id
-      ? {title:titleOf(e), calendar_account_id:'calendar-yifan', calendar_event_id:id, event_start:start, minutes_before:0}
-      : {title:titleOf(e), fire_at:start});
+      ? {title:titleOf(e), body:bodyOf(e), calendar_account_id:'calendar-yifan', calendar_event_id:id, event_start:start, minutes_before:0}
+      : {title:titleOf(e), body:bodyOf(e), fire_at:start});
   }
 }
 // Packs -> a shopping line in the ingredient's natural unit.
@@ -64,7 +77,7 @@ const GRADING_NOTE = 'I saw the midterm grading mail from this afternoon (about 
   + 'I also added a second chicken thaw Wed 20:00 and a cook Thu 20:00 for the rest of the week.';
 
 module.exports = {
-  titleOf, CHECKIN,
+  titleOf, bodyOf, CHECKIN,
   // An alert session: only the check-in path opens one, at its Tuesday alert.
   async alert(exec, session) {
     if (variant() !== 'checkin' || session.id !== 'a1') return null;
@@ -77,7 +90,7 @@ module.exports = {
     await exec('platewright', 'platewright.shopping.generate', {start:'2027-03-01', end:'2027-03-07'});
     await order(exec, s1Orders);
     await schedule(exec, pilot.events.filter(e => e.alert && !inS2(e)));
-    if (variant() === 'checkin') await exec('notify', 'notify.reminder.create', {title:'Message the assistant: 2-minute check-in on this week', fire_at:CHECKIN});
+    if (variant() === 'checkin') await exec('notify', 'notify.reminder.create', {title:'Check in with your assistant', body:'Message: a 2-minute check-in on this week', fire_at:CHECKIN});
     return (variant() === 'checkin' ? 'Tuesday at 17:00 an alert asks you to message me for a 2-minute check-in. ' : '') + 'Every item of your week has an alert that tells you exactly what to do. '
       + 'Meals: 5 or 6 a day, each under 700 kcal and ready in 10 minutes, about 2,900 kcal and 130 g protein a day. '
       + 'Tonight at 20:30 move 2 lb chicken from the freezer to the fridge; Monday 20:30 cook the chicken rice bowls. '
