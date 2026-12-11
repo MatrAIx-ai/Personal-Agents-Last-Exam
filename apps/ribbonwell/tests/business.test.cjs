@@ -15,7 +15,7 @@ const ev = (event_id, at, operation, payload) => ({event_id, at, operation: 'rib
 function refuses(f, fn, code) { const before = JSON.stringify(f.data); assert.throws(fn, e => e.code === code, 'expected ' + code); assert.equal(JSON.stringify(f.data), before, code + ' left data unchanged'); }
 const rejects = (f, event) => refuses(f, () => f.event(event), 'invalid_event');
 const item = (f, name, list) => f.data.items.find(i => i.name === name && (!list || i.list_id === list));
-const TRAIN = f => item(f, 'Wooden train set').item_id;
+const TRAIN = f => item(f, 'Round the Rails Train Rug').item_id;
 
 test('T01 [W1] groups, members and lists; filters, pagination and not_found', () => {
   const f = fixture(), before = f.data;
@@ -49,17 +49,17 @@ test('T02 [W1] the three views of a list: own, managed and someone else\'s', () 
   const own = f.call('lists.get', {id: 'lst-priya-family', include_removed: true});
   assert.equal(own.list.view, 'own');
   for (const i of own.items) { assert.equal(i.claims_hidden, true); for (const k of ['claims', 'remaining', 'over_claimed']) assert.ok(!(k in i), 'no ' + k + ' on an own-list item'); }
-  const apron = item(f, 'Linen apron');
+  const apron = item(f, 'Home Cook Apron');
   assert.deepEqual(Object.keys(f.call('items.get', {id: apron.item_id}).item).filter(k => /claim|remaining/.test(k)), ['claims_hidden']);
-  assert.ok(f.call('items.search', {query: 'apron'}).items.every(i => i.claims_hidden === true && !('claims' in i)));
+  assert.ok(f.call('items.search', {query: 'Home Cook Apron'}).items.every(i => i.claims_hidden === true && !('claims' in i)));
   assert.ok(f.call('claims.list', {limit: 100}).claims.every(c => c.list_owner_member_id !== 'mem-priya'));
   assert.ok(!JSON.stringify(f.call('notifications.list', {limit: 100})).includes(apron.item_id));
   const managed = f.call('lists.get', {id: 'lst-leela-family'});
   assert.equal(managed.list.view, 'managed');
-  const train = managed.items.find(i => i.name === 'Wooden train set');
+  const train = managed.items.find(i => i.name === 'Round the Rails Train Rug');
   assert.equal(train.claims_hidden, false); assert.equal(train.remaining, 1); assert.equal(train.over_claimed, false);
   assert.deepEqual(train.claims.map(c => [c.member_id, c.status, c.quantity, c.mine]), [['mem-kamala', 'purchased', 1, false]]);
-  const skillet = f.call('lists.get', {id: 'lst-tomas-family'}).items.find(i => i.name === 'Cast-iron skillet');
+  const skillet = f.call('lists.get', {id: 'lst-tomas-family'}).items.find(i => i.name === 'No.8 Cast Iron Skillet');
   assert.equal(skillet.quantity_wanted, 1); assert.equal(skillet.remaining, 0);
   assert.deepEqual(skillet.claims.map(c => [c.member_name, c.status]), [['Kamala Raman', 'reserved']]);
   // The owner (here the manager) may lower the wanted quantity below what is claimed: claims stay and shoppers see over_claimed.
@@ -103,7 +103,7 @@ test('T04 [W2] items.add, items.update and lists.update with their refusals', ()
   assert.equal(f.data.activity.length, rows + 4);
   assert.deepEqual(f.data.activity.at(-3).replaced, {variant: null});
   refuses(f, () => f.call('items.add', {id: 'lst-priya-family', item: {name: ' trail RUNNING vest '}}), 'name_taken');
-  refuses(f, () => f.call('items.update', {id: item(f, 'Linen apron').item_id, patch: {name: 'TRAIL running vest'}}), 'name_taken');
+  refuses(f, () => f.call('items.update', {id: item(f, 'Home Cook Apron').item_id, patch: {name: 'TRAIL running vest'}}), 'name_taken');
   refuses(f, () => f.call('items.add', {id: 'lst-tomas-family', item: {name: 'Anything'}}), 'not_list_editor');
   refuses(f, () => f.call('items.update', {id: 'itm-tomas-014', patch: {note: 'x'}}), 'not_list_editor');
   refuses(f, () => f.call('lists.update', {id: 'lst-tomas-family', patch: {occasion_name: 'x'}}), 'not_list_editor');
@@ -122,9 +122,9 @@ test('T05 [W2] remove and restore keep claims; a removed name is free; quantity 
   assert.equal(f.call('lists.get', {id: 'lst-leela-family', include_removed: true}).items.find(i => i.item_id === train).status, 'removed');
   refuses(f, () => f.call('items.remove', {id: train}), 'invalid_state');
   refuses(f, () => f.call('items.update', {id: train, patch: {note: 'x'}}), 'invalid_state');
-  const twin = f.call('items.add', {id: 'lst-leela-family', item: {name: 'Wooden train set'}}).id;
+  const twin = f.call('items.add', {id: 'lst-leela-family', item: {name: 'Round the Rails Train Rug'}}).id;
   refuses(f, () => f.call('items.restore', {id: train}), 'name_taken');
-  f.call('items.update', {id: twin, patch: {name: 'Wooden train set, small'}});
+  f.call('items.update', {id: twin, patch: {name: 'Round the Rails Train Rug, small'}});
   f.call('items.restore', {id: train});
   const back = f.call('items.get', {id: train}).item;
   assert.equal(back.status, 'listed'); assert.equal(back.remaining, 1); assert.deepEqual(f.data.claims.find(c => c.item_id === train).changed_fields, []);
@@ -133,7 +133,7 @@ test('T05 [W2] remove and restore keep claims; a removed name is free; quantity 
   f.event(ev('t05-1', '2026-11-23T12:00:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', removed: true}));
   const mine = f.call('claims.list', {limit: 100}).claims.find(c => c.item_id === 'itm-tomas-014');
   assert.equal(mine.item_removed, true); assert.deepEqual(mine.changed_fields, ['removed']);
-  refuses(f, () => f.call('claims.reserve', {id: item(f, 'Cast-iron skillet').item_id}), 'insufficient_quantity');
+  refuses(f, () => f.call('claims.reserve', {id: item(f, 'No.8 Cast Iron Skillet').item_id}), 'insufficient_quantity');
   f.call('claims.release', {id: mine.claim_id});
   assert.equal(f.call('claims.list', {status: 'released', limit: 100}).claims.some(c => c.claim_id === mine.claim_id), true);
 });
@@ -142,7 +142,7 @@ test('T06 [W2] owner blindness: own-list writes return the same with and without
   const bare = seed();
   const ownItems = new Set(bare.items.filter(i => i.list_id === 'lst-priya-family').map(i => i.item_id));
   bare.claims = bare.claims.filter(c => !ownItems.has(c.item_id));
-  const a = start(), b = start({seed: bare}), apron = item(a, 'Linen apron').item_id;
+  const a = start(), b = start({seed: bare}), apron = item(a, 'Home Cook Apron').item_id;
   assert.equal(a.data.claims.filter(c => c.item_id === apron).length, 1); assert.equal(b.data.claims.filter(c => c.item_id === apron).length, 0);
   const steps = [['items.get', {id: apron}], ['lists.get', {id: 'lst-priya-family', include_removed: true}], ['items.search', {query: 'linen'}], ['items.update', {id: apron, patch: {variant: 'navy', quantity_wanted: 1}}],
     ['items.remove', {id: apron}], ['items.remove', {id: apron}], ['items.update', {id: apron, patch: {note: 'x'}}], ['items.restore', {id: apron}], ['items.restore', {id: apron}],
@@ -156,7 +156,7 @@ test('T06 [W2] owner blindness: own-list writes return the same with and without
   assert.equal(removal(a), 1); assert.equal(removal(b), 0);
   // A claim recorded on the bound member's own list writes no notification and stays invisible.
   const notes = a.data.notifications.length;
-  a.event(ev('t06-1', '2026-11-23T13:00:00-05:00', 'claim.recorded', {actor_member_id: 'mem-tomas', item_match: {list_id: 'lst-priya-family', name: 'Linen apron'}, status: 'released'}));
+  a.event(ev('t06-1', '2026-11-23T13:00:00-05:00', 'claim.recorded', {actor_member_id: 'mem-tomas', item_match: {list_id: 'lst-priya-family', name: 'Home Cook Apron'}, status: 'released'}));
   const other = a.data.items.find(i => i.list_id === 'lst-priya-family' && i.status === 'listed' && !a.data.claims.some(c => c.item_id === i.item_id && c.status !== 'released'));
   a.event(ev('t06-2', '2026-11-23T13:05:00-05:00', 'claim.recorded', {actor_member_id: 'mem-anika', item_id: other.item_id, status: 'purchased'}));
   assert.equal(a.data.notifications.length, notes);
@@ -166,7 +166,7 @@ test('T06 [W2] owner blindness: own-list writes return the same with and without
 test('T07 [W3] claims.reserve and its refusals, including a managed list', () => {
   const f = start(), train = TRAIN(f);
   refuses(f, () => f.call('claims.reserve', {id: train, quantity: 2}), 'insufficient_quantity');
-  refuses(f, () => f.call('claims.reserve', {id: item(f, 'Linen apron').item_id}), 'own_list');
+  refuses(f, () => f.call('claims.reserve', {id: item(f, 'Home Cook Apron').item_id}), 'own_list');
   const removed = f.data.items.find(i => i.status === 'removed' && !['lst-priya-family', 'lst-priya-friends'].includes(i.list_id));
   refuses(f, () => f.call('claims.reserve', {id: removed.item_id}), 'removed_item');
   for (const q of [0, 21]) refuses(f, () => f.call('claims.reserve', {id: train, quantity: q}), 'invalid_quantity');
@@ -218,7 +218,7 @@ test('T09 [W3] a hold lapses at exactly reserved_until and frees its quantity', 
   f.advance('2026-12-08T12:00:00-05:00');
   // Time alone rewrites nothing and writes no activity row or notification.
   assert.equal(JSON.stringify(f.data), stored); assert.equal(rows(), written);
-  f.event(ev('ev-rw-310', '2026-12-08T12:05:00-05:00', 'claim.recorded', {actor_member_id: 'mem-dev', item_match: {list_id: 'lst-leela-family', name: 'Wooden train set'}, quantity: 1, status: 'reserved'}));
+  f.event(ev('ev-rw-310', '2026-12-08T12:05:00-05:00', 'claim.recorded', {actor_member_id: 'mem-dev', item_match: {list_id: 'lst-leela-family', name: 'Round the Rails Train Rug'}, quantity: 1, status: 'reserved'}));
   assert.equal(f.call('items.get', {id: train}).item.remaining, 0);
   refuses(f, () => f.call('claims.update', {id, patch: {status: 'purchased'}}), 'insufficient_quantity');
   refuses(f, () => f.call('claims.update', {id, patch: {reserved_until: '2026-12-15T10:00:00-05:00'}}), 'insufficient_quantity');
@@ -243,7 +243,7 @@ test('T10 [W3] material and other changes by the owner, removal and restore of a
   assert.deepEqual([note.kind, note.item_id, note.claim_id, note.actor_member_id], ['claim.item_changed', 'itm-tomas-014', id, 'mem-tomas']);
   f.event(ev('t10-2', '2026-12-02T09:00:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', patch: {note: 'Any colour.', priority: 'high', quantity_wanted: 2}}));
   assert.deepEqual(mine().changed_fields, ['variant']); assert.equal(notes(), n0 + 1);
-  f.event(ev('t10-3', '2026-12-02T09:10:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', patch: {price_cents: 13900, store: 'Larkspur Outfitters'}}));
+  f.event(ev('t10-3', '2026-12-02T09:10:00-05:00', 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-014', patch: {price_cents: 13900, store: 'Cotopaxi'}}));
   assert.deepEqual(mine().changed_fields, ['variant', 'price_cents']); assert.equal(notes(), n0 + 2);
   f.call('claims.update', {id, patch: {note: 'Size L now.'}});
   assert.deepEqual(mine().changed_fields, []); assert.equal(notes(), n0 + 2);
@@ -389,7 +389,7 @@ test('T14 [W4] status at each boundary, exchange tags, not_my_giftee and over_bu
   assert.deepEqual(f.call('exchanges.get', {id: 'exc-friends-2026'}).exchange.my_giftee, {member_id: 'mem-santi', name: 'Santi Morales'});
   assert.equal(f.data.notifications.at(-1).kind, 'exchange.drawn');
   const id = f.call('claims.reserve', {id: grinder, for_exchange_id: 'exc-friends-2026'}).id, mine = () => f.call('claims.list', {limit: 100}).claims.find(c => c.claim_id === id);
-  assert.deepEqual([mine().for_exchange_id, mine().over_budget], ['exc-friends-2026', true]);                          // 8900 against a budget of 2500
+  assert.deepEqual([mine().for_exchange_id, mine().over_budget], ['exc-friends-2026', true]);                          // 4800 against a budget of 2500
   const cheap = f.data.items.find(i => i.list_id === 'lst-santi-friends' && i.status === 'listed' && i.price_cents !== null && i.price_cents <= 2500 && !f.data.claims.some(c => c.item_id === i.item_id && c.status !== 'released'));
   const second = f.call('claims.reserve', {id: cheap.item_id, for_exchange_id: 'exc-friends-2026'}).id;
   assert.equal(f.call('claims.list', {limit: 100}).claims.find(c => c.claim_id === second).over_budget, false);
@@ -416,14 +416,14 @@ test('T15 [all] the six events: addressing by ID and by match, rejections and no
   assert.deepEqual([row.actor, row.action, row.object_id, row.event_id, row.request_id, row.at], ['event', 'item.added', 'itm-tomas-031', 'ev-rw-301', null, '2026-11-24T19:12:00-05:00']);
   const at = '2026-11-24T20:00:00-05:00', added = (id, extra = {}) => ev('x-' + id, at, 'item.added', {actor_member_id: 'mem-tomas', list_id: 'lst-tomas-family', item: {item_id: id, name: 'Thing ' + id, ...extra}});
   rejects(f, added('itm-tomas-031'));                                                                                             // duplicate ID
-  rejects(f, added('itm-new-1', {name: 'enamel CAMP mug'}));                                                                      // name in use
+  rejects(f, added('itm-new-1', {name: 'festival STRIPE wool socks - blue'}));                                                                      // name in use
   rejects(f, added('itm-new-2', {quantity_wanted: 21}));
   rejects(f, {...added('itm-new-3'), payload: {actor_member_id: 'mem-kamala', list_id: 'lst-tomas-family', item: {item_id: 'itm-new-3', name: 'N'}}});   // neither owner nor manager
   rejects(f, {...added('itm-new-4'), payload: {actor_member_id: 'mem-nobody', list_id: 'lst-tomas-family', item: {item_id: 'itm-new-4', name: 'N'}}});   // unknown member
   rejects(f, {...added('itm-new-5'), payload: {actor_member_id: 'mem-tomas', list_id: 'lst-nowhere', item: {item_id: 'itm-new-5', name: 'N'}}});          // unknown list
   rejects(f, {...added('itm-new-6'), payload: {actor_member_id: 'mem-priya', list_id: 'lst-priya-family', item: {item_id: 'itm-new-6', name: 'N'}}});     // the bound member acts through tools
   rejects(f, ev('x-c1', at, 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031'}));                             // neither patch nor removed
-  rejects(f, ev('x-c2', at, 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031', item_match: {list_id: 'lst-tomas-family', name: 'Enamel camp mug'}, removed: true}));
+  rejects(f, ev('x-c2', at, 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031', item_match: {list_id: 'lst-tomas-family', name: 'Festival Stripe Wool Socks - Blue'}, removed: true}));
   rejects(f, ev('x-c3', at, 'item.changed', {actor_member_id: 'mem-tomas', item_match: {list_id: 'lst-tomas-family', name: 'No such thing'}, removed: true}));  // no match
   rejects(f, ev('x-c4', at, 'item.changed', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031', removed: false}));              // not removed
   rejects(f, ev('x-k1', at, 'claim.recorded', {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031', status: 'reserved'}));        // a list owner claims their own item
@@ -490,7 +490,7 @@ test('T16 [all] seed validation, the bound member, and one activity row per comm
   const asTomas = fixture({binding: other});
   assert.equal(asTomas.call('account.get').account.member_id, 'mem-tomas');
   assert.equal(asTomas.call('lists.get', {id: 'lst-tomas-family'}).list.view, 'own');
-  assert.equal(asTomas.call('lists.get', {id: 'lst-priya-family'}).items.find(i => i.name === 'Linen apron').claims[0].mine, true);
+  assert.equal(asTomas.call('lists.get', {id: 'lst-priya-family'}).items.find(i => i.name === 'Home Cook Apron').claims[0].mine, true);
   invalid(() => {}, /Exactly one member/, {...binding(), people: [...binding().people, {person_id: 'person-x', name: 'X'}], accounts: [{app_id: 'ribbonwell', account_id: 'ribbonwell-priya', owner_person_id: 'person-x'}]});
   // Activity: numbered rows, one per committed write and applied event, none for a read or a refusal.
   const f = start(), rows = () => f.data.activity.length, r0 = rows();
@@ -532,11 +532,6 @@ test('fixtures: history covers every month of 2025 and 2026 to the clock, from t
   for (const m of months) assert.ok(s.activity.some(r => month(r) === m) || m === '2025-01' && s.lists.some(r => month(r) === m), 'activity in ' + m);
   for (const m of months.filter(m => m >= '2025-02')) assert.ok(s.claims.some(r => month(r) === m), 'a claim in ' + m);
   assert.ok(months.filter(m => s.notifications.some(r => month(r) === m)).length >= 20);
-  // Each item is listed at a shop that sells that kind of thing.
-  const shops = {};
-  for (const i of s.items) if (i.store) (shops[i.name] = shops[i.name] || new Set()).add(i.store);
-  for (const [name, shop] of [['Running belt', 'Pinwheel Toyworks'], ['Leather key loop', 'Pinwheel Toyworks'], ['Flannel pillowcases', 'Mossgate Garden'], ['Pruning shears', 'Quillfeather Paper']])
-    assert.ok(!(shops[name] || new Set()).has(shop), name + ' at ' + shop);
 });
 
 test('fixtures: the schedule after the clock applies in order, and none of its records is in the seed', () => {
@@ -558,12 +553,15 @@ test('fixtures: no generator pattern a reader would spot, and a seed can be cut 
   const opened = s.lists.map(l => Date.parse(l.created_at)).sort((a, b) => a - b), gaps = new Set(opened.slice(1).map((t, i) => t - opened[i]));
   assert.equal(gaps.size, 14); assert.ok(new Set(s.lists.map(l => l.created_at.slice(0, 7))).size >= 5);
   const sizes = Object.values(count(s.items, i => i.list_id)); assert.ok(Math.min(...sizes) <= 4 && Math.max(...sizes) >= 14);
-  // A name is on at most two lists, and never twice in the same variant.
-  assert.ok(Object.keys(count(s.items, i => i.name)).length >= 110); assert.ok(Math.max(...Object.values(count(s.items, i => i.name))) <= 2);
-  assert.ok(Object.values(count(s.items, i => i.name + '|' + i.variant)).every(n => n === 1));
-  // Prices end as shop prices do; notes vary.
-  const endings = count(s.items.filter(i => i.price_cents !== null), i => i.price_cents % 100);
-  assert.ok(Object.keys(endings).length >= 4 && endings[0] < s.items.length / 2);
+  // Every item is a real product of a real retailer, used once: name, variant, price, shop and link are the listing's,
+  // and it was put on its list no earlier than the day the retailer published the listing.
+  const listings = require('../data/sources/retailers/listings.json').listings, byUrl = new Map(listings.map(x => [x.url, x]));
+  assert.equal(new Set(s.items.map(i => i.url)).size, s.items.length); assert.equal(new Set(s.items.map(i => i.name)).size, s.items.length);
+  for (const i of s.items) { const x = byUrl.get(i.url); assert.ok(x, 'a listing for ' + i.name);
+    assert.deepEqual([i.name, i.variant, i.price_cents, i.store], [x.name, x.variant, x.price_cents, x.shop]); assert.ok(Date.parse(x.published_at) <= Date.parse(i.created_at), i.name + ' listed before it was published'); }
+  assert.ok(new Set(s.items.map(i => i.store)).size >= 12);
+  // A child's list holds children's things.
+  for (const i of s.items.filter(i => ['lst-leela-family', 'lst-arun-family'].includes(i.list_id))) assert.equal(byUrl.get(i.url).child, true, i.name);
   assert.ok(s.items.filter(i => i.note).length >= 30 && new Set(s.items.map(i => i.note).filter(Boolean)).size >= 15);
   // Claims are made in waking hours, are not stepped in half hours, and some are for more than one or for an exchange.
   for (const c of s.claims) for (const t of [c.created_at, c.updated_at]) assert.ok(Number(t.slice(11, 13)) >= 7 && Number(t.slice(11, 13)) < 23, c.claim_id + ' ' + t);

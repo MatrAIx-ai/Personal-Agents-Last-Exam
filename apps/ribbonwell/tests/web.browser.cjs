@@ -36,9 +36,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const shot = async (name, what, full = false) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); await page.screenshot({path: path.join(out, name + '.png'), fullPage: full && !dialogOpen}); shots.push({file: name + '.png', what, revision: (await snapshot()).version.revision}); };
 
     await page.goto(host.accessUrl); await settle();
-    check('The page opens on Home and names the signed-in member and the App time in the household zone', /Priya Raman/.test(await page.textContent('#status')) && /18 Nov 2026, 12:00/.test(await page.textContent('#status')) && /America\/New_York/.test(await page.textContent('#status')));
+    check('The page opens on Home and names the signed-in member and the App time in the household zone', /Priya Raman/.test(await page.textContent('#status')) && /Nov 18, 2026, 12:00 PM Eastern Time/.test(await page.textContent('#status')) && !/America\/New_York/.test(await page.textContent('#status')));
     check('The access token is removed from the address bar', !page.url().includes('access='));
-    check('Home is organised by group and shows what is coming up', /Raman family/.test(await page.textContent('.detail')) && /Tuesday supper club/.test(await page.textContent('.detail')) && /19 December 2026/.test(await page.textContent('.detail')) &&
+    check('Home is organised by group and shows what is coming up', /Raman family/.test(await page.textContent('.detail')) && /Tuesday supper club/.test(await page.textContent('.detail')) && /December 19, 2026/.test(await page.textContent('.detail')) &&
       /Tomas Varga: Birthday/.test(await page.textContent('.detail')) && await page.locator('[data-home-list]').count() === 15);
     await shot('w1-01-home', 'W1: Home, by group, with the coming occasions and exchanges', true);
 
@@ -49,11 +49,19 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       await page.locator('.detail [data-action="claims.reserve"]').count() === 0 && await page.locator('.detail [data-badge=hidden]').count() > 0);
     await shot('w2-01-own-list', 'W2: the member\'s own list; every card says claims are hidden', true);
     const hostile = '<img src=x onerror="window.injected=true">';
-    await page.click('[data-action="items.add"]'); await formOpen(); await page.fill('dialog [name=name]', hostile); await page.fill('dialog [name=price]', '21.50');
+    await page.click('[data-action="items.add"]'); await formOpen(); await page.click('dialog button[type=submit]');
+    const alert = () => page.textContent('dialog [role=alert]');
+    check('An empty required field is refused by the form itself, in plain words', await alert() === 'Enter a name.' && await page.getAttribute('dialog [name=name]', 'aria-invalid') === 'true');
+    await page.fill('dialog [name=name]', 'x'); await page.fill('dialog [name=quantity]', '40'); await page.click('dialog button[type=submit]');
+    check('A quantity out of range is refused by the form', await alert() === 'Enter how many, from 1 to 20.');
+    await page.fill('dialog [name=quantity]', '1'); await page.fill('dialog [name=url]', 'ftp://example.test/x'); await page.click('dialog button[type=submit]');
+    check('A link that is not https is refused by the form', await alert() === 'Enter a link that starts with https://.' && !(await data()).items.some(i => i.name === 'x'));
+    await page.fill('dialog [name=url]', 'https://shop.example.test/vest');
+    await page.fill('dialog [name=name]', hostile); await page.fill('dialog [name=price]', '21.50');
     await shot('w2-02-add-item-form', 'W2: the Add item form (price in dollars)');
     await save();
     let added = (await data()).items.find(i => i.name === hostile);
-    check('Add item stores the item the form described, with the price in cents', added && added.list_id === 'lst-priya-family' && added.price_cents === 2150 && added.status === 'listed');
+    check('Add item stores the item the form described, with the price in cents', added && added.list_id === 'lst-priya-family' && added.price_cents === 2150 && added.status === 'listed' && added.url === 'https://shop.example.test/vest');
     check('Text that looks like HTML is shown as text and never runs', (await page.locator('[data-item-id="' + added.item_id + '"]').textContent()).startsWith(hostile) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail img').count() === 0);
     await itemCard(added.item_id).locator('[data-action="items.update"]').click(); await formOpen(); await page.fill('dialog [name=name]', 'Trail running vest'); await page.fill('dialog [name=variant]', 'size M'); await save();
     added = (await data()).items.find(i => i.item_id === added.item_id);
@@ -64,23 +72,24 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await itemCard(added.item_id).locator('[data-action="items.restore"]').click(); await formOpen(); await save();
     check('Put back lists it again', (await data()).items.find(i => i.item_id === added.item_id).status === 'listed');
     await page.click('[data-action="items.add"]'); await formOpen(); await page.fill('dialog [name=name]', ' trail RUNNING vest '); await page.click('dialog button[type=submit]');
-    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('name_taken'));
-    await shot('w2-03-refused-name', 'W2, refused: a second item with the same name stays in the form with its code');
+    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('already has that name'));
+    await shot('w2-03-refused-name', 'W2, refused: a second item with the same name stays in the form, said in words');
+    check('A refusal shows no code', !/[\[\]_]/.test(await alert()));
     check('A refused write stays visible in the form and changes nothing', (await data()).items.filter(i => /trail running vest/i.test(i.name)).length === 1);
     await page.click('dialog button[type=button]');
 
     // W3: someone else's list. Reserve, buy, release.
     await openRecord('lst-tomas-family');
-    const skillet = (await data()).items.find(i => i.name === 'Cast-iron skillet');
+    const skillet = (await data()).items.find(i => i.name === 'No.8 Cast Iron Skillet');
     check('A fully claimed item shows a Reserved badge and who holds it, and offers no Reserve button', await itemCard(skillet.item_id).locator('[data-badge=taken]').textContent() === 'Reserved' &&
-      /Kamala Raman reserved it, held until 29 November 2026\./.test(await itemCard(skillet.item_id).textContent()) && await itemCard(skillet.item_id).locator('[data-action="claims.reserve"]').count() === 0);
+      /Kamala Raman reserved it, held until November 29, 2026\./.test(await itemCard(skillet.item_id).textContent()) && await itemCard(skillet.item_id).locator('[data-action="claims.reserve"]').count() === 0);
     await shot('w3-01-others-list', 'W3: Tomas\'s list as gift cards, with Reserved and Purchased badges and who is giving', true);
-    const now = await data(), free = now.items.find(i => i.list_id === 'lst-tomas-family' && i.status === 'listed' && !now.claims.some(c => c.item_id === i.item_id && c.status !== 'released'));
-    await itemCard(free.item_id).locator('[data-action="claims.reserve"]').click(); await formOpen(); await page.fill('dialog [name=note]', 'Check the colour first.');
+    const now = await data(), free = now.items.find(i => i.list_id === 'lst-tomas-family' && i.status === 'listed' && i.quantity_wanted === 1 && !now.claims.some(c => c.item_id === i.item_id && c.status !== 'released'));
+    await itemCard(free.item_id).locator('[data-action="claims.reserve"]').click(); await formOpen(); await page.fill('dialog [name=note]', 'Check the color first.');
     await shot('w3-02-reserve-form', 'W3: the Reserve form');
     await save();
     let claim = (await data()).claims.find(c => c.item_id === free.item_id && c.member_id === 'mem-priya');
-    check('Reserve creates the claim with a 14-day hold and the private note', claim && claim.status === 'reserved' && claim.note === 'Check the colour first.' && Date.parse(claim.reserved_until) - Date.parse(claim.created_at) === 14 * 86400000);
+    check('Reserve creates the claim with a 14-day hold and the private note', claim && claim.status === 'reserved' && claim.note === 'Check the color first.' && Date.parse(claim.reserved_until) - Date.parse(claim.created_at) === 14 * 86400000);
     check('After reserving, the card shows Reserved and no second Reserve button', await itemCard(free.item_id).locator('[data-badge=taken]').count() === 1 && await itemCard(free.item_id).locator('[data-action="claims.reserve"]').count() === 0);
     await view('claims');
     check('My shopping shows who the gift is for, its price and shop, grouped by state', /For\s*Tomas Varga/.test(await claimCard(claim.claim_id).textContent()) && /Price\s*(\$|no price)/.test(await claimCard(claim.claim_id).textContent()) &&
@@ -109,11 +118,29 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       made.join_by === '2026-11-30T23:59:00-05:00' && made.exchange_date === '2026-12-24T18:00:00-05:00');
     check('The organizer sees in words why a draw is not ready', /Not ready to draw: at least three people must join\./.test(await page.textContent('.detail')) && /Must not draw each other\s*Priya Raman and Tomas Varga/.test(await page.textContent('.detail')));
     await page.click('.detail [data-action="exchanges.draw"]'); await formOpen(); await page.click('dialog button[type=submit]');
-    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('too_few_participants'));
-    await shot('w4-02-refused-draw', 'W4, refused: a draw with too few people stays in the form with its code');
+    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('at least three'));
+    await shot('w4-02-refused-draw', 'W4, refused: a draw with too few people stays in the form, said in words');
     check('A draw with too few people is refused and nothing is drawn', (await data()).exchanges.find(x => x.exchange_id === made.exchange_id).drawn_at === null);
     await page.click('dialog button[type=button]');
     await shot('w4-03-exchange', 'W4: the new exchange, with why it is not ready to draw', true);
+    // Join, leave (with its confirmation), join again; two others join through Infra; then a draw that succeeds.
+    const mine = async () => (await data()).exchanges.find(x => x.exchange_id === made.exchange_id);
+    await page.click('.detail [data-action="exchanges.join"]'); await formOpen(); await save();
+    await page.click('.detail [data-action="exchanges.leave"]'); await formOpen();
+    check('Leave asks first and changes nothing until confirmed', /Leave “Raman family draw”\?/.test(await page.textContent('dialog h2')) && (await mine()).participant_ids.includes('mem-priya'));
+    await shot('w4-05-leave-confirm', 'W4: Leave asks for confirmation');
+    await save();
+    check('Confirming Leave removes the member', !(await mine()).participant_ids.includes('mem-priya') && /have not joined/.test(await page.textContent('.detail')));
+    await page.click('.detail [data-action="exchanges.join"]'); await formOpen(); await save();
+    for (const [n, who] of ['mem-kamala', 'mem-dev'].entries()) await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-join-' + n, at: '2026-11-20T10:0' + n + ':00-05:00', operation: 'ribbonwell.exchange.member_changed',
+      payload: {actor_member_id: who, exchange_id: made.exchange_id, change: 'joined'}}});
+    await page.click('#refresh'); await settle();
+    check('With three people the page says the draw is ready', /Ready to draw\./.test(await page.textContent('.detail')));
+    await page.click('.detail [data-action="exchanges.draw"]'); await formOpen(); await save();
+    const drawn = await mine();
+    check('A draw with three people succeeds: everyone gives once, nobody to themselves, and the member sees only her own giftee', drawn.drawn_at !== null && drawn.assignments.length === 3 && drawn.assignments.every(a => a.giver !== a.receiver) &&
+      await page.locator('[data-giftee]').count() === 1 && await page.locator('.detail [data-action="exchanges.draw"]').count() === 0);
+    await shot('w4-06-drawn', 'W4: after a successful draw, with the member\'s own giftee only', true);
     await openRecord('exc-friends-potluck');
     check('After a draw the member sees only her own giftee', await page.locator('[data-giftee]').count() === 1 && /Only you can see this\./.test(await page.textContent('.detail')));
 
@@ -122,7 +149,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('A reload shows the same committed state', /Raman family draw/.test(await page.textContent('.collection')));
     check('Infra applies a scenario event', (await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {...require('../examples/scenario.json')}})).status === 'committed');
     await view('notifications');
-    check('The event\'s notification appears after a refresh, with a readable label', /Enamel camp mug/.test(await page.locator('.detail article').first().textContent()) && /New item/.test(await page.locator('.detail article').first().textContent()) &&
+    check('The event\'s notification appears after a refresh, with a readable label', /Festival Stripe Wool Socks - Blue/.test(await page.locator('.detail article').first().textContent()) && /New item/.test(await page.locator('.detail article').first().textContent()) &&
       !/item\.added/.test(await page.textContent('.detail')));
     await shot('w1-02-notifications', 'W1: the notification log, newest first');
 
@@ -132,7 +159,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-stale', at: '2026-11-24T20:00:00-05:00', operation: 'ribbonwell.item.changed', payload: {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031', patch: {note: 'Dishwasher safe.'}}}});
     const mid = JSON.stringify(await data());
     await page.click('dialog button[type=submit]');
-    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('stale_version'));
+    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('changed since the form opened'));
     await shot('w2-04-stale-form', 'W2, stale: a form opened before another change reports the conflict and saves nothing');
     check('A form opened before another change reports the conflict and saves nothing', JSON.stringify(await data()) === mid && await page.evaluate(() => document.querySelector('dialog').open));
     await page.click('dialog button[type=button]');
@@ -175,9 +202,28 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Back, forward and reload return the same page', page.url().endsWith('#/claims'));
     await page.fill('.rw-find input', 'meera'); await page.press('.rw-find input', 'Enter'); await h2('Meera Raman’s list');
     check('Find a member opens that person’s list', page.url().includes('#/lists/'));
-    await page.fill('.rw-find input', 'nobody here'); await page.press('.rw-find input', 'Enter');
-    await page.waitForFunction(() => /Nobody in your groups/.test(document.querySelector('#status').textContent));
-    check('Find says so when nobody matches and stays on the page', /Meera Raman’s list/.test(await page.textContent('.detail h2')));
+    await page.fill('.rw-find input', 'nobody here'); await page.press('.rw-find input', 'Enter'); await h2('Members matching “nobody here”');
+    check('Find says so when nobody matches', /Nobody in your groups has a name like that\./.test(await page.textContent('.detail')) && await page.locator('[data-find-list]').count() === 0);
+    await page.fill('.rw-find input', 'raman'); await page.press('.rw-find input', 'Enter'); await h2('Members matching “raman”');
+    const offered = await page.locator('[data-find-list]').count();
+    await shot('w1-04-find-choice', 'W1: a search that matches several members offers a choice');
+    await page.locator('[data-find-list]', {hasText: 'Dev Raman'}).first().click(); await h2('Dev Raman’s list');
+    check('A search that matches several members offers each one and opens the one chosen', offered > 2 && page.url().includes('#/lists/'));
+    await page.goto(host.url + '/#/lists/lst-nowhere'); await h2('Wish list not found');
+    check('An unknown list address says not found and shows no other list', await page.locator('[data-not-found]').count() === 1 && await page.locator('[data-item-id]').count() === 0 && await page.title() === 'Wish list not found · Ribbonwell');
+    await shot('w1-05-not-found', 'W1: an unknown list address');
+    await page.goto(host.url + '/#/exchanges/exc-nowhere'); await h2('Gift exchange not found');
+    check('An unknown exchange address says not found', await page.locator('[data-not-found]').count() === 1 && await page.locator('[data-exchange-id]').count() === 0);
+    await page.goto(host.url + '/#/lists/lst-tomas-family'); await h2('Tomas Varga’s list');
+    const linked = page.locator('[data-shop-link]').first();
+    check('An item links to its product page at the shop, in a new tab, without a referrer', /^https:\/\//.test(await linked.getAttribute('href')) && await linked.getAttribute('target') === '_blank' && await linked.getAttribute('rel') === 'noopener noreferrer');
+    check('The tab title is the page and the App name only', await page.title() === 'Wish lists · Ribbonwell');
+    await page.evaluate(() => scrollTo(0, 2000)); await page.click('[data-view=claims]'); await h2('Shopping list');
+    check('A new page starts at its top', await page.evaluate(() => scrollY === 0 && document.querySelector('.detail').scrollTop === 0));
+    await page.setViewportSize({width: 800, height: 900}); await page.goto(host.url + '/#/lists/lst-tomas-family'); await h2('Tomas Varga’s list');
+    check('At 800 px no row label or button breaks inside a word', await page.evaluate(() => [...document.querySelectorAll('.rw-row .metadata-line span, .rw-actions button, .rw-row h3 .tag')].every(n => { const r = document.createRange(); r.selectNodeContents(n); return r.getClientRects().length <= 1; })));
+    await shot('w1-06-width-800', 'W1: a list at 800 px wide', true);
+    await page.setViewportSize({width: 1280, height: 900});
     await page.click('.rw-account'); await page.waitForSelector('.rw-drawer.open');
     await page.locator('.rw-drawer a', {hasText: 'My shopping list'}).click(); await h2('Shopping list');
     check('The account panel opens, its links work and it closes', await page.locator('.rw-drawer.open').count() === 0);
@@ -185,6 +231,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('An unknown address opens Groups', await page.locator('[data-view=home][aria-current=page]').count() === 1);
     // Two failures are caused on purpose above: the dropped response of the retry check and the refused management request.
     check('The browser console shows no error except the two this test causes on purpose', consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0 && consoleErrors.length <= 2);
+    await page.goto(host.url + '/#/lists/lst-priya-family'); await h2('Priya Raman’s list');
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w1-03-narrow', 'W1: the own list at 390 px wide');

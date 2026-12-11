@@ -26,7 +26,7 @@ const NOV23 = '2026-11-23T10:00:00-05:00';
     const advance = async (to, c = infra) => c.call('env.advance_time', {expected_version: (await snap(c)).version, virtual_now: to, request_id: 'clock-' + (++n)});
     const event = async (e, c = infra) => c.call('env.apply_event', {expected_version: (await snap(c)).version, event: e});
     const ev = (event_id, at, operation, payload) => ({event_id, at, operation: APP + '.' + operation, payload});
-    const train = seed().items.find(i => i.name === 'Wooden train set').item_id;
+    const train = seed().items.find(i => i.name === 'Round the Rails Train Rug').item_id;
 
     // 1. A task loads its own history with its own clock.
     const loaded = await infra.call('env.load_seed', {expected_version: await version(), request_id: 'task-seed', data: seed(), binding: binding(), policies: policies(), virtual_now: NOV23});
