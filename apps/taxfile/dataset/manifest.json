@@ -1,0 +1,28 @@
+{
+  "dataset_id": "taxfile-evaluation",
+  "version": "1.1.0",
+  "provenance": "synthetic",
+  "anchor": "Workflow/document types modelled on public November 2026 IRS/TurboTax help pages; all records synthetic.",
+  "date_range": [
+    "2025-01-01",
+    "2026-12-31"
+  ],
+  "timezone": "America/Los_Angeles",
+  "counts": {
+    "filers": 80,
+    "documents": 240,
+    "returns": 160,
+    "amended": 44,
+    "drafts": 36,
+    "extensions": 12,
+    "notices": 10,
+    "refunds": 40
+  },
+  "chronology": "Filed returns include only documents received on or before filed_at; late documents enter a later amended return or draft. Enforced by validateSeed.",
+  "date_fields": {
+    "documents": "received_at",
+    "returns": "filed_at",
+    "notices": "received_at",
+    "refunds": "issued_at"
+  }
+}
