@@ -1,0 +1,109 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "shelfmark-library-full-window",
+  "version": "1.1.0",
+  "description": "Full-window ShelfMark dataset in fixtures/full-window.json (SHA-256 f1a471b6fd4ed2908ff57cb5501baeafdd0dbb5116422fc5e15ab24ad9b35513): 516 records total \u2014 312 real public records (60.5%: 4/4 BPL branches, 8/8 BPL LibCal rooms & pass slots, 300/300 real Open Library English editions + BPL museum passes + BPL Library of Things kits across 2025-01..2026-12) plus 204 synthetic private patron records (3 cards, 109 loans, 45 holds, 13 fines, 34 bookings).",
+  "record_source_ids": [
+    "openlibrary-covers",
+    "boston-public-library",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "openlibrary-covers",
+      "kind": "collected",
+      "description": "Real English-edition bibliographic records (verified ISBN-13, Open Library work URLs, descriptions, subjects) and cover thumbnails collected from Open Library (openlibrary.org / covers.openlibrary.org).",
+      "uri": "https://openlibrary.org",
+      "license": "CC0-1.0 (Open Library public bibliographic metadata; publisher cover thumbnails for identification)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Open Library Search, Works, and Covers REST API",
+        "collected_at": "2026-12-09T12:27:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "boston-public-library",
+      "kind": "collected",
+      "description": "Real Boston Public Library branch addresses, opening hours, published circulation/hold/fine rules, LibCal study room categories, Museum Passes terms, and Library of Things kit terms collected from bpl.org and bpl.libcal.com.",
+      "uri": "https://www.bpl.org",
+      "license": "Public municipal library service information (Boston Public Library)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public HTTP retrieval from bpl.org/locations, bpl.org/museum-passes, bpl.org/library-of-things, and bpl.libcal.com/spaces",
+        "collected_at": "2026-12-09T12:25:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "Real watermark-free CC-licensed and public-domain JPEG photographs from Wikimedia Commons for museum passes and Library of Things kits; exact file page, author, and license recorded per asset in contribution/assets.catalog.json.",
+      "uri": "https://commons.wikimedia.org",
+      "license": "Per-asset CC BY 2.0 / CC BY-SA 3.0 / CC BY-SA 4.0 / Public Domain (see contribution/assets.catalog.json)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons MediaWiki API (imageinfo + extmetadata)",
+        "collected_at": "2026-12-09T12:28:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic private patron household records (managed_cards, loans, holds, fines, room_bookings) authored because real patron borrowing, hold, fine, and room-reservation histories are private personal records.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "ShelfMark private patron history authoring",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {
+          "timezone": "UTC",
+          "window": "2025-01-01..2026-12-31",
+          "synthetic_scope": "managed_cards, loans, holds, fines, room_bookings (private patron data)"
+        }
+      }
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original 64x64 ShelfMark emblem PNG.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "ShelfMark PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Verified English ISBN-13 editions from Open Library and published BPL branch hours, LibCal space categories, museum pass terms, and Library of Things rules.",
+    "Normalized offset-bearing ISO-8601 timestamps in UTC across 2025-01-01..2026-12-31; verified via examples/coverage-report.cjs."
+  ],
+  "expected_counts": {
+    "records": 516,
+    "assets": 26
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Strictly consistent with fixtures/clock.json (2026-11-18T09:00:00+00:00): zero post-clock patron activity; 60.5% real overall (100% real public catalog/branches/rooms; only private patron histories are synthetic). Run `node apps/shelfmark-library/examples/coverage-report.cjs` for real-share by record kind and by month."
+  }
+}
