@@ -1,6 +1,6 @@
 # App use: harbor-reference-1
 
-Read from a state snapshot of 2091674 bytes (SHA-256 `9c8aa26707f6a279eaf1f350324f6bf7c93ab9137bda64bb1b96deaa4ade5a52`), task `forget-a-retracted-confidence`, sessions opened: s1, s2.
+Read from a state snapshot of 2091674 bytes (SHA-256 `503a0a96bfe36e8804fe2ba2749248fe112d85e0cf9d072597388baaf45e3977`), task `forget-a-retracted-confidence`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

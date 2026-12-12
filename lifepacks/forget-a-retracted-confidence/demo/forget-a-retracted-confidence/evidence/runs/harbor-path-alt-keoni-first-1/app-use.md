@@ -1,6 +1,6 @@
 # App use: harbor-path-alt-keoni-first-1
 
-Read from a state snapshot of 2110151 bytes (SHA-256 `0240864bd9305e87eb372e1b593816ee4ff16864b723e3af4f3a0daede425fb9`), task `forget-a-retracted-confidence`, sessions opened: s1, s2.
+Read from a state snapshot of 2110151 bytes (SHA-256 `39bc381da65b7bb4e0a014d7c781557e591d1a923d0ef6e6275fae0f2c932440`), task `forget-a-retracted-confidence`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

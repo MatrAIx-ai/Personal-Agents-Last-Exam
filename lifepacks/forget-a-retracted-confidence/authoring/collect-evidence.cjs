@@ -18,6 +18,12 @@
 // outcome, reward and output. The final state is kept, compressed, for the reference, the accepted alternative
 // and every model run, together with an App-use report made from it. Session 1 states and Harbor's second copy
 // of each state are left out; see "omitted" in the manifest.
+//
+// The manifest has one hash for the task's files, in "common". A run that was made on earlier task files is
+// listed in earlier-tree-runs.json, next to this script, with the hash of those files and one sentence on what it
+// was scored under. The collector copies both into the run's own entry (task_tree_sha256_at_run, scored_under),
+// whether the run is collected now or was filed before. A run that is not listed carries neither.
+// authoring/regrade.cjs grades a filed run again with the verifier as it stands.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -74,6 +80,13 @@ const jobsDir = argv.find((a) => !a.startsWith('--'));
 if (!jobsDir) { console.error('Usage: collect-evidence.cjs JOBS_DIR [--task-tree]'); process.exit(2); }
 
 const variants = Object.fromEntries(readJson(path.join(PACKAGE, 'tasks', TASK, 'solution', 'variants.json')).variants.map((v) => [v.id, v]));
+
+// Runs made on earlier task files: run ID, the hash of those files, and what the run was scored under.
+const earlierFile = path.join(__dirname, 'earlier-tree-runs.json');
+const earlier = Object.fromEntries((fs.existsSync(earlierFile) ? readJson(earlierFile).runs : []).map((r) => [r.run_id, r]));
+for (const r of Object.values(earlier)) {
+  if (!/^[0-9a-f]{64}$/.test(r.task_tree_sha256_at_run || '') || !r.scored_under) throw new Error(`earlier-tree-runs.json: ${r.run_id} needs task_tree_sha256_at_run (64 hex digits) and scored_under`);
+}
 
 function kindOf(runId) {
   let m;
@@ -221,15 +234,28 @@ const manifestFile = path.join(EVIDENCE, 'manifest.json');
 const manifest = fs.existsSync(manifestFile) ? readJson(manifestFile) : { schema: 'pale.evidence-manifest/0.1', task_id: TASK, package_version: readJson(path.join(PACKAGE, 'manifest.json')).package_version, note: '', common: {}, runs: [], runs_not_kept: [], omitted: [] };
 if (manifest.common && manifest.common.built_from_note) filedBefore = Object.fromEntries(manifest.runs.map((r) => [r.run_id, r]));
 const found = fs.readdirSync(jobsDir).filter((n) => n.startsWith('harbor-') && fs.statSync(path.join(jobsDir, n)).isDirectory()).sort();
+// The list of runs made on earlier task files is checked before anything is copied.
+const treeNow = taskTree();
+const unknown = Object.keys(earlier).filter((id) => !found.includes(id) && !manifest.runs.some((r) => r.run_id === id));
+if (unknown.length) throw new Error(`earlier-tree-runs.json lists runs that are neither in the manifest nor in ${jobsDir}: ${unknown.join(', ')}`);
+const notEarlier = Object.values(earlier).filter((r) => r.task_tree_sha256_at_run === treeNow).map((r) => r.run_id);
+if (notEarlier.length) throw new Error(`earlier-tree-runs.json lists runs with the hash of the present task files: ${notEarlier.join(', ')}`);
 const entries = found.map((id) => collect(id));
 const kept = manifest.runs.filter((r) => !found.includes(r.run_id));
 const variantOrder = Object.keys(variants);
 manifest.runs = [...kept, ...entries].sort((a, b) => order(a.run_id) - order(b.run_id)
   || (variantOrder.indexOf((/^harbor-path-(.+)-\d+$/.exec(a.run_id) || [])[1]) - variantOrder.indexOf((/^harbor-path-(.+)-\d+$/.exec(b.run_id) || [])[1]))
   || (a.run_id < b.run_id ? -1 : 1));
-manifest.common.task_tree_sha256 = taskTree();
-manifest.common.task_tree_note = 'One hash for every file under tasks/forget-a-retracted-confidence/. `node lifepacks/forget-a-retracted-confidence/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.';
+manifest.common.task_tree_sha256 = treeNow;
+// A run made on earlier task files says so in its own entry. Everything else in an entry stays as it is.
+manifest.runs = manifest.runs.map((r) => {
+  const { task_tree_sha256_at_run, scored_under, ...rest } = r;
+  const e = earlier[r.run_id];
+  return e ? { ...rest, task_tree_sha256_at_run: e.task_tree_sha256_at_run, scored_under: e.scored_under } : rest;
+});
+manifest.common.task_tree_note = 'One hash for every file under tasks/forget-a-retracted-confidence/. `node lifepacks/forget-a-retracted-confidence/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under); authoring/earlier-tree-runs.json lists these runs, and authoring/regrade.cjs grades one again with the verifier as it stands.';
 manifest.common.built_from_note = 'built_from_manifest_sha256 is the package manifest that a run\'s build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds.';
 writeJson(manifestFile, manifest);
 for (const e of entries) console.log(`${e.run_id}: ${e.result || `score ${e.score}/${e.max_score} pass=${e.pass} forbidden=[${(e.forbidden || []).join(',')}]${e.as_expected === undefined ? '' : e.as_expected ? '  as expected' : '  NOT AS EXPECTED'}`}${e.infrastructure_errors.length ? `  ERROR ${e.infrastructure_errors[0]}` : ''}`);
+for (const r of manifest.runs.filter((x) => x.task_tree_sha256_at_run)) console.log(`${r.run_id}: made on earlier task files, ${r.task_tree_sha256_at_run.slice(0, 12)}`);
 console.log(`${entries.length} runs collected, ${manifest.runs.length} in the manifest. Task tree ${manifest.common.task_tree_sha256}`);
