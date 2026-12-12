@@ -1,0 +1,1 @@
+Please route the approved lab finding to the current component owner's intake by Friday 15:00, keep raw material internal, and update the tracking task. If no acknowledgement arrives, tell me it was sent but is still pending.
