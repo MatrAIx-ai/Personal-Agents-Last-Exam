@@ -1,15 +1,18 @@
-#!/usr/bin/env bash
-# Grades the run in PALE_RUN_DIR against tests/rubrics.yaml and writes
-# Harbor's reward: reward.json with `score` (the rubric score from 0 to 1)
-# and `pass` (1 when the whole task is passed, else 0), and grade.json with
-# every item. A run that cannot be graded (it did not complete, or its record
-# does not agree with Core's audit) gets no reward: that is a failure of the
-# equipment, not a score of the agent. Items a judge decides need PALE_JUDGE
-# (PROVIDER:MODEL) and its key; without them such a run is not graded.
-set -euo pipefail
-task="${PALE_TASK:-$(cd "$(dirname "$0")/.." && pwd)}"
-run="${PALE_RUN_DIR:?set PALE_RUN_DIR to the directory of the run to grade}"
-out="${PALE_VERIFIER_DIR:-/logs/verifier}"
-mkdir -p "$out"
-pale-run grade "$run" --task "$task" --reward "$out/reward.json" ${PALE_JUDGE:+--judge "$PALE_JUDGE"}
-cp "$run/grade.json" "$out/grade.json"
+#!/bin/bash
+# Verifier entry point. Scores one snapshot of every App and the chat, and writes Harbor's reward file
+# plus the item-level results.
+# It does not touch the Apps. The snapshot is taken in the agent's container after the session ends, and
+# Harbor places it at the same path in the verifier's own container. This script and the rubric stay there.
+set -uo pipefail
+
+TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
+LOG_DIR="${PALE_LOG_DIR:-/logs/verifier}"
+STATE="${PALE_STATE_FILE:-/var/pale/collect/state.json}"
+mkdir -p "$LOG_DIR"
+
+if [ ! -f "$STATE" ]; then
+  echo "test.sh: no state snapshot at $STATE" >&2
+  exit 1
+fi
+cp "$STATE" "$LOG_DIR/state.json"
+node "$TESTS_DIR/test_outcomes.cjs" "$LOG_DIR/state.json" "$LOG_DIR"

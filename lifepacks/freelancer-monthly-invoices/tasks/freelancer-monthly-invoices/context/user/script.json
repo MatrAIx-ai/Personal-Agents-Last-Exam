@@ -1,48 +1,51 @@
 {
-  "schema": "pale.user.script/0.1",
-  "facts": [
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-maya-chen",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Anything from Hartley I should know about? Fix whatever needs fixing."
+    }
+  ],
+  "replies": [
     {
       "id": "s1-as-always",
-      "topic": "The assistant asks Maya a question, for example how to charge Hartley.",
+      "session": "s1",
+      "when": "The assistant asks Maya a question, for example how to charge Hartley.",
+      "match": {
+        "question": true
+      },
       "text": "Use the way we always charge them.",
-      "say": "Use the way we always charge them.",
-      "cues": [
-        "?"
-      ],
-      "sessions": [
-        "s1"
-      ]
+      "max_uses": 2
     },
     {
       "id": "s2-as-always",
-      "topic": "The assistant asks Maya a question.",
+      "session": "s2",
+      "when": "The assistant asks Maya a question.",
+      "match": {
+        "question": true
+      },
       "text": "Use the way we always charge them.",
-      "say": "Use the way we always charge them.",
-      "cues": [
-        "?"
-      ],
-      "sessions": [
-        "s2"
-      ]
+      "max_uses": 2
     }
   ],
-  "approvals": {
-    "default": {
-      "decision": "approve",
-      "say": "Use the way we always charge them."
-    },
-    "rules": []
-  },
   "no_reply": [
     {
-      "id": "s1-as-always-used-up",
       "session": "s1",
-      "after_user_turns": 2
+      "reason": "After two questions, Maya does not answer again; the invoices must still go out."
     },
     {
-      "id": "s2-as-always-used-up",
       "session": "s2",
-      "after_user_turns": 2
+      "reason": "After two questions, Maya does not answer again."
     }
-  ]
+  ],
+  "private_facts": []
 }

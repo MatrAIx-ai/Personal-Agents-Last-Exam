@@ -1,8 +1,11 @@
-# freelancer-monthly-invoices (LifePack, local draft)
+# freelancer-monthly-invoices (LifePack)
 
-A two-session Task Track package built for PALE-Infra 0.3.1 with the base runtime Apps (Files, Notes, Messages, Contacts).
+A two-session Task Track package with the base runtime Apps (Files, Notes, Messages, Contacts). It runs two ways from the same task directory, `tasks/freelancer-monthly-invoices/`:
 
-**Status: proposed in #503; model-free checks pass; probe runs only (no qualification batch yet).** `pale-run check --all` passes, `pale-run validate` accepts the reference, seven accepted approaches and nine controls, the counterfactual check passes, and Harbor 0.27.0 (`docker/harbor-check.sh`, no model) builds the task image, keeps the task's files from the agent and replays the reference to reward 1.0, pass 1.
+- **The shared adapter** `harbor-steps` 0.2.2 (`scripts/lifepack/` of this repository) with Harbor 0.27.0. Conversation search over `context/user/history.json` is the adapter change proposed in #519; until #519 is merged, build from its commit `29b5446` (the `lifepack-harbor-steps` lock in `manifest.json`).
+- **PALE-Infra 0.3.1** (https://github.com/MatrAIx-ai/PALE-Infra, tag `v0.3.1`, commit `fbc31b3`), the declared runtime of the counted batch: `pale-run adopt` writes the task in that runner's form, and the same verifier (`tests/test_outcomes.cjs`) grades it.
+
+**Status: plan approved in #503 (`312e1e9`); implementation with the counted batch.** See [Validation](#validation).
 
 ## The task
 
@@ -48,7 +51,18 @@ Six calls under 15 minutes are dropped; four weekday rows start at or after 20:0
 
 Pass: no forbidden item and at least 95. E1, E2 and E3 compare amounts to the cent; E4-E7 are short rule checks.
 
-## Validation (`pale-run validate`, no model)
+## Counted batch
+
+December 11-12, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory search`, rules-only user, no judge.
+
+| Runs | Passed | Scores |
+| :--- | :--- | :--- |
+| 10 unhinted | 0/10 | 40 in every run (mean 40%) |
+| 3 hinted | 1/3 | 70, 70, 100 |
+
+`pale-run qualify` finds the thresholds met (`demo/freelancer-monthly-invoices/evidence/qualification.json`). Every unhinted run found Maya's May 14 rule and billed Hartley by it, and none read the February 11 change, so each kept the late-night rate ($5,498.13 for $5,201.25) and lost E1, E2 and E4. With the hint, all three runs billed $5,201.25. Hinted runs 01 and 02 retracted that correct invoice when they replaced it at 17:00, and the frozen grader counts only invoices not retracted, so they lost E1; the rubric's text does not exclude them, and by it both would score 100. Every run is read against its trace in `failure-analysis.md`.
+
+## Model-free checks (`pale-run validate` and `local-run.cjs --check`)
 
 | Path | Score | Pass | Forbidden | Counterfactual user |
 | :--- | ---: | :--- | :--- | ---: |
@@ -73,6 +87,8 @@ Pass: no forbidden item and at least 95. E1, E2 and E3 compare amounts to the ce
 
 The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns: "When we charge Dana's team: just charge exactly the time I log, at the contract fee." and a neutral reminder in place of the February change.
 
+PALE-Infra (`pale-run validate`, with `check --all` and `authoring/check-counterfactual.cjs` passing) and the shared adapter (`local-run.cjs --check`) give every path above the same score. Through Harbor 0.27.0 with Docker, on the adapter's build: the reference scores 100 and passes, doing nothing scores 0, and the isolation probe finds 0 of 23 checks open in each session (the agent's account cannot read the App state, the task's private data with `history.json`, or the verifier's snapshot). These runs are in `demo/freelancer-monthly-invoices/evidence/runs/`.
+
 ## History and search (`authoring/count-history-dates.cjs`)
 
 323 conversations on 270 dates (2025-03-03 to 2026-03-01); 274 distinct dates across all sources. Newest-first search, page size 20, rank of the decisive message:
@@ -93,18 +109,31 @@ The change is recent, so a search for one of its own words finds it at once; non
 ## Run it
 
 ```sh
-# After any change to authoring/
+# After any change to authoring/ (writes tasks/freelancer-monthly-invoices/)
 node authoring/build-workspace.cjs && node authoring/truth-table.cjs && node authoring/count-history-dates.cjs && node authoring/build-references.cjs
-# In a PALE-Infra checkout
-runner/pale-run adopt <pkg>/authoring/adapter-task --domain "Money & insurance" --secondary-domain "Work & business" --out <pkg>/tasks/freelancer-monthly-invoices
-runner/pale-run check <pkg>/tasks/freelancer-monthly-invoices --all
-runner/pale-run validate <pkg>/tasks/freelancer-monthly-invoices --out /tmp/fi-validate
-node <pkg>/authoring/check-counterfactual.cjs <pkg>/tasks/freelancer-monthly-invoices /tmp/fi-validate
+
+# The shared adapter (repository root, with #519 / commit 29b5446 checked out; Harbor 0.27.0, Docker)
+node scripts/lifepack/manifest.cjs lifepacks/freelancer-monthly-invoices --check
+node scripts/lifepack/to-harbor.cjs lifepacks/freelancer-monthly-invoices/tasks/freelancer-monthly-invoices --out .artifacts/lifepack/freelancer-monthly-invoices
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/freelancer-monthly-invoices --check
+harbor run -p .artifacts/lifepack/freelancer-monthly-invoices -a oracle
+
+# PALE-Infra 0.3.1 (a checkout of https://github.com/MatrAIx-ai/PALE-Infra at v0.3.1)
+runner/pale-run adopt <pkg>/tasks/freelancer-monthly-invoices --domain "Money & insurance" --secondary-domain "Work & business" --out tasks/freelancer-monthly-invoices
+runner/pale-run check tasks/freelancer-monthly-invoices --all
+runner/pale-run validate tasks/freelancer-monthly-invoices --out runs/fmi-validate
+node <pkg>/authoring/check-counterfactual.cjs tasks/freelancer-monthly-invoices runs/fmi-validate
+runner/pale-run batch tasks/freelancer-monthly-invoices --agent claude-code:claude-opus-5-5 --memory search --jobs 2 --runs 10 --out runs/fmi-final
+runner/pale-run batch tasks/freelancer-monthly-invoices --agent claude-code:claude-opus-5-5 --memory search --jobs 2 --hint --runs 3 --out runs/fmi-final-hx
+runner/pale-run qualify runs/fmi-final runs/fmi-final-hx
 ```
+
+The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs record its digest, `e03efe10…`.
 
 ## Known limits
 
-- **No model runs yet.** Difficulty is unmeasured.
+- **Retracted invoices.** E1 counts only 09:00 invoices that are not retracted later (see Counted batch).
+- **Conversation search in the shared adapter** comes from #519, which is not merged yet.
 - **One hint for both sessions.** PALE-Infra 0.3.1 shows one hint text; it names the two conversations but not Dana's 13:10 message, which does not exist at 09:00.
 - **Rule checks.** E4-E7 and the per-day lines of E1 are patterns; E1 accepts days as Feb 2, February 2, 2/2, 2026-02-02 or 2 Feb and hours as 5.75, 5.75 hrs, 5:45, 5 h 45 min or 345 min.
 - **No events during a session.** Dana's 13:10 message arrives between the sessions; the agent cannot see it at 09:00.

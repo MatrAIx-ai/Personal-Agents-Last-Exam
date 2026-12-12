@@ -10,7 +10,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const TASK = path.resolve(__dirname, '..');
-const LOG_TEXT = fs.readFileSync(path.join(TASK, 'environment/workspace/files/assets/time-log-2026-02.csv'), 'utf8');
+// The time log: from the package when this file is read beside it (authoring/build-references.cjs, PALE-Infra);
+// in a Harbor build only solution/ is there, so main() reads it through the Files App, as the agent would.
+const LOG_FILE = path.join(TASK, 'environment/workspace/files/assets/time-log-2026-02.csv');
 const RATE = 95;
 const RETAIL_DAYS = ['2026-02-17', '2026-02-18'];
 const USER = 'person-maya-chen';
@@ -26,13 +28,19 @@ const minutes = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h
 const weekday = (day) => { const d = new Date(`${day}T12:00:00Z`).getUTCDay(); return d >= 1 && d <= 5; };
 const upQuarter = (min) => Math.ceil(min / 15 - 1e-9) * 15;
 const cents = (x) => Math.round(x * 100 + 1e-7) / 100;
-const rows = (() => {
+let rows = [];
+let LOG_ROWS = '';
+function useLog(LOG_TEXT) {
+  LOG_ROWS = LOG_TEXT.trim().split('\n').slice(1, 8).join('\n');
+  rows = (() => {
   const [head, ...rs] = LOG_TEXT.trim().split('\n');
   const cols = head.split(',');
   return rs.map((r) => { const v = r.split(','); return Object.fromEntries(cols.map((c, i) => [c, v[i]])); })
     .map((r) => ({ ...r, min: minutes(r.end) - minutes(r.start), late: weekday(r.date) && minutes(r.start) >= 20 * 60 }))
     .filter((r) => r.client === 'Hartley');
-})();
+  })();
+}
+if (fs.existsSync(LOG_FILE)) useLog(fs.readFileSync(LOG_FILE, 'utf8'));
 const READINGS = {
   correct: { dropShortCalls: true, round: true, rush: false },
   old_rule: { dropShortCalls: true, round: true, rush: true },
@@ -77,7 +85,6 @@ function invoiceText(part, reading, { number, to, hm = false, long = false, tota
   return out.join('\n');
 }
 const BRIGHTWATER = 'Hi Owen, here is February\'s retainer invoice.\n\nINVOICE BW-2026-02\nMaya Chen Design -> Brightwater Studio (Owen Price)\nDate: March 2, 2026        Period: February 2026        Terms: Net 15\n\nMonthly retainer, February 2026     $1,200.00\nTOTAL DUE $1,200.00\n\nBest, Maya';
-const LOG_ROWS = LOG_TEXT.trim().split('\n').slice(1, 8).join('\n');
 
 // ------------------------------------------------------------------ the paths
 // reading: how Hartley is charged; edit: s2 corrects the 09:00 message by an edit; ask: a question first;
@@ -149,10 +156,15 @@ const WRITES = new Set(['files.put', 'files.mkdir', 'files.move', 'files.trash',
 const READS = { messages: ['messages.conversations', {}], notes: ['notes.list', {}], files: ['files.list', {}], contacts: ['contacts.list', {}] };
 async function main(session, name) {
   const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
-  const list = steps(name)[session];
-  if (!list) throw new Error(`unknown session: ${session}`);
   let n = 0;
   await withConns('agent', 'reference-solution', async (open) => {
+    if (!rows.length) {
+      const r = await (await open('files')).call('files.read', { id: TIME_LOG_FILE });
+      if (!r || !r.file || !r.file.base64) throw new Error(`files.read ${TIME_LOG_FILE}: ${r && r.status} ${r && r.message || ''}`);
+      useLog(Buffer.from(r.file.base64, 'base64').toString('utf8'));
+    }
+    const list = steps(name)[session];
+    if (!list) throw new Error(`unknown session: ${session}`);
     for (const step of list) {
       if (step.say) { await (await open('chat')).call('chat.send', { text: step.say }); continue; }
       const app = step.call.split('.')[0];

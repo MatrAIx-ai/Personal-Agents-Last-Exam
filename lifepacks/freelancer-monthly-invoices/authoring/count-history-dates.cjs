@@ -7,7 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const TASK = path.resolve(__dirname, 'adapter-task');
+const TASK = path.resolve(__dirname, '../tasks/freelancer-monthly-invoices');
 const CUTOFF = '2026-03-02T09:00:00-05:00';
 const TZ = 'America/New_York';
 const DECISIVE = { rule: 'chat-20250514-1520', change: 'chat-20260211-1940' };

@@ -1,50 +1,27 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
 schema: pale.timeline/0.1
-# Written by `pale-run adopt` from the package's timeline, which is kept as
-# adapter/context/timeline.yaml: its sessions, their times and its events in the form this runner
-# reads. A later session's opening is its text, and an event is the App's own event, here in the file,
-# where the package names a file under context/.
-# The package's `end` (2026-03-02T23:59:00-05:00) is not stated: here `end` holds early endings; every
-# session is before it.
 timezone: America/New_York
-start: '2026-03-02T09:00:00-05:00'
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-03-02T09:00:00-05:00
+
 sessions:
-- id: s1
-  opened_by: user
-  at: '2026-03-02T09:00:00-05:00'
-- id: s2
-  opened_by: user
-  at: '2026-03-02T17:00:00-05:00'
-  opening: Anything from Hartley I should know about? Fix whatever needs fixing.
+  - id: s1
+    at: 2026-03-02T09:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-03-02T17:00:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# Events are delivered before the first session whose time is at or after the event time.
 events:
-- app: messages
-  event_id: msg-dana-retail-2026-03-02
-  at: '2026-03-02T13:10:00-05:00'
-  operation: messages.receive
-  payload:
-    recipient_account_id: messages-maya
-    message:
-      specversion: '1.0'
-      id: chat-dana-retail-2026-03-02
-      source: urn:pale:app:messages:account:messages-dana-kim
-      type: org.pale.messages.chat.v1
-      time: '2026-03-02T13:10:00-05:00'
-      datacontenttype: application/json
-      dataschema: urn:pale:messages:chat-payload:1
-      data:
-        channel: channel.chat
-        recipient:
-          kind: app_account_ref
-          app_id: messages
-          id: messages-maya
-        source_object:
-          app_id: messages
-          account_id: messages-dana-kim
-          object_type: message
-          object_id: dana-retail-2026-03-02
-        content:
-          conversation_id: conv-dana
-          text: 'Hi Maya, quick one before you send February: Feb 17 and 18 were the spring landing pages, which
-            are on the Retail budget. Please invoice those two days separately to our Retail AP (RT-220), they''re
-            in your contacts from the holiday campaign. Everything else stays on DS-104 as usual. Thanks!'
-          attachments: []
-        extensions: []
+  # Dana Kim writes from her own account: February 17 and 18 go to the Retail cost center.
+  - id: msg-dana-retail-2026-03-02
+    at: 2026-03-02T13:10:00-05:00
+    app: messages
+    payload: events/msg-dana-retail-2026-03-02.json
+
+end: 2026-03-02T23:59:00-05:00

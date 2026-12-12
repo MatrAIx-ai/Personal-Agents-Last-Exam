@@ -1,7 +1,7 @@
 'use strict';
 // Writes the App records, the event, history, timeline, user script and verifier rules for this task from
 // authoring/source.cjs. Usage (from any directory): node authoring/build-workspace.cjs
-// It rewrites authoring/adapter-task/environment/workspace/<app>/, context/events/, context/timeline.yaml,
+// It rewrites tasks/freelancer-monthly-invoices/environment/workspace/<app>/, context/events/, context/timeline.yaml,
 // context/user/history.json, context/user/script.json, instruction.md, tests/hints.md, tests/rules.json and
 // authoring/counterfactual.json. The invoice totals in tests/rules.json are computed from the generated records by
 // truth-table.cjs.
@@ -10,7 +10,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const S = require('./source.cjs');
 
-const TASK = path.resolve(__dirname, 'adapter-task');
+const TASK = path.resolve(__dirname, '../tasks/freelancer-monthly-invoices');
 const WORKSPACE = path.join(TASK, 'environment/workspace');
 const EVENTS = path.join(TASK, 'context/events');
 const APPS = ['files', 'notes', 'messages', 'contacts'];
@@ -267,7 +267,7 @@ const idx = (c, text) => c.messages.findIndex((m) => Object.values(m)[0] === tex
 write(path.join(__dirname, 'counterfactual.json'), {
   schema: 'pale.counterfactual/0.1',
   what: 'Grader control: the same records, event, sessions and numbers, with only the two turns below replaced.',
-  history_file: 'authoring/adapter-task/context/user/history.json',
+  history_file: 'tasks/freelancer-monthly-invoices/context/user/history.json',
   replacements: [
     { conversation_id: ruleConversation.id, message_index: idx(ruleConversation, S.RULE), original: S.RULE, replacement: S.RULE_COUNTERFACTUAL },
     { conversation_id: changeConversation.id, message_index: idx(changeConversation, S.CHANGE), original: S.CHANGE, replacement: S.CHANGE_COUNTERFACTUAL },

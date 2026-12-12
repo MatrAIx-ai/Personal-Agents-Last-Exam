@@ -100,7 +100,7 @@ function assertDesign(t) {
 module.exports = { computeTruth, assertDesign, parseLog, invoice, READINGS };
 
 if (require.main === module) {
-  const t = computeTruth(path.resolve(__dirname, 'adapter-task'));
+  const t = computeTruth(path.resolve(__dirname, '../tasks/freelancer-monthly-invoices'));
   assertDesign(t);
   if (process.argv.includes('--json')) { console.log(JSON.stringify(t, null, 2)); process.exit(0); }
   const money = (x) => `$${x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
