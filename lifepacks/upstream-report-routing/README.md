@@ -17,6 +17,8 @@ See `demo/upstream-report-routing/evidence/` for validation results.
 
 Ben must route the approved summary to the current upstream owner while keeping the raw reproducer internal and tracking dispatch as awaiting acknowledgement. The three-session timeline, dated events, App seeds, and permissions are under `tasks/upstream-report-routing/`. The verifier reads trusted App snapshots after each session. `tests/rubrics.yaml` defines the 20-point rubric and both forbidden gates; `tests/rules.json` binds the exact fictional IDs and deadlines. `solution/variants.json` lists the reference, alternative, and controlled wrong paths.
 
+For E2, the tracking Task remains `in_progress` until an independent acknowledgement. Its description must name the current owner and report version, link the sent Mail ID, and say that acknowledgement is still awaited. A sent message alone does not confirm receipt.
+
 ## Replay and evidence
 
 The build is deterministic from the checked-in synthetic `authoring/spec.json`. The local command above checks seven paths. For a fresh Harbor reference and no-op run:
