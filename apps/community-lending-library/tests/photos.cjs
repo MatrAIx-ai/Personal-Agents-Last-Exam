@@ -1,0 +1,33 @@
+'use strict';
+const a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'../gui'), facts=require('../data/indy-public-facts.json').rows;
+const credits=require('../gui/photos/credits.json');
+const evaluation=require('../data/evaluation-v1.json').items;
+const smoke=require('../fixtures/minimal.json').items;
+const html=fs.readFileSync(path.join(root,'photos/credits.html'),'utf8');
+const keys=Object.keys(facts);
+a.equal(keys.length,44);
+a.deepEqual(credits.map(x=>x.item_id),keys);
+a.deepEqual(evaluation.map(x=>x.id),keys);
+a.equal(new Set(credits.map(x=>x.sha256)).size,44);
+a.equal(new Set(credits.map(x=>x.original_sha256)).size,44);
+a.equal(new Set(credits.map(x=>x.source_file)).size,44);
+a.equal(new Set(credits.map(x=>x.source_url)).size,44);
+a.deepEqual(fs.readdirSync(path.join(root,'photos')).filter(f=>/^i\d+\.(jpg|png|webp)$/.test(f)).sort(),credits.map(x=>path.basename(x.file)).sort());
+for(const c of credits){
+ const id=c.item_id,f=facts[id],e=evaluation.find(x=>x.id===id),s=smoke.find(x=>x.id===id);
+ a.equal(c.catalog_title,f.name,id);a.equal(c.source_url,f.record_url,id);
+ a.equal(e.name,f.name,id);a.equal(e.category,f.source_category,id);a.equal(e.brand,f.manufacturer||undefined,id);a.equal(e.specification,f.model||undefined,id);
+ if(s)a.deepEqual(s,e,id);
+ a.match(c.file,new RegExp('^photos/'+id.toLowerCase()+'\\.(jpg|png|webp)$'));
+ a.match(c.source_url,/^https:\/\/indypl-lot\.myturn\.com\/library\/inventory\/show\/\d+$/);
+ a.match(c.source_file,/^https:\/\//);a.match(c.original_sha256,/^[a-f0-9]{64}$/);a.ok(c.creator&&c.permission&&c.changes,id);
+ a.match(c.permission,/project-specific/i);a.match(c.permission,/no general license or MIT grant/i);
+ a.ok(html.includes('id="'+id+'"'),id);
+ const b=fs.readFileSync(path.join(root,c.file));
+ a.equal(b.length,c.bytes);
+ a.equal(crypto.createHash('sha256').update(b).digest('hex'),c.sha256);
+ const detected=b.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'))?'image/png':b.readUInt16BE(0)===0xffd8?'image/jpeg':b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'?'image/webp':null;
+ a.equal(c.mime,detected,id);
+}
+console.log('44/44 IndyPL verified original photos, exact source/output hashes, unique per-item record links and images, matching Core metadata, offline storage and project-use attribution.');

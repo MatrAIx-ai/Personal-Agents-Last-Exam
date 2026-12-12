@@ -1,0 +1,64 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "community-lending-library-evaluation-v1",
+  "version": "1.6.0",
+  "description": "IndyPL public item facts with independently authored descriptions and synthetic local member, stock, and circulation data.",
+  "record_source_ids": [
+    "synthetic-lending-v1",
+    "indypl-public-catalog-facts-2026-12-12"
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic-lending-v1",
+      "kind": "synthetic",
+      "description": "Original local stock, members, dates and private circulation. No real accounts or borrowing data imported.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic programmatic replay",
+        "tool": "data/generate.cjs",
+        "tool_version": "1.5.0",
+        "seed": "0x06b6ce71",
+        "parameters": {
+          "months": 24,
+          "pickup_schedule": "Shanghai local branches closed Mondays; weekend 10:00–17:00, Tuesday–Friday 10:00–19:00; sparse and peak months, varied next-day pickups.",
+          "timezone": "Asia/Shanghai",
+          "continuity": "Varied checkout hours, borrowing intervals and return durations, with normal holds and standard renewals when eligible. No insertion at review times."
+        }
+      }
+    },
+    {
+      "source_id": "indypl-public-catalog-facts-2026-12-12",
+      "kind": "collected",
+      "description": "Manually verified titles, categories and listed manufacturer/model fields with individually authored descriptions. No listing prose, photos, membership, stock, or circulation copied.",
+      "uri": "https://indypl-lot.myturn.com/library/inventory/browse",
+      "license": "Public factual metadata; no general license or redistribution grant claimed. Project-specific photograph permission is documented separately.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Review of 44 public item detail pages; record URLs and stable IDs are listed in data/indy-public-facts.json. The normalized midnight timestamp represents the observed UTC date; no exact visit hour is claimed.",
+        "collected_at": "2026-12-12T00:00:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Core counts members, catalog items, copies, holds, loans, desk attempts, and live and terminal waitlist rows.",
+    "As-of profiles require recomputed expected_counts.records matching the loaded prefix; use data/provenance.cjs."
+  ],
+  "expected_counts": {
+    "records": 1620,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Contributor source check: 44 individually linked, undated item facts; authored descriptions and synthetic circulation are under MIT. Exact original catalog photos carry separate project-specific permission and are not MIT."
+  }
+}
