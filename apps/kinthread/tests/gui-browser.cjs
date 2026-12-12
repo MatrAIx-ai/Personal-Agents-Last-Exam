@@ -179,6 +179,7 @@ async function run() {
     await drawer.locator('.person-row').filter({ hasText: '@mercy-osei' }).click();
     await see('MO', drawer.locator('.identity'));
     assert.ok((await page.locator('.history-row .avatar').count()) > 1);
+    assert.ok(await button('Change role').isDisabled());
     await page.getByLabel('Group role').selectOption('member');
     await write('roles.set', () => click('Change role'));
     assert.equal((await read('members.get', { ...family, person_id: 'person-mercy' })).member.role, 'member');
@@ -211,6 +212,8 @@ async function run() {
     await visible('.sidebar');
 
     await go('/groups/' + school.group_id + '/info');
+    await page.getByLabel('Month', {exact: true}).fill('2026-07');
+    await see('Lotus Festival', drawer);
     await page.getByRole('searchbox', { name: 'Find members' }).fill('Priya Shah');
     assert.ok(await button('Save changes').isDisabled());
     assert.ok(await button('Add member').isDisabled());
@@ -273,6 +276,12 @@ async function run() {
     await page.getByRole('link', { name: 'Care note', exact: true }).click();
     const draft = page.getByRole('textbox', { name: 'Care note' });
     const safeText = 'Call Mercy after lunch <b>today</b>.';
+    assert.ok(await button('Save note').isDisabled());
+    const initialText = await draft.inputValue();
+    await draft.fill('Draft');
+    assert.ok(await button('Save note').isEnabled());
+    await draft.fill(initialText);
+    assert.ok(await button('Save note').isDisabled());
     await draft.fill('');
     await click('Save note');
     await see('This removes the text for everyone in the group.', dialog);

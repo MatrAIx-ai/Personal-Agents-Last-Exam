@@ -52,7 +52,7 @@ async function startDemo() {
     await infra.initialize();
     const { version } = await infra.call('env.snapshot');
     const bundle = fixture(family, 'bundle');
-    bundle.dataset.expected_counts.records = data.groups.length;
+    bundle.dataset.expected_counts.records = require('../plugin.cjs').records(data).length;
     const loaded = await infra.call('env.load_seed', {
       expected_version: version,
       request_id: randomUUID(),

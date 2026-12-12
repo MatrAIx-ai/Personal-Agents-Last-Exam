@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kinthread-evaluation",
   "version": "1.0.0",
-  "description": "Coverage combines three synthetic group histories with public calendar records from LAUSD, OPM and LADBS. The smoke seed and the task views are excluded.",
+  "description": "Coverage combines three synthetic group histories with public calendar records from LAUSD, OPM and LADBS. Each seed carries the public calendar in calendar. Coverage counts it once across all views.",
   "record_source_ids": [
     "a-family-care-later",
     "b-school-parents-later",
@@ -21,7 +21,7 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/kinthread/scripts/build-fixtures.cjs",
-        "tool_version": "b781f48921093172930fa047337b54649e192e13add0bf9ddbcf515df4840952",
+        "tool_version": "22a5a9ab9d79e079ea9d7eaff70bb8d61cdb54a679b6201bf1b1996015589ad2",
         "seed": "kinthread-review-4",
         "parameters": {
           "window": {
@@ -29,14 +29,14 @@
             "end": "2026-12-31"
           },
           "zone": "America/Los_Angeles",
-          "records": 658,
+          "records": 659,
           "partition": "a-family-care-later",
           "seed": "fixtures/a-family-care/later/seed.json",
           "messages": "fixtures/a-family-care/later/messages-seed.json",
-          "seed_sha256": "ec96468236505eecc78e0eeca092067cc432949d0ddf9ebf6512cf379f67d368",
-          "messages_sha256": "f9b45ea4e77a5efafed39d1ecbe0bc2cc90af643301c03cbb216fc88364c5e8b",
+          "seed_sha256": "d4352ff36c78096b5da16ca61eb195974ea2c4fea6a671dfd31f8b8e2a31bd15",
+          "messages_sha256": "3a677bc86085f6cf8426e30f310742f5210f8848085dc967ed81b55d4741b450",
           "corpus": "scripts/history/family.txt",
-          "corpus_sha256": "d2d7ad8b9248b35d16234c8d392ce4eee2a64ccade6a31d9386b5f72d540c40e"
+          "corpus_sha256": "98121b38aad7c479efd2e78e00aa3d844673b456639f026e80e2bcfab186871d"
         }
       }
     },
@@ -51,7 +51,7 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/kinthread/scripts/build-fixtures.cjs",
-        "tool_version": "b781f48921093172930fa047337b54649e192e13add0bf9ddbcf515df4840952",
+        "tool_version": "22a5a9ab9d79e079ea9d7eaff70bb8d61cdb54a679b6201bf1b1996015589ad2",
         "seed": "kinthread-review-4",
         "parameters": {
           "window": {
@@ -59,14 +59,14 @@
             "end": "2026-12-31"
           },
           "zone": "America/Los_Angeles",
-          "records": 508,
+          "records": 510,
           "partition": "b-school-parents-later",
           "seed": "fixtures/b-school-parents/later/seed.json",
           "messages": "fixtures/b-school-parents/later/messages-seed.json",
-          "seed_sha256": "164fefdc74bacc6672f73bdcc9bf39b0e0381005df983079974eee30a90c6b6b",
-          "messages_sha256": "84b84723b7274f7fd1932506643b28ea143f700ff817df8d7f900eeec3c37e9b",
+          "seed_sha256": "bdbe0ca8adf156c32dd3df7f471ed82ca47582b773f4869b1c98dd38a09188f0",
+          "messages_sha256": "7444a3d1d4477d7396c8203ab45a400d1dbff5af714b199e0541bc99ca9431e9",
           "corpus": "scripts/history/school.txt",
-          "corpus_sha256": "84c448c991122a754631b9b7367973289bf49694cbfe303320981cf0b396ec84"
+          "corpus_sha256": "de62a18bb477ecd42b5c3238153905d7a62b285da219db01a284b794a4fc9ae5"
         }
       }
     },
@@ -81,7 +81,7 @@
       "generation": {
         "method": "scripted",
         "tool": "apps/kinthread/scripts/build-fixtures.cjs",
-        "tool_version": "b781f48921093172930fa047337b54649e192e13add0bf9ddbcf515df4840952",
+        "tool_version": "22a5a9ab9d79e079ea9d7eaff70bb8d61cdb54a679b6201bf1b1996015589ad2",
         "seed": "kinthread-review-4",
         "parameters": {
           "window": {
@@ -93,7 +93,7 @@
           "partition": "c-friends-later",
           "seed": "fixtures/c-friends/later/seed.json",
           "messages": "fixtures/c-friends/later/messages-seed.json",
-          "seed_sha256": "d3d3dd478e35c3b0b79ab1d427abc45a61009950471528cb26b898e3191e8fcd",
+          "seed_sha256": "918b27f3b896bbf48ef6e55459272fcab545c3bf7d2a7c5664e4874e2c78d8f9",
           "messages_sha256": "99b744deb10a7f8ac5474b903e371188d66e2c2d9c776b3a8eede28824cae77b",
           "corpus": "scripts/history/friends.txt",
           "corpus_sha256": "8d2afda7bf45661ec79f9011785de4a719b13536293bee3d13eda65d3278a68f"
@@ -109,7 +109,7 @@
       "usage": "permitted",
       "generation": null,
       "collection": {
-        "method": "Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. The source file records original URLs, licenses and permit IDs.",
+        "method": "Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. Each seeded calendar record retains its source URL, license and any permit IDs.",
         "collected_at": "2026-12-09T00:00:00-08:00"
       }
     }
@@ -118,7 +118,7 @@
     "Normalized timestamps and account ids."
   ],
   "expected_counts": {
-    "records": 1738,
+    "records": 1741,
     "assets": 0
   },
   "quality_policy": {

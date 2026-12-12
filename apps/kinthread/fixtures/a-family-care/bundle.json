@@ -3,9 +3,10 @@
     "schema_version": "pale.dataset.v1",
     "dataset_id": "kinthread-family-care",
     "version": "1.0.0",
-    "description": "Synthetic avatars and clinic-card drawings for the Osei care fixture.",
+    "description": "Osei family group, synthetic avatars and clinic cards, and shared public calendar records.",
     "record_source_ids": [
-      "synthetic-records"
+      "synthetic-records",
+      "public-calendar"
     ],
     "sources": [
       {
@@ -22,6 +23,19 @@
           "tool_version": "1.0.0",
           "seed": "osei",
           "parameters": {}
+        }
+      },
+      {
+        "source_id": "public-calendar",
+        "kind": "collected",
+        "uri": "contribution/public-calendar.json",
+        "description": "Public school dates, federal holidays and permitted Los Angeles events.",
+        "license": "LAUSD calendar dates are facts, with no license stated on the PDFs. OPM federal works are public domain. LADBS permits use CC0 1.0.",
+        "usage": "permitted",
+        "generation": null,
+        "collection": {
+          "method": "Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. Each seeded calendar record retains its source URL, license and any permit IDs.",
+          "collected_at": "2026-12-09T00:00:00-08:00"
         }
       },
       {
@@ -45,7 +59,7 @@
       "Times are America/Los_Angeles with the civil offset for that date."
     ],
     "expected_counts": {
-      "records": 1,
+      "records": 315,
       "assets": 17
     },
     "quality_policy": {
@@ -56,7 +70,7 @@
     "review": {
       "status": "pending",
       "reviewer": null,
-      "notes": "Synthetic only."
+      "notes": "Family records and images are synthetic. Calendar entries retain their public sources."
     }
   },
   "catalog": {

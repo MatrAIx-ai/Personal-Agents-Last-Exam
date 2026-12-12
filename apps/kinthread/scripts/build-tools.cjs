@@ -24,7 +24,13 @@ function tool(name, description, readOnly, inputSchema, outputSchema) {
 const loose = {type: 'object'};
 const looseList = {type: 'array'};
 const group = ['group_id', id];
+const calendarRecord = require('../schemas/calendar-record.schema.json');
 const tools = [
+  tool('kinthread.calendar.list', 'List public dates in chronological order. From and to are inclusive and match overlapping events. Query searches titles. Limit defaults to 50.', true,
+    obj({from: calendarRecord.properties.start_date, to: calendarRecord.properties.end_date,
+      source: {enum: ['lausd', 'federal', 'ladbs']}, query: {type: 'string', maxLength: 200},
+      limit: {type: 'integer', minimum: 1, maximum: 500}}, []),
+    out('ok', ['records'], {records: {type: 'array', items: calendarRecord}})),
   read('kinthread.groups.list', 'List groups visible to the bound account.', {}, []),
   read('kinthread.groups.get', 'Read one group, its members and its role matrix.', {group_id: id}, ['group_id']),
   read('kinthread.members.list', 'List members, including people who have left, with name and role history.', {group_id: id}, ['group_id']),

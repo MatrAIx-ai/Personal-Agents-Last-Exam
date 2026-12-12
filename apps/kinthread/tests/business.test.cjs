@@ -31,6 +31,7 @@ test('every read tool returns a schema-valid result and writes nothing', () => {
   const before = f.data;
   const version = f.data.groups[0].settings_version;
   const calls = [
+    ['kinthread.calendar.list', {}],
     ['kinthread.groups.list', {}],
     ['kinthread.groups.get', {group_id: HOME}],
     ['kinthread.members.list', {group_id: HOME}],
@@ -48,11 +49,12 @@ test('every read tool returns a schema-valid result and writes nothing', () => {
   for (const [name, args] of calls) f.call(name, args);
   assert.deepEqual(f.data, before);
   assert.equal(f.data.groups[0].settings_version, version);
-  assert.equal(calls.length, 13);
+  assert.equal(calls.length, tools.filter(tool => tool.read_only).length);
 });
 
 test('no tool accepts an actor argument', () => {
   const samples = {
+    'kinthread.calendar.list': {},
     'kinthread.groups.list': {},
     'kinthread.groups.get': {group_id: HOME},
     'kinthread.members.list': {group_id: HOME},
@@ -82,8 +84,8 @@ test('no tool accepts an actor argument', () => {
     'kinthread.checklist.reopen': {group_id: HOME, item_id: 'ck-walk'},
     'kinthread.checklist.remove': {group_id: HOME, item_id: 'ck-walk'}
   };
-  assert.equal(tools.length, 28);
-  assert.equal(Object.keys(samples).length, 28);
+  assert.equal(tools.length, 29);
+  assert.equal(Object.keys(samples).length, tools.length);
   for (const tool of tools) {
     const write = !tool.read_only;
     const valid = write ? {expected_version: {epoch: 1, revision: 0}, request_id: 'actor-check', ...samples[tool.name]} : samples[tool.name];
@@ -290,6 +292,14 @@ test('note version 7 accepts one update and rejects a stale update after another
   const before = raced.data;
   throws(() => raced.call('kinthread.notes.update', {group_id: HOME, text: 'A late draft.', expected_object_version: 7}), 'stale_version');
   assert.deepEqual(raced.data, before);
+  for (const state of [f.data, raced.data]) {
+    const lines = state.groups[0].activity.filter(row => row.kind === 'note');
+    assert.ok(lines.length);
+    for (const row of lines) {
+      assert.match(row.text, /updated the care note\.$/);
+      assert.doesNotMatch(row.text, /version \d+/i);
+    }
+  }
   const texts = raced.data.groups[0].note.history.map(row => row.text);
   assert.equal(texts.includes('Care note draft 6.'), true);
   assert.equal(texts.includes('Mercy wrote the evening plan.'), true);
@@ -507,7 +517,7 @@ test('public calendar provenance and real shares reconcile by kind and Pacific m
     kinds[r.kind] = (kinds[r.kind] || 0) + 1;
   }
   assert.equal(overall.real, calendar.records.length);
-  assert.equal(overall.synthetic, 1424);
+  assert.equal(overall.synthetic, 1427);
   assert.equal(overall.total, report.total_dated_records);
   for (const rows of [by_kind, by_month]) {
     for (const key of ['real', 'synthetic', 'total']) assert.equal(rows.reduce((sum, r) => sum + r[key], 0), overall[key]);
@@ -942,9 +952,7 @@ test('chat threads avoid self-dating and preserve the pinned scenario records an
     const notes = read(dir + '/seed.json').groups[0].note.history;
     for (const row of notes) {
       const name = months[Number(row.at.slice(5, 7)) - 1];
-      for (const month of months) {
-        if (row.text.includes(month)) assert.equal(month, name, row.text);
-      }
+      assert.ok(row.text.startsWith(name + ' '), row.text);
     }
   }
   const before = read('examples/task-data/family-care/messages-seed.json');
@@ -963,4 +971,53 @@ test('chat threads avoid self-dating and preserve the pinned scenario records an
   assert.equal(laterText.get('msg-a-0406').startsWith('Brightpath Backup here'), true);
   const renamed = read('examples/task-data/family-care/after/seed.json').groups[0].changes.find(row => row.event_id === 'rename-brightpath');
   assert.equal(renamed.kind, 'profile');
+});
+
+test('calendar filters overlap local dates inclusively, search titles and limit after sorting', () => {
+  const f = fixture({dir: 'fixtures/b-school-parents'});
+  const list = args => f.call('kinthread.calendar.list', args).records;
+  const range = {from: '2026-01-09', to: '2026-01-09', source: 'lausd', query: '  WINTER  '};
+  const winter = read('contribution/public-calendar.json').records.find(r => r.record_id === 'cal-0018');
+  assert.deepEqual(list(range), [winter]);
+  assert.deepEqual(list({...range, source: 'federal'}), []);
+  assert.deepEqual(list({...range, from: '2026-01-10', to: '2026-01-10'}), []);
+  const dated = list({query: 'obon', from: '2025-01-01', source: 'ladbs', limit: 2});
+  assert.equal(dated.length, 2);
+  assert.equal(dated[0].title, 'San Fernando Obon');
+  assert.ok(dated[0].start_date < dated[1].start_date);
+  assert.deepEqual(list({query: 'obon', to: dated[0].start_date, limit: 1}), dated.slice(0, 1));
+  throws(() => list({from: '2025-02-29'}), 'invalid_arguments');
+  throws(() => list({from: '2026-01-02', to: '2026-01-01'}), 'invalid_arguments');
+  assert.equal(input.get('kinthread.calendar.list')({limit: 0}), false);
+});
+
+test('family and school plans name public events and their calendar dates in both partitions', () => {
+  const records = new Map(read('contribution/public-calendar.json').records.map(r => [r.record_id, r]));
+  const short = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'});
+  function dates(row) {
+    const start = short.format(new Date(row.start_date)), end = short.format(new Date(row.end_date));
+    const firstYear = row.start_date.slice(0, 4), lastYear = row.end_date.slice(0, 4);
+    if (row.start_date === row.end_date) return start + ', ' + firstYear;
+    if (row.start_date.slice(0, 7) === row.end_date.slice(0, 7)) return start + '–' + Number(row.end_date.slice(-2)) + ', ' + lastYear;
+    return start + (firstYear === lastYear ? '' : ', ' + firstYear) + ' through ' + end + ', ' + lastYear;
+  }
+  const plans = {
+    'a-family-care': {messages: [103, 43, 46, 18, 23, 53], checklist: [78, 57], notes: [78, 103, 46, 18, 23, 53, 224, 54]},
+    'b-school-parents': {messages: [78, 13, 18, 23, 224], checklist: [57, 23], notes: [13, 18, 23, 224, 57]}
+  };
+  for (const [folder, references] of Object.entries(plans)) {
+    for (const partition of ['', '/later']) {
+      const dir = 'fixtures/' + folder + partition;
+      const group = read(dir + '/seed.json').groups[0];
+      const messages = read(dir + '/messages-seed.json').messages.filter(m => m.conversation_id === group.messages_conversation_id);
+      const rows = {messages, checklist: group.checklist, notes: group.note.history};
+      for (const [medium, ids] of Object.entries(references)) {
+        for (const id of ids) {
+          const row = records.get('cal-' + String(id).padStart(4, '0'));
+          const title = row.title.replace(/^LAUSD: /, '');
+          assert.ok(rows[medium].some(r => r.text.includes(title) && r.text.includes(dates(row))), [dir, medium, title, dates(row)].join(' '));
+        }
+      }
+    }
+  }
 });

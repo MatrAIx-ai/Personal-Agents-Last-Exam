@@ -229,9 +229,9 @@ function conversation(g, note, self) {
       icon('next')
     ),
     timeline,
-    el('footer', {class: 'chat-foot', title: 'Sending messages is turned off in this view'},
+    el('footer', {class: 'chat-foot'},
       icon('attach'), el('input', {disabled: true, placeholder: 'Type a message',
-        'aria-label': 'Sending messages is turned off in this view'}), icon('mic'))
+        'aria-label': 'Message'}), icon('mic'))
   );
 }
 function drawer(name, back, content) {

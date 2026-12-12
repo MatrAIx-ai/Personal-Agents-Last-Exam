@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs');
+const {isDeepStrictEqual} = require('node:util');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
@@ -217,7 +218,13 @@ function report() {
   const calendarPath = path.join(root, calendarFile);
   const calendar = read(calendarPath);
   let real = 0;
-  for (const row of calendar.records) {
+  const seededCalendar = parts['b-school-parents-later'].seed.calendar;
+  for (const [name, part] of Object.entries(parts)) {
+    if (!isDeepStrictEqual(part.seed.calendar, calendar.records)) {
+      throw new Error(name + ' calendar differs from ' + calendarFile);
+    }
+  }
+  for (const row of seededCalendar) {
     const start = row.start_date < calendar.window.start && row.end_date >= calendar.window.start
       ? calendar.window.start : row.start_date;
     real += add(stats, 'public-calendar', 'calendar.start_date', start, row.record_id, row.kind);
@@ -259,7 +266,7 @@ function report() {
       'seq counters and ids are not dated records.',
       'expires_at and due_at are deadlines and are omitted from the month counts. The date test still allows them to sit after a fixture clock.',
       'Policies, bindings, clocks, and image bytes are not dated records.',
-      'Base fixtures and the task baseline are checked for future timestamps and are omitted from the 24-month totals. The totals include the later partitions and the public calendar.'
+      'Base fixtures and the task baseline are checked for future timestamps and are omitted from the 24-month totals. The totals include the later partitions and one copy of their shared public calendar.'
     ],
     smoke_fixtures: ['fixtures/minimal.json'],
     sources,
@@ -280,13 +287,17 @@ function report() {
     earliest: [...dates.all].sort()[0] || null,
     latest: [...dates.all].sort().slice(-1)[0] || null,
     load_example: 'node examples/read-january.cjs',
-    note: 'Later partitions are complete seeds loaded at their own clock. A task that starts on the 13:40 baseline loads examples/task-data/family-care, so December records stay out of that session.'
+    note: 'Later partitions are complete seeds loaded at their own clock. A task that starts on the 13:40 baseline loads examples/task-data/family-care, so later private group history stays out of that session.'
   };
 }
 function main() {
   const value = report();
   const file = path.join(root, 'contribution/coverage-report.json');
-  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+  const contents = JSON.stringify(value, null, 2) + '\n';
+  if (process.argv.includes('--check')) {
+    if (value.gaps.length || value.unrecognized_dates.length || value.excluded.length) throw new Error('Coverage has gaps or excluded dates.');
+    if (fs.readFileSync(file, 'utf8') !== contents) throw new Error('Regenerate contribution/coverage-report.json.');
+  } else fs.writeFileSync(file, contents);
   console.log(JSON.stringify({gaps: value.gaps, months: Object.keys(value.by_month).length, total: value.total_dated_records, bodies: value.message_bodies, unrecognized: value.unrecognized_dates.length, excluded: value.excluded.length}, null, 2));
 }
 module.exports = {PARTS, report, futureProblems, partition, placeInstant};

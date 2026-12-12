@@ -8,6 +8,19 @@ function seenGroup(data, groupId) {
 }
 
 function reads(ctx, data, name, args) {
+  if (name === 'kinthread.calendar.list') {
+    const {from, to, source, query = '', limit = 50} = args;
+    if ((from && !c.civilDate(from)) || (to && !c.civilDate(to)) || (from && to && from > to)) {
+      c.fail('invalid_arguments', 'Choose a valid calendar date range.');
+    }
+    const kinds = {lausd: 'school_calendar', federal: 'public_holiday', ladbs: 'public_event'};
+    const term = c.fold(query.trim());
+    const records = (data.calendar || []).filter(row =>
+      (!from || row.end_date >= from) && (!to || row.start_date <= to) &&
+      (!source || row.kind === kinds[source]) && c.fold(row.title).includes(term));
+    records.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.record_id.localeCompare(b.record_id));
+    return {records: c.copy(records.slice(0, limit))};
+  }
   if (name === 'kinthread.groups.list') {
     const groups = data.groups.filter(group => c.memberRow(group, data.owner_person_id)).map(group => {
       const owner = c.memberRow(group, data.owner_person_id);
@@ -339,6 +352,7 @@ function writes(ctx, data, name, args) {
     const actor = c.requirePower(data, group, 'edit_care_note', 'role_required');
     if (args.expected_object_version !== group.note.version) c.fail('stale_version', 'Care note version is stale.');
     if (typeof args.text !== 'string' || args.text.length > 8000) c.fail('invalid_arguments', 'Note text is too long.');
+    if (args.text === group.note.text) c.fail('invalid_arguments', 'Care note text is unchanged.');
     const version = group.note.version + 1;
     group.note.version = version;
     group.note.text = args.text;
@@ -346,7 +360,7 @@ function writes(ctx, data, name, args) {
     group.note.updated_by = actor.person_id;
     group.note.history.push({version, at: ctx.virtual_now, text: args.text, person_id: actor.person_id});
     c.pushChange(data, group, ctx, {kind: 'note', person_id: actor.person_id, acting_via: via, request_id, summary: 'Note version ' + version});
-    c.pushActivity(data, group, ctx, {kind: 'note', text: data.assistant_label + ' updated the care note to version ' + version + '.', person_id: actor.person_id, acting_via: via});
+    c.pushActivity(data, group, ctx, {kind: 'note', text: data.assistant_label + ' updated the care note.', person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
     return finish(data, {group_id: group.group_id, note_id: group.note.note_id, object_version: version, notice_id: null});
   }
@@ -492,13 +506,14 @@ function applyBusinessEvent(ctx, data, event) {
   if (event.operation === 'notes.updated_by_other') {
     const actor = otherActor(ctx, group, payload.person_id, 'edit_care_note');
     if (payload.expected_version !== group.note.version) c.fail('stale_version', 'Care note version is stale.');
+    if (payload.text === group.note.text) c.fail('invalid_event', 'Care note text is unchanged.');
     const version = group.note.version + 1;
     group.note.version = version;
     group.note.text = payload.text;
     group.note.updated_at = ctx.virtual_now;
     group.note.updated_by = actor.person_id;
     group.note.history.push({version, at: ctx.virtual_now, text: payload.text, person_id: actor.person_id});
-    c.pushActivity(data, group, ctx, {kind: 'note', text: '@' + actor.handle + ' updated the care note to version ' + version + '.', person_id: actor.person_id, acting_via: null});
+    c.pushActivity(data, group, ctx, {kind: 'note', text: '@' + actor.handle + ' updated the care note.', person_id: actor.person_id, acting_via: null});
     c.touch(ctx, group);
     return data;
   }

@@ -18,7 +18,7 @@ Title: `[Environment Proposal] [Social & communities + Health & care] Kinthread 
 
 ## Summary and dependencies
 
-**Summary (required):** Kinthread 1.0.0 is the group-governance and shared care vault beside the shared Messages App. Chat stays in Messages. Kinthread holds roles, member identity history, vault grants and reveals, the pinned care note, and the checklist. The Apps meet on `person_id` and `messages_conversation_id`. Kinthread does not call Messages, and it has no chat store. The interactive Web GUI uses the same Agent tools.
+**Summary (required):** Kinthread 1.0.0 is the group-governance and shared care vault beside the shared Messages App. Chat stays in Messages. Kinthread holds roles, member identity history, vault grants and reveals, the pinned care note, and the checklist. The Apps meet on `person_id` and `messages_conversation_id`. Kinthread does not call Messages, and it has no chat store. The interactive Web GUI uses the same Agent tools. Each seed includes all 314 public records in `calendar`. Harbor School Parents → Group info → Calendar reads them by month through `kinthread.calendar.list`.
 
 The PR body identifies the reviewed head SHA and final package digest. Verified against upstream main `4d815e7c733d100a6783b1d59048c7eb0e450af6` (public runtime 1.6.0, Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are on that main. No unmerged dependency.
 
@@ -39,7 +39,7 @@ Evidence: [Validation evidence](evidence.md) and [coverage report](coverage-repo
 
 Package `apps/kinthread/`:
 
-- `app.json`, `plugin.cjs`, `service.cjs`, `tools.json` (28 tools, each name prefixed `kinthread.`)
+- `app.json`, `plugin.cjs`, `service.cjs`, `tools.json` (29 tools, each name prefixed `kinthread.`)
 - `src/engine.cjs`, `src/model.cjs`, `src/operations.cjs`, `src/events.cjs`, `src/common.cjs`, `src/publisher.cjs`
 - `schemas/seed.schema.json`, `schemas/events.schema.json`, `schemas/state.schema.json`
 - `evaluator/export.cjs`, `evaluator/leak.cjs`
@@ -53,14 +53,14 @@ Registered in `apps.registry.json`.
 
 ### How to run and verify
 
-From `apps/kinthread`, on Node v24.22.1:
+From `apps/kinthread` (App tests and coverage on Node v24.22.3):
 
-- `npm test`: business 38 passed, runtime 19 passed, Mail integration 3 passed. No skips.
+- `npm test`: business 40 passed, runtime 21 passed, Mail integration 3 passed. No skips.
 - `npm run example`: Mercy A. Osei.
 - `node examples/role-change.cjs`: one run prints the pending notice, the first publish receipt, the replay receipt with `duplicate: true`, and the Mail record from `kinthread@pale.example`.
 - `node examples/read-january.cjs`: Daniel joined 2025-01-01 and message `msg-a-0001` is dated 2025-01-12.
 - `node scripts/check-messages-seed.cjs` for all eight fixture and task views: `ok`.
-- `node scripts/coverage-report.cjs`: 24 months, 0 gaps, 577 distinct dates, 1738 dated records, 2025-01-01 through 2026-12-31, 314 public calendar records and 1424 synthetic group records, zone America/Los_Angeles. Later message bodies are all distinct (538, 364, and 210) after masking names, dates and times.
+- `node scripts/coverage-report.cjs`: 24 months, 0 gaps, 578 distinct dates, 1741 dated records, 2025-01-01 through 2026-12-31, 314 public calendar records and 1427 synthetic group records, zone America/Los_Angeles. Later message bodies are all distinct (538, 364, and 210) after masking names, dates and times.
 
 From the repository root, on Node v24.22.1:
 

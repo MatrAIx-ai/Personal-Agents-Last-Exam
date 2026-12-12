@@ -2,9 +2,10 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kinthread-minimal",
   "version": "1.0.0",
-  "description": "Hand-authored synthetic smoke seed in fixtures/minimal.json. The evaluation history is described separately in contribution/dataset.json.",
+  "description": "One synthetic group and the shared public calendar in fixtures/minimal.json. The evaluation history is described separately in contribution/dataset.json.",
   "record_source_ids": [
-    "authored"
+    "authored",
+    "public-calendar"
   ],
   "sources": [
     {
@@ -22,13 +23,26 @@
         "seed": null,
         "parameters": {}
       }
+    },
+    {
+      "source_id": "public-calendar",
+      "kind": "collected",
+      "uri": "contribution/public-calendar.json",
+      "description": "Public school dates, federal holidays and permitted Los Angeles events.",
+      "license": "LAUSD calendar dates are facts, with no license stated on the PDFs. OPM federal works are public domain. LADBS permits use CC0 1.0.",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. Each seeded calendar record retains its source URL, license and any permit IDs.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      }
     }
   ],
   "transformations": [
     "Normalized timestamps and account ids."
   ],
   "expected_counts": {
-    "records": 1,
+    "records": 315,
     "assets": 0
   },
   "quality_policy": {

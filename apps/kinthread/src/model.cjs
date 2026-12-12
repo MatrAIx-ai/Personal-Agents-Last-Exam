@@ -33,6 +33,12 @@ function validateSeed(ctx, data) {
   for (const key of ['notice', 'reveal', 'activity', 'change', 'grant', 'checklist']) {
     if (!Number.isInteger(data.seq[key]) || data.seq[key] < 1) c.fail('invalid_seed', 'Id counter is missing.');
   }
+  unique(data.calendar || [], 'record_id', 'invalid_seed');
+  for (const record of data.calendar || []) {
+    if (!c.civilDate(record.start_date) || !c.civilDate(record.end_date) || record.start_date > record.end_date) {
+      c.fail('invalid_seed', 'Calendar record needs a valid date range.');
+    }
+  }
   unique(data.groups, 'group_id', 'invalid_seed');
   unique(data.notices, 'notice_id', 'invalid_seed');
   for (const notice of data.notices) {
@@ -145,10 +151,10 @@ function validateSeed(ctx, data) {
 }
 
 function records(data) {
-  return data.groups;
+  return data.groups.concat(data.calendar || []);
 }
 function objects(data) {
-  return data.groups.map(group => group.group_id);
+  return data.groups.map(group => group.group_id).concat((data.calendar || []).map(row => row.record_id));
 }
 function assetReferences(data) {
   const refs = [];

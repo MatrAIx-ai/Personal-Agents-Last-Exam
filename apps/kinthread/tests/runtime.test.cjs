@@ -825,3 +825,33 @@ test('a partial messages envelope is rejected, and a bare kinthread seed label i
   assert.equal(bare.attempts.some(row => row.kind === 'assistant_label'), false);
   assert.equal(bare.changes.some(row => row.kind === 'assistant_label' && row.summary === 'Kinthread assistant' && row.in_loaded_seed === true), true);
 });
+
+test('boot loads all 314 public calendar records with their source fields', () => {
+  const state = runtime.create('kinthread', 'calendar-boot', 'scenario');
+  const records = read('contribution/public-calendar.json').records;
+  assert.deepEqual(state.data.calendar, records);
+  assert.equal(records.length, 314);
+  for (const [source, count] of [['lausd', 36], ['federal', 22], ['ladbs', 256]]) {
+    const result = runtime.execute(state, 'agent', 'kinthread.calendar.list', {source, limit: 500});
+    assert.equal(result.result.status, 'ok');
+    assert.equal(result.result.records.length, count);
+    assert.deepEqual(result.state.data, state.data);
+    assert.deepEqual(version(result.state), version(state));
+  }
+});
+
+test('saving the current care note rejects the write and preserves revision, history and chat', () => {
+  const state = runtime.create('kinthread', 'note-unchanged', 'sandbox');
+  const before = structuredClone(state);
+  const {note, group_id} = state.data.groups[0];
+  const saved = runtime.execute(state, 'agent', 'kinthread.notes.update', {
+    group_id, text: note.text, expected_object_version: note.version,
+    expected_version: version(state), request_id: 'same-note'
+  });
+  assert.equal(saved.result.status, 'invalid_arguments');
+  assert.match(saved.result.message, /unchanged/);
+  assert.deepEqual(saved.state.data, before.data);
+  assert.deepEqual(version(saved.state), version(before));
+  assert.deepEqual(saved.state.receipts, before.receipts);
+  assert.equal(saved.state.audit.at(-1).state_changed, false);
+});

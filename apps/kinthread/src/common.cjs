@@ -14,6 +14,10 @@ function at(value, code, message) {
   if (!Number.isFinite(t)) fail(code, message || 'Time is not a valid instant.');
   return t;
 }
+function civilDate(value) {
+  const instant = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(instant) && new Date(instant).toISOString().slice(0, 10) === value;
+}
 function nfc(value) {
   return String(value).normalize('NFC');
 }
@@ -308,7 +312,7 @@ function publicGrant(grant, now) {
 
 module.exports = {
   POWERS, NOTICE_TYPES, KINDS, LEVELS, ITEM_KINDS, CLASSIFICATIONS,
-  fail, copy, references, log, at, nfc, fold, handleOf, clockOk, notBefore,
+  fail, copy, references, log, at, civilDate, nfc, fold, handleOf, clockOk, notBefore,
   groupOf, memberRow, activeMember, roleRow, hasPower, boundPerson,
   requireUser, requirePower, grantStatus, revealOutcome, vaultItem, vaultField, mask, intervalsOf, ensureIntervals, take, touch,
   pushActivity, pushChange, pushNotice, titles, clockLabel, memberAt, countedAtDeparture, profileAt, roleAt, groupForMessage, graphemes,

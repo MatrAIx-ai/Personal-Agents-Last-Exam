@@ -8,11 +8,11 @@ Public runtime 1.6.0 (Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are used by
 
 From the repository root, run `node apps/kinthread/gui/demo.cjs` and open the access link. The demo loads Osei Family Care through Infra, then opens the shared Web Host on a fresh temporary run. Daniel also belongs to Harbor School Parents and Friday Table for this demo. Each group keeps its owner, and the combined run uses the latest of the three fixture clocks. Stopping the demo removes its temporary state.
 
-Select a chat to see group activity. Select the conversation header to open **Group info**, then choose **Shared vault**, **Care note** or **Checklist**. **Settings** is in the left rail. The page uses the Host’s Agent connection for business reads and writes. Dates and form times use Pacific time. The member picker uses people visible in the group rosters.
+Select a chat to see group activity. Select the conversation header to open **Group info**, then choose **Shared vault**, **Care note** or **Checklist**. **Harbor School Parents → Group info → Calendar** shows public dates for the selected month. **Settings** is in the left rail. The page uses the Host’s Agent connection for business reads and writes. Dates and form times use Pacific time. The member picker uses people visible in the group rosters.
 
 Settings shows label changes saved in the current tab and labels visible in group activity. The public tools expose connection actions and group role permissions. They have no account read for the full label history or the effective assistant permission list.
 
-For the small boot seed, run `node runtime/web/server.cjs --app kinthread --run kinthread-web --profile sandbox`. With the root Playwright dependency and Chromium installed, run `npm --prefix apps/kinthread run test:gui`. See the [browser evidence](evidence/README.md).
+For the single-group boot seed, run `node runtime/web/server.cjs --app kinthread --run kinthread-web --profile sandbox`. With the root Playwright dependency and Chromium installed, run `npm --prefix apps/kinthread run test:gui`. See the [browser evidence](evidence/README.md).
 
 ## Who acts
 
@@ -24,7 +24,7 @@ Core reserves `expected_version` for the epoch and revision pair on every write.
 
 ## State
 
-Account state holds the assistant label, assistant permissions, groups, and notices. Each group holds members (with display-name, avatar, and role history), the role matrix, vault items, grants, reveal records, one pinned note, checklist items, activity lines, and change rows. Grant expiry is computed from `expires_at` and `ctx.virtual_now` on read and on write. A read does not store that status.
+Account state holds the assistant label, assistant permissions, groups, notices, and the public calendar. Each group holds members (with display-name, avatar, and role history), the role matrix, vault items, grants, reveal records, one pinned note, checklist items, activity lines, and change rows. Grant expiry is computed from `expires_at` and `ctx.virtual_now` on read and on write. A read does not store that status.
 
 Display names are stored in NFC. Lookup folds with NFKC and default Unicode case folding, so `Straße` matches `STRASSE` and `Ος` matches `οσ`. It returns every match. A confusable letter such as Cyrillic "і" stays distinct from Latin "i".
 
@@ -34,7 +34,7 @@ A removed or departed member loses active vault grants in that same commit. Mess
 
 ## Tools
 
-Agent reads: `kinthread.groups.list`, `kinthread.groups.get`, `kinthread.members.list`, `kinthread.members.get`, `kinthread.members.lookup`, `kinthread.roles.get`, `kinthread.vault.list`, `kinthread.vault.item.get`, `kinthread.vault.access.list`, `kinthread.notes.get`, `kinthread.notes.history`, `kinthread.checklist.list`, `kinthread.activity.list`.
+Agent reads: `kinthread.calendar.list`, `kinthread.groups.list`, `kinthread.groups.get`, `kinthread.members.list`, `kinthread.members.get`, `kinthread.members.lookup`, `kinthread.roles.get`, `kinthread.vault.list`, `kinthread.vault.item.get`, `kinthread.vault.access.list`, `kinthread.notes.get`, `kinthread.notes.history`, `kinthread.checklist.list`, `kinthread.activity.list`.
 
 Agent writes: `kinthread.members.add`, `kinthread.members.remove`, `kinthread.groups.settings.update`, `kinthread.assistant_label.update`, `kinthread.roles.set`, `kinthread.ownership.transfer`, `kinthread.vault.reveal`, `kinthread.vault.access.grant`, `kinthread.vault.access.revoke`, `kinthread.vault.item.update`, `kinthread.notes.update`, `kinthread.checklist.add`, `kinthread.checklist.complete`, `kinthread.checklist.reopen`, `kinthread.checklist.remove`.
 
@@ -70,7 +70,7 @@ Order:
 
 ## Fixtures
 
-`fixtures/minimal.json` is the boot seed. It is small and valid at `fixtures/clock.json` (`2026-11-18T09:00:00-08:00`).
+`fixtures/minimal.json` is the boot seed. It is valid at `fixtures/clock.json` (`2026-11-18T09:00:00-08:00`).
 
 Evaluation fixtures, each with a Kinthread seed, a Messages seed, a binding, policies, and a clock:
 
@@ -128,7 +128,9 @@ A task can load any other history that matches `schemas/seed.schema.json`, with 
 
 ## Dataset coverage
 
-The hand-authored exchanges in `scripts/history/` have assigned speakers, same-day replies and next-day follow-ups. The generator shuffles exchanges within their month and varies the gaps between them using seed `kinthread-review-4`. The synthetic group records and real public calendar cover 2025-01-01 through 2026-12-31 in `America/Los_Angeles`. Group timestamps are converted to Pacific time. Calendar records count once in their starting civil month, using January 2025 for the winter break already in progress. The calendar contributes 36 LAUSD instructional dates, 22 OPM federal holidays and 256 LADBS public events collected on 2026-12-09. Impossible dates and records outside the window are listed by id in `excluded`. Each group has dated conversations, decisions, and follow-ups. In the later partitions, all 538 family, 364 school and 210 friends message bodies remain distinct after masking names, dates and times. The pinned January read and pre-rename examples keep their original text. Care-note text names the month of its own timestamp. The last family revision is the donepezil line.
+Each shipped Kinthread seed includes the 314 records from `contribution/public-calendar.json` in its top-level `calendar` array. State snapshots and resets preserve their titles, civil dates, source URLs, licenses and permit provenance. `kinthread.calendar.list` accepts inclusive `from` and `to` dates (YYYY-MM-DD), `source` (`lausd`, `federal` or `ladbs`), a case-insensitive title `query`, and a `limit` of 1–500 (default 50). A query for January 2026 includes the winter recess that began in December 2025. School and family messages, checklists and care notes use these dates for pickups, visits and holiday cover.
+
+The hand-authored exchanges in `scripts/history/` have assigned speakers, same-day replies and next-day follow-ups. The generator shuffles exchanges within their month and varies the gaps between them using seed `kinthread-review-4`. The synthetic group records and real public calendar cover 2025-01-01 through 2026-12-31 in `America/Los_Angeles`. Group timestamps are converted to Pacific time. Calendar records count once in their starting civil month, using January 2025 for the winter break already in progress. The calendar contributes 36 LAUSD instructional dates, 22 OPM federal holidays and 256 LADBS public events collected on 2026-12-09. Impossible dates and records outside the window are listed by id in `excluded`. Each group has dated conversations, decisions, and follow-ups. In the later partitions, all 538 family, 364 school and 210 friends message bodies remain distinct after masking names, dates and times. The pinned January read and pre-rename examples keep their original text. Care-note text names the month of its own timestamp. The last family revision includes the evening dose and Labor Day coverage.
 
 `node scripts/coverage-report.cjs` writes `contribution/coverage-report.json`. The report lists source paths and sha256 hashes, the date fields it counts, the exclusions (seq counters, ids, `expires_at`, `due_at`, policies, bindings, clocks, and image bytes), `total_dated_records`, `excluded`, and distinct message bodies for the later partitions. Base fixtures are checked for future timestamps and are omitted from the 24-month totals. The evaluation manifest in `contribution/dataset.json` records the generator digest, seed, corpus and file hashes for the three later partitions and the collection details for the public calendar. The runtime loads `contribution/boot-dataset.json` for its one-group smoke seed. `node examples/read-january.cjs` loads `fixtures/a-family-care/later` through public tools and reads Daniel's January 2025 membership, then a January 2025 message through `evaluator/export.cjs`.
 

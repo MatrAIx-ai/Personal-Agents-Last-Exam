@@ -70,7 +70,7 @@ export async function vaultPage(g, restriction) {
       'identity',
       box('file-icon large ' + item.kind, icon(kindIcon[item.kind])),
       title(2, item.title),
-      p(human(item.kind) + ' · Version ' + item.version)
+      p(human(item.kind))
     ),
     section(
       'Protected fields',
@@ -173,19 +173,22 @@ export async function notePage(g, restriction) {
     call('notes.history', args)
   ]);
   const text = el('textarea', { rows: 5, maxlength: 8000 }, note.text);
+  const initialText = text.value;
+  const draft = () => text.value.trim() ? text.value : '';
   const count = small('');
   const updateCount = () => { count.textContent = text.value.length + ' / 8000 characters'; };
   text.oninput = updateCount;
   updateCount();
   return [
-    box('note-meta', icon('pin'), small('Pinned · Version ' + note.version)),
+    box('note-meta', icon('pin'), small('Pinned')),
     editForm({
       name: 'notes.update',
       version,
+      dirty: () => text.value !== initialText && draft() !== note.text,
       submit: 'Save note', submitIcon: 'check', reason: restriction('edit_care_note'),
       confirm: payload => payload.text.trim().length > 0 || confirmClear(),
       fields: [field('Care note', text), count, small(memberName(g, note.updated_by) + ' · ' + stamp(note.updated_at))],
-      args: () => ({ ...args, text: text.value.trim() ? text.value : '', expected_object_version: note.version })
+      args: () => ({ ...args, text: draft(), expected_object_version: note.version })
     }),
     el('details', {class: 'section note-history'}, el('summary', {}, 'Version history'),
       versions

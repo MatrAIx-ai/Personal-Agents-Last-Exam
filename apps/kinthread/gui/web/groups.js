@@ -173,6 +173,7 @@ async function memberDetail(g, id, roles, restriction) {
           version,
           fields: [field('Group role', role)],
           args: () => ({ ...args, role: role.value }),
+          dirty: () => role.value !== m.role,
           submit: 'Change role'
         }),
         box(
@@ -201,6 +202,36 @@ async function memberDetail(g, id, roles, restriction) {
       ),
     m.membership !== 'member' && p((m.removed_by ? 'Removed from the group ' : 'Left the group ') + stamp(m.left_at))
   ];
+}
+
+async function calendarSection(initialMonth) {
+  const month = input({type: 'month', value: initialMonth});
+  const dates = el('div', {class: 'calendar-dates', role: 'region', 'aria-label': 'Public calendar dates',
+    'aria-live': 'polite', tabindex: 0});
+  const formatter = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+  const sources = {school_calendar: 'LAUSD', public_holiday: 'Federal holiday', public_event: 'LADBS permit'};
+  async function showMonth() {
+    const selected = month.value;
+    if (!selected) return dates.replaceChildren(p('Choose a month.'));
+    dates.replaceChildren(p('Loading dates…'));
+    const from = selected + '-01';
+    const end = new Date(from + 'T00:00:00Z');
+    end.setUTCMonth(end.getUTCMonth() + 1, 0);
+    try {
+      const {records} = await call('calendar.list', {from, to: end.toISOString().slice(0, 10), limit: 500});
+      if (month.value !== selected) return;
+      const rows = records.map(row => {
+        const range = formatter.formatRange(new Date(row.start_date), new Date(row.end_date));
+        return box('history-row', box('row-copy', el('strong', {}, row.title), small(range + ' · ' + sources[row.kind])));
+      });
+      dates.replaceChildren(...(rows.length ? rows : [p('No public dates this month.')]));
+    } catch (error) {
+      if (month.value === selected) dates.replaceChildren(p(error.message));
+    }
+  }
+  month.onchange = showMonth;
+  await showMonth();
+  return section('Calendar', field('Month', month), dates);
 }
 
 export async function infoPage(g, groups, self, version, roles, restriction) {
@@ -252,6 +283,7 @@ export async function infoPage(g, groups, self, version, roles, restriction) {
       [['vault', 'Shared vault', 'vault'], ['note', 'Care note', 'pin'], ['checklist', 'Checklist', 'list']].map(
         ([page, label, graphic]) => link(route(g, page), 'section-row', icon(graphic), label, icon('next'))
       )),
+    g.group_id === 'grp-harbor-pta' && has('calendar.list') && await calendarSection(g.updated_at.slice(0, 7)),
     section('Group description', p('No description available.'), small('Created ' + stamp(g.created_at))),
     section(
       'Group settings',

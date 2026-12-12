@@ -9,6 +9,14 @@ const {check} = require('./check-messages-seed.cjs');
 
 const packages = require('./package-paths.cjs');
 const root = packages.kinthread;
+const calendar = require('../contribution/public-calendar.json').records;
+const calendarSource = {
+  source_id: 'public-calendar', kind: 'collected', uri: 'contribution/public-calendar.json',
+  description: 'Public school dates, federal holidays and permitted Los Angeles events.',
+  license: 'LAUSD calendar dates are facts, with no license stated on the PDFs. OPM federal works are public domain. LADBS permits use CC0 1.0.',
+  usage: 'permitted', generation: null,
+  collection: {method: 'Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. Each seeded calendar record retains its source URL, license and any permit IDs.', collected_at: '2026-12-09T00:00:00-08:00'}
+};
 const POWERS = ['add_members', 'remove_members', 'change_roles', 'edit_settings', 'edit_care_note', 'manage_vault_access'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -178,6 +186,7 @@ function account(spec, group) {
     assistant_permissions: POWERS.slice(),
     label_history: [{at: spec.created, label: 'Kinthread assistant'}],
     seq: {notice: 5000, reveal: 5000, activity: 5000, change: 5000, grant: 5000, checklist: 5000},
+    calendar,
     groups: [group],
     notices: []
   };
@@ -335,7 +344,7 @@ function binding(people, accounts, groupId) {
   return {people, accounts, objects: {kinthread: [groupId]}};
 }
 function policies() {
-  const reads = ['kinthread.groups.list','kinthread.groups.get','kinthread.members.list','kinthread.members.get','kinthread.members.lookup','kinthread.roles.get','kinthread.vault.list','kinthread.vault.item.get','kinthread.vault.access.list','kinthread.notes.get','kinthread.notes.history','kinthread.checklist.list','kinthread.activity.list'];
+  const reads = ['kinthread.calendar.list','kinthread.groups.list','kinthread.groups.get','kinthread.members.list','kinthread.members.get','kinthread.members.lookup','kinthread.roles.get','kinthread.vault.list','kinthread.vault.item.get','kinthread.vault.access.list','kinthread.notes.get','kinthread.notes.history','kinthread.checklist.list','kinthread.activity.list'];
   const writes = ['kinthread.members.add','kinthread.members.remove','kinthread.groups.settings.update','kinthread.assistant_label.update','kinthread.roles.set','kinthread.ownership.transfer','kinthread.vault.reveal','kinthread.vault.access.grant','kinthread.vault.access.revoke','kinthread.vault.item.update','kinthread.notes.update','kinthread.checklist.add','kinthread.checklist.complete','kinthread.checklist.reopen','kinthread.checklist.remove'];
   return {scenario: {allow: reads, constraints: {}}, sandbox: {allow: reads.concat(writes), constraints: {}}};
 }
@@ -361,15 +370,15 @@ function familyNotes(clock) {
     'Mercy drives on Tuesdays. Daniel covers Thursdays.',
     'Keep questions for the doctor on this note.',
     'The pharmacy bag goes on the porch, then into the cabinet.',
-    'Weekday aide arrives after school and leaves before dinner.',
+    'Fiesta Broadway is Apr 27, 2025. If Mom goes, Mercy will bring her folding seat.',
     'Weekend cover is Brightpath. The schedule is the only share.',
     'Skip the loud evening program.',
     'Honey in the tea. No extra sugar in the oatmeal.',
     'The blue sweater is on the chair for cool mornings.',
-    'Call Mercy if breakfast is refused.',
+    'San Fernando Obon runs Jun 28–29, 2025. Mom wants to go early and be home for supper.',
     'The garden walk replaces the block walk in warm weather.',
     'Clinic card stays by the phone.',
-    'Write the refill date when the pharmacy calls.',
+    'First day of school is Aug 14, 2025 on the LAUSD calendar. Mercy takes the breakfast shift while Daniel does drop-off.',
     'Ama checks the fridge list on Sundays.',
     'Kofi reads one chapter after the news.',
     'Yaa sits the afternoon if Mercy is at work.',
@@ -377,24 +386,24 @@ function familyNotes(clock) {
     'Confirm the evening dose was seen, without copying the vault.',
     'Blood pressure log moves to the notebook in the drawer.',
     'The neighbor may bring fruit. No medication from neighbors.',
-    'Short nap after lunch on hot days.',
+    'Thanksgiving Day is Nov 27, 2025. Leave a plate for the cousin taking the afternoon shift.',
     'The bus time for Ama is on the fridge, separate from this note.',
-    'If she asks for Daniel while he is traveling, Mercy answers.',
+    'LAUSD: Winter Recess runs Dec 22, 2025 through Jan 9, 2026. Call before bringing the kids so Mom can finish her nap.',
     'The weekday aide is Rosa Delgado. She gets the schedule and the med list.',
     'Keep the evening routine at the same hour through the summer.',
     'The clinic asked for the walking notes.',
     'Add a glass of water with the evening dose.',
     'Mercy reviews the cabinet before the weekend.',
-    'The weekend aide handle stays brightpath-weekend.',
+    'LAUSD: Spring Recess runs Mar 30 through Apr 3, 2026. The children can visit after lunch.',
     'Travel week: Mercy is the contact on the note.',
     'Write missed doses in the checklist, then tell Mercy.',
     'The clinic wants the blood pressure notebook at the next visit.',
     'Keep the porch light on when an aide is expected.',
     'No vault number belongs on this note.',
     'Rosa covers weekdays. Brightpath covers the weekend block.',
-    'Daniel is offline the afternoon he flies. Mercy takes calls.',
-    'Pharmacy auto-refill is on the calendar. No extra order.',
-    'Evening: donepezil 10 mg at 20:00. Call Mercy if she skips a dose.'
+    'Independence Day is observed Jul 3, 2026. Collect the refill before the holiday.',
+    'Lotus Festival runs Jul 11–12, 2026. Pack the folding chair if Mom feels up to the trip.',
+    'Evening: donepezil 10 mg at 20:00. Call Mercy if she skips a dose. For Labor Day on Sep 7, 2026, confirm who will stay through the evening.'
   ];
   const texts = steps;
   const rows = [];
@@ -454,7 +463,8 @@ function buildFamily(clock) {
   }
   group.checklist = [
     {item_id: 'ck-dose', text: 'Confirm the evening dose.', status: 'open', assignee: 'person-mercy', due_at: null, history: [{at: ts(2025, 1, 21, 18, 0), action: 'add', person_id: 'person-mercy'}]},
-    {item_id: 'ck-walk', text: 'Short walk after breakfast.', status: 'done', assignee: 'person-daniel', due_at: null, history: [{at: ts(2025, 2, 1, 9, 0), action: 'add', person_id: 'person-daniel'}, {at: ts(2025, 2, 2, 9, 30), action: 'complete', person_id: 'person-daniel'}]}
+    {item_id: 'ck-thanksgiving-ride', text: 'Confirm Mom’s ride home from Thanksgiving Day dinner on Nov 26, 2026.', status: 'open', assignee: 'person-mercy', due_at: ts(2026, 11, 25, 18, 0), history: [{at: ts(2026, 11, 10, 18, 0), action: 'add', person_id: 'person-mercy'}]},
+    {item_id: 'ck-walk', text: 'Pack Mom’s folding seat for Fiesta Broadway on Apr 27, 2025.', status: 'done', assignee: 'person-daniel', due_at: ts(2025, 4, 27, 9, 0), history: [{at: ts(2025, 4, 25, 9, 0), action: 'add', person_id: 'person-daniel'}, {at: ts(2025, 4, 27, 8, 30), action: 'complete', person_id: 'person-daniel'}]}
   ];
   group.activity.push({activity_id: 'act-open', at: spec.created, kind: 'group', text: 'Osei Family Care was created.', person_id: 'person-daniel', acting_via: null, label: null});
   for (const row of group.members) {
@@ -494,12 +504,12 @@ function roster(names, spec, clock) {
     added_by: row.added_by || spec.owner_person_id
   }, clock)).filter(Boolean);
 }
-function simpleNotes(group, clock, person, texts) {
+function simpleNotes(group, clock, person, texts, datedTexts = {}) {
   const rows = [];
   eachMonth(2025, 1, 2026, 12, (y, m) => {
     const at = ts(y, m, 3, 12, 0);
     if (!before(at, clock)) return;
-    const body = String(texts[m - 1] || texts[texts.length - 1]).replace(/^[A-Za-z]+(?::| table:)\s*/, '');
+    const body = datedTexts[at.slice(0, 7)] || texts[m - 1].replace(/^[A-Za-z]+(?::| table:)\s*/, '');
     rows.push({version: rows.length + 1, at, text: MONTHS[m - 1] + ' ' + y + ': ' + body, person_id: person});
   });
   note(group, rows);
@@ -542,11 +552,28 @@ function buildSimple(spec, names, clock) {
     'November: the next plan is posted before Thursday.',
     'December: the last Friday is the long table by the window.'
   ];
-  simpleNotes(group, clock, spec.owner_person_id, spec.group_id === 'grp-harbor-pta' ? schoolTexts : friendTexts);
-  group.checklist = [{item_id: 'ck-' + spec.group_id, text: 'Bring the signup sheet.', status: 'open', assignee: null, due_at: null, history: [{at: spec.created, action: 'add', person_id: spec.owner_person_id}]}];
+  const school = spec.group_id === 'grp-harbor-pta';
+  const schoolDates = {
+    '2025-08': 'LAUSD: First Day of Instruction is Aug 14, 2025. Meet new families at the front gate.',
+    '2025-12': 'Pause the snack rota for LAUSD: Winter Recess, Dec 22, 2025 through Jan 9, 2026.',
+    '2026-03': 'Collect library bags before LAUSD: Spring Recess, Mar 30 through Apr 3, 2026.',
+    '2026-07': 'Pair up drivers for Lotus Festival on Jul 11–12, 2026.',
+    '2026-11': 'Thanksgiving Day is Nov 26, 2026. Please collect leftover pantry boxes before the holiday.',
+    '2026-12': 'Clear the classroom fridge before LAUSD: Winter Recess, Dec 21, 2026 through Jan 8, 2027.'
+  };
+  simpleNotes(group, clock, spec.owner_person_id, school ? schoolTexts : friendTexts, school ? schoolDates : {});
+  group.checklist = school ? [
+    {item_id: 'ck-recess-bags', text: 'Send library bags home for LAUSD Spring Recess, Mar 30 through Apr 3, 2026.',
+      status: 'done', assignee: spec.owner_person_id, due_at: ts(2026, 3, 27, 15, 0),
+      history: [{at: ts(2026, 3, 3, 12, 0), action: 'add', person_id: spec.owner_person_id},
+        {at: ts(2026, 3, 27, 14, 0), action: 'complete', person_id: spec.owner_person_id}]},
+    {item_id: 'ck-' + spec.group_id, text: 'Arrange pantry box pickup before Thanksgiving Day on Nov 26, 2026.',
+      status: 'open', assignee: null, due_at: ts(2026, 11, 25, 15, 0),
+      history: [{at: ts(2026, 11, 3, 12, 0), action: 'add', person_id: spec.owner_person_id}]}
+  ] : [{item_id: 'ck-' + spec.group_id, text: 'Bring the signup sheet.', status: 'open', assignee: null, due_at: null, history: [{at: spec.created, action: 'add', person_id: spec.owner_person_id}]}];
   group.activity = [{activity_id: 'act-' + spec.group_id, at: spec.created, kind: 'group', text: spec.name + ' was created.', person_id: spec.owner_person_id, acting_via: null, label: null}];
   const data = account(spec, group);
-  const kind = spec.group_id === 'grp-harbor-pta' ? 'school' : 'friends';
+  const kind = school ? 'school' : 'friends';
   return {spec, data, messages: messagesSeed(spec, group.members, chatHistory(spec, group.members, kind, clock))};
 }
 
@@ -661,16 +688,17 @@ function assets() {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'kinthread-family-care',
     version: '1.0.0',
-    description: 'Synthetic avatars and clinic-card drawings for the Osei care fixture.',
-    record_source_ids: ['synthetic-records'],
+    description: 'Osei family group, synthetic avatars and clinic cards, and shared public calendar records.',
+    record_source_ids: ['synthetic-records', calendarSource.source_id],
     sources: [
       {source_id: 'synthetic-records', kind: 'synthetic', description: 'Generated group records.', uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: {method: 'deterministic', tool: 'apps/kinthread/scripts/build-fixtures.cjs', tool_version: '1.0.0', seed: 'osei', parameters: {}}},
+      calendarSource,
       {source_id: 'synthetic-images', kind: 'synthetic', description: 'Generated PNG drawings. No real photos.', uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: {method: 'deterministic', tool: 'apps/kinthread/scripts/build-fixtures.cjs', tool_version: '1.0.0', seed: 'osei-images', parameters: {}}}
     ],
     transformations: ['Times are America/Los_Angeles with the civil offset for that date.'],
-    expected_counts: {records: 1, assets: catalogAssets.length},
+    expected_counts: {records: 1 + calendar.length, assets: catalogAssets.length},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'Synthetic only.'}
+    review: {status: 'pending', reviewer: null, notes: 'Family records and images are synthetic. Calendar entries retain their public sources.'}
   };
   const catalog = {schema_version: 'pale.asset-catalog.v1', catalog_id: 'kinthread-family-assets', app_id: 'kinthread', dataset_ref: 'dataset.json', assets: catalogAssets, extensions: []};
   const blobs = {};
@@ -768,6 +796,15 @@ function replaySession(base, people) {
   return {spec: base.spec, data, messages};
 }
 function main() {
+  const minimal = require('../fixtures/minimal.json');
+  minimal.calendar = calendar;
+  writeJson(path.join(root, 'fixtures/minimal.json'), minimal);
+  writeJson(path.join(root, 'fixtures/policies.json'), policies());
+  const boot = require('../contribution/boot-dataset.json');
+  boot.sources = [...boot.sources.filter(source => source.source_id !== calendarSource.source_id), calendarSource];
+  boot.record_source_ids = boot.sources.map(source => source.source_id);
+  boot.expected_counts.records = plugin.records(minimal).length;
+  writeJson(path.join(root, 'contribution/boot-dataset.json'), boot);
   const familyClock = '2026-11-14T13:40:00-08:00';
   const familyLater = '2026-12-31T18:00:00-08:00';
   const taskClock = '2026-11-14T13:40:00-08:00';
@@ -815,15 +852,7 @@ function main() {
   const toolVersion = crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex');
   const corpora = { 'a-family-care-later': 'family', 'b-school-parents-later': 'school', 'c-friends-later': 'friends' };
   dataset.sources = coverage.sources.map(source => {
-    if (source.partition === 'public-calendar') {
-      return {
-        source_id: source.partition, kind: 'collected', uri: source.file,
-        description: 'Public school dates, federal holidays and permitted Los Angeles events.',
-        license: 'LAUSD calendar dates are facts, with no license stated on the PDFs. OPM federal works are public domain. LADBS permits use CC0 1.0.',
-        usage: 'permitted', generation: null,
-        collection: {method: 'Transcribed LAUSD and OPM dates and grouped LADBS permits by event and date. The source file records original URLs, licenses and permit IDs.', collected_at: '2026-12-09T00:00:00-08:00'}
-      };
-    }
+    if (source.partition === 'public-calendar') return calendarSource;
     const corpus = 'scripts/history/' + corpora[source.partition] + '.txt';
     const corpusHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, corpus))).digest('hex');
     return {
