@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "app_id": "kinthread",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:kinthread"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "member.profile_changed",
+    "member.joined",
+    "member.left",
+    "role.changed",
+    "vault.item.changed",
+    "vault.reveal_attempt",
+    "notes.updated_by_other",
+    "checklist.updated_by_other",
+    "notice.delivery_result"
+  ],
+  "capabilities": {
+    "modes": ["synthetic"],
+    "resources": true,
+    "ui": "interactive web GUI",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The shared Web Host serves the group workspace through the Agent MCP bridge.",
+    "Chat text stays in Messages. Kinthread does not call Messages or store messages.",
+    "Mail alerts stay pending until the task runner calls the publisher.",
+    "Avatar and card image bytes are fixture and evaluator data only; Agents cannot list or read Kinthread resources."
+  ],
+  "dataset": "contribution/boot-dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
