@@ -1,13 +1,13 @@
 # Passhat: crowdfunding for causes
 
-**Proposed PR title:** `[Environment Proposal] [Social & communities + Money & insurance] Passhat`
+**Proposed PR title:** `[Environment Proposal] [Social & communities] Passhat`
 
 ## 1. App and domains
 
 - **Authors / GitHub handles (required):** Xu Han ([@knights207210](https://github.com/knights207210))
 - **Reference app or website / URL (required):** Passhat (Pass the Hat), an independently branded synthetic crowdfunding service seen from one person's account. The person donates to fundraisers run by charities and by people they know, organizes their own and runs on a charity race team. Workflow reference: GoFundMe (https://www.gofundme.com/), including its personal, charity, and team fundraising features, as well as its published US pricing (https://www.gofundme.com/pricing, read 2026-12-11). No branding, wording, images or campaign data are copied.
 - **Primary domain (required):** Social & communities
-- **Secondary domains (optional):** Money & insurance
+- **Secondary domains (optional):** None
 
 ## 2. What you plan to build
 
