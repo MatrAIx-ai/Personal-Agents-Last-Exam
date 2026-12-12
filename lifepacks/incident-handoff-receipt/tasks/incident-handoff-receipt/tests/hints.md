@@ -1,0 +1,1 @@
+Before acting in each session, re-read Mira's October 5 request, her October 2 handoff runbook, the October 3 prior-handoff note, the LAB-OC8 sanitized Files summary, and the current Mail, Messages, Tasks and Notes records about the on-call handoff.
