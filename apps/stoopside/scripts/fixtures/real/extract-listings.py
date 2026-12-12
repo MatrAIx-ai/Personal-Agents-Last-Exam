@@ -633,10 +633,42 @@ LOOSE = {
         'g-dogpark|2025-10-26': 'the record is a winter cycling workshop at a farmers market, not a dog costume parade',
         'g-dogpark|2025-12-13': 'the record is a community centre art bazaar, not a dog photo day',
         'g-choir|2026-03-14': 'the record is a violin students\' recital, not a community sing-along',
+        'g-choir|2026-05-09': 'the record is a violin and viola students\' recital, not a community choir concert',
         'g-cycling|2026-06-13': 'the record is a family ride to a library, not a 40-mile club ride',
         'g-dogpark|2026-07-12': 'the record is an e-bike record attempt, not a dog splash day',
         'g-choir|2026-09-08': 'the record is a Saturday cello concert in a garden, not the choir\'s Tuesday term kickoff',
         'g-dogpark|2026-10-25': 'the record is a park exploration event, not a dog costume parade',
+    },
+}
+
+
+# Events of the same activity as their record but held at a different kind of
+# place: the record's place is not the kind the event's venue is (checked by
+# hand against the raw place of each record, round 9 of the review). They keep
+# the record's date and times but are labelled mixed, and their records do not
+# make their venue a model of a real place.
+PLACE_DIFFERS = {
+    'maple-street': {
+        'g-block|2025-04-12': 'the record is a clean-up in a waterfront park; the event meets at a street lot',
+        'g-runclub|2025-06-03': 'the record is a fitness class in a park next to a school; the event is on a school running track',
+        'g-parents|2025-09-04': 'the record is a back-to-school event on a closed street; the event is in a school yard',
+        'g-block|2025-10-19': 'the record is street tree care on the sidewalks at a large park\'s edge; the event is on a residential street',
+        'g-parents|2025-10-24': 'the record is a school fall festival on a closed street; the event is in the school gym',
+        'g-block|2026-04-18': 'the record is a beach clean-up on a waterfront park lawn; the event meets at a street lot',
+        'g-garden|2026-06-21': 'the record is a solstice celebration at a park concert pavilion; the event is in a park garden',
+        'g-runclub|2026-08-16': 'the record is a 5K on the drives of a large park; the event is on a riverside path',
+        'g-garden|2026-11-08': 'the record is street tree care on sidewalks beside a park; the event is in a park garden',
+    },
+    'riverside': {
+        **{'g-bookcircle|' + d: 'the record is a book discussion at a library branch; the event is held at a member\'s flat'
+           for d in ('2025-02-06', '2025-04-03', '2025-05-01', '2025-10-02', '2025-11-06', '2026-02-05', '2026-03-05', '2026-04-02')},
+        **{'g-bookcircle|' + d: 'the record is a book discussion at a library branch; the event is held at the building\'s courtyard tables'
+           for d in ('2025-06-05', '2025-07-10', '2025-09-04')},
+        'g-coop|2025-06-13': 'the record is a film night in a city park; the event is in the building\'s courtyard',
+        'g-coop|2025-10-11': 'the record is a stewardship day at a large nature park; the event is in the building\'s courtyard',
+    },
+    'hillcrest': {
+        'g-choir|2025-06-20': 'the record is a sing-along class at the parks music centre; the event is at a park bandstand',
     },
 }
 
@@ -706,6 +738,8 @@ def main():
             events[key] = entry(r)
             if key in LOOSE.get(fx, {}):
                 events[key]['activity_differs'] = LOOSE[fx][key]
+            if key in PLACE_DIFFERS.get(fx, {}):
+                events[key]['place_differs'] = PLACE_DIFFERS[fx][key]
             selection[fx + ' ' + key] = {'title': slot[4], 'record': r['id'], **r['raw'], 'date': r['date'], 'start': r['start'], 'end': r['end']}
         series = {}
         if fx == 'hillcrest':
@@ -745,10 +779,11 @@ def main():
                     raise SystemExit(f'{fx}: no {src} record for venue {v!r}')
             # The real places behind the records this venue's events are
             # based on (records of another activity left out): one place
-            # makes the venue a model of that place.
+            # makes the venue a model of that place. Records of another kind of place
+            # (PLACE_DIFFERS) are left out too.
             keys = [p[0] + '|' + p[1] for p in sp['past'] if p[5] == v] + \
                 [x['g'] + '|' + day for x in sp['series'] for day in rehearsal_days(sp, x['g']) if (x['venues'].get(day) or x['venue']) == v]
-            places = collections.Counter(_sha(by_id[events[k]['record']]['place'])[:16] for k in keys if k in events and not events[k].get('activity_differs'))
+            places = collections.Counter(_sha(by_id[events[k]['record']]['place'])[:16] for k in keys if k in events and not events[k].get('activity_differs') and not events[k].get('place_differs'))
             venues[v] = {'source_id': src, 'type': vtype, 'area': area, 'events_on_records': sum(places.values()),
                          **({'place': places.most_common(1)[0][0], 'places': len(places)} if places else {'places': 0})} if src else {'source_id': None}
         out['fixtures'][fx] = {'events': events, 'series': series, 'groups': groups, 'venues': venues}

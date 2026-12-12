@@ -108,8 +108,10 @@ module.exports = {
   pending: [],
   // [group, date, start, hours, title, venue, capacity, guest_limit, options]
   // The co-op meets on weekend days and weeknight evenings, the Otters around
-  // Saturday games, and the book circle on the first Thursday of every month
-  // (a week later when that falls in a holiday week). Options: `yes` lists
+  // Saturday games, and the book circle once a month on a Thursday. Past book
+  // nights take the day of the real branch library discussion they are based
+  // on (scripts/real-listings.cjs); the upcoming ones are on the second
+  // Thursday, the day that discussion keeps. Options: `yes` lists
   // members a post names as being there; `openBy` is a day by which RSVPs were
   // already open (a post says so); `moved` is how many minutes later than first
   // posted the event was held; `cancelled` is when it was called off.
@@ -167,8 +169,8 @@ module.exports = {
       open: '2026-04-15T09:41:00-05:00', close: '2026-05-15T12:00:00-05:00', hosts: [4, 6], created: '2026-04-13T10:13:00-05:00', stepHours: 6,
       rsvps: [[4, 'yes', 1, 1], [6, 'yes', 1, 2], [13, 'yes', 1, 1], [17, 'yes', 0, 2], [19, 'yes', 1, 1], [26, 'yes', 1, 2]]},
     {id: 'e-0203', g: K, title: 'May book night: The Overstory', description: 'We discuss the first half. Tea and cake at Pippa\'s.',
-      start: '2026-05-07T19:00:00-05:00', end: '2026-05-07T21:00:00-05:00', venue: 'Pippa\'s flat, Building C 4F', capacity: 12, guest_limit: 1,
-      open: '2026-04-09T07:55:00-05:00', close: '2026-05-06T18:00:00-05:00', hosts: [5], created: '2026-04-07T20:22:00-05:00', stepHours: 6,
+      start: '2026-05-14T19:00:00-05:00', end: '2026-05-14T21:00:00-05:00', venue: 'Pippa\'s flat, Building C 4F', capacity: 12, guest_limit: 1,
+      open: '2026-04-09T07:55:00-05:00', close: '2026-05-13T18:00:00-05:00', hosts: [5], created: '2026-04-07T20:22:00-05:00', stepHours: 6,
       rsvps: [[5, 'yes', 0, 0], [9, 'yes', 1, 0], [14, 'yes', 0, 0], [18, 'yes', 0, 0], [22, 'yes', 1, 0], [25, 'yes', 0, 0], [31, 'yes', 0, 0],
         [34, 'yes', 1, 0], [41, 'yes', 0, 0], [1, 'waitlist', 1, 0], [10, 'waitlist', 0, 0], [44, 'waitlist', 0, 0]]},
     {id: 'e-0204', g: C, title: 'Bike room cleanout', description: 'Tag your bike by April 24; untagged bikes go to the donation rack.',
@@ -184,8 +186,8 @@ module.exports = {
       open: '2026-04-14T09:08:00-05:00', close: '2026-04-28T12:00:00-05:00', hosts: [4], created: '2026-04-13T11:09:00-05:00',
       rsvps: [[4, 'yes', 0, 0], [6, 'yes', 0, 0], [8, 'yes', 0, 0], [57, 'yes', 0, 0]]},
     {id: 'e-0207', g: K, title: 'June book night: The Overstory, part two', description: 'We finish the book. Courtyard if dry.',
-      start: '2026-06-04T19:00:00-05:00', end: '2026-06-04T21:00:00-05:00', venue: 'Courtyard tables', capacity: 16, guest_limit: 1,
-      open: '2026-05-08T11:14:00-05:00', close: '2026-06-03T18:00:00-05:00', hosts: [5, 9], created: '2026-04-18T20:26:00-05:00', rsvps: []},
+      start: '2026-06-11T19:00:00-05:00', end: '2026-06-11T21:00:00-05:00', venue: 'Courtyard tables', capacity: 16, guest_limit: 1,
+      open: '2026-05-15T11:14:00-05:00', close: '2026-06-10T18:00:00-05:00', hosts: [5, 9], created: '2026-04-18T20:26:00-05:00', rsvps: []},
   ],
   // [id, event (ID or [group, title, year]), title, lock, [[slot, label, quantity, [claims]]], first claim]
   sheets: [
@@ -204,7 +206,7 @@ module.exports = {
     ['s-0032', 'e-0202', 'Picnic snack rota', '2026-05-14T20:00:00-05:00',
       [['fruit', 'Orange slices', 2, [13]], ['drinks', 'Water and juice boxes', 2, []], ['treats', 'Team treats', 1, [19]], ['setup', 'Canopy setup', 2, [6]]],
       '2026-04-16T09:00:00-05:00'],
-    ['s-0033', 'e-0203', 'Book night treats', '2026-05-06T18:00:00-05:00',
+    ['s-0033', 'e-0203', 'Book night treats', '2026-05-13T18:00:00-05:00',
       [['cake', 'Cake', 1, [5]], ['tea', 'Tea and milk', 1, [9]], ['snacks', 'Savory snacks', 2, [22]]], '2026-04-10T09:00:00-05:00'],
   ],
   swaps: [

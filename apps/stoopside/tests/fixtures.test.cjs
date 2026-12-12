@@ -241,10 +241,13 @@ test('the committed coverage report (evidence/coverage.json and .md) matches a f
       for (const x of s.provenance[l].list) assert.ok(ids.includes(x.record), `${s.source_id}: ${x.record} is counted ${l} but not labelled so`);
     }
     assert.equal(s.provenance.synthetic.records + s.provenance.mixed.records + s.provenance.real.records, s.history_records_in_window);
-    // Real (anonymised) events are most of the past events in the window
-    // (see README, Data).
+    // Past events in the window rest on real records: at least nine in ten
+    // are real or mixed, and at least a quarter are real (anonymised). The
+    // ninth review relabelled as mixed the events held at another kind of
+    // place than their record, which lowered the real share (see README, Data).
     const past = s.past_events_in_window, n = past.real + past.mixed + past.synthetic;
-    assert.ok(past.real / n > 0.5, `${s.source_id}: ${past.real} of ${n} past events are real`);
+    assert.ok((past.real + past.mixed) / n >= 0.9, `${s.source_id}: ${past.real + past.mixed} of ${n} past events are real or mixed`);
+    assert.ok(past.real / n >= 0.25, `${s.source_id}: ${past.real} of ${n} past events are real`);
     for (const m of Object.keys(s.events_by_month.real)) {
       const v = Object.fromEntries(['real', 'mixed', 'synthetic'].map(l => [l, s.events_by_month[l][m]]));
       if (v.real + v.mixed + v.synthetic) assert.ok(v.real + v.mixed > v.synthetic, `${s.source_id} ${m}: real or mixed events are not the majority`);
