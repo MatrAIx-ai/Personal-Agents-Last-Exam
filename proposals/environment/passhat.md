@@ -1,6 +1,6 @@
 # Passhat: crowdfunding for causes
 
-**Proposed PR title:** `[Environment Proposal] [Social & communities] Passhat`
+**Proposed PR title:** `[Environment Proposal] [Social & communities] Passhat (GoFundMe-inspired)`
 
 ## 1. App and domains
 
