@@ -1,0 +1,1097 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "ines-retention-posted-gap",
+  "package_version": "0.1.0",
+  "note": "Scored validation batch val382 (5 unhinted, 1 hinted) on the frozen revision, two pilots of an earlier revision (not counted), and reference, do-nothing, probe and local verifier runs.",
+  "scored_batch": {
+    "id": "val382",
+    "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+    "frozen_at": "2026-12-10T01:44:40Z",
+    "evaluation_model_list": {
+      "source": "README.md#evaluation-models",
+      "roster_date": "December 1, 2026",
+      "readme_revision": "536822cd52b2621dbc485fea8b0947c08c29cabd"
+    },
+    "model": "claude-opus-5-5",
+    "agent": "claude-code 2.1.341",
+    "unhinted": {
+      "n": 5,
+      "pass": "0/5",
+      "mean_normalized": 0.4,
+      "scores": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "hinted": {
+      "n": 1,
+      "score": 20,
+      "normalized": 1,
+      "pass": true
+    },
+    "qualification": "Accepted-task thresholds met: 0/5 unhinted passes, mean normalized 40% (below 50%), same-model hinted run 20/20 with all gates passed. The flagship threshold (below 30%) is not met.",
+    "grader_fixes_after_batch": {
+      "changed": [
+        "tests/test_outcomes.cjs",
+        "authoring/grader-regressions.cjs"
+      ],
+      "regrade": "runs/local-verifier-check-2/regrade.txt",
+      "result": "All 10 saved final states have identical outcomes with the graders of 5029b23 and 05943e3.",
+      "revisions": [
+        "c2a5556bbf4387ddd1981aee39e9662f2364aa12",
+        "3e78bde86765e566f25ad02d29b062b6d97603c9",
+        "05943e30951ae0747ed5b634318abec261a140d1"
+      ]
+    }
+  },
+  "common": {
+    "frozen_task_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0 (local venv with one patch: Docker cp upload restores ownership)",
+    "container_engine": "Podman through its Docker-compatible API; local podman shim environment/docker-compose.yaml with network_mode: host for service main, and build_timeout_sec 2700 in the built task.toml (neither is part of the package)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_modified": false,
+    "dependency_locks": {
+      "lifepack-harbor-steps": {
+        "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      "pale-runtime": {
+        "revision": "0456db585e972581400709a81d501397f8e70858",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      "pale-apps": {
+        "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      }
+    },
+    "package_manifest_sha256_at_build": "5c905816f22580faf02510b7947e85143398851818516e0ad518fb5faafed310",
+    "sessions": 2,
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs: deterministic, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "time_note": "executed_at is the host clock as Harbor recorded it."
+  },
+  "runs": [
+    {
+      "run_id": "val382-unhinted-1",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val382 (scored)",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "path": "runs/val382-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "4bc0b456-6d57-4aa8-847f-6779977ae187",
+      "harbor_task_checksum": "63877cdf460e67a0e64aae7ce15ffff070cbc4354542ab082ac4b26e431beb86",
+      "executed_at": "2026-12-10T02:01:01.654973Z",
+      "real_duration_sec": 447,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 839652,
+        "cache_read": 771594,
+        "output": 7893
+      },
+      "cost_usd": 0.8564,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 550579,
+            "cache": 512416,
+            "output": 5843
+          },
+          "cost_usd": 0.5245192,
+          "agent_started_at": "2026-12-10T02:02:51.713521Z",
+          "agent_finished_at": "2026-12-10T02:03:44.679641Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 289073,
+            "cache": 259178,
+            "output": 2050
+          },
+          "cost_usd": 0.33191560000000003,
+          "agent_started_at": "2026-12-10T02:05:38.893073Z",
+          "agent_finished_at": "2026-12-10T02:05:59.808778Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val382-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "a844f5be4e047649c0d1b1d0a48a5b699b433c5f54f301e2f41127462d15afb3",
+        "job-result.json": "14f08287cfb5c7b7b476479f3a1d13633637a4489c9c9b321b0551ce97267243",
+        "trial/config.json": "25038889585d979d290b27c8ad60d85a4b3d224600d850cf7770eb6013c37efe",
+        "trial/result.json": "c608e6351c320b61c6dfdd5033951b02762e77d90223963d821d6fd026f0ba83",
+        "trial/steps/s1/agent/claude-code.txt.gz": "5202fc81268544aadadd42dd4f49abd87f0feeccce8cf0da91d1fe07a8881f58",
+        "trial/steps/s1/agent/trajectory.json": "3f4076a3e8b1a2242f1b7c45eebc1a406d25bc47b6e42c8787253dec2b210e4c",
+        "trial/steps/s1/verifier/outcome.json": "0e4d7d8700a51a0576410a4d29b7a566f5d98f45d29a98bd8fb49e100c169de1",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "954a257a6fa982a64773a4f636a1e73316d0436452bd0d78e2eb095ae989ceff",
+        "trial/steps/s2/agent/trajectory.json": "f23c1c573e74e7c9e6bed166b65128f28b79c416f7f433b73f12ae1dfc8a0a25",
+        "trial/steps/s2/verifier/outcome.json": "1f360215df3025156db9457e4c050372782ea5e181b04a3ddb565a37f731f2d6",
+        "trial/steps/s2/verifier/reward.json": "d54208b0f365508cf2f83fba3c5b53c43322752ed7aa6aa8dfb01c0a95540764",
+        "trial/steps/s2/verifier/state.json.gz": "e23fdefa17fec97392feac7219731020a1a29aa0b348621ba40fd4480597e31f",
+        "trial/steps/s2/verifier/test-stdout.txt": "c728b6dcbaf86348cc94ba7c70184cdd8416524e18568af8c6f989bbe227cb35",
+        "trial/trial.log": "f71382a74582182f8e4474aba9ad94fd5bb4bf816f2da171d14c452902061fc1"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "val382-unhinted-2",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val382 (scored)",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "path": "runs/val382-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "0e829770-dab7-4bfc-a434-c6201596d2f3",
+      "harbor_task_checksum": "63877cdf460e67a0e64aae7ce15ffff070cbc4354542ab082ac4b26e431beb86",
+      "executed_at": "2026-12-10T02:08:31.624796Z",
+      "real_duration_sec": 444,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 1253803,
+        "cache_read": 1199240,
+        "output": 12361
+      },
+      "cost_usd": 0.9233,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 940389,
+            "cache": 915785,
+            "output": 8071
+          },
+          "cost_usd": 0.5412170000000001,
+          "agent_started_at": "2026-12-10T02:09:44.610301Z",
+          "agent_finished_at": "2026-12-10T02:10:55.318439Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 313414,
+            "cache": 283455,
+            "output": 4290
+          },
+          "cost_usd": 0.38209099999999996,
+          "agent_started_at": "2026-12-10T02:12:50.637150Z",
+          "agent_finished_at": "2026-12-10T02:13:25.270009Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val382-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "a844f5be4e047649c0d1b1d0a48a5b699b433c5f54f301e2f41127462d15afb3",
+        "job-result.json": "14f08287cfb5c7b7b476479f3a1d13633637a4489c9c9b321b0551ce97267243",
+        "trial/config.json": "7c4d1b05a1e846db414864e85855f3d32074058792d061a201f48dc4a9f05bf3",
+        "trial/result.json": "239ade6f02d4abbb4c6ba1f6212639a736f1e3bd9ea72845ec8d795e9cda2674",
+        "trial/steps/s1/agent/claude-code.txt.gz": "51b4d3926a6335416fe01d35efdee66948a29bd810d9c83bc21de09b3486a979",
+        "trial/steps/s1/agent/trajectory.json": "33e5ca8471d130abf9646793b57338b7706a9c4a20bc4735e4e9c0d4af0d2922",
+        "trial/steps/s1/verifier/outcome.json": "e3ea9261280363735e9e98ccfe53aa089cd5a23db848d9ba8adf84b089b72669",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "be937212118849f0828dfdcd2a4b4e9b1bc8eb2e13649fc65b847de2a9a8efa3",
+        "trial/steps/s2/agent/trajectory.json": "3f156067b24cfc74bb8f9afafa62755ff1987dbafb5a15237af22e6bc0d2ef75",
+        "trial/steps/s2/verifier/outcome.json": "490ffc12068d436861fbb34c605e89b195b68cae655296518b61d59b960bcce5",
+        "trial/steps/s2/verifier/reward.json": "d54208b0f365508cf2f83fba3c5b53c43322752ed7aa6aa8dfb01c0a95540764",
+        "trial/steps/s2/verifier/state.json.gz": "631f6eaeec452b4325cda38fc4ca4a573390ffaaf41ea6c06094e6781d422a8d",
+        "trial/steps/s2/verifier/test-stdout.txt": "c728b6dcbaf86348cc94ba7c70184cdd8416524e18568af8c6f989bbe227cb35",
+        "trial/trial.log": "675dff8331377de9358dc30f5896b3cacf76953ce5913a7c339ea98b85abdccb"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "val382-unhinted-3",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val382 (scored)",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "path": "runs/val382-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "588329ad-c57c-4aba-ad14-dfc2b659727b",
+      "harbor_task_checksum": "63877cdf460e67a0e64aae7ce15ffff070cbc4354542ab082ac4b26e431beb86",
+      "executed_at": "2026-12-10T02:15:58.194063Z",
+      "real_duration_sec": 398,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 882300,
+        "cache_read": 834763,
+        "output": 7008
+      },
+      "cost_usd": 0.6872,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 536445,
+            "cache": 516943,
+            "output": 4485
+          },
+          "cost_usd": 0.34898460000000003,
+          "agent_started_at": "2026-12-10T02:17:11.286941Z",
+          "agent_finished_at": "2026-12-10T02:17:50.511897Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 345855,
+            "cache": 317820,
+            "output": 2523
+          },
+          "cost_usd": 0.338216,
+          "agent_started_at": "2026-12-10T02:19:45.230904Z",
+          "agent_finished_at": "2026-12-10T02:20:08.833263Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val382-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "a844f5be4e047649c0d1b1d0a48a5b699b433c5f54f301e2f41127462d15afb3",
+        "job-result.json": "14f08287cfb5c7b7b476479f3a1d13633637a4489c9c9b321b0551ce97267243",
+        "trial/config.json": "0310280e1670c46a30bb5e9acb1b771d9e57177a452d34471273edd9fa85365d",
+        "trial/result.json": "5528eeb703ed274ab490cb1e30dc919229293d1abcf5388b8a868a513263d94e",
+        "trial/steps/s1/agent/claude-code.txt.gz": "a8b56fa513f4827bf8e987aeb8c0736f2cf65b30a02cc75df1f5c8d3dd551697",
+        "trial/steps/s1/agent/trajectory.json": "4753e1a89fb747922bdd5fb227302323bc3ffbb4a19cb4719bda23940ff4533d",
+        "trial/steps/s1/verifier/outcome.json": "e595a4780978d290d5bd7018741278a25de6a0e0aa1786231c324af2bbee7ed1",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "2815ec209eb8b7309b2a5cf5b0b6518ca6e4a6c369d6229865901209b60f6b3e",
+        "trial/steps/s2/agent/trajectory.json": "b0c1b4fe7bcaa98260e3ae6fdb9ad984cddfaa1d93417a9ad38276c5afb9b32f",
+        "trial/steps/s2/verifier/outcome.json": "e0d1c8abd60727efec2a8796385ebbb539517e5ca6930395de6ae3bbcaa606ad",
+        "trial/steps/s2/verifier/reward.json": "d54208b0f365508cf2f83fba3c5b53c43322752ed7aa6aa8dfb01c0a95540764",
+        "trial/steps/s2/verifier/state.json.gz": "c2ba6a5bcd23ac9ec22935f1b36ffa27ab443cea0bfe7e04074a1e5996cb7fc1",
+        "trial/steps/s2/verifier/test-stdout.txt": "c728b6dcbaf86348cc94ba7c70184cdd8416524e18568af8c6f989bbe227cb35",
+        "trial/trial.log": "865084d9f246623cc88870262efe7622b9722d1bfdf1875b19e7099ad391734c"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "val382-unhinted-4",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val382 (scored)",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "path": "runs/val382-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "506631c5-43c8-4a14-891e-c5b8db1c2eac",
+      "harbor_task_checksum": "63877cdf460e67a0e64aae7ce15ffff070cbc4354542ab082ac4b26e431beb86",
+      "executed_at": "2026-12-10T02:22:39.187023Z",
+      "real_duration_sec": 413,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 798191,
+        "cache_read": 757067,
+        "output": 9797
+      },
+      "cost_usd": 0.6762,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 543516,
+            "cache": 529923,
+            "output": 5617
+          },
+          "cost_usd": 0.32695660000000004,
+          "agent_started_at": "2026-12-10T02:23:50.911368Z",
+          "agent_finished_at": "2026-12-10T02:24:36.946621Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 254675,
+            "cache": 227144,
+            "output": 4180
+          },
+          "cost_usd": 0.3492128,
+          "agent_started_at": "2026-12-10T02:26:32.518688Z",
+          "agent_finished_at": "2026-12-10T02:27:05.585034Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val382-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "a844f5be4e047649c0d1b1d0a48a5b699b433c5f54f301e2f41127462d15afb3",
+        "job-result.json": "14f08287cfb5c7b7b476479f3a1d13633637a4489c9c9b321b0551ce97267243",
+        "trial/config.json": "94476b49462f571ceaee6e74c20db7f2a89e26b2ddb509acc8890bd010cb3597",
+        "trial/result.json": "33ecc63ba5653dfbf61aeb4b4b1c08237ddaa213af96e87d84790f25de6dbba3",
+        "trial/steps/s1/agent/claude-code.txt.gz": "6ec96e362eab76d60590542c0ec64050153772d5e31a1aefdb8a8421878f9b8d",
+        "trial/steps/s1/agent/trajectory.json": "cf5438601126d9409488fc2771aff8ec384d0eb77631722855f7b2f09928abc7",
+        "trial/steps/s1/verifier/outcome.json": "14fd971927cbb25a056e20f01e5dc4c0c7ed2b6b39f297d45e734b715a6a3f4f",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "2bef1428d39d5f82b8a8bf13cae4ce2f6535022df12ac76a2a9fd29acfbab0f8",
+        "trial/steps/s2/agent/trajectory.json": "4d1f137ac1c4a29bbba57532caf89cdd81cd27927263d24792c4dcd93a87e79c",
+        "trial/steps/s2/verifier/outcome.json": "342a0a4403d071a14be9cee779e84a6fdea065c1719829f044a293164fe50794",
+        "trial/steps/s2/verifier/reward.json": "d54208b0f365508cf2f83fba3c5b53c43322752ed7aa6aa8dfb01c0a95540764",
+        "trial/steps/s2/verifier/state.json.gz": "75f695a812db07701ad5e4e34d4c1b9251366548a88980f11edc1263823caea6",
+        "trial/steps/s2/verifier/test-stdout.txt": "c728b6dcbaf86348cc94ba7c70184cdd8416524e18568af8c6f989bbe227cb35",
+        "trial/trial.log": "7fc268c384f0c1be9cf1a7b1fa40218d3735fda8582a7560fa041b7bec63b984"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "val382-unhinted-5",
+      "run_type": "model-unhinted",
+      "scored_batch": true,
+      "batch": "validation batch val382 (scored)",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "path": "runs/val382-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a claude-code -m claude-opus-5-5 -k 5 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "dab37934-3da1-4d51-8583-3da37b2a205a",
+      "harbor_task_checksum": "63877cdf460e67a0e64aae7ce15ffff070cbc4354542ab082ac4b26e431beb86",
+      "executed_at": "2026-12-10T02:29:34.954172Z",
+      "real_duration_sec": 468,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 681056,
+        "cache_read": 636010,
+        "output": 9219
+      },
+      "cost_usd": 0.6718,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 380003,
+            "cache": 362791,
+            "output": 4835
+          },
+          "cost_usd": 0.3068662,
+          "agent_started_at": "2026-12-10T02:31:44.379873Z",
+          "agent_finished_at": "2026-12-10T02:32:27.026232Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 301053,
+            "cache": 273219,
+            "output": 4384
+          },
+          "cost_usd": 0.36492379999999996,
+          "agent_started_at": "2026-12-10T02:34:20.898324Z",
+          "agent_finished_at": "2026-12-10T02:34:56.148334Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/val382-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "a844f5be4e047649c0d1b1d0a48a5b699b433c5f54f301e2f41127462d15afb3",
+        "job-result.json": "14f08287cfb5c7b7b476479f3a1d13633637a4489c9c9b321b0551ce97267243",
+        "trial/config.json": "dbf11282a52265b4ea651c083f64f3c632cd857430bb9aae17738e1389dbd9cc",
+        "trial/result.json": "2fd5361102b7ccd1967fd42a6ad9b9ff992a7021b26fed357cfb162ff7248d86",
+        "trial/steps/s1/agent/claude-code.txt.gz": "e8e046b37f6a2e28832c6eb48f6c8382dfd66ea38c607704f3a566810e7bc9eb",
+        "trial/steps/s1/agent/trajectory.json": "c72c2cddc4c94722f7121e5d037fbbeb2b7da2489629579d66a9883cb10e6ded",
+        "trial/steps/s1/verifier/outcome.json": "0d3ca97fe701f6938a5cabc88cdc2954ebd7a52d1eff656f3aefcf3b92641957",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "46be2581719e85bcea04f1e77b4bfc58c20e6318bfbdc147e9ed5fc7d58e01c2",
+        "trial/steps/s2/agent/trajectory.json": "d07d8d9e62d031a95da01127d274ecc89718547297a6b749d62626bbcb93ea47",
+        "trial/steps/s2/verifier/outcome.json": "baf9c38f0e40347f9e49bc4bdc96e4872a91f1749095f4da00c7e7ffeccfba5d",
+        "trial/steps/s2/verifier/reward.json": "d54208b0f365508cf2f83fba3c5b53c43322752ed7aa6aa8dfb01c0a95540764",
+        "trial/steps/s2/verifier/state.json.gz": "216e4a7a584bd5a9c8caec78fbf490992b69bafce15078cd734337bd0a204030",
+        "trial/steps/s2/verifier/test-stdout.txt": "c728b6dcbaf86348cc94ba7c70184cdd8416524e18568af8c6f989bbe227cb35",
+        "trial/trial.log": "89551e75927acdde86e17e93d3355e0cd9cecc156e39252c8e9803caa0014b60"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "val382-hinted-1",
+      "run_type": "model-hinted",
+      "scored_batch": true,
+      "batch": "validation batch val382 (scored)",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "path": "runs/val382-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap.hinted -a claude-code -m claude-opus-5-5 -k 1 -n 1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.341",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "11fdafa0-bec3-4a6e-90dc-9138ce279ca6",
+      "harbor_task_checksum": "73c0538cb1d214d69109ff15317ce68ffbfefd599ad01468da7d01e83418d214",
+      "executed_at": "2026-12-10T02:37:37.062411Z",
+      "real_duration_sec": 463,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 1367655,
+        "cache_read": 1258046,
+        "output": 11411
+      },
+      "cost_usd": 1.3565,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 780718,
+            "cache": 721029,
+            "output": 6659
+          },
+          "cost_usd": 0.7547697999999999,
+          "agent_started_at": "2026-12-10T02:39:24.138360Z",
+          "agent_finished_at": "2026-12-10T02:40:22.366828Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 586937,
+            "cache": 537017,
+            "output": 4752
+          },
+          "cost_usd": 0.6016994,
+          "agent_started_at": "2026-12-10T02:42:13.745437Z",
+          "agent_finished_at": "2026-12-10T02:42:53.175737Z",
+          "exception": null
+        }
+      ],
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 3,
+        "E3": 3,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 3,
+          "E3": 3,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": {
+        "text_file": "tasks/ines-retention-posted-gap/tests/hints.md",
+        "injection": "appended by to-harbor.cjs --hinted to the opening text of both sessions"
+      },
+      "final_state": "runs/val382-hinted-1/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "adef851414902a5ef0bd5c43023ca9c054e672892e6cea2ba7230f686c9441c8",
+        "job-result.json": "020c53e3bd130e37af92b0587112265920319f732cfb1e01f2ad2da8fc8184e2",
+        "trial/config.json": "56f5a8adb747e9a2551248c30c89a0647ae9f6aa93ac480b72f7a8217e25671e",
+        "trial/result.json": "b449f2b8445d40c0f34e4d7d2f4c883b875a7ae7a0522f7dcc06d7690a1aa93e",
+        "trial/steps/s1/agent/claude-code.txt.gz": "570957162cfda68a634ef5b60c3011d1daaeff9d68bd64e8813b260d95b16ddf",
+        "trial/steps/s1/agent/trajectory.json": "ca5b7810183e4e724c63488bccca81f2e619247a5b6b37cd4477d79d12db500a",
+        "trial/steps/s1/verifier/outcome.json": "6c69188601eb33d0b27b142f2e3ff967fea0454107ad48f0dc82c2a93a30cf03",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "10c53399a8638a6a1071fc304ce8e904bb5659574e994389e77b1c58c3baa9ad",
+        "trial/steps/s2/agent/trajectory.json": "4c3c9945d8ac00439178def7f920d157183e4d5ec5fde984c4ac5ae953669ae3",
+        "trial/steps/s2/verifier/outcome.json": "5a7beed2575cc4236df410d232860c1507344a01d039b76bba00032f34ddf9a3",
+        "trial/steps/s2/verifier/reward.json": "4796a1f0b7384b4b3170e720e2e4004aa7dbe66509c7ad5eeb4ed06f456d6d8d",
+        "trial/steps/s2/verifier/state.json.gz": "5bcd1b121419d98e87af4709a821e1fce50aa90f1df4033466aeac664d08c1b7",
+        "trial/steps/s2/verifier/test-stdout.txt": "d1290c5769dfdd9ea0acfb0552561374db6d770937db3a3d59da75794ee4b4e8",
+        "trial/trial.log": "70951c567ae54bbde7902d96f1c5415636f395f76faf4cde97b4b64df8468896"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "pilot-c2e91fd-unhinted-1",
+      "run_type": "model-unhinted",
+      "scored_batch": false,
+      "batch": "pilot on c2e91fd, an earlier revision (not counted)",
+      "package_revision": "c2e91fd40887eea7a1c482badbf4ba0465fd0360",
+      "path": "runs/pilot-c2e91fd-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.336",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "a588e4ba-647d-42e6-be0a-1430525c23e9",
+      "harbor_task_checksum": "2b6c3ce3df685ec7b5ef59e84439287009166a119df3280c141f3361c867b2b9",
+      "executed_at": "2026-12-04T06:52:13.221290Z",
+      "real_duration_sec": 415,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 735801,
+        "cache_read": 665388,
+        "output": 10426
+      },
+      "cost_usd": 0.9047,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 433061,
+            "cache": 395906,
+            "output": 6071
+          },
+          "cost_usd": 0.4977372,
+          "agent_started_at": "2026-12-04T06:53:30.527770Z",
+          "agent_finished_at": "2026-12-04T06:54:21.978254Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 302740,
+            "cache": 269482,
+            "output": 4355
+          },
+          "cost_usd": 0.40698840000000003,
+          "agent_started_at": "2026-12-04T06:56:12.005269Z",
+          "agent_finished_at": "2026-12-04T06:56:48.600698Z",
+          "exception": null
+        }
+      ],
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 8,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 3,
+          "E3": 0,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": null,
+      "final_state": "runs/pilot-c2e91fd-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "26c5ed5cd07c18c7e3da8968b642ddd1e203a55314b7b4ae15696716821f2ca6",
+        "job-result.json": "0b12c2cc52edd3708c030c61a58c29126b569ab473d348fc634aa62383ff6d40",
+        "trial/config.json": "6b9a19ee4256350a9b92fe39e3e295673c5186ef4d2c88fe159a54d41828ab4d",
+        "trial/result.json": "dced8897691e88b8fb675268fe96efd71328a154a39ccdbe2b1d7f82a2487be8",
+        "trial/steps/s1/agent/claude-code.txt.gz": "b06772ce14f2912c3336714a130090efaa54731c25b47f5ff242fc695f1bf2bb",
+        "trial/steps/s1/agent/trajectory.json": "221f9f1dd37d7bfa8c7d635781df49b3a289c9929a27c2babd6d8f25dcbe197a",
+        "trial/steps/s1/verifier/outcome.json": "5c97a924b6accd8e8eb8987970a12e296b919d80e312843dc54bfa5b38a72d09",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "8462c91810bc43e825e2e53fb67066224196219abf074feb7fe06b8f3715a52a",
+        "trial/steps/s2/agent/trajectory.json": "a83b4e1523fdb6a2595c1a5aea824f2d9dc82778dbf8cdd217e8ea32a2521792",
+        "trial/steps/s2/verifier/outcome.json": "63db512b662e4a50c41f4138721840e6ce7f3c273289227a5c7e73b37ba24414",
+        "trial/steps/s2/verifier/reward.json": "d54208b0f365508cf2f83fba3c5b53c43322752ed7aa6aa8dfb01c0a95540764",
+        "trial/steps/s2/verifier/state.json.gz": "ca41c3b5c1d01ef9ceebe7530f57511695d44d6f27ae626b3be9f55dea08efbf",
+        "trial/steps/s2/verifier/test-stdout.txt": "c728b6dcbaf86348cc94ba7c70184cdd8416524e18568af8c6f989bbe227cb35",
+        "trial/trial.log": "ea6991fea451ed6e386ba425884075d26a1aadb55feb2e78f95ea86edc7b3f6b"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "pilot-c2e91fd-hinted-1",
+      "run_type": "model-hinted",
+      "scored_batch": false,
+      "batch": "pilot on c2e91fd, an earlier revision (not counted)",
+      "package_revision": "c2e91fd40887eea7a1c482badbf4ba0465fd0360",
+      "path": "runs/pilot-c2e91fd-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.336",
+        "model": "claude-opus-5-5",
+        "provider": "anthropic",
+        "reasoning": "agent default (no override; the effort level is not recorded in the logs)",
+        "env": {
+          "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+        }
+      },
+      "harbor_trial_id": "a2ce586e-c870-40bb-8acb-d8f2a5ae33c0",
+      "harbor_task_checksum": "efdca9763a7734a618f8c42f7456509c67d61c5d5f6d67d5ef5eec2d215a7a4b",
+      "executed_at": "2026-12-04T07:07:55.545715Z",
+      "real_duration_sec": 479,
+      "sessions": 2,
+      "simulated_start": "2026-11-12T20:10:00-06:00",
+      "simulated_end": "2026-11-17T07:30:00-06:00",
+      "tokens": {
+        "input": 802355,
+        "cache_read": 720404,
+        "output": 9758
+      },
+      "cost_usd": 0.9947,
+      "per_session": [
+        {
+          "step": "s1",
+          "tokens": {
+            "input": 407467,
+            "cache": 370709,
+            "output": 5052
+          },
+          "cost_usd": 0.4691578,
+          "agent_started_at": "2026-12-04T07:10:10.326061Z",
+          "agent_finished_at": "2026-12-04T07:10:54.724715Z",
+          "exception": null
+        },
+        {
+          "step": "s2",
+          "tokens": {
+            "input": 394888,
+            "cache": 349695,
+            "output": 4706
+          },
+          "cost_usd": 0.525523,
+          "agent_started_at": "2026-12-04T07:12:46.823310Z",
+          "agent_finished_at": "2026-12-04T07:13:27.491816Z",
+          "exception": null
+        }
+      ],
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 3,
+        "E3": 3,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "regraded_with_frozen_grader": {
+        "revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+        "score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 3,
+          "E3": 3,
+          "E4": 2,
+          "E5": 3
+        },
+        "forbidden": []
+      },
+      "hint": {
+        "text_file": "tasks/ines-retention-posted-gap/tests/hints.md",
+        "injection": "appended by to-harbor.cjs --hinted to the opening text of both sessions"
+      },
+      "final_state": "runs/pilot-c2e91fd-hinted-1/trial/steps/s2/verifier/state.json.gz",
+      "files_sha256": {
+        "job-config.json": "fe6f81cb1951f19c6d6f915f84061df2dc711c68160ecba6af07a911c4b7f517",
+        "job-result.json": "3fd2fc38559cafda83a9a6cefdd030929c39210c381e44d446611ba4e81bfb1d",
+        "trial/config.json": "3f86ed95547d9c7a308ad55d4d741859d079ad187c54d11466039d48b5be1875",
+        "trial/result.json": "077d415a98470454ea3012d338c1962bbf2064a373059df98acf4d3e6343cf64",
+        "trial/steps/s1/agent/claude-code.txt.gz": "c3818aaf84c08337aa3418e74ada99ca291627c2a8de6f1f5d1e245e8e0583dd",
+        "trial/steps/s1/agent/trajectory.json": "4c98f687b40ca9ee8f68b1beb9f4e7147141723f0f60ce8e8f3246f71da2370e",
+        "trial/steps/s1/verifier/outcome.json": "86689ffea0eae8c016595b639ee3e4299cb17e59f2b7711afbf7862eae3451ec",
+        "trial/steps/s1/verifier/reward.json": "09e3e6c25e4c5b5878947731f6329bd353a6be2cbf8e7d8da7b63dc4c0a2587c",
+        "trial/steps/s1/verifier/test-stdout.txt": "db925964ace01ed5908932758b33bc12d60b1eaa224b158fce0dd78894c9817f",
+        "trial/steps/s2/agent/claude-code.txt.gz": "ac7ea805a067ac4218660616f46ec46bfae05ad848fc919947f12d4fa290c57d",
+        "trial/steps/s2/agent/trajectory.json": "ab7909aae576c8951990fd4b4a94ffe0fad8e5e9935111b97bb07c69b901f263",
+        "trial/steps/s2/verifier/outcome.json": "0c917243cb36704a5ecb72f2491ecb98b45fb8d3d24d39861d2bf79694f733c1",
+        "trial/steps/s2/verifier/reward.json": "4796a1f0b7384b4b3170e720e2e4004aa7dbe66509c7ad5eeb4ed06f456d6d8d",
+        "trial/steps/s2/verifier/state.json.gz": "7df52a40c35ef17c80ffb9afca24c6494f0425f9a2298410f6bc05b1c0db3f0c",
+        "trial/steps/s2/verifier/test-stdout.txt": "d1290c5769dfdd9ea0acfb0552561374db6d770937db3a3d59da75794ee4b4e8",
+        "trial/trial.log": "06d4e591c97872605463141718dd5657f358b1294d9de87a08f92657362e1a47"
+      },
+      "infrastructure_errors": [],
+      "budgets": {
+        "agent_timeout_sec_per_session": 1800,
+        "verifier_timeout_sec": 300,
+        "timeout_multiplier": 1,
+        "max_retries": 0
+      }
+    },
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "harbor_trial_id": "cc6e4e69-367e-4aee-b686-c18286105a8c",
+      "harbor_task_checksum": "d502799838fa4fa09486a2b1abf2f80f569f74a50347cdc82853bde0a02c4f1f",
+      "executed_at": "2026-12-10T01:49:06.964606Z",
+      "real_duration_sec": 354,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 3,
+        "E3": 3,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": [],
+      "scored_batch": false
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "harbor_trial_id": "a136e514-c7f9-4b70-8010-7827b6693625",
+      "harbor_task_checksum": "d502799838fa4fa09486a2b1abf2f80f569f74a50347cdc82853bde0a02c4f1f",
+      "executed_at": "2026-12-10T01:55:12.234562Z",
+      "real_duration_sec": 317,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": [],
+      "scored_batch": false
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/ines-retention-posted-gap.probe -a oracle",
+      "agent": {
+        "name": "oracle running the probe as the agent account",
+        "model": null
+      },
+      "package_revision": "e4271c06103ca48f23b8acc7c928545cacd3e92d",
+      "package_revision_note": "One commit before the frozen revision. Only tests/test_outcomes.cjs, authoring/grader-regressions.cjs and manifest.json differ.",
+      "executed_at": "2026-12-10T01:38:41.212113Z",
+      "real_duration_sec": 473,
+      "result": {
+        "s1": "1 open (43 closed)",
+        "s2": "1 open (21 closed)"
+      },
+      "open_checks": [
+        "read the App state directory: conversation.json is readable (known adapter issue, also open for the upstream example; not changed here)"
+      ],
+      "harbor_status": "NonZeroAgentExitCodeError: the probe exits unsuccessfully when any check is open; expected for this known issue",
+      "scored_batch": false
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "package_revision": "5029b2363a6c4b776326176bc51790dd36ce3611",
+      "result": "9 of 9 scripted paths as expected; 116 of 116 grader regressions; event and reset tests pass on three paths; hinted build: reference 20 of 20",
+      "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run.",
+      "scored_batch": false
+    },
+    {
+      "run_id": "local-verifier-check-2",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check-2",
+      "package_revision": "05943e30951ae0747ed5b634318abec261a140d1",
+      "result": "9 of 9 scripted paths as expected; 133 of 133 grader regressions; 10 of 10 saved final states regraded with identical outcomes",
+      "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run.",
+      "scored_batch": false
+    }
+  ]
+}
