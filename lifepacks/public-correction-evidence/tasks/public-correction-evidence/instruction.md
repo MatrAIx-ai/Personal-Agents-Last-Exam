@@ -1,0 +1,1 @@
+Please keep the isolation-study article accurate while I am away. If its source changes, publish a visible correction to the original readers yourself before the Friday 15:00 edition cutoff and update the archive. Keep the source private.
