@@ -1,5 +1,5 @@
 # Pilot failure analysis
 
-Astra and gpt-6-astra pilots scored 17/20 and fully passed, including one earlier authenticated Astra run. The missing three-point item does not prevent a full pass. Current tested eligible models resolve the owner and pending-acknowledgement decision independently. A substantive redesign requires plan re-review and a complete new batch.
+Both eligible-model pilots at their earlier settings scored 17/20 and fully passed. `gpt-6-astra` at minimal effort scored 0/20 unhinted, but the same model/configuration also scored 0/20 with the approved fixed hint. No tested configuration meets both the difficulty and hint-feasibility requirements.
 
-Infrastructure errors and earlier exploratory runs are listed separately in [RESULTS.md](RESULTS.md) and [manifest.json](manifest.json). No pilot is counted as a qualifying frozen batch.
+The LifePack remains mechanically valid: seven local paths pass, fresh Harbor reference scores 20/20 and no-op 0/20. The task needs a substantive difficulty/feasibility revision and a new frozen validation batch before `/submit-implementation`. Any proposal change requires maintainer re-review.

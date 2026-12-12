@@ -18,6 +18,8 @@ The current LifePack passes all seven `local-run.cjs --check` paths: reference a
 | pr438-astra-pilot | gpt-6.2-astra | — | — | 1 | [trace](runs/pr438-astra-pilot.tar.gz) |
 | pr438-astra-v2-pilot | gpt-6.2-astra | 17/20 | 17/20 | 0 | [trace](runs/pr438-astra-v2-pilot.tar.gz) |
 | pr438-gpt6-pilot | gpt-6-astra | 17/20 | 17/20 | 0 | [trace](runs/pr438-gpt6-pilot.tar.gz) |
+| pr438-minimal-hinted-pilot | gpt-6-astra | 0/20 | 0/20 | 1 | [trace](runs/pr438-minimal-hinted-pilot.tar.gz) |
+| pr438-minimal-pilot | gpt-6-astra | 0/20 | 0/20 | 1 | [trace](runs/pr438-minimal-pilot.tar.gz) |
 | pr438-nop | nop | 0/20 | 0/20 | 0 | [trace](runs/pr438-nop.tar.gz) |
 | pr438-nop-final | nop | 0/20 | 0/20 | 0 | [trace](runs/pr438-nop-final.tar.gz) |
 | pr438-oracle | oracle | 20/20 | 20/20 | 0 | [trace](runs/pr438-oracle.tar.gz) |
@@ -28,6 +30,8 @@ The current LifePack passes all seven `local-run.cjs --check` paths: reference a
 | pr438-probe-oracle | oracle | 0/20 | 0/20 | 0 | [trace](runs/pr438-probe-oracle.tar.gz) |
 
 Current scorer audits regrade retained final App snapshots after semantic verifier corrections. Original outcomes remain in each archive. A dash indicates an infrastructure error or no final App state. The audit does not convert a pilot into an independent frozen trial.
+
+For design variants and their exact fixed hints, see [pilot design history](experiments.md) when present.
 
 ## Qualification and next review step
 
