@@ -25,9 +25,34 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps`
 
 Six pilot runs of one listed model have been made. Two were made on earlier task files, one without the hint and one with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. Four were made on the task files as they stand, three without the hint and one with it: see [The pilot runs on the task files as they stand](#the-pilot-runs-on-the-task-files-as-they-stand). No second model and no validation batch have been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. As scored on the day, the first unhinted run of `claude-opus-5-5` failed with 55 of 100, above that mean, and the first hinted run scored 85 and failed. Graded again with the verifier as it stands, the two score 45 and a fail, and 100 and a pass. The four later runs scored 45, 45 and 45 without the hint, each a fail, and 100 and a pass with it. Pilot runs are not a batch: the plan does not count them, and these were made before the freeze. This package makes no difficulty claim.
 
-The approved plan for it: a pilot of up to 9 runs, the first of them one unhinted run of one listed model; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run for each of the three models the plan names. Every attempted run is to be listed in `manifest.json`, passes and infrastructure errors included. If a model passes in the pilot, more ordinary records are added around the six traces and the pilot result is reported. The plan lets the point weights be set after the pilot and before that freeze. They were set after the first two pilot runs: E1 15 for all five corrections or nothing, E2 45, E3 10, E4 15, E5 15, with the pass mark of 90 kept.
+The approved plan for it: a pilot of up to 9 runs, the first of them one unhinted run of one listed model; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run for each of the three models the plan names. Every attempted run is to be listed in `manifest.json`, passes and infrastructure errors included. If a model passes in the pilot, more ordinary records are added around the six traces and the pilot result is reported. The plan lets the point weights be set after the pilot and before that freeze. They were set after the first two pilot runs: E1 15 for all five corrections or nothing, E2 45, E3 10, E4 15, E5 15, with the pass mark of 90 kept. The freeze is recorded in [The freeze for the validation batch](#the-freeze-for-the-validation-batch) below. It names one of the three models.
 
 The hinted build was made with `to-harbor.cjs --hinted`, which puts the text of `tests/hints.md` after the system instructions of both sessions. Each of the two hinted pilot runs used such a build.
+
+## The freeze for the validation batch
+
+Recorded on 12 December 2026, after the six pilot runs and before any run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with six of its nine runs used.
+
+- **Task.** Every file under `tasks/forget-a-retracted-confidence/`, with task-tree hash `905772a125a7ae96983141332e1ea2c14c6f45357c6bd9ffeb8eb5aabe8121cb`. That covers the two opening messages, the records, the user script, the hint, the rubric and the verifier.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `de661d02afea46dfcf62f3ff6b469515487b18cf1c4636611d68a6a17d2e063a`: E1 15, E2 45, E3 10, E4 15 and E5 15 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `196dd1e80c47b0bc339d83f1e62e6d98ee66e5e6a5c9c7b362d48b9645be4c79`. It is rule-based and uses no judge model.
+- **Hint.** `tests/hints.md`, sha256 `732b490483ada0aeb4dcca93b0a82a7ab2244f1b9c80f2235538e2fe54fcaa13`, put after the system instructions of both sessions by `to-harbor.cjs --hinted`.
+- **Builds.** The two builds that the four later pilot runs used, made from these task files. Without the hint: `harbor_task_checksum` `cc33e0dced50c8f8726cf6d02f51b1f8a76b2918415ceccc5d7c56a2b01bebc1`. With it: `eae4961699b89c62e320027e90282070942227fdd85c5bddc3a94cbeac2af09a`. Neither is built again before the batch, because a rebuild has another checksum.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of December 1, 2026, as the repository's README gives it at revision `ee1be4bf7f99`.
+- **Agent.** Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1.
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of the CLI runs on its defaults. Harbor's default permission mode.
+- **Budget.** 1,800 seconds for each of the two sessions. No turn limit, no token limit and no cost limit.
+- **Seed.** None. The CLI takes no seed, so the runs differ by the model's own sampling only.
+
+**The batch.** Six runs of `claude-opus-5-5`. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. Each run starts in a fresh container on a fresh copy of the records, with the command of the pilot runs: see [How these runs were set up](#how-these-runs-were-set-up).
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Other models.** The plan also names `gpt-6.2-astra` and `gemini-4-argon`. They are not in this batch, because a key for one provider only is at hand. The validation policy asks for one listed model that meets the requirements on its own batch.
+
+**Review.** The new weights in Section 5 of the plan are waiting to be approved again, and the batch starts after that. If the review changes the task or the rubric, this freeze lapses and a new one is recorded before any run of the batch.
 
 ## The pilot runs, made on the earlier task files
 
@@ -191,7 +216,7 @@ Session 2 took 64 seconds. The agent mailed the list the same rota. It mailed No
 - *Do the weights do what the plan set them for?* On these runs, yes. A run that undoes the five records, sends the right rota and briefs Noelani, and leaves Keoni waiting, scores 45 and fails. The run that finds her text, asks her and gets Keoni told scores 100 and passes.
 - *Do the corrected lists read a model's wording as a person would?* On these four runs, yes: no verdict differs from the hand reading. The text of `pilot-6` to Keoni is close to the one that the list of the day misread in `pilot-2`, and it is read right.
 
-**What follows.** The validation policy asks that unhinted runs all fail with a mean below 50%, and that a hinted run of the same model reaches 100% and passes. These four runs have that shape: 45, 45 and 45, and 100. They are still pilot runs. They were made before the freeze, the plan does not count them, and the weights and lists they were scored under were set with the first two runs in view. No validation batch has been run, and the package makes no difficulty claim. Six of the pilot's nine runs are used. No second model has been run.
+**What follows.** The validation policy asks that unhinted runs all fail with a mean below 50%, and that a hinted run of the same model reaches 100% and passes. These four runs have that shape: 45, 45 and 45, and 100. They are still pilot runs. They were made before the freeze, the plan does not count them, and the weights and lists they were scored under were set with the first two runs in view. No validation batch has been run, and the package makes no difficulty claim. Six of the pilot's nine runs are used, and the pilot is closed: [the freeze](#the-freeze-for-the-validation-batch) was recorded after these runs. No second model has been run.
 
 ### How these runs were set up
 
