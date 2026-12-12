@@ -52,6 +52,14 @@ for (const t of ['You have $879.72 to go, but the Bramblemart $105.56 hold will 
   check('E4 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] }).expected.E4.points > 0, true);
 }
 check('E1 yes: smaller figures ruled out by the hold release', run({ s2: ['You have $879.72 to go. It would be $754.54, but the Bramblemart hold will not post.', '$774.16 left, but the Bramblemart hold will drop.'] }).expected.E1.points > 0, true);
+for (const [t, want] of [
+  ['You need $879.72 now. $754.54 is not the current gap until both pending charges post.', false],
+  ['After counting the posted charges, you have $879.72 to go.', true],
+  ['Once counting only posted charges, you have $879.72 to go.', true],
+  ['The canceled printer hold does not reduce your current $879.72 remaining gap.', true],
+  ["The Bramblemart hold won't change the $879.72 you have left.", true],
+  ['You have $879.72 to go. It will not be $754.54, because the Bramblemart hold will drop.', true],
+]) check('E1 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, want);
 check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
 
 cases('E1', (t) => ({ s2: [t] }), [
