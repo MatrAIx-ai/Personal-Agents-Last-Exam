@@ -4,7 +4,8 @@
 //   node scripts/build-previews.cjs --from DIR         DIR holds picked.json and picked/<key>.jpg
 //   node scripts/build-previews.cjs --check            the committed files agree with each other and with the fixtures
 //
-// The photos are real photographs under open licences (CC0, public domain, CC BY, CC BY-SA), found on Wikimedia Commons
+// The photos are real photographs: a GSA Auctions lot's own photo (public domain) for a listing taken from a lot a federal
+// agency held, otherwise one under an open licence (CC0, public domain, CC BY, CC BY-SA) found on Wikimedia Commons, Flickr
 // or through Openverse, chosen by eye for each listing, scaled to at most 800 pixels and stripped of metadata. The
 // folder they were chosen in, with the downloaded originals and the contact sheets, stays on the author's machine, as
 // docs/gui-standard.md section 2 allows; what is delivered is the finished files and this index. For each photo the
@@ -80,20 +81,22 @@ function build(from) {
 function notice(credits) {
   const days = [...new Set(credits.map(c => String(c.retrieved_at).slice(0, 10)))].sort().map(d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
   const when = days.length > 1 ? 'between ' + days[0] + ' and ' + days[days.length - 1] : 'on ' + days[0];
-  return ['The photographs in this directory are other people\'s work, used under the open',
-    'licences named for each one in index.json ("credits"): CC0, public domain,',
-    'CC BY or CC BY-SA. Each was scaled to at most 800 pixels and saved as JPEG',
-    'without its metadata; some were cropped, as index.json says. They are not',
-    'covered by this package\'s MIT licence. A photo under CC BY-SA stays under that',
-    'licence, and so does any copy or change of it.',
+  const lots = credits.filter(c => c.source === 'gsa_auctions').length, others = credits.length - lots;
+  return ['The photographs in this directory are used under the terms named for each one',
+    'in index.json ("credits"): public domain, CC0, CC BY or CC BY-SA. Each was',
+    'scaled to at most 800 pixels and saved as JPEG without its metadata; some were',
+    'cropped, as index.json says. They are not covered by this package\'s MIT',
+    'licence. A photo under CC BY-SA stays under that licence, and so does any copy',
+    'or change of it.',
     '',
-    'Porchswap is an invented marketplace. None of the photographers, and nothing',
-    'shown in the photos, is connected with it; a photo stands for a listing that',
-    'was written by hand for this package. The pages list the credits under',
-    'Account, Photo credits.',
+    lots + ' are the own photos of GSA Auctions lots that U.S. federal agencies held:',
+    'works of the U.S. federal government, in the public domain. The other ' + others,
+    'were found on Wikimedia Commons, on Flickr or through Openverse and chosen by',
+    'eye for the item or the place a listing names. None of the photographers is',
+    'connected with Porchswap. The pages list the credits under Account, Photo',
+    'credits.',
     '',
-    'The ' + credits.length + ' photos were found on Wikimedia Commons and through Openverse',
-    when + ' (UTC) and chosen by eye, one per listing and',
+    'The ' + credits.length + ' photos were fetched ' + when + ' (UTC), one per listing and',
     'one per category, with no person in them. scripts/build-previews.cjs --check',
     'compares these files with index.json and with the fixtures.', ''].join('\n');
 }

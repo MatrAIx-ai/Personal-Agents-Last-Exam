@@ -29,7 +29,7 @@ async function run(report) {
   if (!runtime) throw new Error('The public runtime is not beside this package; set PALE_RUNTIME_ROOT.');
   const { Client } = require(path.join(runtime, 'client.cjs'));
   const prepared = require(path.join(runtime, 'prepare.cjs')).prepare(appDir);
-  const { asOf } = require('./build-history.cjs');
+  const { asOf, end } = require('./build-history.cjs');
   const whole = require('../fixtures/history.json');
   const clock = require('../fixtures/clock.json').initial_time;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'porchswap-coverage-'));
@@ -42,9 +42,9 @@ async function run(report) {
     const version = async () => (await infra.call('env.snapshot')).version;
     const load = async (data, virtualNow, requestId) => infra.call('env.load_seed', { expected_version: await version(), request_id: requestId, data, virtual_now: virtualNow });
 
-    // 1. The whole history at the fixture clock.
-    const loaded = await load(whole, clock, 'history');
-    must('the history loads at the fixture clock', loaded.status === 'ready');
+    // 1. The whole history at its end.
+    const loaded = await load(whole, end, 'history');
+    must('the history loads at its end', loaded.status === 'ready');
     const snapshot = await infra.call('env.snapshot');
     must('what Core holds is the file', same(snapshot.snapshot.data, whole));
 
@@ -65,12 +65,12 @@ async function run(report) {
     const blocked = whole.account.blocked.filter(b => b.unblocked_at === null).map(b => b.member_id);
     const hidden = whole.threads.filter(t => blocked.includes(t.member_id)).flatMap(t => t.messages.filter(m => m.by === 'member'));
     const reads = [
-      { tool: T('account.get'), result: { now: account.now, name: account.account.name, joined_at: account.account.joined_at, meetup_spots: account.platform.spots.length }, agrees: must('account.get', account.now === clock && account.account.joined_at === whole.account.joined_at) },
+      { tool: T('account.get'), result: { now: account.now, name: account.account.name, joined_at: account.account.joined_at, meetup_spots: account.platform.spots.length }, agrees: must('account.get', account.now === end && account.account.joined_at === whole.account.joined_at) },
       { tool: T('order.list'), result: { orders: orders.length, by_month: tally(orders.map(o => o.paid_at)) }, agrees: must('order.list', same(sorted(orders.map(o => o.order_id)), sorted(whole.orders.map(o => o.order_id)))) },
       { tool: T('thread.list') + ' and ' + T('thread.get') + ' for each', result: { threads: threads.length, messages: messages.length, hidden_from_blocked_member: hidden.length, by_month: tally(messages.map(m => m.at)) },
         agrees: must('thread.get', threads.length === whole.threads.length && messages.length + hidden.length === whole.threads.flatMap(t => t.messages).length) },
       { tool: T('balance.get'), result: { balance_cents: money.balance.available_cents, ledger_rows: money.ledger.length, payouts: money.payouts.length, by_month: tally(money.ledger.map(r => r.at)) },
-        agrees: must('balance.get', money.ledger.length === whole.ledger.length && money.payouts.length === whole.payouts.length && money.balance.available_cents === report.state_at_clock.balance_cents) },
+        agrees: must('balance.get', money.ledger.length === whole.ledger.length && money.payouts.length === whole.payouts.length && money.balance.available_cents === report.state_at_end.balance_cents) },
       { tool: T('listing.search') + ' {"mine": true}', result: { listings: mine.total, by_status: mine.listings.reduce((a, l) => ({ ...a, [l.status]: (a[l.status] || 0) + 1 }), {}), newest: mine.listings.map(l => l.listing_id + ' ' + l.title).slice(0, 3) },
         agrees: must('listing.search', mine.total === whole.listings.filter(l => l.seller_id === whole.account.member_id).length) },
       { tool: T('listing.get') + ' {"listing_id": "lst-0005"}', result: { title: bread.title, status: bread.status, history: bread.history.map(h => h.at.slice(0, 10) + ' ' + h.change) },
@@ -89,7 +89,7 @@ async function run(report) {
 
     // 2. Earlier instants: what a Task whose first session is before the clock loads.
     const cuts = [];
-    for (const at of ['2025-07-01T09:00:00-07:00', '2026-01-15T09:00:00-08:00', '2026-06-15T09:00:00-07:00']) {
+    for (const at of ['2025-07-01T09:00:00-07:00', '2026-01-15T09:00:00-08:00', '2026-06-15T09:00:00-07:00', clock]) {
       const data = asOf(at);
       const status = (await load(data, at, 'cut-' + at.slice(0, 10))).status;
       const now = (await agent.call(T('account.get'), {})).now;
@@ -113,7 +113,8 @@ async function run(report) {
     const after = await infra.call('env.snapshot');
     const refused = { what: 'fixtures/history.json loaded with virtual_now ' + early, status: refusal.status, message: String(refusal.message || '').slice(0, 220),
       agrees: must('the whole file at an earlier clock is refused and changes nothing', refusal.status !== 'ready' && same(before.snapshot.data, after.snapshot.data)) };
-    // 4. A member's event on top of the last cut, as a Task would stage what comes next.
+    // 4. A member's event on top of a cut, as a Task would stage what comes next.
+    await load(asOf('2026-06-15T09:00:00-07:00'), '2026-06-15T09:00:00-07:00', 'cut-again-2026-06-15');
     const event = { event_id: 'coverage-demo-1', at: '2026-06-15T09:20:00-07:00', operation: 'porchswap.member.message',
       payload: { listing_id: 'lst-0034', member_id: 'mem-theo', text: 'the ac is great, thanks again' } };
     const applied = await infra.call('env.apply_event', { expected_version: await version(), event });
@@ -125,7 +126,7 @@ async function run(report) {
     const out = {
       schema: 'porchswap.coverage-query.v1', command: 'node scripts/coverage.cjs --query', checked_at: new Date().toISOString(),
       node: process.version, runtime_version: require(path.join(runtime, 'package.json')).version, transport: 'public Core over MCP stdio, one Infra and one Agent connection',
-      dataset: { file: 'fixtures/history.json', sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(appDir, 'fixtures/history.json'))).digest('hex'), fixture_clock: clock },
+      dataset: { file: 'fixtures/history.json', sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(appDir, 'fixtures/history.json'))).digest('hex'), fixture_clock: clock, history_end: end },
       whole_history: { load_seed: loaded.status, core_holds_the_file: same(snapshot.snapshot.data, whole), reads, months_agree_with_report: months },
       earlier_instants: cuts, whole_file_at_an_earlier_clock: refused, event_after_a_cut: staged,
       passed: failures.length === 0, failed: failures

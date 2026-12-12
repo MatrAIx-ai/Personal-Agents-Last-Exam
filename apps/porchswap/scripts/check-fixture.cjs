@@ -65,7 +65,7 @@ assert.ok(data.listings.every(l => (l.seller_id === owner) === (l.owner_pickup_c
 assert.equal(new Set(data.listings.map(l => l.seller_id + '|' + l.title)).size, 40);
 assert.equal(new Set(messages.map(m => m.text)).size, 60);
 
-// Where the history falls in time: every dated record by source and by month, on the date as it is written (Harbor Ridge's own).
+// Where the history falls in time: every dated record by source and by month, on the date as it is written (Seattle's own).
 // The window is the one docs/submission-evidence.md names, 2025-01 to 2026-12. All of it is written by hand in
 // scripts/fixture-source.cjs and replayed through the App: none of it is collected from a real site.
 const sources = {

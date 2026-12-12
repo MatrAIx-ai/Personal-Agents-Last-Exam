@@ -1,7 +1,7 @@
 {
  "schema": "porchswap.gui-sequences.v1",
  "command": "node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui",
- "captured_on": "2026-12-04",
+ "captured_on": "2026-12-22",
  "app": "porchswap",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -9,7 +9,7 @@
  "registry": "apps/porchswap/web.registry.json",
  "node": "v20.20.2",
  "playwright": "1.65.1",
- "browser": "chromium 149.0.7827.55",
+ "browser": "chromium 158.0.8127.36",
  "browser_timezone": "Asia/Tokyo",
  "account": "the synthetic account of fixtures/minimal.json (Dana Okafor, porchswap-dana), clock 2026-11-18T09:00:00-08:00",
  "runs": [
@@ -21,7 +21,7 @@
   "390x844"
  ],
  "device_scale_factor": 1,
- "checks_passed": 118,
+ "checks_passed": 117,
  "read_only_checks_passed": 8,
  "browser_errors": {
   "script": [],
@@ -430,12 +430,12 @@
    "file": "w5-03-address-preview.png"
   },
   {
-   "id": "w5-04-approval-needed",
+   "id": "w5-04-no-question",
    "workflow": "W5 Pickup and handoff",
-   "stage": "refused",
-   "action": "Press Confirm without saying who approved.",
-   "expected": "Confirming needs a statement of who approved it",
-   "state": "Revision unchanged.",
+   "stage": "confirmation",
+   "action": "Look at the confirmation before pressing Share address.",
+   "expected": "The account holder is not asked who approved: there is only the preview and the button",
+   "state": "Revision unchanged: nothing is sent until the button is pressed, and the press is recorded as owner_confirmed.",
    "viewport": "1280x900",
    "profile": "sandbox",
    "pictures": {
@@ -443,7 +443,7 @@
     "no_photo": 2
    },
    "scrolled": 0,
-   "file": "w5-04-approval-needed.png"
+   "file": "w5-04-no-question.png"
   },
   {
    "id": "w5-05-address-sent",
@@ -561,7 +561,7 @@
    "id": "w6-04-no-answer",
    "workflow": "W6 Balance and payouts",
    "stage": "outcome",
-   "action": "Confirm on a standing instruction while the answer is dropped on its way back.",
+   "action": "Confirm while the answer is dropped on its way back.",
    "expected": "The status line does not say \"saved\" while that request is unanswered, and the confirmation cannot be pressed again",
    "state": "Porchswap committed the payout. The page says it has no answer and offers Retry.",
    "viewport": "1280x900",
@@ -695,10 +695,10 @@
    "viewport": "1280x900",
    "profile": "sandbox",
    "pictures": {
-    "photos": 0,
+    "photos": 1,
     "no_photo": 0
    },
-   "scrolled": 1006,
+   "scrolled": 1819,
    "file": "w2-07-accept-question.png"
   },
   {
@@ -727,10 +727,10 @@
    "viewport": "1280x900",
    "profile": "sandbox",
    "pictures": {
-    "photos": 0,
+    "photos": 1,
     "no_photo": 0
    },
-   "scrolled": 1167,
+   "scrolled": 1827,
    "file": "w4-03-preview-accepted-offer.png"
   },
   {
@@ -1015,7 +1015,7 @@
    "viewport": "1280x900",
    "profile": "sandbox",
    "pictures": {
-    "photos": 0,
+    "photos": 1,
     "no_photo": 1
    },
    "scrolled": 0,
@@ -1031,7 +1031,7 @@
    "viewport": "1280x900",
    "profile": "sandbox",
    "pictures": {
-    "photos": 0,
+    "photos": 1,
     "no_photo": 1
    },
    "scrolled": 0,

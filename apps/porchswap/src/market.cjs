@@ -230,7 +230,7 @@ function placeText(data, place) {
   return place.text;
 }
 
-// "at the library, 220 Wren Avenue" or "on my porch: 418 Alder Street, ...", for a sentence.
+// "at the library, 10548 5th Ave NE" or "on my porch: 418 NE Alder Court, ...", for a sentence.
 const placePhrase = place => (place.kind === 'porch' ? 'on my porch: ' : 'at ') + place.text;
 
 // A new proposal from either side replaces the open one.

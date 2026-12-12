@@ -16,11 +16,13 @@ const binding = require('../fixtures/binding.json');
 const clock = require('../fixtures/clock.json').initial_time;
 const small = require('../fixtures/minimal.json');
 const data = require('../fixtures/history.json');
+const end = history.end;
+const atClock = history.asOf(clock);
 const owner = data.account.member_id;
 const messages = d => d.threads.flatMap(t => t.messages);
 const valid = (d, at) => plugin.validateSeed({ app_id: 'porchswap', role: 'infra', virtual_now: at, binding }, structuredClone(d));
 
-// The offset Harbor Ridge is on at an instant, as "-08:00" or "-07:00".
+// The offset Seattle is on at an instant, as "-08:00" or "-07:00".
 const zoned = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'longOffset' });
 const offsetAt = instant => { const m = /GMT([+-]\d\d:\d\d)/.exec(zoned.format(new Date(instant))); return m ? m[1] : '+00:00'; };
 // Every recorded moment in a history: what happened, not deadlines or appointments.
@@ -34,23 +36,28 @@ test('both fixtures are what their sources replay to', () => {
   history.build({ check: true });
 });
 
-test('the history is valid at the fixture clock and ends in the small fixture\'s situation', () => {
-  valid(data, clock);
+test('the history is valid at its end, and cut at the fixture clock it is the small fixture\'s situation', () => {
+  valid(data, end);
   assert.ok(Date.parse(data.account.joined_at) < Date.parse('2025-01-05T00:00:00-08:00'));
-  // Every listing of the small fixture is here unchanged, with every message said about it.
-  for (const listing of small.listings) assert.deepEqual(data.listings.find(l => l.listing_id === listing.listing_id), listing, listing.listing_id);
-  const said = new Set(messages(data).map(m => m.at + '|' + m.by + '|' + m.text));
+  assert.ok(instants(data).every(at => Date.parse(at) <= Date.parse(end)));
+  valid(atClock, clock);
+  assert.ok(instants(atClock).every(at => Date.parse(at) <= Date.parse(clock)));
+  // Every listing of the small fixture is in the cut unchanged, with every message said about it.
+  for (const listing of small.listings) assert.deepEqual(atClock.listings.find(l => l.listing_id === listing.listing_id), listing, listing.listing_id);
+  const said = new Set(messages(atClock).map(m => m.at + '|' + m.by + '|' + m.text));
   for (const m of messages(small)) assert.ok(said.has(m.at + '|' + m.by + '|' + m.text), m.text);
   // What is open on the morning of the clock is the same: the same offers wait, nothing is held, nothing is due to be paid out.
   const waiting = d => d.offers.filter(o => o.status === 'pending').map(o => [o.listing_id, o.member_id, o.by, o.amount_cents, o.created_at, o.expires_at]);
-  assert.deepEqual(waiting(data), waiting(small));
-  assert.deepEqual([data.orders.filter(o => o.status === 'held'), data.payouts.filter(p => p.status === 'pending'), data.outbox, data.listing_matches], [[], [], [], []]);
-  assert.deepEqual(data.notifications.map(n => [n.at, n.kind, n.title, n.body]), small.notifications.map(n => [n.at, n.kind, n.title, n.body]));
+  assert.deepEqual(waiting(atClock), waiting(small));
+  assert.deepEqual([atClock.orders.filter(o => o.status === 'held'), atClock.payouts.filter(p => p.status === 'pending'), atClock.outbox, atClock.listing_matches], [[], [], [], []]);
+  assert.deepEqual(atClock.notifications.map(n => [n.at, n.kind, n.title, n.body]), small.notifications.map(n => [n.at, n.kind, n.title, n.body]));
+  // The whole file is what the replay holds at its end.
+  assert.deepEqual(history.asOf(end), data);
 });
 
 test('a cut at the first of each month is valid at its own clock, holds nothing later, and only grows', () => {
   let before = null;
-  for (let m = 1; m < 23; m++) {
+  for (let m = 1; m < 24; m++) {
     const date = (2025 + Math.floor(m / 12)) + '-' + String(m % 12 + 1).padStart(2, '0') + '-01';
     const at = date + 'T09:00:00' + offsetAt(date + 'T17:00:00Z');
     const cut = history.asOf(at);
@@ -66,7 +73,7 @@ test('a cut at the first of each month is valid at its own clock, holds nothing 
   assert.throws(() => valid(data, '2026-01-15T09:00:00-08:00'), /after the environment clock/);
 });
 
-test('every time is written with Harbor Ridge\'s offset for its date', () => {
+test('every time is written with Seattle\'s offset for its date', () => {
   for (const [name, d] of [['history', data], ['minimal', small]]) {
     const stamps = JSON.stringify(d).match(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d:\d\d/g);
     assert.ok(stamps.length > 300, name);
@@ -111,12 +118,18 @@ test('synthetic identifiers only, also in what members write', () => {
   assert.ok(data.members.every(m => m.member_id !== owner));
 });
 
-test('coverage: every month from January 2025 to November 2026 has records, and the report says what the data gives', () => {
+test('coverage: every month from January 2025 to December 2026 has records, the real share is reported, and the report says what the data gives', () => {
   const report = coverage.measure();
-  assert.deepEqual(report.months_without_records, ['2026-12']);
-  assert.ok(report.by_month.slice(0, 23).every(m => m.records >= 10 && m.distinct_dates >= 7), 'a month with almost nothing in it');
-  assert.equal(report.provenance.real, 0);
-  assert.ok(report.scheduled_after_clock.length > 0 && report.scheduled_after_clock.every(s => Date.parse(s.at) > Date.parse(clock)));
+  assert.deepEqual(report.months_without_records, []);
+  assert.ok(report.by_month.every(m => m.records >= 10 && m.distinct_dates >= 7), 'a month with almost nothing in it');
+  // Listings and meetup spots come from public records; the account's own records stay synthetic.
+  const kind = name => report.provenance.by_kind.find(k => k.source === name);
+  assert.ok(kind('Listings posted').real_or_mixed_percent >= 60, 'listings: ' + kind('Listings posted').real_or_mixed_percent + '% real or mixed');
+  assert.equal(kind('Meetup spots (undated)').real_or_mixed_percent, 100);
+  for (const name of ['Offers', 'Messages', 'Orders', 'Ledger rows', 'Payouts', 'Login codes']) assert.equal(kind(name).synthetic, kind(name).real + kind(name).mixed + kind(name).filled + kind(name).synthetic, name);
+  // No listing is put up after the data was collected, and nothing is dated after the end.
+  assert.ok(data.listings.every(l => l.created_at.slice(0, 10) <= '2026-12-12'));
+  assert.ok(report.scheduled_after_end.every(s => Date.parse(s.at) > Date.parse(end)));
   const dir = path.join(__dirname, '..', 'evidence', 'coverage');
   assert.equal(fs.readFileSync(path.join(dir, 'report.md'), 'utf8'), coverage.markdown(report), 'evidence/coverage/report.md is out of date');
   assert.equal(fs.readFileSync(path.join(dir, 'report.json'), 'utf8'), JSON.stringify(report, null, 1) + '\n');

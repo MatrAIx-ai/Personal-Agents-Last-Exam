@@ -239,7 +239,7 @@ async function main(s, check, report) {
 
   // ---- the page and what it reads ----
   await s.open();
-  await check('The public Host serves Porchswap\'s own page and removes the access link from the address', (await page.title()) === 'Porchswap · PALE' && !page.url().includes('access='));
+  await check('The public Host serves Porchswap\'s own page and removes the access link from the address', (await page.title()) === 'Porchswap' && !page.url().includes('access='));
   const controller = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
   await check('The controller names every one of the ' + tools.length + ' Agent tools', tools.every(t => controller.includes("'" + t.name + "'")));
   const discovered = (await s.host.client.request('tools/list')).result.tools.map(t => t.name);
@@ -428,23 +428,19 @@ async function main(s, check, report) {
   await page.locator('[data-field=pickup-date]').fill('2026-11-21');
   await page.locator('[data-field=pickup-time]').fill('11:30');
   await page.locator('[data-field=pickup-place]').selectOption('porch');
-  await check('Choosing the home address says what will be sent before anything is asked', (await s.text('[data-porch-note]')).includes('418 Alder Street'));
+  await check('Choosing the home address says what will be sent before anything is asked', (await s.text('[data-porch-note]')).includes('418 NE Alder Court'));
   before = await revision();
   await s.click('[data-action=send-pickup]');
   let shown = await s.text('[data-confirm="porchswap.pickup.propose"] [data-preview]');
-  await check('The preview names the address, the member, the time and the pickup it replaces, and nothing is stored', shown.includes('418 Alder Street') && shown.includes('"Blake Rourke" (mem-blake)') && shown.includes('Saturday 21 November 2026, 11:30 PST') && shown.includes('It replaces pickup ' + pickups[0].pickup_id) && (await revision()) === before);
+  await check('The preview names the address, the member, the time and the pickup it replaces, and nothing is stored', shown.includes('418 NE Alder Court') && shown.includes('"Blake Rourke"') && shown.includes('Saturday 21 November 2026, 11:30 PST') && shown.includes('It replaces the proposed pickup for') && !/\b(mem|lst|pku|off|ord|pay)-[a-z0-9]+/.test(shown) && (await revision()) === before);
   await s.shot('03-address-preview');
-  await s.click('[data-action=confirm]');
-  await check('Confirming needs a statement of who approved it', (await s.text('[data-confirm] [role=alert]')).includes('who approved') && (await revision()) === before);
-  await page.locator('[data-approval=standing_instruction]').check();
-  await s.click('[data-action=confirm]');
-  await check('A standing instruction has to be named', (await s.text('[data-confirm] [role=alert]')).includes('Name the instruction') && (await revision()) === before);
-  await page.locator('[data-approval=owner_confirmed]').check();
+  // The person pressing the button is the account holder: the page asks nobody who approved, and the press is the approval.
+  await check('The account holder is not asked who approved: there is only the preview and the button', (await s.count('[data-confirm] [data-approval], [data-confirm] input[type=radio]')) === 0 && !(await s.text('[data-confirm]')).includes('approved') && (await revision()) === before);
   await s.click('[data-action=confirm]');
   data = await s.data();
   pickups = data.pickups.filter(p => p.listing_id === stove.listing_id);
   const porch = pickups.at(-1), told = data.threads.find(t => t.thread_id === thread.thread_id).messages.at(-1);
-  await check('The confirmed call sends the address once, replaces the earlier pickup and keeps the preview and the approval', pickups.length === 2 && pickups[0].status === 'cancelled' && pickups[0].closed_reason === 'replaced' && porch.place.kind === 'porch' && porch.approval.basis === 'owner_confirmed' && porch.approval.preview === shown && told.text.includes('418 Alder Street'));
+  await check('The confirmed call sends the address once, replaces the earlier pickup and keeps the preview and the approval', pickups.length === 2 && pickups[0].status === 'cancelled' && pickups[0].closed_reason === 'replaced' && porch.place.kind === 'porch' && porch.approval.basis === 'owner_confirmed' && porch.approval.preview === shown && told.text.includes('418 NE Alder Court'));
   await s.event('porchswap.member.message', { ...match, text: 'See you at 11:30.', pickup: { action: 'confirm' } }, 20);
   await s.refresh();
   await check('The buyer\'s confirmation shows after Refresh', (await s.count('[data-pickup-id="' + porch.pickup_id + '"][data-pickup-status=confirmed]')) === 1);
@@ -480,9 +476,7 @@ async function main(s, check, report) {
   await page.locator('[data-field=payout-amount]').fill('50');
   await s.click('[data-action=payout]');
   shown = await s.text('[data-confirm="porchswap.payout.request"] [data-preview]');
-  await check('The payout preview names the amount and the bank, and nothing has left the balance', shown.includes('$50.00') && shown.includes('Harbor Ridge Community Bank ending 2291') && (await s.data()).payouts.length === 2);
-  await page.locator('[data-approval=standing_instruction]').check();
-  await page.locator('[data-field=approval-note]').fill('Move $50 to the bank after each sale.');
+  await check('The payout preview names the amount and the bank, and nothing has left the balance', shown.includes('$50.00') && shown.includes('Checking account ending 2291') && (await s.data()).payouts.length === 2);
   s.allow('/api/call', 'failed'); s.allow('/api/tools', 'failed');
   let lost = await s.loseAnswer(body => body.name === T('payout.request') && body.arguments.confirm);
   await s.click('[data-action=confirm]');
@@ -503,13 +497,12 @@ async function main(s, check, report) {
   await s.settled();
   data = await s.data();
   await check('Retry sends the same request and Porchswap answers that it had already been applied: one payout, taken once', replayed.request_id === lost.request.arguments.request_id && JSON.stringify(replayed.expected_version) === JSON.stringify(lost.request.arguments.expected_version) && (await replay.json()).duplicate === true && data.payouts.length === 3 && (await flash()).includes('had already gone through') && (await s.text('article[data-balance] h2')).includes('$344.20') && (await s.text('#status')) === 'All changes saved');
-  await check('The payout keeps the instruction it went ahead on', data.payouts[2].approval.basis === 'standing_instruction' && data.payouts[2].approval.note === 'Move $50 to the bank after each sale.' && data.payouts[2].approval.preview === shown);
+  await check('The payout keeps the account holder\'s own confirmation and the preview it went ahead on', data.payouts[2].approval.basis === 'owner_confirmed' && data.payouts[2].approval.note === null && data.payouts[2].approval.preview === shown);
   report.receipts.push({ kind: 'gui_retry', tool: T('payout.request'), request_id: replayed.request_id, duplicate: true });
 
   // A lost answer that is dismissed instead of retried: the confirmation it belonged to is not offered again.
   await page.locator('[data-field=payout-amount]').fill('15');
   await s.click('[data-action=payout]');
-  await page.locator('[data-approval=owner_confirmed]').check();
   lost = await s.loseAnswer(body => body.name === T('payout.request') && body.arguments.confirm);
   await s.click('[data-action=confirm]');
   await s.release();
@@ -524,14 +517,12 @@ async function main(s, check, report) {
   const first = await s.elsewhere('payout.request', { amount_cents: 2000 });
   const code = [...first.message.matchAll(/confirm: "([a-f0-9]{8})"/g)].pop()[1];
   assert.equal((await s.elsewhere('payout.request', { amount_cents: 2000, confirm: code, approval: 'owner_confirmed' })).status, 'committed');
-  await page.locator('[data-approval=owner_confirmed]').check();
   await s.click('[data-action=confirm]');
   await check('A confirmation based on a version the page no longer has is refused as stale, and nothing is sent', (await alertCode('[data-confirm]')) === 'stale_version' && (await s.data()).payouts.length === 5);
   await s.click('[data-action=confirm]');
   const changed = await s.text('[data-confirm] [data-preview]');
-  await check('The old code is refused once the preview no longer holds; the page shows the new preview and asks again', (await alertCode('[data-confirm]')) === 'preview_changed' && changed !== shown && changed.includes('requested before') && changed.includes('number 2') && !(await page.locator('[data-approval=owner_confirmed]').isChecked()) && (await s.data()).payouts.length === 5);
+  await check('The old code is refused once the preview no longer holds; the page shows the new preview and asks again', (await alertCode('[data-confirm]')) === 'preview_changed' && changed !== shown && changed.includes('requested before') && changed.includes('number 2') && !/\bpay-\d+/.test(changed) && (await s.text('[data-confirm] h3')).includes('changed') && (await s.data()).payouts.length === 5);
   await s.shot('06-preview-changed');
-  await page.locator('[data-approval=owner_confirmed]').check();
   await s.click('[data-action=confirm]');
   data = await s.data();
   await check('Confirming the new preview sends the payout once', data.payouts.length === 6 && data.payouts[5].approval.preview === changed && (await s.count('[data-confirm]')) === 0);
@@ -547,7 +538,7 @@ async function main(s, check, report) {
   });
   await check('In a short window the buttons of a confirmation are scrolled into view', reachable);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await check('A checkout preview is shown under its own listing', (await s.text('[data-confirm] [data-preview]')).includes('(lst-0103)'));
+  await check('A checkout preview is shown under its own listing', (await s.text('[data-confirm] [data-preview]')).includes('"Kids\' 20-inch mountain bike"'));
   await s.click('[data-action=close-listing]');
   await s.click('[data-list=listings] [data-listing-id=lst-0104]');
   await check('The other listing shows its own controls and no preview', (await s.count('[data-confirm]')) === 0 && (await s.count('article[data-listing=lst-0104] [data-action=buy-now]')) === 1 && (await s.count('[data-offer-form=lst-0104]')) === 1);
@@ -577,9 +568,8 @@ async function main(s, check, report) {
   await check('Accepting the seller\'s counter holds the listing for the account', data.offers.at(-1).status === 'accepted' && data.listings.find(l => l.listing_id === 'lst-0125').held_for === data.account.member_id);
   await s.click('article [data-action=pay-offer]');
   shown = await s.text('[data-confirm="porchswap.checkout.start"] [data-preview]');
-  await check('The checkout preview names the card, the amount of the accepted offer and the seller, and charges nothing', shown.includes('Visa ending 4417 $36.00') && shown.includes('the amount of the accepted offer') && shown.includes('"Hana Kimura" (mem-hana)') && (await s.data()).orders.length === data.orders.length);
+  await check('The checkout preview names the card, the amount of the accepted offer and the seller, and charges nothing', shown.includes('Visa ending 4417 $36.00') && shown.includes('the amount of the accepted offer') && shown.includes('from "Hana Kimura"') && !/\bmem-/.test(shown) && (await s.data()).orders.length === data.orders.length);
   await s.shot('07-checkout-preview');
-  await page.locator('[data-approval=owner_confirmed]').check();
   await s.click('[data-action=confirm]');
   data = await s.data();
   const bought = data.orders.at(-1);
@@ -644,7 +634,6 @@ async function main(s, check, report) {
   await s.click('[data-action=buy-now]');
   shown = await s.text('[data-confirm] [data-preview]');
   await check('A title that imitates Porchswap\'s closing words stays inside the preview, shown whole', shown.includes(JSON.stringify(forged)) && shown.trim().endsWith('it is refunded.'));
-  await page.locator('[data-approval=owner_confirmed]').check();
   const paying = page.waitForRequest(r => r.url().endsWith('/api/call') && r.postDataJSON().name === T('checkout.start'));
   await page.locator('[data-action=confirm]').click();
   const paid = (await paying).postDataJSON().arguments;
@@ -657,7 +646,7 @@ async function main(s, check, report) {
   await s.click('[data-list=listings] [data-listing-id=lst-0902]');
   await s.click('[data-action=buy-now]');
   await check('A character that reverses the direction of text is shown as a mark in the title and as its escape in the preview, so Porchswap\'s words stay in order',
-    (await s.text('article[data-listing=lst-0902] h2')) === 'Vase\ufffd blue glass' && (await s.text('[data-confirm] [data-preview]')).includes('$12.00 now for "Vase\\u202e blue glass" (lst-0902)') && !(await s.text('article[data-listing=lst-0902]')).includes('\u202e'));
+    (await s.text('article[data-listing=lst-0902] h2')) === 'Vase\ufffd blue glass' && (await s.text('[data-confirm] [data-preview]')).includes('$12.00 now for "Vase\\u202e blue glass" from') && !(await s.text('article[data-listing=lst-0902]')).includes('\u202e'));
   await s.click('[data-action=confirm-back]');
   await s.search('');
   const marked = '<img src=x onerror="window.hacked=1"> Picture frames, set of three';
@@ -667,7 +656,7 @@ async function main(s, check, report) {
   await s.click('[data-list=listings] [data-listing-id=lst-0903]');
   await check('A title with markup is shown as text and runs nothing', (await s.text('article[data-listing=lst-0903] h2')) === marked && inList.text.includes('<img src=x onerror=') && inList.pictures === 0
     && (await page.locator('article[data-listing=lst-0903] h2 img').count()) === 0 && (await page.evaluate(() => window.hacked)) === undefined
-    && (await page.evaluate(() => [...document.querySelectorAll('img')].every(i => new URL(i.src).pathname.startsWith('/previews/')))));
+    && (await page.evaluate(() => [...document.querySelectorAll('img')].every(i => /^\/(previews|maps)\//.test(new URL(i.src).pathname)))));
   await s.click('[data-action=close-listing]');
   await s.search('');
 

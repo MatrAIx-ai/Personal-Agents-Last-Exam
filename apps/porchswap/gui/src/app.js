@@ -273,7 +273,7 @@ async function gather(ui) {
 }
 
 async function load(ui) {
-  await photosReady;
+  await Promise.all([photosReady, mapsReady]);
   const seq = ++loads, intent = S.intent;
   let N = null;
   // An event or another client can change Porchswap between two reads. Read again rather than show two moments at once.
@@ -346,8 +346,8 @@ function explain(scope, e) {
   if (e.code === 'stale_version') return { scope, code: e.code, message: 'Porchswap changed since this page last read it. The page has been refreshed; check the details, then try again.' };
   if (e.code) return { scope, code: e.code, message: e.message };
   if (hostRefused(e)) {
-    if (/not permitted/i.test(e.message)) return { scope, code: 'not_permitted', message: 'This is not allowed for the current account and policy.' };
-    if (/access link/i.test(e.message)) return { scope, code: 'session', message: 'The Host no longer knows this page; it was probably restarted. Nothing was sent. Open the access link the Host printed.' };
+    if (/not permitted/i.test(e.message)) return { scope, code: 'not_permitted', message: 'This is not allowed for this account.' };
+    if (/access link/i.test(e.message)) return { scope, code: 'session', message: 'This page is no longer signed in. Nothing was sent. Open Porchswap again from your sign-in link.' };
     return { scope, code: 'session', message: e.message };
   }
   return { scope, code: dropped(e) ? 'connection_lost' : 'request_failed', message: dropped(e) ? 'The connection dropped before Porchswap answered.' : e.message };
@@ -641,6 +641,38 @@ function pic(r, size = '', alt = '') {
   const cat = r && ICON[r.category] ? r.category : 'tag';
   return el('span', { class: 'ps-nophoto' + (size ? ' ' + size : ''), 'data-cat': cat, 'data-photo': 'none' }, icon(cat, size === 'large' ? 52 : size === 'thumb' ? 22 : 34), size === 'thumb' ? null : el('small', {}, 'No photo'));
 }
+// ---- maps --------------------------------------------------------------------
+// Map pictures drawn from OpenStreetMap data by scripts/build-maps.py, served by the Web Host from gui/public/maps/
+// beside maps/index.json. An area map shows a neighborhood as a soft circle, never a member's house, as marketplaces
+// show where a seller is; the meetup map numbers Porchswap's meetup spots. Page files, not App data, like the photos.
+const MAPS = { areas: new Map(), spots: null, credit: '© OpenStreetMap contributors', licence: '' };
+const mapsReady = fetch('/maps/index.json', { cache: 'no-store', credentials: 'same-origin' })
+  .then(r => (r.ok ? r.json() : r.text().then(() => null)), () => null)
+  .then(index => {
+    if (!index || !Array.isArray(index.maps)) return;
+    for (const m of index.maps) if (m.kind === 'approximate-area') MAPS.areas.set(m.id, m); else if (m.kind === 'meetup-spots') MAPS.spots = m;
+    if (index.credit) MAPS.credit = index.credit;
+    MAPS.licence = index.licence || '';
+  });
+const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const mapPic = (m, alt) => el('img', { class: 'ps-map', src: '/' + m.file, srcset: '/' + m.file + ' 1x, /' + m.file_2x + ' 2x', width: String(m.size[0]), height: String(m.size[1]), alt, loading: 'lazy', decoding: 'async', 'data-map': m.id });
+// The area around a neighborhood, with the words a buyer reads under it.
+function areaMap(neighborhood, words) {
+  const m = MAPS.areas.get(slug(neighborhood));
+  return m ? el('figure', { class: 'ps-map-box', 'data-area': neighborhood }, mapPic(m, 'Map of the area around ' + neighborhood + ', Seattle'),
+    el('figcaption', { class: 'ps-muted' }, words + ' ', el('span', { class: 'ps-map-credit' }, 'Map data ' + MAPS.credit + '.'))) : null;
+}
+// The meetup spots, numbered as on the map when the map has every one of them; a seed with other spots gets the list alone.
+function spotList(spots) {
+  const pins = new Map((MAPS.spots?.places || []).map(p => [p.spot_id, p.n]));
+  const mapped = spots.length > 0 && spots.every(x => pins.has(x.spot_id));
+  const about = x => [el('strong', {}, x.name), el('span', { class: 'ps-muted' }, x.address + ' · ' + x.hours), x.notes ? el('span', { class: 'ps-muted' }, x.notes) : null];
+  const rows = (mapped ? [...spots].sort((a, b) => pins.get(a.spot_id) - pins.get(b.spot_id)) : spots).map(x => mapped
+    ? el('li', { 'data-spot-id': x.spot_id, 'data-pin': String(pins.get(x.spot_id)) }, el('span', { class: 'ps-pin', 'aria-hidden': 'true' }, String(pins.get(x.spot_id))), el('div', {}, ...about(x)))
+    : el('li', { 'data-spot-id': x.spot_id }, ...about(x)));
+  return [mapped ? el('figure', { class: 'ps-map-box', 'data-area': 'meetup spots' }, mapPic(MAPS.spots, 'Map of the meetup spots, numbered as in the list below'),
+    el('figcaption', { class: 'ps-muted ps-map-credit' }, 'Map data ' + MAPS.credit + '.')) : null, el(mapped ? 'ol' : 'ul', { class: 'ps-spots' + (mapped ? ' numbered' : '') }, ...rows)];
+}
 function face(name, size) {
   const text = String(name || '?').trim() || '?';
   let tone = 0;
@@ -684,7 +716,7 @@ function facts(...rows) {
 }
 const alertFor = (...scopes) => (S.error && scopes.includes(S.error.scope) ? el('p', { role: 'alert', class: 'form-error ps-alert', 'data-code': S.error.code }, S.error.message) : null);
 const problemLine = () => el('p', { role: 'alert', class: 'form-error ps-alert', 'data-code': 'invalid_input' });
-const denied = what => el('div', { class: 'empty', 'data-unavailable': 'true' }, el('h3', {}, 'Not available'), el('p', {}, what + ' is not allowed for this account under the current policy.'));
+const denied = what => el('div', { class: 'empty', 'data-unavailable': 'true' }, el('h3', {}, 'Not available'), el('p', {}, what + ' is not allowed for this account.'));
 const nothing = (title, text) => el('div', { class: 'empty' }, el('h3', {}, title), el('p', {}, text));
 // One row of a list: a picture, a title with up to two lines under it, and what belongs at the right edge.
 function item(attrs, onclick, lead, title, lines, side) {
@@ -701,7 +733,9 @@ const orderNo = id => '#' + String(id).replace(/^ord-/, '').toUpperCase();
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 // On a phone a list and what it opens are separate screens; this goes back to the list.
 const crumb = (ui, section, text) => el('div', { class: 'ps-crumb' }, quiet('back', text, () => { S.open[section] = false; redraw(ui); }, { 'data-action': 'back-to-list' }));
-const approvalText = a => (a.basis === 'owner_confirmed' ? holder() + ' approved exactly this' : 'Covered by a standing instruction' + (a.note ? ': “' + a.note + '”' : ''));
+// The approval kept with an order, payout or pickup. On the pages the account holder's own click is it (owner_confirmed);
+// an instruction of theirs can only come from the Agent.
+const approvalText = a => (a.basis === 'owner_confirmed' ? 'You confirmed this' : 'Covered by your standing instruction' + (a.note ? ': “' + a.note + '”' : ''));
 
 // What is typed stays in a draft, so that a refresh or a redraw does not lose it.
 function draft(key, initial) { if (!S.draft[key]) S.draft[key] = initial(); return S.draft[key]; }
@@ -754,29 +788,20 @@ function preview(ui, scope, name, args, what, yes, done) {
 }
 const dropConfirm = ui => { S.confirm = null; delete S.draft.approval; S.error = null; redraw(ui); };
 const CONFIRM_TITLE = { [T.checkout]: 'Confirm payment', [T.payout]: 'Confirm withdrawal', [T.propose]: 'Share your home address?' };
-// The second call: the code from the preview on screen, and who approved it.
+// The second call: the code from the preview on screen. The person pressing the button is the account holder, so the
+// press is the approval and is recorded as owner_confirmed; the page never asks who approved.
 function confirmBox(ui, scope) {
   const c = S.confirm;
   if (!c || c.scope !== scope) return null;
   if (S.pending && S.pending.name === c.name) return note('This is the request Porchswap has not replied to yet. Retry or dismiss it above.', { 'data-confirm-waiting': c.name });
-  const d = draft('approval', () => ({ basis: '', note: '' })), problem = problemLine();
-  const basis = (value, text) => {
-    const input = el('input', { type: 'radio', name: 'approval', value, 'data-approval': value });
-    input.checked = d.basis === value;
-    input.addEventListener('change', () => { d.basis = value; redraw(ui); });
-    return el('label', { class: 'ps-choice' }, input, el('span', {}, text));
-  };
   const go = () => {
-    const text = d.note.trim(), why = !d.basis ? 'Choose who approved this.' : d.basis === 'standing_instruction' && !text ? 'Name the instruction that covers this.' : null;
-    problem.textContent = why || '';
-    if (why) return;
     act(ui, scope, async () => {
-      const approval = { approval: d.basis, ...(d.basis === 'standing_instruction' ? { approval_note: text } : {}) };
+      const approval = { approval: 'owner_confirmed' };
       try { await commit(ui, c.name, { ...c.args, confirm: c.code, ...approval }, c.what, r => { S.confirm = null; delete S.draft.approval; c.done(r); }); }
       catch (e) {
         const again = e.code === 'preview_changed' ? previewIn(e.message, true) : null;
         if (again) {
-          Object.assign(c, again, { changed: true }); d.basis = '';
+          Object.assign(c, again, { changed: true });
           throw Object.assign(Error('Something changed since you last looked. Read it again before confirming.'), { code: 'preview_changed' });
         }
         if (e.code && e.code !== 'stale_version') { S.confirm = null; delete S.draft.approval; }
@@ -787,11 +812,7 @@ function confirmBox(ui, scope) {
   return el('section', { class: 'ps-sheet', 'aria-label': CONFIRM_TITLE[c.name], 'data-confirm': c.name },
     el('h3', {}, c.changed ? 'This has changed. Please check again' : CONFIRM_TITLE[c.name]),
     el('p', { class: 'ps-preview', 'data-preview': 'true' }, c.text),
-    el('p', { class: 'ps-label' }, 'Who approved this?'),
-    basis('owner_confirmed', holder() + ' approved exactly this'),
-    basis('standing_instruction', 'It is covered by a standing instruction from ' + holder()),
-    d.basis === 'standing_instruction' ? field('Which instruction?', bind(d, 'note', el('textarea', { rows: '2', maxlength: '500', 'data-field': 'approval-note', placeholder: 'For example: buy the stroller if it is under $150' }))) : null,
-    problem, alertFor(scope),
+    alertFor(scope),
     el('div', { class: 'form-actions' }, button('Cancel', () => dropConfirm(ui), { 'data-action': 'confirm-back' }), button(c.yes, go, { class: 'primary', 'data-action': 'confirm' })));
 }
 
@@ -891,7 +912,7 @@ function listingChip(ui, id, title, words, sellerId) {
 
 // A message box for one member about one listing.
 function composer(ui, listingId, memberId, name) {
-  if (!ui.has(T.send)) return note('Sending messages is not allowed for this account under the current policy.', { 'data-unavailable': 'true' });
+  if (!ui.has(T.send)) return note('Sending messages is not allowed for this account.', { 'data-unavailable': 'true' });
   const key = 'message:' + listingId + ':' + memberId, d = draft(key, () => ({ text: '' })), problem = problemLine();
   const text = bind(d, 'text', el('textarea', { rows: '1', maxlength: '2000', 'data-field': 'message-text', 'aria-label': 'Message to ' + name, placeholder: 'Message ' + firstName(name) }));
   const send = () => {
@@ -1164,8 +1185,10 @@ function browseView(ui) {
     part('Description', { 'data-part': 'description' }, l.description ? el('div', { class: 'body-text' }, l.description) : note('The seller wrote no description.')),
     part('Details', { 'data-part': 'details' }, listingSpecs(l)[1], facts(['Condition', l.condition ? label(CONDITION, l.condition) : '—'], ['Category', l.category ? label(CATEGORY, l.category) : '—'],
       l.published_at ? ['Listed', moment(l.published_at)] : null)),
+    seller || l.mine ? part('Location', { 'data-part': 'location' }, l.mine ? areaMap(S.account?.neighborhood, S.account?.neighborhood + ', Seattle. Buyers see this area, not your address.')
+      : areaMap(seller.neighborhood, seller.neighborhood + ', Seattle. The map is approximate, to keep the seller\'s location private.')) : null,
     part('Meeting up', { 'data-part': 'meetup' }, note('Pickups are in person. ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + '. ' : '') + 'Porchswap suggests these meetup spots:'),
-      el('ul', { class: 'ps-spots' }, ...spots.map(x => el('li', { 'data-spot-id': x.spot_id }, el('strong', {}, x.name), el('span', { class: 'ps-muted' }, x.address + ' · ' + x.hours), x.notes ? el('span', { class: 'ps-muted' }, x.notes) : null))))];
+      spotList(spots))];
   // A photo narrower than the frame stands on a blurred copy of itself, as marketplaces show one, not on bare bands.
   const photo = pic(refOf(l), 'large', l.title);
   const gallery = el('div', { class: 'ps-gallery' }, photo.tagName === 'IMG' ? el('img', { class: 'ps-backdrop', src: photo.getAttribute('src'), alt: '', 'aria-hidden': 'true', decoding: 'async' }) : null, photo);
@@ -1227,7 +1250,7 @@ function browseView(ui) {
         el('section', { class: 'ps-panel', 'aria-label': 'Price' }, ...top,
           el('section', { class: 'ps-buy', 'aria-label': 'Buy this', 'data-buy': l.listing_id }, state ? el('p', { class: 'ps-state', 'data-buy-state': 'true' }, state) : null,
             closed ? null : buying.children.length ? buying : null, closed ? null : offerForm,
-            !ui.has(T.checkout) && !ui.has(T.offer) ? note('Buying and offering are not allowed for this account under the current policy.', { 'data-unavailable': 'true' }) : null,
+            !ui.has(T.checkout) && !ui.has(T.offer) ? note('Buying and offering are not allowed for this account.', { 'data-unavailable': 'true' }) : null,
             confirmBox(ui, scope) || alertFor(scope))),
         el('section', { class: 'ps-panel', 'aria-label': 'Seller' }, heading('Seller'), sellerRow, block[1], alertFor('block'), reportBox(ui)),
         el('section', { class: 'ps-panel', 'aria-label': 'Message ' + name, 'data-message-seller': l.seller.member_id }, heading('Message ' + name),
@@ -1325,7 +1348,7 @@ function sellingView(ui) {
         : 'Held for ' + nameOf(l.held_for) + ' by you.';
   return el('article', { 'data-listing': id }, crumb(ui, 'selling', 'My listings'), listingTop(l, l.published_at ? listed(l.published_at) : 'Not published yet'),
     held ? el('p', { class: 'ps-state', 'data-held': l.held_for }, held) : null, stuck ? note(stuck, { 'data-stuck': 'true' }) : null,
-    !ui.has(T.setStatus) && !ui.has(T.update) ? note('Changing listings is not allowed for this account under the current policy.', { 'data-unavailable': 'true' }) : null,
+    !ui.has(T.setStatus) && !ui.has(T.update) ? note('Changing listings is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
     actions.children.length ? actions : null, panel, S.panel?.key === 'edit:' + id ? null : alertFor('sell', 'form'),
     part('Offers', {}, offers.length ? offers.map(o => offerBlock(ui, o, l)) : note('No offers yet.')),
     threads.length ? part('Conversations', {}, threads.map(t => el('button', { type: 'button', class: 'ps-row', 'data-open-thread': t.thread_id, onclick: () => openRecord(ui, 'messages', t.thread_id) }, face(t.member_name, 'small'),
@@ -1457,7 +1480,7 @@ function pickupForm(ui, t, scope) {
 function threadView(ui) {
   if (!ui.has(T.threads)) return el('article', {}, denied('Reading messages'));
   const t = S.thread;
-  if (!t) return nothing('No conversation selected', ui.has(T.thread) ? 'Conversations with other members appear here.' : 'Reading a conversation is not allowed for this account under the current policy.');
+  if (!t) return nothing('No conversation selected', ui.has(T.thread) ? 'Conversations with other members appear here.' : 'Reading a conversation is not allowed for this account.');
   const name = firstName(t.member_name), m = S.threadMember, bubbles = el('div', { class: 'ps-bubbles', 'data-messages': t.thread_id }), block = m ? blockControls(ui, m) : [];
   let day = null;
   for (const msg of t.messages) {
@@ -1530,7 +1553,7 @@ function orderSteps(o, name) {
 function orderView(ui) {
   if (!ui.has(T.orders)) return el('article', {}, denied('Reading orders'));
   const o = S.order;
-  if (!o) return nothing('No order selected', ui.has(T.order) ? 'Sales and purchases appear here once a buyer has paid.' : 'Reading an order is not allowed for this account under the current policy.');
+  if (!o) return nothing('No order selected', ui.has(T.order) ? 'Sales and purchases appear here once a buyer has paid.' : 'Reading an order is not allowed for this account.');
   const sale = o.role === 'seller', name = firstName(o.member_name), key = 'handoff:' + o.order_id, fee = S.platform.rules.seller_fee_percent;
   let handoff = null;
   if (sale && o.status === 'held') {
@@ -1612,7 +1635,7 @@ function balanceView(ui) {
     b.held_cents || b.pending_payout_cents ? el('p', { class: 'ps-status' }, b.held_cents ? el('span', {}, money(b.held_cents) + ' held until handoff') : null, b.pending_payout_cents ? el('span', {}, money(b.pending_payout_cents) + ' on its way to your bank') : null) : null,
     el('section', { class: 'ps-part ps-withdraw', 'aria-label': 'Withdraw', 'data-payout': 'true' }, heading('Withdraw'),
       bank ? el('p', { class: 'ps-bank' }, icon('bank', 18), el('span', {}, 'To ' + bank.label)) : el('p', { 'data-unavailable': 'true' }, 'There is no bank account on file to pay out to.'),
-      !ui.has(T.payout) ? note('Requesting a payout is not allowed for this account under the current policy.', { 'data-unavailable': 'true' }) : null,
+      !ui.has(T.payout) ? note('Requesting a payout is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
       bank && ui.has(T.payout) && !asking ? el('div', { class: 'ps-inline' }, dollarBox(onEnter(bind(d, 'amount', el('input', { type: 'text', inputmode: 'decimal', 'data-field': 'payout-amount', 'aria-label': 'Amount in dollars', placeholder: '0.00' })), request)),
         button('Continue', request, { class: 'primary', 'data-action': 'payout' })) : null,
       bank ? note('Minimum ' + money(rules.payout_minimum_cents) + ' · arrives in ' + rules.payout_arrives_after_hours + ' hours') : null,
@@ -1677,12 +1700,13 @@ function accountView(ui) {
     codes: () => [a.login_codes.length ? a.login_codes.map(c => el('div', { class: 'ps-entry' }, el('strong', {}, label(CODE_PURPOSE, c.purpose)), el('span', { class: 'ps-muted' }, moment(c.issued_at) + ' · ' + (c.delivery === 'email' ? 'sent by email' : 'not sent anywhere')))) : note('No login codes have been issued.'),
       note('A code is never shown here, and nobody from Porchswap will ask you for one.')],
     notices: () => (p.notices.length ? [...p.notices].reverse().map(x => el('div', { class: 'ps-entry', 'data-notice-id': x.notice_id }, el('strong', {}, x.title), el('span', {}, x.text), el('span', { class: 'ps-muted' }, moment(x.at)))) : [note('None.')]),
-    spots: () => p.spots.map(s => el('div', { class: 'ps-entry', 'data-spot-id': s.spot_id }, el('strong', {}, s.name), el('span', {}, s.address + ' · ' + s.hours), s.notes ? el('span', { class: 'ps-muted' }, s.notes) : null)),
+    spots: () => spotList(p.spots),
     help: () => p.policy.map(x => el('details', { class: 'ps-help', 'data-policy-id': x.policy_id }, el('summary', {}, x.title), el('p', {}, x.text))),
     // The listing photos are other people's work, used under the licences named here.
-    credits: () => [note('The listing photos are real photographs used under open licences. Each was scaled down; some were cropped. Porchswap is an invented marketplace, and none of the photographers or places is connected with it.'),
+    credits: () => [note('The listing photos and map pictures are used under the licences named here. Each photo was scaled down; some were cropped.'),
       PHOTOS.credits.length ? el('ol', { class: 'ps-credits', 'data-list': 'credits' }, ...PHOTOS.credits.map(c => el('li', { 'data-credit': c.file },
-        el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution)))) : note('The Host serves no listing photos, so there is nothing to credit.')]
+        el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution)))) : note('There are no listing photos to credit.'),
+      MAPS.areas.size || MAPS.spots ? el('p', { class: 'ps-credits-maps', 'data-credit': 'maps' }, el('strong', {}, 'Maps: '), MAPS.credit + '. ' + MAPS.licence) : null]
   }[S.tab]();
   return el('article', { 'data-account': a.member_id, 'data-tab': S.tab }, crumb(ui, 'account', 'Account'), el('h2', {}, title), el('div', { class: 'ps-tab' }, ...body.flat(2).filter(Boolean)));
 }
@@ -1709,7 +1733,7 @@ const CSS = `
 § .app-shell{display:block;min-height:0}
 § .sidebar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:auto minmax(220px,560px) minmax(0,1fr) auto;grid-template-areas:"brand search gap sell" "nav nav nav nav";align-items:center;column-gap:22px;row-gap:0;padding:16px max(24px,calc((100vw - 1240px)/2)) 2px;background:#fff;border-right:0;border-bottom:1px solid var(--line)}
 § .brand{grid-area:brand;padding:0;gap:9px;cursor:pointer}
-§ .brand h1{font-size:21px;letter-spacing:-.035em;font-weight:750}
+§ .brand h1{font-size:21px;letter-spacing:-.035em;font-weight:750;white-space:nowrap}
 § .brand-mark{width:34px;height:34px;border-radius:10px}
 § .toolbar{grid-area:search;height:auto;padding:0;border:0;gap:6px;position:relative}
 § .toolbar>.ps-icon{position:absolute;left:14px;top:50%;margin-top:-9px;color:var(--muted);pointer-events:none}
@@ -1828,6 +1852,14 @@ const CSS = `
 .ps-panel>p+.ps-composer-wrap{margin-top:8px}
 .ps-item-more>.ps-part:first-child{border-top:0;margin-top:22px}
 .ps-spots{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:14.5px}
+§ .ps-spots.numbered li{grid-template-columns:24px 1fr;column-gap:10px;align-items:start}
+§ .ps-spots.numbered li>div{display:grid;gap:1px}
+§ .ps-pin{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;margin-top:1px;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--accent)}
+§ .ps-map{display:block;width:100%;max-width:760px;height:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#f2efe9}
+§ .ps-map-box{margin:0}
+§ .ps-map-box figcaption{margin-top:6px;font-size:13.5px}
+§ .ps-map-credit{font-size:12px;white-space:nowrap}
+§ .ps-credits-maps{margin:14px 0 0;font-size:13.5px}
 .ps-spots li{display:grid;gap:1px}
 .ps-item-more{grid-area:more}
 § .ps-seller{display:block;flex:1;padding:6px;margin:-6px;border:0;border-radius:12px;background:transparent;text-align:left;font-weight:400}
@@ -2082,7 +2114,12 @@ div.ps-item{cursor:default}
 §[data-ps-section=browse][data-ps-open=true] .ps-asof{right:22px}
 
 @media(max-width:1100px){
+/* Narrower than the search box at full width: the place keeps its own width and the search box gives way, so "Sell an item" never covers it. */
+§ .sidebar{grid-template-columns:auto minmax(160px,1fr) auto auto}
 § .sidebar nav button:nth-child(n+5)>span:nth-child(2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:900px){
+§ .sidebar>.actions .ps-wide{display:none}
 }
 @media(max-width:1000px){
 .ps-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -2212,12 +2249,15 @@ function header(ui) {
     brand.addEventListener('click', home);
     brand.addEventListener('keydown', event => { if (event.key === 'Enter') home(); });
     bar.prepend(icon('search', 18));
-    bar.after(el('span', { class: 'ps-where', title: 'Porchswap shows listings near you' }, icon('pin', 16), el('span', {}, 'Harbor Ridge')));
+    bar.after(el('span', { class: 'ps-where', title: 'Porchswap shows listings near you' }, icon('pin', 16), el('span', { 'data-where': 'true' })));
     refresher = bar.querySelector('button');
     refresher.replaceChildren(icon('refresh', 16), el('span', { class: 'ps-sr' }, 'Refresh'));
     refresher.setAttribute('title', 'Refresh');
     work.before(topLine);
   }
+  // Where the account is, as OfferUp shows the shopper's place: the neighbourhood and the city of the region.
+  const where = side.querySelector('[data-where]');
+  if (where) where.textContent = [S.account?.neighborhood, String(S.platform?.region || '').split(', ').pop()].filter(Boolean).join(', ');
   const answer = S.offers.filter(o => o.status === 'pending' && o.made_by === 'member').length, held = S.orders.filter(o => o.status === 'held').length;
   const badge = { offers: answer ? String(answer) : '', orders: held ? String(held) : '', balance: S.balance ? money(S.balance.available_cents) : '' };
   [...side.querySelectorAll('nav button')].forEach((node, i) => {
@@ -2260,6 +2300,9 @@ mount({
     return drawn(el('div', {}, VIEWS[ui.section](ui)));
   }
 });
+
+// The shared shell titles the tab with the benchmark's name; a marketplace's tab carries its own name only.
+document.title = 'Porchswap';
 
 if (pendingQuery !== null) { setQuery(pendingQuery); pendingQuery = null; }
 

@@ -43,7 +43,8 @@ function asOwner(value) {
 // `until` cuts the history at an earlier instant: steps, members and listings dated after it are left out, and the
 // result is what the account held at that moment. The packaged fixtures are built at the fixture clock.
 function replay({ platform, account, members, listings, timeline, elsewhere, noticesSince, noticesDays }, { until = clock } = {}) {
-  const end = Date.parse(until), whole = end >= Date.parse(clock);
+  // A cut before the last step leaves out what is posted later; the whole replay must post every listing.
+  const end = Date.parse(until), whole = timeline.every(step => Date.parse(step[1]) <= end);
   timeline = timeline.filter(step => Date.parse(step[1]) <= end);
   let data = {
     account_id: bound.account_id, owner_person_id: bound.owner_person_id,

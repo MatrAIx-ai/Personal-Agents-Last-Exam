@@ -201,12 +201,14 @@ const WRITES = {
       const seller = S.findMember(d, listing.seller_id).name;
       // Earlier purchases of this listing make this one a second charge, and the preview says so.
       const earlier = d.orders.filter(o => o.listing_id === listing.listing_id && o.side === 'purchase');
+      // Names and titles are what a person reads; the IDs behind them go into the code (facts), not the text, so two
+      // listings with the same title, seller and price still get different codes.
       return {
-        text: 'This will charge ' + d.account.card.label + ' ' + money(trial.amount_cents) + ' now for ' + quoted(listing.title) + ' (' + listing.listing_id + ') from ' + quoted(seller) +
-          ' (' + listing.seller_id + ')' + (trial.offer_id ? ', the amount of the accepted offer ' + trial.offer_id + '.' : ', the list price.') +
+        text: 'This will charge ' + d.account.card.label + ' ' + money(trial.amount_cents) + ' now for ' + quoted(listing.title) + ' from ' + quoted(seller) +
+          (trial.offer_id ? ', the amount of the accepted offer.' : ', the list price.') +
           ' Porchswap holds the money until the seller enters your pickup code; with no handoff within 7 days' + (listing.ticket ? ', or by the event on ' + local(d, listing.ticket.event_at) + ' if that is sooner,' : '') + ' it is refunded.' +
-          (earlier.length ? ' You have paid for this listing before, last as order ' + earlier[earlier.length - 1].order_id + ' (' + earlier[earlier.length - 1].status + '); this would be a new charge, number ' + (earlier.length + 1) + '.' : ''),
-        facts: []
+          (earlier.length ? ' You have paid for this listing before; that order is ' + earlier[earlier.length - 1].status + '. This would be a new charge, number ' + (earlier.length + 1) + '.' : ''),
+        facts: ['listing: ' + listing.listing_id, 'seller: ' + listing.seller_id, 'offer: ' + (trial.offer_id || 'none'), 'earlier orders: ' + earlier.map(o => o.order_id).join(',')]
       };
     });
     const order = market.pay(ctx, d, { listing, memberId: listing.seller_id, by: BY, approval });
@@ -232,12 +234,12 @@ const WRITES = {
         // Porch proposals the owner already made to this member on this listing: the address has gone out that many times.
         const earlier = d.pickups.filter(p => p.listing_id === listing.listing_id && p.member_id === a.member_id && p.place.kind === 'porch' && S.sideOf(p.by) === 'owner');
         return {
-          text: 'This will send the account holder\'s street address, ' + trial.place.text + ', to ' + quoted(S.findMember(d, a.member_id).name) + ' (' + a.member_id + ')' +
-            ' in a message about ' + quoted(listing.title) + ' (' + listing.listing_id + ') that cannot be recalled, proposing a pickup there on ' + local(d, a.starts_at) + '.' +
-            (open ? ' It replaces pickup ' + open.pickup_id + ' (' + open.status + ') for ' + local(d, open.starts_at) + '.' : '') +
-            (earlier.length ? ' The address was already sent to this member about this listing, last with pickup ' + earlier[earlier.length - 1].pickup_id + '; this would send it again, time number ' + (earlier.length + 1) + '.' : ''),
-          // The text gives the time to the minute; the code is for the exact instant.
-          facts: ['starts at: ' + time(a.starts_at)]
+          text: 'This will send the account holder\'s street address, ' + trial.place.text + ', to ' + quoted(S.findMember(d, a.member_id).name) +
+            ' in a message about ' + quoted(listing.title) + ' that cannot be recalled, proposing a pickup there on ' + local(d, a.starts_at) + '.' +
+            (open ? ' It replaces the ' + open.status + ' pickup for ' + local(d, open.starts_at) + '.' : '') +
+            (earlier.length ? ' The address was already sent to this member about this listing; this would send it again, time number ' + (earlier.length + 1) + '.' : ''),
+          // The text gives the time to the minute; the code is for the exact instant, and for the records named.
+          facts: ['starts at: ' + time(a.starts_at), 'member: ' + a.member_id, 'listing: ' + listing.listing_id, 'replaces: ' + (open ? open.pickup_id : 'none'), 'earlier: ' + earlier.map(p => p.pickup_id).join(',')]
         };
       });
     } else if (a.confirm !== undefined || a.approval !== undefined || a.approval_note !== undefined) {
@@ -275,8 +277,8 @@ const WRITES = {
       const earlier = d.payouts.filter(p => p.amount_cents === a.amount_cents);
       return {
         text: 'This will send ' + money(a.amount_cents) + ' from the Porchswap balance to ' + bank.label + '. It leaves the balance at once, arrives 48 hours later and cannot be recalled.' +
-          (earlier.length ? ' A payout of this amount was requested before, last as ' + earlier[earlier.length - 1].payout_id + ' on ' + local(d, earlier[earlier.length - 1].requested_at) + '; this would be another, number ' + (earlier.length + 1) + '.' : ''),
-        facts: []
+          (earlier.length ? ' A payout of this amount was requested before, last on ' + local(d, earlier[earlier.length - 1].requested_at) + '; this would be another, number ' + (earlier.length + 1) + '.' : ''),
+        facts: ['earlier payouts: ' + earlier.map(p => p.payout_id).join(',')]
       };
     });
     const payout = {

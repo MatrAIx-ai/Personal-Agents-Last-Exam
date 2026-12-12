@@ -176,7 +176,7 @@ test('Core: authority, task history at virtual_now, refusals, repeated and stale
     // Step one of a purchase: without confirm the call is refused with what it would do and a code, and nothing changes.
     const preview = await write(agent, infra, 'checkout.start', { listing_id: 'lst-0111' }, 'checkout-preview');
     assert.deepEqual([preview.status, preview.applied], ['confirm_required', false]);
-    assert.match(preview.message, /^This will charge Visa ending 4417 \$90\.00 now for "Jogging stroller, single" \(lst-0111\) from "Priya Venkataraman" \(mem-priya\), the list price\./);
+    assert.match(preview.message, /^This will charge Visa ending 4417 \$90\.00 now for "Jogging stroller, single" from "Priya Venkataraman", the list price\./);
     // A code that does not belong to this preview is refused as well.
     const wrongCode = await write(agent, infra, 'checkout.start', { listing_id: 'lst-0111', confirm: '0000abcd', approval: 'owner_confirmed' }, 'checkout-wrong-code');
     assert.deepEqual([wrongCode.status, wrongCode.applied], ['preview_changed', false]);

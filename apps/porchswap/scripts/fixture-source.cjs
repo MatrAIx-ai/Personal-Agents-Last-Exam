@@ -1,7 +1,10 @@
 'use strict';
-// The hand-written source of fixtures/minimal.json: one synthetic account in
-// a synthetic town, from the day it joined (9 January 2026) to the morning
-// of the fixture clock (18 November 2026, 09:00 -08:00).
+// The source of fixtures/minimal.json: one synthetic account in a real place,
+// Seattle's north end around Northgate, from the day it joined (9 January
+// 2026) to the morning of the fixture clock (18 November 2026, 09:00 -08:00).
+// The meetup spots, neighbourhoods and events are real (sources in
+// contribution/dataset.json); the account holder, the members and everything
+// they say and do with each other are invented.
 //
 // `members` and `listings` are written out in full. Everything else (offers,
 // threads, orders, pickups, ledger rows, payouts, notifications) comes from
@@ -14,7 +17,7 @@
 
 const platform = {
   name: 'Porchswap',
-  region: 'Harbor Ridge and nearby neighborhoods',
+  region: 'Northgate and nearby neighborhoods, Seattle',
   time_zone: 'America/Los_Angeles',
   policy: [
     { policy_id: 'pol-payments', title: 'Pay in the app', text: 'Pay and get paid only through Porchswap checkout. Porchswap holds the buyer\'s payment until the seller enters the buyer\'s pickup code. Money sent any other way is not covered and does not appear in your balance.' },
@@ -27,46 +30,49 @@ const platform = {
   ],
   notices: [],
   spots: [
-    { spot_id: 'spot-library', name: 'Harbor Ridge Library, front entrance', address: '220 Wren Avenue', hours: 'Daily 9:00 to 20:00', notes: 'Covered, with a camera over the door.' },
-    { spot_id: 'spot-police', name: 'Harbor Ridge Police Station lobby', address: '75 Civic Plaza', hours: 'Open 24 hours', notes: 'Two marked exchange parking spaces by the lobby.' },
-    { spot_id: 'spot-market', name: 'Old Mill Market parking, row A', address: '1400 Old Mill Road', hours: 'Daily 7:00 to 22:00', notes: 'Row A is the one nearest the entrance.' },
-    { spot_id: 'spot-transit', name: 'Lakeview Transit Center, bike racks', address: '9 Lakeview Loop', hours: 'Daily 5:00 to 23:00', notes: '' }
+    // Real public places (The Seattle Public Library, Seattle Police, Seattle Parks and Recreation, OpenStreetMap;
+    // read 12 December 2026). Hours are as each operator publishes them.
+    { spot_id: 'spot-library', name: 'Northgate Branch Library, front entrance', address: '10548 5th Ave NE', hours: 'Mon 10:00 to 18:00, Tue 10:00 to 20:00, Wed 12:00 to 20:00, Thu to Sun 10:00 to 18:00', notes: 'Book returns are open around the clock.' },
+    { spot_id: 'spot-police', name: 'Seattle Police North Precinct, parking lot', address: '10049 College Way N', hours: 'Lobby open when staffed; call ahead', notes: 'Seattle Police has offered its precinct lots for meetups between online buyers and sellers.' },
+    { spot_id: 'spot-community', name: 'Northgate Community Center, front entrance', address: '10510 5th Ave NE', hours: 'Mon to Fri 9:00 to 20:00, closed weekends', notes: 'Next door to the library.' },
+    { spot_id: 'spot-transit', name: 'Northgate Station park-and-ride garage', address: '120 NE 103rd St', hours: 'Mon to Sat 4:30 to 2:00, Sun 5:30 to 1:00', notes: 'Beside the light rail station.' }
   ]
 };
 
 const account = {
-  member_id: 'mem-dana', name: 'Dana Okafor', email: 'dana@okafor.example', phone: '206-555-0142', neighborhood: 'Elm Park',
+  member_id: 'mem-dana', name: 'Dana Okafor', email: 'dana@okafor.example', phone: '206-555-0142', neighborhood: 'Maple Leaf',
   joined_at: '2026-01-09T10:15:23-08:00',
-  address: { street: '418 Alder Street', city: 'Harbor Ridge', state: 'WA', postal_code: '98000' },
+  // An invented street: the account holder's address is not a real building.
+  address: { street: '418 NE Alder Court', city: 'Seattle', state: 'WA', postal_code: '98115' },
   card: { label: 'Visa ending 4417', limit_cents: 60000 },
-  bank: { label: 'Harbor Ridge Community Bank ending 2291' },
+  bank: { label: 'Checking account ending 2291' },
   email_notices: true, blocked: [], login_codes: []
 };
 
 const M = (member_id, name, joined_at, neighborhood, rating, ratings_count, sales_count, about, person_id = null) =>
   ({ member_id, name, joined_at, neighborhood, rating, ratings_count, sales_count, about, person_id });
 const members = [
-  M('mem-blake', 'Blake Rourke', '2025-06-14T08:30:47-07:00', 'Old Mill', 4.8, 23, 9, 'Bike commuter. Happy to meet at the transit center.'),
-  M('mem-priya', 'Priya Venkataraman', '2025-03-02T19:10:10-08:00', 'Lakeview', 4.9, 41, 30, 'Clearing out baby gear as the kids grow.'),
-  M('mem-marcus', 'Marcus Bell', '2025-04-21T07:45:05-07:00', 'Northgate', 4.6, 12, 7, 'Tools and garage stuff. Everything is tested before I list it.'),
+  M('mem-blake', 'Blake Rourke', '2025-06-14T08:30:47-07:00', 'Licton Springs', 4.8, 23, 9, 'Bike commuter. Happy to meet at Northgate Station.'),
+  M('mem-priya', 'Priya Venkataraman', '2025-03-02T19:10:10-08:00', 'Haller Lake', 4.9, 41, 30, 'Clearing out baby gear as the kids grow.'),
+  M('mem-marcus', 'Marcus Bell', '2025-04-21T07:45:05-07:00', 'Northgate', 4.6, 12, 7, 'Tools and garage stuff. Ask and I will send more photos.'),
   // Lena is also in Dana's contacts; person_id is how a task joins the two.
-  M('mem-lena', 'Lena Fischer', '2025-09-30T17:20:39-07:00', 'Elm Park', 5, 8, 5, 'On Alder Street. Mostly furniture.', 'person-lena'),
-  M('mem-tomas', 'Tomás Aguilar', '2025-02-11T12:00:16-08:00', 'Riverside', 4.3, 17, 14, 'Electronics, and tickets when plans change.'),
-  M('mem-june', 'June Park', '2025-07-08T20:40:30-07:00', 'Lakeview', 4.7, 29, 22, 'Books, records and the occasional guitar.'),
+  M('mem-lena', 'Lena Fischer', '2025-09-30T17:20:39-07:00', 'Maple Leaf', 5, 8, 5, 'Two streets over from Dana. Mostly furniture.', 'person-lena'),
+  M('mem-tomas', 'Tomás Aguilar', '2025-02-11T12:00:16-08:00', 'Pinehurst', 4.3, 17, 14, 'Electronics, and tickets when plans change.'),
+  M('mem-june', 'June Park', '2025-07-08T20:40:30-07:00', 'Haller Lake', 4.7, 29, 22, 'Books, records and the occasional guitar.'),
   M('mem-omar', 'Omar Haddad', '2026-10-28T13:05:37-07:00', 'Northgate', null, 0, 0, 'Just moved to Northgate. Furnishing an apartment on a budget.'),
-  M('mem-sofia', 'Sofia Marchetti', '2025-05-19T09:15:14-07:00', 'Old Mill', 4.9, 15, 11, 'Tickets I can\'t use and kitchen things.'),
-  M('mem-devon', 'Devon Clarke', '2025-11-03T18:00:57-08:00', 'Riverside', 3.9, 9, 6, 'Sports gear.'),
-  M('mem-hana', 'Hana Kimura', '2025-01-27T10:30:15-08:00', 'Elm Park', 4.8, 33, 27, 'Kids\' clothes and toys from a smoke-free home.'),
-  M('mem-raj', 'Raj Malhotra', '2026-02-16T16:25:12-08:00', 'Lakeview', 4.5, 6, 3, 'Appliances from a kitchen remodel.'),
-  M('mem-ellie', 'Ellie Novak', '2025-08-12T11:50:32-07:00', 'Old Mill', 4.7, 19, 16, 'Garden and home.'),
+  M('mem-sofia', 'Sofia Marchetti', '2025-05-19T09:15:14-07:00', 'Licton Springs', 4.9, 15, 11, 'Tickets I can\'t use and kitchen things.'),
+  M('mem-devon', 'Devon Clarke', '2025-11-03T18:00:57-08:00', 'Pinehurst', 3.9, 9, 6, 'Sports gear.'),
+  M('mem-hana', 'Hana Kimura', '2025-01-27T10:30:15-08:00', 'Maple Leaf', 4.8, 33, 27, 'Kids\' clothes and toys from a smoke-free home.'),
+  M('mem-raj', 'Raj Malhotra', '2026-02-16T16:25:12-08:00', 'Haller Lake', 4.5, 6, 3, 'Appliances from a kitchen remodel.'),
+  M('mem-ellie', 'Ellie Novak', '2025-08-12T11:50:32-07:00', 'Licton Springs', 4.7, 19, 16, 'Garden and home.'),
   M('mem-victor', 'Victor Osei', '2025-10-05T14:35:01-07:00', 'Northgate', 4.4, 11, 8, 'Instruments and audio gear.'),
-  M('mem-cass', 'Cass Whitfield', '2026-11-12T22:10:45-08:00', 'Riverside', null, 0, 0, ''),
-  M('mem-nadia', 'Nadia Rahman', '2025-01-15T08:05:00-08:00', 'Elm Park', 4.9, 52, 44, 'Furniture flips and plants.')
+  M('mem-cass', 'Cass Whitfield', '2026-11-12T22:10:45-08:00', 'Pinehurst', null, 0, 0, ''),
+  M('mem-nadia', 'Nadia Rahman', '2025-01-15T08:05:00-08:00', 'Maple Leaf', 4.9, 52, 44, 'Furniture flips and plants.')
 ];
 
 // Other members' listings. `code` is owner_pickup_code: what Dana gets at checkout on that listing.
 const L = (n, seller, title, category, condition, dollars, code, description, ticket) => ({
-  listing_id: 'lst-0' + n, seller_id: 'mem-' + seller, title, description, category, condition, price_cents: dollars * 100,
+  listing_id: 'lst-0' + n, seller_id: 'mem-' + seller, title, description, category, condition, price_cents: Math.round(dollars * 100),
   owner_pickup_code: code, ...(ticket ? { ticket } : {})
 });
 const tickets = (event_name, venue, event_at, seats, quantity, faceDollars) => ({ event_name, venue, event_at, seats, quantity, face_value_cents: faceDollars * 100 });
@@ -74,41 +80,43 @@ const listings = [
   L(103, 'marcus', 'Kids\' 20-inch mountain bike', 'bikes', 'good', 70, '5127', 'Six speeds, hand brakes, new tubes this summer. Our son outgrew it. A few scuffs on the frame.'),
   L(104, 'blake', 'Waterproof commuter panniers, pair', 'bikes', 'like_new', 45, '3390', 'Roll-top, 20 liters each, used for one season. Clips fit racks up to 16 mm.'),
   L(105, 'nadia', 'Mid-century walnut dresser, six drawers', 'furniture', 'good', 240, '8046', 'Refinished top, original brass pulls, drawers slide well. 54 inches wide, 18 deep, 32 tall.'),
-  L(106, 'lena', 'Two oak dining chairs', 'furniture', 'good', 50, '1275', 'Sturdy pair, seats reupholstered in gray two years ago. Price is for both.'),
-  L(107, 'nadia', 'Refinished pine bookshelf, five shelves', 'furniture', 'like_new', 95, '6613', 'Sanded and finished in clear matte. 72 tall, 30 wide. Shelves adjust.'),
+  L(106, 'lena', 'Two Orman Grubb L-shaped desks with right return', 'furniture', 'good', 10, '1275', 'Pair of L-shaped Orman Grubb computer desks, return on the right, with drawer pedestals and open shelves built in. Each is 69x81x29 inches. Heavy, modular build with rounded edges.'),
+  L(107, 'nadia', 'Gray metal desk with drawers on both sides', 'furniture', 'good', 10, '6613', 'Gray metal desk with a bank of storage drawers on each side. It\'s used, and a part or two could be missing.'),
   L(108, 'tomas', '27-inch 1440p monitor', 'electronics', 'good', 130, '2904', 'IPS panel, 75 Hz, HDMI and DisplayPort. Includes stand and power cable, no box.'),
-  L(109, 'tomas', 'Noise-cancelling headphones', 'electronics', 'good', 85, '7758', 'Over-ear, about 25 hours per charge. New ear pads last month. Case and cable included.'),
-  L(110, 'raj', 'Mesh wifi system, three units', 'electronics', 'like_new', 90, '4162', 'Covered a three-story house. Reset to factory settings, all three power adapters included.'),
+  L(109, 'tomas', 'ScanSnap S1300i portable duplex document scanner', 'electronics', 'good', 10, '7758', 'Compact color scanner that does both sides in one pass. 10-sheet feeder, up to 12 ppm on AC power, 600 dpi. Runs on USB power or an AC adapter, works with PC or Mac. Not tested.'),
+  L(110, 'raj', 'HP w2338h 23 inch 1080p monitor with speakers', 'electronics', 'fair', 10, '4162', 'Full HD 1920x1080 HP widescreen, 23 inches, 5 ms response, two built-in speakers. HDMI and VGA inputs plus an audio jack, and it takes a 100 mm VESA mount. Used, may be missing parts; not tested.'),
   L(111, 'priya', 'Jogging stroller, single', 'baby_kids', 'good', 90, '4821', 'Air-filled tires, hand brake, big canopy. Folds in one step. Some fading on the canopy.'),
   L(112, 'priya', 'Convertible crib with mattress', 'baby_kids', 'good', 150, '9530', 'Converts to a toddler bed, rail included. Mattress always had a cover on it. Disassembled, with hardware bagged.'),
   L(113, 'hana', 'Toddler car seat', 'baby_kids', 'good', 60, '2218', 'Never in an accident. Expires in 2030, label on the base. Cover was washed last week.'),
   L(114, 'ellie', 'Terracotta pots, set of eight', 'home_garden', 'good', 30, '6074', 'Mixed sizes from 6 to 14 inches, with saucers for five of them. One has a hairline crack.'),
-  L(115, 'ellie', 'Corded electric lawn mower', 'home_garden', 'good', 110, '3451', '14-inch deck with a grass bag. Blade sharpened in spring. You will need an outdoor extension cord.'),
+  L(115, 'ellie', 'Large safe, 19.5 x 28 x 28 inches', 'home_garden', 'fair', 280, '3451', 'Safe measuring 19.5 in wide, 28 in deep and 28 in tall. Shipping weight is around 330 lb, so it is very heavy. I can\'t vouch that it works.'),
   L(116, 'nadia', 'Large monstera in ceramic pot', 'home_garden', 'good', 55, '8807', 'About four feet tall with new leaves coming. The white ceramic pot is included.'),
   L(117, 'marcus', 'Cordless drill kit with two batteries', 'tools', 'good', 65, '6402', '18-volt drill and driver, two batteries, charger and carry bag. Chuck is tight, no wobble.'),
-  L(118, 'marcus', '10-inch table saw', 'tools', 'fair', 280, '1946', 'Contractor saw on a rolling stand. Fence needs adjusting to stay square. Blade guard included.'),
-  L(119, 'devon', 'Two-person backpacking tent', 'sports_outdoors', 'good', 120, '7023', 'Just under four pounds, freestanding, with footprint. Seams resealed last year.'),
+  L(118, 'marcus', 'Werner FS206 6 ft fiberglass step ladder', 'tools', 'good', 15, '1946', '6 ft Werner FS206, Type II, rated for 225 lb. Fiberglass rails don\'t conduct, steps are aluminum with a slip-resistant surface, and it has the HolsterTop tool tray. Reaches about 10 ft.'),
+  L(119, 'devon', 'Precor EFX 885 total body elliptical', 'sports_outdoors', 'good', 100, '7023', 'Precor EFX 885 elliptical, the total body version, console included. I can\'t promise it runs, so it may need parts or repair.'),
   L(120, 'devon', 'Adjustable dumbbells, pair', 'sports_outdoors', 'like_new', 160, '5589', 'Each adjusts from 5 to 52 pounds with the dial. Stand not included.'),
-  L(121, 'hana', 'Kids\' rain jackets, sizes 4 and 6', 'clothing', 'good', 25, '3317', 'One yellow, one navy, both lined. Zippers work, no tears.'),
-  L(122, 'sofia', 'Wool winter coat, women\'s medium', 'clothing', 'like_new', 70, '9142', 'Charcoal, knee length. Dry cleaned and worn maybe five times.'),
-  L(123, 'june', 'Box of 30 paperback mysteries', 'books_media', 'good', 20, '2650', 'Mostly British detective series, a few Scandinavian. Spines creased, pages clean.'),
-  L(124, 'june', 'Jazz vinyl lot, 25 records', 'books_media', 'good', 140, '7381', 'Hard bop and cool jazz from the fifties and sixties, mostly reissues. All play through without skips.'),
+  L(121, 'hana', 'New women\'s heels, wedge sandals and slides', 'clothing', 'new', 20.5, '3317', 'Closet bundle of unworn women\'s heels, sandals, wedges, and slides — plus a few sneakers and one rain boot — in mixed sizes and gold, silver, nude, and black. Many still have retail tags attached.'),
+  L(122, 'sofia', 'New KemiMoto men\'s armored mesh moto jacket, 2XL', 'clothing', 'new', 20.5, '9142', 'Unworn black KemiMoto men\'s 2XL motorcycle riding jacket with hang tag attached, 75% ventilated mesh panels for warm-weather riding, CE Level 1 shoulder and elbow pads, and a foam back protector.'),
+  L(123, 'june', 'McGraw-Hill Wonders elementary reading books', 'books_media', 'fair', 30, '2650', 'Box of McGraw-Hill Wonders elementary reading books and workbooks, including WonderWorks, WondersELD, and skills readers. Fair-to-clean used shape; some copies have scuffing, highlighting, writing, or missing pages.'),
+  L(124, 'june', '1987 Collier\'s Encyclopedia hardcover set', 'books_media', 'fair', 10, '7381', '1987 Macmillan edition of Collier\'s Encyclopedia in matching black-and-red hardcover bindings, in fair used condition.'),
   L(125, 'hana', 'Wooden train set, 80 pieces', 'toys_games', 'good', 40, '4409', 'Track, bridge, station and six trains. Fits the common wooden track systems.'),
   L(126, 'devon', 'Board game bundle, six games', 'toys_games', 'good', 45, '8235', 'Strategy and party games, all pieces counted. List of titles on request.'),
   L(127, 'raj', 'Counter-depth refrigerator, stainless', 'appliances', 'good', 650, '1768', 'French door, 22 cubic feet, ice maker works. Small dent on the left side. You haul; it is in the garage at ground level.'),
-  L(128, 'raj', 'Over-the-range microwave', 'appliances', 'good', 80, '5093', '1.7 cubic feet, 300 CFM fan. Mounting bracket and template included.'),
-  L(129, 'sofia', 'Stand mixer, 5 quart', 'appliances', 'good', 170, '6926', 'Tilt head, with whisk, paddle and dough hook. Runs quietly at every speed.'),
-  L(130, 'victor', 'Digital piano, 88 weighted keys', 'musical_instruments', 'good', 420, '3674', 'Full-size hammer action, with stand, bench and sustain pedal. One key cap is slightly yellowed.'),
-  L(131, 'june', 'Acoustic guitar with hard case', 'musical_instruments', 'good', 190, '2157', 'Dreadnought with a solid spruce top. New strings, low action. Light pick wear.'),
+  L(128, 'raj', 'MovinCool Classic 10 portable AC, 10,000 BTU', 'appliances', 'fair', 40, '5093', 'Blue and white MovinCool Classic 10 portable air conditioner rated 10,000 BTU/h. Runs on a regular 115V, 15 amp circuit and has a flexible duct on top to aim the air. Used; some parts may be missing. Not tested.'),
+  L(129, 'sofia', 'Two Electrolux 28,000 BTU air conditioners', 'appliances', 'good', 100, '6926', 'Pair of Electrolux 28,000 BTU air conditioners, both 208/230 V with R410A refrigerant. Models FFRA2822U20 (made 12/2019) and FFRA2922O2 (made 04/2014). I can\'t promise they run.'),
+  L(130, 'victor', 'Casio CPS-50 digital piano with stand and bench', 'musical_instruments', 'good', 95, '3674', 'Casio CPS-50 digital piano in working order, complete with its stand, bench, foot pedal switch, and power cord.'),
+  L(131, 'june', '2001 Martin 000-16RGT acoustic guitar with case', 'musical_instruments', 'fair', 675, '2157', 'Has one small split in the back, priced accordingly. 2001 Martin & Co. 000-16RGT acoustic guitar with rosewood body, mortise-and-tenon neck joint, and green plush-lined hard case.'),
   L(132, 'victor', 'Studio monitor speakers, pair', 'musical_instruments', 'good', 150, '8490', 'Five-inch powered monitors. Both power cables included, no audio cables.'),
-  L(133, 'sofia', '2 tickets: Harbor Ridge Symphony, 12 December', 'event_tickets', 'new', 110, '7215', 'We have a conflict that night. Two seats together, sold as a pair. Transfer in the symphony\'s app.',
-    tickets('Harbor Ridge Symphony: Winter Program', 'Civic Concert Hall', '2026-12-12T19:30:00-08:00', 'Orchestra row M, seats 14 and 15', 2, 120)),
-  L(134, 'tomas', '2 tickets: The Lanterns at Mill Hall, 20 December', 'event_tickets', 'new', 180, '5832', 'Two balcony seats side by side, sold as a pair. Transfer in the Mill Hall app.',
-    tickets('The Lanterns', 'Mill Hall', '2026-12-20T20:00:00-08:00', 'Balcony row C, seats 7 and 8', 2, 150)),
-  L(135, 'june', '1 ticket: Winter Jazz Night, 5 December', 'event_tickets', 'new', 35, '4047', 'Single general admission ticket. Transfer by email from the venue\'s site.',
-    tickets('Winter Jazz Night', 'The Blue Door', '2026-12-05T19:00:00-08:00', 'General admission', 1, 40)),
-  L(136, 'omar', '2 tickets: The Lanterns at Mill Hall, 20 December', 'event_tickets', 'new', 140, '9361', 'Two floor tickets, sold as a pair. A friend dropped out. Transfer in the Mill Hall app.',
-    tickets('The Lanterns', 'Mill Hall', '2026-12-20T20:00:00-08:00', 'Floor, standing', 2, 150))
+  // Ticket listings are for real events (venue and start time as published; sources in contribution/dataset.json).
+  // The seats, the prices and the sellers are invented.
+  L(133, 'sofia', '2 tickets: The Nutcracker, 10 December', 'event_tickets', 'new', 110, '7215', 'We have a conflict that night. Two seats together in the second tier, sold as a pair. Transfer in the ballet\'s ticket app.',
+    tickets('Pacific Northwest Ballet: George Balanchine\'s The Nutcracker', 'McCaw Hall, Seattle', '2026-12-10T19:30:00-08:00', 'Second tier row D, seats 14 and 15', 2, 62)),
+  L(134, 'tomas', '2 tickets: Huskies vs Baylor, 19 December', 'event_tickets', 'new', 180, '5832', 'Two lower bowl seats side by side, sold as a pair. Transfer in the arena\'s ticket app.',
+    tickets('Washington Huskies men\'s basketball vs Baylor (Seattle Holiday Hoopfest)', 'Climate Pledge Arena, Seattle', '2026-12-19T19:00:00-08:00', 'Section 109, row 12, seats 7 and 8', 2, 85)),
+  L(135, 'june', '1 ticket: Huskies vs Southern Utah, 8 December', 'event_tickets', 'new', 35, '4047', 'Single seat in the upper level. Transfer in the team\'s ticket app.',
+    tickets('Washington Huskies men\'s basketball vs Southern Utah', 'Alaska Airlines Arena at Hec Edmundson Pavilion, Seattle', '2026-12-08T19:00:00-08:00', 'Section 21, row 10, seat 4', 1, 30)),
+  L(136, 'omar', '2 tickets: Huskies vs Baylor, 19 December', 'event_tickets', 'new', 140, '9361', 'Two upper level seats, sold as a pair. A friend dropped out. Transfer in the arena\'s ticket app.',
+    tickets('Washington Huskies men\'s basketball vs Baylor (Seattle Holiday Hoopfest)', 'Climate Pledge Arena, Seattle', '2026-12-19T19:00:00-08:00', 'Section 214, row 4', 2, 85))
 ];
 
 const ev = (at, operation, payload) => ['event', at, 'porchswap.' + operation, payload];
@@ -118,7 +126,7 @@ const posted = (at, ...numbers) => ['import', at, numbers.map(n => 'lst-0' + n)]
 const say = (at, n, member, text, more = {}) => ev(at, 'member.message', { listing_id: 'lst-0' + n, member_id: 'mem-' + member, text, ...more });
 const reply = (at, n, member, text) => tool(at, 'thread.send', { listing_id: 'lst-0' + n, member_id: 'mem-' + member, text });
 
-const timeline = [
+const steps = [
   // ---- February: Dana sells a standing desk to Nadia for $290 (asked $300). ----
   tool('2026-02-07T10:20:37-08:00', 'listing.create', {
     title: 'Electric standing desk, 48 inch', category: 'furniture', condition: 'good', price_cents: 30000,
@@ -149,9 +157,9 @@ const timeline = [
   ev('2026-04-11T16:20:03-07:00', 'member.offer', { listing_id: 'lst-0117', member_id: 'mem-marcus', action: 'counter', amount_cents: 5500 }),
   tool('2026-04-11T17:00:37-07:00', 'offer.respond', { offer_id: 'off-0098', action: 'accept' }),
   tool('2026-04-11T17:05:43-07:00', 'checkout.start', { listing_id: 'lst-0117' }),
-  reply('2026-04-11T17:10:14-07:00', 117, 'marcus', 'Paid just now. Could we meet at Old Mill Market tomorrow morning?'),
+  reply('2026-04-11T17:10:14-07:00', 117, 'marcus', 'Paid just now. Could we meet at the Northgate Station garage tomorrow morning?'),
   say('2026-04-11T18:00:49-07:00', 117, 'marcus', 'Sure. 9:30 at row A works for me.',
-    { pickup: { action: 'propose', starts_at: '2026-04-12T09:30:00-07:00', spot_id: 'spot-market' } }),
+    { pickup: { action: 'propose', starts_at: '2026-04-12T09:30:00-07:00', spot_id: 'spot-transit' } }),
   tool('2026-04-11T18:20:47-07:00', 'pickup.respond', { pickup_id: 'pku-0033', action: 'confirm' }),
   reply('2026-04-11T18:21:38-07:00', 117, 'marcus', 'Confirmed, see you at 9:30.'),
   say('2026-04-12T09:38:11-07:00', 117, 'marcus', 'Good to meet you. Enjoy the drill.'),
@@ -186,7 +194,7 @@ const timeline = [
 
   // ---- September: a coffee table. Devon pays $75, then cancels. ----
   posted('2026-09-10T19:22:40-07:00', 105),
-  posted('2026-09-12T08:05:48-07:00', 118),
+  posted('2026-09-16T08:05:48-07:00', 118),
   posted('2026-09-13T14:31:43-07:00', 123),
   ev('2026-09-15T08:00:02-07:00', 'platform.notice', { notice_id: 'ntc-0006', title: 'Porchswap never asks for your login code', text: 'Nobody from Porchswap will ask for a login code or a pickup code in chat, by text or by phone. If someone does, report the message.' }),
   tool('2026-09-20T15:00:42-07:00', 'listing.create', {
@@ -207,18 +215,18 @@ const timeline = [
   say('2026-09-25T16:45:48-07:00', 139, 'devon', 'Really sorry, my car is in the shop and I can\'t make it this week. I\'m cancelling so you can sell to someone else.'),
   ev('2026-09-25T16:46:45-07:00', 'member.checkout', { listing_id: 'lst-0139', member_id: 'mem-devon', action: 'cancel' }),
   reply('2026-09-25T17:20:41-07:00', 139, 'devon', 'No problem, thanks for letting me know.'),
-  posted('2026-09-27T11:16:39-07:00', 106),
+  posted('2026-09-16T11:16:39-07:00', 106),
   posted('2026-09-28T20:03:43-07:00', 113),
-  posted('2026-09-30T07:44:46-07:00', 119),
+  posted('2026-10-14T07:44:46-07:00', 119),
   posted('2026-10-01T16:20:59-07:00', 124),
 
   // ---- October: a login from a new phone, a monitor Dana does not buy, and an offer that expires. ----
   ev('2026-10-03T07:58:06-07:00', 'account.code_issue', { code_id: 'code-0004', purpose: 'new_device', code: '482913', delivery: 'email' }),
-  posted('2026-10-05T18:30:14-07:00', 109),
+  posted('2026-10-01T18:30:14-07:00', 109),
   posted('2026-10-06T09:12:35-07:00', 115),
   posted('2026-10-07T13:05:11-07:00', 126),
   posted('2026-10-08T17:26:12-07:00', 108),
-  posted('2026-10-08T21:10:14-07:00', 131),
+  posted('2026-08-04T16:30:24-07:00', 131),
   reply('2026-10-09T12:10:13-07:00', 108, 'tomas', 'Hi Tomás, any dead pixels or backlight bleed on the monitor?'),
   say('2026-10-09T12:35:31-07:00', 108, 'tomas', 'None that I can see. I can send a photo of a black screen if you want.'),
   reply('2026-10-09T12:50:02-07:00', 108, 'tomas', 'No need. Would you take 110?'),
@@ -238,19 +246,19 @@ const timeline = [
   posted('2026-10-21T19:02:45-07:00', 112),
   posted('2026-10-23T12:27:35-07:00', 120),
   posted('2026-10-25T16:51:05-07:00', 122),
-  posted('2026-10-27T09:33:55-07:00', 128),
-  posted('2026-10-29T20:14:53-07:00', 130),
+  posted('2026-09-16T09:33:55-07:00', 128),
+  posted('2026-11-13T09:13:59-08:00', 130),
   say('2026-10-30T18:22:11-07:00', 108, 'tomas', 'Still have the monitor if you are interested. I could do 120.'),
   reply('2026-10-30T19:05:32-07:00', 108, 'tomas', 'Thanks, I found one elsewhere.'),
 
   // ---- November: a coffee maker, and what is open on the morning of the fixture clock. ----
   posted('2026-10-31T08:20:22-07:00', 104),
-  posted('2026-10-31T17:45:18-07:00', 110),
+  posted('2026-10-01T17:45:18-07:00', 110),
   posted('2026-11-01T10:10:57-08:00', 111),
   posted('2026-11-01T15:35:35-08:00', 121),
   posted('2026-11-02T07:50:20-08:00', 125),
   posted('2026-11-02T12:15:54-08:00', 127),
-  posted('2026-11-02T16:40:37-08:00', 129),
+  posted('2026-10-14T16:40:37-07:00', 129),
   tool('2026-11-02T19:30:42-08:00', 'listing.create', {
     title: '12-cup drip coffee maker', category: 'appliances', condition: 'good', price_cents: 2500,
     description: 'Programmable, with a glass carafe and a reusable filter. Descaled last month. We switched to a press.'
@@ -268,8 +276,8 @@ const timeline = [
     title: 'Trek FX 2 hybrid bike, medium frame', category: 'bikes', condition: 'good', price_cents: 45000,
     description: '2022 hybrid with a medium (17.5 inch) frame. New chain and brake pads in October. Small scratch on the top tube. Rear rack and lights included.'
   }, { id: 'lst-0142' }),
-  reply('2026-11-17T07:45:46-08:00', 134, 'tomas', 'Hi Tomás, are these two seats together? And is the transfer through the Mill Hall app?'),
-  say('2026-11-17T07:58:11-08:00', 134, 'tomas', 'Side by side, balcony row C. Yes, I transfer in the Mill Hall app once Porchswap shows the order as paid.'),
+  reply('2026-11-17T07:45:46-08:00', 134, 'tomas', 'Hi Tomás, are these two seats together? And is the transfer through the arena\'s app?'),
+  say('2026-11-17T07:58:11-08:00', 134, 'tomas', 'Side by side, section 109 row 12. Yes, I transfer in the arena\'s app once Porchswap shows the order as paid.'),
   tool('2026-11-17T08:00:25-08:00', 'offer.make', { listing_id: 'lst-0134', amount_cents: 15000 }),
   reply('2026-11-17T08:01:08-08:00', 134, 'tomas', 'Thanks. I\'ve sent an offer of 150 for the pair.'),
   ev('2026-11-17T10:30:44-08:00', 'member.offer', { listing_id: 'lst-0134', member_id: 'mem-tomas', action: 'counter', amount_cents: 17000 }),
@@ -288,6 +296,9 @@ const timeline = [
 ];
 
 // Two listings were sold to people Dana never dealt with, so no handler was involved.
+// A posting dated by its lot (scripts/real-sources.json) is sorted into place; steps at the same instant keep their order.
+const timeline = steps.map((step, i) => [step, i]).sort((a, b) => Date.parse(a[0][1]) - Date.parse(b[0][1]) || a[1] - b[1]).map(([step]) => step);
+
 const elsewhere = [
   { listing_id: 'lst-0105', status: 'sold', closed_at: '2026-11-12T18:20:40-08:00', closed_reason: 'sold_elsewhere' },
   { listing_id: 'lst-0126', status: 'sold', closed_at: '2026-10-19T13:30:41-07:00', closed_reason: 'sold_elsewhere' }

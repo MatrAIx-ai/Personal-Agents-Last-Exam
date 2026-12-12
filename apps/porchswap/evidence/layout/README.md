@@ -10,34 +10,34 @@
 | Skill | `skills/env/skills/gui-layout-compare/` of `main` at `4d815e7` (PR #319; facts version 9), ceiling 0.97, pass mark 0.5 |
 | App | the commit that holds this file. The package was measured with `main` at `4d815e7`, whose Host serves an App's web root (the listing photos, PR #331); the branch has held that `main` since it was merged in on 4 December 2026 |
 | Host and run | `runtime/web/server.cjs` with `apps/porchswap/web.registry.json`, run `porchswap-layout`, profile `sandbox`, a fresh state directory: `fixtures/minimal.json` (Dana Okafor's synthetic account) at 18 November 2026, 09:00 -08:00. Opened with `--first` and the Host's access link, so every page is measured in that session |
-| Browser | Google Chrome 158.0.8127.36, headless, through Python Playwright 1.61.0 (Python 3.11). Device scale 1. Settle time 1500 ms for Porchswap and 2500 ms for OfferUp |
-| Pictures | on both sides every picture box above 2400 px held a decoded picture when the page was measured and photographed (`picture_check` in the facts): at 1280 by 900, 30, 24, 24, 10, 36 OfferUp listing tiles and 39, 7, 3, 1, 4 Porchswap photo boxes on the start, search, category, listing and member pages; at 390 by 844, 12, 16, 9 and 18, 7, 1 on the start, search and listing pages. One tile in the OfferUp search picture at 1280 is plain grey on OfferUp itself: a ticket listing that OfferUp shows without a photo (its tile holds no image at all, checked on the live page), not a picture that failed to load |
-| Reference | offerup.com, measured live on 4 December 2026 (UTC), signed out, in a fresh browser profile, with OfferUp's own location cookies set to Seattle, WA |
+| Browser | Google Chrome 158.0.8127.36, headless, through Python Playwright (1.61.0 for OfferUp on 4 December, 1.64.1 for Porchswap on 12 December 2026). Device scale 1. Settle time 1500 ms for Porchswap and 2500 ms for OfferUp |
+| Pictures | on both sides every picture box above 2400 px held a decoded picture when the page was measured and photographed (`picture_check` in the facts): at 1280 by 900, 30, 24, 24, 10, 36 OfferUp listing tiles and 39, 9, 3, 1, 4 Porchswap photo boxes on the start, search, category, listing and member pages (the listing page also holds its two map pictures, all four images decoded); at 390 by 844, 12, 16, 9 and 18, 9, 1 on the start, search and listing pages. One tile in the OfferUp search picture at 1280 is plain grey on OfferUp itself: a ticket listing that OfferUp shows without a photo (its tile holds no image at all, checked on the live page), not a picture that failed to load |
+| Reference | offerup.com, measured live on 4 December 2026 (UTC), signed out, in a fresh browser profile, with OfferUp's own location cookies set to Seattle, WA. Porchswap's side was measured again on 12 December 2026, after the listings became real lots and the listing page got its maps; OfferUp's facts and pictures of 4 December were kept |
 
 ## Pairs, 1280 by 900
 
 | Pair | OfferUp page | Porchswap page | Score | Lowest rows (Porchswap / OfferUp) |
 | --- | --- | --- | ---: | --- |
-| home | https://offerup.com/ | `#/`, the start page | 1.00 | top bar height 128 / 137; content width 1178 / 1126 |
-| search | https://offerup.com/search?q=pair | `#/search?q=pair`, results for "pair" | 0.97 | picture share 0.303 / 0.509; top bar height 128 / 137 |
-| category | https://offerup.com/c/furniture | `#/search?category=furniture`, the Furniture category | 0.87 | picture share 0.13 / 0.496; content width 811 / 1128 |
-| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.84 | list row height 67 / 260; content starts at 24 / 89 |
+| home | https://offerup.com/ | `#/`, the start page | 1.00 | top bar height 128 / 137; picture share 0.605 / 0.623 |
+| search | https://offerup.com/search?q=pair | `#/search?q=pair`, results for "pair" | 0.97 | picture share 0.32 / 0.51; top bar height 128 / 137 |
+| category | https://offerup.com/c/furniture | `#/search?category=furniture`, the Furniture category | 0.88 | picture share 0.13 / 0.496; cards across 3 / 4 |
+| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.86 | list row height 67 / 260; content starts at 24 / 89 |
 | profile | the member page of that listing's seller (its address withheld) | `#/profile/mem-june`, a member's page: June Park | 0.85 | picture share 0.144 / 0.491; cards across 4 / 6 |
 
 ## Pairs, 390 by 844
 
 | Pair | OfferUp page | Porchswap page | Score | Lowest rows (Porchswap / OfferUp) |
 | --- | --- | --- | ---: | --- |
-| home | https://offerup.com/ | `#/`, the start page | 0.92 | picture share 0.451 / 0.674; top bar height 117 / 165 |
-| search | https://offerup.com/search?q=pair | `#/search?q=pair`, results for "pair" | 0.93 | picture share 0.446 / 0.758; top bar height 117 / 138 |
-| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.82 | picture share 0.23 / 0.505; top bar height 117 / 57 |
+| home | https://offerup.com/ | `#/`, the start page | 0.92 | picture share 0.459 / 0.674; top bar height 117 / 165 |
+| search | https://offerup.com/search?q=pair | `#/search?q=pair`, results for "pair" | 0.93 | picture share 0.48 / 0.76; top bar height 117 / 138 |
+| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.83 | top bar height 117 / 57; card height 268 / 148 |
 
 The lowest rows say where the pages still differ, and why:
 
-- **Picture share.** Every picture on both sides had loaded when the pages were measured, so this row now compares the pages themselves. At 1280 the start pages agree (0.605 / 0.623). Elsewhere Porchswap shows less of its page as pictures because the fixture has fewer listings than OfferUp has near Seattle: seven results for "pair", three listings in Furniture and four on June Park's page, against grids of 24 and more. On a phone OfferUp's cards carry two lines of text under each photo and Porchswap's three, so photos take less of Porchswap's page. OfferUp's listing page adds thumbnails beside or under its photo and, further down, a map and more listings.
+- **Picture share.** Every picture on both sides had loaded when the pages were measured, so this row now compares the pages themselves. At 1280 the start pages agree (0.605 / 0.623). Elsewhere Porchswap shows less of its page as pictures because the fixture has fewer listings than OfferUp has near Seattle: nine results for "pair", three listings in Furniture and four on June Park's page, against grids of 24 and more. On a phone OfferUp's cards carry two lines of text under each photo and Porchswap's three, so photos take less of Porchswap's page. OfferUp's listing page adds thumbnails beside or under its photo and, further down, a map and more listings.
 - **Top bar.** At 1280 the two differ by a few pixels (128 / 137 on the start page). On a phone OfferUp's start page has a third row, its For sale, Services, Jobs and Rentals buttons, so its top is taller (117 / 165); on a listing page OfferUp drops its search row and Porchswap keeps its header (117 / 57).
-- **Fewer cards.** The Furniture category has three listings for sale in the fixture and June Park has four, so those grids are three and four cards wide where OfferUp's are four and six (3 / 4 and 4 / 6). The category page's content runs narrower for the same reason (811 / 1128).
-- **A listing.** OfferUp puts a strip of thumbnails left of its photo, so its content starts further right (24 / 89); a Porchswap listing has one photo and no strip. OfferUp's parts under the photo are taller: a long description, a map, related searches. Porchswap's are the description, the details and the meetup spots.
+- **Fewer cards.** The Furniture category has three listings for sale in the fixture and June Park has four, so those grids are three and four cards wide where OfferUp's are four and six (3 / 4 and 4 / 6). The category page's content runs narrower for the same reason (870 / 1128).
+- **A listing.** OfferUp puts a strip of thumbnails left of its photo, so its content starts further right (24 / 89); a Porchswap listing has one photo and no strip. Under the photo both now have a map of the seller's area; OfferUp's parts there are still taller (a long description, related searches), and Porchswap's are the description, the details, the area map and the meetup spots with their map.
 
 The pairs are written as Porchswap / OfferUp. None of these is a missing page or a page in another state; the pictures in the report show each pair.
 
