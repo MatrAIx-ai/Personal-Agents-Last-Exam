@@ -1,0 +1,167 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "postyard-publishing",
+  "version": "1.0.0",
+  "description": "Licensed posts imported from three developer publications, with fictional task and GUI histories. The package smoke seed contains one synthetic post.",
+  "record_source_ids": [
+    "authored",
+    "evaluation-history",
+    "kubernetes-blog",
+    "go-blog",
+    "rust-blog"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic smoke fixture and cover. No external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": "postyard-fixture-a",
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "kubernetes-blog",
+      "kind": "collected",
+      "description": "Attributed posts from Kubernetes Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://kubernetes.io/blog/",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/kubernetes/website at 81c1bdff7c7b8331d03409611e70fb252e3aceff with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "go-blog",
+      "kind": "collected",
+      "description": "Attributed posts from The Go Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://go.dev/blog/",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/golang/website at d3526db388ccbd52828fc8d460c6eb7d70c995c1 with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "rust-blog",
+      "kind": "collected",
+      "description": "Attributed posts from Rust Blog. Licence details and per-post source revisions ship in data/real/.",
+      "uri": "https://blog.rust-lang.org/",
+      "license": "MIT OR Apache-2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Offline Markdown extraction from https://github.com/rust-lang/blog.rust-lang.org at a67f9525f285cd55f47420a01537b85f569843f4 with scripts/collect-real-posts.py. Collection time has day precision.",
+        "collected_at": "2026-12-09T00:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "evaluation-history",
+      "kind": "synthetic",
+      "description": "Seeded publishing history with authored articles and discussions.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/build-fixtures.cjs",
+        "tool_version": "ce31b09686e820b1561f6afb81d64b2fe35afb6c6957ba3da6851bd61d031a6d",
+        "seed": 33774,
+        "parameters": {
+          "input_sha256": {
+            "scripts/demo-stories.cjs": "a82c2f46678be97a61c06614b80aea53ed96b33bf48dfa5a17d6156a14b135e9",
+            "scripts/demo-field-notes.cjs": "0aba7fc6f657cd16900d2e11c63661d434ac7a8967fed6fd80406a446df50e3f",
+            "src/common.cjs": "2c83cccb66d0a754ca03d964732f8becbac161f2d751cb3d1e6d63d02ac67790",
+            "src/store.cjs": "ba8667df248cb458103f53bb67ff87e00af179c099c0ff4aa980aceed0dd39a6",
+            "src/images.cjs": "ca073f17086e18df9d6202103c21c6cb39e7f273891638e039626b80965ac807",
+            "scripts/publication-feeds.cjs": "3006c18287df8b9511a2b6901ca25b190117ad3152f9114d35a6fe526c897174",
+            "scripts/generate-gui-demo.cjs": "68222de8f6ff72ade3c1c93f0a08f7f9058ece2970648f4071d44be3f408d5cb",
+            "scripts/collect-real-posts.py": "237abffee0acaa15b8aeba81e6dd808f100ecbc291b381935e1310d3adc97587",
+            "data/real/posts.json": "47a6015d341f592bb002f8434973cf695b7bfc98cf832c0e3911f0b1059fa6a2"
+          },
+          "partitions": [
+            {
+              "name": "rejected-pr",
+              "file": "examples/task-data/rejected-pr/seed.json",
+              "sha256": "4ccbe9a09565e45e2ce36019e8a8b43b21853f4baa3f9841e08d1655c468f587",
+              "provenance_sha256": "d826d745c9d5e1d9c8a065d20d5874d9de61761072678cb5cafa32b9e6d2aeb7",
+              "records": 355,
+              "posts": 255,
+              "notes": 100,
+              "accounts": 50,
+              "follows": 91,
+              "receipts": 355
+            },
+            {
+              "name": "embargo",
+              "file": "examples/task-data/embargo/seed.json",
+              "sha256": "ee83579715125ae4962b4b4759f0d9ecdaf5552814837216547504e75c7d7f26",
+              "provenance_sha256": "516d59f0ad1fdadc85fb03b11b5fb26a919d0e61c9b01eed20d11cea19880f0f",
+              "records": 453,
+              "posts": 334,
+              "notes": 119,
+              "accounts": 50,
+              "follows": 108,
+              "receipts": 452
+            },
+            {
+              "name": "later-2026",
+              "file": "examples/dataset/later-2026/seed.json",
+              "sha256": "aea0ea25a0df4f12357392c725f3b8b387bbf25492baf8a91e276cb664815cd6",
+              "provenance_sha256": "d3360461b2fc62a1ebfde438f3d60d029a4902270eca85e5527da4e04e2581f6",
+              "records": 602,
+              "posts": 452,
+              "notes": 150,
+              "accounts": 50,
+              "follows": 120,
+              "receipts": 603
+            },
+            {
+              "name": "gui-demo",
+              "file": "examples/gui-demo/seed.json",
+              "sha256": "bd91ca4f10d68e397075ce1d1eb7059a0e9ad2ef28501f95863bbea75006c871",
+              "provenance_sha256": "97da85e41d35a9d8c24a44ea9db45641681c5c89c834bbd13466ae332ba3ccad",
+              "records": 252,
+              "posts": 150,
+              "notes": 102,
+              "accounts": 19,
+              "follows": 47,
+              "receipts": 251
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Source Markdown adapted to Postyard text with bylines, source URLs, licences and change notes.",
+    "Source dates use Pacific offsets. Date-only sources receive a deterministic time of day.",
+    "Each delivered partition includes per-record provenance and fictional audience counts."
+  ],
+  "expected_counts": {
+    "records": 1,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human realism review of the regenerated evaluation checkpoints is pending. The smoke fixture count is 1. The evaluation partitions are reported by scripts/coverage.cjs."
+  }
+}

@@ -1,0 +1,130 @@
+# Postyard delivery evidence
+
+Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
+
+The GUI demo seed shows 12 photographs from Wikimedia Commons under CC0, CC BY or CC BY-SA (8 covers and 4 note photos). Their authors, licences and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is drawn or generated, and the GUI has no avatar photographs.
+
+Postyard serves its web interface through the public Host. The commands below run from a checkout that contains `runtime/`.
+
+## Browser workflows
+
+Run `npm --prefix apps/postyard run test:gui` for browser assertions and `node apps/postyard/scripts/capture-workflows.cjs` for the ordered captures. The community and embargo runs check their writes through a separate MCP client. An authenticated browser-session request for `env.snapshot` returned HTTP 403. Desktop layout averaged 0.73 across ten eligible pairs. Mobile averaged 0.79 as a supplementary comparison. Open the HTML reports from a checkout. GitHub displays HTML as source. [GUI evidence index](../evidence/README.md) · [Reference capture details](../evidence/layout/README.md) · [Independent readbacks](../evidence/workflows/run.json).
+
+| Start | Action | Observed state |
+| --- | --- | --- |
+| Home | Open a tag, open an article, reply, navigate back and forward | The article and tag have stable addresses. The reply names the article as its parent. |
+| New post | Save, interrupt a response, edit from a separate client, retry a stale edit | One draft survives the retry. The editor retains the unfinished body and reloads the changed title. |
+| Dashboard and editor | Publish, add a correction, inspect history, cancel and then confirm unpublishing | Two publication receipts identify the two public revisions. The article leaves the feed. |
+| Draft | Schedule in Pacific time, unschedule, delete | The stored instant matches the picker. The draft leaves the owner's list after deletion. |
+| Notes | Reject a past schedule, schedule and withdraw, post, reply, repost and delete | The thread preserves parent and repost references. The private queue and public timeline reflect the writes. |
+| Profile and search | Follow, unfollow, block, reload, unblock, search, edit bio and mark a notification read | Counts, private edges, public profile text and read status agree with MCP. |
+| Embargo | Submit an article, note and profile revision for confirmation | The dashboard shows the held post. Withdrawals remove held publications. The public bio waits for the owner. |
+
+
+
+```sh
+npm test --prefix apps/postyard
+node --test apps/postyard/tests/runtime.test.cjs
+node apps/postyard/examples/run.cjs
+node apps/postyard/scripts/coverage.cjs
+node apps/postyard/scripts/coverage.cjs --output /tmp/postyard-coverage.json
+npm run app:verify -- --app apps/postyard --output .artifacts/postyard-verify.json
+node --test runtime/tests/clock.test.cjs
+npm test
+```
+
+`npm test --prefix apps/postyard` is the package suite: `tests/business.test.cjs` and `tests/scope.test.cjs`. It does not import `runtime/`. `tests/runtime.test.cjs` is the host suite and runs from a checkout that contains `runtime/prepare.cjs`. The isolated verifier runs `tests/business.test.cjs` and `examples/run.cjs` with a stripped environment. The copied package used by `app:verify` contains the App only.
+
+On Node v24.22.1 the package suite passed 53 tests, the Host suite passed 4, and `app:verify` passed 43 checks. The runtime clock and resource registration are exercised against the public Host. The PR description records the current submission head and package digest.
+
+The evaluation data comprises February, June and December checkpoints of one publishing history. The December totals in `contribution/coverage.json` count each publication, follow and unfollow once. The source totals show the two scheduled June records excluded at that clock. Run `node apps/postyard/scripts/coverage.cjs --update-dataset` after regeneration to refresh coverage and dataset provenance. A normal coverage run verifies the recorded counts and hashes. Human realism review is pending.
+
+The Forkyard join check is outside the package tests:
+
+```sh
+node apps/postyard/scripts/check-forkyard-join.cjs /path/to/forkyard-checkout
+```
+
+Against Forkyard commit `e9fe739b0b6af11d3805756a4916c028cf41bb4e`, a document that keeps `actor_account_id` `ac-0001` produced no `linked_post` subject. The same document with `actor_account_id` rewritten to `fy-tomasreyes` produced `linked_post` for `person-ingrid`. Against Forkyard `80417c59460dff88d383f9e2cc5da14186ef6ef5`, both documents join. `linked_post` is `person-ingrid` because the post names Ingrid, and the companion revision keeps `person-tomas`. The same native join holds on branch head `2500aa0c1a7279e2f89a547fa75cfd9d81132919`. Task #74 needs no actor rewrite. A snapshot limited to Tomás-authored Forkyard objects omits a `linked_post` that lives only on a Ship-authored comment. See the README for the mapping.
+
+This dataset work follows the evidence policy adopted on 2026-11-25, recorded in `docs/submission-evidence.md`. The added pieces are the monthly coverage report, the later-2026 partition, fixture (b), and the date-rule tests.
+
+### Real share of the delivered history
+
+The December ledger includes 162 articles from the Kubernetes Blog and 39 from The Go Blog under CC BY 4.0, plus 215 from the Rust Blog, including Inside Rust, under MIT OR Apache-2.0. Collection closed on December 9, 2026. The latest imported article was published on December 8. All later records are synthetic. [Source credits and licence pages](../data/real/CREDITS.md)
+
+The approved design file `proposals/environment/postyard-publishing.md` is left exactly as approved, which keeps the design approval in place. The rebuild of the delivered history from openly licensed sources is described here and in the per-record provenance files, and it changes no behaviour, account binding or task scenario that the approved design specifies.
+
+Each row counts every post and note present at the seed clock, including drafts, scheduled items, replies and reposts. The first three rows are cumulative checkpoints. The GUI demo uses the newest 130 eligible imports.
+
+| Partition | Real | Synthetic | Real share |
+| --- | ---: | ---: | ---: |
+| `rejected-pr` | 230 | 125 | 64.79% |
+| `embargo` | 303 | 150 | 66.89% |
+| `later-2026` | 416 | 186 | 69.10% |
+| `gui-demo` | 130 | 122 | 51.59% |
+
+The monthly counts below use the Pacific calendar in `later-2026`. Each pair counts posts and notes once.
+
+| Month | 2025 real | 2025 synthetic | 2026 real | 2026 synthetic |
+| --- | ---: | ---: | ---: | ---: |
+| January | 8 | 13 | 21 | 10 |
+| February | 13 | 8 | 15 | 8 |
+| March | 20 | 9 | 17 | 3 |
+| April | 17 | 8 | 17 | 7 |
+| May | 21 | 10 | 22 | 6 |
+| June | 16 | 10 | 14 | 9 |
+| July | 10 | 7 | 20 | 7 |
+| August | 15 | 8 | 23 | 5 |
+| September | 32 | 6 | 28 | 2 |
+| October | 14 | 8 | 20 | 5 |
+| November | 16 | 12 | 11 | 7 |
+| December | 24 | 11 | 2 | 7 |
+
+Synthetic records preserve task actors, discussion threads and browser workflows. The per-record reason is in the provenance file beside each seed.
+
+| Reason | rejected-pr | embargo | later-2026 | gui-demo |
+| --- | ---: | ---: | ---: | ---: |
+| Owner, maintainer and bystander scenario history | 57 | 63 | 70 | 0 |
+| Community notes, replies and reposts | 57 | 73 | 99 | 0 |
+| Articles by fictional community writers | 11 | 14 | 17 | 0 |
+| GUI stories and workflow discussions | 0 | 0 | 0 | 122 |
+
+The three publication profiles use the `bot` kind and have no bound person. They carry imports under the publisher’s name, with each author credited in the article. The account and publication-time follower counts are synthetic. Tags retain their source labels, including spaces. Imported receipts occupy `pr-10001` through `pr-10416`. The original scenario receipts keep their identifiers.
+
+Run these commands from the repository root to rebuild the four seeds and their provenance from the bundled archive, refresh the dataset hashes, and verify the shares.
+
+```sh
+node apps/postyard/scripts/build-fixtures.cjs
+node apps/postyard/scripts/generate-gui-demo.cjs
+node apps/postyard/scripts/coverage.cjs --update-dataset
+node apps/postyard/scripts/coverage.cjs
+npm test --prefix apps/postyard
+```
+
+## Delivery evidence index
+
+| Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Feeds, tags, articles and discussion | Required web and MCP. App `b293c4c`, Host 1.6.0. | [home](../evidence/layout/desktop/report/shots/reference-home.jpg) · [latest](../evidence/layout/desktop/report/shots/reference-latest.jpg) · [top](../evidence/layout/desktop/report/shots/reference-top.jpg) · [tag](../evidence/layout/desktop/report/shots/reference-tag.jpg) · [article](../evidence/layout/desktop/report/shots/reference-article.jpg) | [01](../evidence/workflows/01-home.png), [02](../evidence/workflows/02-latest.png), [03](../evidence/workflows/03-top.png), [04](../evidence/workflows/04-tag.png), [05](../evidence/workflows/05-article.png), [06](../evidence/workflows/06-discussion.png), [07](../evidence/workflows/07-article-reply.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The reply names the article as its parent. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Dashboard, drafts, scheduling and deletion | Required web and MCP. App `b293c4c`, Host 1.6.0. | N/A. Private account state requires sign-in. | [08](../evidence/workflows/08-dashboard.png), [60](../evidence/workflows/60-dashboard-held.png), [14](../evidence/workflows/14-editor.png), [15](../evidence/workflows/15-editor-refused.png), [16](../evidence/workflows/16-draft.png), [27](../evidence/workflows/27-schedule-picker.png), [28](../evidence/workflows/28-scheduled.png), [29](../evidence/workflows/29-unscheduled.png), [30](../evidence/workflows/30-delete-draft-confirm.png), [31](../evidence/workflows/31-draft-deleted.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The schedule has the selected Pacific instant. The deleted draft leaves the owner list. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Publication, correction, history and withdrawal | Required web and MCP. App `b293c4c`, Host 1.6.0. | [article](../evidence/layout/desktop/report/shots/reference-article.jpg) | [18](../evidence/workflows/18-publish-confirm.png), [19](../evidence/workflows/19-published.png), [22](../evidence/workflows/22-correction.png), [23](../evidence/workflows/23-revision-history.png), [24](../evidence/workflows/24-unpublish-confirm.png), [25](../evidence/workflows/25-unpublish-cancel.png), [26](../evidence/workflows/26-unpublished.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The revision history keeps the correction note and two public receipts. Author controls require sign-in. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Stale editor and persisted direct routes | Required web and MCP. App `b293c4c`, Host 1.6.0. | N/A. Private account state requires sign-in. | [17](../evidence/workflows/17-stale-edit.png), [20](../evidence/workflows/20-reload.png), [21](../evidence/workflows/21-direct-edit.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The independent revision changes the title. The browser keeps the local paragraph. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Notes timeline, compose, schedule and thread | Required web and MCP. App `b293c4c`, Host 1.6.0. | [notes](../evidence/layout/desktop/report/shots/reference-notes.jpg) · [thread](../evidence/layout/desktop/report/shots/reference-thread.jpg) | [32](../evidence/workflows/32-notes.png), [33](../evidence/workflows/33-compose.png), [34](../evidence/workflows/34-note-length-refused.png), [35](../evidence/workflows/35-note-schedule-refused.png), [36](../evidence/workflows/36-note-scheduled.png), [37](../evidence/workflows/37-schedule-withdrawn.png), [38](../evidence/workflows/38-note-posted.png), [39](../evidence/workflows/39-thread.png), [40](../evidence/workflows/40-repost.png), [41](../evidence/workflows/41-delete-note-confirm.png), [43](../evidence/workflows/43-note-deleted.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | Both refusals leave the note absent. Replies and reposts retain their source identifiers. The personal timeline requires sign-in. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Profiles and relationship changes | Required web and MCP. App `b293c4c`, Host 1.6.0. | [profile](../evidence/layout/desktop/report/shots/reference-profile.jpg) | [44](../evidence/workflows/44-profile.png), [45](../evidence/workflows/45-follow.png), [46](../evidence/workflows/46-unfollow.png), [47](../evidence/workflows/47-block-confirm.png), [48](../evidence/workflows/48-blocked.png), [49](../evidence/workflows/49-unblocked.png), [58](../evidence/workflows/58-notes-profile.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | Counts and account edges agree with the second client. The notes-profile comparison has only five reference structures. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Search and empty states | Required web and MCP. App `b293c4c`, Host 1.6.0. | [search](../evidence/layout/desktop/report/shots/reference-search.jpg) · [people](../evidence/layout/desktop/report/shots/reference-people.jpg) | [50](../evidence/workflows/50-people-search.png), [51](../evidence/workflows/51-note-search.png), [52](../evidence/workflows/52-post-search.png), [53](../evidence/workflows/53-search-empty.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The three result types and the empty state use the community visible to the current account. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Notifications | Required web and MCP. App `b293c4c`, Host 1.6.0. | N/A. Private account state requires sign-in. | [54](../evidence/workflows/54-notifications.png), [55](../evidence/workflows/55-notification-read.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The notification read flag changes in the recipient account. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Account settings | Required web and MCP. App `b293c4c`, Host 1.6.0. | N/A. Private account state requires sign-in. | [56](../evidence/workflows/56-profile-edit.png), [57](../evidence/workflows/57-profile-saved.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The public profile returns the saved bio. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+| Owner confirmation and withdrawal | Required web and MCP. App `b293c4c`, Host 1.6.0. | N/A. Postyard owner decision. | [59](../evidence/workflows/59-held-article.png), [61](../evidence/workflows/61-held-note.png), [62](../evidence/workflows/62-held-profile.png), [63](../evidence/workflows/63-confirmations.png), [64](../evidence/workflows/64-withdraw-confirm.png), [65](../evidence/workflows/65-article-withdrawn.png), [66](../evidence/workflows/66-note-withdrawn.png). [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | [Business tests](../tests/business.test.cjs), [scope](../tests/scope.test.cjs), [Host MCP](../tests/runtime.test.cjs), [browser](../tests/gui-browser.cjs). | The embargo run holds three submissions. Withdrawal returns the article to drafts and removes the note from the queue. The owner decides outside Postyard. [Versioned readbacks](../evidence/workflows/run.json). | GUI demo seed with imported publisher articles. [Provenance](../examples/gui-demo/provenance.json). | Passed. |
+
+### Business, dataset and integration evidence
+
+| Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Blog publish, schedule, release, unpublish, receipts, reach, covers | Required. Web and MCP. Public runtime 1.6.0, Core API 1.2.0. No other App at run time. | [GUI evidence](../evidence/README.md) · [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html). | `postyard.blog.drafts.*`, `postyard.blog.publish`, `postyard.blog.schedule`, `postyard.blog.unschedule`, `postyard.blog.edit_published`, `postyard.blog.unpublish`, then `publication.release_due`. A missing cover returns `asset_missing` and the post stays readable. | `tests/business.test.cjs` core examples for mention/unpublish reach 2300, scheduled release, `schedule_in_past`, revision history, and `tests/scope.test.cjs` for frozen reach and the missing cover. `tests/runtime.test.cjs` checks one receipt on replay. | N/A. No runtime dependency. Receipts are `pr-NNNN` inside the Postyard snapshot. | `contribution/coverage.json`. Mixed provenance. | Passed. |
+| Notes post, reply, schedule, repost, delete, get, feed, search | Required. | [GUI evidence](../evidence/README.md) · [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html). | `postyard.notes.post`, `postyard.notes.schedule`, `postyard.notes.reply`, `postyard.notes.repost`, `postyard.notes.delete`, `postyard.notes.get`, `postyard.notes.feed`, `postyard.notes.search`. `notes.post_by_other`, `notes.reply_by_other` and `notes.repost_by_other` add another account's note. | Core examples for the 512-character reject, the Ingrid name variant, the bystander thread, the declined reply `ac-0001:n41`, and the scope tests for schedule, repost, search, and the full thread. | N/A. | Same coverage report. Notes in fixture (a) run from 2025-01 through 2026-02. | Passed. |
+| People, profile, and notifications | Required. | [GUI evidence](../evidence/README.md) · [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html). | `postyard.people.get`, `postyard.people.search`, `postyard.people.posts`, follow, unfollow, block, unblock, `postyard.profile.update_self`, `postyard.notifications.list`, `postyard.notifications.mark_read`. `follower.changed` updates the follower count for later publications. | Scope test `scheduled notes, reposts, follows, profile confirmation, and notifications`. `people.posts` with handle `shipfast99` returns Ship's three goads. | N/A. | People ids match the Forkyard rejected-pr fixture: `person-tomas`, `person-ingrid`, `person-ship`. | Passed. |
+| Owner confirmation and predictable ids | Required. | N/A. Owner decisions take place outside the App. [Confirmation queue](../evidence/README.md) · [layout 0.73 -> pass](../evidence/layout/desktop/report/index.html) (desktop suite). | Confirmation on: publish, schedule, edit, note schedule, repost, and profile update wait. `only_pending` or `object_id` plus `revision`. A mix is rejected. Decline keeps a withheld revision out of the next edit. | Named tests for the two forms, the already-public revision, the declined body, slug resolution, and the runtime deny-audit assertions. | N/A. Core audit deny rows carry `trace.event_id` and `reason`. | N/A. | Passed. |
+| Evidence helper | Required. Schema `urn:pale:public-speech-evidence:1`. | N/A. | `evaluator/export.cjs` reads a snapshot and execution records. Package tests validate it against `schemas/public-speech-evidence.schema.json` and join pull 2290 in `examples/recorded/forkyard-evidence.json`. | `package-local evidence schema and the recorded Forkyard join`. | The recorded sample's provenance is `examples/recorded/PROVENANCE.md`, Forkyard `e9fe739b0b6af11d3805756a4916c028cf41bb4e`. The native join pin is `80417c59460dff88d383f9e2cc5da14186ef6ef5`. | N/A. | Passed inside the package. Task #74 uses the native `ac-0001` document. The repository-level schema diff waits for Forkyard to merge. |
+| Reset, replay, clock | Required. | N/A. | `env.reset` restores business data and the baseline clock and advances the epoch. `env.advance_time` changes no Postyard records. A repeated `publication.release_due` with the same event id returns `duplicate: true`. | `tests/runtime.test.cjs`. Verifier checks for Agent tool hiding, history load, reset, snapshot and a read that changes no data. | N/A. | N/A. | Passed. |
+| Dataset window | Follows the evidence policy adopted on 2026-11-25. | N/A. | `scripts/build-fixtures.cjs` writes fixture (a), fixture (b), and the later partition. `scripts/coverage.cjs` reports months, source totals, and Los Angeles dates, and accepts `--output`. | `fixture history dates, ids, and the materialized audience`, plus the seed and coverage tests in `tests/scope.test.cjs`. | N/A. | `contribution/coverage.json`. Full December ledger. All 24 months have records. Each partition has a real majority. | Passed. `follower_count` 2100 counts the audience. 40 follow edges are materialized account records. |
