@@ -17,6 +17,9 @@ The current LifePack passes all seven `local-run.cjs --check` paths: reference a
 | pr435-astra-pilot | gpt-6.2-astra | — | — | 1 | [trace](runs/pr435-astra-pilot.tar.gz) |
 | pr435-astra-retry | gpt-6.2-astra | 0/20 | 0/20 | 0 | [trace](runs/pr435-astra-retry.tar.gz) |
 | pr435-astra-v2-pilot | gpt-6.2-astra | — | — | 1 | [trace](runs/pr435-astra-v2-pilot.tar.gz) |
+| pr435-hint2-pilot | gpt-6.2-astra | 9/20 | 9/20 | 0 | [trace](runs/pr435-hint2-pilot.tar.gz) |
+| pr435-hint3-pilot | gpt-6.2-astra | 12/20 | 12/20 | 0 | [trace](runs/pr435-hint3-pilot.tar.gz) |
+| pr435-hint4-pilot | gpt-6.2-astra | 14/20 | 14/20 | 0 | [trace](runs/pr435-hint4-pilot.tar.gz) |
 | pr435-hinted-pilot | gpt-6.2-astra | 9/20 | 9/20 | 0 | [trace](runs/pr435-hinted-pilot.tar.gz) |
 | pr435-nop | nop | 0/20 | 0/20 | 0 | [trace](runs/pr435-nop.tar.gz) |
 | pr435-nop-final | nop | 0/20 | 0/20 | 0 | [trace](runs/pr435-nop-final.tar.gz) |
@@ -28,6 +31,8 @@ The current LifePack passes all seven `local-run.cjs --check` paths: reference a
 | pr435-probe-oracle | oracle | 0/20 | 0/20 | 0 | [trace](runs/pr435-probe-oracle.tar.gz) |
 
 Current scorer audits regrade retained final App snapshots after semantic verifier corrections. Original outcomes remain in each archive. A dash indicates an infrastructure error or no final App state. The audit does not convert a pilot into an independent frozen trial.
+
+For design variants and their exact fixed hints, see [pilot design history](experiments.md) when present.
 
 ## Qualification and next review step
 

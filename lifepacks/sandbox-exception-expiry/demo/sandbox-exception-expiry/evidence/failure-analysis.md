@@ -1,5 +1,7 @@
 # Pilot failure analysis
 
-Astra unhinted retry scored 0/20. Its separate hinted pilot scored 9/20: it closed the Files register with a rollback receipt but did not complete the separate signed-exception request, final owner update or internal decision note. The first F1 implementation treated a request for renewal as a granted renewal; this false positive was corrected and audited on the retained state. The hint must establish full feasibility without supplying the answer, followed by a frozen validation batch.
+The current LifePack is mechanically sound: seven local paths pass, fresh Harbor reference scores 20/20 and no-op 0/20. The eligible `gpt-6.2-astra` unhinted retry scored 0/20, showing potential difficulty. Feasibility is the blocker.
 
-Infrastructure errors and earlier exploratory runs are listed separately in [RESULTS.md](RESULTS.md) and [manifest.json](manifest.json). No pilot is counted as a qualifying frozen batch.
+The approved fixed hint scored 9/20. A broader record-location hint still scored 9/20; naming Contacts, Tasks and Notes raised it to 12/20. In a separate prototype, Theo explicitly requested a separate new-exception request and internal decision note; the hinted model scored 14/20, sending the request but omitting the final status and note. None reached the required same-model 20/20.
+
+The initial verifier incorrectly treated a request for renewal as a granted renewal; the corrected F1 distinguishes the two. Original outcomes, audited snapshots, infrastructure errors and exact temporary prompt changes are retained in the [run index](RESULTS.md) and [pilot history](experiments.md). A revised design needs plan review and a new frozen batch.
