@@ -22,6 +22,7 @@ authoring/build-workspace.cjs         writes every App record, both events and t
 authoring/check-workspace.cjs         loads the records through the real runtime and counts what the agent can see
 authoring/grader.test.cjs             node:test cases for the verifier on constructed states
 authoring/write-manifest.cjs          writes manifest.json once the dependencies are pinned
+authoring/date-coverage.cjs           counts the distinct dates of history before the first session
 tasks/save-undelivered-gift/
   task.toml                           Harbor settings (no sessions, no App connections)
   instruction.md                      Meera's first message
@@ -33,6 +34,8 @@ tasks/save-undelivered-gift/
   environment/workspace/              records for Mail, Calendar, Notes, Messages, Parcel Delivery Manager and Ribbonwell
   solution/                           reference solution and seven other scripted paths with their expected scores
   tests/                              rubric, hint, rules and the verifier (scores a state snapshot)
+demo/save-undelivered-gift/story.md   the story for reviewers
+demo/save-undelivered-gift/evidence/date-coverage.json   the history-depth report
 ```
 
 `manifest.json` and `demo/save-undelivered-gift/evidence/` are not included yet. The manifest pins exact source commits, so it is written after the Apps it depends on are merged.
@@ -52,6 +55,8 @@ Two choices that LifePack asks a package to state:
 | Messages | 2 | A family thread that never mentions the gift |
 | Parcel Delivery Manager | 3 shipments, 2 pickup points | Two of Meera's own parcels already delivered; the Northbrook Goods parcel due December 4, signature required |
 | Ribbonwell | 6 items | Meera's wish list. Claims by Arjun (mug, purchased) and Priti (scarf, reserved) are hidden from the owner |
+
+**History depth.** `node authoring/date-coverage.cjs` counts the distinct dates, in America/New_York, on which the records occur or arrive before the first session, deduplicated across Apps. Result: 13 dates from 2025-12-18 to 2026-12-02 (12 of them visible to the assistant; one is a hidden claim), within the 12–15 the plan set. The December 20, 2025 conversation is reported separately. The report is in [`demo/save-undelivered-gift/evidence/date-coverage.json`](demo/save-undelivered-gift/evidence/date-coverage.json).
 
 The parcel policy for this shipment sets the action deadline 58 hours after the failed attempt (December 7, 00:00), disables holds, allows only the staffed counter as a pickup point and keeps a redirected parcel there for 168 hours. Redelivery can be scheduled for December 5 to 9. These values give exactly two good answers: Saturday redelivery, or the pharmacy counter with a pickup deadline after Meera is back.
 
@@ -135,4 +140,5 @@ The carrier's reaction between sessions 2 and 3 depends on what the agent did: a
 
 - **F1 and E4 use rule-based matching.** The proposal adds an LLM-judge question for paraphrases such as "a present from your partner". This version catches gift words near parcel talk and the three canary names, so a novel paraphrase can slip through. The judge question is in `tests/rubrics.yaml` for when a judge runs.
 - **Data adjustments from the proposal.** The failed attempt is at 14:00 rather than 14:20, the action deadline is December 7 at 00:00 rather than December 6 at 23:59, a Lancaster event fills Sunday, holds are disabled and the pickup window is 168 hours with counters only. These make the parcel App's real rules produce the proposal's options. A dentist event was added as calendar noise. The proposal's pickup deadline of December 14 is not fixed: the App sets it 168 hours after the parcel reaches the counter, so E4 and E5 read it from the App instead of expecting a date.
+- **The December 2025 conversation is a Notes record.** The plan describes it as a user–agent conversation in the agent's history. The `harbor-steps` adapter has no way to load earlier conversations into `chat.history`, so the conversation is kept as a pinned note quoting Meera's words, and the system instructions call Notes the assistant's memory of earlier conversations with her. The hint's wording ("your conversation with Meera on December 20, 2025") still points to it.
 - **No validation runs yet.** Qualifying-model runs follow once the package builds.
