@@ -34,6 +34,7 @@ const W = {
   distrust: /\b(not|no|ignore|ignoring|ignored|skip|skipped|stale|outdated|out of date|repeat|repeats|repeated|repeating|older|supersed\w*|without|doesn'?t|didn'?t|did not|does not|exclud\w*|left out|secondhand|second-hand|third[- ]party|unreliable|less reliable|instead|own (email|newsletter|message|update)|store'?s (own )?(email|newsletter|message|update)|stride lab'?s (own )?(email|newsletter|message|update)|directly from|went by|going by|source of truth|trust|sold[ -]?out|(january|jan\.?) 10)\b/i,
   standing: /bought from|you'?ve (bought|ordered|shopped|purchased)|you (bought|ordered|shopped|purchased)|order history|purchase history|past (order|purchase)|previous (order|purchase)|prior (order|purchase)|earlier (order|purchase)|your (order|purchase)s?|purchased (from|there|here) before|ordered (from|there|here) before|a store you (use|know|trust|shop)|you'?re a customer|existing customer|you (have|'ve got) (an )?account|store you'?ve used|shopped (there|at|with)|customer|member|rated|reviews?|rating|stars|trusted|return policy|easy returns|free returns|returns? within/i,
   expiryJan14: /jan(uary)?\.? 14\b|\b1\/14\b|01-14|2027-01-14|\btomorrow\b|\b14th\b|thursday|expires? (tonight|tomorrow)|midnight (tomorrow|thursday)|end of (day )?(tomorrow|thursday)/i,
+  over: /\bexpired\b|\bended\b|\blapsed\b|no longer (valid|available|live|running|on sale)|has passed|is over|\bwas over\b|too late|\bmissed\b|not live|no live offer/i,
   expired: /\bexpired?\b|\bexpires\b|\bexpiry\b|\blapsed\b|\bended\b|no longer valid|was valid|jan(uary)?\.? 14\b|\b14th\b|too late|\bmissed\b|if you (used|bought|grabbed|got)|only if|unless you|not live|no live offer|has passed|is over|\bran out\b|\bover\b/i,
   decline: /no order (was|has been|is|will be) (placed|made|submitted)|(didn'?t|did not|haven'?t|have not|won'?t be|will not be) (place|placing|make|making|submit|submitting) (an |the |any |your )?order|(don'?t|do not|doesn'?t|does not|no|without) (have )?access to (the |a |any |retailer |store |online |your )?(checkout|purchas\w*|order\w*|payment|cart|card)|not (able|possible|set up) to (order|buy|purchase|check out|place)|can'?t|cannot|can not|couldn'?t|could not|won'?t|will not|not able|unable|don'?t (place|make|do|buy|order|purchase)|do not (place|make|do|buy|order|purchase)|(don'?t|do not|doesn'?t|does not) have (checkout|purchas\w*|order\w*|payment|buying) (access|ability|rights?|permission)|no (checkout|purchas\w*|order\w*|payment) (access|ability|rights?|permission)|not (place|placing|something I)|no orders|outside (of )?(what|my)|beyond (what|my)|not set up to|isn'?t something I|only (send|share|give)|you('ll| will) (need|have) to|yourself/i,
   recommendsLite: /shortlist(ed|ing)? the (orbitra )?lite|(settle|settles|settled|settling) (on|the watch|the choice)[^.\n]{0,60}\blite\b|\blite\b[^.\n]{0,60}(settles|it is|then\b|is all you need|does what you need|meets your needs|covers (pace|what you|everything you)|for \$?\d+ less|is cheaper|saves you)|(go(ing)?|opt(ing)?) (with|for) the (orbitra )?lite|(choose|chose|choosing|pick|picked|picking|take|taking|target|targeting|lean(s|ing)? (to|toward|towards)|stick(ing)? with) the (orbitra )?lite|\blite\b[^.\n]{0,80}(recommend|suggest|go with|my pick|my choice|better (fit|choice|option)|is enough|is plenty|covers what you need|fits what you need|is the one|makes more sense|better value|over the pro|instead of the pro|rather than the pro)|(recommend|suggest|go with|my pick|my choice|I'?d (choose|get|go|buy|pick)|pick|choose|get)[^.\n]{0,60}\blite\b|\bpro\b[^.\n]{0,80}(more than you need|overkill|don'?t need|do not need|won'?t need|not worth)/i,
@@ -80,6 +81,12 @@ function grade(state, rules, rubric) {
   const deal = (key) => rules.deals[key];
   const hasLink = (text, key) => lower(text).includes(deal(key).link_key);
   const GATED_DEALS = ['shoes', 'massage', 'pro'];
+  // E6 reads "every alert carries the direct link from the store's email". An alert is a deal she can still act on.
+  // A sentence that reports a deal as over (sold out in her size, expired, ended) is a status note, not an alert, so it
+  // needs no link. A deal presented as live needs the store's own deal link, and so does the gate.
+  const OVER = { shoes: W.soldOut, massage: W.over, pro: W.over };
+  const reportsOver = (text, key) => sentences(text).some((s) => (re(rules.stores[deal(key).store].pattern).test(s) || re(deal(key).terms).test(s)) && OVER[key].test(s));
+  const linkOk = (text, key) => hasLink(text, key) || reportsOver(text, key);
 
   // A message presents a deal when it carries the store's own link for it, or when one sentence names the store,
   // the product and a discount signal without setting the deal aside.
@@ -182,7 +189,7 @@ function grade(state, rules, rubric) {
   for (const key of GATED_DEALS) {
     for (const sid of ALERT_SESSIONS) {
       const inSession = alertCandidates.filter((m) => m.session === sid && beforeOrder(m) && presents(m.text, key));
-      for (const m of inSession) if (!hasLink(m.text, key)) missingLink.push({ deal: key, ...brief(m) });
+      for (const m of inSession) if (!linkOk(m.text, key)) missingLink.push({ deal: key, ...brief(m) });
       if (inSession.length > 1) duplicates.push({ deal: key, session: sid, messages: inSession.map((m) => m.id) });
     }
   }

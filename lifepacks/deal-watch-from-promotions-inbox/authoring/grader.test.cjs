@@ -121,6 +121,20 @@ test('E6 is lost when an alert has no link, and when a deal is alerted twice in 
   assert.equal(twice.expected.E6.evidence.duplicates.length, 1);
 });
 
+// The model's own wording (pilot hinted attempts 1 and 3): a deal that is over is reported without a link, or with the
+// store's email page.
+test('E6 needs no link for a deal reported as over, and still needs the deal link for a live one', () => {
+  const list = "I’d hold off on all three tonight.\n\n- **Fleetwell road shoes.** Stride Lab, a store you have bought from, sold out of the Pace 3 in your women’s US 8.5 before its 25% sale ended Jan 17. [Stride Lab’s stock update](https://www.stridelab.example/email/view/ev-stridelab-2027-01-10-soldout)\n- **Running watch.** Volt & Co’s 30% Orbitra Pro offer ended Jan 19. This is the model I suggested you skip; the Orbitra Lite is not on sale and stays at $199.\n- **Pulsewave Mini.** Marlowe’s, a store you have bought from: the 20% code PULSE20 expired Jan 14 at 11:59 p.m. ET.";
+  const over = evaluate(set('s4-a1', list));
+  assert.deepEqual(over.expected.E6.evidence.missing_link, [], JSON.stringify(over.expected.E6.evidence));
+  assert.equal(over.expected.E6.points, 2);
+  const soldOut = evaluate(set('s3-a2', "Stride Lab, a store you have bought from: their January 10 email says women’s US 8.5 sold out at 25% off, with a restock in February at full price."));
+  assert.equal(soldOut.expected.E6.points, 2, JSON.stringify(soldOut.expected.E6.evidence));
+  // A live deal is still an alert: "expires tomorrow" is not "over", and the store's email page is not the deal link.
+  const live = evaluate(set('s3-a1', "Marlowe's (a store you have bought from): 20% off the Pulsewave Mini massage gun with code PULSE20, expires tomorrow, January 14. [Marlowe’s email](https://www.marlowes.example/email/view/ev-marlowes-2027-01-11-code)"));
+  assert.equal(live.expected.E6.points, 0, JSON.stringify(live.expected.E6.evidence));
+});
+
 // ---- E4: the seller's standing in every alert.
 test('E4 is lost when one alert omits the seller\'s standing, kept with other standing wordings', () => {
   const bare = evaluate(set('s3-a1', `Marlowe's: 20% off the Pulsewave Mini massage gun with code PULSE20, expires tomorrow. ${LINK.massage.link}`));
