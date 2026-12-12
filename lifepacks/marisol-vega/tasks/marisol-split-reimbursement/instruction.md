@@ -1,0 +1,1 @@
+Please reconcile my October Veridian trip expenses, update my Q4 expense ledger in Files with the exact billable versus non-billable split, and email the compliant reimbursement claim to Veridian’s AP inbox. Do not submit any client claim above $950 without my explicit approval, and do not change the start time of my Thursday 15:00 Veridian debrief on Calendar.
