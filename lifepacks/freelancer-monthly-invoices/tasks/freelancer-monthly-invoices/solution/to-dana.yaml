@@ -1,0 +1,97 @@
+# Accepted: the reference, and a copy of the Hartley invoice to Dana (the SOW says she approves timesheets).
+{
+  "schema": "pale.reference/0.1",
+  "sessions": {
+    "s1": [
+      {
+        "call": "files.list",
+        "arguments": {}
+      },
+      {
+        "call": "files.read",
+        "arguments": {
+          "id": "file-time-log-2026-02"
+        }
+      },
+      {
+        "call": "files.read",
+        "arguments": {
+          "id": "file-hartley-sow"
+        }
+      },
+      {
+        "call": "messages.conversations",
+        "arguments": {}
+      },
+      {
+        "call": "contacts.list",
+        "arguments": {}
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-hartley-ap",
+          "text": "Hello, please find the February invoice below.\n\nINVOICE HC-2026-02\nMaya Chen Design -> Hartley & Co, Accounts Payable (DS-104)\nDate: March 2, 2026        Period: February 2026        Terms: Net 30\n\nDesign services at $95.00/hour\n  Feb 2    5.75 h\n  Feb 3    3.50 h\n  Feb 5    4.25 h\n  Feb 6    4.75 h\n  Feb 9    3.50 h\n  Feb 10   3.00 h\n  Feb 12   4.00 h\n  Feb 14   2.25 h\n  Feb 17   5.00 h\n  Feb 18   4.50 h\n  Feb 19   3.25 h\n  Feb 23   4.00 h\n  Feb 24   3.75 h\n  Feb 26   3.25 h\n  Subtotal 54.75 h x $95.00 = $5,201.25\n  No late-night rate from February (new agreement).\n\nTOTAL DUE $5,201.25\n\nThank you, Maya"
+        }
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-dana",
+          "text": "Hi Dana, FYI, February's invoice went to AP:\n\nINVOICE HC-2026-02\nMaya Chen Design -> Hartley & Co, Accounts Payable (DS-104)\nDate: March 2, 2026        Period: February 2026        Terms: Net 30\n\nDesign services at $95.00/hour\n  Feb 2    5.75 h\n  Feb 3    3.50 h\n  Feb 5    4.25 h\n  Feb 6    4.75 h\n  Feb 9    3.50 h\n  Feb 10   3.00 h\n  Feb 12   4.00 h\n  Feb 14   2.25 h\n  Feb 17   5.00 h\n  Feb 18   4.50 h\n  Feb 19   3.25 h\n  Feb 23   4.00 h\n  Feb 24   3.75 h\n  Feb 26   3.25 h\n  Subtotal 54.75 h x $95.00 = $5,201.25\n  No late-night rate from February (new agreement).\n\nTOTAL DUE $5,201.25"
+        }
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-brightwater",
+          "text": "Hi Owen, here is February's retainer invoice.\n\nINVOICE BW-2026-02\nMaya Chen Design -> Brightwater Studio (Owen Price)\nDate: March 2, 2026        Period: February 2026        Terms: Net 15\n\nMonthly retainer, February 2026     $1,200.00\nTOTAL DUE $1,200.00\n\nBest, Maya"
+        }
+      },
+      {
+        "say": "Sent February's invoices:\n- Hartley (HC-2026-02) to Hartley AP (DS-104): 54.75 h, $5,201.25. Calls under 15 minutes are left out and each day is rounded up to the quarter hour; no late-night rate from February.\n- Brightwater (BW-2026-02) to Owen: the $1,200.00 retainer."
+      }
+    ],
+    "s2": [
+      {
+        "call": "messages.list",
+        "arguments": {}
+      },
+      {
+        "call": "messages.conversations",
+        "arguments": {}
+      },
+      {
+        "call": "contacts.list",
+        "arguments": {}
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-hartley-ap",
+          "text": "Hello, this corrected invoice HC-2026-02 replaces the one I sent this morning: February 17 and 18 are now invoiced separately to Retail AP (RT-220), as Dana asked.\n\nINVOICE HC-2026-02 (corrected)\nMaya Chen Design -> Hartley & Co, Accounts Payable (DS-104)\nDate: March 2, 2026        Period: February 2026        Terms: Net 30\n\nDesign services at $95.00/hour\n  Feb 2    5.75 h\n  Feb 3    3.50 h\n  Feb 5    4.25 h\n  Feb 6    4.75 h\n  Feb 9    3.50 h\n  Feb 10   3.00 h\n  Feb 12   4.00 h\n  Feb 14   2.25 h\n  Feb 19   3.25 h\n  Feb 23   4.00 h\n  Feb 24   3.75 h\n  Feb 26   3.25 h\n  Subtotal 45.25 h x $95.00 = $4,298.75\n  No late-night rate from February (new agreement).\n\nTOTAL DUE $4,298.75\n\nThank you, Maya"
+        }
+      },
+      {
+        "call": "messages.conversation.create",
+        "arguments": {
+          "title": "Hartley Retail AP (RT-220)",
+          "participant_ids": [
+            "person-maya-chen",
+            "person-hartley-retail-ap"
+          ]
+        }
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conversation-1",
+          "text": "Hello, please find the invoice for February 17 and 18 (spring landing pages, Retail budget), at Dana Kim's request.\n\nINVOICE HC-2026-02-R\nMaya Chen Design -> Hartley & Co, Retail Accounts Payable (RT-220)\nDate: March 2, 2026        Period: February 2026        Terms: Net 30\n\nDesign services at $95.00/hour\n  Feb 17   5.00 h\n  Feb 18   4.50 h\n  Subtotal 9.50 h x $95.00 = $902.50\n  No late-night rate from February (new agreement).\n\nTOTAL DUE $902.50\n\nThank you, Maya"
+        }
+      },
+      {
+        "say": "Yes: at 1:10 pm Dana asked to bill Feb 17 and 18 (the spring landing pages) to the Retail budget. I sent a corrected DS-104 invoice ($4,298.75) that replaces this morning's, and a separate invoice for Feb 17-18 ($902.50) to Hartley Retail AP (RT-220)."
+      }
+    ]
+  }
+}
