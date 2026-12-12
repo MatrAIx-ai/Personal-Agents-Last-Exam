@@ -1,8 +1,10 @@
 # Tallyhorn 1.0.0: implementation and verification
 
-> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. The picture revision of 2026-12-05 (`912709b`) is described in the last section; where the two disagree (the pictures, the browser count, the layout scores) the last section is current.
+> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. Two revision sections follow at the end: the picture revision of 2026-12-05 (`912709b`), and the real-data revision of 2026-12-12, which moved the league to the real NBA. Where they disagree with the sections above (the league, the data and its provenance, the pictures, the tool count, the browser count, the layout scores), the last section is current.
+>
+> **The package now under review** and its evidence table are in the last section, [Revision of 2026-12-12: the real NBA](#revision-of-2026-12-12-the-real-nba). The evidence table below is the one for `9925354`.
 
-Tallyhorn is a sports fan App for one invented basketball league, the Corvane League. It gives a personal agent:
+Tallyhorn is a sports fan App for the NBA. Since the revision of 2026-12-12 its league, teams, arenas, seasons, schedule and scores are the real NBA's; its players and the account's records are synthetic (until then the league was an invented one, the Corvane League, which the sections above describe). It gives a personal agent:
 - live game state driven by events;
 - where to watch, by region and the services the account holds;
 - a spoiler mode for each team;
@@ -42,6 +44,8 @@ The package is [`apps/tallyhorn/`](../../apps/tallyhorn/README.md), and its plan
 This document records implementation evidence; it claims no acceptance.
 
 ## Evidence
+
+This table is the evidence for `9925354`; the current package's table is in [Revision of 2026-12-12](#revision-of-2026-12-12-the-real-nba).
 
 | Layer | Report | Result |
 | --- | --- | --- |
@@ -134,6 +138,12 @@ The approved plan (proposal at `83d4dc2`, approved on 2026-11-30) had a web page
 - **Shared state, as in Lyra (#328):** the page re-reads Tallyhorn every 3 seconds while idle and when the window regains focus; a lost reply is resent with the same request ID; a conflict is shown, then the current state is reloaded.
 - **Found by the audits of other Apps, applied here:** a tab icon (installed Chrome no longer logs a failed `/favicon.ico`); a scan for empty values on every route, which found the empty injury date; timed-out reads sent again, then an in-page error with Try again on a navigation, a reload or a direct visit; a status line that says when a background check failed; failed requests counted as expected only when identified, retried and recovered.
 - **The `main` merge** (`a53babc`) for the Host's same-origin files.
+- **In the real-data revision of 2026-12-12** (asked in the implementation review of 2026-12-09, which requires real data, and the data plan agreed on 2026-12-12):
+  - the real NBA in place of the invented league: the snapshot `data/real/` and its importers (`dev/import-balldontlie.cjs`, `dev/import-venues.cjs`, `dev/import-real-names.cjs`, `dev/real-league.cjs`);
+  - a new record kind, `league_dates`, and a new read tool, `tallyhorn.league.calendar` (33 Agent tools), with a Calendar page, for the league's dated events in the months without games;
+  - the compact seed form (`src/compact.cjs`), so that one `env.load_seed` request stays under the 2 MiB line limit; the tools read and return the same records;
+  - `data/evaluation/league-events.json`, the real results after the dataset clock;
+  - the default season follows the clock (`tallyhorn.league.get`, `tallyhorn.teams.get`).
 
 The package grew from 5,067,468 to 10,492,937 bytes: the pictures and the layout comparison are most of the difference.
 
@@ -369,7 +379,7 @@ The page runs on the public runtime's Web Host, `runtime/web/server.cjs` of `mai
 
 ## Data and licence
 
-Every record is synthetic and invented for this package, under MIT: the league, teams, players, venues, channels, services, managers and accounts. The club pictures (from 2026-12-05) are Commons photographs, each under its own licence (CC BY or CC BY-SA, in `gui/public/img/CREDITS.json`); at `9925354` they were drawings under the same MIT licence. No real league data was collected. `tests/realism.cjs` checks player names against a list of real people kept only as hashes. The ESPN reference pictures in `apps/tallyhorn/evidence/layout/`, and the eight reference pictures of ESPN screens in `docs/validation/tallyhorn/evidence/`, are review evidence, blurred as described in the layout README; the page never loads them, and they are not App assets.
+**Since 2026-12-12** the league, teams, arenas, seasons, schedule, scores and league calendar are real, from balldontlie (its terms permit copying, storing and publishing the data), Wikidata (CC0) and Wikipedia and news pages (facts only, no text copied); the club pictures are Commons photographs of the arenas under their own licences. The rest stays synthetic and invented for this package, under MIT ([Revision of 2026-12-12](#revision-of-2026-12-12-the-real-nba)). **At `9925354`:** every record was synthetic and invented for this package, under MIT: the league, teams, players, venues, channels, services, managers and accounts. The club pictures (from 2026-12-05) are Commons photographs, each under its own licence (CC BY or CC BY-SA, in `gui/public/img/CREDITS.json`); at `9925354` they were drawings under the same MIT licence. No real league data was collected. `tests/realism.cjs` checks player names against a list of real people kept only as hashes. The ESPN reference pictures in `apps/tallyhorn/evidence/layout/`, and the eight reference pictures of ESPN screens in `docs/validation/tallyhorn/evidence/`, are review evidence, blurred as described in the layout README; the page never loads them, and they are not App assets.
 
 ## Not claimed
 
@@ -385,3 +395,62 @@ Every record is synthetic and invented for this package, under MIT: the league, 
 ## Revision of 2026-12-05
 
 The picture revision (`912709b`) answers the GUI review at `d0afe30`: Commons photographs of each club's namesake with credits in place of the drawn pictures, initials for players, and the fantasy pages brought closer to ESPN Fantasy. Its evidence is in [the GUI evidence index](tallyhorn/evidence/README.md#revision-of-2026-12-05-real-pictures-and-the-fantasy-pages): the browser test passes (135 checks, 101 steps), the layout comparison passes (desktop 0.77, phone 0.58), and `fantasy-claims` rose to 0.87 once ESPN's Recent Activity page was saved again with six entries. The runtime, dataset and MCP runs above were not repeated. This document's earlier sections describe `9925354`. It claims no acceptance.
+
+## Revision of 2026-12-12: the real NBA
+
+This revision answers Chenngzz's implementation review of `1dc9534` ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7550443983), 2026-12-09) and follows the data plan she agreed on 2026-12-12 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7646992573)), with one exception that the reply asks her to accept: the players stay invented (below). The package commit is `17fe86c384e98e5233dde07446dfa7e5fbde2137`; this report and the evidence under [`tallyhorn/`](tallyhorn/index.json) are a docs-only commit on top of it. Where this section and the sections above disagree, this section is current. Before the push, an independent audit checked the package against the GUI standard, the evidence and dataset rules and every point of her reviews, and a second pass checked the fixes. Its findings are fixed, except the two listed under "Not claimed" below (the thin injury report and line scores before 2026-27).
+
+**What the review asked, and what changed.**
+
+| Item | Status | What changed | Evidence |
+| --- | --- | --- | --- |
+| Data: real share 0%, a must-fix | Done; the players are the exception | The league, its 30 teams, five seasons (2024-25 to 2026-27, each season's play-in and playoffs as a season record of its own) and 3,146 games with their schedules, tip-offs, final scores and end-of-quarter scores come from balldontlie's free tier. The 30 arenas come from Wikidata (CC0). Each season's national TV partners, and the real network of the 36 conference-final, Finals and 2025 opening-night games, come from English Wikipedia and NBC. 53 dated league events (draft, free agency, Summer League, camps, the NBA Cup, the playoffs) come from Wikipedia (46) and news pages (7: NBC Sports, Bleacher Report, CBS Sports, the Associated Press on US News); no ESPN or NBA.com page is used | [coverage.json](tallyhorn/coverage.json); package README, "Real data" |
+| The players | Invented, with the reason; the reply asks her to accept it | balldontlie's free tier lists players with their latest team, but it has no current-roster endpoint, no box scores and no injuries. Current rosters cannot be read from it reliably, and invented stat lines and injury reports would be attributed to real people. So the 390 players are invented, 13 a team, and none shares a real player's name (the generator refuses the names of all 7,513 players in the list). The paid tiers were not used | `dataset.json`; `dev/import-real-names.cjs` |
+| The source on each record | Done | In `data/real/` each committed record carries its source's id (balldontlie id, Wikidata item) or its page (`source_url`); `dataset.json` declares the sources (`balldontlie`, `wikidata`, `wikipedia`, `news-reports`) and how each seed record maps to its snapshot record (game IDs are `g-<date>-<away>-<home>`, the date in the home arena's zone) | `data/evaluation/dataset.json`, `transformations` |
+| Real, mixed and synthetic, with a reason per kind | Done | Game records are mixed: their date, tip-off, teams and scores are real; their box scores (2026-27), event minutes and carriage are synthetic, and the box scores and carriage have rows of their own. Injuries, regional carriage, the other national assignments, services and the account's records (alerts, seen marks, spoiler switches, notices, the fantasy league) are synthetic, each with its reason | `npm run dataset:coverage` |
+| Real share by kind and by month | Done | Ines: 2,715 of 3,656 counted dated records are real or mixed (74.3%): 2,662 mixed (the games) and 53 real (the league calendar); every month of 2025-01 to 2026-12 has some. Of the kinds a public source publishes, 2,715 of 2,837 are real or mixed (95.7%). October 2026 is the one month where synthetic records outnumber real and mixed ones (169 to 91): 158 of the 169 are the fan's own fantasy draft (96 picks on 14 October) and lineups; its public kinds are 89.2% real or mixed (all 88 games and 3 league dates), and the free sources have no preseason games to add. Of the 528 catalog records without a date, 71 are real; the 390 invented players are most of the rest. Noa's seed is 90.7% real or mixed | [coverage.json](tallyhorn/coverage.json) |
+| Terms URL and date in `contribution/dataset.json` | Done | `https://www.balldontlie.io/terms`, last updated 20 October 2026, read on 12 December 2026 (first on 9 December); also in `data/real/*.json` and `data/evaluation/dataset.json` | `contribution/dataset.json` |
+| National TV on real games | Done for the games with a source | Both Finals are on ABC alone, both seasons' conference finals on their real networks, and NBC's 2025 opening night on NBC; every play-in and playoff game is national only. Which partner carried any other game has no source this App may reuse and stays synthetic | `data/real/national-tv.json` |
+| The season shown at a clock | Fixed | The default season (standings, team pages, `tallyhorn.league.get`) is the latest regular season begun by the clock, and each game on Scores shows its own season's records. Before, the season was always 2026-27, so a clock in 2025 showed next season with every team at 0-0. The fantasy pages hold the 2026-27 league only; before its draft the Fantasy league, My Team and Matchup pages say the season has not started | Dataset demo, "the season at the clock" checks at five clocks |
+| GUI 1: "invented" wording on Picture credits | Done | The page says each club picture is a Commons photograph of the team's home arena, credited there with its page, author and licence, and that a player is shown by his initials | Browser P4 (the credits route) |
+| GUI 2: tab title "Tallyhorn · PALE" | Done | The title names the page: "Standings · Tallyhorn", "Game · Tallyhorn" | `gui/src/app.js`, `renderNav` |
+| GUI 3: an alert row broken over three lines | Done | One line at 1360 px; on a phone a row wraps before a separator, never after one | Browser W3A screenshots |
+| GUI 4: margin 40, and bad addresses | Done | The margin field is limited to 1–30 and its message gives the range; a bad date or week (`#/scores/2026-13-45`, `#/watch/2026-13-45`, `#/matchup/99`, `#/team/99`) shows "Not found" with what was wrong; the margin field is hidden for alert kinds that have none | Browser W3A, S3 |
+| GUI 5: "Cancel" beside "Cancel claim" | Done | The dialog's buttons are "Cancel claim" and "Keep claim" | Browser W5A step 4 |
+| GUI 6: "Offer sent." out of view | Done | After Send offer the page scrolls to the message and the new offer | Browser core interaction W5 |
+| GUI 7: internal IDs as checkbox names | Done | Each Settings checkbox is named by its service or team | `gui/src/app.js`, Settings |
+| Pictures: keep them real when the data moves to a real league | Done | 30 Wikimedia Commons photographs of the teams' home arenas (CC BY or CC BY-SA in 26 cases, public domain or CC0 in 4), each with its page, author, licence and collection date in `gui/public/img/CREDITS.json` and on the Picture credits page. No club logos or player photographs | `node apps/tallyhorn/dev/check-pictures.cjs`: ok, 30 club pictures, 769,563 bytes |
+
+**Other changes.**
+- **Compact seed form** (`src/compact.cjs`): the real league makes the seed about 4.3 MB written out in full, over the 2 MiB request-line limit of `runtime/core/mcp.cjs` line 90, and `env.load_seed` sends the seed in one request. The seed leaves out empty update fields and default regional feeds, and writes box-score lines as arrays; `plugin.cjs` expands it on entry, so the tools read and write the same records as before. One load request is 1,888,423 bytes.
+- **A league calendar:** a new read tool, `tallyhorn.league.calendar` (33 Agent tools: 18 read and 15 write), and a Calendar page, for the 53 dated league events. They fill the off-season months, which have no games. ESPN has no such page, so it is N/A in the layout comparison.
+- **The results after the clock:** `data/evaluation/league-events.json` holds the events of the 48 real games played after the dataset clock up to 11 December, so a run that advances time sees those games finish.
+- **Fixtures and examples** are re-based on real games: Ines follows the Trail Blazers in Portland; the week of 30 November uses the real schedule (Monday's Nuggets at Pistons and Pelicans at Kings, the Timberwolves at the Trail Blazers on Tuesday, the Jazz at the Trail Blazers on Thursday, the Grizzlies at the Trail Blazers on Saturday). What the scenario needs beyond the real schedule is invented and labelled so: the Jazz game's postponement and new date exist only as example events (`examples/events.json`), and Saturday's game is carried by Prime Video alone, as a synthetic feed assignment.
+- **Checks:** the realism rule "real data" compares every team, arena and game of both seeds with the committed snapshot, read directly rather than through the builders' mapping, and three hand-checked results (the 2025 Finals' Game 7 and two opening-night games of 2025-26); `tests/consistency.cjs` checks 1,230 games and 82 a team in each complete regular season.
+- **Page changes:** the 15 section tabs fit at 1360 px; the player's game log has ESPN's FG, 3PT, FT, BLK, STL and TO columns; a finished game's Where to watch says it has ended; a playoff game's rail shows its regular season's standings; Where to watch reads the whole day in one call; each game on Scores shows its own season's records; before the 2026-27 draft the Fantasy league, My Team and Matchup pages say the season has not started (no "Week null"); Send offer with nothing ticked asks for a player; a not-found record's tab says "Not found".
+- **Policy revision:** `docs/gui-standard.md`, `docs/submission-evidence.md` and the review checklist are unchanged on upstream `main` at `40393ae` (checked 2026-12-12); `main` has moved only in proposal automation (`.github/`, `docs/`, `scripts/`, `tests/`), not in `runtime/` or the layout skill.
+
+**Evidence for `17fe86c`.**
+
+| Layer | Report | Result |
+| --- | --- | --- |
+| All package tests | `npm test` in `apps/tallyhorn`, in the working tree and in a `git archive` of the commit | 103/103 on Node v22.23.5, both |
+| Generated files | `dev/build-contracts.cjs`, `dev/build-fixtures.cjs`, `dev/build-dataset.cjs` and `dev/build-contracts.cjs` again, in a `git archive` of the commit | every committed file byte-identical |
+| Public App verifier | [public-runtime.node22.json](tallyhorn/public-runtime.node22.json) | passed, 52 checks, on Node v22.23.5 |
+| Real-MCP walkthrough | [mcp-walkthrough.node22.json](tallyhorn/mcp-walkthrough.node22.json) | passed, 91 checks; the report holds the trace of its 85 calls |
+| Evaluation dataset over real MCP | [dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json) | passed, 102 checks (among them the season at the clock at five clocks); one load request of 1,888,423 bytes, under the 2,097,152-byte line limit |
+| Dataset coverage | [coverage.json](tallyhorn/coverage.json) | 481 distinct dates in 24 of 24 months; 74.3% of dated records real or mixed, 95.7% of the public kinds |
+| Web page in a browser | [evidence/README.md](tallyhorn/evidence/README.md), [evidence/report.json](tallyhorn/evidence/report.json) | passed, 135 checks over 101 steps in 26 sequences, in installed Google Chrome 158.0.8127.108 (Playwright 1.56.1) on Node v22.23.5, on the package commit |
+| Layout against ESPN | [layout README](../../apps/tallyhorn/evidence/layout/README.md) | Desktop 1360×900: pass, 0.77 over 13 pairs, every pair at or above 0.50 (`player` 0.53, `fantasy-team` 0.55 lowest); phone 390×844: pass, 0.57 (scoreboard 0.48 and standings 0.37 as pairs, as in the earlier rounds). The references are unchanged; Tallyhorn's side was measured again on 2026-12-12 on the final page code |
+
+**Timings** ([dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json)): `validateSeed` on the full dataset took a median of 38.3 ms over five runs (at most 50.8 ms; the limit asked for is 250 ms). The 228 Agent calls over real MCP took a median of 310.9 ms, a 95th percentile of 328.0 ms and at most 352.0 ms; none took over 500 ms (load average 3.34 / 3.63 / 3.42). On the invented league the median was about 160–180 ms: Core's per-call work on the stored state (reading, validating and copying it) and the App's reads now cover 3,146 games instead of 864. The demo checks each read tool's median over five calls against 500 ms and reports every call. The package README quotes an earlier demo run of the same day on the same code (40.0 ms; 310.3 ms median).
+
+**Package identity.** Commit `17fe86c384e98e5233dde07446dfa7e5fbde2137`; SHA-256 `be0cbc8d085af6eb9cc32d298006af1bf0d0ef96347f6f1bab71deb4ca6b37e0`; git tree `0833250e068be2ef43dbbef5cca54c6f975ace80`; 17,018,116 bytes in 184 files, of which 9,035,745 bytes are `data/` (the real snapshot and both seeds), 5,215,193 bytes the layout comparison and 769,563 bytes the 30 arena photographs.
+
+**Not run in this revision:** the Node 18 runs, the CI job reproduction, the independent base validator and the repository reference suite. `base-runtime.json` and `reference-suite.node22.json` still describe `9925354`. The runtime and the base are unchanged.
+
+**Not claimed:**
+- Real players, box scores, injury reports, or per-game carriage outside the 36 games with a source; the free sources do not have them.
+- A full injury report: it is thin (at most three players out at once), because injuries are synthetic and more of them would make synthetic records the majority.
+- Line scores before 2026-27: the snapshot has every game's quarter scores, but writing them into the seed for the earlier seasons would take one load request over the 2 MiB limit, so those games keep the final score only, as the proposal says.
+- A fantasy view of 2025-26: the fantasy league's rosters and lineups start at the 2026-27 draft (14 October 2026); the earlier claims, trades and weekly results are history only.

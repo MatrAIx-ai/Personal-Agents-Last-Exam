@@ -56,6 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-12), and current_interface below",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -497,7 +498,12 @@
    "a league-wide injuries page (#/injuries)",
    "phone layouts for the scoreboard, the game page and the standings",
    "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts: ESPN's public NBA pages and six signed-in ESPN Fantasy pages, and 8 reference pictures of ESPN screens (6 ESPN app screens and 2 signed-in web screens) in docs/validation/tallyhorn/evidence/",
-   "the GUI points of the review: pagination with \"Showing N of M\" on Players and Notices, a loading state, sortable standings, My Team data columns, a side-by-side trade form, right rails on the game and team pages, Lyra-style shared state and a not-found page for unknown addresses"
+   "the GUI points of the review: pagination with \"Showing N of M\" on Players and Notices, a loading state, sortable standings, My Team data columns, a side-by-side trade form, right rails on the game and team pages, Lyra-style shared state and a not-found page for unknown addresses",
+   "real-data revision of 2026-12-12: the real NBA (data/real/ snapshot and importers) in place of the invented league",
+   "a league_dates record kind and the read tool tallyhorn.league.calendar (33 Agent tools), with a Calendar page",
+   "the compact seed form (src/compact.cjs) so one env.load_seed request stays under the 2 MiB MCP line limit",
+   "data/evaluation/league-events.json: the real results after the dataset clock",
+   "the default season of tallyhorn.league.get and tallyhorn.teams.get follows the clock"
   ]
  },
  "not_claimed": [
@@ -523,6 +529,40 @@
   {
    "package": "9925354cc3f03663d3066d2c42d8adfca9c266df",
    "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.68, pass, 13 of 13 pairs, six of them ESPN Fantasy pages saved signed in; phone 0.58, pass; 8 reference pictures of ESPN screens; 5 pages N/A with their reasons)"
+  },
+  {
+   "date": "2026-12-12",
+   "package": "17fe86c384e98e5233dde07446dfa7e5fbde2137",
+   "package_sha256": "be0cbc8d085af6eb9cc32d298006af1bf0d0ef96347f6f1bab71deb4ca6b37e0",
+   "package_git_tree": "0833250e068be2ef43dbbef5cca54c6f975ace80",
+   "answers": [
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7550443983",
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7646992573"
+   ],
+   "note": "real-data revision: the league, 30 teams, arenas, seasons and 3,146 games with schedules and scores are real (balldontlie free tier, terms read 2026-12-12; Wikidata); national partners and the real networks of 36 conference-final, Finals and opening-night games (Wikipedia, NBC); 53 league dates (Wikipedia and news pages, no ESPN or NBA.com); game records mixed; players (invented, the reply asks the reviewer to accept it), box scores, injuries, other carriage and the account's records synthetic with reasons; the season shown follows the clock; compact seed form; tallyhorn.league.calendar (33 tools); 30 Commons arena photographs; the review's GUI points and the pre-push audit's fixes",
+   "checks": {
+    "npm_test": "103/103 on Node v22.23.5, in the tree and in a git archive of the commit",
+    "generated_files": "byte-identical rebuild in a git archive of the commit",
+    "public_verifier": "passed, 52 checks (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks, 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 102 checks, load request 1,888,423 bytes (dataset-demo.node22.json)",
+    "coverage": "481 distinct dates in 24 of 24 months; 2,715 of 3,656 dated records real or mixed (74.3%; 2,662 mixed, 53 real); 2,715 of 2,837 of the public kinds (95.7%) (coverage.json)",
+    "browser": "passed, 135 checks over 101 steps in 26 sequences, installed Google Chrome 158.0.8127.108, Playwright 1.56.1, Node v22.23.5 (evidence/report.json)",
+    "layout": "desktop 0.77 over 13 pairs, every pair at or above 0.50; phone 0.57 (apps/tallyhorn/evidence/layout/)"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
   }
- ]
+ ],
+ "current_interface": {
+  "revision": "2026-12-12",
+  "operations": 33,
+  "read": 18,
+  "write": 15,
+  "events": 9,
+  "note": "tallyhorn.league.calendar added; the default season of tallyhorn.league.get and tallyhorn.teams.get follows the clock"
+ }
 }
