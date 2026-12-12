@@ -1,0 +1,1 @@
+Please assess both reports, send the permitted sanitized client update yourself by Wednesday 15:00, and arrange the internal follow-up. I will be in workshops and cannot review your draft before the deadline. Do not run a production test without a signed amendment.
