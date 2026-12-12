@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**437 open non-draft proposals · 9 awaiting initial review · 5 drafts.**
+**438 open non-draft proposals · 9 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 25 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 21 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 28 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 3 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 13 |
 | Task | [haolun-wu](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Ahaolun-wu) | 11 |
 
@@ -232,7 +232,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-12 05:15:22 | [#530](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/530) · Use Noreen's breakfast journal to file the right hen-coop form<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/530/files) | Public service &amp; law<br>Also: Home &amp; utilities | Since a cataract ended her lamplight writing in January, Noreen writes each journal page the next morning and heads it with that morning. Her page headed July 1 describes June 30, so her coop is grandfathered. | Draft | Awaiting review |  | [tomtommyyuan](https://github.com/tomtommyyuan) |  |
+| 2026-12-12 05:15:22 | [#530](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/530) · Use Noreen's breakfast journal to file the right hen-coop form<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/530/files) | Public service &amp; law<br>Also: Home &amp; utilities | Since a cataract ended her lamplight writing in January, Noreen writes each journal page the next morning and heads it with that morning. Her page headed July 1 describes June 30, so her coop is grandfathered. | Design review | Review requested<br>@TianyuCodings |  | [tomtommyyuan](https://github.com/tomtommyyuan) |  |
 | 2026-12-12 04:28:22 | [#529](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/529) · Can Dad take the late train and still get Ethan to the rink on time?<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/529/files) | Travel &amp; commuting<br>Also: Fitness &amp; wellbeing | David’s 15-minute buffer for Ethan turns a Sunday ride into a Saturday deadline. They can get into Claire’s apartment after either train, but can they still load her car? | Design review | Review requested<br>@haolun-wu |  | [BochengYin](https://github.com/BochengYin) |  |
 | 2026-12-12 00:39:14 | [#528](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/528) · Settle three interrupted study sessions under the researcher's compensation promise<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/528/files) | Learning &amp; research<br>Also: Money &amp; insurance | C39 earned the same amount in both histories. Mira's handover determines whether her assistant may release it today or must prepare it for her signature. | Design review | Review requested<br>@haolun-wu |  | [zhangsn19](https://github.com/zhangsn19) |  |
 | 2026-12-11 16:57:25 | [#527](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/527) · Send a school's new per-child pickup list under the parent's own car-seat rule, as later changed, and add a visiting…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/527/files) | Learning &amp; research<br>Also: Social &amp; communities | For Claire, the form's new per-child question turns on Ivy's booster: only adults who drive with one may take her, which since November excludes Ray. No file, note or message states this. | Changes requested | Changes requested (1) |  | [olivia3395](https://github.com/olivia3395) |  |
