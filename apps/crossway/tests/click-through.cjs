@@ -256,7 +256,7 @@ async function main() {
     assert.ok(mailChoice && !/mail-dani|\(/.test(mailChoice[1]), 'the Mail choice is named without an account ID: ' + mailChoice[1]);
     await page.selectOption('#view select[data-field=evidence_source]', mailChoice[0]);
     await press('Preview dispute');
-    assert.match(await fieldMsg(), /Enter the document's number in the place you chose/);
+    assert.match(await fieldMsg(), /Enter the document's ID in the app you chose/);
     assert.equal(await previews().count(), 0, 'no preview without the number');
     ok('Disputes: choosing a Mail document without its number is refused with a field message, not dropped', true);
     await page.waitForLoadState('networkidle');

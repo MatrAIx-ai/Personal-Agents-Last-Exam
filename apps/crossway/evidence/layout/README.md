@@ -65,8 +65,9 @@ python3 $S/layout_compare.py home-reference.json home-candidate.json \
 ```
 
 The home pair is kept in its own files so that the unscorable live home page does not mark the scored run
-incomplete; its result is [`home/layout-compare.txt`](home/layout-compare.txt) and its report page
-[`home/report/index.html`](home/report/index.html). The `shot` paths inside the facts files name the measurement
+incomplete. The comparison scored no page for it (0 pairs: the live home page has no content column, card grid or
+list the tool scores), so its empty result and report page are not kept (removed after the 2026-12-12 review); the two facts
+files and both pictures stay in [`home/`](home/). The `shot` paths inside the facts files name the measurement
 folders; the report has its own copies of the pictures in `report/shots/`, and the home pictures are
 `home/reference-home.jpg` and `home/candidate-home.jpg`.
 

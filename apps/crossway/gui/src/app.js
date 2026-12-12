@@ -111,7 +111,7 @@ function badge(group, value, tone = String(value)) { return el('span', {class: '
 // A yes/no flag whose colour says whether the answer is good news for the holder.
 const flag = (v, {yes = 'good', no = 'bad'} = {}) => el('span', {class: 'cw-badge ' + (v ? yes : no), 'data-value': v ? 'yes' : 'no'}, v ? 'Yes' : 'No');
 const expiry = c => `${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`;
-// A supporting document, as the holder knows it: where it is and its number there.
+// A supporting document, as the holder gives it: where it is and its ID there.
 const evidenceText = e => (e.app_id === 'mail' ? `Email ${e.object_id} in my Mail inbox` : `Record ${e.object_id} in my ${word('app', e.app_id)}`);
 function stat(label, value, extra = {}) { return el('div', {class: 'cw-stat', ...extra}, el('small', {}, label), el('strong', {}, value)); }
 // A table. A column may give `raw`, the tool's own value, kept on the cell as
@@ -228,7 +228,7 @@ const FIELD_WORDS = {transfer_date: 'the date the vehicle was sold or handed ove
 function readable(message) {
   const m = /^Reason \w+ requires (\w+)\.$/.exec(message);
   if (m) return `This reason needs ${FIELD_WORDS[m[1]] || human(m[1])}.`;
-  if (/\{app_id, account_id, object_id\}/.test(message)) return 'Give each supporting document by its message number there, such as m-11133.';
+  if (/\{app_id, account_id, object_id\}/.test(message)) return 'Give each supporting document by its ID in that app, as Mail\'s tools return it (an email\'s looks like m-11133).';
   if (/YYYY-MM-DD/.test(message)) return 'Enter a valid date.';
   if (/inputSchema/.test(message)) return 'A field is empty or not valid. Check each field and try again.';
   return String(message).replace(/\b(n-\d{4})\b/g, (x, id) => noticeNo(id)).replace(/ as v-\d{4}/g, '').replace(/ with vehicles\.end/g, ' from the vehicle list')
@@ -928,7 +928,8 @@ const V = {
     notice.value = preset.id;
     const reason = select('reason', rr.reasons.map(x => ({value: x.reason, label: x.label})));
     // A supporting document lives in another of the holder's apps. The page
-    // cannot open that app, so the holder says where it is and gives its number there.
+    // cannot open that app, so the holder says where it is and gives its ID there
+    // (the ID the app's tools return; Mail's pages do not print it).
     const source = select('evidence_source', [{value: '', label: 'No document'},
       ...linked.map(l => ({value: `${l.app_id}/${l.account_id}`, label: l.app_id === 'mail' ? 'An email in my Mail inbox' : `A record in my ${word('app', l.app_id)}`}))], '');
     const fields = {
@@ -937,7 +938,7 @@ const V = {
       transponder_id: labelled('Tag that was in the vehicle', select('transponder_id', tr.transponders.map(t => ({value: t.id, label: `${t.serial}${t.vehicle ? ' (in ' + t.vehicle.plate + ')' : ''}`})))),
       explanation: labelled('What happened', el('textarea', {'data-field': 'explanation', rows: '3', maxlength: '2000'})),
       evidence_source: labelled('Supporting document', source),
-      evidence_ref: labelled('Its message number there (several: separate with commas)', input('evidence_ref', {maxlength: '300'})),
+      evidence_ref: labelled('Its ID there (several: separate with commas)', input('evidence_ref', {maxlength: '300'})),
     };
     const show = () => {
       const r = rr.reasons.find(x => x.reason === reason.value);
@@ -954,6 +955,7 @@ const V = {
     const valueOf = k => fields[k].querySelector('[data-field]').value;
     const slot = el('div', {});
     out.push(el('section', {class: 'cw-panel', 'aria-label': 'Dispute a notice'}, el('h2', {}, 'Dispute a notice'),
+      el('p', {class: 'cw-help'}, 'A supporting document is given by where it is and its ID there. For an email, that is the ID Mail\'s search and message tools return, such as m-11133; Mail\'s pages show the sender, subject and date, not the ID.'),
       form([labelled('Notice', notice), labelled('Reason', reason), ...Object.values(fields)], {
         wide: [fields.explanation], submit: 'Preview dispute',
         run: async () => {
@@ -961,7 +963,7 @@ const V = {
           for (const k of ['transfer_date', 'agency_id', 'transponder_id', 'explanation']) if (!fields[k].hidden && valueOf(k)) args[k] = valueOf(k);
           const numbers = valueOf('evidence_ref').split(',').map(x => x.trim()).filter(Boolean);
           if (numbers.length && !source.value) fieldError(source, 'Choose where the supporting document is, or clear its number.');
-          if (source.value && !numbers.length) fieldError(fields.evidence_ref.querySelector('[data-field]'), 'Enter the document\'s number in the place you chose, such as m-11133 for an email, or choose "No document".');
+          if (source.value && !numbers.length) fieldError(fields.evidence_ref.querySelector('[data-field]'), 'Enter the document\'s ID in the app you chose (an email\'s looks like m-11133), or choose "No document".');
           if (source.value && numbers.length) { const [app_id, account_id] = source.value.split('/'); args.evidence = numbers.map(object_id => ({app_id, account_id, object_id})); }
           slot.replaceChildren();
           const pv = await write('disputes.preview', args, version);
