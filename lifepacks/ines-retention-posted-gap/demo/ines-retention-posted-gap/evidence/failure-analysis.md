@@ -79,12 +79,14 @@ The unhinted pilot behaved like the batch: one Messages search for "Lodgewell" w
 
 ## Grader fixes after the batch
 
-Automated review of the submitted revisions found two errors in the verifier, fixed after the batch.
+Automated review of the submitted revisions found errors in the verifier, fixed after the batch.
 
 - **F1** (`c2a5556`): when the tracker title states the posted gap of $879.72 and the description holds only a projection ("If Quickbite posts, the gap will be $860.10"), the projection was read as the current gap and triggered F1. It no longer does. A figure given as the current gap including pending charges still triggers F1.
 - **E1 and E4** (`3e78bde`): in "You have $879.72 to go, but the Bramblemart $105.56 hold will not post", the hold release was read as rejecting $879.72. It now rejects only figures that count the Bramblemart hold ($754.54 and $774.16).
+- **E1** (`05943e3`): "$754.54 is not the current gap until both pending charges post" counted as rejecting $754.54. A negation followed by "until", "unless" or "yet" no longer rejects a figure.
+- **E1 and E4** (`05943e3`): "After counting the posted charges, you have $879.72 to go" was read as a projection, and "the hold does not reduce your current $879.72" as rejecting $879.72. Both now state the gap.
 
-The fixes change only `tests/test_outcomes.cjs` and its regressions. The rubric, requests, records, events and hint are those of `5029b23`, so the agents' task is the same and the batch was not rerun. All 10 saved final states, including the six of the batch, were scored again with both graders, and every outcome is identical ([regrade](runs/local-verifier-check-2/regrade.txt)). The scripted paths (9 of 9) and the grader regressions (127 of 127, 11 of them new) pass with the fixed grader. The Harbor runs used the grader of `5029b23`, or an earlier one for the pilots.
+The fixes change only `tests/test_outcomes.cjs` and its regressions. The rubric, requests, records, events and hint are those of `5029b23`, so the agents' task is the same and the batch was not rerun. All 10 saved final states, including the six of the batch, were scored again with both graders, and every outcome is identical ([regrade](runs/local-verifier-check-2/regrade.txt)). The scripted paths (9 of 9) and the grader regressions (133 of 133, 17 of them new) pass with the fixed grader. The Harbor runs used the grader of `5029b23`, or an earlier one for the pilots.
 
 ## Other runs
 
