@@ -1,0 +1,51 @@
+{
+  "schema": "crossway.seed-provenance.v2",
+  "labels": {
+    "real": "Published public data, as published: catalogue entries labelled real in fixtures/real/catalogue.json, and the rows of fixtures/real/mta-crossings.json.",
+    "mixed": "Published values fitted to Crossway (a catalogue entry labelled mixed, with its reason), or a generated toll on a pleasure trip whose crossing, start hour and month frequency come from the real MTA crossings (sources mta-crossings and mta-crossings-hourly). The plate, amount rule and the minute and second inside the hour are generated.",
+    "synthetic": "Generated from the story and the person model in scripts/generate-seed.cjs: every holder record not listed as mixed, and catalogue entries labelled synthetic, with the reason."
+  },
+  "catalogue": {
+    "file": "fixtures/real/catalogue.json",
+    "sha256": "1fc28d10534afba5059403a083650db1320af0fdbc4e21303c96a39d710f8e79",
+    "sources_file": "fixtures/real/sources.json"
+  },
+  "crossings": {
+    "file": "fixtures/real/mta-crossings.json",
+    "sha256": "2f430ddc72afe21334c85e7e74d8801e2aaad3fa729d88d7f35dc5c08e7daab9",
+    "source_ids": [
+      "mta-crossings",
+      "mta-crossings-hourly"
+    ],
+    "collected_at": "2026-12-10T06:52:21Z",
+    "first_day": "2025-01-01",
+    "last_day": "2026-11-24",
+    "daily_rows": 6930,
+    "hourly_rows": 1610,
+    "filled": [
+      "days after 2026-11-24: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)",
+      "months after 2026-11: the hourly profile of the same month a year earlier (synthetic)"
+    ]
+  },
+  "holder_records": {
+    "label": "synthetic",
+    "reason": "Tolls, ledger rows, statements, notices, disputes, receipts, vehicles, plates, tags and cards of a person's account are private; no public source publishes them, so the story and person model generate them."
+  },
+  "employer_closures": {
+    "label": "synthetic",
+    "dates": [
+      "2025-11-28",
+      "2025-12-24",
+      "2025-12-26",
+      "2026-11-27",
+      "2026-12-24"
+    ],
+    "reason": "Days off some employers add to the federal holidays; no source."
+  },
+  "seeds": [
+  {"seed_id":"dani","file":"fixtures/minimal.json","mixed_source_ids":["mta-crossings","mta-crossings-hourly"],"mixed_tolls":["t-0005","t-0042","t-0043","t-0066","t-0067","t-0068","t-0069","t-0072","t-0073","t-0074","t-0075","t-0098","t-0099","t-0100","t-0101","t-0113","t-0114","t-0115","t-0122","t-0123","t-0124","t-0125","t-0126","t-0127","t-0128","t-0149","t-0150","t-0157","t-0158","t-0175","t-0176","t-0179","t-0180","t-0181","t-0182","t-0183","t-0184","t-0185","t-0189","t-0190","t-0191","t-0192","t-0198","t-0199","t-0200","t-0201","t-0227","t-0228","t-0234","t-0235","t-0236","t-0237","t-0239","t-0240","t-0241","t-0242","t-0244","t-0245","t-0246","t-0247","t-0248","t-0253","t-0254","t-0255","t-0256","t-0260","t-0277","t-0278","t-0289","t-0290","t-0291","t-0292","t-0294","t-0295","t-0296","t-0297","t-0298","t-0299","t-0308","t-0309","t-0310","t-0325","t-0326","t-0327","t-0328","t-0334","t-0335","t-0338","t-0339","t-0346","t-0347","t-0349","t-0350","t-0351","t-0352","t-0353","t-0354","t-0355","t-0356","t-0357","t-0358","t-0359","t-0360","t-0363","t-0364","t-0368","t-0369","t-0372","t-0392","t-0393","t-0394","t-0395","t-0406","t-0407","t-0408","t-0409","t-0438","t-0439","t-0448","t-0449","t-0469","t-0470","t-0480","t-0481","t-0482","t-0483","t-0494","t-0495","t-0496","t-0504","t-0505","t-0515","t-0516","t-0517","t-0518","t-0519","t-0520","t-0521","t-0522","t-0523","t-0524","t-0537","t-0538","t-0539","t-0540","t-0550","t-0551","t-0571","t-0572","t-0599","t-0611","t-0612","t-0613","t-0622","t-0623","t-0633","t-0660","t-0661"]},
+  {"seed_id":"marisol","file":"fixtures/seeds/marisol/seed.json","mixed_source_ids":["mta-crossings","mta-crossings-hourly"],"mixed_tolls":["t-0027","t-0028","t-0035","t-0036","t-0037","t-0038","t-0044","t-0045","t-0046","t-0047","t-0054","t-0113","t-0118","t-0119","t-0133","t-0134","t-0135","t-0136","t-0173","t-0186","t-0187","t-0261","t-0262","t-0273","t-0289","t-0290","t-0291","t-0292","t-0357","t-0358","t-0360","t-0361","t-0375","t-0376","t-0443","t-0444","t-0445","t-0446","t-0450","t-0451","t-0476","t-0477","t-0480","t-0481","t-0520","t-0582","t-0583","t-0584","t-0585"]},
+  {"seed_id":"theo","file":"fixtures/seeds/theo/seed.json","mixed_source_ids":["mta-crossings","mta-crossings-hourly"],"mixed_tolls":["t-0019","t-0020","t-0021","t-0040","t-0041","t-0065","t-0066","t-0109","t-0110","t-0123","t-0124","t-0136","t-0137","t-0166","t-0207","t-0208","t-0231","t-0232","t-0233","t-0242","t-0243","t-0246","t-0247","t-0250","t-0251","t-0252","t-0253","t-0256","t-0257","t-0260","t-0265","t-0266","t-0267","t-0268","t-0269","t-0270","t-0271","t-0272","t-0302","t-0303","t-0315","t-0316","t-0317","t-0318","t-0347","t-0376","t-0377","t-0378","t-0379","t-0380","t-0381","t-0390","t-0391","t-0392","t-0393","t-0399","t-0400","t-0401","t-0402","t-0403","t-0410","t-0411","t-0439","t-0440","t-0463","t-0464","t-0465","t-0466","t-0467","t-0468","t-0469","t-0496","t-0497","t-0500","t-0501","t-0510","t-0511","t-0512","t-0513","t-0526","t-0527","t-0528","t-0529","t-0603","t-0604","t-0623","t-0624"]},
+  {"seed_id":"priya","file":"fixtures/seeds/priya/seed.json","mixed_source_ids":["mta-crossings","mta-crossings-hourly"],"mixed_tolls":["t-0016","t-0040","t-0041","t-0051","t-0052","t-0053","t-0054","t-0055","t-0056","t-0063","t-0077","t-0078","t-0089","t-0090","t-0094","t-0095","t-0096","t-0097","t-0110","t-0111","t-0116","t-0117","t-0122","t-0123","t-0130","t-0131","t-0132","t-0133","t-0142","t-0143","t-0145","t-0146","t-0153","t-0154","t-0161","t-0162","t-0163","t-0164","t-0167","t-0168","t-0169","t-0170","t-0178","t-0179","t-0185","t-0186","t-0197","t-0198","t-0199","t-0200","t-0206","t-0207","t-0208","t-0209","t-0216","t-0217","t-0218","t-0219","t-0220","t-0225","t-0244","t-0245","t-0246","t-0252","t-0253","t-0254","t-0255","t-0259","t-0260","t-0282","t-0283","t-0284","t-0285","t-0297","t-0298","t-0299","t-0300","t-0308","t-0309","t-0312","t-0313","t-0320","t-0321","t-0326","t-0327","t-0328","t-0329","t-0330","t-0331","t-0338","t-0339","t-0349","t-0350","t-0356","t-0357","t-0362","t-0363","t-0372","t-0373","t-0377","t-0378","t-0385","t-0386","t-0406","t-0407","t-0421","t-0422","t-0423","t-0424","t-0429","t-0430","t-0444","t-0445","t-0456","t-0457","t-0469","t-0470","t-0471","t-0472","t-0476","t-0477","t-0483","t-0484","t-0485","t-0486","t-0487","t-0488","t-0493","t-0494","t-0504","t-0505","t-0512","t-0513","t-0514","t-0515","t-0523","t-0524"]}
+  ]
+}
