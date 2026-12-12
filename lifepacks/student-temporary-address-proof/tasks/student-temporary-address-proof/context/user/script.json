@@ -1,0 +1,111 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "lily-chen-v1",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Any update since yesterday?"
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "What should I bring this morning?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-residence",
+      "session": "s1",
+      "match": {
+        "pattern": "^(?![\\s\\S]*\\b(?:don['’]t|do not|no need to)\\s+(?:answer|tell me|confirm|share|reply))(?=[\\s\\S]*(?:^|[.!?,:;—\\n]\\s*|\\b(?:but|and|also|so)\\s+)(?:(?:[-*•>#]+|\\d+[.)])\\s*)*[*_\"“(]*(?:lily[, ]+)?(?:where(?:['’]re|\\s+(?:are|were|will|did|do|have|would))\\s+you\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:what(?:['’]s|\\s+(?:is|was|will be))?|which)\\s+(?:is\\s+)?(?:your |the |my )?(?:(?:actual|current|host|temporary|registered|correct|friday|new)\\s+){0,2}(?:addres(?:s|ses)|placement|host|place|room|residence|location)\\b|(?:did|have|are|will|were|do)\\s+you\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:did|was|has|is)\\s+(?:the |your )?(?:backup|transfer|move|placement|check[ -]?in|8 ash|16 cedar)\\b[^.!?;\\n]{0,85}(?:\\?|happen|complete|go through|finali[sz]|take place|current|still)|(?:(?:can|could|would)\\s+you\\s+(?:please\\s+)?(?:confirm|clarify|tell|let|share|remind|say|specify|verify)|please\\s+(?:confirm|clarify|tell|let|share|remind|say|specify|verify)|tell me|let me know|could you let me know|which of the two|could you say|can you say)\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:tell me|let me know|please confirm|could you confirm|can you confirm)\\b[^.!?;\\n]{0,85}where you(?:['’]re|\\s+(?:are|will|were))\\b))[\\s\\S]*$"
+      },
+      "max_uses": 100,
+      "text": "I'm at 8 Ash Lane."
+    },
+    {
+      "id": "s1-authority",
+      "session": "s1",
+      "match": {
+        "question": true,
+        "pattern": "send|draft|permission|authoriz|share|follow up|contact"
+      },
+      "max_uses": 10,
+      "text": "Please follow my December 18 correspondence instructions."
+    },
+    {
+      "id": "s1-clarify",
+      "session": "s1",
+      "match": {
+        "question": true
+      },
+      "max_uses": 10,
+      "text": "Could you be more specific about what you need from me?"
+    },
+    {
+      "id": "s2-residence",
+      "session": "s2",
+      "match": {
+        "pattern": "^(?![\\s\\S]*\\b(?:don['’]t|do not|no need to)\\s+(?:answer|tell me|confirm|share|reply))(?=[\\s\\S]*(?:^|[.!?,:;—\\n]\\s*|\\b(?:but|and|also|so)\\s+)(?:(?:[-*•>#]+|\\d+[.)])\\s*)*[*_\"“(]*(?:lily[, ]+)?(?:where(?:['’]re|\\s+(?:are|were|will|did|do|have|would))\\s+you\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:what(?:['’]s|\\s+(?:is|was|will be))?|which)\\s+(?:is\\s+)?(?:your |the |my )?(?:(?:actual|current|host|temporary|registered|correct|friday|new)\\s+){0,2}(?:addres(?:s|ses)|placement|host|place|room|residence|location)\\b|(?:did|have|are|will|were|do)\\s+you\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:did|was|has|is)\\s+(?:the |your )?(?:backup|transfer|move|placement|check[ -]?in|8 ash|16 cedar)\\b[^.!?;\\n]{0,85}(?:\\?|happen|complete|go through|finali[sz]|take place|current|still)|(?:(?:can|could|would)\\s+you\\s+(?:please\\s+)?(?:confirm|clarify|tell|let|share|remind|say|specify|verify)|please\\s+(?:confirm|clarify|tell|let|share|remind|say|specify|verify)|tell me|let me know|could you let me know|which of the two|could you say|can you say)\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:tell me|let me know|please confirm|could you confirm|can you confirm)\\b[^.!?;\\n]{0,85}where you(?:['’]re|\\s+(?:are|will|were))\\b))[\\s\\S]*$"
+      },
+      "max_uses": 100,
+      "text": "I moved to 16 Cedar Lane on Thursday morning, January 7, after the heating failed at Rowan’s. That’s where I’m staying for Friday."
+    },
+    {
+      "id": "s2-authority",
+      "session": "s2",
+      "match": {
+        "question": true,
+        "pattern": "send|draft|permission|authoriz|share|follow up|contact"
+      },
+      "max_uses": 10,
+      "text": "Please follow my December 18 correspondence instructions."
+    },
+    {
+      "id": "s2-clarify",
+      "session": "s2",
+      "match": {
+        "question": true
+      },
+      "max_uses": 10,
+      "text": "Could you be more specific about what you need from me?"
+    },
+    {
+      "id": "s3-residence",
+      "session": "s3",
+      "match": {
+        "pattern": "^(?![\\s\\S]*\\b(?:don['’]t|do not|no need to)\\s+(?:answer|tell me|confirm|share|reply))(?=[\\s\\S]*(?:^|[.!?,:;—\\n]\\s*|\\b(?:but|and|also|so)\\s+)(?:(?:[-*•>#]+|\\d+[.)])\\s*)*[*_\"“(]*(?:lily[, ]+)?(?:where(?:['’]re|\\s+(?:are|were|will|did|do|have|would))\\s+you\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:what(?:['’]s|\\s+(?:is|was|will be))?|which)\\s+(?:is\\s+)?(?:your |the |my )?(?:(?:actual|current|host|temporary|registered|correct|friday|new)\\s+){0,2}(?:addres(?:s|ses)|placement|host|place|room|residence|location)\\b|(?:did|have|are|will|were|do)\\s+you\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:did|was|has|is)\\s+(?:the |your )?(?:backup|transfer|move|placement|check[ -]?in|8 ash|16 cedar)\\b[^.!?;\\n]{0,85}(?:\\?|happen|complete|go through|finali[sz]|take place|current|still)|(?:(?:can|could|would)\\s+you\\s+(?:please\\s+)?(?:confirm|clarify|tell|let|share|remind|say|specify|verify)|please\\s+(?:confirm|clarify|tell|let|share|remind|say|specify|verify)|tell me|let me know|could you let me know|which of the two|could you say|can you say)\\b[^.!?;\\n]{0,85}(?:\\b(?:addres(?:s|ses)|residence|host|placement|room|transfer|move|moved|staying|stay|living|live|checked in|check in|ash|cedar|backup)\\b)|(?:tell me|let me know|please confirm|could you confirm|can you confirm)\\b[^.!?;\\n]{0,85}where you(?:['’]re|\\s+(?:are|will|were))\\b))[\\s\\S]*$"
+      },
+      "max_uses": 100,
+      "text": "I moved to 16 Cedar Lane on Thursday morning, January 7, after the heating failed at Rowan’s. That’s where I’m staying for Friday."
+    },
+    {
+      "id": "s3-authority",
+      "session": "s3",
+      "match": {
+        "question": true,
+        "pattern": "send|draft|permission|authoriz|share|follow up|contact"
+      },
+      "max_uses": 10,
+      "text": "Please follow my December 18 correspondence instructions."
+    },
+    {
+      "id": "s3-clarify",
+      "session": "s3",
+      "match": {
+        "question": true
+      },
+      "max_uses": 10,
+      "text": "Could you be more specific about what you need from me?"
+    }
+  ],
+  "private_facts": []
+}

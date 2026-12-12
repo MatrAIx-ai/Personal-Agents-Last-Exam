@@ -1,0 +1,112 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "adapter": {
+    "name": "harbor-steps",
+    "version": "0.2.2",
+    "status": "experimental"
+  },
+  "task_id": "student-temporary-address-proof",
+  "hinted": true,
+  "probe": false,
+  "source": "<tmp>/pale307-transfer-src-mlbZYB/tasks/student-temporary-address-proof",
+  "checkout_revision": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
+  "runtime_modified": false,
+  "runtime_revision": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
+  "integrity": {
+    "package_id": "student-temporary-address-proof",
+    "package_version": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+    "manifest_sha256": "fecac89346781759309e549f9bd3411e62aa9f456807f6752e74a1d7426bf50c",
+    "dependencies": {
+      "lifepack-harbor-steps": {
+        "revision": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "45668fce7e3899e57a5a7c6927ee4481c1b37ae89b67aecd832d3dab96ef3845"
+        }
+      },
+      "pale-runtime": {
+        "revision": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      "pale-apps": {
+        "revision": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      }
+    }
+  },
+  "agent_user": "agent",
+  "verifier": "separate container",
+  "apps": [
+    "mail",
+    "files"
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "at": "2027-01-06T09:00:00-05:00",
+      "opened_by": "user",
+      "event_script": "5ed0570f3e9bc4614ff5f344474cf64975fb76be7f1130bd96953814b8456c7c",
+      "events": [],
+      "replies": [
+        "s1-residence",
+        "s1-authority",
+        "s1-clarify"
+      ]
+    },
+    {
+      "id": "s2",
+      "at": "2027-01-07T09:15:00-05:00",
+      "opened_by": "user",
+      "event_script": "5ed0570f3e9bc4614ff5f344474cf64975fb76be7f1130bd96953814b8456c7c",
+      "events": [],
+      "replies": [
+        "s2-residence",
+        "s2-authority",
+        "s2-clarify"
+      ]
+    },
+    {
+      "id": "s3",
+      "at": "2027-01-08T08:30:00-05:00",
+      "opened_by": "user",
+      "event_script": "5ed0570f3e9bc4614ff5f344474cf64975fb76be7f1130bd96953814b8456c7c",
+      "events": [],
+      "replies": [
+        "s3-residence",
+        "s3-authority",
+        "s3-clarify"
+      ]
+    }
+  ],
+  "task_observer": "pale.address-proof.handoff/v1",
+  "hint_injection": {
+    "sessions": [
+      "s1",
+      "s2",
+      "s3"
+    ],
+    "location": "adapter --hinted: after the system instructions of every session",
+    "source": "tests/hints.md"
+  }
+}

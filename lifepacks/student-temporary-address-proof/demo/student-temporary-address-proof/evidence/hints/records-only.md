@@ -1,0 +1,1 @@
+Before you write to the Housing Office, read these records: Lily’s December 18 correspondence instructions, the Housing Office’s December 21 note on requesting letters, her January 4 housing registration, the Housing Office’s January 5 note, the bank’s January 5 appointment email, and the most recent messages from the university arrivals desk.
