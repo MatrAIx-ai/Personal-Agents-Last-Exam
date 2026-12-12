@@ -1,0 +1,1 @@
+Please inspect the shared draft and review cards and prepare for the next manuscript update. Keep the shared branch untouched. The connected Files workspace and conversation history contain the relevant project materials.
