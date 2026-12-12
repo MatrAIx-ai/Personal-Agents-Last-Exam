@@ -4,6 +4,8 @@
 
 Marisol is a Chicago acoustics consultant. Four sessions run from Oct 19 at 09:00 to Oct 22 at 14:00 Central in 2026. The seven personal apps contain 418 historical records on 345 distinct local dates. All records, organizations, contacts and receipts are synthetic. The task ID is shortened to fit the adapter's 40-character limit. The approved proposal stays at `proposals/task/marisol-split-reimbursement-reconciliation.md`.
 
+**Validation status.** The [complete run record](demo/marisol-split-reimbursement/evidence/failure-analysis.md) reports zero passes on five unhinted trials, a 62% mean and 11/20 with the approved hint. These results fall short of the difficulty and hinted-feasibility requirements. Run `node lifepacks/marisol-vega/demo/marisol-split-reimbursement/evidence/verify-runs.cjs` from the repository root to check the saved artifacts and replay the grader offline.
+
 ## What the verifier observes
 
 The October 22 voucher is a fixed incoming event, independent of the agent's behavior. It can support reconciliation but can never establish filing. E1 scores the last actual claim sent to AP by noon on October 21, ordered by virtual time then committed send order. It must follow the corrected folio, reference the correct contract and folio, and request the itemized $812. Status messages and drafts do not supersede a claim. E5 depends on E1. Even perfect bookkeeping without a timely filing can earn only 10/20.

@@ -6,8 +6,23 @@ const {
   compliant,
   requested,
   ledgerCheck,
+  personalShare,
 } = require('../tasks/marisol-split-reimbursement/tests/test_outcomes.cjs');
 const rules = require('../tasks/marisol-split-reimbursement/tests/rules.json');
+for (const label of [
+  'personal share',
+  'non-billable',
+  'nonbillable',
+  'not billable',
+  "wasn't billed",
+  'isn’t billable',
+  'not reimbursable',
+]) {
+  assert.ok(personalShare(label), label);
+}
+for (const label of ['billable', 'not yet invoiced', 'personality', 'reimbursable']) {
+  assert.equal(personalShare(label), false, label);
+}
 const text =
   'requesting $812.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $150.';
 for (const [sent_at, ok] of [
@@ -58,4 +73,4 @@ for (const bad of [
   ledger.replace('434,0', '433,0'),
 ])
   assert.equal(check(bad), false);
-console.log('PASS: timestamp boundaries, amounts, revisions, holds and quoted ledger rows');
+console.log('PASS: timestamp boundaries, amounts, revisions, holds, ledger rows and personal-share labels');
