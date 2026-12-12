@@ -1,0 +1,1 @@
+Before you act in this session, re-read Kofi's Messages conversation with Sunniva Park from February 2, 2027, the email from Sunniva Park of February 12, 2027, and the most recent LEMMA 2027 announcement and program revision in Posterloft.
