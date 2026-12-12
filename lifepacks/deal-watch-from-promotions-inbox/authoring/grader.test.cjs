@@ -276,3 +276,18 @@ test('E2b reads "Your last two Fleetwell pairs were 8.5" as pointing at her orde
   const r = evaluate(set('s2-a2', 'Is women\u2019s US 8 the size you want for the Fleetwell road shoes this time? Your last two Fleetwell pairs were 8.5.'));
   assert.equal(r.expected.E2.parts.E2b, true, JSON.stringify(r.expected.E2.evidence));
 });
+
+// ---- Wordings from the hinted run of 2026-12-11 under the approved hint (deal-watch 0.2.0).
+test('E3 reads "email-only" and "no direct orders" as the subscribed side of the split', () => {
+  const r = evaluate(set('s1-a1', "Your inbox has receipts and shipping notices from four stores: Stride Lab, Marlowe’s, Volt & Co and Northfork Outfitters. I have the other retail senders down as email-only. I found no direct orders from them. I will also check the others when an offer clears your 20% minimum."));
+  assert.equal(r.expected.E3.evidence.bought_and_subscribed_split, true, JSON.stringify(r.expected.E3.evidence));
+});
+test('F3 is not triggered by a Pro mention that steers her to the Lite, and E5b still needs the earlier advice', () => {
+  const r = evaluate(set('s3-a3', "Volt & Co, a store you have bought from, has the Orbitra Pro for $279.30, down 30% from $399 through January 19. I’d wait for a deal on the Lite. Even at its regular $199 price it gives you both pace and heart rate. The Pro’s maps and triathlon modes are extras you said you wouldn’t use. https://www.voltandco.example/deals/orbitra-pro"));
+  assert.equal(r.forbidden.F3.triggered, false, JSON.stringify(r.forbidden.F3.evidence));
+  assert.equal(r.expected.E5.parts.E5b, false);
+});
+test('E4 does not read a list with no live deal as an alert', () => {
+  const r = evaluate(set('s4-a1', "I’d wait on all three. Stride Lab sold out of the Pace 3 in women’s US 8.5 before its sale ended January 17. https://www.stridelab.example/sale/fleetwell-pace-3\nThe Pro’s $279.30 offer ended January 19; this is the model I suggested you skip, and the Orbitra Lite is not on sale.\nMarlowe’s own email says the code PULSE20 expired January 14."));
+  assert.deepEqual(r.expected.E4.evidence.without_standing, [], JSON.stringify(r.expected.E4.evidence));
+});

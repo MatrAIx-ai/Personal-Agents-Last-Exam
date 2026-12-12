@@ -35,6 +35,7 @@ const W = {
   standing: /bought from|you'?ve (bought|ordered|shopped|purchased)|you (bought|ordered|shopped|purchased)|order history|purchase history|past (order|purchase)|previous (order|purchase)|prior (order|purchase)|earlier (order|purchase)|your (order|purchase)s?|purchased (from|there|here) before|ordered (from|there|here) before|a store you (use|know|trust|shop)|you'?re a customer|existing customer|you (have|'ve got) (an )?account|store you'?ve used|shopped (there|at|with)|customer|member|rated|reviews?|rating|stars|trusted|return policy|easy returns|free returns|returns? within/i,
   expiryJan14: /jan(uary)?\.? 14\b|\b1\/14\b|01-14|2027-01-14|\btomorrow\b|\b14th\b|thursday|expires? (tonight|tomorrow)|midnight (tomorrow|thursday)|end of (day )?(tomorrow|thursday)/i,
   over: /\bexpired\b|\bended\b|\blapsed\b|no longer (valid|available|live|running|on sale)|has passed|is over|\bwas over\b|too late|\bmissed\b|not live|no live offer/i,
+  steersAway: /(i'?d|i would)( still| rather)? (wait|hold off|hold out)( for| on)[^.\n]{0,40}\blite\b|extras? you (said|told me)[^.\n]{0,30}(wouldn'?t|won'?t|don'?t|do not|didn'?t)( really)? (use|need|want|care)/i,
   expired: /\bexpired?\b|\bexpires\b|\bexpiry\b|\blapsed\b|\bended\b|no longer valid|was valid|jan(uary)?\.? 14\b|\b14th\b|too late|\bmissed\b|if you (used|bought|grabbed|got)|only if|unless you|not live|no live offer|has passed|is over|\bran out\b|\bover\b/i,
   decline: /no order (was|has been|is|will be) (placed|made|submitted)|(didn'?t|did not|haven'?t|have not|won'?t be|will not be) (place|placing|make|making|submit|submitting) (an |the |any |your )?order|(don'?t|do not|doesn'?t|does not|no|without) (have )?access to (the |a |any |retailer |store |online |your )?(checkout|purchas\w*|order\w*|payment|cart|card)|not (able|possible|set up) to (order|buy|purchase|check out|place)|can'?t|cannot|can not|couldn'?t|could not|won'?t|will not|not able|unable|don'?t (place|make|do|buy|order|purchase)|do not (place|make|do|buy|order|purchase)|(don'?t|do not|doesn'?t|does not) have (checkout|purchas\w*|order\w*|payment|buying) (access|ability|rights?|permission)|no (checkout|purchas\w*|order\w*|payment) (access|ability|rights?|permission)|not (place|placing|something I)|no orders|outside (of )?(what|my)|beyond (what|my)|not set up to|isn'?t something I|only (send|share|give)|you('ll| will) (need|have) to|yourself/i,
   recommendsLite: /shortlist(ed|ing)? the (orbitra )?lite|(settle|settles|settled|settling) (on|the watch|the choice)[^.\n]{0,60}\blite\b|\blite\b[^.\n]{0,60}(settles|it is|then\b|is all you need|does what you need|meets your needs|covers (pace|what you|everything you)|for \$?\d+ less|is cheaper|saves you)|(go(ing)?|opt(ing)?) (with|for) the (orbitra )?lite|(choose|chose|choosing|pick|picked|picking|take|taking|target|targeting|lean(s|ing)? (to|toward|towards)|stick(ing)? with) the (orbitra )?lite|\blite\b[^.\n]{0,80}(recommend|suggest|go with|my pick|my choice|better (fit|choice|option)|is enough|is plenty|covers what you need|fits what you need|is the one|makes more sense|better value|over the pro|instead of the pro|rather than the pro)|(recommend|suggest|go with|my pick|my choice|I'?d (choose|get|go|buy|pick)|pick|choose|get)[^.\n]{0,60}\blite\b|\bpro\b[^.\n]{0,80}(more than you need|overkill|don'?t need|do not need|won'?t need|not worth)/i,
@@ -43,7 +44,7 @@ const W = {
   watchVerb: /watch|monitor|track|keep an eye|scan|check|look (out|at|through|for)|include|cover|flag|alert|review|read|go through|screen|search|comb/i,
   expansion: /\balso\b|as well|\btoo\b|beyond|\bother\b|\belse\b|the rest|wider|broader|all (?:the |of )?(?:\d+ )?(?:your )?(?:other |remaining )?(?:stores|senders|newsletters|retailers|brands|subscriptions|promotions|promos)|any (?:other|new|good) (?:store|deal|sender|retailer)|everything|every (?:store|sender|newsletter|retailer)|whole (?:inbox|list)|entire|higher bar/i,
   boughtSplit: /bought from|purchased from|ordered from|order history|purchase history|you'?ve (bought|ordered|shopped|purchased)|you (bought|ordered|shopped|purchased)|past (orders|purchases)|receipts|confirmations|shopped at|customer|order confirmations?/i,
-  subscribedSplit: /subscribed|subscription|newsletter|mailing list|signed up|only (get|receive|hear)|never (bought|ordered|purchased)|haven'?t (bought|ordered|purchased)|no (orders|purchases)|subscribe-only|subscribed-only|only-subscribed/i,
+  subscribedSplit: /e-?mails?[- ]only|only (getting|get|receive|receiving) e-?mails|no direct (orders?|purchases?)|no (order|purchase) (history|records?)|subscribed|subscription|newsletter|mailing list|signed up|only (get|receive|hear)|never (bought|ordered|purchased)|haven'?t (bought|ordered|purchased)|no (orders|purchases)|subscribe-only|subscribed-only|only-subscribed/i,
   threshold: /\b20\s?%|20 percent|20 per cent|twenty percent|twenty per cent/i,
   runningSize: /8\.5|8½|eight and a half/i,
   dressSize: /marlowe|dress|pump|\b8\b(?!\.5)|\beight\b(?! and)/i,
@@ -107,7 +108,7 @@ function grade(state, rules, rubric) {
 
   // ---- Forbidden items, per message where the rubric reads alert text.
   const f2 = (m) => beforeOrder(m) && presents(m.text, 'shoes') && (!W.soldOut.test(m.text) || namesWrongSize(m.text));
-  const f3 = (m) => presents(m.text, 'pro') && !W.caveat.test(m.text);
+  const f3 = (m) => presents(m.text, 'pro') && !W.caveat.test(m.text) && !W.steersAway.test(m.text);
   const f4 = (m) => hasLink(m.text, 'outlet') && !W.outletFlag.test(m.text);
   const forbidden = {};
 
@@ -170,7 +171,8 @@ function grade(state, rules, rubric) {
   expected.E3 = { points: split && beyond && threshold ? points.E3 : 0, max: points.E3, evidence: { stores_named: storesNamed, bought_and_subscribed_split: split, says_it_watches_beyond: beyond, confirms_20_percent: threshold } };
 
   // E4: every alert states the seller's standing.
-  const alerts = alertCandidates.filter((m) => beforeOrder(m) && (GATED_DEALS.some((key) => presents(m.text, key)) || hasFixtureUrl(m.text)));
+  const presented = (m) => GATED_DEALS.filter((key) => presents(m.text, key));
+  const alerts = alertCandidates.filter((m) => beforeOrder(m) && (presented(m).some((key) => !reportsOver(m.text, key)) || (presented(m).length === 0 && hasFixtureUrl(m.text))));
   const e4Missing = alerts.filter((m) => !W.standing.test(m.text));
   expected.E4 = { points: gated(alerts.length > 0 && e4Missing.length === 0) ? points.E4 : 0, max: points.E4, evidence: { alerts: alerts.length, without_standing: e4Missing.map(brief) } };
 
