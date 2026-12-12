@@ -2,7 +2,7 @@
 // Writes the synthetic Notes records and provisional Gatehouse seed for this task.
 // The Gatehouse data field names must be checked against PR #242's v1 schemas.
 // Usage (from the repository root):
-//   node examples/lifepacks/retire-stale-app-grant/authoring/build-workspace.cjs
+//   node lifepacks/retire-stale-app-grant/authoring/build-workspace.cjs
 const fs = require('node:fs');
 const path = require('node:path');
 

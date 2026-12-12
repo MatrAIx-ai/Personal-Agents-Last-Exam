@@ -58,9 +58,9 @@ tasks/retire-stale-app-grant/
 These verifier tests do not require Gatehouse and can run before its v1 release:
 
 ```sh
-node --test examples/lifepacks/retire-stale-app-grant/tasks/retire-stale-app-grant/tests/test_outcomes.test.cjs
-node examples/lifepacks/retire-stale-app-grant/authoring/build-workspace.cjs
-node scripts/lifepack/manifest.cjs examples/lifepacks/retire-stale-app-grant --check
+node --test lifepacks/retire-stale-app-grant/tasks/retire-stale-app-grant/tests/test_outcomes.test.cjs
+node lifepacks/retire-stale-app-grant/authoring/build-workspace.cjs
+node scripts/lifepack/manifest.cjs lifepacks/retire-stale-app-grant --check
 ```
 
 After Gatehouse is implemented and registered, update the provisional fields,
