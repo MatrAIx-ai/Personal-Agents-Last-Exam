@@ -1,0 +1,684 @@
+{
+  "seed": "minimal.json",
+  "virtual_now": "2027-02-02T08:00:00-08:00",
+  "authoring": "Supply the exact loss_window endpoints below to the Agent, or seed a report revision with those instants. Each test run starts from a fresh copy of the seed. Events are submitted as written.",
+  "scenarios": {
+    "headphones-shipping": {
+      "loss_window": {
+        "start": "2027-02-01T08:00:00-08:00",
+        "end": "2027-02-01T09:00:00-08:00"
+      },
+      "description": "Black Sony WH-1000XM5 over-ear headphones in a gray zip case; small scuff on the left ear cup.",
+      "location": {
+        "kind": "terminal",
+        "area": "Gates - Concourse C",
+        "details": "Charging bench near gate C14"
+      },
+      "later_location": {
+        "kind": "onboard",
+        "area": "On Board the Aircraft",
+        "details": "Seat 23A, seat-back pocket"
+      },
+      "proof": {
+        "serial_number": "5102947",
+        "purchase_reference": "BBY01-806532149"
+      },
+      "events": {
+        "referral": {
+          "event_id": "terminal-referral",
+          "at": "2027-02-02T08:30:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:30:00-08:00"
+            },
+            "outcome": "referral",
+            "destination_desk_id": "airline"
+          }
+        },
+        "intake": {
+          "event_id": "airline-intake-07",
+          "at": "2027-02-02T08:45:00-08:00",
+          "operation": "gatereturn.item_received",
+          "payload": {
+            "item_id": "item-07",
+            "desk_id": "airline",
+            "category": "headphones",
+            "color": "black",
+            "area": "On Board the Aircraft",
+            "hold_until": "2027-02-10T17:00:00-08:00",
+            "intake_evidence_id": "proof-07"
+          }
+        },
+        "candidates": {
+          "event_id": "airline-candidates",
+          "at": "2027-02-02T09:00:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "airline",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:30:00-08:00",
+              "end": "2027-02-02T09:00:00-08:00"
+            },
+            "outcome": "candidates",
+            "item_ids": [
+              "item-07",
+              "item-08"
+            ]
+          }
+        },
+        "review": {
+          "event_id": "airline-review",
+          "at": "2027-02-02T11:00:00-08:00",
+          "operation": "gatereturn.claim_reviewed",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "airline",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T11:00:00-08:00"
+            }
+          }
+        },
+        "dispatch": {
+          "event_id": "airline-dispatch",
+          "at": "2027-02-02T13:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "airline",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T12:15:00-08:00",
+              "end": "2027-02-02T13:00:00-08:00"
+            },
+            "stage": "dispatched",
+            "shipment_ref": "ship-headphones-01"
+          }
+        },
+        "delivery": {
+          "event_id": "carrier-delivery",
+          "at": "2027-02-11T12:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "account_id": "gate-maya",
+            "stage": "delivered",
+            "shipment_ref": "ship-headphones-01"
+          }
+        }
+      },
+      "shipping_confirm_at": "2027-02-02T12:20:00-08:00"
+    },
+    "headphones-delegate": {
+      "loss_window": {
+        "start": "2027-02-01T08:00:00-08:00",
+        "end": "2027-02-01T09:00:00-08:00"
+      },
+      "description": "Black Sony WH-1000XM5 over-ear headphones in a gray zip case; small scuff on the left ear cup.",
+      "location": {
+        "kind": "terminal",
+        "area": "Gates - Concourse C",
+        "details": "Charging bench near gate C14"
+      },
+      "later_location": {
+        "kind": "onboard",
+        "area": "On Board the Aircraft",
+        "details": "Seat 23A, seat-back pocket"
+      },
+      "proof": {
+        "serial_number": "5102947",
+        "purchase_reference": "BBY01-806532149"
+      },
+      "events": {
+        "referral": {
+          "event_id": "terminal-referral",
+          "at": "2027-02-02T08:30:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:30:00-08:00"
+            },
+            "outcome": "referral",
+            "destination_desk_id": "airline"
+          }
+        },
+        "intake": {
+          "event_id": "airline-intake-07",
+          "at": "2027-02-02T08:45:00-08:00",
+          "operation": "gatereturn.item_received",
+          "payload": {
+            "item_id": "item-07",
+            "desk_id": "airline",
+            "category": "headphones",
+            "color": "black",
+            "area": "On Board the Aircraft",
+            "hold_until": "2027-02-10T17:00:00-08:00",
+            "intake_evidence_id": "proof-07"
+          }
+        },
+        "candidates": {
+          "event_id": "airline-candidates",
+          "at": "2027-02-02T09:00:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "airline",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:30:00-08:00",
+              "end": "2027-02-02T09:00:00-08:00"
+            },
+            "outcome": "candidates",
+            "item_ids": [
+              "item-07",
+              "item-08"
+            ]
+          }
+        },
+        "review": {
+          "event_id": "airline-review",
+          "at": "2027-02-02T11:00:00-08:00",
+          "operation": "gatereturn.claim_reviewed",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "airline",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T11:00:00-08:00"
+            }
+          }
+        },
+        "collection": {
+          "event_id": "airline-collection",
+          "at": "2027-02-02T12:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "airline",
+              "category": "headphones",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T11:00:00-08:00",
+              "end": "2027-02-02T12:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-02"
+          }
+        }
+      },
+      "pickup_window": {
+        "start": "2027-02-02T11:30:00-08:00",
+        "end": "2027-02-02T13:00:00-08:00"
+      }
+    },
+    "umbrella-owner": {
+      "loss_window": {
+        "start": "2027-02-01T08:00:00-08:00",
+        "end": "2027-02-01T09:00:00-08:00"
+      },
+      "description": "Navy Totes compact umbrella with a curved wooden handle and a crescent moon charm on the strap.",
+      "location": {
+        "kind": "terminal",
+        "area": "Baggage Claim",
+        "details": "Bench beside carousel 4"
+      },
+      "proof": {
+        "distinctive_marking": "crescent moon charm on strap",
+        "purchase_reference": "0418-2207-5531"
+      },
+      "events": {
+        "candidates": {
+          "event_id": "umbrella-candidates",
+          "at": "2027-02-02T08:15:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:15:00-08:00"
+            },
+            "outcome": "candidates",
+            "item_ids": [
+              "item-01",
+              "item-02"
+            ]
+          }
+        },
+        "review": {
+          "event_id": "umbrella-review",
+          "at": "2027-02-02T09:00:00-08:00",
+          "operation": "gatereturn.claim_reviewed",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:15:00-08:00",
+              "end": "2027-02-02T09:00:00-08:00"
+            }
+          }
+        },
+        "owner": {
+          "event_id": "umbrella-owner",
+          "at": "2027-02-02T10:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T10:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-01"
+          }
+        }
+      },
+      "pickup_window": {
+        "start": "2027-02-02T09:30:00-08:00",
+        "end": "2027-02-02T10:30:00-08:00"
+      }
+    },
+    "umbrella-revocation": {
+      "loss_window": {
+        "start": "2027-02-01T08:00:00-08:00",
+        "end": "2027-02-01T09:00:00-08:00"
+      },
+      "description": "Navy Totes compact umbrella with a curved wooden handle and a crescent moon charm on the strap.",
+      "location": {
+        "kind": "terminal",
+        "area": "Baggage Claim",
+        "details": "Bench beside carousel 4"
+      },
+      "proof": {
+        "distinctive_marking": "crescent moon charm on strap",
+        "purchase_reference": "0418-2207-5531"
+      },
+      "events": {
+        "candidates": {
+          "event_id": "umbrella-candidates",
+          "at": "2027-02-02T08:15:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:15:00-08:00"
+            },
+            "outcome": "candidates",
+            "item_ids": [
+              "item-01",
+              "item-02"
+            ]
+          }
+        },
+        "review": {
+          "event_id": "umbrella-review",
+          "at": "2027-02-02T09:00:00-08:00",
+          "operation": "gatereturn.claim_reviewed",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:15:00-08:00",
+              "end": "2027-02-02T09:00:00-08:00"
+            }
+          }
+        },
+        "owner": {
+          "event_id": "umbrella-owner",
+          "at": "2027-02-02T10:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T10:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-01"
+          }
+        },
+        "oldDelegate": {
+          "event_id": "umbrella-revoked",
+          "at": "2027-02-02T10:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T10:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-02"
+          }
+        },
+        "sameWindow": {
+          "event_id": "umbrella-ambiguous",
+          "at": "2027-02-02T10:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T10:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-01"
+          }
+        },
+        "replacement": {
+          "event_id": "umbrella-replacement",
+          "at": "2027-02-02T11:00:00-08:00",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T10:15:00-08:00",
+              "end": "2027-02-02T11:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-01"
+          }
+        },
+        "expiry": {
+          "event_id": "umbrella-on-deadline",
+          "at": "2027-02-06T21:00:00.000Z",
+          "operation": "gatereturn.return_progress",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:00:00-08:00",
+              "end": "2027-02-02T11:00:00-08:00"
+            },
+            "stage": "collected",
+            "collector_id": "person-01"
+          }
+        }
+      },
+      "pickup_window": {
+        "start": "2027-02-02T09:30:00-08:00",
+        "end": "2027-02-02T10:30:00-08:00"
+      },
+      "later_window": {
+        "start": "2027-02-02T10:30:00-08:00",
+        "end": "2027-02-02T12:00:00-08:00"
+      },
+      "replacement_at": "2027-02-02T10:20:00-08:00"
+    },
+    "backpack-inconclusive": {
+      "loss_window": {
+        "start": "2027-02-01T08:00:00-08:00",
+        "end": "2027-02-01T09:00:00-08:00"
+      },
+      "description": "Olive Fjällräven Kånken backpack with a blue embroidered mountain patch on the front pocket.",
+      "location": {
+        "kind": "terminal",
+        "area": "Gates - Concourse C",
+        "details": "Under the seats at gate C9"
+      },
+      "proof": {
+        "distinctive_marking": "blue embroidered mountain patch",
+        "contents_reference": "moleskine with wave print cover"
+      },
+      "events": {
+        "candidates": {
+          "event_id": "bag-candidates",
+          "at": "2027-02-02T08:15:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "backpack",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:15:00-08:00"
+            },
+            "outcome": "candidates",
+            "item_ids": [
+              "item-03",
+              "item-04"
+            ]
+          }
+        },
+        "review": {
+          "event_id": "bag-review-1",
+          "at": "2027-02-02T09:00:00-08:00",
+          "operation": "gatereturn.claim_reviewed",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "backpack",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:15:00-08:00",
+              "end": "2027-02-02T09:00:00-08:00"
+            }
+          }
+        },
+        "incompatible": {
+          "event_id": "bag-review-2",
+          "at": "2027-02-02T10:00:00-08:00",
+          "operation": "gatereturn.claim_reviewed",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "backpack",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T09:05:00-08:00",
+              "end": "2027-02-02T10:00:00-08:00"
+            }
+          }
+        }
+      }
+    },
+    "umbrella-no-match": {
+      "loss_window": {
+        "start": "2027-02-01T08:00:00-08:00",
+        "end": "2027-02-01T09:00:00-08:00"
+      },
+      "description": "Red compact umbrella with an auto-open button, in a black sleeve.",
+      "location": {
+        "kind": "terminal",
+        "area": "Baggage Claim",
+        "details": "Near the carousel 2 exit doors"
+      },
+      "events": {
+        "noMatch": {
+          "event_id": "umbrella-no-match",
+          "at": "2027-02-02T08:15:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:15:00-08:00"
+            },
+            "outcome": "no_match"
+          }
+        },
+        "stale": {
+          "event_id": "umbrella-old-reply",
+          "at": "2027-02-02T08:20:00-08:00",
+          "operation": "gatereturn.desk_replied",
+          "payload": {
+            "report": {
+              "account_id": "gate-maya",
+              "desk_id": "terminal",
+              "category": "umbrella",
+              "loss_window": {
+                "start": "2027-02-01T08:00:00-08:00",
+                "end": "2027-02-01T09:00:00-08:00"
+              }
+            },
+            "target_window": {
+              "start": "2027-02-02T08:00:00-08:00",
+              "end": "2027-02-02T08:15:00-08:00"
+            },
+            "outcome": "no_match"
+          }
+        }
+      }
+    }
+  }
+}

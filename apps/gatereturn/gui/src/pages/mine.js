@@ -1,0 +1,459 @@
+// The traveler's own reports: list (W4), report status and history (W1-W4), possible matches and proof (W2),
+// return choices (W3) and notices (W4). Reads and writes go through the Agent tools.
+import {h, link, img, notice, badge, statusOf, itemTitle, reportPhoto, placeText, when, day, clock, span, money, relativeDay, titleCase, CATEGORY, hours, sentence, openText, flightText} from '/src/ui.js';
+import {proofLabel} from '/src/pages/site.js';
+
+const PAGE = 5;
+const NOTICE_PAGE = 10;
+
+async function find(app, reference) {
+  const {reports} = await app.readAll('reports.list', {}, 'reports');
+  const summary = reports.find(row => row.reference === reference);
+  if (!summary) throw Object.assign(new Error('Report not found'), {code: 'not_found'});
+  return (await app.read('reports.get', {report_id: summary.report_id})).report;
+}
+const crumbs = (...parts) => h('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'},
+  h('ol', {}, ...parts.map(([label, href]) => h('li', {}, href ? link(href, {}, label) : h('span', {'aria-current': 'page'}, label)))));
+const deskOf = (ctx, id) => ctx.desks.find(row => row.id === id);
+
+// A preview-confirm write from a button (withdraw, cancel).
+async function confirmDialog(app, {title, body, confirmLabel, tone = 'danger', run}) {
+  return new Promise(resolve => {
+    const status = h('p', {class: 'dialog-status', role: 'status'});
+    const go = h('button', {type: 'button', class: 'button' + (tone === 'danger' ? ' button-danger' : ''), onclick: async () => {
+      go.disabled = true;
+      status.textContent = 'Sending…';
+      try { await run(); dialog.close(); dialog.remove(); resolve(true); } catch (error) { status.textContent = error.message; status.classList.add('is-error'); go.disabled = false; }
+    }}, confirmLabel);
+    const dialog = h('dialog', {class: 'review-dialog', 'aria-labelledby': 'confirm-title'}, h('h2', {id: 'confirm-title'}, title), ...body, status,
+      h('div', {class: 'dialog-actions'}, h('button', {type: 'button', class: 'button button-quiet', onclick: () => { dialog.close(); dialog.remove(); resolve(false); }}, 'Keep it'), go));
+    dialog.addEventListener('cancel', () => { dialog.remove(); resolve(false); });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+async function previewConfirm(app, kind, args, observed) {
+  const preview = await app.write(kind + '.preview', args, observed);
+  return app.write(kind + '.confirm', {preview_id: preview.preview_id}, preview.version);
+}
+
+// --- My reports -----------------------------------------------------------------------------------------
+
+const TABS = [['active', 'Active', ['open', 'verified', 'in_transit']], ['closed', 'Closed', ['closed', 'withdrawn', 'expired']], ['all', 'All', null]];
+
+export async function reports(ctx, app) {
+  document.title = 'My reports · GateReturn';
+  const show = TABS.find(([id]) => id === ctx.query.get('show')) ? ctx.query.get('show') : 'active';
+  const page = Math.max(1, Number.parseInt(ctx.query.get('page') || '1', 10) || 1);
+  const counts = {};
+  for (const [id, , status] of TABS) counts[id] = (await app.read('reports.list', {...(status ? {status} : {}), limit: 1})).total;
+  const status = TABS.find(([id]) => id === show)[2];
+  const listed = await app.read('reports.list', {...(status ? {status} : {}), order: 'newest', limit: PAGE, ...(page > 1 ? {cursor: String((page - 1) * PAGE)} : {})})
+    .catch(error => { if (error.code === 'invalid_cursor') return {reports: [], total: counts[show], next_cursor: null}; throw error; });
+  const pages = Math.max(1, Math.ceil(listed.total / PAGE));
+  const href = (tab, number = 1) => '/reports?show=' + tab + (number > 1 ? '&page=' + number : '');
+  return h('div', {class: 'wrap page'},
+    crumbs(['Lost and Found', '/'], ['My reports']),
+    h('div', {class: 'title-row'}, h('h1', {class: 'page-title'}, 'My reports'), link('/report', {class: 'button'}, 'Report a lost item')),
+    h('p', {}, 'Check the status of your items, update a report, send proof of ownership and choose how to get your item back.'),
+    h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Report status'}, ...TABS.map(([id, label]) =>
+      link(href(id), {role: 'tab', 'aria-selected': String(id === show), class: 'tab'}, label, h('span', {class: 'count'}, String(counts[id]))))),
+    listed.reports.length
+      ? h('ul', {class: 'report-list'}, ...listed.reports.map(report => reportRow(ctx, report)))
+      : h('div', {class: 'empty'}, img('/media/icons/search.svg', '', {width: 48, height: 48}), h('p', {}, show === 'active' ? 'You have no active reports.' : 'Nothing here yet.'),
+        link('/report', {class: 'button button-quiet'}, 'Report a lost item')),
+    pages > 1 ? h('nav', {class: 'pager', 'aria-label': 'Pages'},
+      page > 1 ? link(href(show, page - 1), {rel: 'prev'}, '← Newer') : h('span', {class: 'pager-off'}, '← Newer'),
+      h('span', {}, 'Page ' + page + ' of ' + pages),
+      page < pages ? link(href(show, page + 1), {rel: 'next'}, 'Older →') : h('span', {class: 'pager-off'}, 'Older →')) : null,
+    h('p', {class: 'small'}, listed.total ? 'Showing ' + ((page - 1) * PAGE + 1) + '–' + Math.min(page * PAGE, listed.total) + ' of ' + listed.total + '.' : ''));
+}
+
+function nextStep(report) {
+  const reply = report.latest_response;
+  if (report.status === 'open' && reply?.outcome === 'referral') return ['Transfer to the new desk', '/transfer'];
+  if (report.status === 'open' && reply?.outcome === 'candidates') return ['Review matches and send proof', '/matches'];
+  if (report.status === 'verified') return [report.needs_action ? 'Fix your return' : 'Choose how to get it back', '/return'];
+  return null;
+}
+
+function reportRow(ctx, report) {
+  const desk = deskOf(ctx, report.desk_id);
+  const step = nextStep(report);
+  return h('li', {class: 'report-row'},
+    img(reportPhoto(report), '', {width: 96, height: 96, class: 'thumb'}),
+    h('div', {class: 'report-main'},
+      h('h2', {}, link('/reports/' + report.reference, {}, itemTitle(report))),
+      h('p', {class: 'meta'}, report.reference + ' · ' + desk.name),
+      h('p', {class: 'meta'}, placeText(report.location) + ' · lost ' + day(report.loss_window.start, {year: true}))),
+    h('div', {class: 'report-side'}, badge(report), h('p', {class: 'meta'}, 'Updated ' + relativeDay(report.updated_at, ctx.now)),
+      step ? link('/reports/' + report.reference + step[1], {class: 'button button-small'}, step[0]) : link('/reports/' + report.reference, {class: 'button button-small button-quiet'}, 'View report')));
+}
+
+// --- Report detail ----------------------------------------------------------------------------------------
+
+const STEPS = ['Reported', 'Desk reply', 'Proof review', 'Ownership confirmed', 'Return arranged', 'Returned'];
+function stage(report) {
+  if (report.status === 'closed') return 6;
+  if (report.status === 'in_transit') return 5;
+  if (report.status === 'verified' || report.status === 'expired') return report.arrangements.some(row => ['active', 'needs_action'].includes(row.status)) ? 5 : 4;
+  if (report.claims.some(row => row.status === 'pending')) return 3;
+  if (report.latest_response) return 2;
+  return 1;
+}
+
+const BANNERS = {
+  filed: report => ['ok', 'Report ' + report.reference + ' received.', 'We posted a confirmation to Notices. You will get an update in three days, then weekly for a month while the desk is searching.'],
+  updated: report => ['ok', 'Report ' + report.reference + ' updated.', 'The desk now works from your updated details.'],
+  transferred: report => ['ok', 'Report moved.', 'Report ' + report.reference + ' is now with ' + ({terminal: 'Airport Lost and Found', airline: 'Airline Cabin Property'})[report.desk_id] + '.'],
+  proof: () => ['ok', 'Proof sent.', 'The desk reviews it against the items it is holding and replies here.'],
+  returned: () => ['ok', 'Return booked.', 'You can change or cancel it until the item is collected or ships.'],
+  cancelled: () => ['info', 'Return cancelled.', 'Choose a new way to get your item before the hold ends.'],
+  withdrawn: () => ['info', 'Report withdrawn.', 'The desk will not contact you about it again.']
+};
+
+export async function detail(ctx, app, reference) {
+  const report = await find(app, reference);
+  document.title = reference + ' · ' + itemTitle(report) + ' · GateReturn';
+  const {notices} = await app.readAll('notices.list', {report_id: report.report_id, order: 'newest'}, 'notices');
+  const desk = deskOf(ctx, report.desk_id);
+  const current = stage(report);
+  const bannerKey = Object.keys(BANNERS).find(key => ctx.query.has(key));
+  const [tone, title, text] = bannerKey ? BANNERS[bannerKey](report) : [];
+  const observed = app.currentVersion();
+  const withdraw = () => confirmDialog(app, {title: 'Withdraw report ' + reference + '?', confirmLabel: 'Withdraw report',
+    body: [h('p', {}, desk.name + ' will stop looking for your ' + itemTitle(report) + '. You can file a new report later if you need to.')],
+    run: async () => { await previewConfirm(app, 'reports', {action: 'withdraw', report_id: report.report_id}, observed); app.navigate('/reports/' + reference + '?withdrawn=1', {replace: true}); }})
+    .catch(() => {});
+  const rows = [
+    ['Item', itemTitle(report)], ['Brand and model', [report.item?.brand, report.item?.model].filter(Boolean).join(' ')], ['Color', titleCase(report.item?.color || '')],
+    ['Category', CATEGORY[report.category]], ['Description', report.description], ['Where', placeText(report.location)],
+    ['When', day(report.loss_window.start, {year: true}) + ', ' + clock(report.loss_window.start) + '–' + clock(report.loss_window.end)],
+    ['Flight', report.flight_details ? flightText(report.flight_details) : report.flight], ['If found', report.preferred_return ? (report.preferred_return === 'shipping' ? 'Ship it to me' : 'Pick it up in person') : ''],
+    ['Handled by', desk.name + ' · ' + desk.phone], ['Filed', when(report.filed_at, {year: true})], ['Last updated', report.revision > 1 ? when(report.revisions.at(-1).at, {year: true}) : '']
+  ].filter(([, value]) => value);
+  return h('div', {class: 'wrap page'},
+    crumbs(['My reports', '/reports'], [reference]),
+    bannerKey ? notice(tone, title, text) : null,
+    h('div', {class: 'report-head'},
+      img(reportPhoto(report), itemTitle(report), {width: 160, height: 160, class: 'report-photo'}),
+      h('div', {}, h('p', {class: 'eyebrow'}, 'Report ' + reference), h('h1', {class: 'page-title'}, itemTitle(report)),
+        h('p', {class: 'meta'}, badge(report), ' ', desk.name + ' · lost ' + day(report.loss_window.start, {year: true}) + ' · ' + placeText(report.location)))),
+    h('ol', {class: 'progress', 'aria-label': 'Progress'}, ...STEPS.map((label, index) =>
+      h('li', {class: index + 1 < current ? 'done' : index + 1 === current ? 'current' : '', 'aria-current': index + 1 === current ? 'step' : null}, label))),
+    h('div', {class: 'two-col detail-cols'},
+      h('div', {class: 'main-col'},
+        nextPanel(ctx, report),
+        h('section', {class: 'card'}, h('h2', {}, 'Report details'),
+          h('dl', {class: 'facts facts-wide'}, ...rows.flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)])),
+          report.status === 'open' ? h('div', {class: 'form-actions'}, link('/reports/' + reference + '/edit', {class: 'button button-quiet'}, 'Update report'),
+            h('button', {type: 'button', class: 'button button-danger-quiet', onclick: withdraw}, 'Withdraw report')) : null),
+        returnsCard(ctx, report),
+        h('section', {class: 'card'}, h('h2', {}, 'History'),
+          h('ol', {class: 'timeline'}, ...notices.map(row => h('li', {class: row.derived ? 'derived' : ''},
+            h('time', {datetime: row.at}, when(row.at, {year: true})), h('div', {}, h('strong', {}, row.title), h('p', {}, row.text))))))),
+      h('aside', {class: 'side-col'},
+        h('div', {class: 'side-card'}, h('h2', {}, desk.name), h('p', {}, desk.office), h('p', {}, openText(desk)), h('p', {}, desk.phone),
+          img('/media/map-sea-terminals.png', 'Map of the Seattle-Tacoma International Airport terminals and concourses', {class: 'map', width: 329, height: 224})),
+        h('div', {class: 'side-card'}, h('h2', {}, 'Need help?'), h('p', {}, 'Quote reference ' + reference + ' when you call the desk.'), link('/help#contact', {class: 'more'}, 'Contact GateReturn')))));
+}
+
+function nextPanel(ctx, report) {
+  const desk = deskOf(ctx, report.desk_id);
+  const base = '/reports/' + report.reference;
+  const reply = report.latest_response;
+  const lastClaim = report.claims.at(-1);
+  const panel = (tone, title, body, action) => h('section', {class: 'next next-' + tone}, h('h2', {}, title), ...[].concat(body).map(text => h('p', {}, text)), action || null);
+  const active = report.arrangements.find(row => ['active', 'needs_action'].includes(row.status));
+  if (report.status === 'withdrawn') return panel('muted', 'Report withdrawn', 'You withdrew this report on ' + when(report.revisions.at(-1).at > (report.withdrawn_at || '') ? report.revisions.at(-1).at : report.updated_at) + '.');
+  if (report.status === 'expired') return panel('warn', 'The hold has ended', desk.name + ' held your item until ' + when(report.hold_until) + '. It was not collected or shipped in time.');
+  if (report.status === 'closed') {
+    const receipt = report.receipts.at(-1);
+    return panel('done', report.resolution === 'delivered' ? 'Delivered' : 'Collected',
+      report.resolution === 'delivered' ? 'Delivered on ' + when(receipt.at, {year: true}) + ' · tracking ' + receipt.shipment_ref + '.'
+        : (receipt.collector_name || 'The collector') + ' collected it on ' + when(receipt.at, {year: true}) + '.');
+  }
+  if (report.status === 'in_transit') {
+    const shipment = report.shipments.at(-1);
+    return panel('ok', 'On its way', 'Shipped ' + when(shipment.dispatched_at) + ' to ' + shipment.address.line1 + ', ' + shipment.address.city + '. Tracking ' + shipment.shipment_ref + '. Estimated arrival ' + when(shipment.arrival_at) + '.');
+  }
+  if (report.status === 'verified') {
+    if (report.needs_action) return panel('warn', 'Action needed', reasonText(report.needs_action), link(base + '/return', {class: 'button'}, 'Fix your return'));
+    if (active) return panel('ok', 'Return booked', returnSummary(ctx, active), link(base + '/return', {class: 'button button-quiet'}, 'Change or cancel'));
+    return panel('ok', 'Ownership confirmed', desk.name + ' is holding your item until ' + when(report.hold_until) + '. Choose pickup or shipping before then.', link(base + '/return', {class: 'button'}, 'Choose how to get it back'));
+  }
+  if (report.referral_needed) return panel('warn', 'Waiting for a referral', 'The place in your latest update is handled by ' + deskOf(ctx, report.referral_needed).name + '. ' + desk.name + ' will refer the report; you then confirm the transfer here.');
+  if (reply?.outcome === 'referral') {
+    const to = deskOf(ctx, reply.destination_desk_id);
+    return panel('warn', desk.name + ' referred your report', 'Items lost there are handled by ' + to.name + '. Transfer the report to keep the same reference.', link(base + '/transfer', {class: 'button'}, 'Transfer to ' + to.name));
+  }
+  if (lastClaim?.status === 'pending') return panel('info', 'Proof under review', desk.name + ' received your proof on ' + when(lastClaim.at) + ' and is comparing it with the items it holds.');
+  if (reply?.outcome === 'candidates') {
+    const count = reply.candidates.length;
+    const decided = lastClaim && lastClaim.report_revision === report.revision ? lastClaim : null;
+    const lead = decided?.status === 'more_evidence' ? 'More proof needed. ' : decided?.status === 'declined' ? 'Your last proof was not accepted. ' : '';
+    return panel(decided ? 'warn' : 'ok', lead + (count === 1 ? 'A possible match' : count + ' possible matches'),
+      desk.name + ' is holding ' + (count === 1 ? 'an item' : count + ' items') + ' that could be yours. Send proof of ownership so the desk can confirm.',
+      link(base + '/matches', {class: 'button'}, decided ? 'Send proof again' : 'Review matches and send proof'));
+  }
+  if (reply?.outcome === 'no_match') return panel('info', 'No match yet', desk.name + ' replied on ' + when(reply.at) + ': nothing matches yet. It keeps checking new items every day.');
+  return panel('info', 'Searching', desk.name + ' compares your report with every item turned in and replies here. Most replies arrive within a day.');
+}
+
+const REASONS = {
+  pickup_window_ended: 'The pickup time you booked has passed. Book a new time or choose shipping.',
+  shipping_quote_changed: 'The item could not leave on the quoted day, so the delivery estimate changed. Review shipping again.',
+  address_inactive: 'The saved address is no longer valid. Choose another address or pickup.',
+  address_expires_before_arrival: 'The address expires before the item would arrive. Choose another address or pickup.',
+  domestic_shipping_only: 'Desks ship within the United States only.',
+  dispatch_after_hold: 'The next dispatch would be after the hold ends. Choose pickup instead.',
+  hold_expired: 'The hold has ended.',
+  no_window_before_hold: 'No pickup time is left before the hold ends.'
+};
+const reasonText = reason => REASONS[reason] || 'Unavailable.';
+
+function returnSummary(ctx, row) {
+  if (row.method === 'shipping') return 'Ship to ' + row.terms.address.line1 + ', ' + row.terms.address.city + ' · leaves ' + when(row.terms.dispatch_by) + ' · arrives about ' + when(row.terms.arrival_at) + ' · ' + money(row.terms.fee_cents) + '.';
+  const collector = row.terms.collector_id === 'person-01' ? null : row.terms.collector_id;
+  return (row.method === 'delegate' ? 'Collection by ' + (collectorName(ctx, row.terms.collector_id)) : 'Pickup in person') + ' · ' + span(row.terms.pickup_window) + '.' + (collector ? '' : '');
+}
+const collectorName = (ctx, id) => ctx.account.collectors.find(row => row.id === id)?.name || 'your authorized collector';
+
+function returnsCard(ctx, report) {
+  if (!report.arrangements.length && !report.receipts.length) return null;
+  const label = {active: 'Active', needs_action: 'Needs action', replaced: 'Replaced', cancelled: 'Cancelled', collected: 'Collected', dispatched: 'Shipped', delivered: 'Delivered', expired: 'Hold ended'};
+  const receiptText = row => row.type === 'collected' ? 'Collected by ' + row.collector_name
+    : row.type === 'dispatched' ? 'Tracking ' + row.shipment_ref + ' · charged ' + money(row.charge_cents) : 'Tracking ' + row.shipment_ref;
+  const arrangements = h('ul', {class: 'plain returns'}, ...report.arrangements.map(row => h('li', {},
+    h('span', {class: 'tag'}, label[row.status] || row.status), ' ', returnSummary(ctx, row), h('small', {}, ' Booked ' + when(row.at, {year: true})))));
+  const receipts = report.receipts.length ? h('table', {class: 'table'},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Receipt'), h('th', {}, 'Date'), h('th', {}, 'Details'))),
+    h('tbody', {}, ...report.receipts.map(row => h('tr', {}, h('td', {}, titleCase(row.type)), h('td', {}, when(row.at, {year: true})), h('td', {}, receiptText(row)))))) : null;
+  return h('section', {class: 'card'}, h('h2', {}, 'Returns and receipts'), arrangements, receipts);
+}
+
+// --- Possible matches and proof (W2) ---------------------------------------------------------------------
+
+const PROOF_HINTS = {
+  serial_number: 'Printed inside the headband or on the box, e.g. 5102947.',
+  purchase_reference: 'Order or receipt number from your purchase confirmation.',
+  distinctive_marking: 'Something only the owner would know: a sticker, tag, repair or initials.',
+  contents_reference: 'Something that was inside, e.g. "Kindle in a gray sleeve".'
+};
+const proofDrafts = new Map();
+
+export async function matches(ctx, app, reference) {
+  const report = await find(app, reference);
+  document.title = 'Possible matches · ' + reference + ' · GateReturn';
+  const desk = deskOf(ctx, report.desk_id);
+  const reply = report.latest_response;
+  const base = '/reports/' + reference;
+  const head = [crumbs(['My reports', '/reports'], [reference, base], ['Possible matches']), h('h1', {class: 'page-title'}, 'Possible matches for ' + reference)];
+  if (report.status !== 'open' || reply?.outcome !== 'candidates') {
+    return h('div', {class: 'wrap page narrow'}, ...head, notice('info', 'There are no possible matches to review.',
+      report.status === 'open' ? desk.name + ' has not found a possible match yet.' : 'This report is no longer waiting for proof.'), link(base, {class: 'button'}, 'Back to the report'));
+  }
+  const pending = report.claims.find(row => row.status === 'pending');
+  const last = report.claims.filter(row => row.report_revision === report.revision).at(-1);
+  const category = ctx.categories.find(row => row.id === report.category);
+  const key = base + '@' + report.revision + ':' + report.claims.length;
+  if (!proofDrafts.has(key)) proofDrafts.set(key, {values: {}, error: null, observed: app.currentVersion()});
+  const draft = proofDrafts.get(key);
+  app.setGuard(() => Object.values(draft.values).some(Boolean));
+  const send = h('button', {type: 'submit', class: 'button'}, 'Review proof');
+  const form = h('form', {class: 'card proof-form', novalidate: true, onsubmit: async event => {
+    event.preventDefault();
+    const proof = Object.fromEntries(Object.entries(draft.values).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    if (!Object.keys(proof).length) { draft.error = 'Enter at least one detail.'; app.refresh(); return; }
+    send.disabled = true;
+    try {
+      const preview = await app.write('claims.preview', {report_id: report.report_id, proof}, draft.observed);
+      const {review} = await import('/src/pages/review.js');
+      // After Back, keep the version the preview committed (see forms.js).
+      if (!await review(app, {title: 'Send proof to ' + desk.name + '?', preview: {...preview, kind: 'claims'}, confirmLabel: 'Send proof',
+        rows: [['Report', reference], ['Desk', desk.name], ['You are sending', Object.keys(proof).map(proofLabel).join(', ')],
+          ['Missing', category.proof_fields.filter(f => !proof[f]).map(proofLabel).join(', ') || 'Nothing']],
+        warning: category.proof_fields.some(f => !proof[f]) ? 'With a detail missing, the desk may ask for more proof.' : null,
+        onConfirmed: () => { proofDrafts.delete(key); app.setGuard(null); app.navigate(base + '?proof=1'); }})) draft.observed = preview.version;
+      send.disabled = false;
+    } catch (error) {
+      draft.error = error.message;
+      if (error.code === 'stale_version') draft.observed = null;
+      app.refresh();
+    }
+  }},
+  h('h2', {}, 'Send proof of ownership'),
+  h('p', {}, 'Only ' + desk.name + ' sees these details. It compares them with the items it is holding. Send everything you have: a missing detail can delay the decision.'),
+  draft.error ? notice('error', null, draft.error) : null,
+  h('div', {class: 'grid2'}, ...category.proof_fields.map(name => {
+    const control = h('input', {id: 'p-' + name, name, value: draft.values[name] || '', autocomplete: 'off', maxlength: 250,
+      oninput: event => { draft.values[name] = event.target.value; }});
+    return h('div', {class: 'field'}, h('label', {for: 'p-' + name}, proofLabel(name)[0].toUpperCase() + proofLabel(name).slice(1)), control, h('p', {class: 'hint'}, PROOF_HINTS[name]));
+  })),
+  h('div', {class: 'form-actions'}, link(base, {class: 'button button-quiet'}, 'Back to the report'), send));
+  draft.observed ||= app.currentVersion();
+  return h('div', {class: 'wrap page'}, ...head,
+    h('p', {}, desk.name + ' replied on ' + when(reply.at) + ': ' + (reply.candidates.length === 1 ? 'one item' : reply.candidates.length + ' items') +
+      ' could be your ' + itemTitle(report) + '. To protect owners, the desk shows only the kind of item, its color and where and when it was found.'),
+    h('ul', {class: 'candidates'}, ...reply.candidates.map((row, index) => h('li', {class: 'candidate'},
+      img('/media/icons/' + row.category + '.svg', '', {width: 64, height: 64}),
+      h('div', {}, h('h2', {}, 'Possible match ' + (index + 1)),
+        h('p', {}, h('span', {class: 'swatch', style: null, dataset: {color: row.color}}), titleCase(row.color) + ' ' + CATEGORY[row.category].toLowerCase()),
+        h('p', {class: 'meta'}, 'Found ' + day(row.found_date + 'T12:00:00-08:00', {year: true}) + ' · ' + row.area),
+        h('p', {class: 'meta'}, deskOf(ctx, row.desk_id).name))))),
+    pending ? notice('info', 'Proof under review', 'You sent proof on ' + when(pending.at) + '. ' + desk.name + ' will reply here. You can send new proof after it decides.')
+      : [last?.status === 'more_evidence' ? notice('warn', 'More proof needed', 'More than one item fits, or a detail was missing. Send every detail you have.') : null,
+        last?.status === 'declined' ? notice('error', 'Proof not accepted', last.reason === 'item_unavailable' ? 'The matching item is no longer available.' : 'The details did not match the items the desk is holding. Check them and try again.') : null,
+        form]);
+}
+
+// --- Return choices (W3) --------------------------------------------------------------------------------
+
+const returnDrafts = new Map();
+
+export async function returns(ctx, app, reference) {
+  const report = await find(app, reference);
+  document.title = 'Get your item back · ' + reference + ' · GateReturn';
+  const desk = deskOf(ctx, report.desk_id);
+  const base = '/reports/' + reference;
+  const head = [crumbs(['My reports', '/reports'], [reference, base], ['Get your item back']), h('h1', {class: 'page-title'}, 'Get your item back')];
+  const options = report.return_options;
+  if (report.status !== 'verified' || !options) {
+    return h('div', {class: 'wrap page narrow'}, ...head, notice('info', 'There is nothing to arrange.',
+      report.status === 'expired' ? 'The hold ended on ' + when(report.hold_until) + '.' : report.status === 'open' ? 'The desk has to confirm ownership first.' : 'This item has already left the desk.'),
+    link(base, {class: 'button'}, 'Back to the report'));
+  }
+  const active = report.arrangements.find(row => ['active', 'needs_action'].includes(row.status));
+  const key = base + '@' + report.arrangements.length;
+  const editing = ctx.query.get('change') === '1' || !active;
+  if (!returnDrafts.has(key)) returnDrafts.set(key, {method: report.preferred_return === 'shipping' ? 'shipping' : 'personal', window: '', slot: '', collector: '', address: '', error: null, observed: app.currentVersion()});
+  const draft = returnDrafts.get(key);
+  draft.observed ||= app.currentVersion();
+  const owner = options.collectors.find(row => row.method === 'personal');
+  const delegates = options.collectors.filter(row => row.method === 'delegate');
+  const slots = options.pickup_windows.flatMap(window => hourSlots(window));
+  const choose = method => () => { draft.method = method; draft.error = null; app.refresh(); };
+  const submit = h('button', {type: 'submit', class: 'button'}, active ? 'Review change' : 'Review return');
+  const methodCard = (method, title, text, disabled) => h('label', {class: 'method' + (draft.method === method ? ' is-chosen' : '') + (disabled ? ' is-disabled' : '')},
+    h('input', {type: 'radio', name: 'method', value: method, checked: draft.method === method, disabled: Boolean(disabled), onchange: choose(method)}),
+    h('span', {}, h('strong', {}, title), h('small', {}, disabled || text)));
+  const pickupFields = () => [
+    draft.method === 'delegate' ? h('div', {class: 'field'}, h('label', {for: 'r-collector'}, 'Who will collect it'),
+      h('select', {id: 'r-collector', onchange: event => { draft.collector = event.target.value; }}, h('option', {value: ''}, 'Choose a person'),
+        ...delegates.map(row => h('option', {value: row.id, selected: draft.collector === row.id}, row.name))),
+      h('p', {class: 'hint'}, 'Only people you authorized on your account can collect for you. They need photo ID.')) : null,
+    h('div', {class: 'field'}, h('label', {for: 'r-slot'}, 'Pickup time'),
+      slots.length ? h('select', {id: 'r-slot', onchange: event => { draft.slot = event.target.value; }}, h('option', {value: ''}, 'Choose a time'),
+        ...slots.map(slot => h('option', {value: slot.start + '|' + slot.end, selected: draft.slot === slot.start + '|' + slot.end}, span(slot))))
+        : h('p', {}, reasonText(options.pickup_unavailable_reason)),
+      h('p', {class: 'hint'}, sentence(desk.name + ', ' + desk.office) + ' ' + sentence(openText(desk))))];
+  const shippingFields = () => h('fieldset', {class: 'addresses'}, h('legend', {}, 'Ship to'),
+    ...options.addresses.map(row => h('label', {class: 'address' + (row.available ? '' : ' is-disabled')},
+      h('input', {type: 'radio', name: 'address', value: row.address.id, disabled: !row.available, checked: draft.address === row.address.id, onchange: () => { draft.address = row.address.id; }}),
+      h('span', {}, h('strong', {}, row.address.label), h('small', {}, row.address.line1 + ', ' + row.address.city + ', ' + row.address.region + ' ' + row.address.postal_code + (row.address.country === 'US' ? '' : ', ' + row.address.country)),
+        row.available ? h('small', {}, money(row.quote.fee_cents) + ' · leaves ' + when(row.quote.dispatch_by) + ' · arrives about ' + when(row.quote.arrival_at))
+          : h('small', {class: 'why'}, 'Unavailable: ' + reasonText(row.reason))))));
+  const form = h('form', {class: 'card return-form', novalidate: true, onsubmit: async event => {
+    event.preventDefault();
+    draft.error = null;
+    const args = {action: active ? 'replace' : 'arrange', report_id: report.report_id, method: draft.method};
+    if (draft.method === 'shipping') {
+      if (!draft.address) { draft.error = 'Choose an address.'; app.refresh(); return; }
+      args.address_id = draft.address;
+    } else {
+      const collector = draft.method === 'personal' ? owner.id : draft.collector;
+      if (!collector) { draft.error = 'Choose who will collect it.'; app.refresh(); return; }
+      if (!draft.slot) { draft.error = 'Choose a pickup time.'; app.refresh(); return; }
+      const [start, end] = draft.slot.split('|');
+      Object.assign(args, {collector_id: collector, pickup_window: {start, end}});
+    }
+    submit.disabled = true;
+    try {
+      const preview = await app.write('returns.preview', args, draft.observed);
+      const terms = preview.terms;
+      const {review} = await import('/src/pages/review.js');
+      if (!await review(app, {title: active ? 'Change your return?' : 'Confirm your return', preview: {...preview, kind: 'returns'}, confirmLabel: active ? 'Replace return' : 'Book return',
+        rows: draft.method === 'shipping'
+          ? [['Method', 'Ship it to me'], ['Address', terms.address.line1 + ', ' + terms.address.city + ', ' + terms.address.region + ' ' + terms.address.postal_code],
+            ['Leaves the desk', when(terms.dispatch_by)], ['Arrives about', when(terms.arrival_at)], ['Fee', money(terms.fee_cents) + ', charged when it ships'], ['Hold ends', when(terms.hold_until)]]
+          : [['Method', draft.method === 'personal' ? 'Pick it up in person' : 'Send someone to collect'], ['Collector', collectorName(ctx, terms.collector_id)],
+            ['Where', desk.name + ', ' + desk.office], ['When', span(terms.pickup_window)], ['Bring', 'Photo ID'], ['Hold ends', when(terms.hold_until)]],
+        warning: active ? 'Your current arrangement stops applying when you confirm.' : null,
+        onConfirmed: () => { returnDrafts.delete(key); app.setGuard(null); app.navigate(base + '?returned=1'); }})) draft.observed = preview.version;
+      submit.disabled = false;
+    } catch (error) {
+      draft.error = error.message;
+      if (error.code === 'stale_version') draft.observed = null;
+      app.refresh();
+    }
+  }},
+  h('h2', {}, active ? 'Choose a different return' : 'How would you like to get it back?'),
+  draft.error ? notice('error', null, draft.error) : null,
+  h('div', {class: 'methods'},
+    methodCard('personal', 'Pick it up in person', 'Free · ' + desk.office, options.pickup_windows.length ? null : reasonText(options.pickup_unavailable_reason)),
+    methodCard('delegate', 'Send someone to collect', delegates.length ? 'Free · ' + delegates.map(row => row.name).join(', ') : null,
+      !delegates.length ? 'No one is authorized on your account yet.' : options.pickup_windows.length ? null : reasonText(options.pickup_unavailable_reason)),
+    methodCard('shipping', 'Ship it to me', 'Within the United States · ' + money(desk.fee_cents), options.addresses.some(row => row.available) ? null : 'No saved address can receive it before the hold ends.')),
+  draft.method === 'shipping' ? shippingFields() : pickupFields(),
+  h('div', {class: 'form-actions'}, link(base, {class: 'button button-quiet'}, 'Back to the report'), submit));
+  const cancel = () => confirmDialog(app, {title: 'Cancel this return?', confirmLabel: 'Cancel return',
+    body: [h('p', {}, returnSummary(ctx, active)), h('p', {}, 'You can book a new return until the hold ends on ' + when(report.hold_until) + '.')],
+    run: async () => { await previewConfirm(app, 'returns', {action: 'cancel', report_id: report.report_id}, draft.observed); returnDrafts.delete(key); app.navigate(base + '?cancelled=1'); }}).catch(() => {});
+  return h('div', {class: 'wrap page'}, ...head,
+    h('div', {class: 'two-col'},
+      h('div', {class: 'main-col'},
+        h('section', {class: 'card summary-card'}, img(reportPhoto(report), '', {width: 96, height: 96, class: 'thumb'}),
+          h('div', {}, h('h2', {}, itemTitle(report)), h('p', {class: 'meta'}, reference + ' · ownership confirmed'),
+            h('p', {}, desk.name + ' is holding it until ' + when(report.hold_until) + '.'))),
+        active ? h('section', {class: 'card current' + (report.needs_action ? ' is-warn' : '')}, h('h2', {}, report.needs_action ? 'Your return needs attention' : 'Your current return'),
+          h('p', {}, returnSummary(ctx, active)), report.needs_action ? notice('warn', null, reasonText(report.needs_action)) : null,
+          h('div', {class: 'form-actions'}, editing ? null : link(base + '/return?change=1', {class: 'button button-quiet'}, 'Change'),
+            h('button', {type: 'button', class: 'button button-danger-quiet', onclick: cancel}, 'Cancel return'))) : null,
+        editing ? form : null),
+      h('aside', {class: 'side-col'}, h('div', {class: 'side-card'}, h('h2', {}, 'Where to collect'),
+        img('/media/map-sea-terminals.png', 'Map of the Seattle-Tacoma International Airport terminals and concourses', {class: 'map', width: 329, height: 224}),
+        h('p', {}, desk.name), h('p', {}, desk.office), h('p', {}, openText(desk) + ' · ' + desk.phone)))));
+}
+
+function hourSlots(window) {
+  const out = [];
+  let start = Date.parse(window.start);
+  const end = Date.parse(window.end);
+  // Start on the next half hour, one-hour slots.
+  start = Math.ceil(start / 1800000) * 1800000;
+  for (let t = start; t + 3600000 <= end; t += 3600000) out.push({start: new Date(t).toISOString(), end: new Date(t + 3600000).toISOString()});
+  if (!out.length && end > Date.parse(window.start)) out.push(window);
+  return out;
+}
+
+// --- Notices (W4) ---------------------------------------------------------------------------------------
+
+export async function notices(ctx, app) {
+  document.title = 'Notices · GateReturn';
+  const {reports} = await app.readAll('reports.list', {order: 'newest'}, 'reports');
+  const chosen = reports.find(row => row.reference === ctx.query.get('report'));
+  const page = Math.max(1, Number.parseInt(ctx.query.get('page') || '1', 10) || 1);
+  const args = {order: 'newest', limit: NOTICE_PAGE, ...(chosen ? {report_id: chosen.report_id} : {}), ...(page > 1 ? {cursor: String((page - 1) * NOTICE_PAGE)} : {})};
+  const listed = await app.read('notices.list', args).catch(error => { if (error.code === 'invalid_cursor') return {notices: [], total: 0, next_cursor: null}; throw error; });
+  const byId = new Map(reports.map(row => [row.report_id, row]));
+  const pages = Math.max(1, Math.ceil(listed.total / NOTICE_PAGE));
+  const href = number => '/notices?' + new URLSearchParams({...(chosen ? {report: chosen.reference} : {}), ...(number > 1 ? {page: String(number)} : {})});
+  const filter = h('select', {id: 'n-report', onchange: event => app.navigate('/notices' + (event.target.value ? '?report=' + event.target.value : ''))},
+    h('option', {value: ''}, 'All reports'), ...reports.map(row => h('option', {value: row.reference, selected: row === chosen}, row.reference + ' · ' + itemTitle(row))));
+  return h('div', {class: 'wrap page'},
+    crumbs(['Lost and Found', '/'], ['Notices']),
+    h('h1', {class: 'page-title'}, 'Notices'),
+    h('div', {class: 'toolbar'}, h('label', {for: 'n-report'}, 'Show'), filter, h('span', {class: 'small'}, listed.total + ' notice' + (listed.total === 1 ? '' : 's'))),
+    listed.notices.length ? h('ul', {class: 'notice-list'}, ...listed.notices.map(row => {
+      const report = byId.get(row.report_id);
+      return h('li', {class: 'notice-row' + (row.derived ? ' derived' : '')},
+        img(reportPhoto(report), '', {width: 56, height: 56, class: 'thumb'}),
+        h('div', {}, h('p', {class: 'meta'}, h('time', {datetime: row.at}, when(row.at, {year: !sameYearAs(row.at, ctx.now)})), row.derived ? h('span', {class: 'tag'}, 'Scheduled update') : null),
+          h('h2', {}, row.title), h('p', {}, row.text), link('/reports/' + report.reference, {class: 'more'}, 'Open ' + report.reference)));
+    })) : h('div', {class: 'empty'}, h('p', {}, 'No notices.')),
+    pages > 1 ? h('nav', {class: 'pager', 'aria-label': 'Pages'},
+      page > 1 ? link(href(page - 1), {rel: 'prev'}, '← Newer') : h('span', {class: 'pager-off'}, '← Newer'),
+      h('span', {}, 'Page ' + page + ' of ' + pages),
+      page < pages ? link(href(page + 1), {rel: 'next'}, 'Older →') : h('span', {class: 'pager-off'}, 'Older →')) : null);
+}
+const sameYearAs = (a, b) => a.slice(0, 4) === b.slice(0, 4);

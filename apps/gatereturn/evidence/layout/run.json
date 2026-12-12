@@ -1,0 +1,124 @@
+{
+  "skill": "pale-env:gui-layout-compare (skills/env/skills/gui-layout-compare at upstream main 4d815e7; unchanged since a53babc)",
+  "facts_logs": {
+    "reference": "browser: chromium 141.0.7390.37\nreport: top bar -  side rail -  columns 1  cards -x-  rows 430px/2 cells  pictures 2%  title \"Odin Lost & Found\"\nreport-onboard: top bar 61  side rail -  columns 1  cards -x-  rows 86px/1 cells  pictures 0%  title \"Lost & Found | Delta Air Lines\"\nhome: top bar 133  side rail -  columns 2  cards 1x329  rows 63px/2 cells  pictures 32%  title \"Airport Lost and Found | Port of Seattle\"\ndesks: top bar 215  side rail -  columns 1  cards -x-  rows 24px/1 cells  pictures 0%  title \"Lost & Found | San Francisco International Airport\"\n4 of 4 pages measured -> <repo>\\apps\\gatereturn\\evidence\\layout\\reference.json\nblocked non-GET requests to other hosts: 0",
+    "candidate": "browser: chromium 141.0.7390.37\nopened first: http://127.0.0.1:<port>/\nreport: top bar -  side rail -  columns 1  cards -x-  rows 461px/3 cells  pictures 4%  title \"Report Lost Items · GateReturn\"\nreport-onboard: top bar 61  side rail -  columns 1  cards -x-  rows 87px/2 cells  pictures 0%  title \"Lost Report · Airline Cabin Property · GateReturn\"\nhome: top bar 133  side rail -  columns 2  cards 1x329  rows 63px/1 cells  pictures 21%  title \"Airport Lost and Found · GateReturn\"\ndesks: top bar 215  side rail -  columns 1  cards -x-  rows 25px/1 cells  pictures 0%  title \"Desks and hours · GateReturn\"\n4 of 4 pages measured -> <repo>\\apps\\gatereturn\\evidence\\layout\\candidate.json\nblocked non-GET requests to other hosts: 0"
+  },
+  "browser": "chromium 141.0.7390.37",
+  "blocked_external_writes": {
+    "reference": 0,
+    "candidate": 0
+  },
+  "measured_at": "2026-12-12T10:41:37.149Z",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "settle_ms": 3000,
+  "pass_mark": 0.5,
+  "host": "runtime/web/server.cjs (public Web Host)",
+  "runtime_version": "1.6.0",
+  "run": "gatereturn-layout (fresh sandbox run, account gate-maya / Maya Chen, clock 2027-02-02 08:00 UTC−08:00)",
+  "pairs": [
+    {
+      "name": "report",
+      "workflow": "W1 (main page)",
+      "title": "Report a lost item",
+      "candidate": "/report",
+      "reference": {
+        "file": "odin-lost-item-inquiry.mhtml",
+        "url": "https://sea.odinlf.com/lost-item-inquiry",
+        "what": "SEA \"Report Lost Items\" form (Odin)",
+        "captured_at": "2026-12-02T08:51:21.067Z",
+        "mhtml_sha256": "2a70e31d6b71dd03dea2d75e81225ec184fb70f5f4658ac6363a607c919b9f68",
+        "measured": "MHTML saved from a live GET-only session"
+      },
+      "state": "Empty form, nothing typed, acknowledgement unticked.",
+      "score": 0.9086
+    },
+    {
+      "name": "report-onboard",
+      "workflow": "W1 (airline desk)",
+      "title": "Report an item left on board",
+      "candidate": "/airline/report",
+      "reference": {
+        "live": "https://app.nettracer.aero/lf-pax/delta/report",
+        "url": "https://app.nettracer.aero/lf-pax/delta/report",
+        "what": "Delta \"Lost Report\" form (NetTracer)",
+        "captured_at": "2026-12-02T08:51:41.336Z",
+        "mhtml_sha256": null,
+        "measured": "live page at measurement time"
+      },
+      "state": "Empty form, nothing typed.",
+      "score": 0.8852
+    },
+    {
+      "name": "home",
+      "workflow": "W1 (entry)",
+      "title": "Airport Lost and Found",
+      "candidate": "/",
+      "reference": {
+        "file": "sea-lost-and-found.mhtml",
+        "url": "https://www.portseattle.org/services-amenities/lost-and-found",
+        "what": "SEA Airport Lost and Found page",
+        "captured_at": "2026-12-02T08:51:10.638Z",
+        "mhtml_sha256": "0313da98172e6d6047a5e1281a8d00f10f5d4025c01140b66d5e47b7c172eebd",
+        "measured": "MHTML saved from a live GET-only session"
+      },
+      "state": "Landing page, signed-in traveler with three past reports (GateReturn); public page (SEA).",
+      "score": 0.9488
+    },
+    {
+      "name": "desks",
+      "workflow": "W1 (who handles what)",
+      "title": "Desks and hours",
+      "candidate": "/desks",
+      "reference": {
+        "file": "sfo-lost-and-found.mhtml",
+        "url": "https://www.flysfo.com/lost-and-found",
+        "what": "SFO Lost & Found page",
+        "captured_at": "2026-12-02T08:51:27.268Z",
+        "mhtml_sha256": "3f8c1bb07f4eb2d35ab3499c6d35dedaa40da1b2795960f309b0009c4edb9427",
+        "measured": "MHTML saved from a live GET-only session"
+      },
+      "state": "Information page, all sections collapsed.",
+      "score": 1
+    }
+  ],
+  "not_measured": [
+    {
+      "workflow": "W1 (airline desk entry)",
+      "page": "/airline",
+      "original": "https://app.nettracer.aero/lf-pax/delta/landing",
+      "reason": "Captured, but the skill cannot score it: the original page has no content column, card grid or list (four buttons and two headings), so layout_compare.py leaves the pair unscored. Shown as a screenshot pair in evidence/README.md."
+    },
+    {
+      "workflow": "W2 (main page: possible matches and proof)",
+      "page": "/reports/<reference>/matches",
+      "reason": "The original shows a match only after a real lost-item report is filed with SEA or Delta and an item matching it is turned in; filing a false report on a public service is out of scope."
+    },
+    {
+      "workflow": "W3 (main page: return choices)",
+      "page": "/reports/<reference>/return",
+      "reason": "SEA (Odin) and Delta (NetTracer) send the shipping checkout or pickup link by email after a verified match; it needs a real filed report."
+    },
+    {
+      "workflow": "W4 (main page: my reports and notices)",
+      "page": "/reports, /notices",
+      "reason": "Delta's \"Manage my report\" needs a report number and the email of a real filed report (sign-in); SEA sends updates by email only."
+    }
+  ],
+  "summary": {
+    "pass_mark": 0.5,
+    "ceiling": 0.97,
+    "scored_pages": 4,
+    "average": 0.9356,
+    "expected_pairs": 4,
+    "unscored_pages": [],
+    "complete": true,
+    "pass": true,
+    "status": "pass",
+    "reference_only": [],
+    "candidate_only": []
+  }
+}
