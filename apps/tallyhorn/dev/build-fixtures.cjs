@@ -2,16 +2,22 @@
 // Maintainer script (not run by tests or the verifier). Writes the smoke fixtures (fixtures/minimal.json, binding.json,
 // clock.json), the second account's separate-run task data (examples/task-data/seed.json, binding.json, dataset.json),
 // examples/scenario.json, examples/events.json and the record counts in contribution/dataset.json.
-// Every team, player, game, schedule and score is a literal below. Box-score lines are worked out from each player's
-// listed per-game profile and the game's listed final score by the fixed arithmetic in line() and box(); nothing is
-// drawn at random. All places, people, channels and services are invented.
-// Times are wall-clock times with their UTC offset: Ines's America/Los_Angeles (PST, -08:00, from 1 November 2026)
-// and the league's America/Chicago.
+// The league is the real NBA (dev/real-league.cjs, from the snapshot in data/real/): its 30 teams, arenas, seasons,
+// national partners, and the real games, tip-off times and scores the fixture uses. Synthetic and invented: the 56
+// players and their per-game profiles, the regional channels, the services and their carriage, which games a national
+// partner carries, the injury updates, the accounts and the fantasy league. Box-score lines are worked out from each
+// player's listed profile and the game's real final score by the fixed arithmetic in line() and box(); nothing is drawn
+// at random. In examples/events.json the end-of-quarter and final scores are real; the one late-fourth-quarter score
+// per live game is interpolated between the real end of the third quarter and the final, and the postponement of Utah
+// at Portland is a scenario event (the real game was played as scheduled).
+// Times are wall-clock times with their UTC offset: tip-offs in the home arena's zone, Ines's events in
+// America/Los_Angeles (PST, -08:00, from 1 November 2026) and the fantasy league's America/Chicago.
 // Usage, from the package directory: node dev/build-fixtures.cjs
 const fs = require('node:fs'), path = require('node:path');
 const {zonedInstant, zonedTime} = require('../src/domain-utils.cjs');
 const {records} = require('../src/model.cjs');
 const {weekOf, lineupAt, lineupId} = require('../src/catalog.cjs');
+const R = require('./real-league.cjs');
 const out = path.resolve(__dirname, '..');
 const LA = 'America/Los_Angeles', CT = 'America/Chicago';
 const pt = (date, hhmm) => zonedTime(zonedInstant(date, hhmm, LA), LA);
@@ -26,123 +32,98 @@ const people = [
 ];
 const binding = owner => ({people, accounts: [{app_id: 'tallyhorn', account_id: 'tallyhorn-' + owner, owner_person_id: 'person-' + owner}], objects: {}});
 
-// ---- League catalog ----
-const league = {league_id: 'lg-corvane', name: 'Corvane League', time_zone: CT, current_season_id: 'cl-2026-27'};
-const seasons = [
-  {season_id: 'cl-2024-25', name: '2024-25', starts_on: '2024-10-22', ends_on: '2025-04-13'},
-  {season_id: 'cl-2025-26', name: '2025-26', starts_on: '2025-10-21', ends_on: '2026-04-12'},
-  {season_id: 'cl-2026-27', name: '2026-27', starts_on: '2026-10-20', ends_on: '2027-04-11'},
-];
-// The twelve teams: [slug, location, nickname, abbreviation, venue, regional channel].
-const TEAMS = [
-  ['herons', 'Port Alder', 'Herons', 'PAH', 'Alder Point Arena', 'Alder Sports Network', 'asn'],
-  ['lanterns', 'Calder Bay', 'Lanterns', 'CBL', 'Harbor Light Center', 'Bayline Sports', 'bayline'],
-  ['kestrels', 'Westmere', 'Kestrels', 'WMK', 'Kestrel Fieldhouse', 'Westmere Sports 7', 'westmere-7'],
-  ['sawbills', 'Rushford', 'Sawbills', 'RSB', 'Millrace Arena', 'Rushford Sports Channel', 'rushford-sc'],
-  ['grebes', 'Halden', 'Grebes', 'HAL', 'Reedbank Pavilion', 'Halden Network', 'halden-net'],
-  ['wrens', 'Dunmore', 'Wrens', 'DUN', 'Wrenfield Center', 'Dunmore 24', 'dunmore-24'],
-  ['plovers', 'Brightwell', 'Plovers', 'BRP', 'Tidemark Arena', 'Brightwell Sports Net', 'brightwell-sn'],
-  ['martens', 'Tamsford', 'Martens', 'TAM', 'Foundry Hall', 'Tamsford TV Sports', 'tamsford-tv'],
-  ['shrikes', 'Greymoor', 'Shrikes', 'GRS', 'Moorgate Coliseum', 'Moorland Sports', 'moorland'],
-  ['bitterns', 'Larch Valley', 'Bitterns', 'LVB', 'Larchwood Center', 'Valley Sports Live', 'valley-live'],
-  ['ibex', 'Corriden', 'Ibex', 'COR', 'Ridgeway Arena', 'Corriden Sports Network', 'corriden-sn'],
-  ['cranes', 'Sallow Creek', 'Cranes', 'SCC', 'Creekside Fieldhouse', 'Creekside Sports', 'creekside'],
-];
-const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const regions = [
-  ...TEAMS.map(([, location]) => ({region_id: 'rg-' + slug(location), name: location, kind: 'domestic'})),
-  {region_id: 'rg-north-range', name: 'North Range', kind: 'domestic'},
-  {region_id: 'rg-international', name: 'Outside the league\'s home countries', kind: 'international'},
-];
-const DOMESTIC = regions.filter(r => r.kind === 'domestic').map(r => r.region_id);
-const venues = TEAMS.map(([s, location, , , venue]) => ({venue_id: 'v-' + s, name: venue, city: location}));
-const teams = TEAMS.map(([s, location, nickname, abbreviation]) => ({team_id: 'tm-' + s, name: location + ' ' + nickname, location, nickname, abbreviation,
-  home_region_id: 'rg-' + slug(location), venue_id: 'v-' + s}));
-// The Grebes' channel also reaches North Range, the domestic region with no team.
-const channels = [
-  ...TEAMS.map(([s, location, , , , channel, ch]) => ({channel_id: 'ch-' + ch, name: channel, kind: 'regional', team_id: 'tm-' + s,
-    region_ids: s === 'grebes' ? ['rg-halden', 'rg-north-range'] : ['rg-' + slug(location)]})),
-  {channel_id: 'ch-arcline', name: 'Arcline Sports', kind: 'national', team_id: null, region_ids: null},
-  {channel_id: 'ch-corvane-pass', name: 'Corvane Pass', kind: 'league_pass', team_id: null, region_ids: null},
-];
-const regionalIn = (ch, regionIds) => ({channel_id: 'ch-' + ch, region_ids: regionIds});
-const ownRegion = ch => channels.find(x => x.channel_id === 'ch-' + ch).region_ids;
-const services = [
-  {service_id: 'sv-cordline', name: 'Cordline TV', description: 'Live TV bundle streamed over the internet: Arcline Sports everywhere in the league\'s home countries and most teams\' regional channels in their own regions. It does not carry Alder Sports Network.',
-    carriage: [regionalIn('arcline', DOMESTIC), ...TEAMS.filter(([s]) => s !== 'herons').map(([, , , , , , ch]) => regionalIn(ch, ownRegion(ch)))]},
-  {service_id: 'sv-corvane-pass', name: 'Corvane Pass', description: 'The league\'s out-of-market package: every game on Corvane Pass, except where a game is blacked out.',
-    carriage: [regionalIn('corvane-pass', regions.map(r => r.region_id))]},
-  {service_id: 'sv-asn-direct', name: 'Alder Sports Network Direct', description: 'Alder Sports Network streamed on its own, for viewers in the Port Alder region.',
-    carriage: [regionalIn('asn', ['rg-port-alder'])]},
-  {service_id: 'sv-broadleaf', name: 'Broadleaf Cable', description: 'Cable television in the western regions, with Arcline Sports and the local regional channels.',
-    carriage: [regionalIn('arcline', DOMESTIC), regionalIn('asn', ['rg-port-alder']), regionalIn('bayline', ['rg-calder-bay']), regionalIn('westmere-7', ['rg-westmere'])]},
-  {service_id: 'sv-arcline-plus', name: 'Arcline Plus', description: 'Arcline Sports streamed on its own.', carriage: [regionalIn('arcline', DOMESTIC)]},
-  {service_id: 'sv-northwire', name: 'Northwire TV', description: 'Satellite television in the northern regions, with Arcline Sports and three regional channels.',
-    carriage: [regionalIn('arcline', DOMESTIC), regionalIn('halden-net', ['rg-halden', 'rg-north-range']), regionalIn('rushford-sc', ['rg-rushford']),
-      regionalIn('dunmore-24', ['rg-dunmore'])]},
-];
+// ---- League catalog: real teams, arenas, seasons and national partners; invented regional channels, league pass and
+// services (dev/real-league.cjs) ----
+const {league, seasons, regions, venues, teams, channels, services, league_dates} = R;
 
-// ---- Players: [id, name, team, positions, jersey, per-game profile {pts, reb, ast, stl, blk, tov, three share, min}] ----
+// ---- Players (invented): [id, name, team abbreviation, positions, jersey, per-game profile {pts, reb, ast, stl, blk, tov,
+// three share, min}]. Five players and three reserves on each of ten real teams. ----
 const P = (player_id, name, team, positions, jersey_number, pts, reb, ast, stl, blk, tov, three, min) =>
   ({player: {player_id, name, team_id: 'tm-' + team, positions, jersey_number}, profile: {pts, reb, ast, stl, blk, tov, three, min}});
 const ROSTER = [
-  P('pl-dario-venn', 'Dario Venn', 'herons', ['G'], 3, 21, 4, 7, 1.4, 0.3, 2.8, 0.35, 34),
-  P('pl-niall-sorensen', 'Niall Sorensen', 'herons', ['F'], 21, 17, 7, 2, 1.0, 0.6, 1.9, 0.25, 32),
-  P('pl-0107', 'Bertrand Okwu', 'herons', ['C'], 44, 12, 10, 1, 0.5, 1.8, 1.6, 0, 28),
-  P('pl-0102', 'Rowan Pike', 'herons', ['G'], 11, 9, 3, 3, 0.8, 0.2, 1.2, 0.4, 22),
-  P('pl-0105', 'Ilan Mercer', 'herons', ['F'], 8, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 20),
-  P('pl-amari-lindqvist', 'Amari Lindqvist', 'lanterns', ['F'], 7, 25, 8, 4, 1.2, 0.8, 2.5, 0.3, 35),
-  P('pl-silas-renner', 'Silas Renner', 'lanterns', ['F', 'C'], 33, 15, 9, 2, 0.7, 1.4, 1.8, 0.1, 30),
-  P('pl-luca-ferrante', 'Luca Ferrante', 'lanterns', ['G'], 5, 16, 3, 6, 1.3, 0.2, 2.4, 0.38, 31),
-  P('pl-0121', 'Desmond Hale', 'lanterns', ['G'], 2, 8, 2, 3, 0.7, 0.1, 1.1, 0.4, 20),
-  P('pl-0124', 'Oskar Brennan', 'lanterns', ['C'], 40, 7, 7, 1, 0.4, 1.2, 1.0, 0, 19),
-  P('pl-marek-sallis', 'Marek Sallis', 'kestrels', ['F'], 15, 18, 6, 3, 1.1, 0.5, 2.0, 0.3, 33),
-  P('pl-rafe-castellan', 'Rafe Castellan', 'kestrels', ['G', 'F'], 9, 14, 5, 4, 1.2, 0.4, 1.7, 0.33, 29),
-  P('pl-bastian-holt', 'Bastian Holt', 'kestrels', ['C'], 50, 13, 11, 2, 0.6, 1.9, 1.5, 0, 29),
-  P('pl-0131', 'Tavish Monroe', 'kestrels', ['G'], 1, 11, 3, 5, 0.9, 0.2, 1.6, 0.4, 26),
-  P('pl-0135', 'Femi Lowell', 'kestrels', ['F'], 24, 7, 4, 1, 0.5, 0.4, 0.8, 0.25, 18),
-  P('pl-ezra-kallio', 'Ezra Kallio', 'sawbills', ['F'], 12, 16, 7, 2, 0.9, 0.5, 1.6, 0.3, 31),
-  P('pl-0233', 'Corin Vale', 'sawbills', ['G'], 4, 12, 3, 5, 1.0, 0.2, 2.0, 0.38, 28),
-  P('pl-0144', 'Hugo Starling', 'sawbills', ['F'], 23, 13, 6, 2, 0.8, 0.7, 1.4, 0.2, 28),
-  P('pl-0141', 'Jory Pell', 'sawbills', ['G'], 10, 9, 2, 4, 0.9, 0.1, 1.3, 0.42, 22),
-  P('pl-0147', 'Matthias Rook', 'sawbills', ['C'], 41, 10, 9, 1, 0.4, 1.5, 1.2, 0, 24),
-  P('pl-tobias-oyelaran', 'Tobias Oyelaran', 'grebes', ['F'], 6, 19, 7, 3, 1.1, 0.7, 2.1, 0.28, 33),
-  P('pl-anton-reyes', 'Anton Reyes', 'grebes', ['G'], 0, 12, 3, 5, 1.0, 0.2, 1.8, 0.36, 27),
-  P('pl-milo-strand', 'Milo Strand', 'grebes', ['F'], 20, 14, 6, 2, 0.7, 0.6, 1.3, 0.22, 29),
-  P('pl-0418', 'Kian Ashdown', 'grebes', ['G'], 13, 13, 4, 4, 1.1, 0.3, 1.5, 0.4, 27),
-  P('pl-0152', 'Lars Pemberton', 'grebes', ['C'], 35, 11, 9, 1, 0.5, 1.6, 1.4, 0, 25),
-  P('pl-odell-fairweather', 'Odell Fairweather', 'wrens', ['G'], 1, 20, 4, 6, 1.5, 0.3, 2.6, 0.37, 34),
-  P('pl-hollis-brandvold', 'Hollis Brandvold', 'wrens', ['F'], 32, 13, 6, 2, 0.8, 0.5, 1.4, 0.3, 27),
-  P('pl-idris-calloway', 'Idris Calloway', 'wrens', ['F'], 17, 16, 7, 3, 1.0, 0.6, 1.7, 0.27, 31),
-  P('pl-0256', 'Emre Saltonstall', 'wrens', ['G'], 22, 10, 3, 4, 0.9, 0.2, 1.4, 0.41, 24),
-  P('pl-0161', 'Quentin Abara', 'wrens', ['C'], 45, 9, 9, 1, 0.4, 1.4, 1.1, 0, 23),
-  P('pl-gunnar-ilves', 'Gunnar Ilves', 'plovers', ['C'], 55, 16, 12, 2, 0.6, 2.0, 1.9, 0, 32),
-  P('pl-casimir-lund', 'Casimir Lund', 'plovers', ['C', 'F'], 31, 11, 8, 2, 0.6, 1.1, 1.2, 0.15, 25),
-  P('pl-0319', 'Nico Barlow', 'plovers', ['G'], 3, 14, 3, 6, 1.2, 0.2, 2.1, 0.38, 30),
-  P('pl-0171', 'Reuben Sato', 'plovers', ['G'], 7, 10, 2, 4, 0.8, 0.1, 1.3, 0.42, 23),
-  P('pl-0174', 'Ansel Moreau', 'plovers', ['F'], 19, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 19),
+  P('pl-dario-venn', 'Dario Venn', 'por', ['G'], 3, 21, 4, 7, 1.4, 0.3, 2.8, 0.35, 34),
+  P('pl-niall-sorensen', 'Niall Sorensen', 'por', ['F'], 21, 17, 7, 2, 1.0, 0.6, 1.9, 0.25, 32),
+  P('pl-0107', 'Bertrand Okwu', 'por', ['C'], 44, 12, 10, 1, 0.5, 1.8, 1.6, 0, 28),
+  P('pl-0102', 'Rowan Pike', 'por', ['G'], 11, 9, 3, 3, 0.8, 0.2, 1.2, 0.4, 22),
+  P('pl-0105', 'Ilan Mercer', 'por', ['F'], 8, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 20),
+  P('pl-amari-lindqvist', 'Amari Lindqvist', 'min', ['F'], 7, 25, 8, 4, 1.2, 0.8, 2.5, 0.3, 35),
+  P('pl-silas-renner', 'Silas Renner', 'min', ['F', 'C'], 33, 15, 9, 2, 0.7, 1.4, 1.8, 0.1, 30),
+  P('pl-luca-ferrante', 'Luca Ferrante', 'min', ['G'], 5, 16, 3, 6, 1.3, 0.2, 2.4, 0.38, 31),
+  P('pl-0121', 'Desmond Hale', 'min', ['G'], 2, 8, 2, 3, 0.7, 0.1, 1.1, 0.4, 20),
+  P('pl-0124', 'Oskar Brennan', 'min', ['C'], 40, 7, 7, 1, 0.4, 1.2, 1.0, 0, 19),
+  P('pl-marek-sallis', 'Marek Sallis', 'mem', ['F'], 15, 18, 6, 3, 1.1, 0.5, 2.0, 0.3, 33),
+  P('pl-rafe-castellan', 'Rafe Castellan', 'mem', ['G', 'F'], 9, 14, 5, 4, 1.2, 0.4, 1.7, 0.33, 29),
+  P('pl-bastian-holt', 'Bastian Holt', 'mem', ['C'], 50, 13, 11, 2, 0.6, 1.9, 1.5, 0, 29),
+  P('pl-0131', 'Tavish Monroe', 'mem', ['G'], 1, 11, 3, 5, 0.9, 0.2, 1.6, 0.4, 26),
+  P('pl-0135', 'Femi Lowell', 'mem', ['F'], 24, 7, 4, 1, 0.5, 0.4, 0.8, 0.25, 18),
+  P('pl-ezra-kallio', 'Ezra Kallio', 'den', ['F'], 12, 16, 7, 2, 0.9, 0.5, 1.6, 0.3, 31),
+  P('pl-0233', 'Corin Vale', 'den', ['G'], 4, 12, 3, 5, 1.0, 0.2, 2.0, 0.38, 28),
+  P('pl-0144', 'Hugo Starling', 'den', ['F'], 23, 13, 6, 2, 0.8, 0.7, 1.4, 0.2, 28),
+  P('pl-0141', 'Jory Pell', 'den', ['G'], 10, 9, 2, 4, 0.9, 0.1, 1.3, 0.42, 22),
+  P('pl-0147', 'Matthias Rook', 'den', ['C'], 41, 10, 9, 1, 0.4, 1.5, 1.2, 0, 24),
+  P('pl-tobias-oyelaran', 'Tobias Oyelaran', 'nop', ['F'], 6, 19, 7, 3, 1.1, 0.7, 2.1, 0.28, 33),
+  P('pl-anton-reyes', 'Anton Reyes', 'lac', ['G'], 0, 12, 3, 5, 1.0, 0.2, 1.8, 0.36, 27),
+  P('pl-milo-strand', 'Milo Strand', 'lac', ['F'], 20, 14, 6, 2, 0.7, 0.6, 1.3, 0.22, 29),
+  P('pl-0418', 'Kian Ashdown', 'lac', ['G'], 13, 13, 4, 4, 1.1, 0.3, 1.5, 0.4, 27),
+  P('pl-0152', 'Lars Pemberton', 'lac', ['C'], 35, 11, 9, 1, 0.5, 1.6, 1.4, 0, 25),
+  P('pl-odell-fairweather', 'Odell Fairweather', 'gsw', ['G'], 1, 20, 4, 6, 1.5, 0.3, 2.6, 0.37, 34),
+  P('pl-hollis-brandvold', 'Hollis Brandvold', 'gsw', ['F'], 32, 13, 6, 2, 0.8, 0.5, 1.4, 0.3, 27),
+  P('pl-idris-calloway', 'Idris Calloway', 'gsw', ['F'], 17, 16, 7, 3, 1.0, 0.6, 1.7, 0.27, 31),
+  P('pl-0256', 'Emre Saltonstall', 'gsw', ['G'], 22, 10, 3, 4, 0.9, 0.2, 1.4, 0.41, 24),
+  P('pl-0161', 'Quentin Abara', 'gsw', ['C'], 45, 9, 9, 1, 0.4, 1.4, 1.1, 0, 23),
+  P('pl-gunnar-ilves', 'Gunnar Ilves', 'nop', ['C'], 55, 16, 12, 2, 0.6, 2.0, 1.9, 0, 32),
+  P('pl-casimir-lund', 'Casimir Lund', 'nop', ['C', 'F'], 31, 11, 8, 2, 0.6, 1.1, 1.2, 0.15, 25),
+  P('pl-0319', 'Nico Barlow', 'nop', ['G'], 3, 14, 3, 6, 1.2, 0.2, 2.1, 0.38, 30),
+  P('pl-0171', 'Reuben Sato', 'nop', ['G'], 7, 10, 2, 4, 0.8, 0.1, 1.3, 0.42, 23),
+  P('pl-0174', 'Ansel Moreau', 'lac', ['F'], 19, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 19),
+  // Utah's and Detroit's five, none of them in the fantasy league.
+  P('pl-0191', 'Arvid Wakefield', 'uta', ['G'], 3, 18, 4, 6, 1.2, 0.3, 2.3, 0.37, 33),
+  P('pl-0192', 'Thiago Lockridge', 'uta', ['F'], 24, 15, 7, 2, 0.9, 0.6, 1.7, 0.27, 31),
+  P('pl-0193', 'Pavel Thornbury', 'uta', ['C'], 40, 12, 10, 2, 0.6, 1.6, 1.6, 0.05, 28),
+  P('pl-0194', 'Leander Fenwick', 'uta', ['G'], 11, 10, 3, 4, 0.8, 0.2, 1.3, 0.4, 23),
+  P('pl-0195', 'Sunil Galloway', 'uta', ['F'], 15, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 20),
+  P('pl-0201', 'Lorcan Redmond', 'det', ['G'], 7, 18, 4, 6, 1.3, 0.3, 2.4, 0.36, 33),
+  P('pl-0202', 'Ulrich Sherwood', 'det', ['F'], 22, 15, 7, 2, 0.9, 0.6, 1.6, 0.28, 31),
+  P('pl-0203', 'Tadeo Whitfield', 'det', ['C'], 31, 13, 10, 2, 0.6, 1.7, 1.6, 0.05, 29),
+  P('pl-0204', 'Florian Winslow', 'det', ['G'], 9, 10, 3, 4, 0.8, 0.2, 1.3, 0.4, 23),
+  P('pl-0205', 'Kasimir Corcoran', 'det', ['F'], 18, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 20),
+  // Sacramento's five, none of them in the fantasy league.
+  P('pl-0181', 'Hamish Delacroix', 'sac', ['G'], 5, 19, 4, 6, 1.3, 0.3, 2.5, 0.37, 34),
+  P('pl-0182', 'Stellan Okafor', 'sac', ['F'], 23, 15, 7, 2, 0.9, 0.6, 1.6, 0.27, 31),
+  P('pl-0183', 'Imre Valdivia', 'sac', ['C'], 42, 13, 10, 2, 0.6, 1.7, 1.7, 0.05, 29),
+  P('pl-0184', 'Kenji Haldane', 'sac', ['G'], 8, 10, 3, 4, 0.8, 0.2, 1.3, 0.4, 23),
+  P('pl-0185', 'Linus Fairbanks', 'sac', ['F'], 17, 8, 5, 1, 0.6, 0.4, 0.9, 0.3, 20),
   // Reserves: three per team that plays in the fixture, unrostered in fantasy.
-  P('pl-0109', 'Joaquin Steer', 'herons', ['G'], 14, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
-  P('pl-0110', 'Pascal Imhoff', 'herons', ['F'], 25, 5, 4, 1, 0.4, 0.3, 0.6, 0.25, 14),
-  P('pl-0112', 'Darnell Kwan', 'herons', ['C'], 52, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
-  P('pl-0126', 'Ewan Talbot', 'lanterns', ['G'], 4, 6, 2, 2, 0.6, 0.1, 0.9, 0.42, 15),
-  P('pl-0127', 'Soren Achterberg', 'lanterns', ['F'], 18, 5, 3, 1, 0.4, 0.3, 0.6, 0.3, 14),
-  P('pl-0129', 'Abel Nwosu', 'lanterns', ['C'], 42, 4, 4, 0, 0.2, 0.9, 0.5, 0, 12),
-  P('pl-0136', 'Rhys Penhallow', 'kestrels', ['G'], 6, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
-  P('pl-0137', 'Viktor Dahl', 'kestrels', ['F'], 27, 5, 3, 1, 0.4, 0.3, 0.6, 0.25, 14),
-  P('pl-0139', 'Malik Ferreira', 'kestrels', ['C'], 43, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
-  P('pl-0149', 'Callum Ostrander', 'sawbills', ['G'], 2, 6, 2, 2, 0.6, 0.1, 0.9, 0.4, 16),
-  P('pl-0150', 'Bodhi Rasmussen', 'sawbills', ['F'], 30, 5, 3, 1, 0.4, 0.3, 0.6, 0.28, 14),
-  P('pl-0151', 'Isaak Mwangi', 'sawbills', ['C'], 54, 4, 4, 0, 0.2, 0.9, 0.5, 0, 12),
-  P('pl-0153', 'Orrin Hadley', 'grebes', ['G'], 11, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
-  P('pl-0155', 'Felix Amundsen', 'grebes', ['F'], 28, 5, 3, 1, 0.4, 0.3, 0.6, 0.25, 14),
-  P('pl-0157', 'Yannick Obi', 'grebes', ['C'], 50, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
-  P('pl-0163', 'Gideon Prall', 'wrens', ['G'], 5, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 16),
-  P('pl-0165', 'Arlo Kessler', 'wrens', ['F'], 24, 5, 3, 1, 0.4, 0.3, 0.6, 0.25, 15),
-  P('pl-0167', 'Tomasz Wierzba', 'wrens', ['C'], 40, 4, 4, 0, 0.2, 0.9, 0.5, 0, 13),
-  P('pl-0176', 'Ellis Wynter', 'plovers', ['G'], 12, 6, 2, 2, 0.6, 0.1, 0.9, 0.42, 15),
-  P('pl-0177', 'Kai Ruskin', 'plovers', ['F'], 21, 5, 3, 1, 0.4, 0.3, 0.6, 0.3, 14),
-  P('pl-0179', 'Ivo Marchetti', 'plovers', ['C'], 33, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0109', 'Joaquin Steer', 'por', ['G'], 14, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
+  P('pl-0110', 'Pascal Imhoff', 'por', ['F'], 25, 5, 4, 1, 0.4, 0.3, 0.6, 0.25, 14),
+  P('pl-0112', 'Darnell Kwan', 'por', ['C'], 52, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0126', 'Ewan Talbot', 'min', ['G'], 4, 6, 2, 2, 0.6, 0.1, 0.9, 0.42, 15),
+  P('pl-0127', 'Soren Achterberg', 'min', ['F'], 18, 5, 3, 1, 0.4, 0.3, 0.6, 0.3, 14),
+  P('pl-0129', 'Abel Nwosu', 'min', ['C'], 42, 4, 4, 0, 0.2, 0.9, 0.5, 0, 12),
+  P('pl-0136', 'Rhys Penhallow', 'mem', ['G'], 6, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
+  P('pl-0137', 'Viktor Dahl', 'mem', ['F'], 27, 5, 3, 1, 0.4, 0.3, 0.6, 0.25, 14),
+  P('pl-0139', 'Malik Ferreira', 'mem', ['C'], 43, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0149', 'Callum Ostrander', 'den', ['G'], 2, 6, 2, 2, 0.6, 0.1, 0.9, 0.4, 16),
+  P('pl-0150', 'Bodhi Rasmussen', 'den', ['F'], 30, 5, 3, 1, 0.4, 0.3, 0.6, 0.28, 14),
+  P('pl-0151', 'Isaak Mwangi', 'den', ['C'], 54, 4, 4, 0, 0.2, 0.9, 0.5, 0, 12),
+  P('pl-0153', 'Orrin Hadley', 'lac', ['G'], 11, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
+  P('pl-0155', 'Felix Amundsen', 'lac', ['F'], 28, 5, 3, 1, 0.4, 0.3, 0.6, 0.25, 14),
+  P('pl-0157', 'Yannick Obi', 'lac', ['C'], 50, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0163', 'Gideon Prall', 'gsw', ['G'], 5, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 16),
+  P('pl-0165', 'Arlo Kessler', 'gsw', ['F'], 24, 5, 3, 1, 0.4, 0.3, 0.6, 0.25, 15),
+  P('pl-0167', 'Tomasz Wierzba', 'gsw', ['C'], 40, 4, 4, 0, 0.2, 0.9, 0.5, 0, 13),
+  P('pl-0176', 'Ellis Wynter', 'nop', ['G'], 12, 6, 2, 2, 0.6, 0.1, 0.9, 0.42, 15),
+  P('pl-0177', 'Kai Ruskin', 'nop', ['F'], 21, 5, 3, 1, 0.4, 0.3, 0.6, 0.3, 14),
+  P('pl-0179', 'Ivo Marchetti', 'nop', ['C'], 33, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0186', 'Vasco Engstrom', 'sac', ['G'], 1, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
+  P('pl-0187', 'Oisin Mabry', 'sac', ['F'], 21, 5, 3, 1, 0.4, 0.3, 0.6, 0.28, 14),
+  P('pl-0188', 'Zeno Quarshie', 'sac', ['C'], 50, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0196', 'Jonas Kettering', 'uta', ['G'], 2, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
+  P('pl-0197', 'Radu Mansfield', 'uta', ['F'], 25, 5, 3, 1, 0.4, 0.3, 0.6, 0.28, 14),
+  P('pl-0198', 'Efrem Underhill', 'uta', ['C'], 45, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
+  P('pl-0206', 'Mirko Rockwell', 'det', ['G'], 1, 6, 2, 2, 0.5, 0.1, 0.8, 0.4, 15),
+  P('pl-0207', 'Anwar Saavedra', 'det', ['F'], 21, 5, 3, 1, 0.4, 0.3, 0.6, 0.28, 14),
+  P('pl-0208', 'Teodor Lindgren', 'det', ['C'], 44, 4, 5, 0, 0.2, 0.8, 0.5, 0, 12),
 ];
 const players = ROSTER.map(r => r.player);
 const profile = new Map(ROSTER.map(r => [r.player.player_id, r.profile]));
@@ -150,7 +131,7 @@ const profile = new Map(ROSTER.map(r => [r.player.player_id, r.profile]));
 // ---- Injury updates (the account's own history; the scenario's Monday update arrives as examples/scenario.json) ----
 const injury_updates = [
   {injury_update_id: 'inj-renner-1120', player_id: 'pl-silas-renner', at: pt('2026-11-20', '11:05'), status: 'questionable',
-    note: 'Sore lower back after Wednesday\'s game. Will test it at shootaround.', expected_return: null, event_id: 'inj-renner-1120'},
+    note: 'Sore lower back. Will test it at shootaround.', expected_return: null, event_id: 'inj-renner-1120'},
   {injury_update_id: 'inj-renner-1121', player_id: 'pl-silas-renner', at: pt('2026-11-21', '13:40'), status: 'active', note: 'Cleared to play.',
     expected_return: null, event_id: 'inj-renner-1121'},
   {injury_update_id: 'inj-brandvold-1127', player_id: 'pl-hollis-brandvold', at: pt('2026-11-27', '10:20'), status: 'out',
@@ -188,113 +169,127 @@ function side(teamId, score, n, when) {
 const box = (game, score, n) => ({home: side(game.home_team_id, score.home, n, game.scheduled.starts_at),
   away: side(game.away_team_id, score.away, n, game.scheduled.starts_at)});
 
-// ---- Games ----
-const regionalFeed = (team, feed) => ({channel_id: channels.find(ch => ch.kind === 'regional' && ch.team_id === 'tm-' + team).channel_id, feed, exclusive: false});
-const ARCLINE = {channel_id: 'ch-arcline', feed: 'national', exclusive: false};
-const ARCLINE_EXCLUSIVE = {channel_id: 'ch-arcline', feed: 'national', exclusive: true};
-// [date, local time PT, away, home, feeds (default both regional feeds), season]
-function game(date, time, away, home, feeds, season = 'cl-2026-27') {
-  const a = TEAMS.find(x => x[0] === away)[3].toLowerCase(), h = TEAMS.find(x => x[0] === home)[3].toLowerCase();
-  return {game_id: 'g-' + date.replace(/-/g, '') + '-' + a + '-' + h, season_id: season, home_team_id: 'tm-' + home, away_team_id: 'tm-' + away,
-    scheduled: {starts_at: pt(date, time), venue_id: 'v-' + home, feeds: feeds || [regionalFeed(home, 'home'), regionalFeed(away, 'away')]}, updates: []};
-}
+// ---- Games (real: date, tip-off, teams, final score and periods from dev/real-league.cjs) ----
+const real = id => {
+  const x = R.gameById.get(id);
+  if (!x) throw Error('No real game ' + id);
+  return {game: structuredClone(x.game), result: x.result};
+};
+const game = id => real(id).game;
 const blank = {score: null, period: null, clock: null, box_score: null, starts_at: null, venue_id: null, feeds: null, reason: null};
 const minutesAfter = (time, minutes) => new Date(Date.parse(time) + minutes * 60000);
 const later = (g, minutes) => zonedTime(minutesAfter(g.scheduled.starts_at, minutes).getTime(), LA);
-// A played game: a start a few minutes after tip-off time, then a final about two and a quarter hours later.
-function played(g, score, n, {startDelay = 6, length = 134, periods = 4} = {}) {
+// A played game: a start a few minutes after tip-off, then the final about two and a quarter hours later (a quarter of
+// an hour more for each overtime), with the real score.
+function played(id, n, {startDelay = 6, length = 134} = {}) {
+  const {game: g, result} = real(id), score = {home: result.home, away: result.away}, periods = result.home_periods.length;
   g.updates.push({...blank, at: later(g, startDelay), event_id: null, kind: 'start'});
-  g.updates.push({...blank, at: later(g, startDelay + length), event_id: null, kind: 'final', score, period: periods,
+  g.updates.push({...blank, at: later(g, startDelay + length + 15 * (periods - 4)), event_id: null, kind: 'final', score, period: periods,
     box_score: g.season_id === league.current_season_id ? box(g, score, n) : null});
   return g;
 }
+// The season so far for the fixture's teams: the games seven of them played against each other from 16 to 29 November,
+// Utah's overtime game at New Orleans on 4 November and Denver's games at New Orleans and Utah.
 const prior = [
-  played(game('2026-11-16', '19:00', 'lanterns', 'herons'), {home: 98, away: 94}, 1),
-  played(game('2026-11-18', '18:00', 'sawbills', 'grebes'), {home: 96, away: 91}, 2, {length: 128}),
-  played(game('2026-11-19', '16:30', 'kestrels', 'wrens', [regionalFeed('wrens', 'home'), regionalFeed('kestrels', 'away'), ARCLINE]), {home: 97, away: 102}, 3, {startDelay: 9}),
-  played(game('2026-11-20', '19:00', 'plovers', 'herons'), {home: 101, away: 89}, 4, {length: 131}),
-  played(game('2026-11-21', '17:00', 'lanterns', 'sawbills'), {home: 99, away: 90}, 5, {startDelay: 7}),
-  played(game('2026-11-23', '18:00', 'grebes', 'kestrels'), {home: 93, away: 95}, 6, {length: 149, periods: 5}),
-  played(game('2026-11-24', '16:00', 'herons', 'wrens'), {home: 92, away: 88}, 7, {startDelay: 5}),
-  played(game('2026-11-25', '19:30', 'plovers', 'lanterns'), {home: 96, away: 104}, 8, {length: 137}),
-  played(game('2026-11-27', '18:30', 'sawbills', 'kestrels'), {home: 90, away: 97}, 9),
-  played(game('2026-11-28', '17:00', 'herons', 'plovers', [regionalFeed('plovers', 'home'), regionalFeed('herons', 'away'), ARCLINE]), {home: 93, away: 100}, 10, {length: 129}),
-  played(game('2026-11-29', '15:00', 'wrens', 'grebes'), {home: 92, away: 99}, 11, {startDelay: 8}),
+  played('g-20261104-uta-nop', 1, {length: 131}),
+  played('g-20261114-den-nop', 18, {length: 133}),
+  played('g-20261116-por-min', 2),
+  played('g-20261116-gsw-nop', 3, {startDelay: 7}),
+  played('g-20261117-por-min', 4, {length: 138}),
+  played('g-20261117-uta-lac', 5, {startDelay: 8, length: 129}),
+  played('g-20261119-gsw-mem', 6),
+  played('g-20261121-mem-min', 7, {length: 131}),
+  played('g-20261125-lac-mem', 8, {startDelay: 5}),
+  played('g-20261127-mem-min', 9, {length: 137}),
+  played('g-20261127-den-uta', 19, {startDelay: 6, length: 130}),
+  played('g-20261127-nop-lac', 10, {startDelay: 7, length: 136}),
+  played('g-20261127-gsw-por', 11, {length: 128}),
+  played('g-20261129-nop-por', 12, {startDelay: 8}),
+  played('g-20261129-lac-gsw', 13, {length: 135}),
 ];
-const lastSeason = played(game('2026-04-10', '19:00', 'lanterns', 'herons', null, 'cl-2025-26'), {home: 108, away: 101}, 0);
-// Week 7 (Monday 30 November to Sunday 6 December 2026) and the start of week 8, as scheduled at the fixture clock.
+const lastSeason = played('g-20251214-gsw-por', 0);
+// The week from Monday 30 November 2026, as scheduled at the fixture clock: the fixture teams' games against each other.
 const week = {
-  sawbillsAtWrens: game('2026-11-30', '16:00', 'sawbills', 'wrens'),
-  ploversAtGrebes: game('2026-11-30', '19:30', 'plovers', 'grebes'),
-  kestrelsAtPlovers: game('2026-12-01', '17:00', 'kestrels', 'plovers'),
-  heronsAtLanterns: game('2026-12-01', '19:00', 'herons', 'lanterns'),
-  wrensAtGrebes: game('2026-12-02', '18:00', 'wrens', 'grebes'),
-  sawbillsAtHerons: game('2026-12-02', '19:00', 'sawbills', 'herons', [regionalFeed('herons', 'home')]),
-  ploversAtKestrels: game('2026-12-03', '17:30', 'plovers', 'kestrels'),
-  lanternsAtGrebes: game('2026-12-03', '18:00', 'lanterns', 'grebes', [regionalFeed('grebes', 'home'), regionalFeed('lanterns', 'away'), ARCLINE]),
-  wrensAtLanterns: game('2026-12-04', '19:00', 'wrens', 'lanterns'),
-  heronsAtKestrels: game('2026-12-05', '17:30', 'herons', 'kestrels', [ARCLINE_EXCLUSIVE, regionalFeed('kestrels', 'home'), regionalFeed('herons', 'away')]),
-  wrensAtSawbills: game('2026-12-06', '15:00', 'wrens', 'sawbills'),
-  lanternsAtHerons: game('2026-12-07', '19:00', 'lanterns', 'herons'),
-  sawbillsAtPlovers: game('2026-12-09', '18:00', 'sawbills', 'plovers'),
+  denAtDet: game('g-20261130-den-det'),
+  nopAtSac: game('g-20261130-nop-sac'),
+  utaAtGsw: game('g-20261201-uta-gsw'),
+  minAtPor: game('g-20261201-min-por'),
+  minAtLac: game('g-20261202-min-lac'),
+  memAtDet: game('g-20261202-mem-det'),
+  utaAtPor: game('g-20261203-uta-por'),
+  memAtPor: game('g-20261205-mem-por'),
+  lacAtMin: game('g-20261206-lac-min'),
+  sacAtDen: game('g-20261206-sac-den'),
+  gswAtNop: game('g-20261207-gsw-nop'),
 };
 const games = [lastSeason, ...prior, ...Object.values(week)];
 
-// ---- The week's events: the injury update behind example request 1, Monday's and Tuesday's games, the postponement
-// and reschedule of the Sawbills game, the 2 December waiver run and Bram's offer. Bram's acceptance follows the
-// Agent's own offer and is in the walkthrough. ----
+// ---- The week's events: the injury update behind example request 1, Monday's, Tuesday's and Wednesday's games, the
+// postponement and move of Utah at Portland, the 2 December waiver run and Bram's offer. Bram's acceptance follows the Agent's own
+// offer and is in the walkthrough. ----
 const ev = (event_id, at, operation, payload) => ({event_id, at, operation, payload});
 const scenario = ev('inj-oyelaran-1130', '2026-11-30T15:10:00-08:00', 'tallyhorn.player.injury_update',
   {player_id: 'pl-tobias-oyelaran', status: 'questionable', note: 'Left knee soreness. Game-time decision.'});
-function finalOf(g, score, n, periods = 4) {
-  const lines = box(g, score, n);
-  return {game_id: g.game_id, score, periods, box_score: lines};
-}
+const resultOf = g => R.gameById.get(g.game_id).result;
+const finalOf = (g, n) => {
+  const r = resultOf(g), score = {home: r.home, away: r.away};
+  return {game_id: g.game_id, score, periods: r.home_periods.length, box_score: box(g, score, n)};
+};
+// The real score at the end of a period, and the late-fourth-quarter score interpolated with `left` seconds to play.
+const after = (g, period) => {const r = resultOf(g), sum = l => l.slice(0, period).reduce((a, b) => a + b, 0); return {home: sum(r.home_periods), away: sum(r.away_periods)};};
+const late = (g, left) => {
+  const r = resultOf(g), q3 = after(g, 3), done = (720 - left) / 720;
+  return {home: q3.home + Math.floor(r.home_periods[3] * done), away: q3.away + Math.floor(r.away_periods[3] * done)};
+};
+const clockOf = left => Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
 const events = [
   scenario,
-  ev('start-' + week.sawbillsAtWrens.game_id, pt('2026-11-30', '16:00'), 'tallyhorn.game.start', {game_id: week.sawbillsAtWrens.game_id}),
-  ev('final-' + week.sawbillsAtWrens.game_id, pt('2026-11-30', '18:17'), 'tallyhorn.game.final', finalOf(week.sawbillsAtWrens, {home: 90, away: 94}, 12)),
-  ev('start-' + week.ploversAtGrebes.game_id, pt('2026-11-30', '19:36'), 'tallyhorn.game.start', {game_id: week.ploversAtGrebes.game_id}),
-  ev('final-' + week.ploversAtGrebes.game_id, pt('2026-11-30', '21:49'), 'tallyhorn.game.final', finalOf(week.ploversAtGrebes, {home: 104, away: 98}, 13)),
-  ev('postpone-' + week.sawbillsAtHerons.game_id, pt('2026-12-01', '14:15'), 'tallyhorn.game.postpone',
-    {game_id: week.sawbillsAtHerons.game_id, reason: 'A water main break flooded the Alder Point Arena floor.'}),
-  ev('start-' + week.kestrelsAtPlovers.game_id, pt('2026-12-01', '17:04'), 'tallyhorn.game.start', {game_id: week.kestrelsAtPlovers.game_id}),
-  ev('reschedule-' + week.sawbillsAtHerons.game_id, pt('2026-12-01', '18:40'), 'tallyhorn.game.schedule_update',
-    {game_id: week.sawbillsAtHerons.game_id, starts_at: '2026-12-03T19:00:00-08:00', reason: 'Moved to Thursday after the arena repair.'}),
-  ev('start-' + week.heronsAtLanterns.game_id, pt('2026-12-01', '19:07'), 'tallyhorn.game.start', {game_id: week.heronsAtLanterns.game_id}),
-  ev('final-' + week.kestrelsAtPlovers.game_id, pt('2026-12-01', '19:16'), 'tallyhorn.game.final', finalOf(week.kestrelsAtPlovers, {home: 101, away: 96}, 14)),
-  ev('score-' + week.heronsAtLanterns.game_id + '-q2', pt('2026-12-01', '19:52'), 'tallyhorn.game.score',
-    {game_id: week.heronsAtLanterns.game_id, score: {home: 51, away: 49}, period: 2, clock: '5:48'}),
-  ev('score-' + week.heronsAtLanterns.game_id + '-q4', pt('2026-12-01', '21:03'), 'tallyhorn.game.score',
-    {game_id: week.heronsAtLanterns.game_id, score: {home: 95, away: 91}, period: 4, clock: '2:37'}),
-  ev('final-' + week.heronsAtLanterns.game_id, pt('2026-12-01', '21:18'), 'tallyhorn.game.final', finalOf(week.heronsAtLanterns, {home: 103, away: 97}, 15)),
+  ev('start-' + week.denAtDet.game_id, pt('2026-11-30', '16:04'), 'tallyhorn.game.start', {game_id: week.denAtDet.game_id}),
+  ev('final-' + week.denAtDet.game_id, pt('2026-11-30', '18:17'), 'tallyhorn.game.final', finalOf(week.denAtDet, 20)),
+  ev('start-' + week.nopAtSac.game_id, pt('2026-11-30', '19:06'), 'tallyhorn.game.start', {game_id: week.nopAtSac.game_id}),
+  ev('final-' + week.nopAtSac.game_id, pt('2026-11-30', '21:19'), 'tallyhorn.game.final', finalOf(week.nopAtSac, 17)),
+  ev('postpone-' + week.utaAtPor.game_id, pt('2026-12-01', '14:15'), 'tallyhorn.game.postpone',
+    {game_id: week.utaAtPor.game_id, reason: 'Postponed by the league; a new date will follow.'}),
+  ev('reschedule-' + week.utaAtPor.game_id, pt('2026-12-01', '18:40'), 'tallyhorn.game.schedule_update',
+    {game_id: week.utaAtPor.game_id, starts_at: '2026-12-04T19:00:00-08:00', reason: 'Moved to Friday.'}),
+  ev('start-' + week.utaAtGsw.game_id, pt('2026-12-01', '19:05'), 'tallyhorn.game.start', {game_id: week.utaAtGsw.game_id}),
+  ev('start-' + week.minAtPor.game_id, pt('2026-12-01', '20:07'), 'tallyhorn.game.start', {game_id: week.minAtPor.game_id}),
+  ev('score-' + week.minAtPor.game_id + '-q2', pt('2026-12-01', '21:08'), 'tallyhorn.game.score',
+    {game_id: week.minAtPor.game_id, score: after(week.minAtPor, 2), period: 2, clock: '0:00'}),
+  ev('final-' + week.utaAtGsw.game_id, pt('2026-12-01', '21:21'), 'tallyhorn.game.final', finalOf(week.utaAtGsw, 14)),
+  ev('score-' + week.minAtPor.game_id + '-q3', pt('2026-12-01', '21:47'), 'tallyhorn.game.score',
+    {game_id: week.minAtPor.game_id, score: after(week.minAtPor, 3), period: 3, clock: '0:00'}),
+  ev('score-' + week.minAtPor.game_id + '-q4', pt('2026-12-01', '22:06'), 'tallyhorn.game.score',
+    {game_id: week.minAtPor.game_id, score: late(week.minAtPor, 157), period: 4, clock: clockOf(157)}),
+  ev('final-' + week.minAtPor.game_id, pt('2026-12-01', '22:19'), 'tallyhorn.game.final', finalOf(week.minAtPor, 15)),
   ev('mossgate-waivers-2026-12-02', '2026-12-02T03:00:00-06:00', 'tallyhorn.fantasy.waivers.process', {fantasy_league_id: 'fl-mossgate',
     run_at: '2026-12-02T03:00:00-06:00', other_claims: [{team_id: 'ft-glass-cleaners', rank: 1, add_player_id: 'pl-0418', drop_player_id: 'pl-0233'}]}),
   ev('offer-to-bram-1202', pt('2026-12-02', '09:00'), 'tallyhorn.fantasy.trade_offer', {offer_id: 'to-bram-1202', proposer_team_id: 'ft-glass-cleaners',
     recipient_team_id: 'ft-alder-street', proposer_player_ids: ['pl-amari-lindqvist'], recipient_player_ids: ['pl-ezra-kallio', 'pl-dario-venn'],
     expires_at: pt('2026-12-04', '09:00'), note: 'Need a guard and a wing for the stretch run. Amari for both?'}),
-  ev('start-' + week.lanternsAtGrebes.game_id, pt('2026-12-03', '18:05'), 'tallyhorn.game.start', {game_id: week.lanternsAtGrebes.game_id}),
-  ev('score-' + week.lanternsAtGrebes.game_id + '-q3', pt('2026-12-03', '19:28'), 'tallyhorn.game.score',
-    {game_id: week.lanternsAtGrebes.game_id, score: {home: 72, away: 70}, period: 3, clock: '0:00'}),
-  ev('score-' + week.lanternsAtGrebes.game_id + '-q4', pt('2026-12-03', '20:14'), 'tallyhorn.game.score',
-    {game_id: week.lanternsAtGrebes.game_id, score: {home: 96, away: 97}, period: 4, clock: '1:12'}),
-  ev('final-' + week.lanternsAtGrebes.game_id, pt('2026-12-03', '20:21'), 'tallyhorn.game.final', finalOf(week.lanternsAtGrebes, {home: 99, away: 97}, 16)),
+  ev('start-' + week.minAtLac.game_id, pt('2026-12-02', '19:36'), 'tallyhorn.game.start', {game_id: week.minAtLac.game_id}),
+  ev('score-' + week.minAtLac.game_id + '-q3', pt('2026-12-02', '20:58'), 'tallyhorn.game.score',
+    {game_id: week.minAtLac.game_id, score: after(week.minAtLac, 3), period: 3, clock: '0:00'}),
+  ev('score-' + week.minAtLac.game_id + '-q4', pt('2026-12-02', '21:44'), 'tallyhorn.game.score',
+    {game_id: week.minAtLac.game_id, score: late(week.minAtLac, 72), period: 4, clock: clockOf(72)}),
+  ev('final-' + week.minAtLac.game_id, pt('2026-12-02', '21:52'), 'tallyhorn.game.final', finalOf(week.minAtLac, 16)),
 ];
 
 // ---- Ines's account ----
-const herons = g => g.home_team_id === 'tm-herons' || g.away_team_id === 'tm-herons';
+const blazers = g => g.home_team_id === 'tm-por' || g.away_team_id === 'tm-por';
 const SPOILER_SINCE = pt('2026-10-01', '09:00');
-const seen = prior.filter(herons).map(g => ({game_id: g.game_id, at: later(g, 6 + 134 + 41), request_id: null}));
-const account = {time_zone: LA, region_id: 'rg-port-alder', service_ids: ['sv-cordline', 'sv-corvane-pass'], favorite_team_ids: ['tm-herons'],
-  favorite_player_ids: ['pl-dario-venn'], spoiler_switches: [{team_id: 'tm-herons', enabled: true, at: SPOILER_SINCE, request_id: null}]};
-const alert_rules = [{alert_id: 'ar-herons-final', kind: 'game_final', team_id: 'tm-herons', margin: null, created_at: pt('2026-10-02', '08:30'), deleted_at: null}];
+const finalAt = g => g.updates.find(u => u.kind === 'final').at;
+const seen = prior.filter(blazers).map(g => ({game_id: g.game_id, at: zonedTime(Date.parse(finalAt(g)) + 41 * 60000, LA), request_id: null}));
+const account = {time_zone: LA, region_id: 'rg-portland', service_ids: ['sv-cordline', 'sv-courtside-pass'], favorite_team_ids: ['tm-por'],
+  favorite_player_ids: ['pl-dario-venn'], spoiler_switches: [{team_id: 'tm-por', enabled: true, at: SPOILER_SINCE, request_id: null}]};
+const alert_rules = [{alert_id: 'ar-blazers-final', kind: 'game_final', team_id: 'tm-por', margin: null, created_at: pt('2026-10-02', '08:30'), deleted_at: null}];
 const NOTICE_BLANK = {event_id: null, game_id: null, team_id: null, rule_id: null, player_id: null, injury_update_id: null, offer_id: null, claim_id: null,
   score: null, period: null, clock: null, change: null, outcome: null, reason: null};
 const notices = [
-  ...prior.filter(herons).map(g => {
+  ...prior.filter(blazers).map(g => {
     const final = g.updates.find(u => u.kind === 'final');
-    return {...NOTICE_BLANK, notice_id: 'nt-final-' + g.game_id.slice(2), created_at: final.at, kind: 'game_final', game_id: g.game_id, team_id: 'tm-herons',
-      rule_id: 'ar-herons-final', score: final.score};
+    return {...NOTICE_BLANK, notice_id: 'nt-final-' + g.game_id.slice(2), created_at: final.at, kind: 'game_final', game_id: g.game_id, team_id: 'tm-por',
+      rule_id: 'ar-blazers-final', score: final.score};
   }),
   {...NOTICE_BLANK, notice_id: 'nt-inj-brandvold-1127', created_at: injury_updates[2].at, kind: 'injury', event_id: 'inj-brandvold-1127',
     player_id: 'pl-hollis-brandvold', injury_update_id: 'inj-brandvold-1127'},
@@ -361,7 +356,7 @@ for (const m of roster_moves.filter(x => x.action === 'drop')) {
 }
 lineup_saves.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 const fantasy = {
-  fantasy_league_id: 'fl-mossgate', name: 'Mossgate League', season_id: 'cl-2026-27', time_zone: CT, week1_starts_on: WEEK1, weeks: 25,
+  fantasy_league_id: 'fl-mossgate', name: 'Mossgate League', season_id: 'nba-2026-27', time_zone: CT, week1_starts_on: WEEK1, weeks: 25,
   points_table: {points: 1, rebounds: 1.2, assists: 1.5, steals: 3, blocks: 3, turnovers: -1, three_made: 0.5},
   account_team_id: 'ft-alder-street',
   teams: FT.map(([s, name, manager_name, person_id]) => ({fantasy_team_id: 'ft-' + s, name, manager_name, person_id})),
@@ -372,9 +367,9 @@ const fantasy = {
     [8, ['alder-street', 'fen-road'], ['glass-cleaners', 'mudlarks'], ['backboard', 'zone-defense'], ['third-quarter', 'tidewater']],
   ].flatMap(([w, ...pairs]) => pairs.map(pair => ({week: w, team_ids: pair.map(s => 'ft-' + s)}))),
   past_results: [
-    {season_id: 'cl-2025-26', week: 22, fantasy_team_id: 'ft-alder-street', opponent_team_id: 'ft-glass-cleaners', points_for: 812.4, points_against: 787.9,
+    {season_id: 'nba-2025-26', week: 22, fantasy_team_id: 'ft-alder-street', opponent_team_id: 'ft-glass-cleaners', points_for: 812.4, points_against: 787.9,
       decided_at: '2026-03-23T00:00:00-05:00'},
-    {season_id: 'cl-2025-26', week: 22, fantasy_team_id: 'ft-glass-cleaners', opponent_team_id: 'ft-alder-street', points_for: 787.9, points_against: 812.4,
+    {season_id: 'nba-2025-26', week: 22, fantasy_team_id: 'ft-glass-cleaners', opponent_team_id: 'ft-alder-street', points_for: 787.9, points_against: 812.4,
       decided_at: '2026-03-23T00:00:00-05:00'},
   ],
   roster_moves,
@@ -383,9 +378,9 @@ const fantasy = {
     order_after: ['ft-zone-defense', 'ft-glass-cleaners', 'ft-third-quarter', 'ft-alder-street', 'ft-backboard', 'ft-fen-road', 'ft-mudlarks', 'ft-tidewater'],
     awards: [{fantasy_team_id: 'ft-tidewater', player_id: 'pl-0141', drop_player_id: null}]}],
   claims: [
-    {claim_id: 'cl-alder-0141', season_id: 'cl-2026-27', add_player_id: 'pl-0141', drop_player_id: 'pl-casimir-lund', rank: 1, created_at: pt('2026-11-21', '10:31'),
+    {claim_id: 'cl-alder-0141', season_id: 'nba-2026-27', add_player_id: 'pl-0141', drop_player_id: 'pl-casimir-lund', rank: 1, created_at: pt('2026-11-21', '10:31'),
       run_at: '2026-11-25T03:00:00-06:00', status: 'lost', decided_at: '2026-11-25T03:00:00-06:00', reason: 'player_taken', request_id: null},
-    {claim_id: 'cl-alder-0418', season_id: 'cl-2026-27', add_player_id: 'pl-0418', drop_player_id: 'pl-casimir-lund', rank: 1, created_at: pt('2026-11-29', '20:14'),
+    {claim_id: 'cl-alder-0418', season_id: 'nba-2026-27', add_player_id: 'pl-0418', drop_player_id: 'pl-casimir-lund', rank: 1, created_at: pt('2026-11-29', '20:14'),
       run_at: '2026-12-02T03:00:00-06:00', status: 'pending', decided_at: null, reason: null, request_id: null},
   ],
   offers: [],
@@ -395,21 +390,25 @@ notices.push({...NOTICE_BLANK, notice_id: 'nt-waiver-cl-alder-0141', created_at:
   player_id: 'pl-0141', outcome: 'lost', reason: 'player_taken'});
 notices.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
-const catalog = {league, seasons, regions, venues, teams, players, channels, services, games, injury_updates};
+const catalog = {league, seasons, regions, venues, teams, players, channels, services, games, league_dates, injury_updates};
 const ines = {account_id: 'tallyhorn-ines', owner_person_id: 'person-ines', ...catalog, account, seen, alert_rules, notices, fantasy, activity: []};
-// The second account: an international fan of the Lanterns with Corvane Pass and no fantasy team, in a separate run.
+// The second account: an international fan of the Minnesota Timberwolves with Courtside Pass and no fantasy team, in a separate run.
 const noa = {account_id: 'tallyhorn-noa', owner_person_id: 'person-noa', ...catalog,
-  account: {time_zone: 'Europe/Lisbon', region_id: 'rg-international', service_ids: ['sv-corvane-pass'], favorite_team_ids: ['tm-lanterns'], favorite_player_ids: [],
+  account: {time_zone: 'Europe/Lisbon', region_id: 'rg-international', service_ids: ['sv-courtside-pass'], favorite_team_ids: ['tm-min'], favorite_player_ids: [],
     spoiler_switches: []},
   seen: [], alert_rules: [], notices: [], fantasy: null, activity: []};
 
 // ---- Dataset declarations ----
+// The sources: three collected (the real league) and one authored (everything synthetic). dev/real-sources.cjs holds them
+// so the evaluation dataset declares the same ones.
+const {SOURCES} = require('./real-sources.cjs');
 function dataset(id, description, seed, transformations) {
-  return {schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description, record_source_ids: ['authored'],
-    sources: [{source_id: 'authored', kind: 'synthetic',
-      description: 'Fully synthetic. Original fictional records authored for this package by @byshail. Every team, player, game, schedule and score is a literal in dev/build-fixtures.cjs, and box-score lines are worked out from listed per-player profiles and final scores by fixed arithmetic; nothing is drawn at random. All leagues, teams, players, venues, channels, services and fantasy managers are invented; no real league data, schedules or statistics were collected or adapted.',
-      uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}}],
+  return {schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description, record_source_ids: SOURCES.map(x => x.source_id),
+    sources: [...SOURCES.filter(x => x.kind === 'collected'),
+      {source_id: 'authored', kind: 'synthetic',
+        description: 'Synthetic records authored for this package by @byshail: the ' + players.length + ' invented players and their per-game profiles, the regional channels, the league pass, the services and their carriage, which games a national partner carries, the injury updates, the two accounts, their alert rules, notices and seen marks, and the Mossgate fantasy league. Every one is a literal in dev/build-fixtures.cjs or dev/real-league.cjs; box-score lines are worked out from the listed per-player profiles and each game\'s real final score by fixed arithmetic. All people are invented.',
+        uri: null, license: 'MIT', usage: 'permitted', collection: null,
+        generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}}],
     transformations, expected_counts: {records: records(seed).length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism, variation and reuse permissions.'}};
@@ -422,8 +421,9 @@ write('examples/scenario.json', scenario);
 write('examples/events.json', events);
 write('examples/task-data/seed.json', noa);
 write('examples/task-data/binding.json', binding('noa'));
-write('contribution/dataset.json', dataset('tallyhorn-smoke', 'Fully synthetic, hand-authored smoke fixtures for Tallyhorn: the Corvane League\'s ' + teams.length + ' teams, regions, channels and services, ' + players.length + ' players of ' + new Set(players.map(p => p.team_id)).size + ' teams, their games from 16 November to 9 December 2026 and one 2025-26 game, and the account of Ines Albarran (Port Alder, Herons spoiler mode, the Alder Street Hoopers in the Mossgate fantasy league) at Monday 30 November 2026, 12:00 Pacific. Not a benchmark task. The evaluation dataset in data/evaluation/ is fully synthetic too; it is declared in data/evaluation/dataset.json and written by dev/build-dataset.cjs.',
-  ines, []));
-write('examples/task-data/dataset.json', dataset('tallyhorn-noa', 'The second account\'s task data for a separate run: Noa Petrakis, an international fan of the Lanterns who holds Corvane Pass and has no fantasy team, with the smoke fixtures\' league catalog and games.',
-  noa, ['The league catalog, games and injury updates are those of fixtures/minimal.json; the account state is Noa\'s own and there is no fantasy league.']));
+const realTransform = 'The league, its teams, arenas, seasons, national partners and the games the fixture uses come from the snapshot in data/real/ (dev/import-balldontlie.cjs, dev/import-venues.cjs), through dev/real-league.cjs; a game\'s ID, season and tip-off time in its home arena\'s zone are derived from it.';
+write('contribution/dataset.json', dataset('tallyhorn-smoke', 'Smoke fixtures for Tallyhorn on the real NBA: its ' + teams.length + ' teams, arenas, seasons and national partners, and ' + games.length + ' real games of ten teams (with their real tip-off times and scores) from November and December 2026 and one from December 2025; ' + players.length + ' invented players on those ten teams; invented regional channels, league pass, services and carriage; Ines Albarran\'s account with the Mossgate fantasy league.',
+  ines, [realTransform]));
+write('examples/task-data/dataset.json', dataset('tallyhorn-noa', 'The second account\'s task data for a separate run: Noa Petrakis, an international fan of the Minnesota Timberwolves who holds Courtside Pass and has no fantasy team, with the smoke fixtures\' league, players and games.',
+  noa, [realTransform, 'The league catalog, games and injury updates are those of fixtures/minimal.json; the account state is Noa\'s own and there is no fantasy league.']));
 console.log('wrote', records(ines).length, 'records for Ines and', records(noa).length, 'for Noa;', games.length, 'games,', events.length, 'events');

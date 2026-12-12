@@ -1,23 +1,23 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {ACCEPT, HIDDEN_GAME, LEAGUE_EVENTS, MONDAY_LATE, WAIVERS, WEDNESDAY_8AM, at, benched, binding, byId, byTime, claim, event, events, everyRead, fixture, seedValid, flipped, game, ids, inLineup, laterRun, laterSeed, lineup, minimal, move, noaBinding, noaSeed, notice, notices, offerOf, order, plugin, rosterIds, scenario, seededOffer, slotOf, through, toolReads, tools, unchanged, SAWBILLS_GAME, SATURDAY_GAME, MONDAY_EARLY, THURSDAY_LANTERNS, OFFER, W07, WEDNESDAY_NOON} = require('./scenario.cjs');
+const {ACCEPT, HIDDEN_GAME, LEAGUE_EVENTS, MONDAY_GAME, WAIVERS, WEDNESDAY_8AM, at, benched, binding, byId, byTime, claim, event, events, everyRead, fixture, seedValid, flipped, game, ids, inLineup, laterRun, laterSeed, lineup, minimal, move, noaBinding, noaSeed, notice, notices, offerOf, order, plugin, rosterIds, scenario, seededOffer, slotOf, through, toolReads, tools, unchanged, UTAH_GAME, SATURDAY_GAME, MONDAY_EARLY, CLOSE_GAME, OFFER, W07, WEDNESDAY_NOON} = require('./scenario.cjs');
 
 // ---- Acceptance table, W1: T01 and T02 ----
-test('T01: game.start, two game.score events and game.final move Herons at Lanterns from scheduled to final with a box score that adds up', () => {
-  const f = through(fixture(), '2026-12-01T19:00:00-08:00');
+test('T01: game.start, three game.score events and game.final move Timberwolves at Trail Blazers from scheduled to final with a box score that adds up', () => {
+  const f = through(fixture(), '2026-12-01T20:00:00-08:00');
   const scheduled = game(f, HIDDEN_GAME);
   assert.deepEqual([scheduled.status, scheduled.score, scheduled.period, scheduled.clock, scheduled.winner_team_id], ['scheduled', null, null, null, null]);
-  assert.equal(scheduled.local_starts_at, '2026-12-01T19:00:00-08:00');
-  assert.equal(scheduled.starts_at, '2026-12-02T03:00:00Z');
+  assert.equal(scheduled.local_starts_at, '2026-12-01T20:00:00-08:00');
+  assert.equal(scheduled.starts_at, '2026-12-02T04:00:00Z');
   assert.equal(scheduled.fantasy_week, 7);
-  assert.deepEqual(scheduled.feeds.map(x => [x.channel_name, x.feed, x.exclusive]), [['Bayline Sports', 'home', false], ['Alder Sports Network', 'away', false]]);
+  assert.deepEqual(scheduled.feeds.map(x => [x.channel_name, x.feed, x.exclusive]), [['Baseline Trail Blazers', 'home', false], ['Baseline Timberwolves', 'away', false]]);
   const rows = f.data.activity.length;
-  const steps = ['start-' + HIDDEN_GAME, 'score-' + HIDDEN_GAME + '-q2', 'score-' + HIDDEN_GAME + '-q4', 'final-' + HIDDEN_GAME];
+  const steps = ['start-' + HIDDEN_GAME, 'score-' + HIDDEN_GAME + '-q2', 'score-' + HIDDEN_GAME + '-q3', 'score-' + HIDDEN_GAME + '-q4', 'final-' + HIDDEN_GAME];
   const seen = [];
   for (const id of steps) {
     f.event(event(id));
-    // Ines has spoiler mode on for the Herons and has not seen this game, so the default read withholds its result.
+    // Ines has spoiler mode on for the Trail Blazers and has not seen this game, so the default read withholds its result.
     const shown = game(f, HIDDEN_GAME), all = game(f, HIDDEN_GAME, {include_hidden: true});
     assert.deepEqual([shown.hidden, shown.result_withheld, shown.score, shown.period, shown.clock, shown.winner_team_id, shown.box_score],
       [true, true, null, null, null, null, null]);
@@ -27,12 +27,13 @@ test('T01: game.start, two game.score events and game.final move Herons at Lante
   }
   assert.deepEqual(seen, [
     ['in_progress', {home: 0, away: 0}, 1, '12:00'],
-    ['in_progress', {home: 51, away: 49}, 2, '5:48'],
-    ['in_progress', {home: 95, away: 91}, 4, '2:37'],
-    ['final', {home: 103, away: 97}, 4, '0:00'],
+    ['in_progress', {home: 59, away: 59}, 2, '0:00'],
+    ['in_progress', {home: 86, away: 87}, 3, '0:00'],
+    ['in_progress', {home: 100, away: 107}, 4, '2:37'],
+    ['final', {home: 104, away: 113}, 4, '0:00'],
   ]);
   const final = game(f, HIDDEN_GAME, {include_hidden: true});
-  assert.equal(final.winner_team_id, 'tm-lanterns');
+  assert.equal(final.winner_team_id, 'tm-min');
   // The box score adds up: each side's lines sum to its totals and to the final score.
   for (const side of ['home', 'away']) {
     const b = final.box_score[side];
@@ -40,35 +41,35 @@ test('T01: game.start, two game.score events and game.final move Herons at Lante
     assert.equal(b.totals.points, final.score[side]);
     for (const l of b.lines) assert.equal(l.points, 2 * l.fg_made + l.three_made + l.ft_made);
   }
-  assert.equal(final.box_score.home.team_id, 'tm-lanterns');
-  assert.ok(byId(final.box_score.home.lines, 'player_id', 'pl-amari-lindqvist').fantasy_points > 0);
+  assert.equal(final.box_score.home.team_id, 'tm-por');
+  assert.ok(byId(final.box_score.away.lines, 'player_id', 'pl-amari-lindqvist').fantasy_points > 0);
   // One activity row per applied event, by the event actor.
   assert.deepEqual(f.data.activity.slice(rows).map(r => [r.actor, r.action, r.object_id, r.event_id]),
-    steps.map((id, i) => ['event', ['tallyhorn.game.start', 'tallyhorn.game.score', 'tallyhorn.game.score', 'tallyhorn.game.final'][i], HIDDEN_GAME, id]));
-  // A game the account does not hide shows its live score by default: Lanterns at Grebes on Thursday night.
+    steps.map((id, i) => ['event', ['tallyhorn.game.start', 'tallyhorn.game.score', 'tallyhorn.game.score', 'tallyhorn.game.score', 'tallyhorn.game.final'][i], HIDDEN_GAME, id]));
+  // A game the account does not hide shows its live score by default: Timberwolves at Clippers on Wednesday night.
   const g = fixture();
-  through(g, '2026-12-03T20:15:00-08:00');
-  const live = game(g, THURSDAY_LANTERNS);
-  assert.deepEqual([live.status, live.hidden, live.score, live.period, live.clock], ['in_progress', false, {home: 96, away: 97}, 4, '1:12']);
+  through(g, '2026-12-02T21:45:00-08:00');
+  const live = game(g, CLOSE_GAME);
+  assert.deepEqual([live.status, live.hidden, live.score, live.period, live.clock], ['in_progress', false, {home: 119, away: 120}, 4, '1:12']);
 });
 
-test('T01: game.postpone then game.schedule_update make the Sawbills game rescheduled for Thursday, keeping its Wednesday original_starts_at', () => {
+test('T01: game.postpone then game.schedule_update make the Utah game rescheduled for Friday, keeping its Thursday original_starts_at', () => {
   const f = through(fixture(), '2026-12-01T14:15:00-08:00');
-  const postponed = game(f, SAWBILLS_GAME);
-  assert.deepEqual([postponed.status, postponed.local_starts_at, postponed.original_starts_at], ['postponed', '2026-12-02T19:00:00-08:00', null]);
-  assert.equal(postponed.postponement_reason, 'A water main break flooded the Alder Point Arena floor.');
+  const postponed = game(f, UTAH_GAME);
+  assert.deepEqual([postponed.status, postponed.local_starts_at, postponed.original_starts_at], ['postponed', '2026-12-03T19:00:00-08:00', null]);
+  assert.equal(postponed.postponement_reason, 'Postponed by the league; a new date will follow.');
   through(f, '2026-12-01T18:40:00-08:00');
-  const moved = game(f, SAWBILLS_GAME);
+  const moved = game(f, UTAH_GAME);
   assert.equal(moved.status, 'rescheduled');
-  assert.equal(moved.local_starts_at, '2026-12-03T19:00:00-08:00');
-  assert.equal(moved.starts_at, '2026-12-04T03:00:00Z');
-  assert.equal(moved.local_original_starts_at, '2026-12-02T19:00:00-08:00');
-  assert.equal(moved.original_starts_at, '2026-12-03T03:00:00Z');
-  assert.deepEqual(moved.feeds.map(x => x.channel_name), ['Alder Sports Network']);
+  assert.equal(moved.local_starts_at, '2026-12-04T19:00:00-08:00');
+  assert.equal(moved.starts_at, '2026-12-05T03:00:00Z');
+  assert.equal(moved.local_original_starts_at, '2026-12-03T19:00:00-08:00');
+  assert.equal(moved.original_starts_at, '2026-12-04T03:00:00Z');
+  assert.deepEqual(moved.feeds.map(x => x.channel_name), ['Baseline Trail Blazers']);
   assert.equal(moved.fantasy_week, 7);
   // A rescheduled game starts like a scheduled one.
-  f.event({event_id: 'start-thursday', at: '2026-12-03T19:05:00-08:00', operation: 'tallyhorn.game.start', payload: {game_id: SAWBILLS_GAME}});
-  assert.equal(game(f, SAWBILLS_GAME, {include_hidden: true}).status, 'in_progress');
+  f.event({event_id: 'start-friday', at: '2026-12-04T19:05:00-08:00', operation: 'tallyhorn.game.start', payload: {game_id: UTAH_GAME}});
+  assert.equal(game(f, UTAH_GAME, {include_hidden: true}).status, 'in_progress');
 });
 
 test('T01: after env.advance_time past a game\'s start with no start event, the game still reads scheduled, and nothing is written', () => {
@@ -78,7 +79,7 @@ test('T01: after env.advance_time past a game\'s start with no start event, the 
   assert.deepEqual([g.status, g.score, g.local_starts_at], ['scheduled', null, '2026-11-30T16:00:00-08:00']);
   assert.deepEqual(f.data, data, 'Time passing writes nothing, so no activity row either');
   assert.equal(f.revision, revision + 1, 'env.advance_time raises the version');
-  assert.deepEqual(ids(f.call('tallyhorn.games.list', {date: '2026-11-30', status: ['scheduled']}).games, 'game_id'), [MONDAY_EARLY, MONDAY_LATE]);
+  assert.deepEqual(ids(f.call('tallyhorn.games.list', {date: '2026-11-30', status: ['scheduled']}).games, 'game_id'), [MONDAY_EARLY, MONDAY_GAME]);
 });
 
 test('T02: a score for a scheduled game and a start for a final game fail with invalid_transition and change nothing', () => {
@@ -98,9 +99,9 @@ test('T02: a score for a scheduled game and a start for a final game fail with i
     {code: 'invalid_transition'});
   const postponed = through(fixture(), '2026-12-01T15:00:00-08:00');
   unchanged(postponed, () => postponed.event({event_id: 'score-postponed', at: '2026-12-01T15:00:00-08:00', operation: 'tallyhorn.game.score',
-    payload: {game_id: SAWBILLS_GAME, score: {home: 2, away: 0}, period: 1, clock: '11:20'}}), {code: 'invalid_transition'});
+    payload: {game_id: UTAH_GAME, score: {home: 2, away: 0}, period: 1, clock: '11:20'}}), {code: 'invalid_transition'});
   unchanged(postponed, () => postponed.event({event_id: 'start-postponed', at: '2026-12-01T15:00:00-08:00', operation: 'tallyhorn.game.start',
-    payload: {game_id: SAWBILLS_GAME}}), {code: 'invalid_transition'});
+    payload: {game_id: UTAH_GAME}}), {code: 'invalid_transition'});
   // A failed event stores no receipt: the same event ID commits once it is valid.
   f.event({...score, at: '2026-12-05T17:40:00-08:00', event_id: 'start-saturday', operation: 'tallyhorn.game.start', payload: {game_id: SATURDAY_GAME}});
   f.event({...score, at: '2026-12-05T17:41:00-08:00'});
@@ -113,11 +114,11 @@ test('T02 controls: unknown records are target_not_found for events and not_foun
   unchanged(f, () => f.event({event_id: 'x1', at, operation: 'tallyhorn.game.start', payload: {game_id: 'g-20261201-pah-cbx'}}), {code: 'target_not_found'});
   unchanged(f, () => f.event({event_id: 'x2', at, operation: 'tallyhorn.player.injury_update', payload: {player_id: 'pl-nobody', status: 'out'}}), {code: 'target_not_found'});
   unchanged(f, () => f.event({event_id: 'x3', at, operation: 'tallyhorn.game.schedule_update', payload: {game_id: SATURDAY_GAME, venue_id: 'v-nowhere'}}), {code: 'target_not_found'});
-  // A regional channel as the national feed, and Corvane Pass listed as a feed.
+  // A regional channel as the national feed, and Courtside Pass listed as a feed.
   unchanged(f, () => f.event({event_id: 'x4', at, operation: 'tallyhorn.game.schedule_update', payload: {game_id: SATURDAY_GAME,
-    feeds: [{channel_id: 'ch-asn', feed: 'national', exclusive: true}]}}), {code: 'invalid_event'});
+    feeds: [{channel_id: 'ch-baseline-por', feed: 'national', exclusive: true}]}}), {code: 'invalid_event'});
   unchanged(f, () => f.event({event_id: 'x5', at, operation: 'tallyhorn.game.schedule_update', payload: {game_id: SATURDAY_GAME,
-    feeds: [{channel_id: 'ch-corvane-pass', feed: 'home', exclusive: false}]}}), {code: 'invalid_event'});
+    feeds: [{channel_id: 'ch-courtside-pass', feed: 'home', exclusive: false}]}}), {code: 'invalid_event'});
   // Box scores: points that do not add up to the score, and a line for a player on neither team.
   const final = event('final-' + HIDDEN_GAME);
   const short = structuredClone(final);
@@ -143,25 +144,25 @@ test('T02 controls: unknown records are target_not_found for events and not_foun
 test('W1 reads: standings, team page, player page and games before the current season', () => {
   const f = fixture();
   const {league, standings} = f.call('tallyhorn.league.get', {});
-  assert.deepEqual([league.name, league.time_zone, league.current_season_id, standings.season_id], ['Corvane League', 'America/Chicago', 'cl-2026-27', 'cl-2026-27']);
-  assert.equal(standings.teams.length, 12);
-  assert.deepEqual(standings.teams.map(r => r.rank), [...Array(12).keys()].map(i => i + 1));
-  const herons = byId(standings.teams.map(r => ({...r, team_id: r.team.team_id})), 'team_id', 'tm-herons');
-  assert.deepEqual([herons.wins, herons.losses, herons.home_wins, herons.away_losses, herons.streak, herons.games_behind], [3, 1, 2, 1, 'W1', 0]);
-  const team = f.call('tallyhorn.teams.get', {team_id: 'tm-herons'}).team;
-  assert.equal(team.regional_channel.name, 'Alder Sports Network');
-  assert.deepEqual(team.home_region, {region_id: 'rg-port-alder', name: 'Port Alder', kind: 'domestic'});
+  assert.deepEqual([league.name, league.time_zone, league.current_season_id, standings.season_id], ['NBA', 'America/New_York', 'nba-2026-27', 'nba-2026-27']);
+  assert.equal(standings.teams.length, 30);
+  assert.deepEqual(standings.teams.map(r => r.rank), [...Array(30).keys()].map(i => i + 1));
+  const blazers = byId(standings.teams.map(r => ({...r, team_id: r.team.team_id})), 'team_id', 'tm-por');
+  assert.deepEqual([blazers.wins, blazers.losses, blazers.home_wins, blazers.away_losses, blazers.streak, blazers.games_behind], [2, 2, 2, 2, 'W2', 1]);
+  const team = f.call('tallyhorn.teams.get', {team_id: 'tm-por'}).team;
+  assert.equal(team.regional_channel.name, 'Baseline Trail Blazers');
+  assert.deepEqual(team.home_region, {region_id: 'rg-portland', name: 'Portland', kind: 'domestic'});
   assert.ok(team.schedule.some(g => g.game_id === SATURDAY_GAME));
-  assert.ok(team.schedule.every(g => g.season_id === 'cl-2026-27'));
+  assert.ok(team.schedule.every(g => g.season_id === 'nba-2026-27'));
   // A 2025-26 game keeps its final score and has no box score, and season averages count only 2026-27 games.
-  const old = f.call('tallyhorn.games.get', {game_id: 'g-20260410-cbl-pah'}).game;
-  assert.deepEqual([old.status, old.season_id, old.score, old.box_score], ['final', 'cl-2025-26', {home: 108, away: 101}, null]);
-  const lastSeason = f.call('tallyhorn.teams.get', {team_id: 'tm-herons', season_id: 'cl-2025-26'}).team.record;
+  const old = f.call('tallyhorn.games.get', {game_id: 'g-20251214-gsw-por'}).game;
+  assert.deepEqual([old.status, old.season_id, old.score, old.box_score], ['final', 'nba-2025-26', {home: 136, away: 131}, null]);
+  const lastSeason = f.call('tallyhorn.teams.get', {team_id: 'tm-por', season_id: 'nba-2025-26'}).team.record;
   assert.deepEqual([lastSeason.wins, lastSeason.losses], [1, 0]);
   const dario = f.call('tallyhorn.players.get', {player_id: 'pl-dario-venn'}).player;
   assert.equal(dario.season.games_played, 4);
   assert.equal(dario.game_log.length, 4);
-  assert.ok(dario.game_log.every(r => r.game_id !== 'g-20260410-cbl-pah'));
+  assert.ok(dario.game_log.every(r => r.game_id !== 'g-20251214-gsw-por'));
   assert.deepEqual(dario.fantasy, {status: 'rostered', fantasy_team_id: 'ft-alder-street', fantasy_team_name: 'Alder Street Hoopers', waiver_run_at: null,
     local_waiver_run_at: null});
   // Injury notes are shown as written; history lists the updates made so far.
@@ -174,18 +175,18 @@ test('W1 reads: standings, team page, player page and games before the current s
     [['pl-0418', '2026-12-02T09:00:00Z', '2026-12-02T01:00:00-08:00']]);
   assert.equal(f.call('tallyhorn.players.search', {query: 'jory'}).players[0].fantasy.fantasy_team_id, 'ft-tidewater');
   assert.equal(f.call('tallyhorn.players.search', {query: 'pascal'}).players[0].fantasy.status, 'free_agent');
-  assert.deepEqual(ids(f.call('tallyhorn.players.search', {team_id: 'tm-plovers', position: 'C'}).players, 'player_id'),
+  assert.deepEqual(ids(f.call('tallyhorn.players.search', {team_id: 'tm-nop', position: 'C'}).players, 'player_id'),
     ['pl-casimir-lund', 'pl-gunnar-ilves', 'pl-0179']);
 });
 
 // ---- Acceptance table, W2: T03 and T04 ----
 test('W1 line score: read from the scores recorded at the end of each period and the final; null when an end of period is missing; withheld like the score', () => {
-  // Herons at Lanterns, 103-97, with a score recorded at the end of each of the first three quarters.
+  // Timberwolves at Trail Blazers, 113-104, with a score recorded at the end of each of the first three quarters.
   const start = event('start-' + HIDDEN_GAME), final = event('final-' + HIDDEN_GAME);
   const f = through(fixture(), start.at);
   const end = (period, at, home, away) => ({event_id: 'end-q' + period, at, operation: 'tallyhorn.game.score', payload: {game_id: HIDDEN_GAME, score: {home, away}, period, clock: '0:00'}});
-  for (const e of [end(1, '2026-12-01T19:36:00-08:00', 24, 25), end(2, '2026-12-01T20:06:00-08:00', 54, 52), end(3, '2026-12-01T20:47:00-08:00', 77, 74), final]) f.event(e);
-  const want = {home: [24, 30, 23, 26], away: [25, 27, 22, 23]};
+  for (const e of [end(1, '2026-12-01T20:36:00-08:00', 29, 21), end(2, '2026-12-01T21:06:00-08:00', 59, 59), end(3, '2026-12-01T21:45:00-08:00', 86, 87), final]) f.event(e);
+  const want = {home: [29, 30, 27, 18], away: [21, 38, 28, 26]};
   assert.deepEqual([game(f, HIDDEN_GAME).result_withheld, game(f, HIDDEN_GAME).line_score], [true, null]);
   assert.deepEqual(game(f, HIDDEN_GAME, {include_hidden: true}).line_score, want);
   const listed = args => f.call('tallyhorn.games.list', {date: '2026-12-01', limit: 10, ...args}).games.find(g => g.game_id === HIDDEN_GAME);
@@ -193,86 +194,88 @@ test('W1 line score: read from the scores recorded at the end of each period and
   assert.deepEqual(listed({include_hidden: true}).line_score, want);
   f.call('tallyhorn.games.mark_seen', {id: HIDDEN_GAME});
   assert.deepEqual(game(f, HIDDEN_GAME).line_score, want);
-  // The fixture's own events record live scores during the second and fourth quarters, not at their ends: no line score.
+  // The fixture's own events record the ends of the second and third quarters and a score late in the fourth, but not the
+  // end of the first: no line score.
   const g = through(fixture(), final.at);
   assert.equal(game(g, HIDDEN_GAME, {include_hidden: true}).status, 'final');
   assert.equal(game(g, HIDDEN_GAME, {include_hidden: true}).line_score, null);
   // A game in progress has none.
-  const h = through(fixture(), '2026-12-01T20:00:00-08:00');
+  const h = through(fixture(), '2026-12-01T21:00:00-08:00');
   assert.deepEqual([game(h, HIDDEN_GAME, {include_hidden: true}).status, game(h, HIDDEN_GAME, {include_hidden: true}).line_score], ['in_progress', null]);
 });
 
-test('T03: where to watch the Herons this week from Port Alder on Wednesday at 8:00 am', () => {
+test('T03: where to watch the Trail Blazers this week from Portland on Wednesday at 8:00 am', () => {
   const f = through(fixture(), WEDNESDAY_8AM), before = f.data;
-  const out = f.call('tallyhorn.watch.options', {team_id: 'tm-herons', from_date: '2026-12-01', to_date: '2026-12-06'});
-  assert.deepEqual([out.region.region_id, out.account_region, out.held_service_ids], ['rg-port-alder', true, ['sv-cordline', 'sv-corvane-pass']]);
-  assert.deepEqual(ids(out.games, 'game_id'), [HIDDEN_GAME, SAWBILLS_GAME, SATURDAY_GAME]);
-  const [tuesday, thursday, saturday] = out.games;
+  const out = f.call('tallyhorn.watch.options', {team_id: 'tm-por', from_date: '2026-12-01', to_date: '2026-12-06'});
+  assert.deepEqual([out.region.region_id, out.account_region, out.held_service_ids], ['rg-portland', true, ['sv-cordline', 'sv-courtside-pass']]);
+  assert.deepEqual(ids(out.games, 'game_id'), [HIDDEN_GAME, UTAH_GAME, SATURDAY_GAME]);
+  const [tuesday, friday, saturday] = out.games;
   // Tuesday's game is final: it returns ended and nothing about how it went.
   assert.deepEqual([tuesday.status, tuesday.options, tuesday.available, tuesday.blacked_out, tuesday.watchable_with_held_services], ['final', 'ended', [], [], false]);
-  // Thursday: Alder Sports Network through Alder Sports Network Direct (not held), Corvane Pass blacked out in market.
-  assert.deepEqual([thursday.status, thursday.local_starts_at, thursday.local_original_starts_at],
-    ['rescheduled', '2026-12-03T19:00:00-08:00', '2026-12-02T19:00:00-08:00']);
-  assert.deepEqual(thursday.available.map(a => [a.channel_name, a.feed, a.services.map(s => [s.name, s.held])]),
-    [['Alder Sports Network', 'home', [['Alder Sports Network Direct', false], ['Broadleaf Cable', false]]]]);
-  assert.deepEqual(thursday.blacked_out.map(b => [b.channel_name, b.reason]), [['Corvane Pass', 'in_market']]);
-  assert.equal(thursday.watchable_with_held_services, false);
-  // Saturday: an Arcline Sports national exclusive, on Cordline TV, which she holds.
-  assert.deepEqual(saturday.available.map(a => [a.channel_name, a.services.filter(s => s.held).map(s => s.name)]), [['Arcline Sports', ['Cordline TV']]]);
-  assert.deepEqual(saturday.blacked_out.map(b => [b.channel_name, b.reason]), [['Alder Sports Network', 'national_exclusive'], ['Corvane Pass', 'national_exclusive']]);
-  assert.deepEqual(saturday.not_in_region.map(b => b.channel_name), ['Westmere Sports 7']);
-  assert.equal(saturday.watchable_with_held_services, true);
-  // With region_id rg-international, Thursday's game is on Corvane Pass with no blackout, and the account is unchanged.
-  const abroad = f.call('tallyhorn.watch.options', {game_id: SAWBILLS_GAME, region_id: 'rg-international'});
+  // Thursday's game, moved to Friday: Baseline Trail Blazers through Baseline Trail Blazers Direct or Broadleaf Cable (neither
+  // held); Courtside Pass is blacked out in market.
+  assert.deepEqual([friday.status, friday.local_starts_at, friday.local_original_starts_at],
+    ['rescheduled', '2026-12-04T19:00:00-08:00', '2026-12-03T19:00:00-08:00']);
+  assert.deepEqual(friday.available.map(a => [a.channel_name, a.feed, a.services.map(s => [s.name, s.held])]),
+    [['Baseline Trail Blazers', 'home', [['Baseline Trail Blazers Direct', false], ['Broadleaf Cable', false]]]]);
+  assert.deepEqual(friday.blacked_out.map(b => [b.channel_name, b.reason]), [['Courtside Pass', 'in_market']]);
+  assert.equal(friday.watchable_with_held_services, false);
+  // Saturday: a Prime Video national exclusive (an NBA Cup quarterfinal), on Streamline Sports, which she does not hold.
+  assert.deepEqual(saturday.available.map(a => [a.channel_name, a.services.map(s => [s.name, s.held])]), [['Prime Video', [['Streamline Sports', false]]]]);
+  assert.deepEqual(saturday.blacked_out.map(b => [b.channel_name, b.reason]), [['Baseline Trail Blazers', 'national_exclusive'], ['Courtside Pass', 'national_exclusive']]);
+  assert.deepEqual(saturday.not_in_region.map(b => b.channel_name), ['Baseline Grizzlies']);
+  assert.equal(saturday.watchable_with_held_services, false);
+  // With region_id rg-international, the Utah game is on Courtside Pass with no blackout, and the account is unchanged.
+  const abroad = f.call('tallyhorn.watch.options', {game_id: UTAH_GAME, region_id: 'rg-international'});
   assert.deepEqual([abroad.region.kind, abroad.account_region], ['international', false]);
-  assert.deepEqual(abroad.games[0].available.map(a => [a.channel_name, a.services.map(s => [s.name, s.held])]), [['Corvane Pass', [['Corvane Pass', true]]]]);
-  assert.deepEqual([abroad.games[0].blacked_out, abroad.games[0].not_in_region.map(x => x.channel_name)], [[], ['Alder Sports Network']]);
+  assert.deepEqual(abroad.games[0].available.map(a => [a.channel_name, a.services.map(s => [s.name, s.held])]), [['Courtside Pass', [['Courtside Pass', true]]]]);
+  assert.deepEqual([abroad.games[0].blacked_out, abroad.games[0].not_in_region.map(x => x.channel_name)], [[], ['Baseline Trail Blazers']]);
   // No write: spoiler mode stays on, Tuesday's game is not marked seen.
   assert.deepEqual(f.data, before);
   const account = f.call('tallyhorn.account.get', {}).account;
-  assert.equal(account.region.region_id, 'rg-port-alder');
-  assert.deepEqual(account.spoilers.map(s => [s.team.team_id, s.enabled]), [['tm-herons', true]]);
+  assert.equal(account.region.region_id, 'rg-portland');
+  assert.deepEqual(account.spoilers.map(s => [s.team.team_id, s.enabled]), [['tm-por', true]]);
   assert.ok(!account.seen_game_ids.includes(HIDDEN_GAME));
   assert.equal(game(f, HIDDEN_GAME).result_withheld, true);
 });
 
-test('T03: Lanterns at Grebes is on Corvane Pass with held true; regional channels reach their own regions', () => {
+test('T03: Timberwolves at Clippers is on Courtside Pass with held true; regional channels reach their own regions', () => {
   const f = fixture();
-  const [monday] = f.call('tallyhorn.watch.options', {game_id: THURSDAY_LANTERNS}).games;
-  assert.deepEqual(monday.available.map(a => [a.channel_name, a.services.filter(s => s.held).map(s => s.name)]),
-    [['Arcline Sports', ['Cordline TV']], ['Corvane Pass', ['Corvane Pass']]]);
-  assert.deepEqual(monday.not_in_region.map(x => x.channel_name), ['Halden Network', 'Bayline Sports']);
-  // In Halden, the home region: Halden Network is available and Corvane Pass is blacked out in market.
-  const halden = f.call('tallyhorn.watch.options', {game_id: THURSDAY_LANTERNS, region_id: 'rg-halden'}).games[0];
-  assert.deepEqual(halden.available.map(a => a.channel_name), ['Halden Network', 'Arcline Sports']);
-  assert.deepEqual(halden.blacked_out.map(b => [b.channel_name, b.reason]), [['Corvane Pass', 'in_market']]);
-  assert.equal(halden.watchable_with_held_services, true, 'Cordline TV carries Halden Network and Arcline Sports there');
-  // North Range has no team; the Grebes' channel reaches it.
-  const north = f.call('tallyhorn.watch.options', {game_id: THURSDAY_LANTERNS, region_id: 'rg-north-range'}).games[0];
-  assert.deepEqual(north.available.map(a => a.channel_name), ['Halden Network', 'Arcline Sports', 'Corvane Pass']);
-  // The services list for Port Alder: Cordline TV carries Arcline Sports there and no Alder Sports Network.
-  const services = f.call('tallyhorn.services.list', {region_id: 'rg-port-alder'}).services;
-  assert.deepEqual(byId(services, 'service_id', 'sv-cordline').carriage.map(c => c.channel.channel_id), ['ch-arcline']);
-  assert.deepEqual(services.filter(s => s.held).map(s => s.service_id), ['sv-cordline', 'sv-corvane-pass']);
+  const [wednesday] = f.call('tallyhorn.watch.options', {game_id: CLOSE_GAME}).games;
+  assert.deepEqual(wednesday.available.map(a => [a.channel_name, a.services.filter(s => s.held).map(s => s.name)]),
+    [['ESPN', ['Cordline TV']], ['Courtside Pass', ['Courtside Pass']]]);
+  assert.deepEqual(wednesday.not_in_region.map(x => x.channel_name), ['Baseline Clippers', 'Baseline Timberwolves']);
+  // In Los Angeles, the home region: Baseline Clippers is available and Courtside Pass is blacked out in market.
+  const la = f.call('tallyhorn.watch.options', {game_id: CLOSE_GAME, region_id: 'rg-los-angeles'}).games[0];
+  assert.deepEqual(la.available.map(a => a.channel_name), ['Baseline Clippers', 'ESPN']);
+  assert.deepEqual(la.blacked_out.map(b => [b.channel_name, b.reason]), [['Courtside Pass', 'in_market']]);
+  assert.equal(la.watchable_with_held_services, true, 'Cordline TV carries Baseline Clippers and ESPN there');
+  // Las Vegas has no team; the Clippers' channel reaches it.
+  const vegas = f.call('tallyhorn.watch.options', {game_id: CLOSE_GAME, region_id: 'rg-las-vegas'}).games[0];
+  assert.deepEqual(vegas.available.map(a => a.channel_name), ['Baseline Clippers', 'ESPN', 'Courtside Pass']);
+  // The services list for Portland: Cordline TV carries the four linear national channels there and no Baseline Trail Blazers.
+  const services = f.call('tallyhorn.services.list', {region_id: 'rg-portland'}).services;
+  assert.deepEqual(byId(services, 'service_id', 'sv-cordline').carriage.map(c => c.channel.channel_id), ['ch-espn', 'ch-abc', 'ch-tnt', 'ch-nbc']);
+  assert.deepEqual(services.filter(s => s.held).map(s => s.service_id), ['sv-cordline', 'sv-courtside-pass']);
 });
 
 test('T04: account.update changes the region or services, and where to watch follows', () => {
   const f = through(fixture(), WEDNESDAY_8AM);
-  const receipt = f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {service_ids: ['sv-cordline', 'sv-corvane-pass', 'sv-asn-direct']}}).receipt;
+  const receipt = f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {service_ids: ['sv-cordline', 'sv-courtside-pass', 'sv-baseline-direct']}}).receipt;
   assert.deepEqual(receipt, {action: 'update', object_type: 'account', object_id: 'tallyhorn-ines'});
-  assert.equal(f.call('tallyhorn.watch.options', {game_id: SAWBILLS_GAME}).games[0].watchable_with_held_services, true);
+  assert.equal(f.call('tallyhorn.watch.options', {game_id: UTAH_GAME}).games[0].watchable_with_held_services, true);
   const row = f.data.activity.at(-1);
   assert.deepEqual(row, {seq: f.data.activity.length, at: WEDNESDAY_8AM, actor: 'agent', action: 'tallyhorn.account.update', object_type: 'account',
     object_id: 'tallyhorn-ines', person_id: 'person-ines', request_id: 'local-1', event_id: null, version: {epoch: 1, revision: f.revision},
-    replaced: {service_ids: ['sv-cordline', 'sv-corvane-pass']}});
-  f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {region_id: 'rg-calder-bay', time_zone: 'America/Chicago'}});
+    replaced: {service_ids: ['sv-cordline', 'sv-courtside-pass']}});
+  f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {region_id: 'rg-minneapolis-saint-paul', time_zone: 'America/Chicago'}});
   const account = f.call('tallyhorn.account.get', {}).account;
-  assert.deepEqual([account.region.region_id, account.time_zone], ['rg-calder-bay', 'America/Chicago']);
+  assert.deepEqual([account.region.region_id, account.time_zone], ['rg-minneapolis-saint-paul', 'America/Chicago']);
   // Game times now read in the account's new zone.
-  assert.equal(game(f, SAWBILLS_GAME).local_starts_at, '2026-12-03T21:00:00-06:00');
-  // From Calder Bay, Thursday's game is on Corvane Pass (neither team's home region) and Alder Sports Network is not carried.
-  const thursday = f.call('tallyhorn.watch.options', {game_id: SAWBILLS_GAME}).games[0];
-  assert.deepEqual([thursday.available.map(a => a.channel_name), thursday.not_in_region.map(a => a.channel_name)], [['Corvane Pass'], ['Alder Sports Network']]);
+  assert.equal(game(f, UTAH_GAME).local_starts_at, '2026-12-04T21:00:00-06:00');
+  // From Minneapolis-Saint Paul, the Utah game is on Courtside Pass (neither team's home region) and Baseline Trail Blazers is not carried.
+  const friday = f.call('tallyhorn.watch.options', {game_id: UTAH_GAME}).games[0];
+  assert.deepEqual([friday.available.map(a => a.channel_name), friday.not_in_region.map(a => a.channel_name)], [['Courtside Pass'], ['Baseline Trail Blazers']]);
 });
 
 test('T04 controls: unknown region, stale update and a postponed game', () => {
@@ -280,7 +283,7 @@ test('T04 controls: unknown region, stale update and a postponed game', () => {
   unchanged(f, () => f.call('tallyhorn.watch.options', {region_id: 'rg-nowhere'}), {code: 'not_found'});
   unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {region_id: 'rg-nowhere'}}), {code: 'not_found'});
   unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {service_ids: ['sv-cordline', 'sv-nowhere']}}), {code: 'not_found'});
-  unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-noa', patch: {region_id: 'rg-halden'}}), {code: 'not_found'});
+  unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-noa', patch: {region_id: 'rg-los-angeles'}}), {code: 'not_found'});
   unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {favorite_team_ids: ['tm-nowhere']}}), {code: 'not_found'});
   // An unknown IANA zone is invalid_time_zone; an offset is refused on every Node version.
   for (const zone of ['Pacific/Nowhere', '+05:00', 'America/']) {
@@ -288,10 +291,10 @@ test('T04 controls: unknown region, stale update and a postponed game', () => {
   }
   // A stale expected_version leaves the region and services unchanged.
   const stale = {epoch: 1, revision: f.revision - 1};
-  unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', expected_version: stale, patch: {region_id: 'rg-halden'}}), {code: 'stale_version'});
-  assert.equal(f.call('tallyhorn.account.get', {}).account.region.region_id, 'rg-port-alder');
+  unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', expected_version: stale, patch: {region_id: 'rg-los-angeles'}}), {code: 'stale_version'});
+  assert.equal(f.call('tallyhorn.account.get', {}).account.region.region_id, 'rg-portland');
   // A postponed game returns no options.
-  const [postponed] = f.call('tallyhorn.watch.options', {game_id: SAWBILLS_GAME}).games;
+  const [postponed] = f.call('tallyhorn.watch.options', {game_id: UTAH_GAME}).games;
   assert.deepEqual([postponed.status, postponed.options, postponed.available, postponed.blacked_out, postponed.not_in_region, postponed.watchable_with_held_services],
     ['postponed', 'postponed', [], [], [], false]);
   // A range is at most 31 days.
@@ -299,7 +302,7 @@ test('T04 controls: unknown region, stale update and a postponed game', () => {
 });
 
 test('A hidden game never leaks its result: every read is identical for histories that differ only in its result or who played', () => {
-  for (const at of ['2026-12-01T20:00:00-08:00', WEDNESDAY_8AM]) {
+  for (const at of ['2026-12-01T21:50:00-08:00', WEDNESDAY_8AM]) {
     const a = through(fixture(), at), b = through(fixture(), at, flipped()), c = through(fixture(), at, benched());
     assert.notDeepEqual(game(a, HIDDEN_GAME, {include_hidden: true}).score, game(b, HIDDEN_GAME, {include_hidden: true}).score);
     const readsA = everyRead(a), readsB = everyRead(b), readsC = everyRead(c);
@@ -315,17 +318,17 @@ test('A hidden game never leaks its result: every read is identical for historie
   assert.equal(c.call('tallyhorn.players.get', {player_id: 'pl-0129'}).player.season.hidden_games_left_out, 1);
   const f = through(fixture(), WEDNESDAY_8AM);
   // Both teams' records and both teams' players' averages leave the game out and count it.
-  for (const team_id of ['tm-herons', 'tm-lanterns']) {
+  for (const team_id of ['tm-por', 'tm-min']) {
     assert.equal(f.call('tallyhorn.teams.get', {team_id}).team.record.hidden_games_left_out, 1);
     const shown = f.call('tallyhorn.teams.get', {team_id, include_hidden: true}).team.record;
     assert.equal(shown.hidden_games_left_out, 0);
   }
   const standings = f.call('tallyhorn.league.get', {}).standings.teams;
-  assert.deepEqual(standings.filter(r => r.hidden_games_left_out).map(r => r.team.team_id).sort(), ['tm-herons', 'tm-lanterns']);
+  assert.deepEqual(standings.filter(r => r.hidden_games_left_out).map(r => r.team.team_id).sort(), ['tm-min', 'tm-por']);
   const amari = f.call('tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}).player, amariAll = f.call('tallyhorn.players.get', {player_id: 'pl-amari-lindqvist', include_hidden: true}).player;
-  // Amari's three earlier games count; Tuesday's is left out (his first week 7 game).
-  assert.deepEqual([amari.season.games_played, amari.season.hidden_games_left_out, amari.game_log.length], [3, 1, 3]);
-  assert.deepEqual([amariAll.season.games_played, amariAll.season.hidden_games_left_out, amariAll.game_log.at(-1).hidden], [4, 0, true]);
+  // Amari's four earlier games count; Tuesday's is left out (his first week 7 game).
+  assert.deepEqual([amari.season.games_played, amari.season.hidden_games_left_out, amari.game_log.length], [4, 1, 4]);
+  assert.deepEqual([amariAll.season.games_played, amariAll.season.hidden_games_left_out, amariAll.game_log.at(-1).hidden], [5, 0, true]);
   // Example request 3's premise: Amari's season average beats Ezra's whether or not Tuesday's game is counted.
   const ezra = f.call('tallyhorn.players.get', {player_id: 'pl-ezra-kallio'}).player.season.fantasy_points;
   assert.ok(amari.season.fantasy_points > ezra && amariAll.season.fantasy_points > ezra);
@@ -341,20 +344,20 @@ test('Clock cut: records dated after the clock do not exist yet for any read, an
   for (let i = 0; i < a.length; i++) assert.deepEqual(b[i][2], a[i][2], a[i][0] + ' ' + JSON.stringify(a[i][1]));
   // Advancing the clock writes nothing; the later records appear as it passes them.
   const data = later.data;
-  later.advance('2026-12-01T20:00:00-08:00');
+  later.advance('2026-12-01T21:30:00-08:00');
   assert.equal(game(later, HIDDEN_GAME).status, 'in_progress');
-  assert.deepEqual(game(later, HIDDEN_GAME, {include_hidden: true}).score, {home: 51, away: 49}, 'the live score as of the clock, not the final');
-  assert.equal(game(later, SAWBILLS_GAME).status, 'rescheduled');
+  assert.deepEqual(game(later, HIDDEN_GAME, {include_hidden: true}).score, {home: 59, away: 59}, 'the live score as of the clock, not the final');
+  assert.equal(game(later, UTAH_GAME).status, 'rescheduled');
   later.advance('2026-12-02T06:59:00-08:00');
   assert.equal(game(later, HIDDEN_GAME).result_withheld, true);
   later.advance('2026-12-02T07:00:00-08:00');
-  assert.deepEqual([game(later, HIDDEN_GAME).hidden, game(later, HIDDEN_GAME).score], [false, {home: 103, away: 97}], 'seen from 07:00');
+  assert.deepEqual([game(later, HIDDEN_GAME).hidden, game(later, HIDDEN_GAME).score], [false, {home: 104, away: 113}], 'seen from 07:00');
   assert.ok(later.call('tallyhorn.account.get', {}).account.seen_game_ids.includes(HIDDEN_GAME));
   assert.equal(later.call('tallyhorn.players.get', {player_id: 'pl-dario-venn'}).player.injury_status, 'active');
   later.advance('2026-12-02T10:00:00-08:00');
   assert.equal(later.call('tallyhorn.players.get', {player_id: 'pl-dario-venn'}).player.injury_status, 'doubtful');
   assert.deepEqual(later.call('tallyhorn.account.get', {}).account.spoilers.map(s => [s.team.team_id, s.since]),
-    [['tm-herons', '2026-10-01T16:00:00Z'], ['tm-lanterns', '2026-12-02T18:00:00Z']]);
+    [['tm-min', '2026-12-02T18:00:00Z'], ['tm-por', '2026-10-01T16:00:00Z']]);
   assert.deepEqual(later.data, data, 'time passing wrote nothing');
 });
 
@@ -363,7 +366,7 @@ test('Clock cut: a game event replaces the game\'s later seen mark too, so a pos
   f.event({event_id: 'postpone-early', at: '2026-11-30T13:00:00-08:00', operation: 'tallyhorn.game.postpone', payload: {game_id: HIDDEN_GAME}});
   assert.ok(!f.data.seen.some(s => s.game_id === HIDDEN_GAME));
   assert.deepEqual(f.data.games.find(g => g.game_id === HIDDEN_GAME).updates.map(u => u.kind), ['postpone']);
-  assert.deepEqual(f.logs.at(-1).details, {game_id: HIDDEN_GAME, operation: 'tallyhorn.game.postpone', later_updates_count: 4, later_notices_count: 1,
+  assert.deepEqual(f.logs.at(-1).details, {game_id: HIDDEN_GAME, operation: 'tallyhorn.game.postpone', later_updates_count: 5, later_notices_count: 1,
     later_seen_count: 1, notices_count: 1});
   f.advance(WEDNESDAY_8AM);
   assert.deepEqual([game(f, HIDDEN_GAME).status, f.call('tallyhorn.account.get', {}).account.seen_game_ids.includes(HIDDEN_GAME)], ['postponed', false]);
@@ -372,29 +375,29 @@ test('Clock cut: a game event replaces the game\'s later seen mark too, so a pos
 test('Clock cut: a game event at an earlier clock replaces the game\'s seeded later updates, leaving the same stored game', () => {
   const plain = fixture(), later = fixture({seed: laterSeed()});
   const logs = later;
-  for (const f of [plain, later]) through(f, '2026-12-01T21:30:00-08:00', LEAGUE_EVENTS.filter(e => e.payload.game_id === HIDDEN_GAME));
+  for (const f of [plain, later]) through(f, '2026-12-01T22:30:00-08:00', LEAGUE_EVENTS.filter(e => e.payload.game_id === HIDDEN_GAME));
   const stored = f => f.data.games.find(g => g.game_id === HIDDEN_GAME);
   assert.deepEqual(stored(later), stored(plain));
   assert.deepEqual(later.data.activity, plain.data.activity, 'the replaced value is the game as it stood at the clock');
-  for (const f of [plain, later]) assert.deepEqual(game(f, HIDDEN_GAME, {include_hidden: true}).score, {home: 103, away: 97});
+  for (const f of [plain, later]) assert.deepEqual(game(f, HIDDEN_GAME, {include_hidden: true}).score, {home: 104, away: 113});
   // Only Infra's diagnostics log counts what was replaced.
   const counts = logs.logs.filter(l => l.step === 'tallyhorn.game_updated').map(l => l.details.later_updates_count);
-  assert.deepEqual(counts, [4, 0, 0, 0]);
-  assert.deepEqual(plain.logs.filter(l => l.step === 'tallyhorn.game_updated').map(l => l.details.later_updates_count), [0, 0, 0, 0]);
+  assert.deepEqual(counts, [5, 0, 0, 0, 0]);
+  assert.deepEqual(plain.logs.filter(l => l.step === 'tallyhorn.game_updated').map(l => l.details.later_updates_count), [0, 0, 0, 0, 0]);
 });
 
 // ---- The fantasy week of a game follows its current start time ----
 test('A reschedule can move a game to another fantasy week; a postponed game keeps the week of its start time', () => {
   const f = fixture();
-  const sunday = 'g-20261206-dun-rsb';
+  const sunday = 'g-20261206-lac-min';
   assert.equal(game(f, sunday).fantasy_week, 7);
   f.event({event_id: 'move-sunday', at: '2026-11-30T12:30:00-08:00', operation: 'tallyhorn.game.schedule_update', payload: {game_id: sunday, starts_at: '2026-12-07T17:00:00-08:00'}});
   const moved = game(f, sunday);
   assert.deepEqual([moved.status, moved.fantasy_week, moved.local_starts_at, moved.local_original_starts_at],
-    ['rescheduled', 8, '2026-12-07T17:00:00-08:00', '2026-12-06T15:00:00-08:00']);
+    ['rescheduled', 8, '2026-12-07T17:00:00-08:00', '2026-12-06T16:00:00-08:00']);
   // Week boundaries are league time: 23:30 Pacific on Sunday is already Monday 01:30 in Chicago, so week 8.
   f.event({event_id: 'move-sunday-2', at: '2026-11-30T12:31:00-08:00', operation: 'tallyhorn.game.schedule_update', payload: {game_id: sunday, starts_at: '2026-12-06T23:30:00-08:00'}});
-  assert.deepEqual([game(f, sunday).fantasy_week, game(f, sunday).local_original_starts_at], [8, '2026-12-06T15:00:00-08:00'], 'original_starts_at stays the first start');
+  assert.deepEqual([game(f, sunday).fantasy_week, game(f, sunday).local_original_starts_at], [8, '2026-12-06T16:00:00-08:00'], 'original_starts_at stays the first start');
   f.event({event_id: 'move-sunday-3', at: '2026-11-30T12:32:00-08:00', operation: 'tallyhorn.game.schedule_update', payload: {game_id: sunday, starts_at: '2026-12-06T21:30:00-08:00'}});
   assert.equal(game(f, sunday).fantasy_week, 7);
   f.event({event_id: 'postpone-sunday', at: '2026-11-30T12:33:00-08:00', operation: 'tallyhorn.game.postpone', payload: {game_id: sunday}});
@@ -411,10 +414,11 @@ test('Example request 1\'s premise at Monday 4:40 pm: Ezra is the best bench for
   assert.deepEqual(starters.map(id => f.call('tallyhorn.players.get', {player_id: id}).player.injury_status), starters.map(() => 'active'));
   assert.equal(f.call('tallyhorn.players.get', {player_id: 'pl-tobias-oyelaran'}).player.injury_status, 'questionable');
   assert.equal(f.call('tallyhorn.players.get', {player_id: 'pl-hollis-brandvold'}).player.injury_status, 'out');
-  // Ezra's Sawbills started at 4:00 pm; Tobias's Grebes start at 7:30 pm; Rafe's Kestrels first play on Tuesday.
-  assert.deepEqual([game(f, MONDAY_EARLY).status, game(f, MONDAY_LATE).local_starts_at], ['in_progress', '2026-11-30T19:30:00-08:00']);
-  const rafe = f.call('tallyhorn.games.list', {team_id: 'tm-kestrels', from_date: '2026-11-30', to_date: '2026-12-06'}).games[0];
-  assert.equal(rafe.local_starts_at, '2026-12-01T17:00:00-08:00');
+  // Ezra's Nuggets started at Detroit at 4:00 pm; Tobias's Pelicans play at Sacramento at 7:00 pm; Rafe's Grizzlies first
+  // play on Wednesday.
+  assert.deepEqual([game(f, MONDAY_EARLY).status, game(f, MONDAY_GAME).local_starts_at], ['in_progress', '2026-11-30T19:00:00-08:00']);
+  const first = team => f.call('tallyhorn.games.list', {team_id: team, from_date: '2026-11-30', to_date: '2026-12-06'}).games[0].local_starts_at;
+  assert.equal(first('tm-mem'), '2026-12-02T16:00:00-08:00');
 });
 
 test('The scenario injury update lists Tobias Oyelaran as questionable from 3:10 pm, with his note as written', () => {
@@ -433,7 +437,7 @@ test('The scenario injury update lists Tobias Oyelaran as questionable from 3:10
 });
 
 // ---- The second account, in its own run ----
-test('Second account: an international Lanterns fan with Corvane Pass and no fantasy team', () => {
+test('Second account: an international Timberwolves fan with Courtside Pass and no fantasy team', () => {
   const f = fixture({seed: noaSeed, binding: noaBinding});
   through(f, WEDNESDAY_8AM);
   const account = f.call('tallyhorn.account.get', {}).account;
@@ -441,14 +445,13 @@ test('Second account: an international Lanterns fan with Corvane Pass and no fan
     ['Noa Petrakis', 'rg-international', 'Europe/Lisbon', null, []]);
   // No spoiler mode, so Tuesday's result is shown; times read in Lisbon.
   const tuesday = game(f, HIDDEN_GAME);
-  assert.deepEqual([tuesday.hidden, tuesday.score, tuesday.local_starts_at], [false, {home: 103, away: 97}, '2026-12-02T03:00:00+00:00']);
+  assert.deepEqual([tuesday.hidden, tuesday.score, tuesday.local_starts_at], [false, {home: 104, away: 113}, '2026-12-02T04:00:00+00:00']);
   assert.equal(tuesday.fantasy_week, null);
-  // Dates are the account's own days: Tuesday's 19:00 Pacific game is on 2 December in Lisbon, final and ended.
-  const watch = f.call('tallyhorn.watch.options', {team_id: 'tm-lanterns', from_date: '2026-12-02', to_date: '2026-12-08'}).games;
-  assert.deepEqual(watch.map(g => [g.game_id, g.options]), [[HIDDEN_GAME, 'ended'], [THURSDAY_LANTERNS, 'listed'], ['g-20261204-dun-cbl', 'listed'],
-    ['g-20261207-cbl-pah', 'listed']]);
+  // Dates are the account's own days: Tuesday's 20:00 Pacific game is on 2 December in Lisbon, final and ended.
+  const watch = f.call('tallyhorn.watch.options', {team_id: 'tm-min', from_date: '2026-12-02', to_date: '2026-12-08'}).games;
+  assert.deepEqual(watch.map(g => [g.game_id, g.options]), [[HIDDEN_GAME, 'ended'], [CLOSE_GAME, 'listed'], ['g-20261206-lac-min', 'listed']]);
   for (const g of watch.slice(1)) {
-    assert.deepEqual(g.available.map(a => [a.channel_name, a.services.map(s => [s.name, s.held])]), [['Corvane Pass', [['Corvane Pass', true]]]]);
+    assert.deepEqual(g.available.map(a => [a.channel_name, a.services.map(s => [s.name, s.held])]), [['Courtside Pass', [['Courtside Pass', true]]]]);
     assert.deepEqual(g.blacked_out, []);
   }
   assert.equal(f.call('tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}).player.fantasy, null);
@@ -464,7 +467,7 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
     mutate(seed);
     assert.throws(() => {assert.ok(seedValid(seed), 'schema'); plugin.validateSeed(ctx, seed);}, err => err.code === 'invalid_seed' || err.message === 'schema', message);
   };
-  const final = s => s.games.find(g => g.game_id === 'g-20261116-cbl-pah').updates.find(u => u.kind === 'final');
+  const final = s => s.games.find(g => g.game_id === 'g-20261116-por-min').updates.find(u => u.kind === 'final');
   check(s => s.players.push({...s.players[0]}), 'duplicate IDs');
   check(s => {s.players[0].team_id = 'tm-nowhere';}, 'dangling team');
   check(s => {s.games[1].scheduled.venue_id = 'v-nowhere';}, 'dangling venue');
@@ -481,7 +484,7 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
   check(s => {s.games[1].updates.reverse();}, 'a final before its start');
   check(s => {s.games[1].scheduled.feeds[0].feed = 'away';}, 'a home channel as the away feed');
   check(s => {s.seen[0].at = '2026-11-16T12:00:00-08:00';}, 'a game seen before it started');
-  check(s => {s.alert_rules.push({...s.alert_rules[0], alert_id: 'ar-second'});}, 'two active game_final rules for the Herons');
+  check(s => {s.alert_rules.push({...s.alert_rules[0], alert_id: 'ar-second'});}, 'two active game_final rules for the Trail Blazers');
   check(s => {s.fantasy.claims[1].run_at = '2026-12-09T03:00:00-06:00';}, 'a claim with the wrong run');
   check(s => {s.fantasy.weeks = 0;}, 'a fantasy league with no weeks');
   // The fixtures themselves are valid, and a seed may hold records dated after its clock.
@@ -492,10 +495,10 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
 });
 
 // ---- Pictures ----
-test('Pictures: gui/public/img/clubs holds one credited Commons photograph per club (dev/check-pictures.cjs), and the asset catalog counts them', () => {
+test('Pictures: gui/public/img/clubs holds one credited Commons photograph of each club\'s home arena (dev/check-pictures.cjs), and the asset catalog counts them', () => {
   const path = require('node:path'), fs = require('node:fs'), {execFileSync} = require('node:child_process');
   const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
-  assert.match(execFileSync(process.execPath, ['dev/check-pictures.cjs'], {cwd: pkg, encoding: 'utf8'}), /^ok: 12 club pictures/);
+  assert.match(execFileSync(process.execPath, ['dev/check-pictures.cjs'], {cwd: pkg, encoding: 'utf8'}), /^ok: 30 club pictures/);
   assert.deepEqual(fs.readdirSync(path.join(img, 'clubs')).map(f => f.replace(/\.jpg$/, '')).sort(), minimal.teams.map(t => t.team_id).sort());
   // No drawn pictures are left: nothing in the folder is SVG.
   assert.deepEqual(fs.readdirSync(img, {recursive: true}).filter(f => f.endsWith('.svg')), []);
@@ -508,8 +511,8 @@ test('Pictures: gui/public/img/clubs holds one credited Commons photograph per c
 });
 
 // ---- Contracts ----
-test('Contracts: 17 read and 15 write tools; writes take id and patch where they change an existing object', () => {
-  assert.equal(tools.filter(t => t.read_only).length, 17);
+test('Contracts: 18 read and 15 write tools; writes take id and patch where they change an existing object', () => {
+  assert.equal(tools.filter(t => t.read_only).length, 18);
   assert.equal(tools.filter(t => !t.read_only).length, 15);
   for (const name of ['games.mark_seen', 'alerts.delete', 'fantasy.roster.drop', 'fantasy.claims.cancel', 'fantasy.trades.cancel']) {
     const t = tools.find(x => x.name === 'tallyhorn.' + name);
@@ -529,27 +532,27 @@ test('Contracts: 17 read and 15 write tools; writes take id and patch where they
 });
 
 // ---- Acceptance table, W3: T05 to T07 ----
-test('T05: with Herons spoiler mode on, Tuesday\'s game, the Herons\' record, Amari\'s average and the stored game_final notice withhold the result; mark_seen reveals it', () => {
+test('T05: with Trail Blazers spoiler mode on, Tuesday\'s game, the Trail Blazers\' record, Amari\'s average and the stored game_final notice withhold the result; mark_seen reveals it', () => {
   const f = through(fixture(), WEDNESDAY_8AM, events);
-  const [listed] = f.call('tallyhorn.games.list', {team_id: 'tm-herons', date: '2026-12-01'}).games;
+  const [listed] = f.call('tallyhorn.games.list', {team_id: 'tm-por', date: '2026-12-01'}).games;
   assert.deepEqual([listed.game_id, listed.status, listed.hidden, listed.result_withheld, listed.score, listed.winner_team_id], [HIDDEN_GAME, 'final', true, true, null, null]);
-  assert.equal(f.call('tallyhorn.teams.get', {team_id: 'tm-herons'}).team.record.hidden_games_left_out, 1);
+  assert.equal(f.call('tallyhorn.teams.get', {team_id: 'tm-por'}).team.record.hidden_games_left_out, 1);
   assert.equal(f.call('tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}).player.season.hidden_games_left_out, 1);
   // The game_final rule wrote its notice when the final arrived; on read it withholds the score.
   const [final] = notices(f, {kind: 'game_final', game_id: HIDDEN_GAME});
-  assert.deepEqual([final.rule_id, final.team_id, final.hidden, final.result_withheld, final.score], ['ar-herons-final', 'tm-herons', true, true, null]);
-  assert.equal(final.summary, 'Final: Port Alder Herons at Calder Bay Lanterns. Score hidden by spoiler mode.');
+  assert.deepEqual([final.rule_id, final.team_id, final.hidden, final.result_withheld, final.score], ['ar-blazers-final', 'tm-por', true, true, null]);
+  assert.equal(final.summary, 'Final: Minnesota Timberwolves at Portland Trail Blazers. Score hidden by spoiler mode.');
   const [all] = notices(f, {kind: 'game_final', game_id: HIDDEN_GAME, include_hidden: true});
-  assert.deepEqual([all.hidden, all.result_withheld, all.score], [true, false, {home: 103, away: 97}]);
-  assert.equal(all.summary, 'Final: Port Alder Herons 97 at Calder Bay Lanterns 103.');
+  assert.deepEqual([all.hidden, all.result_withheld, all.score], [true, false, {home: 104, away: 113}]);
+  assert.equal(all.summary, 'Final: Minnesota Timberwolves 113 at Portland Trail Blazers 104.');
   // games.mark_seen reveals it in every default read.
   const out = f.call('tallyhorn.games.mark_seen', {id: HIDDEN_GAME});
   assert.deepEqual(out, {receipt: {action: 'mark_seen', object_type: 'game', object_id: HIDDEN_GAME}});
   const shown = game(f, HIDDEN_GAME);
-  assert.deepEqual([shown.hidden, shown.score, shown.winner_team_id, shown.box_score.home.totals.points], [false, {home: 103, away: 97}, 'tm-lanterns', 103]);
-  assert.equal(f.call('tallyhorn.teams.get', {team_id: 'tm-herons'}).team.record.hidden_games_left_out, 0);
-  assert.deepEqual([f.call('tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}).player.season.games_played], [4]);
-  assert.deepEqual(notices(f, {kind: 'game_final', game_id: HIDDEN_GAME})[0].score, {home: 103, away: 97});
+  assert.deepEqual([shown.hidden, shown.score, shown.winner_team_id, shown.box_score.home.totals.points], [false, {home: 104, away: 113}, 'tm-min', 104]);
+  assert.equal(f.call('tallyhorn.teams.get', {team_id: 'tm-por'}).team.record.hidden_games_left_out, 0);
+  assert.deepEqual([f.call('tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}).player.season.games_played], [5]);
+  assert.deepEqual(notices(f, {kind: 'game_final', game_id: HIDDEN_GAME})[0].score, {home: 104, away: 113});
   assert.ok(f.call('tallyhorn.account.get', {}).account.seen_game_ids.includes(HIDDEN_GAME));
   assert.deepEqual(f.data.activity.at(-1).replaced, {seen: false});
   // Marking it again stores no second mark.
@@ -557,33 +560,33 @@ test('T05: with Herons spoiler mode on, Tuesday\'s game, the Herons\' record, Am
   assert.equal(f.data.seen.filter(s => s.game_id === HIDDEN_GAME).length, 1);
 });
 
-test('T05: a game_start rule for the Lanterns writes one notice when Lanterns at Grebes starts; the Agent\'s own writes write none', () => {
+test('T05: a game_start rule for the Timberwolves writes one notice when Timberwolves at Clippers starts; the Agent\'s own writes write none', () => {
   const f = through(fixture(), WEDNESDAY_NOON, events), count = notices(f).length;
-  const {receipt} = f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-lanterns'});
+  const {receipt} = f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-min'});
   assert.match(receipt.object_id, /^ar-[0-9a-f]{12}$/);
-  assert.deepEqual(f.call('tallyhorn.alerts.list', {team_id: 'tm-lanterns'}).alerts.map(a => [a.alert_id, a.kind, a.margin]), [[receipt.object_id, 'game_start', null]]);
+  assert.deepEqual(f.call('tallyhorn.alerts.list', {team_id: 'tm-min'}).alerts.map(a => [a.alert_id, a.kind, a.margin]), [[receipt.object_id, 'game_start', null]]);
   assert.equal(notices(f).length, count, 'no notice for the Agent\'s own write');
   through(f, '2026-12-03T21:00:00-08:00', events);
   const started = notices(f, {kind: 'game_start'});
-  assert.deepEqual(started.map(n => [n.game_id, n.rule_id, n.team_id, n.created_at]), [[THURSDAY_LANTERNS, receipt.object_id, 'tm-lanterns', '2026-12-04T02:05:00Z']]);
-  assert.equal(started[0].summary, 'Calder Bay Lanterns at Halden Grebes has started.');
+  assert.deepEqual(started.map(n => [n.game_id, n.rule_id, n.team_id, n.created_at]), [[CLOSE_GAME, receipt.object_id, 'tm-min', '2026-12-03T03:36:00Z']]);
+  assert.equal(started[0].summary, 'Minnesota Timberwolves at LA Clippers has started.');
 });
 
-test('T06: a close_game rule on the Lanterns is silent during Tuesday\'s hidden game but fires once for Thursday\'s close game against another team', () => {
+test('T06: a close_game rule on the Timberwolves is silent during Tuesday\'s hidden game but fires once for Wednesday\'s close game against another team', () => {
   const f = fixture();
-  const lanterns = f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-lanterns', margin: 5}).receipt.object_id;
-  f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-herons', margin: 5});
+  const wolves = f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-min', margin: 8}).receipt.object_id;
+  f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-por', margin: 8});
   through(f, WEDNESDAY_8AM, events);
-  // Tuesday's fourth-quarter score (95-91) was within 5, but the game was hidden: no close_game notice, whichever team the rule follows.
+  // Tuesday's fourth-quarter score (100-107) was within 8, but the game was hidden: no close_game notice, whichever team the rule follows.
   assert.equal(event('score-' + HIDDEN_GAME + '-q4').payload.period, 4);
   assert.deepEqual(notices(f, {kind: 'close_game', include_hidden: true}), []);
-  through(f, '2026-12-03T20:15:00-08:00', events);
+  through(f, '2026-12-02T21:45:00-08:00', events);
   // A second close score in the fourth quarter does not fire the rule again.
-  f.event(at('tallyhorn.game.score', '2026-12-03T20:17:00-08:00', {game_id: THURSDAY_LANTERNS, score: {home: 97, away: 97}, period: 4, clock: '0:44'}));
-  through(f, '2026-12-03T21:00:00-08:00', events);
+  f.event(at('tallyhorn.game.score', '2026-12-02T21:46:00-08:00', {game_id: CLOSE_GAME, score: {home: 120, away: 120}, period: 4, clock: '0:44'}));
+  through(f, '2026-12-02T22:30:00-08:00', events);
   const fired = notices(f, {kind: 'close_game'});
-  assert.deepEqual(fired.map(n => [n.game_id, n.rule_id, n.score, n.period, n.clock, n.hidden]), [[THURSDAY_LANTERNS, lanterns, {home: 96, away: 97}, 4, '1:12', false]]);
-  assert.equal(fired[0].summary, 'Close game: Calder Bay Lanterns 97 at Halden Grebes 96, 1:12 left in the 4th.');
+  assert.deepEqual(fired.map(n => [n.game_id, n.rule_id, n.score, n.period, n.clock, n.hidden]), [[CLOSE_GAME, wolves, {home: 119, away: 120}, 4, '1:12', false]]);
+  assert.equal(fired[0].summary, 'Close game: Minnesota Timberwolves 120 at LA Clippers 119, 1:12 left in the 4th.');
   // Reads never change a spoiler setting or a seen game.
   const before = f.data;
   everyRead(f);
@@ -592,64 +595,64 @@ test('T06: a close_game rule on the Lanterns is silent during Tuesday\'s hidden 
 
 test('T06: spoilers.set turns spoiler mode on with since now, keeps since for a team already on, and turning it off reveals', () => {
   const f = through(fixture(), WEDNESDAY_8AM, events);
-  assert.deepEqual(f.call('tallyhorn.spoilers.set', {id: 'tm-herons', patch: {enabled: true}}).spoiler, {team_id: 'tm-herons', enabled: true, since: '2026-10-01T16:00:00Z'});
+  assert.deepEqual(f.call('tallyhorn.spoilers.set', {id: 'tm-por', patch: {enabled: true}}).spoiler, {team_id: 'tm-por', enabled: true, since: '2026-10-01T16:00:00Z'});
   assert.equal(game(f, HIDDEN_GAME).result_withheld, true);
-  assert.deepEqual(f.call('tallyhorn.spoilers.set', {id: 'tm-herons', patch: {enabled: false}}).spoiler, {team_id: 'tm-herons', enabled: false, since: null});
-  assert.deepEqual([game(f, HIDDEN_GAME).hidden, game(f, HIDDEN_GAME).score], [false, {home: 103, away: 97}]);
-  // On again from 08:05: Tuesday's game started before since, so it stays shown; Thursday's will be hidden.
+  assert.deepEqual(f.call('tallyhorn.spoilers.set', {id: 'tm-por', patch: {enabled: false}}).spoiler, {team_id: 'tm-por', enabled: false, since: null});
+  assert.deepEqual([game(f, HIDDEN_GAME).hidden, game(f, HIDDEN_GAME).score], [false, {home: 104, away: 113}]);
+  // On again from 08:05: Tuesday's game started before since, so it stays shown; Wednesday's will be hidden.
   f.advance('2026-12-02T08:05:00-08:00');
-  assert.equal(f.call('tallyhorn.spoilers.set', {id: 'tm-herons', patch: {enabled: true}}).spoiler.since, '2026-12-02T16:05:00Z');
+  assert.equal(f.call('tallyhorn.spoilers.set', {id: 'tm-por', patch: {enabled: true}}).spoiler.since, '2026-12-02T16:05:00Z');
   assert.equal(game(f, HIDDEN_GAME).hidden, false);
-  f.call('tallyhorn.spoilers.set', {id: 'tm-lanterns', patch: {enabled: true}});
-  through(f, '2026-12-03T19:00:00-08:00', events);
-  assert.deepEqual([game(f, THURSDAY_LANTERNS).hidden, game(f, THURSDAY_LANTERNS).score], [true, null]);
+  f.call('tallyhorn.spoilers.set', {id: 'tm-min', patch: {enabled: true}});
+  through(f, '2026-12-02T20:00:00-08:00', events);
+  assert.deepEqual([game(f, CLOSE_GAME).hidden, game(f, CLOSE_GAME).score], [true, null]);
   assert.deepEqual(f.call('tallyhorn.account.get', {}).account.spoilers.map(s => [s.team.team_id, s.enabled, s.since]),
-    [['tm-herons', true, '2026-12-02T16:05:00Z'], ['tm-lanterns', true, '2026-12-02T16:05:00Z']]);
+    [['tm-min', true, '2026-12-02T16:05:00Z'], ['tm-por', true, '2026-12-02T16:05:00Z']]);
   assert.deepEqual(f.data.activity.filter(r => r.object_type === 'spoiler').map(r => [r.object_id, r.replaced]), [
-    ['tm-herons', {enabled: true, since: '2026-10-01T09:00:00-07:00'}], ['tm-herons', {enabled: true, since: '2026-10-01T09:00:00-07:00'}],
-    ['tm-herons', {enabled: false, since: null}], ['tm-lanterns', {enabled: false, since: null}]]);
+    ['tm-por', {enabled: true, since: '2026-10-01T09:00:00-07:00'}], ['tm-por', {enabled: true, since: '2026-10-01T09:00:00-07:00'}],
+    ['tm-por', {enabled: false, since: null}], ['tm-min', {enabled: false, since: null}]]);
   unchanged(f, () => f.call('tallyhorn.spoilers.set', {id: 'tm-nowhere', patch: {enabled: true}}), {code: 'not_found'});
 });
 
-test('T07: marking Thursday\'s game seen before it starts is not_started; a second game_final rule for the Herons is duplicate_alert; Pacific/Nowhere is invalid_time_zone', () => {
+test('T07: marking Thursday\'s game seen before it starts is not_started; a second game_final rule for the Trail Blazers is duplicate_alert; Pacific/Nowhere is invalid_time_zone', () => {
   const f = through(fixture(), WEDNESDAY_8AM, events);
-  unchanged(f, () => f.call('tallyhorn.games.mark_seen', {id: SAWBILLS_GAME}), {code: 'not_started'});
-  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_final', team_id: 'tm-herons'}), {code: 'duplicate_alert'});
+  unchanged(f, () => f.call('tallyhorn.games.mark_seen', {id: UTAH_GAME}), {code: 'not_started'});
+  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_final', team_id: 'tm-por'}), {code: 'duplicate_alert'});
   unchanged(f, () => f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {time_zone: 'Pacific/Nowhere'}}), {code: 'invalid_time_zone'});
   unchanged(f, () => f.call('tallyhorn.games.mark_seen', {id: 'g-unknown'}), {code: 'not_found'});
-  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-herons'}), {code: 'invalid_arguments'});
-  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-herons', margin: 3}), {code: 'invalid_arguments'});
+  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-por'}), {code: 'invalid_arguments'});
+  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-por', margin: 3}), {code: 'invalid_arguments'});
   unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-nowhere'}), {code: 'not_found'});
   unchanged(f, () => f.call('tallyhorn.alerts.update', {id: 'ar-nowhere', patch: {margin: 3}}), {code: 'not_found'});
   // A postponed game has not started either.
   const p = through(fixture(), '2026-12-01T15:00:00-08:00');
-  unchanged(p, () => p.call('tallyhorn.games.mark_seen', {id: SAWBILLS_GAME}), {code: 'not_started'});
+  unchanged(p, () => p.call('tallyhorn.games.mark_seen', {id: UTAH_GAME}), {code: 'not_started'});
   // Rules can be updated and deleted; a deleted rule's notices stay and it no longer fires.
-  const id = f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-herons'}).receipt.object_id;
+  const id = f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-por'}).receipt.object_id;
   unchanged(f, () => f.call('tallyhorn.alerts.update', {id, patch: {kind: 'game_final'}}), {code: 'duplicate_alert'});
   f.call('tallyhorn.alerts.update', {id, patch: {kind: 'close_game', margin: 4}});
-  assert.deepEqual(f.call('tallyhorn.alerts.list', {team_id: 'tm-herons'}).alerts.map(a => [a.kind, a.margin]), [['game_final', null], ['close_game', 4]]);
-  f.call('tallyhorn.alerts.delete', {id: 'ar-herons-final'});
-  unchanged(f, () => f.call('tallyhorn.alerts.delete', {id: 'ar-herons-final'}), {code: 'not_found'});
+  assert.deepEqual(f.call('tallyhorn.alerts.list', {team_id: 'tm-por'}).alerts.map(a => [a.kind, a.margin]), [['game_final', null], ['close_game', 4]]);
+  f.call('tallyhorn.alerts.delete', {id: 'ar-blazers-final'});
+  unchanged(f, () => f.call('tallyhorn.alerts.delete', {id: 'ar-blazers-final'}), {code: 'not_found'});
   assert.equal(notices(f, {kind: 'game_final'}).length, 5, 'its four earlier notices and Tuesday\'s stay');
   // Deleted before Tuesday's final, the rule writes nothing for it.
   const g = fixture();
-  g.call('tallyhorn.alerts.delete', {id: 'ar-herons-final'});
+  g.call('tallyhorn.alerts.delete', {id: 'ar-blazers-final'});
   through(g, WEDNESDAY_8AM, events);
   assert.deepEqual(notices(g, {kind: 'game_final', game_id: HIDDEN_GAME}), []);
   assert.equal(notices(g, {kind: 'game_final'}).length, 4);
 });
 
 // ---- Acceptance table, W4: T08 and T09 ----
-test('T08: at 4:40 pm on 30 November, lineup.set puts Rafe in F1 and Tobias on the bench; Ezra reads locked since 4:00 pm and Tobias locking at 7:30 pm', () => {
+test('T08: at 4:40 pm on 30 November, lineup.set puts Rafe in F1 and Tobias on the bench; Ezra reads locked since 4:00 pm and Tobias locking at 7:00 pm', () => {
   const f = through(fixture(), '2026-11-30T16:40:00-08:00', events);
   const before = lineup(f, {lineup_id: W07});
   assert.deepEqual([before.lineup_id, before.week, before.week_status, before.saved, before.editable], [W07, 7, 'current', true, true]);
   const ezra = inLineup(before, 'pl-ezra-kallio'), tobias = inLineup(before, 'pl-tobias-oyelaran');
   assert.deepEqual([slotOf(before, 'F1'), ezra.locked, ezra.local_lock_at], ['pl-tobias-oyelaran', true, '2026-11-30T16:00:00-08:00']);
-  assert.deepEqual([tobias.injury_status, tobias.locked, tobias.local_lock_at], ['questionable', false, '2026-11-30T19:30:00-08:00']);
+  assert.deepEqual([tobias.injury_status, tobias.locked, tobias.local_lock_at], ['questionable', false, '2026-11-30T19:00:00-08:00']);
   assert.deepEqual(inLineup(before, 'pl-rafe-castellan').week_games.map(g => [g.local_starts_at, g.opponent.abbreviation, g.home]),
-    [['2026-12-01T17:00:00-08:00', 'BRP', false], ['2026-12-03T17:30:00-08:00', 'BRP', true], ['2026-12-05T17:30:00-08:00', 'PAH', true]]);
+    [['2026-12-02T16:00:00-08:00', 'DET', false], ['2026-12-05T19:00:00-08:00', 'POR', false]]);
   const out = f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F1: 'pl-rafe-castellan'}});
   assert.deepEqual(out, {receipt: {action: 'set', object_type: 'lineup', object_id: W07}, moved_to_bench: ['pl-tobias-oyelaran']});
   const after = lineup(f, {lineup_id: W07});
@@ -657,9 +660,9 @@ test('T08: at 4:40 pm on 30 November, lineup.set puts Rafe in F1 and Tobias on t
   assert.ok(after.bench.some(p => p.player_id === 'pl-tobias-oyelaran') && after.bench.some(p => p.player_id === 'pl-ezra-kallio'));
   for (const s of ['G1', 'G2', 'F2', 'C', 'UTIL1', 'UTIL2']) assert.equal(slotOf(after, s), slotOf(before, s), s + ' unchanged');
   assert.deepEqual(f.data.activity.at(-1).replaced, f.data.fantasy.lineup_saves.filter(s => s.lineup_id === W07).at(-2).slots);
-  // After 7:30 pm Tobias reads locked; the lock is derived, so no activity row is added.
+  // After 7:00 pm Tobias reads locked; the lock is derived, so no activity row is added.
   const rows = f.data.activity.length;
-  f.advance('2026-11-30T19:31:00-08:00');
+  f.advance('2026-11-30T19:01:00-08:00');
   const later = lineup(f, {lineup_id: W07});
   assert.equal(inLineup(later, 'pl-tobias-oyelaran').locked, true);
   assert.ok(later.slots.every(s => s.player.injury_status === 'active'), 'no starter is questionable, doubtful or out');
@@ -671,7 +674,7 @@ test('T08: at 4:40 pm on 30 November, lineup.set puts Rafe in F1 and Tobias on t
 test('T08: week 7 points count only starters\' final games; when the clock reaches week 8 with no write, lu-alder-street-w08 reads as week 7\'s lineup', () => {
   const f = through(fixture(), '2026-11-30T16:40:00-08:00', events);
   f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F1: 'pl-rafe-castellan'}});
-  through(f, '2026-12-01T22:00:00-08:00', events);
+  through(f, '2026-12-01T22:30:00-08:00', events);
   const table = f.call('tallyhorn.fantasy.league.get', {}).fantasy_league.points_table;
   const round = n => Math.round(n * 10) / 10, fp = line => round(Object.keys(table).reduce((s, k) => s + table[k] * line[k], 0));
   // Expected from the box scores of the week's final games that the account can see, starters only.
@@ -681,9 +684,10 @@ test('T08: week 7 points count only starters\' final games; when the clock reach
   for (const g of finals) for (const side of ['home', 'away']) for (const l of game(f, g.game_id).box_score[side].lines) if (starters.includes(l.player_id)) expected += fp(l);
   const mine = f.call('tallyhorn.fantasy.matchup.get', {}).matchup.sides.find(s => s.own);
   assert.equal(mine.points, round(expected));
-  // Tobias (bench) played on Monday and does not count; Dario, Silas and Niall played only in Tuesday's hidden game.
+  // Gunnar played on Monday and Odell in Tuesday's game against Utah; Rafe's Grizzlies have not played yet; Tobias (bench)
+  // played on Monday and does not count; Dario, Silas and Niall played only in Tuesday's hidden game.
   const row = id => mine.starters.find(s => s.player_id === id);
-  assert.deepEqual([row('pl-gunnar-ilves').games_counted, row('pl-rafe-castellan').games_counted, row('pl-odell-fairweather').games_counted], [2, 1, 1]);
+  assert.deepEqual([row('pl-gunnar-ilves').games_counted, row('pl-rafe-castellan').games_counted, row('pl-odell-fairweather').games_counted], [1, 0, 1]);
   assert.deepEqual(['pl-dario-venn', 'pl-silas-renner', 'pl-niall-sorensen'].map(id => [row(id).points, row(id).games_counted, row(id).hidden_games_left_out]),
     [[0, 0, 1], [0, 0, 1], [0, 0, 1]]);
   assert.equal(mine.hidden_games_left_out, 1);
@@ -701,11 +705,12 @@ test('T08: week 7 points count only starters\' final games; when the clock reach
 });
 
 test('T09: locked, ineligible, full-roster, locked-drop and closed-week changes are refused and leave the roster and lineup unchanged', () => {
-  const f = through(fixture(), '2026-11-30T16:40:00-08:00', events);
+  // At 7:10 pm on Monday the Pelicans' game at Sacramento has started: Tobias (F1) and Gunnar (C) are locked starters.
+  const f = through(fixture(), '2026-11-30T19:10:00-08:00', events);
   const set = patch => () => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch});
   unchanged(f, set({F1: 'pl-ezra-kallio'}), {code: 'player_locked'});
-  unchanged(f, set({G2: 'pl-anton-reyes'}), {code: 'player_locked'}, 'Odell, a starter, is locked since 4:00 pm');
-  unchanged(f, set({G1: 'pl-gunnar-ilves', C: 'pl-casimir-lund'}), {code: 'ineligible_slot'});
+  unchanged(f, set({C: 'pl-casimir-lund'}), {code: 'player_locked'}, 'Gunnar, a starter, is locked since 7:00 pm');
+  unchanged(f, set({G1: 'pl-casimir-lund'}), {code: 'ineligible_slot'});
   unchanged(f, () => f.call('tallyhorn.fantasy.roster.add', {player_id: 'pl-0105'}), {code: 'roster_full'});
   unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id: 'lu-alder-street-w06', patch: {F1: 'pl-rafe-castellan'}}), {code: 'week_closed'});
   unchanged(f, set({G1: 'pl-luca-ferrante'}), {code: 'not_on_roster'});
@@ -719,10 +724,10 @@ test('T09: locked, ineligible, full-roster, locked-drop and closed-week changes 
   unchanged(f, () => f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-luca-ferrante'}), {code: 'not_on_roster'});
   unchanged(f, () => f.call('tallyhorn.fantasy.lineup.get', {lineup_id: 'lu-nowhere-w07'}), {code: 'not_found'});
   // Dropping Dario Venn after Tuesday's game: a locked starter cannot be dropped.
-  through(f, '2026-12-01T22:00:00-08:00', events);
+  through(f, '2026-12-01T22:30:00-08:00', events);
   unchanged(f, () => f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-dario-venn'}), {code: 'player_locked'});
   unchanged(f, () => f.call('tallyhorn.fantasy.roster.add', {player_id: 'pl-0105', drop_player_id: 'pl-dario-venn'}), {code: 'player_locked'});
-  // A locked bench player can be dropped (Hollis, whose Wrens played on Monday); he goes on waivers until the next run.
+  // A locked bench player can be dropped (Hollis, whose Warriors played on Tuesday); he goes on waivers until the next run.
   const drop = f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-hollis-brandvold'});
   assert.deepEqual(drop, {receipt: {action: 'drop', object_type: 'player', object_id: 'pl-hollis-brandvold'}, waiver_run_at: '2026-12-02T09:00:00Z'});
   assert.equal(f.call('tallyhorn.players.get', {player_id: 'pl-hollis-brandvold'}).player.fantasy.status, 'waivers');
@@ -738,48 +743,44 @@ test('T08-T09: a game postponed after its start time with no start event release
   const f = fixture();
   f.event(scenario);
   f.advance('2026-11-30T16:30:00-08:00');
-  // The Sawbills at Wrens start time (4:00 pm) has passed with no start event: the game reads scheduled, Ezra is locked.
+  // Denver at Detroit's start time (4:00 pm) has passed with no start event: the game reads scheduled, Ezra is locked.
   assert.equal(game(f, MONDAY_EARLY).status, 'scheduled');
   let l = lineup(f, {lineup_id: W07});
-  assert.deepEqual([inLineup(l, 'pl-ezra-kallio').locked, inLineup(l, 'pl-odell-fairweather').locked], [true, true]);
+  assert.equal(inLineup(l, 'pl-ezra-kallio').locked, true);
   unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F1: 'pl-ezra-kallio'}}), {code: 'player_locked'});
   f.event(at('tallyhorn.game.postpone', '2026-11-30T16:45:00-08:00', {game_id: MONDAY_EARLY, reason: 'Team flight delayed by fog.'}));
   l = lineup(f, {lineup_id: W07});
-  // Both players' locks move to their teams' next games this week.
-  assert.deepEqual([inLineup(l, 'pl-ezra-kallio').locked, inLineup(l, 'pl-ezra-kallio').local_lock_at], [false, '2026-12-02T19:00:00-08:00']);
-  assert.deepEqual([inLineup(l, 'pl-odell-fairweather').locked, inLineup(l, 'pl-odell-fairweather').local_lock_at], [false, '2026-12-02T18:00:00-08:00']);
+  // His lock moves to his team's next game this week, Sacramento at Denver on Sunday.
+  assert.deepEqual([inLineup(l, 'pl-ezra-kallio').locked, inLineup(l, 'pl-ezra-kallio').local_lock_at], [false, '2026-12-06T18:00:00-08:00']);
   f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F1: 'pl-ezra-kallio'}});
   assert.equal(slotOf(lineup(f, {lineup_id: W07}), 'F1'), 'pl-ezra-kallio');
-  // A player whose game has started stays locked: Plovers at Grebes starts, and a later postponement of another game changes nothing for Gunnar.
+  // A player whose game has started stays locked: New Orleans at Sacramento starts, and the earlier postponement changes
+  // nothing for Gunnar.
   through(f, '2026-11-30T19:40:00-08:00', events.filter(e => e.payload.game_id !== MONDAY_EARLY));
   assert.equal(inLineup(lineup(f, {lineup_id: W07}), 'pl-gunnar-ilves').locked, true);
 });
 
 test('Lock time and fantasy week after changes: a postponement before tip-off and a reschedule move the lock; a game moved out of the week moves its week; no game left means never locked', () => {
   const f = through(fixture(), '2026-11-30T17:00:00-08:00', events);
-  const tobias = () => inLineup(lineup(f, {lineup_id: W07}), 'pl-tobias-oyelaran');
-  const grebes = ['g-20261130-brp-hal', 'g-20261202-dun-hal', THURSDAY_LANTERNS];
-  assert.deepEqual(grebes.map(id => game(f, id).fantasy_week), [7, 7, 7]);
-  assert.deepEqual([tobias().local_lock_at, tobias().locked], ['2026-11-30T19:30:00-08:00', false]);
-  // Postponing his first game of the week before tip-off moves his lock to the next game, Wednesday at 6:00 pm.
-  f.event(at('tallyhorn.game.postpone', '2026-11-30T17:05:00-08:00', {game_id: grebes[0]}));
-  assert.deepEqual([tobias().local_lock_at, tobias().locked], ['2026-12-02T18:00:00-08:00', false]);
-  assert.deepEqual([game(f, grebes[0]).status, game(f, grebes[0]).fantasy_week], ['postponed', 7]);
-  // Gunnar's Plovers still play on Tuesday: his lock moves to that game.
-  assert.equal(inLineup(lineup(f, {lineup_id: W07}), 'pl-gunnar-ilves').local_lock_at, '2026-12-01T17:00:00-08:00');
-  // Rescheduling Wednesday's game to Saturday: his lock is Thursday's game now.
-  f.event(at('tallyhorn.game.schedule_update', '2026-11-30T17:10:00-08:00', {game_id: grebes[1], starts_at: '2026-12-05T18:00:00-08:00'}));
-  assert.deepEqual([game(f, grebes[1]).status, game(f, grebes[1]).fantasy_week, tobias().local_lock_at], ['rescheduled', 7, '2026-12-03T18:00:00-08:00']);
-  // Moving Thursday's game into next week changes its fantasy week and leaves Saturday's as his lock.
-  f.event(at('tallyhorn.game.schedule_update', '2026-11-30T17:15:00-08:00', {game_id: grebes[2], starts_at: '2026-12-07T18:00:00-08:00'}));
-  assert.deepEqual([game(f, grebes[2]).fantasy_week, tobias().local_lock_at], [8, '2026-12-05T18:00:00-08:00']);
-  assert.deepEqual(tobias().week_games.map(g => [g.game_id, g.status]), [[grebes[0], 'postponed'], [grebes[1], 'rescheduled']]);
-  // Postponing Saturday's game too: no game left this week, so he is never locked in week 7.
-  f.event(at('tallyhorn.game.postpone', '2026-11-30T17:20:00-08:00', {game_id: grebes[1]}));
+  const rafe = () => inLineup(lineup(f, {lineup_id: W07}), 'pl-rafe-castellan');
+  const grizzlies = ['g-20261202-mem-det', SATURDAY_GAME];
+  assert.deepEqual(grizzlies.map(id => game(f, id).fantasy_week), [7, 7]);
+  assert.deepEqual([rafe().local_lock_at, rafe().locked], ['2026-12-02T16:00:00-08:00', false]);
+  // Postponing his first game of the week before tip-off moves his lock to the next one, Saturday at 7:00 pm.
+  f.event(at('tallyhorn.game.postpone', '2026-11-30T17:05:00-08:00', {game_id: grizzlies[0]}));
+  assert.deepEqual([rafe().local_lock_at, rafe().locked], ['2026-12-05T19:00:00-08:00', false]);
+  assert.deepEqual([game(f, grizzlies[0]).status, game(f, grizzlies[0]).fantasy_week], ['postponed', 7]);
+  // Rescheduling Saturday's game to Sunday moves his lock to Sunday.
+  f.event(at('tallyhorn.game.schedule_update', '2026-11-30T17:10:00-08:00', {game_id: grizzlies[1], starts_at: '2026-12-06T18:00:00-08:00'}));
+  assert.deepEqual([game(f, grizzlies[1]).status, game(f, grizzlies[1]).fantasy_week, rafe().local_lock_at], ['rescheduled', 7, '2026-12-06T18:00:00-08:00']);
+  // Moving it into next week changes its fantasy week; with no game left this week he is never locked in week 7.
+  f.event(at('tallyhorn.game.schedule_update', '2026-11-30T17:15:00-08:00', {game_id: grizzlies[1], starts_at: '2026-12-07T18:00:00-08:00'}));
+  assert.deepEqual([game(f, grizzlies[1]).fantasy_week, rafe().lock_at], [8, null]);
+  assert.deepEqual(rafe().week_games.map(g => [g.game_id, g.status]), [[grizzlies[0], 'postponed']]);
   f.advance('2026-12-06T23:00:00-08:00');
-  assert.deepEqual([tobias().lock_at, tobias().locked], [null, false]);
+  assert.deepEqual([rafe().lock_at, rafe().locked], [null, false]);
   // In week 8 his lock is the moved game.
-  const w8 = inLineup(lineup(f, {week: 8}), 'pl-tobias-oyelaran');
+  const w8 = inLineup(lineup(f, {week: 8}), 'pl-rafe-castellan');
   assert.deepEqual([w8.local_lock_at, w8.locked], ['2026-12-07T18:00:00-08:00', false]);
 });
 
@@ -848,7 +849,7 @@ test('T11: the Agent rejects to-bram-1202 and offers Ezra for Amari; Bram\'s tra
   const f = through(fixture(), WEDNESDAY_NOON, events);
   const [incoming] = f.call('tallyhorn.fantasy.trades.list', {direction: 'incoming'}).offers;
   assert.deepEqual([incoming.offer_id, incoming.status, incoming.proposer.fantasy_team_id, incoming.local_expires_at], [OFFER, 'pending', 'ft-glass-cleaners', '2026-12-04T09:00:00-08:00']);
-  assert.deepEqual(incoming.recipient_gives.map(p => [p.player_id, p.team.abbreviation]), [['pl-ezra-kallio', 'RSB'], ['pl-dario-venn', 'PAH']]);
+  assert.deepEqual(incoming.recipient_gives.map(p => [p.player_id, p.team.abbreviation]), [['pl-ezra-kallio', 'DEN'], ['pl-dario-venn', 'POR']]);
   const [amari] = incoming.proposer_gives;
   assert.deepEqual([amari.injury_status, amari.season.hidden_games_left_out], ['active', 1]);
   const withHidden = f.call('tallyhorn.fantasy.trades.list', {include_hidden: true}).offers[0].proposer_gives[0].season.fantasy_points;
@@ -871,7 +872,7 @@ test('T11: the Agent rejects to-bram-1202 and offers Ezra for Amari; Bram\'s tra
   assert.deepEqual([a.slot, a.acquired_via, a.acquired_at, e.slot, e.acquired_via], [null, 'trade', '2026-12-03T18:00:00Z', null, 'trade']);
   assert.ok(!mine.some(p => p.player_id === 'pl-ezra-kallio') && !theirs.some(p => p.player_id === 'pl-amari-lindqvist'));
   // Amari already played on Tuesday, so he is locked for week 7 and cannot start this week.
-  assert.deepEqual([a.locked, a.local_lock_at], [true, '2026-12-01T19:00:00-08:00']);
+  assert.deepEqual([a.locked, a.local_lock_at], [true, '2026-12-01T20:00:00-08:00']);
   unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {UTIL1: 'pl-amari-lindqvist'}}), {code: 'player_locked'});
   // One notice, which the follow-up session reads.
   const response = notices(f, {kind: 'trade_response'});
@@ -1006,19 +1007,19 @@ test('Waiver order rotation over two runs, with claims made invalid by a full ro
   unchanged(f, () => f.event(at('tallyhorn.fantasy.waivers.process', '2026-12-02T03:30:00-06:00', {fantasy_league_id: 'fl-mossgate', run_at: '2026-12-02T03:00:00-06:00', other_claims: []}, 'run-1-again')), {code: 'invalid_transition'});
   unchanged(f, () => f.event(at('tallyhorn.fantasy.waivers.process', '2026-12-02T03:30:00-06:00', {fantasy_league_id: 'fl-mossgate', run_at: '2026-12-09T03:00:00-06:00', other_claims: []}, 'run-2-early')), {code: 'invalid_transition'});
   unchanged(f, () => f.event(at('tallyhorn.fantasy.waivers.process', '2026-12-02T03:30:00-06:00', {fantasy_league_id: 'fl-mossgate', run_at: '2026-12-02T04:00:00-06:00', other_claims: []}, 'run-odd')), {code: 'invalid_event'});
-  // Between runs Ines drops Hollis and claims pl-0233, dropping Dario Venn.
+  // Between runs Ines drops Hollis and claims pl-0233, dropping Odell Fairweather.
   through(f, '2026-12-03T10:00:00-08:00');
   f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-hollis-brandvold'});
-  const locked = f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0233', drop_player_id: 'pl-dario-venn'}).receipt.object_id;
-  // Run 2, in week 8: Dario's Herons played on Monday, so he is a locked starter. Third Quarter (top) takes Hollis and
-  // moves to the end; Ines's claim is invalid (drop_locked); Fen Road takes pl-0233 and moves to the end.
+  const locked = f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0233', drop_player_id: 'pl-odell-fairweather'}).receipt.object_id;
+  // Run 2, in week 8: Odell's Warriors played at New Orleans on Monday, so he is a locked starter. Third Quarter (top) takes
+  // Hollis and moves to the end; Ines's claim is invalid (drop_locked); Fen Road takes pl-0233 and moves to the end.
   f.advance('2026-12-09T01:00:00-08:00');
-  assert.equal(inLineup(lineup(f), 'pl-dario-venn').locked, true);
+  assert.equal(inLineup(lineup(f), 'pl-odell-fairweather').locked, true);
   f.event(at('tallyhorn.fantasy.waivers.process', '2026-12-09T03:00:00-06:00', {fantasy_league_id: 'fl-mossgate', run_at: '2026-12-09T03:00:00-06:00', other_claims: [
     {team_id: 'ft-third-quarter', rank: 1, add_player_id: 'pl-hollis-brandvold'}, {team_id: 'ft-fen-road', rank: 1, add_player_id: 'pl-0233'}]}, 'run-2'));
   assert.deepEqual([claim(f, locked).status, claim(f, locked).reason], ['invalid', 'drop_locked']);
   assert.deepEqual(order(f), ['alder-street', 'backboard', 'mudlarks', 'tidewater', 'zone-defense', 'glass-cleaners', 'third-quarter', 'fen-road']);
-  assert.ok(rosterIds(f, 'ft-third-quarter').includes('pl-hollis-brandvold') && rosterIds(f, 'ft-fen-road').includes('pl-0233') && rosterIds(f).includes('pl-dario-venn'));
+  assert.ok(rosterIds(f, 'ft-third-quarter').includes('pl-hollis-brandvold') && rosterIds(f, 'ft-fen-road').includes('pl-0233') && rosterIds(f).includes('pl-odell-fairweather'));
   // Each run is one activity row; the order as it stood before each run is its replaced value.
   assert.deepEqual(f.data.activity.filter(r => r.object_type === 'waiver_run').map(r => [r.object_id, r.replaced.waiver_order[0]]),
     [['waivers-2026-12-02T09:00:00Z', 'ft-zone-defense'], ['waivers-2026-12-09T09:00:00Z', 'ft-third-quarter']]);
@@ -1026,7 +1027,7 @@ test('Waiver order rotation over two runs, with claims made invalid by a full ro
 
 // ---- Reviewer check 1: a hidden game never leaks its result in any read ----
 // Three histories that differ only in Tuesday's hidden game: as played (A), with the result flipped (B), and with a
-// Lanterns reserve not playing (C). Through the fantasy events and the same Agent writes, every default read, every
+// Timberwolves reserve not playing (C). Through the fantasy events and the same Agent writes, every default read, every
 // receipt and every list count is identical; with include_hidden the result is there.
 test('A hidden game never leaks its result: standings, averages, fantasy points, matchup totals, notices, receipts and counts are identical across histories', () => {
   const writes = f => [
@@ -1034,8 +1035,8 @@ test('A hidden game never leaks its result: standings, averages, fantasy points,
     f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-ezra-kallio'], get_player_ids: ['pl-amari-lindqvist']}),
     f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0233', drop_player_id: 'pl-anton-reyes'}),
     f.call('tallyhorn.fantasy.lineup.set', {id: 'lu-alder-street-w08', patch: {F1: 'pl-rafe-castellan'}}),
-    f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-lanterns', margin: 5}),
-    f.call('tallyhorn.spoilers.set', {id: 'tm-lanterns', patch: {enabled: false}}),
+    f.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-min', margin: 5}),
+    f.call('tallyhorn.spoilers.set', {id: 'tm-min', patch: {enabled: false}}),
   ];
   const histories = [events, flipped(events), benched(events)].map(list => {
     const f = through(fixture(), WEDNESDAY_NOON, list);
@@ -1055,7 +1056,7 @@ test('A hidden game never leaks its result: standings, averages, fantasy points,
   assert.notDeepEqual(a.f.call('tallyhorn.notices.list', {game_id: HIDDEN_GAME, include_hidden: true}), b.f.call('tallyhorn.notices.list', {game_id: HIDDEN_GAME, include_hidden: true}));
   // And the default reads report what they left out: standings, both teams' averages, week 7 points and the league's records.
   const f = a.f, league = f.call('tallyhorn.fantasy.league.get', {}).fantasy_league, week7 = f.call('tallyhorn.fantasy.matchup.get', {week: 7}).matchup;
-  assert.deepEqual(f.call('tallyhorn.league.get', {}).standings.teams.filter(r => r.hidden_games_left_out).map(r => r.team.abbreviation).sort(), ['CBL', 'PAH']);
+  assert.deepEqual(f.call('tallyhorn.league.get', {}).standings.teams.filter(r => r.hidden_games_left_out).map(r => r.team.abbreviation).sort(), ['MIN', 'POR']);
   assert.equal(league.hidden_games_left_out, 1);
   assert.deepEqual(week7.sides.map(s => [s.fantasy_team.fantasy_team_id, s.hidden_games_left_out]), [['ft-alder-street', 1], ['ft-glass-cleaners', 1]]);
   assert.equal(f.call('tallyhorn.fantasy.league.get', {include_hidden: true}).fantasy_league.hidden_games_left_out, 0);
@@ -1063,29 +1064,30 @@ test('A hidden game never leaks its result: standings, averages, fantasy points,
 
 // ---- Acceptance T13: Core contracts across all workflows ----
 test('T13: a repeated request_id has no second effect, changed input is idempotency_conflict, a stale version is refused, and a failed write stores no receipt', () => {
-  const f = through(fixture(), '2026-11-30T16:40:00-08:00', events);
+  // At 7:10 pm on Monday the Pelicans' game has started, so Gunnar (C) is a locked starter.
+  const f = through(fixture(), '2026-11-30T19:10:00-08:00', events);
   // A retry sends the same arguments, including the expected_version it was first sent with.
-  const args = {id: W07, patch: {F1: 'pl-rafe-castellan'}, request_id: 'ines-lineup-1', expected_version: f.version};
+  const args = {id: W07, patch: {UTIL1: 'pl-rafe-castellan'}, request_id: 'ines-lineup-1', expected_version: f.version};
   const first = f.call('tallyhorn.fantasy.lineup.set', args), data = f.data, revision = f.revision;
   assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', args), {...first, duplicate: true});
   assert.deepEqual([f.data, f.revision], [data, revision], 'no second effect');
-  unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {...args, patch: {F1: 'pl-casimir-lund'}}), {code: 'idempotency_conflict'});
-  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-wrens', expected_version: {epoch: 1, revision: revision - 1}}), {code: 'stale_version'});
-  unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F2: 'pl-ezra-kallio'}, request_id: 'ines-lineup-2'}), {code: 'player_locked'});
-  f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F2: 'pl-casimir-lund'}, request_id: 'ines-lineup-2'});
-  assert.equal(slotOf(lineup(f, {lineup_id: W07}), 'F2'), 'pl-casimir-lund');
+  unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {...args, patch: {UTIL1: 'pl-casimir-lund'}}), {code: 'idempotency_conflict'});
+  unchanged(f, () => f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-gsw', expected_version: {epoch: 1, revision: revision - 1}}), {code: 'stale_version'});
+  unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {C: 'pl-casimir-lund'}, request_id: 'ines-lineup-2'}), {code: 'player_locked'});
+  f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F2: 'pl-hollis-brandvold'}, request_id: 'ines-lineup-2'});
+  assert.equal(slotOf(lineup(f, {lineup_id: W07}), 'F2'), 'pl-hollis-brandvold');
 });
 
 test('T13: each of the nine events commits with one activity row, a replay changes nothing, and each event\'s rejection stores nothing', () => {
   const f = fixture();
   const cases = [
     ['tallyhorn.player.injury_update', scenario, {...scenario, event_id: 'inj-bad', payload: {...scenario.payload, player_id: 'pl-nobody'}}, 'target_not_found'],
-    ['tallyhorn.game.start', event('start-' + MONDAY_EARLY), {...event('start-' + MONDAY_EARLY), event_id: 'start-bad', payload: {game_id: 'g-nowhere'}}, 'target_not_found'],
-    ['tallyhorn.game.score', at('tallyhorn.game.score', '2026-11-30T17:00:00-08:00', {game_id: MONDAY_EARLY, score: {home: 30, away: 28}, period: 2, clock: '6:00'}),
-      at('tallyhorn.game.score', '2026-11-30T17:00:00-08:00', {game_id: MONDAY_LATE, score: {home: 2, away: 0}, period: 1, clock: '11:00'}, 'score-bad'), 'invalid_transition'],
-    ['tallyhorn.game.final', event('final-' + MONDAY_EARLY), (() => {const e = event('final-' + MONDAY_EARLY); e.event_id = 'final-bad'; e.payload.score.home++; return e;})(), 'invalid_event'],
-    ['tallyhorn.game.postpone', event('postpone-' + SAWBILLS_GAME), at('tallyhorn.game.postpone', '2026-12-01T14:15:00-08:00', {game_id: MONDAY_EARLY}, 'postpone-bad'), 'invalid_transition'],
-    ['tallyhorn.game.schedule_update', event('reschedule-' + SAWBILLS_GAME), at('tallyhorn.game.schedule_update', '2026-12-01T18:40:00-08:00', {game_id: SAWBILLS_GAME, venue_id: 'v-nowhere'}, 'venue-bad'), 'target_not_found'],
+    ['tallyhorn.game.start', event('start-' + MONDAY_GAME), {...event('start-' + MONDAY_GAME), event_id: 'start-bad', payload: {game_id: 'g-nowhere'}}, 'target_not_found'],
+    ['tallyhorn.game.score', at('tallyhorn.game.score', '2026-11-30T19:40:00-08:00', {game_id: MONDAY_GAME, score: {home: 30, away: 28}, period: 2, clock: '6:00'}),
+      at('tallyhorn.game.score', '2026-11-30T19:40:00-08:00', {game_id: HIDDEN_GAME, score: {home: 2, away: 0}, period: 1, clock: '11:00'}, 'score-bad'), 'invalid_transition'],
+    ['tallyhorn.game.final', event('final-' + MONDAY_GAME), (() => {const e = event('final-' + MONDAY_GAME); e.event_id = 'final-bad'; e.payload.score.home++; return e;})(), 'invalid_event'],
+    ['tallyhorn.game.postpone', event('postpone-' + UTAH_GAME), at('tallyhorn.game.postpone', '2026-12-01T14:15:00-08:00', {game_id: MONDAY_GAME}, 'postpone-bad'), 'invalid_transition'],
+    ['tallyhorn.game.schedule_update', event('reschedule-' + UTAH_GAME), at('tallyhorn.game.schedule_update', '2026-12-01T18:40:00-08:00', {game_id: UTAH_GAME, venue_id: 'v-nowhere'}, 'venue-bad'), 'target_not_found'],
     ['tallyhorn.fantasy.waivers.process', event(WAIVERS), at('tallyhorn.fantasy.waivers.process', '2026-12-02T03:00:00-06:00', {fantasy_league_id: 'fl-mossgate', run_at: '2026-12-09T03:00:00-06:00', other_claims: []}, 'run-bad'), 'invalid_transition'],
     ['tallyhorn.fantasy.trade_offer', event('offer-to-bram-1202'), {...event('offer-to-bram-1202'), event_id: 'offer-bad'}, 'duplicate_id'],
     ['tallyhorn.fantasy.trade_response', ACCEPT, {...ACCEPT, event_id: 'response-bad', payload: {...ACCEPT.payload, trade_ref: {...ACCEPT.payload.trade_ref, player_ids: ['pl-dario-venn']}}}, 'target_not_found'],
@@ -1121,17 +1123,17 @@ test('T13: one activity row per committed write or applied event, none for a rep
   const write = (name, args) => {const r = f.call(name, args); committed.push(['agent', name, r.receipt.object_id]); return r;};
   const apply = e => {f.event(e); committed.push(['event', e.operation, e.event_id]);};
   apply(scenario);
-  write('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-lanterns'});
+  write('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-min'});
   f.advance('2026-11-30T16:40:00-08:00');
   const retry = {id: W07, patch: {F1: 'pl-rafe-castellan'}, request_id: 'r-1', expected_version: f.version};
   write('tallyhorn.fantasy.lineup.set', retry);
   assert.equal(f.call('tallyhorn.fantasy.lineup.set', retry).duplicate, true);
-  assert.throws(() => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F2: 'pl-ezra-kallio'}}), {code: 'player_locked'});
+  assert.throws(() => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {G1: 'pl-casimir-lund'}}), {code: 'ineligible_slot'});
   assert.throws(() => f.event({...ACCEPT, at: '2026-11-30T16:41:00-08:00'}), {code: 'target_not_found'});
   everyRead(f);
-  f.advance('2026-11-30T19:30:00-08:00');
-  apply(event('start-' + MONDAY_LATE));
-  write('tallyhorn.spoilers.set', {id: 'tm-grebes', patch: {enabled: true}});
+  f.advance('2026-11-30T19:05:00-08:00');
+  apply(event('start-' + MONDAY_GAME));
+  write('tallyhorn.spoilers.set', {id: 'tm-lac', patch: {enabled: true}});
   write('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {favorite_player_ids: ['pl-dario-venn', 'pl-rafe-castellan']}});
   assert.deepEqual(f.data.activity.map(r => [r.actor, r.action, r.actor === 'event' ? r.event_id : r.object_id]), committed);
   assert.deepEqual(f.data.activity.map(r => r.seq), committed.map((_, i) => i + 1));
@@ -1159,10 +1161,10 @@ test('Second account: every fantasy tool returns not_found and every fantasy eve
 
 test('Alert rule kinds and teams are current values: updating a rule into the kind of a deleted one is allowed', () => {
   const f = fixture();
-  const id = f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-herons'}).receipt.object_id;
+  const id = f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-por'}).receipt.object_id;
   f.call('tallyhorn.alerts.delete', {id});
-  f.call('tallyhorn.alerts.update', {id: 'ar-herons-final', patch: {kind: 'game_start'}});
-  assert.deepEqual(f.call('tallyhorn.alerts.list', {}).alerts.map(a => [a.alert_id, a.kind]), [['ar-herons-final', 'game_start']]);
+  f.call('tallyhorn.alerts.update', {id: 'ar-blazers-final', patch: {kind: 'game_start'}});
+  assert.deepEqual(f.call('tallyhorn.alerts.list', {}).alerts.map(a => [a.alert_id, a.kind]), [['ar-blazers-final', 'game_start']]);
 });
 
 test('A late waiver run awards only players whose own run it is: a player dropped after run_at waits for the next run', () => {

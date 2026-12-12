@@ -85,15 +85,16 @@ function consistency(seed, {clock, events = [], binding} = {}) {
       }
     }
   }
-  // 3. The schedule: complete seasons have 336 games, 56 per team and 28 at home; nobody plays twice on a local day.
-  for (const s of seed.seasons) {
+  // 3. The schedule: a complete regular season (one whose last day the seed's games reach) has 1,230 games and 82 for each
+  // team, 40 to 42 of them at home (NBA Cup knockout games move one or two teams off 41), as the NBA's does; the current season is still being played, and a play-in and playoffs season
+  // has no fixed count. Nobody plays twice on a local day.
+  const lastDay = seed.games.map(g => g.scheduled.starts_at.slice(0, 10)).sort().at(-1);
+  for (const s of seed.seasons.filter(x => !/-post$/.test(x.season_id) && x.ends_on <= lastDay)) {
     const list = seed.games.filter(g => g.season_id === s.season_id);
-    // The 2024-25 season is in the window only from 2025-01-01, so only later seasons are complete.
-    if (s.starts_on < '2025-01-01') continue;
-    if (list.length !== 336) say(s.season_id + ' has ' + list.length + ' games, not 336');
+    if (list.length !== 15 * 82) say(s.season_id + ' has ' + list.length + ' games, not 1,230');
     for (const t of seed.teams) {
       const home = list.filter(g => g.home_team_id === t.team_id).length, away = list.filter(g => g.away_team_id === t.team_id).length;
-      if (home !== 28 || away !== 28) say(s.season_id + ': ' + t.team_id + ' plays ' + home + ' at home and ' + away + ' away');
+      if (home + away !== 82 || home < 40 || home > 42) say(s.season_id + ': ' + t.team_id + ' plays ' + home + ' at home and ' + away + ' away');
     }
   }
   const days = new Map();

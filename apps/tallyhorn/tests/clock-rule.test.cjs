@@ -3,7 +3,7 @@
 // each case runs every read tool four times on two seeds. npm test runs both files.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {ACCEPT, HIDDEN_GAME, LEAGUE_EVENTS, MONDAY_LATE, WAIVERS, WEDNESDAY_8AM, at, benched, binding, byId, byTime, claim, event, events, everyRead, fixture, seedValid, flipped, game, ids, inLineup, laterRun, laterSeed, lineup, minimal, move, noaBinding, noaSeed, notice, notices, offerOf, order, plugin, rosterIds, scenario, seededOffer, slotOf, through, toolReads, tools, unchanged, SAWBILLS_GAME, SATURDAY_GAME, MONDAY_EARLY, THURSDAY_LANTERNS, OFFER, W07, WEDNESDAY_NOON} = require('./scenario.cjs');
+const {ACCEPT, HIDDEN_GAME, LEAGUE_EVENTS, MONDAY_GAME, WAIVERS, WEDNESDAY_8AM, at, benched, binding, byId, byTime, claim, event, events, everyRead, fixture, seedValid, flipped, game, ids, inLineup, laterRun, laterSeed, lineup, minimal, move, noaBinding, noaSeed, notice, notices, offerOf, order, plugin, rosterIds, scenario, seededOffer, slotOf, through, toolReads, tools, unchanged, UTAH_GAME, SATURDAY_GAME, MONDAY_EARLY, CLOSE_GAME, OFFER, W07, WEDNESDAY_NOON} = require('./scenario.cjs');
 
 // ---- Lesson 1: a write or event at an earlier clock replaces a seeded later record with the same key ----
 // Each case runs the same calls on two seeds that differ only in one later record (or one later run or decision).
@@ -16,19 +16,19 @@ const OWN_OFFER = 'of-seeded';
 const ownOffer = (seed, decided) => seededOffer(seed, OWN_OFFER, 'ft-alder-street', 'ft-glass-cleaners', ['pl-ezra-kallio'], ['pl-amari-lindqvist'], '2026-11-30T11:00:00-08:00', decided);
 const LESSON1 = {
   'tallyhorn.account.update': {steps: f => [f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {service_ids: ['sv-cordline']}})],
-    ...laterOf(s => {s.account.spoiler_switches.push({team_id: 'tm-lanterns', enabled: true, at: '2026-12-02T10:00:00-08:00', request_id: null}); return s;},
-      d => {d.account.spoiler_switches = d.account.spoiler_switches.filter(x => x.team_id !== 'tm-lanterns'); return d;})},
-  'tallyhorn.spoilers.set': {steps: f => [f.call('tallyhorn.spoilers.set', {id: 'tm-lanterns', patch: {enabled: true}})],
-    ...laterOf(s => {s.account.spoiler_switches.push({team_id: 'tm-lanterns', enabled: true, at: '2026-12-02T10:00:00-08:00', request_id: null}); return s;}, null, 'later_switches_count')},
-  'tallyhorn.games.mark_seen': {steps: f => [f.call('tallyhorn.games.mark_seen', {id: 'g-20261129-dun-hal'})],
-    ...laterOf(s => seen(s, 'g-20261129-dun-hal', '2026-12-01T08:00:00-08:00'), null, 'later_seen_count')},
-  'tallyhorn.alerts.create': {steps: f => [f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-lanterns'})],
-    ...laterOf(s => {s.alert_rules.push({alert_id: 'ar-later', kind: 'game_start', team_id: 'tm-lanterns', margin: null, created_at: '2026-12-01T09:00:00-08:00', deleted_at: null});
-      s.notices.push(notice({notice_id: 'nt-later', created_at: '2026-12-01T19:07:00-08:00', kind: 'game_start', game_id: HIDDEN_GAME, team_id: 'tm-lanterns', rule_id: 'ar-later'})); return s;},
+    ...laterOf(s => {s.account.spoiler_switches.push({team_id: 'tm-min', enabled: true, at: '2026-12-02T10:00:00-08:00', request_id: null}); return s;},
+      d => {d.account.spoiler_switches = d.account.spoiler_switches.filter(x => x.team_id !== 'tm-min'); return d;})},
+  'tallyhorn.spoilers.set': {steps: f => [f.call('tallyhorn.spoilers.set', {id: 'tm-min', patch: {enabled: true}})],
+    ...laterOf(s => {s.account.spoiler_switches.push({team_id: 'tm-min', enabled: true, at: '2026-12-02T10:00:00-08:00', request_id: null}); return s;}, null, 'later_switches_count')},
+  'tallyhorn.games.mark_seen': {steps: f => [f.call('tallyhorn.games.mark_seen', {id: 'g-20261129-lac-gsw'})],
+    ...laterOf(s => seen(s, 'g-20261129-lac-gsw', '2026-12-01T08:00:00-08:00'), null, 'later_seen_count')},
+  'tallyhorn.alerts.create': {steps: f => [f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-min'})],
+    ...laterOf(s => {s.alert_rules.push({alert_id: 'ar-later', kind: 'game_start', team_id: 'tm-min', margin: null, created_at: '2026-12-01T09:00:00-08:00', deleted_at: null});
+      s.notices.push(notice({notice_id: 'nt-later', created_at: '2026-12-01T19:07:00-08:00', kind: 'game_start', game_id: HIDDEN_GAME, team_id: 'tm-min', rule_id: 'ar-later'})); return s;},
     null, 'later_rules_count')},
-  'tallyhorn.alerts.update': {steps: f => [f.call('tallyhorn.alerts.update', {id: 'ar-herons-final', patch: {kind: 'close_game', margin: 6}})],
+  'tallyhorn.alerts.update': {steps: f => [f.call('tallyhorn.alerts.update', {id: 'ar-blazers-final', patch: {kind: 'close_game', margin: 6}})],
     ...laterOf(s => {s.alert_rules[0].deleted_at = '2026-12-02T08:00:00-08:00'; return s;}, null, 'later_deletions_count')},
-  'tallyhorn.alerts.delete': {steps: f => [f.call('tallyhorn.alerts.delete', {id: 'ar-herons-final'})],
+  'tallyhorn.alerts.delete': {steps: f => [f.call('tallyhorn.alerts.delete', {id: 'ar-blazers-final'})],
     ...laterOf(s => {s.alert_rules[0].deleted_at = '2026-12-02T08:00:00-08:00'; return s;}, null, 'later_deletions_count')},
   'tallyhorn.fantasy.lineup.set': {steps: f => [f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F1: 'pl-rafe-castellan'}})],
     ...laterOf(s => {s.fantasy.lineup_saves.push({lineup_id: W07, at: '2026-12-01T09:00:00-08:00', slots: {...s.fantasy.lineup_saves.at(-1).slots, F2: 'pl-casimir-lund'},
@@ -39,7 +39,7 @@ const LESSON1 = {
     ...laterOf(s => {s.fantasy.roster_moves.push(move('2026-12-02T10:00:00-06:00', 'ft-alder-street', 'pl-anton-reyes', 'drop')); return s;}, null, 'later_roster_moves_count')},
   'tallyhorn.fantasy.claims.create': {base: s => {s.fantasy.claims = s.fantasy.claims.filter(x => x.claim_id !== 'cl-alder-0418'); return s;},
     steps: f => [f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0418', drop_player_id: 'pl-casimir-lund'})],
-    ...laterOf(s => {s.fantasy.claims.push({claim_id: 'cl-later-0418', season_id: 'cl-2026-27', add_player_id: 'pl-0418', drop_player_id: null, rank: 1,
+    ...laterOf(s => {s.fantasy.claims.push({claim_id: 'cl-later-0418', season_id: 'nba-2026-27', add_player_id: 'pl-0418', drop_player_id: null, rank: 1,
       created_at: '2026-12-01T08:00:00-08:00', run_at: '2026-12-02T03:00:00-06:00', status: 'pending', decided_at: null, reason: null, request_id: null}); return s;}, null, 'later_claims_count')},
   'tallyhorn.fantasy.claims.create (a later run would decide it)': {base: s => {s.fantasy.claims = s.fantasy.claims.filter(x => x.claim_id !== 'cl-alder-0418'); return s;},
     steps: f => [f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0418', drop_player_id: 'pl-casimir-lund'})],
@@ -101,9 +101,9 @@ for (const [name, c] of Object.entries(LESSON1)) {
 // and leave those records as they were, unless a roster change replaces the fantasy league's later records.
 function unrelated(seed) {
   const at_ = m => '2026-12-02T10:' + String(m).padStart(2, '0') + ':00-08:00';
-  seed.account.spoiler_switches.push({team_id: 'tm-wrens', enabled: true, at: at_(0), request_id: null});
-  seen(seed, 'g-20261127-rsb-wmk', at_(5));
-  seed.alert_rules.push({alert_id: 'ar-unrelated', kind: 'game_final', team_id: 'tm-wrens', margin: null, created_at: at_(10), deleted_at: null});
+  seed.account.spoiler_switches.push({team_id: 'tm-gsw', enabled: true, at: at_(0), request_id: null});
+  seen(seed, 'g-20261127-mem-min', at_(5));
+  seed.alert_rules.push({alert_id: 'ar-unrelated', kind: 'game_final', team_id: 'tm-gsw', margin: null, created_at: at_(10), deleted_at: null});
   seed.injury_updates.push({injury_update_id: 'inj-unrelated', player_id: 'pl-0174', at: at_(15), status: 'questionable', note: 'Sore wrist.', expected_return: null, event_id: null});
   const fl = seed.fantasy, glass = fl.lineup_saves.filter(x => x.lineup_id === 'lu-glass-cleaners-w07').at(-1);
   fl.lineup_saves.push({lineup_id: 'lu-glass-cleaners-w08', at: at_(20), slots: {...glass.slots}, request_id: null, event_id: null});
@@ -115,8 +115,8 @@ function unrelated(seed) {
   return seed;
 }
 function withoutUnrelated(d) {
-  d.account.spoiler_switches = d.account.spoiler_switches.filter(x => x.team_id !== 'tm-wrens');
-  d.seen = d.seen.filter(x => x.game_id !== 'g-20261127-rsb-wmk');
+  d.account.spoiler_switches = d.account.spoiler_switches.filter(x => x.team_id !== 'tm-gsw');
+  d.seen = d.seen.filter(x => x.game_id !== 'g-20261127-mem-min');
   d.alert_rules = d.alert_rules.filter(x => x.alert_id !== 'ar-unrelated');
   d.injury_updates = d.injury_updates.filter(x => x.injury_update_id !== 'inj-unrelated');
   const fl = d.fantasy;

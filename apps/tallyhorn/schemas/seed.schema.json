@@ -429,8 +429,7 @@
             },
             "required": [
               "starts_at",
-              "venue_id",
-              "feeds"
+              "venue_id"
             ],
             "additionalProperties": false
           },
@@ -521,95 +520,117 @@
                         "home": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "player_id": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "player_id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 70
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 120
+                                  },
+                                  "rebounds": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 50
+                                  },
+                                  "assists": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40
+                                  },
+                                  "steals": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 20
+                                  },
+                                  "blocks": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 20
+                                  },
+                                  "turnovers": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 20
+                                  },
+                                  "fg_made": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 50
+                                  },
+                                  "fg_attempted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 70
+                                  },
+                                  "three_made": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 30
+                                  },
+                                  "three_attempted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40
+                                  },
+                                  "ft_made": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40
+                                  },
+                                  "ft_attempted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 50
+                                  }
+                                },
+                                "required": [
+                                  "player_id",
+                                  "minutes",
+                                  "points",
+                                  "rebounds",
+                                  "assists",
+                                  "steals",
+                                  "blocks",
+                                  "turnovers",
+                                  "fg_made",
+                                  "fg_attempted",
+                                  "three_made",
+                                  "three_attempted",
+                                  "ft_made",
+                                  "ft_attempted"
+                                ],
+                                "additionalProperties": false
                               },
-                              "minutes": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 70
-                              },
-                              "points": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 120
-                              },
-                              "rebounds": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 50
-                              },
-                              "assists": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 40
-                              },
-                              "steals": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
-                              },
-                              "blocks": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
-                              },
-                              "turnovers": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
-                              },
-                              "fg_made": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 50
-                              },
-                              "fg_attempted": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 70
-                              },
-                              "three_made": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 30
-                              },
-                              "three_attempted": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 40
-                              },
-                              "ft_made": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 40
-                              },
-                              "ft_attempted": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 50
+                              {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                    },
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 120
+                                    }
+                                  ]
+                                },
+                                "maxItems": 14,
+                                "minItems": 14
                               }
-                            },
-                            "required": [
-                              "player_id",
-                              "minutes",
-                              "points",
-                              "rebounds",
-                              "assists",
-                              "steals",
-                              "blocks",
-                              "turnovers",
-                              "fg_made",
-                              "fg_attempted",
-                              "three_made",
-                              "three_attempted",
-                              "ft_made",
-                              "ft_attempted"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 20,
                           "minItems": 1
@@ -617,95 +638,117 @@
                         "away": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "player_id": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "player_id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 70
+                                  },
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 120
+                                  },
+                                  "rebounds": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 50
+                                  },
+                                  "assists": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40
+                                  },
+                                  "steals": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 20
+                                  },
+                                  "blocks": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 20
+                                  },
+                                  "turnovers": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 20
+                                  },
+                                  "fg_made": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 50
+                                  },
+                                  "fg_attempted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 70
+                                  },
+                                  "three_made": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 30
+                                  },
+                                  "three_attempted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40
+                                  },
+                                  "ft_made": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40
+                                  },
+                                  "ft_attempted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 50
+                                  }
+                                },
+                                "required": [
+                                  "player_id",
+                                  "minutes",
+                                  "points",
+                                  "rebounds",
+                                  "assists",
+                                  "steals",
+                                  "blocks",
+                                  "turnovers",
+                                  "fg_made",
+                                  "fg_attempted",
+                                  "three_made",
+                                  "three_attempted",
+                                  "ft_made",
+                                  "ft_attempted"
+                                ],
+                                "additionalProperties": false
                               },
-                              "minutes": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 70
-                              },
-                              "points": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 120
-                              },
-                              "rebounds": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 50
-                              },
-                              "assists": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 40
-                              },
-                              "steals": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
-                              },
-                              "blocks": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
-                              },
-                              "turnovers": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
-                              },
-                              "fg_made": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 50
-                              },
-                              "fg_attempted": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 70
-                              },
-                              "three_made": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 30
-                              },
-                              "three_attempted": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 40
-                              },
-                              "ft_made": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 40
-                              },
-                              "ft_attempted": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 50
+                              {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                    },
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 120
+                                    }
+                                  ]
+                                },
+                                "maxItems": 14,
+                                "minItems": 14
                               }
-                            },
-                            "required": [
-                              "player_id",
-                              "minutes",
-                              "points",
-                              "rebounds",
-                              "assists",
-                              "steals",
-                              "blocks",
-                              "turnovers",
-                              "fg_made",
-                              "fg_attempted",
-                              "three_made",
-                              "three_attempted",
-                              "ft_made",
-                              "ft_attempted"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 20,
                           "minItems": 1
@@ -796,16 +839,7 @@
               },
               "required": [
                 "at",
-                "event_id",
-                "kind",
-                "score",
-                "period",
-                "clock",
-                "box_score",
-                "starts_at",
-                "venue_id",
-                "feeds",
-                "reason"
+                "kind"
               ],
               "additionalProperties": false
             },
@@ -822,7 +856,90 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 3000
+      "maxItems": 4000
+    },
+    "league_dates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          },
+          "kind": {
+            "enum": [
+              "draft_lottery",
+              "draft",
+              "free_agency",
+              "summer_league",
+              "schedule_release",
+              "hall_of_fame",
+              "media_day",
+              "training_camp",
+              "preseason",
+              "opening_night",
+              "cup",
+              "trade_deadline",
+              "all_star",
+              "play_in",
+              "playoffs",
+              "finals"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "date_id",
+          "date",
+          "kind",
+          "name",
+          "place",
+          "season_id",
+          "source_url"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
     },
     "injury_updates": {
       "type": "array",
@@ -2349,6 +2466,7 @@
     "channels",
     "services",
     "games",
+    "league_dates",
     "injury_updates",
     "account",
     "seen",

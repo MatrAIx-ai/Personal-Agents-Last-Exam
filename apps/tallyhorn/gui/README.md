@@ -5,7 +5,7 @@
 Each page follows the product a fan uses for that job, under Tallyhorn's own name, mark and colours:
 - **Scores strip:** across the top of every page, as on ESPN, the games of the current day and the day before. The current day is the day of a game in progress, otherwise of the next game. Each game shows both teams, then its score and Final, its period and clock, or its start time. Each links to its game page, and "Full scoreboard" opens Scores.
 - **Scores:** a day's games as full-width rows, as on ESPN's scoreboard: the status (Final, period and clock, or start time), both teams with their crests and records, the score by quarter once final (where recorded) and the total, then the venue, the channels and a link to the game page.
-- **Game page:** the score at the top between both crests; below it the line score (when the game's records hold the score at the end of every period before the last) and both box scores (ESPN's game page). The box scores do not record who started, so there is no starters and bench split. A game from an earlier season says that Tallyhorn keeps box scores for the current season only.
+- **Game page:** the score at the top between both crests; below it the line score (when the game's records hold the score at the end of every period before the last) and both box scores (ESPN's game page). The box scores do not record who started, so there is no starters and bench split. A game from an earlier season says that Tallyhorn keeps box scores for the 2026–27 season only.
 - **Right rail:** beside the main column on every league page, as on ESPN:
   - Scores and Standings: **Your teams** (each favourite team's current record and streak, its next game, and whether the account's services can show that game) and **Recent notices** (the three latest, with a link to all of them);
   - the game page: Where to watch, the game's information and the standings with both teams marked;
@@ -15,8 +15,9 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 - **Standings, team and player pages:** ESPN is the reference for all three.
   - **Standings:** the table with W, L, Pct, GB, home and away, streak and the record over the last ten. It also has points per game for and against and their difference, computed from the season's final games as `tallyhorn.games.list` returns them. Each column header sorts the table, and the sort is part of the route.
   - **Team page:** the record, the season's whole schedule (results, then upcoming games) and the roster table. Each schedule row stays on one line, with the TV list shortened to its first channel and "+N".
-  - **Player page:** season averages, game log and injury report.
-- **Injuries:** the league's current injury report, as on ESPN's NBA injuries page: every player listed questionable, doubtful or out, grouped by team under its crest, with his position, expected return, status, the latest note and when it was updated, and the right rail.
+  - **Player page:** season averages, game log (minutes, field goals, threes, free throws, rebounds, assists, blocks, steals, turnovers, points and fantasy points, as ESPN's game log) and injury report.
+- **Injuries:** the league's current injury report, as on ESPN's NBA injuries page: every player listed questionable, doubtful or out, grouped by team under its picture, with his position, expected return, status, the latest note and when it was updated, and the right rail.
+- **Calendar:** the league calendar by month (draft, free agency, the Summer League, training camps, the NBA Cup rounds, the playoffs), each dated event with its kind, place and a link to the public page it comes from. ESPN has no such page; it serves the off-season months, which have no games.
 - **Settings, Alerts and Notices:** region, time zone, held services, favourite teams, spoiler mode per team with the time it was turned on, score alert rules with Add, Edit and Delete, and the notices, newest first (the ESPN app's favourite-team and alert settings).
 - **Fantasy:**
   - My Team: the seven slots, then the bench, each player with his next game this week, his games this week (and how many are left), his season average of fantasy points, a starter's fantasy points so far this week, his lock time, Move, Drop, and a week picker;
@@ -54,7 +55,7 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 - `#/scores/<date>` and `#/watch/<date>`
 - `#/game/<game>/<region>`
 - `#/standings/<season>/<sort column>`
-- `#/club/<team>`, `#/player/<player>` and `#/injuries`
+- `#/club/<team>`, `#/player/<player>`, `#/injuries` and `#/calendar`
 - `#/settings`, `#/alerts/<rule being edited>` and `#/notices/<page>`
 - `#/team/<week>` and `#/matchup/<week>`
 - `#/players/<free_agent|waivers|all>/<page>/<words>`

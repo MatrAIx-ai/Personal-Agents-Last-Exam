@@ -77,6 +77,10 @@ const LINE = obj({player_id: ID, ...STAT_FIELDS});
 const PERIOD_POINTS = arr(int(0, 99), 10, {minItems: 4});
 const LINE_SCORE = obj({home: PERIOD_POINTS, away: PERIOD_POINTS});
 const BOX = obj({home: arr(LINE, 20, {minItems: 1}), away: arr(LINE, 20, {minItems: 1})});
+// In a seed a line may also be written compactly, as the player ID and the thirteen stats in STAT_FIELDS order
+// (src/compact.cjs); the App reads both forms the same and always answers with the object form.
+const SEED_LINE = {anyOf: [LINE, arr({anyOf: [ID, int(0, 120)]}, 14, {minItems: 14})]};
+const SEED_BOX = obj({home: arr(SEED_LINE, 20, {minItems: 1}), away: arr(SEED_LINE, 20, {minItems: 1})});
 const FEED = obj({channel_id: ID, feed: FEED_KIND, exclusive: bool});
 const POINTS_TABLE = obj({points: POINTS_VALUE, rebounds: POINTS_VALUE, assists: POINTS_VALUE, steals: POINTS_VALUE, blocks: POINTS_VALUE,
   turnovers: POINTS_VALUE, three_made: POINTS_VALUE});
@@ -85,6 +89,12 @@ const SLOTS = obj(Object.fromEntries(SLOT_NAMES.map(s => [s, nullable(ID)])));
 // ---- Seed records (league catalog and bound-account state) ----
 const LEAGUE = obj({league_id: ID, name: text(200), time_zone: text(64), current_season_id: ID});
 const SEASON = obj({season_id: ID, name: text(50), starts_on: DATE, ends_on: DATE});
+// A dated league event (the draft, free agency, the Summer League, training camps, the NBA Cup rounds ...), with the public
+// page it comes from.
+const LEAGUE_DATE_KIND = {enum: ['draft_lottery', 'draft', 'free_agency', 'summer_league', 'schedule_release', 'hall_of_fame', 'media_day', 'training_camp',
+  'preseason', 'opening_night', 'cup', 'trade_deadline', 'all_star', 'play_in', 'playoffs', 'finals']};
+const LEAGUE_DATE = obj({date_id: ID, date: DATE, kind: LEAGUE_DATE_KIND, name: text(200), place: nullable(text(200)), season_id: nullable(ID),
+  source_url: text(500)});
 const REGION = obj({region_id: ID, name: text(200), kind: REGION_KIND});
 const VENUE = obj({venue_id: ID, name: text(200), city: text(200)});
 const TEAM = obj({team_id: ID, name: text(200), location: text(200), nickname: text(100), abbreviation: {type: 'string', pattern: '^[A-Z]{2,4}$'},
@@ -96,10 +106,12 @@ const SERVICE = obj({service_id: ID, name: text(200), description: text(1000),
   carriage: arr(obj({channel_id: ID, region_ids: ids(50, {minItems: 1})}), 50, {minItems: 1})});
 // A game is published with its first schedule, which is always visible. Everything that happens to it later is a dated
 // update, read only once the clock reaches it: postponement, schedule change, start, live score and final.
+// A seed may leave out an update's empty fields (null) and a game's feeds when they are the default, the home team's
+// regional channel with the home feed and the away team's with the away feed (src/compact.cjs reads both forms).
 const GAME_UPDATE = obj({at: TIME, event_id: nullable(ID), kind: UPDATE_KIND, score: nullable(SCORE), period: nullable(PERIOD), clock: nullable(CLOCK),
-  box_score: nullable(BOX), starts_at: nullable(TIME), venue_id: nullable(ID), feeds: nullable(arr(FEED, 10)), reason: nullable(text(500))});
+  box_score: nullable(SEED_BOX), starts_at: nullable(TIME), venue_id: nullable(ID), feeds: nullable(arr(FEED, 10)), reason: nullable(text(500))}, ['at', 'kind']);
 const GAME = obj({game_id: ID, season_id: ID, home_team_id: ID, away_team_id: ID,
-  scheduled: obj({starts_at: TIME, venue_id: ID, feeds: arr(FEED, 10)}), updates: arr(GAME_UPDATE, 200)});
+  scheduled: obj({starts_at: TIME, venue_id: ID, feeds: arr(FEED, 10)}, ['starts_at', 'venue_id']), updates: arr(GAME_UPDATE, 200)});
 const INJURY_UPDATE = obj({injury_update_id: ID, player_id: ID, at: TIME, status: INJURY_STATUS, note: nullable(text(500)),
   expected_return: nullable(DATE), event_id: nullable(ID)});
 // A switch of spoiler mode for one team. The setting at a time is the latest switch made by then; since is that switch's time.
@@ -148,7 +160,7 @@ const seed = {
   ...obj({
     account_id: ID, owner_person_id: ID, league: LEAGUE, seasons: arr(SEASON, 10, {minItems: 1}), regions: arr(REGION, 50),
     venues: arr(VENUE, 50), teams: arr(TEAM, 30), players: arr(PLAYER, 600), channels: arr(CHANNEL, 50), services: arr(SERVICE, 30),
-    games: arr(GAME, 3000), injury_updates: arr(INJURY_UPDATE, 5000), account: ACCOUNT, seen: arr(SEEN, 3000), alert_rules: arr(ALERT_RULE, 200),
+    games: arr(GAME, 4000), league_dates: arr(LEAGUE_DATE, 500), injury_updates: arr(INJURY_UPDATE, 5000), account: ACCOUNT, seen: arr(SEEN, 3000), alert_rules: arr(ALERT_RULE, 200),
     notices: arr(NOTICE, 20000), fantasy: nullable(FANTASY), activity: arr(ACTIVITY, 50000),
   }),
 };
@@ -291,12 +303,16 @@ const DATES = 'Dates are calendar days in the account\'s time zone.';
 const tools = [
   // W1 league, schedule and live games
   tool(t + 'league.get',
-    'Read the league (name, time zone, seasons) and its standings for a season (default the current one): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them.' + HIDDEN,
+    'Read the league (name, time zone, seasons) and its standings for a season (by default the season at the clock: the latest regular season begun, which current_season_id names): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them.' + HIDDEN,
     true, {season_id: ID, ...INCLUDE_HIDDEN},
     {league: obj({league_id: ID, name: text(200), time_zone: text(64), current_season_id: ID, seasons: arr(SEASON, 10)}),
       standings: obj({season_id: ID, teams: arr(STANDING, 30)})}, []),
+  tool(t + 'league.calendar',
+    'Read the league calendar: dated league events (draft lottery, draft, free agency, Summer League, schedule release, Hall of Fame enshrinement, media day, training camps, preseason, opening night, NBA Cup rounds, trade deadline, All-Star Game, play-in, playoffs, Finals), each with its date, place, season and the public page it comes from, in date order. from_date and to_date are calendar days, inclusive; kind filters to one kind; limit defaults to 100.',
+    true, {from_date: DATE, to_date: DATE, kind: LEAGUE_DATE_KIND, limit: LIMIT(500)},
+    {total: COUNT, dates: arr(LEAGUE_DATE, 500)}, []),
   tool(t + 'teams.get',
-    'Read one team: home region, venue, regional channel, its record for a season (default the current one, hidden games left out and counted), its players with injury status, and its schedule for the season with status, score and channels.' + HIDDEN + ' An unknown team returns not_found.',
+    'Read one team: home region, venue, regional channel, its record for a season (default the season at the clock, as in tallyhorn.league.get; hidden games left out and counted), its players with injury status, and its schedule for the season with status, score and channels.' + HIDDEN + ' An unknown team returns not_found.',
     true, {team_id: ID, season_id: ID, ...INCLUDE_HIDDEN},
     {team: obj({team_id: ID, name: text(200), location: text(200), nickname: text(100), abbreviation: text(4), home_region: REGION_REF,
       venue: VENUE_REF, regional_channel: nullable(CHANNEL_REF), record: RECORD,
@@ -305,8 +321,8 @@ const tools = [
   tool(t + 'players.search',
     'Search players by words in the name (word starts, case- and accent-insensitive), team, position, injury status and fantasy availability (rostered, waivers or free_agent in the account\'s fantasy league). Each player has the current injury status and season averages that count only current-season final games and leave out hidden games, with how many were left out. Sorted by name; up to limit (default 25).',
     true, {query: text(200, 0), team_id: ID, position: POSITION, injury_status: INJURY_STATUS, fantasy_status: FANTASY_STATUS, fantasy_team_id: FT_ID,
-      ...INCLUDE_HIDDEN, limit: LIMIT(200)},
-    {total: COUNT, players: arr(obj(PLAYER_SUMMARY_FIELDS), 200)}, []),
+      ...INCLUDE_HIDDEN, limit: LIMIT(500)},
+    {total: COUNT, players: arr(obj(PLAYER_SUMMARY_FIELDS), 500)}, []),
   tool(t + 'players.get',
     'Read one player: team, positions, current injury status with its note and expected return, the injury updates made so far, season averages (current-season final games only), the season game log with each game\'s line and fantasy points, and the player\'s fantasy availability. Hidden games are left out of the averages and the game log and counted; include_hidden returns them marked hidden. Injury notes are shown as written.',
     true, {player_id: ID, ...INCLUDE_HIDDEN},
@@ -318,11 +334,11 @@ const tools = [
       ...INCLUDE_HIDDEN, limit: LIMIT(400)},
     {total: COUNT, games: arr(GAME_SUMMARY, 400)}, []),
   tool(t + 'games.get',
-    'Read one game as it stands now, with the box score once final (each player\'s line and fantasy points) and line_score, the score by period, where the game\'s records hold the score at the end of every period before the last. Games before the current season have a final score, and line_score and box_score null. A hidden game\'s score, period, clock, winner, line score and box score are withheld unless include_hidden.' + HIDDEN + ' An unknown game returns not_found.',
+    'Read one game as it stands now, with the box score once final (each player\'s line and fantasy points) and line_score, the score by period, where the game\'s records hold the score at the end of every period before the last. Games of seasons before the seed\'s league.current_season_id (the season with box scores: 2026-27 in the evaluation dataset) have a final score, and line_score and box_score null. A hidden game\'s score, period, clock, winner, line score and box score are withheld unless include_hidden.' + HIDDEN + ' An unknown game returns not_found.',
     true, {game_id: ID, ...INCLUDE_HIDDEN}, {game: GAME_FULL}, ['game_id']),
   // W2 where to watch
   tool(t + 'watch.options',
-    'Where to watch: for each game (one game_id, or a team and a date range defaulting to today and the next 6 days), every channel available in the region with the services that carry it there and whether the account holds each, every blacked-out channel with its reason (national_exclusive: an exclusive national feed blacks out regional feeds and Corvane Pass in every domestic region; in_market: Corvane Pass is blacked out in both teams\' home regions), feeds whose channel is not carried in the region, and watchable_with_held_services. In rg-international only Corvane Pass is available, with no blackouts. A postponed game returns no options and a final game returns ended. region_id answers for another region without changing the account. ' + DATES + ' Unknown regions, teams or games return not_found.',
+    'Where to watch: for each game (one game_id, or a team and a date range defaulting to today and the next 6 days), every channel available in the region with the services that carry it there and whether the account holds each, every blacked-out channel with its reason (national_exclusive: an exclusive national feed blacks out regional feeds and the league pass in every domestic region; in_market: the league pass is blacked out in both teams\' home regions), feeds whose channel is not carried in the region, and watchable_with_held_services. In rg-international only the league pass is available, with no blackouts. A postponed game returns no options and a final game returns ended. region_id answers for another region without changing the account. ' + DATES + ' Unknown regions, teams or games return not_found.',
     true, {game_id: ID, team_id: ID, from_date: DATE, to_date: DATE, region_id: ID},
     {region: REGION_REF, account_region: bool, held_service_ids: ids(30), games: arr(WATCH_GAME, 100)}, []),
   tool(t + 'services.list',
@@ -431,7 +447,7 @@ const tools = [
 ];
 
 const reads = tools.filter(x => x.read_only).map(x => x.name), all = tools.map(x => x.name);
-if (reads.length !== 17 || all.length !== 32) throw Error('Expected 17 read and 15 write tools, got ' + reads.length + ' and ' + (all.length - reads.length));
+if (reads.length !== 18 || all.length !== 33) throw Error('Expected 18 read and 15 write tools, got ' + reads.length + ' and ' + (all.length - reads.length));
 const policy = allow => ({allow, constraints: {}});
 const write = (file, value) => fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2) + '\n');
 write('schemas/seed.schema.json', seed);

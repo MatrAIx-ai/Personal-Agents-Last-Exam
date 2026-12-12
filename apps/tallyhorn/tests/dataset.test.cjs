@@ -14,8 +14,10 @@ const c = require('../src/catalog.cjs');
 const fx = require('../src/fantasy.cjs');
 const events = require('../examples/events.json');
 const minimal = require('../fixtures/minimal.json');
+const {expand} = require('../src/compact.cjs');
 
-const load = dir => ({seed: require(path.join('../data/evaluation', dir, 'seed.json')), binding: require(path.join('../data/evaluation', dir, 'binding.json')),
+// The seeds are stored in the compact form (src/compact.cjs); the checks read the full form.
+const load = dir => ({seed: expand(require(path.join('../data/evaluation', dir, 'seed.json'))), binding: require(path.join('../data/evaluation', dir, 'binding.json')),
   clock: require(path.join('../data/evaluation', dir, 'clock.json')).initial_time});
 const INES = load(''), NOA = load('noa');
 const leagueEvents = events.filter(e => !e.operation.startsWith('tallyhorn.fantasy.'));
@@ -42,7 +44,7 @@ test('dataset: consistency passes for both accounts, and each check fires on a b
   broken(s => {s.notices[0].game_id = 'g-nowhere';}, /names an unknown record/);
   broken(s => {boxed(s).box_score.home[0].points += 2;}, /box score does not add up|impossible line/);
   broken(s => {boxed(s).box_score.home[0].minutes += 3;}, /minutes do not add up/);
-  broken(s => {s.games = s.games.filter(g => g.game_id !== s.games.find(x => x.season_id === 'cl-2025-26').game_id);}, /has 335 games/);
+  broken(s => {s.games = s.games.filter(g => g.game_id !== s.games.find(x => x.season_id === 'nba-2025-26').game_id);}, /has 1229 games, not 1,230/);
   broken(s => {s.injury_updates.push({...s.injury_updates[0], injury_update_id: 'inj-late', at: '2026-12-05T10:00:00-08:00'});}, /dated after the clock/);
   broken(s => {const g = s.seen.at(-1).game_id; s.seen = s.seen.filter(x => x.game_id !== g);}, /is not marked seen/);
   broken(s => {s.fantasy.roster_moves.push({...s.fantasy.roster_moves.find(m => m.player_id === 'pl-dario-venn'), at: '2026-11-29T00:00:00-06:00', fantasy_team_id: 'ft-mudlarks'});},
@@ -58,23 +60,23 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   assert.deepEqual(realism(NOA.seed, {clock: NOA.clock}), []);
   const finals = s => s.games.filter(g => g.updates.some(u => u.kind === 'final'));
   const mutations = {
-    'tip-off times': s => {const g = s.games.find(x => !x.updates.length); g.scheduled.starts_at = g.scheduled.starts_at.slice(0, 11) + '09:00' + g.scheduled.starts_at.slice(16);},
-    'calendar': s => {const g = s.games.find(x => x.season_id === 'cl-2026-27' && !x.updates.length && x.scheduled.starts_at > '2027-01'); g.scheduled.starts_at = '2026-12-24' + g.scheduled.starts_at.slice(10);},
-    'scores': s => {finals(s)[0].updates.find(u => u.kind === 'final').score = {home: 41, away: 44};},
+    // A real game's final one point off the snapshot's.
+    'real data': s => {const f = finals(s)[0].updates.find(u => u.kind === 'final'); f.score = {home: f.score.home + 1, away: f.score.away};},
     'stat lines': s => {const f = finals(s).find(g => g.updates.some(u => u.box_score)).updates.find(u => u.kind === 'final'); f.box_score.home[0].fg_made += 20;},
     'minutes and roles': s => {
       const lines = finals(s).flatMap(g => g.updates.filter(u => u.box_score).flatMap(u => [...u.box_score.home, ...u.box_score.away]));
       lines.filter(l => l.player_id === 'pl-dario-venn').forEach((l, i) => {l.minutes = i % 2 ? 44 : 6;});
     },
     'game timing': s => {const g = finals(s)[3], st = g.updates.find(u => u.kind === 'start'); st.at = new Date(Date.parse(g.scheduled.starts_at) + 40 * 60000).toISOString();},
-    'injury notes': s => {s.injury_updates[3].note = 'Rested after the Lanterns won 112-104 on Tuesday.';},
+    'injury notes': s => {s.injury_updates[3].note = 'Rested after the Timberwolves won 112-104 on Tuesday.';},
     'manager habits': s => {for (const x of s.fantasy.lineup_saves) x.at = x.at.slice(0, 11) + '20' + x.at.slice(13);},
     'dates': s => {s.fantasy.waiver_runs[0].run_at = s.fantasy.waiver_runs[0].run_at.replace('T03:00', 'T05:00');},
     'fixed times': s => {for (const u of s.injury_updates) u.at = u.at.slice(0, 11) + '12:00:00' + u.at.slice(19);},
-    'names': s => {s.teams[3].name = s.teams[3].name.split(' ')[0] + ' Lakers';},
-    // Scores spread flat over 92 to 131, with no peak at the mean (games without live scores, so the finals stay valid).
-    'central tendency': s => {finals(s).filter(g => !g.updates.some(u => u.kind === 'score')).forEach((g, i) => {const f = g.updates.find(u => u.kind === 'final'); f.score = {home: 92 + (i * 7) % 40, away: 92 + (i * 13 + 5) % 40};
-      if (f.score.home === f.score.away) f.score.home++;});},
+    'names': s => {s.players[3].name = s.players[3].name.split(' ')[0] + ' Lakers';},
+    // Team rebounds in the (synthetic) box scores spread flat over 30 to 69, with no peak at the mean.
+    'central tendency': s => {finals(s).filter(g => g.updates.some(u => u.box_score)).forEach((g, i) => {const f = g.updates.find(u => u.kind === 'final');
+      ['home', 'away'].forEach((k, side) => {const lines = f.box_score[k], want = 30 + ((i * 2 + side) * 7) % 40, have = lines.reduce((a, l) => a + l.rebounds, 0);
+        lines[0].rebounds = Math.max(0, lines[0].rebounds + want - have);});});},
     // Five finals notices about one game: five identical summaries.
     'notice text': s => {const list = s.notices.filter(n => n.kind === 'game_final').slice(0, 5); list.forEach(n => {n.game_id = list[0].game_id; n.score = list[0].score;});},
     'batches': s => {s.injury_updates.slice(0, 30).forEach((u, i) => {u.at = '2025-02-10T' + String(10 + (i % 8)).padStart(2, '0') + ':' + String(i * 2).padStart(2, '0') + ':' + String(i).padStart(2, '0') + '-08:00';});},
@@ -102,10 +104,10 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   const noted = structuredClone(INES.seed);
   for (const n of noted.notices.filter(x => x.kind === 'injury')) noted.injury_updates.find(u => u.injury_update_id === n.injury_update_id).note = 'Sore left knee in a scrimmage; trainers will decide.';
   assert.ok(realism(noted, {clock: INES.clock}).some(p => p.rule === 'notice text' && /" is in \d+ notices/.test(p.detail)));
-  // The names rule fires on an invented stem in three venue names, on a cross-product of fantasy team names, and on two
+  // The names rule fires on an invented stem in three channel names, on a cross-product of fantasy team names, and on two
   // managers sharing a surname.
   const stems = structuredClone(INES.seed);
-  stems.venues.slice(0, 3).forEach((v, i) => {v.name = ['Quarrowfield Arena', 'Quarrowdale Center', 'Quarrowmere Hall'][i];});
+  stems.channels.filter(ch => ch.kind === 'regional').slice(0, 3).forEach((ch, i) => {ch.name = ['Quarrowfield Sports', 'Quarrowdale Network', 'Quarrowmere Live'][i];});
   assert.ok(realism(stems, {clock: INES.clock}).some(p => p.rule === 'names' && /stem "quarr" starts words in 3 names/.test(p.detail)));
   const grid = structuredClone(INES.seed);
   grid.fantasy.teams.slice(2, 6).forEach((t, i) => {t.name = ['Velvet Hoopers', 'Velvet Bandits', 'Copper Hoopers', 'Copper Bandits'][i];});
@@ -113,19 +115,23 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   const gridFired = realism(grid, {clock: INES.clock}).filter(p => p.rule === 'names').map(p => p.detail);
   assert.ok(gridFired.some(d => /fantasy teams look like a word-list cross-product/.test(d)) && gridFired.some(d => /share a given name or surname/.test(d)), gridFired.join(' | '));
   // The fixed-times rule fires on game starts at a constant delay at one venue, on waiver runs processed at a fixed
-  // offset, and on trade offers all made at noon; the tip-off rule fires on a game scheduled off the half hour.
+  // offset, and on trade offers all made at noon.
   const timed = structuredClone(INES.seed);
-  for (const g of timed.games.filter(x => x.scheduled.venue_id === 'v-herons')) {
+  for (const g of timed.games.filter(x => x.scheduled.venue_id === 'v-por')) {
     const st = g.updates.find(u => u.kind === 'start'), at = (g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1) ?? g.scheduled).starts_at;
     if (st) st.at = new Date(Date.parse(at) + 5 * 60000).toISOString();
   }
   for (const r of timed.fantasy.waiver_runs) r.processed_at = new Date(Date.parse(r.run_at) + 60000).toISOString();
   for (const o of timed.fantasy.offers) o.created_at = o.created_at.slice(0, 11) + '12:00:00' + o.created_at.slice(19);
   const timedFired = realism(timed, {clock: INES.clock}).filter(p => p.rule === 'fixed times').map(p => p.detail);
-  for (const pattern of [/game starts at v-herons/, /waiver runs are processed at fixed offsets/, /trade offers cluster/]) assert.ok(timedFired.some(d => pattern.test(d)), pattern + ': ' + timedFired.join(' | '));
-  const slot = structuredClone(INES.seed), later = slot.games.find(g => !g.updates.length);
+  for (const pattern of [/game starts at v-por/, /waiver runs are processed at fixed offsets/, /trade offers cluster/]) assert.ok(timedFired.some(d => pattern.test(d)), pattern + ': ' + timedFired.join(' | '));
+  // The real-data rule also fires on a game moved off its real tip-off, and on a real game left out.
+  const moved = structuredClone(INES.seed), later = moved.games.find(g => !g.updates.length);
   later.scheduled.starts_at = later.scheduled.starts_at.slice(0, 14) + '15' + later.scheduled.starts_at.slice(16);
-  assert.ok(realism(slot, {clock: INES.clock}).some(p => p.rule === 'tip-off times' && /off the half hour/.test(p.detail)));
+  assert.ok(realism(moved, {clock: INES.clock}).some(p => p.rule === 'real data' && /differs from the real game/.test(p.detail)));
+  const dropped = structuredClone(INES.seed);
+  dropped.games = dropped.games.filter(g => g.game_id !== later.game_id);
+  assert.ok(realism(dropped, {clock: INES.clock}).some(p => p.rule === 'real data' && /is missing/.test(p.detail)));
   // The note rule also fires on repetition: five notes with one wording, each clause then in five notes or more.
   const s = structuredClone(INES.seed);
   for (const u of s.injury_updates.filter(x => x.status === 'questionable').slice(0, 5)) u.note = 'Sore left knee in a scrimmage; he will try it in the pregame workout.';
@@ -161,12 +167,12 @@ test('dataset: the example requests\' premises hold at the dataset clock', () =>
 
 // Reads at a clock equal the reads of the seed cut at that clock: nothing dated after the clock reaches the Agent.
 function reads(f) {
-  const calls = [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'cl-2024-25'}], ['tallyhorn.league.get', {season_id: 'cl-2025-26'}],
-    ['tallyhorn.teams.get', {team_id: 'tm-herons'}], ['tallyhorn.teams.get', {team_id: 'tm-lanterns', season_id: 'cl-2024-25'}],
-    ['tallyhorn.teams.get', {team_id: 'tm-ibex', season_id: 'cl-2025-26', include_hidden: true}],
-    ['tallyhorn.players.search', {limit: 200}], ['tallyhorn.players.get', {player_id: 'pl-dario-venn', include_hidden: true}], ['tallyhorn.games.list', {limit: 400}],
-    ['tallyhorn.games.list', {team_id: 'tm-herons', status: ['final', 'in_progress', 'postponed', 'rescheduled']}], ['tallyhorn.account.get', {}],
-    ['tallyhorn.alerts.list', {}], ['tallyhorn.notices.list', {limit: 500}], ['tallyhorn.watch.options', {team_id: 'tm-herons'}]];
+  const calls = [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'nba-2024-25'}], ['tallyhorn.league.get', {season_id: 'nba-2025-26'}],
+    ['tallyhorn.teams.get', {team_id: 'tm-por'}], ['tallyhorn.teams.get', {team_id: 'tm-min', season_id: 'nba-2024-25'}],
+    ['tallyhorn.teams.get', {team_id: 'tm-hou', season_id: 'nba-2025-26', include_hidden: true}],
+    ['tallyhorn.players.search', {limit: 500}], ['tallyhorn.players.get', {player_id: 'pl-dario-venn', include_hidden: true}], ['tallyhorn.games.list', {limit: 400}],
+    ['tallyhorn.games.list', {team_id: 'tm-por', status: ['final', 'in_progress', 'postponed', 'rescheduled']}], ['tallyhorn.account.get', {}],
+    ['tallyhorn.alerts.list', {}], ['tallyhorn.notices.list', {limit: 500}], ['tallyhorn.watch.options', {team_id: 'tm-por'}]];
   if (f.data.fantasy) {
     calls.push(['tallyhorn.fantasy.league.get', {}], ['tallyhorn.fantasy.claims.list', {status: ['pending', 'won', 'lost', 'invalid', 'cancelled']}],
       ['tallyhorn.fantasy.trades.list', {status: ['pending', 'expired', 'completed', 'rejected', 'cancelled', 'failed'], include_hidden: true}],
@@ -196,9 +202,12 @@ test('dataset: at six clocks from early 2025 to the dataset clock, every read eq
   }
   // The cuts include decisions made after their clock, which read as pending at it.
   assert.ok(reverted.claims >= 1 && reverted.offers >= 1, JSON.stringify(reverted));
-  // In the off-season there are no games: the latest is in April and the next in October.
+  // In the off-season there are no games (the Finals end in June and the season opens in October); the league calendar
+  // has its dated events: the Summer League, the schedule release, the Hall of Fame, media day and training camps.
   const f = fixture({seed: INES.seed, binding: INES.binding, virtual_now: '2025-07-20T12:00:00-07:00'});
-  assert.equal(f.call('tallyhorn.games.list', {from_date: '2025-05-01', to_date: '2025-09-30', limit: 400}).total, 0);
+  assert.equal(f.call('tallyhorn.games.list', {from_date: '2025-07-01', to_date: '2025-09-30', limit: 400}).total, 0);
+  assert.deepEqual(f.call('tallyhorn.league.calendar', {from_date: '2025-07-01', to_date: '2025-09-30'}).dates.map(d => d.date.slice(0, 7)),
+    [...Array(6).fill('2025-07'), '2025-08', ...Array(2).fill('2025-09')]);
   // Advancing the clock writes nothing.
   const data = f.data;
   f.advance(INES.clock);
@@ -217,7 +226,7 @@ test('dataset: a slice from 2026-11-01 drops the earlier seasons and is valid an
     const {seed: part} = slice(seed, {from: '2026-11-01', datasetClock: clock});
     assert.ok(seedValid(part));
     plugin.validateSeed({app_id: 'tallyhorn', binding}, part);
-    assert.deepEqual(part.seasons.map(x => x.season_id), ['cl-2026-27']);
+    assert.deepEqual(part.seasons.map(x => x.season_id), ['nba-2026-27']);
     assert.deepEqual(consistency(part, {clock, binding}), []);
   }
 });
@@ -229,12 +238,12 @@ test('dataset: a slice from 2026-01-01 keeps every reference intact and reads th
     plugin.validateSeed({app_id: 'tallyhorn', binding}, part);
     assert.equal(partClock, clock);
     assert.ok(JSON.stringify(part).length < JSON.stringify(seed).length);
-    assert.ok(!part.games.some(g => g.season_id === 'cl-2024-25') && !part.notices.some(n => n.created_at < '2026-01-01'));
+    assert.ok(!part.games.some(g => g.season_id === 'nba-2024-25') && !part.notices.some(n => n.created_at < '2026-01-01'));
     assert.deepEqual(consistency(part, {clock, binding}), []);
     const a = fixture({seed, binding, virtual_now: clock}), b = fixture({seed: part, binding, virtual_now: clock});
     const since = {since: '2026-01-01T08:00:00Z', limit: 500};
-    for (const [name, args] of [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'cl-2025-26'}], ['tallyhorn.teams.get', {team_id: 'tm-lanterns'}],
-      ['tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}], ['tallyhorn.notices.list', since], ['tallyhorn.watch.options', {team_id: 'tm-lanterns'}],
+    for (const [name, args] of [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'nba-2025-26'}], ['tallyhorn.teams.get', {team_id: 'tm-min'}],
+      ['tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}], ['tallyhorn.notices.list', since], ['tallyhorn.watch.options', {team_id: 'tm-min'}],
       ...(seed.fantasy ? [['tallyhorn.fantasy.league.get', {}], ['tallyhorn.fantasy.roster.get', {}], ['tallyhorn.fantasy.claims.list', {from: '2026-01-01T08:00:00Z'}]] : [])]) {
       assert.deepEqual(b.call(name, args), withoutLeftOut(a.call(name, args), part), name);
     }
@@ -253,5 +262,5 @@ test('dataset: the example events, and Bram\'s acceptance of the Agent\'s offer,
   f.event({event_id: 'bram-accepts', at: '2026-12-03T10:00:00-08:00', operation: 'tallyhorn.fantasy.trade_response',
     payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: ['pl-amari-lindqvist']}, response: 'accept'}});
   assert.equal(f.call('tallyhorn.fantasy.trades.list', {}).offers.find(o => o.offer_id === offer.receipt.object_id).status, 'completed');
-  assert.equal(f.call('tallyhorn.games.get', {game_id: 'g-20261201-pah-cbl'}).game.result_withheld, true);
+  assert.equal(f.call('tallyhorn.games.get', {game_id: 'g-20261201-min-por'}).game.result_withheld, true);
 });

@@ -2,15 +2,70 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tallyhorn-noa",
   "version": "1.0.0",
-  "description": "The second account's task data for a separate run: Noa Petrakis, an international fan of the Lanterns who holds Corvane Pass and has no fantasy team, with the smoke fixtures' league catalog and games.",
+  "description": "The second account's task data for a separate run: Noa Petrakis, an international fan of the Minnesota Timberwolves who holds Courtside Pass and has no fantasy team, with the smoke fixtures' league, players and games.",
   "record_source_ids": [
-    "authored"
+    "balldontlie",
+    "wikidata",
+    "wikipedia",
+    "news-reports"
   ],
   "sources": [
     {
+      "source_id": "balldontlie",
+      "kind": "collected",
+      "description": "The NBA's teams and every game from 22 October 2024 to 31 December 2026 (date, tip-off, teams, final and period scores, regular season, play-in or playoffs), from the balldontlie NBA API's free tier. Its terms (https://www.balldontlie.io/terms, last updated 20 October 2026, read on 12 December 2026) permit copying, storing, publishing and distributing the data, with no attribution required; they bar only serving it to third parties as a substitute sports-data API or feed. The raw answers stay on the maintainer's machine; data/real/teams.json, games.json and seasons.json hold what is used.",
+      "uri": "https://www.balldontlie.io/terms",
+      "license": "balldontlie Terms of Service (permitted use, no attribution required)",
+      "usage": "permitted",
+      "collection": {
+        "method": "balldontlie NBA API v1 (teams, games), free tier, then dev/import-balldontlie.cjs",
+        "collected_at": "2026-12-12T07:40:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "description": "Each team's current home arena (name, coordinates, Commons photograph) from Wikidata, by SPARQL query; data/real/venues.json. The arenas' cities and time zones, and the Clippers' link to the Intuit Dome (missing in Wikidata), are authored and marked there.",
+      "uri": "https://www.wikidata.org/",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikidata Query Service, then dev/import-venues.cjs",
+        "collected_at": "2026-12-12T09:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikipedia",
+      "kind": "collected",
+      "description": "Facts from English Wikipedia articles, each by permanent link: each season's national TV partners (the Media section of the season articles) and the networks of both seasons' conference finals and Finals (the playoffs and Finals articles), in data/real/national-tv.json; and 46 of the league calendar's 53 dates (data/real/league-dates.json, the page on each record). No text is copied.",
+      "uri": "https://en.wikipedia.org/wiki/2026%E2%80%9327_NBA_season",
+      "license": "Facts only (article text CC BY-SA 4.0, not reproduced)",
+      "usage": "permitted",
+      "collection": {
+        "method": "read by hand from the articles",
+        "collected_at": "2026-12-12T10:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "news-reports",
+      "kind": "collected",
+      "description": "Facts from news pages, one per record, for what Wikipedia does not give: 7 of the league calendar's dates (NBC Sports, Bleacher Report, CBS Sports, the Associated Press on US News; data/real/league-dates.json, the page on each record) and NBC's 2025 opening-night doubleheader (NBC Los Angeles; data/real/national-tv.json). No ESPN or NBA.com page is used, and no text is copied.",
+      "uri": "https://www.cbssports.com/nba/news/nba-schedule-key-dates-for-2025-26-season-hall-of-fame-information-nba-cup-news/",
+      "license": "Facts only (page text not reproduced)",
+      "usage": "permitted",
+      "collection": {
+        "method": "read by hand, one page per record",
+        "collected_at": "2026-12-12T10:30:00Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Fully synthetic. Original fictional records authored for this package by @byshail. Every team, player, game, schedule and score is a literal in dev/build-fixtures.cjs, and box-score lines are worked out from listed per-player profiles and final scores by fixed arithmetic; nothing is drawn at random. All leagues, teams, players, venues, channels, services and fantasy managers are invented; no real league data, schedules or statistics were collected or adapted.",
+      "description": "Synthetic records authored for this package by @byshail: the 80 invented players and their per-game profiles, the regional channels, the league pass, the services and their carriage, which games a national partner carries, the injury updates, the two accounts, their alert rules, notices and seen marks, and the Mossgate fantasy league. Every one is a literal in dev/build-fixtures.cjs or dev/real-league.cjs; box-score lines are worked out from the listed per-player profiles and each game's real final score by fixed arithmetic. All people are invented.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -25,10 +80,11 @@
     }
   ],
   "transformations": [
+    "The league, its teams, arenas, seasons, national partners and the games the fixture uses come from the snapshot in data/real/ (dev/import-balldontlie.cjs, dev/import-venues.cjs), through dev/real-league.cjs; a game's ID, season and tip-off time in its home arena's zone are derived from it.",
     "The league catalog, games and injury updates are those of fixtures/minimal.json; the account state is Noa's own and there is no fantasy league."
   ],
   "expected_counts": {
-    "records": 145,
+    "records": 300,
     "assets": 0
   },
   "quality_policy": {

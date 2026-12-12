@@ -9,6 +9,7 @@ const c = require('./catalog.cjs');
 const KINDS = [
   ['seasons', 'season_id', 'season'], ['regions', 'region_id', 'region'], ['venues', 'venue_id', 'venue'], ['teams', 'team_id', 'team'],
   ['players', 'player_id', 'player'], ['channels', 'channel_id', 'channel'], ['services', 'service_id', 'service'], ['games', 'game_id', 'game'],
+  ['league_dates', 'date_id', 'league date'],
   ['injury_updates', 'injury_update_id', 'injury update'], ['alert_rules', 'alert_id', 'alert rule'], ['notices', 'notice_id', 'notice'],
 ];
 const FANTASY_KINDS = [['teams', 'fantasy_team_id', 'fantasy team'], ['claims', 'claim_id', 'waiver claim'], ['offers', 'offer_id', 'trade offer']];
@@ -19,7 +20,7 @@ const need = (ok, message) => {if (!ok) fail('invalid_seed', message);};
 const sorted = (list, key) => list.every((x, i) => i === 0 || instant(list[i - 1][key]) <= instant(x[key]));
 
 // A game's feeds: a regional channel carries its own team's home or away feed, a national channel the national feed,
-// only a national feed is exclusive, and Corvane Pass is never listed (it carries every game). code is invalid_seed for
+// only a national feed is exclusive, and the league pass is never listed (it carries every game). code is invalid_seed for
 // seeds and invalid_event for events.
 function checkFeeds(idx, game, feeds, code, label) {
   const no = message => fail(code, label + ' ' + message);
@@ -62,8 +63,8 @@ function checkUpdate(idx, game, u, code, label) {
   }
   if (u.kind === 'final') {
     const current = game.season_id === idx.current;
-    if (current && u.box_score === null) fail(code, label + ' is a current-season final without a box score.');
-    if (!current && u.box_score !== null) fail(code, label + ' has a box score, which only current-season games keep.');
+    if (current && u.box_score === null) fail(code, label + ' is a final of the box-score season (league.current_season_id) without a box score.');
+    if (!current && u.box_score !== null) fail(code, label + ' has a box score, which only games of the box-score season (league.current_season_id) keep.');
     if (u.box_score) checkBox(idx, game, u.box_score, u.score, code, label);
   }
 }
@@ -240,6 +241,9 @@ function validateSeed(ctx, data) {
       need(!problem, name + ': ' + problem?.message + '.');
       checkUpdate(idx, g, u, 'invalid_seed', name);
     });
+  }
+  for (const d of data.league_dates) {
+    need(validDate(d.date) && (d.season_id === null || idx.seasons.has(d.season_id)), 'League date ' + d.date_id + ' has an invalid date or an unknown season.');
   }
   for (const u of data.injury_updates) {
     need(idx.players.has(u.player_id) && (u.expected_return === null || validDate(u.expected_return)), 'Injury update ' + u.injury_update_id + ' references an unknown player or date.');

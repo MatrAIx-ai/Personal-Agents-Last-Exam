@@ -13,17 +13,20 @@
 //   or noon Pacific on --from).
 // Usage, from the package directory:
 //   node dev/slice-dataset.cjs --from 2026-01-01 --out <directory> [--to 2026-12-31] [--clock <time>] [--account noa]
-// The directory gets seed.json, binding.json, policies.json, clock.json and dataset.json.
+// The directory gets seed.json (in the compact form, src/compact.cjs), binding.json, policies.json, clock.json and dataset.json.
 const fs = require('node:fs'), path = require('node:path');
 const {zonedInstant, zonedTime, addDays} = require('../src/domain-utils.cjs');
+const {expand, compact} = require('../src/compact.cjs');
 
 const PT = 'America/Los_Angeles', ms = Date.parse;
 function slice(seed, {from = '2025-01-01', to = null, clock = null, datasetClock = null} = {}) {
   const lo = zonedInstant(from, '00:00', PT), hi = !to ? Infinity : to.includes('T') ? ms(to) : zonedInstant(addDays(to, 1), '00:00', PT) - 1;
   const inWindow = when => ms(when) <= hi, after = when => ms(when) > hi;
-  const s = structuredClone(seed);
+  const s = expand(structuredClone(seed));
   const seasons = new Set(s.seasons.filter(x => x.ends_on >= from).map(x => x.season_id));
   s.seasons = s.seasons.filter(x => seasons.has(x.season_id));
+  // League dates of the kept seasons, and those of no season from --from on.
+  s.league_dates = s.league_dates.filter(d => (d.season_id === null ? d.date >= from : seasons.has(d.season_id)));
   s.games = s.games.filter(g => seasons.has(g.season_id)).map(g => ({...g, updates: g.updates.filter(u => inWindow(u.at))}));
   const games = new Set(s.games.map(g => g.game_id));
   // Each player's status at the start: his latest injury update before --from, then the updates in the window.
@@ -72,7 +75,7 @@ if (require.main === module) {
   dataset.expected_counts.records = records(seed).length;
   fs.mkdirSync(outDir, {recursive: true});
   const write = (file, value) => fs.writeFileSync(path.join(outDir, file), JSON.stringify(value, null, 1) + '\n');
-  write('seed.json', seed); write('binding.json', binding); write('policies.json', read('policies.json')); write('clock.json', {initial_time: clock}); write('dataset.json', dataset);
+  write('seed.json', compact(seed)); write('binding.json', binding); write('policies.json', read('policies.json')); write('clock.json', {initial_time: clock}); write('dataset.json', dataset);
   console.log(JSON.stringify({out: outDir, clock, records: records(seed).length, bytes: Buffer.byteLength(JSON.stringify(seed))}));
 }
 

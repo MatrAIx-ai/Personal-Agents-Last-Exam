@@ -19,7 +19,7 @@ const el = (tag, attrs = {}, ...children) => {
 const handle = (n, event, fn) => { n.addEventListener(event, fn); n.dataset.handles = ((n.dataset.handles || '') + ' ' + event).trim(); return n; };
 
 const T = {
-  league: 'tallyhorn.league.get', team: 'tallyhorn.teams.get', search: 'tallyhorn.players.search', player: 'tallyhorn.players.get',
+  league: 'tallyhorn.league.get', calendar: 'tallyhorn.league.calendar', team: 'tallyhorn.teams.get', search: 'tallyhorn.players.search', player: 'tallyhorn.players.get',
   games: 'tallyhorn.games.list', game: 'tallyhorn.games.get', watch: 'tallyhorn.watch.options', services: 'tallyhorn.services.list',
   account: 'tallyhorn.account.get', alerts: 'tallyhorn.alerts.list', notices: 'tallyhorn.notices.list', fantasy: 'tallyhorn.fantasy.league.get',
   roster: 'tallyhorn.fantasy.roster.get', lineup: 'tallyhorn.fantasy.lineup.get', matchup: 'tallyhorn.fantasy.matchup.get',
@@ -64,7 +64,7 @@ body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple
 .th-refresh{background:transparent;color:#fff;border:1px solid #4d6170;border-radius:6px;padding:5px 10px;cursor:pointer}
 .th-header .th-refresh:hover,.th-header .th-refresh:focus-visible{background:#24394a;color:#fff;border-color:#6b8090}
 .th-nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
-.th-nav a{color:#c9d6de;text-decoration:none;padding:8px 10px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;font-size:14px}
+.th-nav a{color:#c9d6de;text-decoration:none;padding:8px 8px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;font-size:14px}
 .th-nav a[aria-current=page]{color:#fff;border-color:var(--th-brand-2)}
 .th-nav .sep{border-left:1px solid #3a4c58;margin:8px 4px}
 #status{margin:0;padding:6px 16px;font-size:13px;background:#e3ecf0;color:var(--th-muted)}
@@ -108,6 +108,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .credit-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--th-line)}
 .credit-row img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
 .teamline{display:flex;align-items:center;gap:8px}
+.field[hidden]{display:none}
+.alert-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.alert-part{display:inline-flex;align-items:center;gap:8px}
 .teamline a,.plink{color:var(--th-ink);font-weight:600;text-decoration:none}
 .teamline a:hover,.plink:hover{text-decoration:underline}
 .scoreboard{display:flex;flex-direction:column;gap:10px}
@@ -199,6 +202,7 @@ dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
 table.mini{font-size:13px}
 table.mini th,table.mini td{padding:4px 4px}
+table.mini td.num{white-space:nowrap}
 table.mini tr.mine td{background:#eef6f7;font-weight:700}
 table.lines th,table.lines td{text-align:center}
 table.lines td:first-child,table.lines th:first-child{text-align:left}
@@ -272,6 +276,7 @@ const timeEl = iso => el('time', {datetime: iso}, when(iso));
 const tipEl = iso => el('time', {datetime: iso, 'data-tip': ''}, clockOf(Date.parse(iso)));
 function localDate(iso) { const p = parts(format({year: 'numeric', month: '2-digit', day: '2-digit'}), Date.parse(iso)); return p.year + '-' + p.month + '-' + p.day; }
 const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+const realDay = d => { const t = new Date(d + 'T00:00:00Z'); return !!ymd(d) && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; };
 function day(d, {year = true, dow = true} = {}) {
   const m = ymd(d);
   if (!m) return d;
@@ -288,14 +293,14 @@ const statusBadge = (s, text) => el('span', {class: 'badge', 'data-status': s}, 
 const periodOf = (p, clockText) => (p == null ? '' : p <= 4 ? 'Q' + p : p === 5 ? 'OT' : (p - 4) + 'OT') + (clockText ? ' · ' + clockText + ' left' : '');
 
 // ---------- pictures: a photograph for each club; initials for players and people ----------
-// The clubs are invented, and each is named after an animal or an object, so its picture is a photograph of that namesake
-// from Wikimedia Commons under an open licence (gui/public/img/clubs/<team>.jpg, collected by dev/collect-pictures.cjs;
-// CREDITS.json names each source, author and licence, and the Picture credits page lists them). Real club marks and player
-// photographs are not used: players and the account's people show their initials on their club's colour (the player's page
-// also shows the club's photograph large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt text; the Web Host
-// serves gui/public from the page's static root.
+// A club's picture is a photograph of its home arena from Wikimedia Commons under an open licence
+// (gui/public/img/clubs/<team>.jpg, collected by dev/collect-pictures.cjs; CREDITS.json names each source, author and
+// licence, and the Picture credits page lists them). Club logos and player photographs are not used: players (all
+// invented) and the account's people show their initials on their club's colour (the player's page also shows the club's
+// picture large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt
+// text; the Web Host serves gui/public from the page's static root.
 const picture = (src, alt, size, cls) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {})});
-const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' (club photograph)', size, 'mark');
+const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' (home arena)', size, 'mark');
 const initialsOf = name => (name.match(/[A-Za-z\u00C0-\u024F]+/g) || ['?']).map(w => w[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('').toUpperCase();
 const FACE_SIZES = [22, 24, 26, 28, 30, 32];
 const hueOf = text => { let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 12; };
@@ -392,7 +397,7 @@ function call(name, args = {}) {
 }
 // A whole list. Tallyhorn's list tools take a limit but no offset, so a page that lists everything reads at the tool's
 // largest limit and compares the count with the total the tool reports; showing() says so when a list is cut short.
-const MAX_LIMIT = {[T.games]: 400, [T.search]: 200, [T.notices]: 500};
+const MAX_LIMIT = {[T.games]: 400, [T.search]: 500, [T.notices]: 500, [T.calendar]: 500};
 async function list(name, args, key) {
   const r = await call(name, {...args, limit: MAX_LIMIT[name]});
   return {items: r[key], total: r.total};
@@ -453,7 +458,7 @@ root.replaceChildren(el('header', {class: 'th-header'}, strip,
     link(['scores'], {class: 'th-brand', 'aria-label': 'Tallyhorn scores'}, el('span', {class: 'th-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Tallyhorn')),
     who, el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
   nav), status, page, dialog);
-const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings'], ['injuries', 'Injuries']];
+const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings'], ['injuries', 'Injuries'], ['calendar', 'Calendar']];
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
 const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings'], ['credits', 'Picture credits']];
 const SECTION_OF = {game: 'scores', club: 'standings', player: 'players'};
@@ -464,6 +469,9 @@ function renderNav(r) {
   const current = SECTION_OF[r.view] || r.view, links = list => list.map(([v, t]) => link([v], {'aria-current': v === current ? 'page' : false}, t));
   nav.replaceChildren(...links(LEAGUE_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'}),
     ...(!account || account.fantasy_team ? [...links(FANTASY_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'})] : []), ...links(ACCOUNT_SECTIONS));
+  // The tab title names the page: its section, or the kind of record it shows.
+  const names = Object.fromEntries([...LEAGUE_SECTIONS, ...FANTASY_SECTIONS, ...ACCOUNT_SECTIONS, ['game', 'Game'], ['club', 'Team'], ['player', 'Player']]);
+  document.title = (names[r.view] || 'Not found') + ' · Tallyhorn';
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
@@ -514,12 +522,12 @@ async function write(tool, args, {done, then, box} = {}) {
     return null;
   } finally { busy = false; loading(false); }
 }
-function confirmDialog({title, text, ok, okClass = 'danger'}) {
+function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel'}) {
   return new Promise(resolve => {
     dialog.replaceChildren(el('form', {method: 'dialog'},
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
       el('div', {class: 'form-actions'},
-        el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
+        el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, dismiss),
         el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
     dialog.onclose = () => resolve(dialog.returnValue === 'ok');
     dialog.returnValue = '';
@@ -552,7 +560,7 @@ async function records(seasonId) {
 }
 // The standings in a page's right rail, as ESPN shows them beside a game or a team: every team's record and games
 // behind, with the page's own teams marked.
-const railStandings = (rows, marked) => el('section', {class: 'card rail-item', 'data-rail-standings': ''}, el('strong', {}, 'Standings'),
+const railStandings = (rows, marked, title = 'Standings') => el('section', {class: 'card rail-item', 'data-rail-standings': ''}, el('strong', {}, title),
   el('table', {class: 'mini'}, el('thead', {}, el('tr', {}, el('th', {}, 'Team'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'num'}, 'GB'))),
     el('tbody', {}, ...rows.map(t => el('tr', {class: marked.includes(t.team.team_id) ? 'mine' : '', 'data-rail-row': t.team.name},
       el('td', {}, el('span', {class: 'teamline'}, teamMark(t.team, 18), link(['club', t.team.team_id], {}, t.team.name))),
@@ -653,9 +661,13 @@ async function rail(rows) {
     link(['notices'], {}, 'All notices ›'));
 }
 async function showScores(r) {
+  if (r.args[0] && !realDay(r.args[0])) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: r.args[0] + ' is not a date.'});
   const date = ymd(r.args[0]) ? r.args[0] : today, leagueRead = call(T.league);
   const [{items: games, total}, {standings}, side] = await Promise.all([list(T.games, {date}, 'games'), leagueRead, leagueRead.then(x => rail(x.standings.teams))]);
-  const rec = new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses]));
+  // Each game card shows the records of its own season (a past date's games, or next season's opener in the off-season),
+  // as the game page does.
+  const recs = new Map([[standings.season_id, new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses]))]]);
+  for (const id of new Set(games.map(g => g.season_id))) if (!recs.has(id)) recs.set(id, await records(id));
   const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
   return paint(el('div', {class: 'with-rail'}, el('div', {},
     el('h2', {class: 'title'}, 'Scores'),
@@ -663,14 +675,18 @@ async function showScores(r) {
       el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
       el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))), dayStrip('scores', date),
     games.length < total ? showing(1, games.length, total, 'game') : null,
-    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, rec))) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.')), side));
+    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, recs.get(g.season_id)))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
 }
 
 // ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
 async function showWatch(r) {
+  if (r.args[0] && !realDay(r.args[0])) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: r.args[0] + ' is not a date.'});
   const date = ymd(r.args[0]) ? r.args[0] : today;
-  const {items: games, total} = await list(T.games, {date}, 'games');
-  const options = await Promise.all(games.map(g => call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
+  // One where-to-watch read for the whole day (the same calendar day in the account's zone), then a single-game read
+  // only for a game it did not return.
+  const [{items: games, total}, day] = await Promise.all([list(T.games, {date}, 'games'), call(T.watch, {from_date: date, to_date: date})]);
+  const found = new Map(day.games.map(w => [w.game_id, w]));
+  const options = await Promise.all(games.map(g => found.get(g.game_id) || call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
   const row = (g, w) => el('article', {class: 'card pad', 'data-watch-game': g.away_team.name + ' at ' + g.home_team.name},
     el('div', {class: 'spread'}, el('span', {class: 'row'}, g.status === 'postponed' ? statusBadge('postponed') : tipEl(g.starts_at), teamLine(g.away_team), '@', teamLine(g.home_team)),
       link(['game', g.game_id], {}, 'Game page')),
@@ -680,7 +696,7 @@ async function showWatch(r) {
   return paint(el('h2', {class: 'title'}, 'Where to watch'),
     el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + account.time_zone.replace(/_/g, ' ') + '.'),
     dayStrip('watch', date), games.length < total ? showing(1, games.length, total, 'game') : null,
-    games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.'));
+    games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'No games are scheduled on ' + day(date) + '.'));
 }
 
 // ---------- Game page: score, box score and where to watch ----------
@@ -715,7 +731,8 @@ async function watchPanel(g, regionId) {
     ...w.not_in_region.map(c => el('div', {class: 'watch-row', 'data-not-in-region': c.channel_name},
       el('div', {class: 'spread'}, el('strong', {}, c.channel_name), el('span', {class: 'muted'}, 'Not carried in ' + here.name))))] : [];
   const verdict = !w ? null : el('p', {class: 'verdict', 'data-watch-verdict': '', 'data-ok': String(w.watchable_with_held_services)},
-    w.watchable_with_held_services ? 'Your services can show this game in ' + here.name + '.' : 'None of your services can show this game in ' + here.name + '.');
+    w.options === 'ended' ? 'This game has ended. Where to watch lists live broadcasts only.' : w.options === 'postponed' ? 'This game is postponed; it has no broadcasts until it is rescheduled.'
+      : w.watchable_with_held_services ? 'Your services can show this game in ' + here.name + '.' : 'None of your services can show this game in ' + here.name + '.');
   return el('section', {class: 'card pad', 'data-watch': ''}, el('div', {class: 'spread'}, el('h3', {}, 'Where to watch'), field('Region', pick)),
     verdict, ...rows, here.region_id !== account.region.region_id ? el('p', {class: 'muted'}, 'Answered for ' + here.name + '; your account stays in ' + account.region.name + '.') : null);
 }
@@ -729,6 +746,8 @@ function lineScore(g) {
 }
 async function showGame(r) {
   const id = r.args[0], {game: g} = await call(T.game, {game_id: id}), rec = await records(g.season_id);
+  // A play-in or playoff game's rail shows its regular season's table, as the postseason has no standings of its own.
+  const regular = g.season_id.replace(/-post$/, ''), railRec = regular === g.season_id ? rec : await records(regular);
   const shown = g.score && !g.result_withheld;
   const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
     write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
@@ -736,7 +755,7 @@ async function showGame(r) {
     shown ? el('span', {class: 'big', 'data-points': s}, String(g.score[s])) : null);
   // Tallyhorn keeps box scores for the 2026–27 season only; earlier seasons have the final score alone.
   const noBox = g.result_withheld ? 'Hidden by spoiler mode.' : g.status !== 'final' ? 'The box score appears when the game is final.'
-    : 'Tallyhorn keeps box scores for the current season only; games from earlier seasons have the final score.';
+    : 'Tallyhorn keeps box scores for the 2026–27 season only; games from earlier seasons have the final score.';
   const info = el('section', {class: 'card rail-item', 'data-game-info': ''}, el('strong', {}, 'Game information'),
     el('p', {}, day(localDate(g.starts_at)) + ', ', tipEl(g.starts_at)), el('p', {}, g.venue.name + ', ' + g.venue.city),
     el('p', {class: 'muted'}, 'TV: ' + (g.feeds.map(f => f.channel_name).join(' · ') || 'not televised')));
@@ -750,7 +769,7 @@ async function showGame(r) {
         shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))
           : el('section', {class: 'card pad', 'data-no-box': ''}, el('h3', {}, 'Box score'), el('p', {class: 'muted'}, noBox))),
       el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, await watchPanel(g, r.args[1]), info,
-        g.result_withheld ? null : railStandings(rec.rows, [g.home_team.team_id, g.away_team.team_id]))));
+        g.result_withheld ? null : railStandings(railRec.rows, [g.home_team.team_id, g.away_team.team_id], railRec === rec ? 'Standings' : 'Regular-season standings'))));
 }
 
 // ---------- Standings, team and player pages ----------
@@ -852,7 +871,7 @@ async function showClub(r) {
         railStandings(standings.teams, [team.team_id]))));
 }
 async function showPlayer(r) {
-  const {player: p} = await call(T.player, {player_id: r.args[0]}), s = p.season;
+  const {player: p} = await call(T.player, {player_id: r.args[0]}), s = p.season, shoot = (l, m, a) => l[m] + '-' + l[a];
   const fant = p.fantasy.status === 'rostered' ? 'On ' + p.fantasy.fantasy_team_name : p.fantasy.status === 'waivers' ? 'On waivers until ' + when(p.fantasy.waiver_run_at) : 'Free agent';
   return paint(crumbs({text: p.team.name, path: ['club', p.team.team_id]}, {text: p.name}),
     el('section', {class: 'card pad row', 'data-player-header': ''}, teamMark(p.team, 150),
@@ -864,12 +883,14 @@ async function showPlayer(r) {
         el('tbody', {}, el('tr', {}, ...[s.games_played, avg(s.minutes), avg(s.points), avg(s.rebounds), avg(s.assists), avg(s.steals), avg(s.blocks), avg(s.turnovers), avg(s.three_made), avg(s.fantasy_points)]
           .map(x => el('td', {class: 'num'}, String(x))))))),
         s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
+        s.games_played === 0 ? el('p', {class: 'muted', 'data-no-averages': ''}, 'No games with a box score in this season yet: Tallyhorn keeps box scores for the 2026–27 season only.') : null,
         el('h3', {}, 'Game log'), el('div', {class: 'card scroll'}, el('table', {'data-game-log': ''},
-          el('thead', {}, el('tr', {}, ...['Date', 'Opp', 'MIN', 'PTS', 'REB', 'AST', 'FPTS'].map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
+          el('thead', {}, el('tr', {}, ...['Date', 'Opp', 'MIN', 'FG', '3PT', 'FT', 'REB', 'AST', 'BLK', 'STL', 'TO', 'PTS', 'FPTS'].map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
           el('tbody', {}, ...[...p.game_log].reverse().map(l => el('tr', {}, el('td', {}, link(['game', l.game_id], {}, day(localDate(l.starts_at), {year: false}))),
             el('td', {}, (l.home ? 'vs ' : '@ ') + l.opponent.abbreviation),
-            ...(l.hidden ? [el('td', {class: 'hidden-score', colspan: '5', 'data-score-hidden': ''}, 'Hidden by spoiler mode')]
-              : [l.line.minutes, l.line.points, l.line.rebounds, l.line.assists, avg(l.fantasy_points)].map(x => el('td', {class: 'num'}, String(x)))))))))),
+            ...(l.hidden ? [el('td', {class: 'hidden-score', colspan: '11', 'data-score-hidden': ''}, 'Hidden by spoiler mode')]
+              : [l.line.minutes, shoot(l.line, 'fg_made', 'fg_attempted'), shoot(l.line, 'three_made', 'three_attempted'), shoot(l.line, 'ft_made', 'ft_attempted'),
+                l.line.rebounds, l.line.assists, l.line.blocks, l.line.steals, l.line.turnovers, l.line.points, avg(l.fantasy_points)].map(x => el('td', {class: 'num'}, String(x)))))))))),
       el('div', {}, el('h3', {}, 'Injury report'), el('div', {class: 'card pad', 'data-injury': ''},
         // A player with no injury update has an active status and no update time: there is no report to show.
         p.injury && p.injury.updated_at ? [el('p', {}, statusBadge(p.injury.status), ' ', p.injury.note || ''), p.injury.expected_return ? el('p', {class: 'muted'}, 'Expected back ' + day(p.injury.expected_return)) : null,
@@ -903,6 +924,29 @@ async function showInjuries() {
       : empty('No injuries', 'No player is listed questionable, doubtful or out.', {'data-no-injuries': ''})), side));
 }
 
+// ---------- League calendar: dated league events by month, each with the page it comes from ----------
+const DATE_KINDS = {draft_lottery: 'Draft lottery', draft: 'Draft', free_agency: 'Free agency', summer_league: 'Summer League', schedule_release: 'Schedule',
+  hall_of_fame: 'Hall of Fame', media_day: 'Media day', training_camp: 'Training camp', preseason: 'Preseason', opening_night: 'Opening night', cup: 'NBA Cup',
+  trade_deadline: 'Trade deadline', all_star: 'All-Star', play_in: 'Play-in', playoffs: 'Playoffs', finals: 'Finals'};
+async function showCalendar() {
+  const [{items: dates, total}, side] = await Promise.all([list(T.calendar, {}, 'dates'), rail()]);
+  const months = new Map();
+  for (const d of dates) (months.get(d.date.slice(0, 7)) || months.set(d.date.slice(0, 7), []).get(d.date.slice(0, 7))).push(d);
+  const monthName = ym => new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(ym + '-01T12:00:00Z'));
+  return paint(el('div', {class: 'with-rail'}, el('div', {},
+    el('h2', {class: 'title'}, 'League calendar'),
+    el('p', {class: 'muted'}, 'Dated league events between the seasons and through them: the draft, free agency, the Summer League, training camps, the NBA Cup and the playoffs. ' + plural(total, 'event') + ', each with the public page it comes from.'),
+    dates.length ? el('div', {class: 'stack'}, ...[...months].map(([ym, list]) => el('section', {class: 'card pad', 'data-calendar-month': ym},
+      el('h3', {}, monthName(ym)),
+      el('div', {class: 'scroll'}, el('table', {},
+        el('thead', {}, el('tr', {}, ...['Date', 'Event', 'Kind', 'Place', 'Source'].map(x => el('th', {}, x)))),
+        el('tbody', {}, ...list.map(d => el('tr', {'data-calendar-date': d.date_id},
+          el('td', {}, day(d.date, {year: false})), el('td', {}, d.name), el('td', {}, el('span', {class: 'badge'}, DATE_KINDS[d.kind] || d.kind)),
+          el('td', {}, d.place || '–'), el('td', {}, el('a', {href: d.source_url, target: '_blank', rel: 'noopener noreferrer', 'data-action': 'calendar-source'},
+            new URL(d.source_url).hostname.replace(/^www\./, '') + ' ↗'))))))))))
+      : empty('No events', 'The league calendar is empty.')), side));
+}
+
 // ---------- Settings: region, services, time zone, favourites and spoiler mode ----------
 const ZONES = ['America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'Europe/Lisbon', 'Europe/London', 'Europe/Berlin', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney'];
 async function showSettings() {
@@ -912,8 +956,8 @@ async function showSettings() {
   const region = select('region_id', regions.map(x => [x.region_id, x.name]), account.region.region_id, {disabled: ro});
   const zone = select('time_zone', [...new Set([account.time_zone, ...ZONES])].map(z => [z, z.replace(/_/g, ' ')]), account.time_zone, {disabled: ro});
   const held = new Set(account.services.map(s => s.service_id)), favs = new Set(account.favorite_teams.map(t => t.team_id));
-  const serviceBoxes = services.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'service', value: s.service_id, checked: held.has(s.service_id) || false, disabled: ro}), s.name));
-  const teamBoxes = teams.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'favorite_team', value: t.team_id, checked: favs.has(t.team_id) || false, disabled: ro}), teamMark(t, 18), t.name));
+  const serviceBoxes = services.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'service', value: s.service_id, 'aria-label': s.name, checked: held.has(s.service_id) || false, disabled: ro}), s.name));
+  const teamBoxes = teams.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'favorite_team', value: t.team_id, 'aria-label': t.name, checked: favs.has(t.team_id) || false, disabled: ro}), teamMark(t, 18), t.name));
   const save = () => write(T.updateAccount, {id: account.account_id, patch: {region_id: region.value, time_zone: zone.value,
     service_ids: serviceBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
     favorite_team_ids: teamBoxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value)}}, {done: 'Settings saved.', box});
@@ -946,14 +990,20 @@ async function showAlerts(r) {
   const form = (rule, onSave, okText) => {
     const kind = select('kind', ALERT_KINDS, rule?.kind || 'game_final'), team = select('team_id', teams.map(t => [t.team_id, t.name]), rule?.team.team_id || account.favorite_teams[0]?.team_id);
     const margin = el('input', {type: 'number', name: 'margin', min: '1', max: '30', value: rule?.margin ?? 5, 'aria-label': 'Margin in points'});
-    const box = errorBox(), marginField = field('Within (points)', margin);
+    const box = errorBox(), marginField = field('Within (points, 1 to 30)', margin);
     const sync = () => { marginField.hidden = kind.value !== 'close_game'; };
     handle(kind, 'change', sync); sync();
     return el('div', {class: 'form-row', 'data-alert-form': rule ? 'edit' : 'new'}, field('When', kind), field('Team', team), marginField,
-      button(okText, {class: 'primary', 'data-action': rule ? 'save-alert' : 'add-alert'}, () => onSave({kind: kind.value, team_id: team.value, margin: kind.value === 'close_game' ? Number(margin.value) : null}, box)), box);
+      button(okText, {class: 'primary', 'data-action': rule ? 'save-alert' : 'add-alert'}, () => {
+        const n = Number(margin.value);
+        if (kind.value === 'close_game' && !(Number.isInteger(n) && n >= 1 && n <= 30)) return fail(Object.assign(Error('The margin must be a whole number of points from 1 to 30.'), {code: 'invalid_arguments'}), box);
+        return onSave({kind: kind.value, team_id: team.value, margin: kind.value === 'close_game' ? n : null}, box);
+      }), box);
   };
   const row = a => {
-    const text = el('span', {}, el('strong', {}, label(ALERT_KINDS.find(k => k[0] === a.kind)?.[1])), ' · ', teamLine(a.team), a.margin ? ' · within ' + a.margin + ' points' : '');
+    // Each separator stays with the part after it, so a narrow row wraps before a "·", never after one.
+    const part = (...xs) => el('span', {class: 'alert-part'}, el('span', {'aria-hidden': 'true'}, '·'), ...xs);
+    const text = el('span', {class: 'alert-line'}, el('strong', {}, label(ALERT_KINDS.find(k => k[0] === a.kind)?.[1])), part(teamLine(a.team)), a.margin ? part(el('span', {}, 'within ' + a.margin + ' points')) : null);
     if (editing === a.alert_id && can(T.updateAlert)) return el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind}, text,
       form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => navigate(['alerts'])}), 'Save'),
       link(['alerts'], {class: 'btn'}, 'Cancel'));
@@ -984,7 +1034,7 @@ async function showCredits() {
   const res = await fetch('/img/CREDITS.json');
   if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
   const {pictures, note} = await res.json();
-  return paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' The league, its clubs and its players are invented; real club marks and player photographs are not used.'),
+  return paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' Player photographs are not used either: a player is shown by his initials.'),
     el('section', {class: 'card', 'data-credits': ''}, ...Object.entries(pictures).map(([file, c]) => el('div', {class: 'credit-row', 'data-credit': file},
       el('img', {src: '/img/' + file, alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async'}),
       el('div', {}, el('strong', {}, c.subject), el('br'), el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('br'),
@@ -1023,7 +1073,9 @@ const fits = (slot, positions) => !SLOT_FITS[slot] || positions.includes(SLOT_FI
 async function showTeam(r) {
   if (!account.fantasy_team) return noTeam();
   const week = r.args[0] ? Number(r.args[0]) : undefined;
-  const [{lineup}, {fantasy_league: fl}, {matchup}, mine] = await Promise.all([call(T.lineup, week ? {week} : {}), call(T.fantasy), call(T.matchup, week ? {week} : {}),
+  if (r.args[0] && !(Number.isInteger(week) && week >= 1)) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no fantasy week ' + r.args[0] + '.'});
+  const noWeek = e => { throw e.code === 'invalid_arguments' && week ? Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no fantasy week ' + r.args[0] + '.'}) : e; };
+  const [{lineup}, {fantasy_league: fl}, {matchup}, mine] = await Promise.all([call(T.lineup, week ? {week} : {}).catch(noWeek), call(T.fantasy), call(T.matchup, week ? {week} : {}).catch(noWeek),
     list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players')]);
   // Per player: the season's averages (players.search) and, for a starter, his fantasy points this week (the matchup).
   const season = new Map(mine.items.map(p => [p.player_id, p.season])), own = matchup.sides.find(s => s.own);
@@ -1053,7 +1105,7 @@ async function showTeam(r) {
   const weeks = fl.weeks.filter(w => w.status !== 'upcoming' || w.week === fl.current_week + 1);
   const weekPick = select('week', weeks.map(w => [String(w.week), 'Week ' + w.week + ' (' + day(w.starts_on, {year: false, dow: false}) + ' – ' + day(w.ends_on, {year: false, dow: false}) + ')']), String(lineup.week), {'aria-label': 'Week'});
   handle(weekPick, 'change', () => { location.hash = hashOf('team', weekPick.value); });
-  return paint(el('h2', {class: 'title'}, lineup.fantasy_team.name), readOnlyNote(),
+  return paint(el('h2', {class: 'title'}, lineup.fantasy_team.name), readOnlyNote(), preseasonNote(fl),
     el('div', {class: 'spread'}, el('div', {class: 'row'}, weekPick, statusBadge(lineup.week_status === 'current' ? 'active' : lineup.week_status === 'complete' ? 'final' : 'scheduled', label(lineup.week_status)),
       lineup.carried_from_week ? el('span', {class: 'muted'}, 'Carried from week ' + lineup.carried_from_week) : null),
       el('span', {class: 'muted'}, lineup.saved_at ? ['Saved ', timeEl(lineup.saved_at)] : 'Not saved yet')),
@@ -1068,13 +1120,15 @@ async function showTeam(r) {
 // ---------- Fantasy: matchup ----------
 async function showMatchup(r) {
   if (!account.fantasy_team) return noTeam();
-  const week = r.args[0] ? Number(r.args[0]) : undefined, {matchup: m} = await call(T.matchup, week ? {week} : {});
+  const week = r.args[0] ? Number(r.args[0]) : undefined;
+  if (r.args[0] && !(Number.isInteger(week) && week >= 1)) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no matchup week ' + r.args[0] + '.'});
+  const [{matchup: m}, {fantasy_league: fl}] = await Promise.all([call(T.matchup, week ? {week} : {}).catch(e => { throw e.code === 'invalid_arguments' && week ? Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no matchup week ' + week + '.'}) : e; }), call(T.fantasy)]);
   const side = s => el('section', {class: 'card pad', 'data-matchup-side': s.own ? 'own' : 'opponent'},
     el('div', {class: 'spread'}, el('h3', {}, s.fantasy_team.name), el('span', {class: 'pts', 'data-points': ''}, avg(s.points))),
     s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
     el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
       el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
-  return paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week),
+  return paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week), preseasonNote(fl),
     el('div', {class: 'tabs'}, m.week > 1 ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null, link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›')),
     el('p', {class: 'muted'}, label(m.week_status) + '. Points are the starters’ fantasy points from final games this week.'),
     el('div', {class: 'cols'}, ...m.sides.map(side)));
@@ -1131,7 +1185,7 @@ async function showClaims(r) {
     el('div', {class: 'row'}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
       can(T.updateClaim) && i < list.length - 1 ? button('Move down', {'data-action': 'claim-down'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank + 1}}, {box, done: 'Claim moved down.'})) : null,
       can(T.cancelClaim) ? button('Cancel claim', {class: 'danger', 'data-action': 'cancel-claim'}, async () => {
-        if (await confirmDialog({title: 'Cancel this claim?', text: 'Your claim for ' + c.add_player.name + ' will not run.', ok: 'Cancel claim'})) write(T.cancelClaim, {id: c.claim_id}, {box, done: 'Claim cancelled.'});
+        if (await confirmDialog({title: 'Cancel this claim?', text: 'Your claim for ' + c.add_player.name + ' will not run.', ok: 'Cancel claim', dismiss: 'Keep claim'})) write(T.cancelClaim, {id: c.claim_id}, {box, done: 'Claim cancelled.'});
       }) : null));
   return paint(el('h2', {class: 'title'}, 'Waiver claims'), readOnlyNote(), box,
     el('section', {class: 'card pad', 'data-pending-claims': ''}, el('h3', {}, 'Pending, in rank order'), open.length ? open.map(card) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending claims. Claim a player on waivers from Players.')),
@@ -1192,21 +1246,27 @@ async function showTrades(r) {
     const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name), sideTable(theirs.items, 'get', 'You get: ' + theirName));
     total();
     proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox,
-      button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.'})));
+      button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
+        ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
+        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { await refresh({keepStatus: true}); const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); }})));
   }
   return paint(el('h2', {class: 'title'}, 'Trades'), readOnlyNote(), box,
     el('h3', {}, 'Offers to you'), incoming.length ? incoming.map(offerCard) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending offers.'),
-    el('h3', {}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
+    el('h3', {id: 'your-offers'}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
     proposeForm,
     el('details', {class: 'card pad', open: past.some(o => o.offer_id === focus) ? '' : false}, el('summary', {}, 'Past offers (' + past.length + ')'), ...past.map(offerCard)));
 }
 
 // ---------- Fantasy: league standings and waiver order ----------
+// Before the fantasy season's first week (a clock before the 2026-27 draft): a sentence in place of the week number, and
+// a note that rosters fill at the draft.
+const preseasonNote = fl => fl.current_week == null && fl.weeks[0] ? el('p', {class: 'notice-line muted', 'data-preseason': ''},
+  'The fantasy season has not started: rosters fill at the league\'s draft, and week 1 begins ' + day(fl.weeks[0].starts_on) + '.') : null;
 async function showLeague() {
   if (!account.fantasy_team) return noTeam();
   const {fantasy_league: fl} = await call(T.fantasy);
   return paint(el('h2', {class: 'title'}, fl.name),
-    el('p', {class: 'muted'}, 'Week ' + fl.current_week + ' · next waiver run ', timeEl(fl.next_waiver_run_at)),
+    fl.current_week == null ? preseasonNote(fl) : el('p', {class: 'muted'}, 'Week ' + fl.current_week + ' · next waiver run ', timeEl(fl.next_waiver_run_at)),
     el('div', {class: 'cols'},
       el('div', {class: 'card scroll', 'data-fantasy-standings': ''}, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Team'), el('th', {}, 'Manager'), el('th', {class: 'num'}, 'W-L-T'), el('th', {class: 'num'}, 'Roster'))),
         el('tbody', {}, ...[...fl.teams].sort((a, b) => b.wins - a.wins || a.losses - b.losses).map(t => el('tr', {}, el('td', {}, el('strong', {}, t.name), t.own ? ' (you)' : ''), el('td', {}, t.manager_name),
@@ -1214,7 +1274,7 @@ async function showLeague() {
       el('section', {class: 'card pad', 'data-waiver-order': ''}, el('h3', {}, 'Waiver order'), el('ol', {}, ...fl.waiver_order.map(t => el('li', {}, t.name))))));
 }
 
-const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: showStandings, injuries: showInjuries, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
+const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: showStandings, injuries: showInjuries, calendar: showCalendar, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
   notices: showNotices, credits: showCredits, team: showTeam, matchup: showMatchup, players: showPlayers, claims: showClaims, trades: showTrades, league: showLeague};
 
 // ---------- refresh ----------
@@ -1225,7 +1285,7 @@ function rendered() {
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
-const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', standings: 'the standings', injuries: 'the injury report', club: 'the team', player: 'the player', settings: 'your settings',
+const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', standings: 'the standings', injuries: 'the injury report', calendar: 'the league calendar', club: 'the team', player: 'the player', settings: 'your settings',
   alerts: 'your alerts', notices: 'your notices', team: 'your team', matchup: 'the matchup', players: 'the players', claims: 'your claims', trades: 'your trades', league: 'the fantasy league'};
 // Opening another page shows at once which page is coming: the navigation marks its section and the old page's
 // content gives way to a loading panel, so the highlighted section and the content never disagree. A refresh of the
@@ -1261,12 +1321,14 @@ async function refresh({keepStatus = false} = {}) {
       try { content = await VIEWS[r.view](r); }
       catch (error) {
         if (error.code !== 'not_found') throw error;
-        missing = true;
+        missing = error.say || true;  // only the page's own sentences, never the App's message
       }
     }
     if (missing) {
-      content = paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', VIEWS[r.view]
-        ? 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.' : 'Tallyhorn has no page at this address. Check the link, or start from Scores.')),
+      document.title = 'Not found · Tallyhorn';
+      content = paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', !VIEWS[r.view]
+        ? 'Tallyhorn has no page at this address. Check the link, or start from Scores.' : typeof missing === 'string' ? missing + ' Check the link, or start from Scores.'
+        : 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.')),
         el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores')));
     }
     const shown = await stripGames;

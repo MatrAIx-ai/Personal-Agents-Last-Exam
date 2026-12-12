@@ -1,7 +1,9 @@
 'use strict';
-// Record-by-record realism checks for a Tallyhorn evaluation seed, written apart from dev/build-dataset.cjs: its own
-// basketball calendar, tip-off windows, score and shooting ranges, minutes and roles, injury-note wording, manager
-// habits and date rules. realism(seed, {clock}) returns problems as {rule, detail}. tests/dataset.test.cjs runs it on
+// Record-by-record realism checks for a Tallyhorn evaluation seed, written apart from dev/build-dataset.cjs. The league,
+// its teams, arenas and games are real, so they are checked against the committed snapshot (data/real/, through
+// dev/real-league.cjs): every game, its date, tip-off, season and score must be the real one ('real data'). Everything
+// synthetic is held to realism rules: shooting ranges and stat lines, minutes and roles, the timing of game events,
+// injury-note wording, manager habits, date rules and invented names. realism(seed, {clock}) returns problems as {rule, detail}. tests/dataset.test.cjs runs it on
 // both delivered accounts (no problems) and on a deliberately bad copy for each rule (each rule fires). The smoke
 // fixture is hand-made test data and is not held to these rules.
 const ms = Date.parse;
@@ -13,21 +15,37 @@ const wall = iso => ({date: iso.slice(0, 10), minutes: Number(iso.slice(11, 13))
 const share = (n, of) => (of ? n / of : 0);
 const mean = list => list.reduce((a, b) => a + b, 0) / (list.length || 1);
 const sd = list => {const m = mean(list); return Math.sqrt(mean(list.map(x => (x - m) ** 2)));};
-const fourthThursday = year => {let d = year + '-11-01', n = 0; for (;; d = addDays(d, 1)) if (weekdayOf(d) === 'Thursday' && ++n === 4) return d;};
 
-// Limits. Scores, shooting and team totals follow the professional game; overtime comes in 3% to 9% of games and the
-// home side wins 52% to 64%. A tip-off is between 18:00 and 21:00 local on weeknights and between 12:00 and 21:00 at
-// weekends and on Christmas; no single tip-off time holds more than 45% of games.
+// Limits for the synthetic records. Shooting and team totals in the box scores follow the professional game.
 const LIMITS = {score_mean: [105, 118], score_sd: [7, 14], home_wins: [0.52, 0.64], overtime: [0.03, 0.09], fg: [0.43, 0.50], three: [0.33, 0.39], ft: [0.72, 0.84],
   rebounds: [40, 48], assists: [20, 30], weekday_tip: [18 * 60, 21 * 60], weekend_tip: [12 * 60, 21 * 60], tip_share: 0.45, note_clause_share: 0.02, batch_share: 0.03, within_sd: 0.62, within_half_sd: 0.30,
   note_jaccard: 0.5, note_pair_share: 0.01, report_hours: [8, 21]};
 const RESULT_WORDS = /\b(won|win|wins|lost|loss|losses|beat|beats|defeated|victory|score|scored|points|final|overtime|blowout|\d{2,3}\s*-\s*\d{2,3})\b/i;
 const REAL_NAMES = /\b(NBA|WNBA|ESPN|Lakers|Celtics|Warriors|Knicks|Bulls|Heat|Spurs|Nets|Suns)\b/;
+// The committed snapshot of the real league, read here directly (not through dev/real-league.cjs, the builders' own
+// mapping, so a mapping bug there shows up here).
+const SNAPSHOT = (() => {
+  const read = f => JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../data/real', f), 'utf8'));
+  const teams = read('teams.json').teams, venues = read('venues.json').venues, games = read('games.json').games;
+  const abbr = new Map(teams.map(t => [t.bdl_id, t.abbreviation])), zone = new Map(venues.map(v => [v.abbreviation, v.time_zone]));
+  const day = (iso, tz) => new Intl.DateTimeFormat('en-CA', {timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(Date.parse(iso)));
+  const byId = new Map(games.map(g => {
+    const home = abbr.get(g.home_team), away = abbr.get(g.away_team);
+    const id = 'g-' + day(g.starts_at_utc, zone.get(home)).replace(/-/g, '') + '-' + away.toLowerCase() + '-' + home.toLowerCase();
+    return [id, {g, home: 'tm-' + home.toLowerCase(), away: 'tm-' + away.toLowerCase(), season: 'nba-' + g.season + (g.stage === 'regular' ? '' : '-post')}];
+  }));
+  return {teams: new Map(teams.map(t => ['tm-' + t.abbreviation.toLowerCase(), t])), venues: new Map(venues.map(v => ['v-' + v.abbreviation.toLowerCase(), v])), byId};
+})();
+// Facts checked by hand against the public record, so the snapshot itself is held to something: the 2025 Finals' Game 7
+// and the opening night of 2025-26.
+const ANCHORS = [['g-20250622-ind-okc', {home: 103, away: 91}, 4], ['g-20251021-hou-okc', {home: 125, away: 124}, 6], ['g-20251021-gsw-lal', {home: 109, away: 119}, 4]];
 // Real players' names are checked by hash (dev/dataset/util.cjs keeps no names in clear).
-const {REAL_PEOPLE_SHA256, personHash} = require('../dev/dataset/util.cjs');
+const {REAL_PEOPLE_SHA256, REAL_PLAYER_HASHES, personHash} = require('../dev/dataset/util.cjs');
 const plugin = require('../plugin.cjs');
 // Words that real venue, channel and service names share, which are not invented prefixes.
-const GENERIC_NAME_WORDS = new Set(['arena', 'center', 'fieldhouse', 'pavilion', 'hall', 'coliseum', 'sports', 'network', 'channel', 'live', 'plus', 'direct', 'cable', 'pass']);
+// 'baseline' is the invented regional network's brand, shared by its channels as a real regional network's name is.
+const GENERIC_NAME_WORDS = new Set(['arena', 'center', 'fieldhouse', 'pavilion', 'hall', 'coliseum', 'sports', 'network', 'channel', 'live', 'plus', 'direct', 'cable', 'pass',
+  'baseline']);
 // The words of the App's own notice templates (src/notices.cjs) and its reason codes: fixed product wording.
 const TEMPLATE_WORDS = new Set(('has started close game alert score hidden by spoiler mode left in overtime the 4th final is active questionable doubtful out expected back '
   + 'postponed moved from to broadcast feeds changed offered for and accepted rejected but trade failed your offer of waiver claim was won lost invalid cancelled at '
@@ -60,7 +78,8 @@ function measures(seed, {clock}) {
 }
 function nameMeasures(seed) {
   const cityWords = new Set(seed.teams.flatMap(t => t.name.toLowerCase().split(' ').slice(0, -1))), nicknames = new Set(seed.teams.map(t => t.name.toLowerCase().split(' ').at(-1).replace(/s$/, '')));
-  const groups = {teams: seed.teams.map(t => t.name), venues: seed.venues.map(v => v.name), channels: seed.channels.map(c => c.name), services: seed.services.map(c => c.name),
+  // Only invented names: the teams, arenas and national partners are real.
+  const groups = {channels: seed.channels.filter(c => c.kind !== 'national').map(c => c.name), services: seed.services.map(c => c.name),
     fantasy_teams: (seed.fantasy?.teams ?? []).map(t => t.name)};
   const stems = new Map();
   for (const name of Object.values(groups).flat()) {
@@ -146,41 +165,37 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
     const resched = g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1);
     return {g, start, final, startsAt: resched ? resched.starts_at : g.scheduled.starts_at};
   });
-  // 1. Tip-off times vary by day and venue, inside real windows.
-  const tips = new Map(), byVenue = new Map();
-  for (const {g, startsAt} of games) {
-    const w = wall(startsAt), day = weekdayOf(w.date), christmas = w.date.slice(5) === '12-25', weekend = day === 'Saturday' || day === 'Sunday' || christmas;
-    const [lo, hi] = weekend ? LIMITS.weekend_tip : LIMITS.weekday_tip;
-    if (w.minutes < lo || w.minutes > hi) flag('tip-off times', g.game_id + ' tips off at ' + startsAt.slice(11, 16) + ' local on a ' + day);
-    tips.set(startsAt.slice(11, 16), (tips.get(startsAt.slice(11, 16)) ?? 0) + 1);
-    (byVenue.get(g.scheduled.venue_id) || byVenue.set(g.scheduled.venue_id, new Set()).get(g.scheduled.venue_id)).add(startsAt.slice(11, 16));
+  // 1. Real data: the teams, arenas, seasons and games are the snapshot's (data/real/). Each game has its real teams,
+  // season, venue and tip-off; a game played by the clock has its real final score and number of periods (and real
+  // end-of-quarter scores); every real game of the seed's seasons is there; and the hand-checked anchors hold.
+  for (const t of seed.teams) {
+    const r = SNAPSHOT.teams.get(t.team_id);
+    if (!r || r.name !== t.name || r.abbreviation !== t.abbreviation) flag('real data', t.team_id + ' is not the real team ' + (r ? r.name : ''));
   }
-  for (const [time, n] of tips) if (share(n, games.length) > LIMITS.tip_share) flag('tip-off times', n + ' of ' + games.length + ' games tip off at ' + time);
-  // The league schedules tip-offs on the half hour (a league rule); the actual starts vary (rule 10).
-  for (const {g, startsAt} of games) if (!/:(00|30):00/.test(startsAt.slice(13, 19))) flag('tip-off times', g.game_id + ' is scheduled off the half hour, at ' + startsAt.slice(11, 19));
-  for (const [venue, set] of byVenue) if (set.size < 3) flag('tip-off times', venue + ' uses only ' + [...set].join(', '));
-  // 2. The basketball calendar: no games on Thanksgiving, on Christmas Eve, in the All-Star break or in the off-season.
-  for (const {g, startsAt} of games) {
-    const d = wall(startsAt).date, season = seed.seasons.find(s => s.season_id === g.season_id), y = Number(d.slice(0, 4));
-    if (d === fourthThursday(y) || d.slice(5) === '12-24') flag('calendar', g.game_id + ' is on a holiday the league does not play (' + d + ')');
-    if (d < season.starts_on || d > season.ends_on) flag('calendar', g.game_id + ' is outside its season, in the off-season (' + d + ')');
-    if (breakDays(g.season_id).has(d)) flag('calendar', g.game_id + ' is in the All-Star break');
+  for (const v of seed.venues) if (SNAPSHOT.venues.get(v.venue_id)?.name !== v.name) flag('real data', v.venue_id + ' is not the real arena');
+  const seenIds = new Set();
+  for (const {g, final} of games) {
+    const r = SNAPSHOT.byId.get(g.game_id);
+    seenIds.add(g.game_id);
+    if (!r) {flag('real data', g.game_id + ' is not a real game'); continue;}
+    if (r.season !== g.season_id || r.home !== g.home_team_id || r.away !== g.away_team_id || ms(r.g.starts_at_utc) !== ms(g.scheduled.starts_at)
+      || g.scheduled.venue_id !== 'v-' + r.home.slice(3)) flag('real data', g.game_id + ' differs from the real game (teams, season, arena or tip-off)');
+    const real = r.g.status === 'final' ? {home: r.g.home_score, away: r.g.away_score, periods: r.g.home_periods.length} : null;
+    if (final && (!real || final.score.home !== real.home || final.score.away !== real.away || final.period !== real.periods)) {
+      flag('real data', g.game_id + ' has a final of ' + JSON.stringify(final.score) + ', not the real one');
+    }
+    for (const u of g.updates.filter(x => x.kind === 'score' && x.clock === '0:00')) {
+      const sum = side => r.g[side + '_periods'].slice(0, u.period).reduce((a, n) => a + n, 0);
+      if (!real || u.score.home !== sum('home') || u.score.away !== sum('away')) flag('real data', g.game_id + ' has an end-of-period ' + u.period + ' score that is not the real one');
+    }
   }
-  // Every season that starts in the window has a Christmas slate.
-  for (const s of seed.seasons.filter(x => x.starts_on >= '2025-01-01')) {
-    const xmas = s.starts_on.slice(0, 4) + '-12-25';
-    if (!games.some(x => wall(x.startsAt).date === xmas && x.g.season_id === s.season_id)) flag('calendar', s.season_id + ' has no Christmas games');
+  const seasonIds = new Set(seed.seasons.map(x => x.season_id));
+  for (const [id, r] of SNAPSHOT.byId) if (seasonIds.has(r.season) && !seenIds.has(id)) flag('real data', 'the real game ' + id + ' is missing');
+  for (const [id, score, periods] of ANCHORS) {
+    const fin = games.find(x => x.g.game_id === id)?.final;
+    if (seasonIds.has(SNAPSHOT.byId.get(id)?.season) && (!fin || JSON.stringify(fin.score) !== JSON.stringify(score) || fin.period !== periods)) flag('real data', id + ' does not hold its known result');
   }
   const played = games.filter(x => x.final);
-  // 3. Scores: the professional range, home advantage and overtime at a plausible rate.
-  const scores = played.flatMap(x => [x.final.score.home, x.final.score.away]);
-  if (mean(scores) < LIMITS.score_mean[0] || mean(scores) > LIMITS.score_mean[1]) flag('scores', 'mean team score ' + mean(scores).toFixed(1));
-  if (sd(scores) < LIMITS.score_sd[0] || sd(scores) > LIMITS.score_sd[1]) flag('scores', 'team score spread (sd) ' + sd(scores).toFixed(1));
-  const home = share(played.filter(x => x.final.score.home > x.final.score.away).length, played.length);
-  if (home < LIMITS.home_wins[0] || home > LIMITS.home_wins[1]) flag('scores', 'home teams win ' + (home * 100).toFixed(1) + '% of games');
-  const ot = share(played.filter(x => x.final.period > 4).length, played.length);
-  if (ot < LIMITS.overtime[0] || ot > LIMITS.overtime[1]) flag('scores', (ot * 100).toFixed(1) + '% of games go to overtime');
-  for (const x of played) if (Math.min(x.final.score.home, x.final.score.away) < 70 || Math.max(x.final.score.home, x.final.score.away) > 165) flag('scores', x.g.game_id + ' scores ' + JSON.stringify(x.final.score));
   // 4. Stat lines: possible, and in the usual ranges.
   const boxed = played.filter(x => x.final.box_score), lines = [];
   for (const x of boxed) {
@@ -315,8 +330,8 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
       flag('fixed times', label + ' cluster at a few clock times');
     }
   }
-  // 11. Names are invented and varied: no given name or surname used by more than two players, no run of three names with
-  // one given name at the top of the alphabetical list, and no real team, league or player name.
+  // 11. Player names are invented and varied: no given name or surname used by more than two players, no run of three names
+  // with one given name at the top of the alphabetical list, and no real team, league or player name.
   const nameUses = new Map();
   for (const p of seed.players) {const [given, ...rest] = p.name.split(' '); for (const k of ['given name ' + given, 'surname ' + rest.join(' ')]) nameUses.set(k, (nameUses.get(k) ?? 0) + 1);}
   for (const [k, n] of nameUses) if (n > 2) flag('names', 'the ' + k + ' is used by ' + n + ' players');
@@ -324,8 +339,8 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
   for (let i = 2; i < alphabetical.length; i++) {
     if (given(alphabetical[i]) === given(alphabetical[i - 1]) && given(alphabetical[i]) === given(alphabetical[i - 2])) flag('names', 'three names in a row start with ' + given(alphabetical[i]));
   }
-  for (const p of seed.players) if (REAL_NAMES.test(p.name) || realPeople.includes(personHash(p.name))) flag('names', p.player_id + ' is named ' + p.name);
-  for (const t of seed.teams) if (REAL_NAMES.test(t.name)) flag('names', t.team_id + ' is named ' + t.name);
+  // Players are invented: none has a real player's name (kept only as hashes) or a real team's or league's.
+  for (const p of seed.players) if (REAL_NAMES.test(p.name) || realPeople.includes(personHash(p.name)) || REAL_PLAYER_HASHES.has(personHash(p.name))) flag('names', p.player_id + ' is named ' + p.name);
   // 12. Nothing arrives in batches. For kinds of 25 records or more, no local day (Pacific) holds more than 3% of the kind
   // (at least 2). The fantasy league's own calendar explains its clusters, and only those are allowed: the draft (one
   // day), waiver runs and trades (several moves at one instant), and lineup saves on the weekend before a fantasy week
@@ -350,11 +365,13 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
       if (list.length > limit(f.lineup_saves.length) && !list.every(w => ['Saturday', 'Sunday', 'Monday'].includes(w))) flag('batches', list.length + ' lineup saves fall on ' + day + ', a ' + list[0]);
     }
   }
-  // 13. Scores and stats cluster around their means as real ones do. For team scores, game margins and team rebounds, and
+  // 13. Synthetic stats cluster around their means as real ones do. For team rebounds, and
   // for each regular's points, minutes, rebounds and assists around his own mean, at least 62% of values lie within one standard
   // deviation and at least 30% within half of one (a flat spread gives about 58% and 29%, a normal one 68% and 38%).
   const m = measures(seed, {clock});
   for (const [label, x] of Object.entries(m.central)) {
+    // Team scores and margins are real; only the synthetic box-score measures are held to the rule.
+    if (label === 'team_scores' || label === 'margins') continue;
     if (x.n >= 50 && (x.within_sd < LIMITS.within_sd || x.within_half_sd < LIMITS.within_half_sd)) {
       flag('central tendency', label.replace(/_/g, ' ') + ': ' + (x.within_sd * 100).toFixed(1) + '% within one sd and ' + (x.within_half_sd * 100).toFixed(1) + '% within half of one');
     }
@@ -375,13 +392,6 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
   return problems;
 }
 function mode(list) {const c = new Map(); for (const x of list) c.set(x, (c.get(x) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];}
-// The All-Star break: the six days around the third Sunday of February.
-function breakDays(seasonId) {
-  const y = Number(seasonId.slice(3, 7)) + 1;
-  let d = y + '-02-01', n = 0;
-  for (;; d = addDays(d, 1)) if (weekdayOf(d) === 'Sunday' && ++n === 3) break;
-  return new Set([-2, -1, 0, 1, 2, 3].map(k => addDays(d, k)));
-}
 // A player's week has started once his team's first game of the fantasy week (Monday to Sunday, Chicago time) began.
 function lockedAt(seed, playerId, week, t) {
   const team = seed.players.find(p => p.player_id === playerId).team_id, start = ms(seed.fantasy.week1_starts_on + 'T12:00:00Z') + (week - 1) * 7 * 86400000;
@@ -394,6 +404,6 @@ function lockedAt(seed, playerId, week, t) {
   });
 }
 
-const RULES = ['tip-off times', 'calendar', 'scores', 'stat lines', 'minutes and roles', 'game timing', 'injury notes', 'manager habits', 'dates', 'fixed times', 'names', 'batches',
+const RULES = ['real data', 'stat lines', 'minutes and roles', 'game timing', 'injury notes', 'manager habits', 'dates', 'fixed times', 'names', 'batches',
   'central tendency', 'notice text'];
 module.exports = {realism, RULES, LIMITS, noteStats, measures};

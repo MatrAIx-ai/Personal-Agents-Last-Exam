@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {compile} = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
+const {expand} = require('../src/compact.cjs');
 const app = require('../app.json').app_id;
 const tools = require('../tools.json');
 const schemaDir = path.resolve(__dirname, '../schemas');
@@ -29,7 +30,8 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), bi
   let epoch = 1, revision = 0, requests = 0;
   const events = new Map(), receipts = new Map(), initial = {data: structuredClone(seed), virtual_now};
   return {
-    ctx, get data() {return structuredClone(data);}, get logs() {return structuredClone(logs);}, get revision() {return revision;},
+    // Tests read the full form (src/compact.cjs); Core stores what the App hands back.
+    ctx, get data() {return expand(structuredClone(data));}, get logs() {return structuredClone(logs);}, get revision() {return revision;},
     get version() {return {epoch, revision};},
     // A write uses the current version unless args name an expected_version, which Core checks like this one. As in
     // Core, a committed request_id returns its stored receipt marked duplicate (with no second effect), and the same

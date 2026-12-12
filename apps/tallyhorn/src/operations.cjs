@@ -24,6 +24,15 @@ function leagueGet(ctx, data, args, v) {
   };
 }
 
+// The league calendar: dated league events, in date order (ties by ID), filtered by calendar days and kind.
+function leagueCalendar(ctx, data, args) {
+  for (const [key, value] of [['from_date', args.from_date], ['to_date', args.to_date]]) if (value !== undefined && !validDate(value)) fail('invalid_arguments', key + ' is not a calendar date.');
+  const found = data.league_dates.filter(d => (args.from_date === undefined || d.date >= args.from_date) && (args.to_date === undefined || d.date <= args.to_date)
+    && (args.kind === undefined || d.kind === args.kind)).sort((a, b) => a.date.localeCompare(b.date) || a.date_id.localeCompare(b.date_id));
+  const {total, items} = page(found, args.limit, 100);
+  return {total, dates: items.map(d => copy(d))};
+}
+
 function teamsGet(ctx, data, args, v) {
   const team = c.get(v.teams, args.team_id, 'Team'), seasonId = args.season_id ?? v.current, hidden = args.include_hidden === true;
   known(v.seasons, seasonId, 'Season');
@@ -157,7 +166,7 @@ function accountGet(ctx, data, args, v) {
 }
 
 const READS = {
-  'tallyhorn.league.get': leagueGet, 'tallyhorn.teams.get': teamsGet, 'tallyhorn.players.search': playersSearch, 'tallyhorn.players.get': playersGet,
+  'tallyhorn.league.get': leagueGet, 'tallyhorn.league.calendar': leagueCalendar, 'tallyhorn.teams.get': teamsGet, 'tallyhorn.players.search': playersSearch, 'tallyhorn.players.get': playersGet,
   'tallyhorn.games.list': gamesList, 'tallyhorn.games.get': gamesGet, 'tallyhorn.watch.options': watchOptions, 'tallyhorn.services.list': servicesList,
   'tallyhorn.account.get': accountGet,
 };

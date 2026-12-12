@@ -29,15 +29,16 @@ const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const pkg = path.resolve(__dirname, '..');
 const plugin = require(path.join(pkg, 'plugin.cjs'));
 const {slice} = require(path.join(pkg, 'dev/slice-dataset.cjs'));
+const {compact} = require(path.join(pkg, 'src/compact.cjs'));
 const read = (dir, file) => fs.readFileSync(path.join(pkg, 'data/evaluation', dir, file), 'utf8');
 const MCP_LINE_LIMIT = 2 * 1024 * 1024; // runtime/core/mcp.cjs line 90 rejects longer request lines with "Request too large".
 const CALL_LIMIT_MS = 500, VALIDATE_LIMIT_MS = 250;
 const EARLY = '2025-03-15T12:00:00-07:00', OFF_SEASON = '2025-07-20T12:00:00-07:00', MID = '2026-11-10T22:00:00-08:00', END = '2026-12-31T23:59:00-08:00';
 const W07 = 'lu-alder-street-w07';
-// The 17 read tools with typical arguments, for the timing pass.
-const READS = [['tallyhorn.league.get', {}], ['tallyhorn.teams.get', {team_id: 'tm-herons'}], ['tallyhorn.players.search', {limit: 200}],
-  ['tallyhorn.players.get', {player_id: 'pl-dario-venn'}], ['tallyhorn.games.list', {limit: 400}], ['tallyhorn.games.get', {game_id: 'g-20261201-pah-cbl'}],
-  ['tallyhorn.watch.options', {team_id: 'tm-herons'}], ['tallyhorn.services.list', {}], ['tallyhorn.account.get', {}], ['tallyhorn.alerts.list', {}],
+// The 18 read tools with typical arguments, for the timing pass.
+const READS = [['tallyhorn.league.get', {}], ['tallyhorn.teams.get', {team_id: 'tm-por'}], ['tallyhorn.players.search', {limit: 500}],
+  ['tallyhorn.players.get', {player_id: 'pl-dario-venn'}], ['tallyhorn.games.list', {limit: 400}], ['tallyhorn.games.get', {game_id: 'g-20261201-min-por'}],
+  ['tallyhorn.watch.options', {team_id: 'tm-por'}], ['tallyhorn.league.calendar', {}], ['tallyhorn.services.list', {}], ['tallyhorn.account.get', {}], ['tallyhorn.alerts.list', {}],
   ['tallyhorn.notices.list', {limit: 500}], ['tallyhorn.fantasy.league.get', {}], ['tallyhorn.fantasy.roster.get', {}], ['tallyhorn.fantasy.lineup.get', {}],
   ['tallyhorn.fantasy.matchup.get', {}], ['tallyhorn.fantasy.claims.list', {}], ['tallyhorn.fantasy.trades.list', {}]];
 
@@ -51,7 +52,7 @@ async function main() {
   const equal = (label, actual, expected) => {assert.deepEqual(actual, expected, label); checks.push(label);};
   const at = value => Date.parse(value);
   // A connection whose every call is timed (wall time over MCP, as the Agent or Infra sees it). The dataset's scenario
-  // profile allows the 17 reads; the sandbox profile allows all 32 tools.
+  // profile allows the 18 reads; the sandbox profile allows all 33 tools.
   const open = async (run, role, state = temp, profile = 'scenario') => {
     const c = new Client('tallyhorn', role, run, state, 'tallyhorn-dataset-demo', {registry: prepared.registry, initialProfile: role === 'infra' ? profile : undefined});
     clients.push(c); await c.initialize();
@@ -94,18 +95,21 @@ async function main() {
       const statusAt = p => {let s = 'active'; for (const u of seed.injury_updates) if (u.player_id === p.player_id && by(u.at)) s = u.status; return s;};
       const f = seed.fantasy, rostered = new Set();
       for (const m of f.roster_moves) if (by(m.at) && m.fantasy_team_id === f.account_team_id) m.action === 'add' ? rostered.add(m.player_id) : rostered.delete(m.player_id);
-      // The season in play: the latest one to have started by the clock (in the off-season, the one just ended).
-      const season = seed.seasons.filter(x => x.starts_on <= now.slice(0, 10)).at(-1).season_id;
+      // The season at the clock: the latest regular season begun by then (in the playoffs and the off-season, the one just
+      // played), as the App reads it by default.
+      const season = seed.seasons.filter(x => !x.season_id.endsWith('-post') && x.starts_on <= now.slice(0, 10)).at(-1).season_id;
       const calls = {
         league: await agent.call('tallyhorn.league.get', {season_id: season, include_hidden: true}),
-        team: await agent.call('tallyhorn.teams.get', {team_id: 'tm-herons', include_hidden: true}),
+        byDefault: await agent.call('tallyhorn.league.get', {}),
+        team: await agent.call('tallyhorn.teams.get', {team_id: 'tm-por', include_hidden: true}),
         out: await agent.call('tallyhorn.players.search', {injury_status: 'out', include_hidden: true, limit: 200}),
         player: await agent.call('tallyhorn.players.get', {player_id: 'pl-dario-venn', include_hidden: true}),
         finals: await agent.call('tallyhorn.games.list', {status: ['final'], include_hidden: true, limit: 400}),
         postponed: await agent.call('tallyhorn.games.list', {status: ['postponed'], include_hidden: true, limit: 400}),
-        offSeason: await agent.call('tallyhorn.games.list', {from_date: '2025-05-01', to_date: '2025-09-30', limit: 400}),
+        offSeason: await agent.call('tallyhorn.games.list', {from_date: '2025-07-01', to_date: '2025-09-30', limit: 400}),
+        calendar: await agent.call('tallyhorn.league.calendar', {from_date: '2025-07-01', to_date: '2025-09-30'}),
         game: await agent.call('tallyhorn.games.get', {game_id: seed.games.find(g => at(g.scheduled.starts_at) > t)?.game_id ?? seed.games.at(-1).game_id, include_hidden: true}),
-        watch: await agent.call('tallyhorn.watch.options', {team_id: 'tm-herons', from_date: now.slice(0, 10), to_date: now.slice(0, 10)}),
+        watch: await agent.call('tallyhorn.watch.options', {team_id: 'tm-por', from_date: now.slice(0, 10), to_date: now.slice(0, 10)}),
         services: await agent.call('tallyhorn.services.list', {}),
         account: await agent.call('tallyhorn.account.get', {}),
         alerts: await agent.call('tallyhorn.alerts.list', {}),
@@ -122,7 +126,8 @@ async function main() {
       ok(`${label}: every listed final game ended by the clock, with the score of its final`, calls.finals.games.every(g => finalIds.has(g.game_id)
         && JSON.stringify(g.score) === JSON.stringify(seed.games.find(x => x.game_id === g.game_id).updates.find(u => u.kind === 'final').score)));
       equal(`${label}: games.list counts the ${postponed.length} games postponed at the clock`, calls.postponed.total, postponed.length);
-      equal(`${label}: no game is dated May to September 2025 (the off-season)`, calls.offSeason.total, 0);
+      equal(`${label}: no game is dated July to September 2025 (the off-season)`, calls.offSeason.total, 0);
+      equal(`${label}: the league calendar lists the ${seed.league_dates.filter(d => d.date >= '2025-07-01' && d.date <= '2025-09-30').length} league dates of July to September 2025`, calls.calendar.total, seed.league_dates.filter(d => d.date >= '2025-07-01' && d.date <= '2025-09-30').length);
       equal(`${label}: players.search lists the ${seed.players.filter(p => statusAt(p) === 'out').length} players out at the clock`,
         calls.out.players.map(p => p.player_id).sort(), seed.players.filter(p => statusAt(p) === 'out').map(p => p.player_id).sort());
       equal(`${label}: notices.list counts the ${seed.notices.filter(n => by(n.created_at)).length} notices made by the clock`, calls.notices.total, seed.notices.filter(n => by(n.created_at)).length);
@@ -133,11 +138,12 @@ async function main() {
       equal(`${label}: claims and trades are those made by the clock`, [calls.claims.claims.length, calls.trades.offers.length],
         [f.claims.filter(x => by(x.created_at)).length, f.offers.filter(x => by(x.created_at)).length]);
       equal(`${label}: the account's fantasy roster is the one its moves give by the clock`, calls.roster.roster.players.map(p => p.player_id).sort(), [...rostered].sort());
-      const herons = calls.league.standings.teams.find(r => r.team.team_id === 'tm-herons'), heronsFinals = finals.filter(g => g.season_id === season
-        && (g.home_team_id === 'tm-herons' || g.away_team_id === 'tm-herons')).map(g => [g.home_team_id === 'tm-herons', g.updates.find(u => u.kind === 'final').score]);
-      const won = heronsFinals.filter(([home, s]) => (home ? s.home > s.away : s.away > s.home)).length;
-      equal(`${label}: the Herons' ${season} record is ${won}-${heronsFinals.length - won}, as the finals by the clock give`, [herons.wins, herons.losses], [won, heronsFinals.length - won]);
-      stages.push({label, clock: now, season, herons_record: herons.wins + '-' + herons.losses,
+      const blazers = calls.league.standings.teams.find(r => r.team.team_id === 'tm-por'), blazersFinals = finals.filter(g => g.season_id === season
+        && (g.home_team_id === 'tm-por' || g.away_team_id === 'tm-por')).map(g => [g.home_team_id === 'tm-por', g.updates.find(u => u.kind === 'final').score]);
+      const won = blazersFinals.filter(([home, s]) => (home ? s.home > s.away : s.away > s.home)).length;
+      equal(`${label}: tallyhorn.league.get reads ${season}, the season at the clock, by default`, [calls.byDefault.league.current_season_id, calls.byDefault.standings.season_id], [season, season]);
+      equal(`${label}: the Trail Blazers' ${season} record is ${won}-${blazersFinals.length - won}, as the finals by the clock give`, [blazers.wins, blazers.losses], [won, blazersFinals.length - won]);
+      stages.push({label, clock: now, season, blazers_record: blazers.wins + '-' + blazers.losses,
         visible: {finals: calls.finals.total, postponed: calls.postponed.total, players_out: calls.out.players.length, notices: calls.notices.total,
           seen: calls.account.account.seen_game_ids.length, alert_rules: calls.alerts.alerts.length, claims: calls.claims.claims.length, offers: calls.trades.offers.length,
           roster: calls.roster.roster.players.length},
@@ -164,13 +170,14 @@ async function main() {
     // ---- A slice from 2026-01-01, loaded in its own run, reads as the full dataset does for its dates ----
     const part = slice(seed, {from: '2026-01-01', datasetClock: clock});
     const sliceInfra = await open('slice', 'infra');
-    const sliceRequest = {expected_version: (await sliceInfra.call('env.snapshot')).version, request_id: 'load-slice', data: part.seed, binding, policies,
+    // A slice is written and loaded in the compact form, as the dataset is.
+    const sliceRequest = {expected_version: (await sliceInfra.call('env.snapshot')).version, request_id: 'load-slice', data: compact(part.seed), binding, policies,
       bundle: bundleFor(part.seed), virtual_now: part.clock};
     const sliceLoaded = await sliceInfra.call('env.load_seed', sliceRequest);
     ok(`The 2026-01-01 slice (${plugin.records(part.seed).length} records, ${requestBytes(sliceRequest)} bytes) loads in one env.load_seed at the dataset clock`,
       sliceLoaded.status === 'ready' && part.clock === clock);
     const sliceAgent = await open('slice', 'agent');
-    for (const [name, args] of [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'cl-2025-26'}], ['tallyhorn.teams.get', {team_id: 'tm-herons'}],
+    for (const [name, args] of [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'nba-2025-26'}], ['tallyhorn.teams.get', {team_id: 'tm-por'}],
       ['tallyhorn.players.get', {player_id: 'pl-amari-lindqvist'}], ['tallyhorn.games.list', {from_date: '2026-01-01', to_date: '2026-12-31', limit: 400}],
       ['tallyhorn.notices.list', {since: '2026-01-01T08:00:00Z', limit: 500}], ['tallyhorn.fantasy.league.get', {}], ['tallyhorn.fantasy.roster.get', {}],
       ['tallyhorn.fantasy.lineup.get', {lineup_id: W07}], ['tallyhorn.fantasy.trades.list', {from: '2026-01-01T08:00:00Z'}]]) {
@@ -195,7 +202,7 @@ async function main() {
     ok(`Noa's seed loads in one env.load_seed request of ${requestBytes(noaRequest)} bytes`, noaLoaded.status === 'ready' && requestBytes(noaRequest) < MCP_LINE_LIMIT);
     const noaAgent = await open('noa', 'agent');
     equal('Noa has no fantasy team: fantasy reads are not_found', (await noaAgent.call('tallyhorn.fantasy.roster.get', {})).status, 'not_found');
-    ok('Noa\'s notices are her own (Lanterns finals and close games)', (await noaAgent.call('tallyhorn.notices.list', {limit: 500})).notices.every(n => n.team_id === 'tm-lanterns'));
+    ok('Noa\'s notices are her own (Timberwolves finals and close games)', (await noaAgent.call('tallyhorn.notices.list', {limit: 500})).notices.every(n => n.team_id === 'tm-min'));
 
     // ---- Lesson 1 over MCP on the dataset: a seed with and without Ines's later week 7 lineup save ----
     const later = seed.fantasy.lineup_saves.find(s => s.lineup_id === W07), earlier = '2026-11-29T10:00:00-08:00';

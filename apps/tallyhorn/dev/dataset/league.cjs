@@ -1,19 +1,11 @@
 'use strict';
-// The league for the evaluation dataset: 156 players (the smoke fixture's 56 plus 100 generated) with roles and
-// per-player profiles, and three seasons of schedule. Each season is a balanced 336-game regular season (every pair of
-// teams meets five times, one pair per team six; each team plays 28 at home and 28 away) on a basketball calendar: no
-// games on Thanksgiving or Christmas Eve, a Christmas slate, a week-long All-Star break around the third Sunday of February, and an off-season
-// from mid-April to mid-October with no games. League playoffs are outside the first version (proposal line 136).
-const {rng, clamp, allocate, at, dates, nthWeekday, FIRST, LAST, checkNames, addDays, weekday, zonedInstant, zonedTime, localDate} = require('./util.cjs');
-
-// Each venue's time zone: tip-off times are local, written with the venue's offset.
-const TEAM_TZ = {
-  herons: 'America/Los_Angeles', lanterns: 'America/Los_Angeles', grebes: 'America/Los_Angeles',
-  kestrels: 'America/Denver', sawbills: 'America/Denver',
-  plovers: 'America/Chicago', bitterns: 'America/Chicago', ibex: 'America/Chicago',
-  wrens: 'America/New_York', martens: 'America/New_York', shrikes: 'America/New_York', cranes: 'America/New_York',
-};
-const tzOf = teamId => TEAM_TZ[teamId.slice(3)];
+// The invented players for the evaluation dataset: 390, thirteen on each of the NBA's 30 teams (the smoke fixture's 56
+// on seven teams, topped up, and 334 generated), with roles and per-player profiles. The league, its teams and its
+// schedule are real (dev/real-league.cjs); only the players and what follows from them (box scores, fantasy) are
+// synthetic, because the free data has no current rosters and no box scores.
+const {rng, clamp, checkNames, isRealPerson, FIRST, LAST} = require('./util.cjs');
+const R = require('../real-league.cjs');
+const tzOf = R.tzOf;
 
 // ---- Players ----
 // Roles: one or two stars, five starters in all, four rotation players and four deep-bench players per team.
@@ -41,9 +33,15 @@ const FIXTURE_ROLES = {
   'pl-0163': 'bench', 'pl-0165': 'bench', 'pl-0167': 'bench',
   'pl-gunnar-ilves': 'starter', 'pl-casimir-lund': 'rotation', 'pl-0319': 'starter', 'pl-0171': 'rotation', 'pl-0174': 'rotation', 'pl-0176': 'bench',
   'pl-0177': 'bench', 'pl-0179': 'bench',
+  'pl-0181': 'star', 'pl-0182': 'starter', 'pl-0183': 'starter', 'pl-0184': 'rotation', 'pl-0185': 'rotation', 'pl-0186': 'bench', 'pl-0187': 'bench',
+  'pl-0188': 'bench',
+  'pl-0191': 'star', 'pl-0192': 'starter', 'pl-0193': 'starter', 'pl-0194': 'rotation', 'pl-0195': 'rotation', 'pl-0196': 'bench', 'pl-0197': 'bench',
+  'pl-0198': 'bench',
+  'pl-0201': 'star', 'pl-0202': 'starter', 'pl-0203': 'starter', 'pl-0204': 'rotation', 'pl-0205': 'rotation', 'pl-0206': 'bench', 'pl-0207': 'bench',
+  'pl-0208': 'bench',
 };
 // Usage within a role, for the fixture's named players (1 = typical for the role).
-const FIXTURE_USAGE = {'pl-ezra-kallio': 1.25, 'pl-hollis-brandvold': 0.85, 'pl-rafe-castellan': 0.95, 'pl-casimir-lund': 0.85, 'pl-amari-lindqvist': 1.15};
+const FIXTURE_USAGE = {'pl-ezra-kallio': 1.4, 'pl-hollis-brandvold': 0.85, 'pl-rafe-castellan': 0.95, 'pl-casimir-lund': 0.85, 'pl-amari-lindqvist': 1.15};
 const SHAPE = {G: {three: 0.36, ft: 0.19, reb: 0.15, ast: 0.24, stl: 0.040, blk: 0.008, tov: 0.050},
   F: {three: 0.27, ft: 0.19, reb: 0.24, ast: 0.11, stl: 0.032, blk: 0.020, tov: 0.042},
   C: {three: 0.06, ft: 0.20, reb: 0.34, ast: 0.08, stl: 0.024, blk: 0.050, tov: 0.045}};
@@ -52,11 +50,12 @@ const ROSTER_SHAPE = {star: 1, starter: 4, rotation: 4, bench: 4};
 function buildPlayers(fixture, r) {
   const players = fixture.players.map(p => ({...p})), roles = new Map();
   for (const p of players) roles.set(p.player_id, FIXTURE_ROLES[p.player_id]);
-  // Names: no given name or surname is used by more than two players in the league, the fixtures' included.
+  // Names: no given name or surname is used by more than two players in the league, the fixtures' included, and no name is
+  // a real NBA player's.
   const uses = new Map(), count = key => uses.get(key) ?? 0, use = name => {const [f, ...l] = name.split(' '); for (const k of ['f:' + f, 'l:' + l.join(' ')]) uses.set(k, count(k) + 1);};
   players.forEach(p => use(p.name));
   const pickName = () => {
-    for (;;) {const f = r.pick(FIRST), l = r.pick(LAST); if (count('f:' + f) < 2 && count('l:' + l) < 2) {use(f + ' ' + l); return f + ' ' + l;}}
+    for (;;) {const f = r.pick(FIRST), l = r.pick(LAST); if (count('f:' + f) < 2 && count('l:' + l) < 2 && !isRealPerson(f + ' ' + l)) {use(f + ' ' + l); return f + ' ' + l;}}
   };
   let serial = 1001;
   for (const team of fixture.teams) {
@@ -95,139 +94,4 @@ function buildPlayers(fixture, r) {
   return {players, profiles};
 }
 
-// ---- The season calendar ----
-const SEASONS = {
-  'cl-2024-25': {starts: '2024-10-22', ends: '2025-04-13', allStar: '2025-02-16'},
-  'cl-2025-26': {starts: '2025-10-21', ends: '2026-04-12', allStar: '2026-02-15'},
-  'cl-2026-27': {starts: '2026-10-20', ends: '2027-04-11', allStar: '2027-02-21'},
-};
-const GAMES_PER_SEASON = 336;
-const WEEKDAY_WEIGHT = {mon: 1.1, tue: 1.25, wed: 1.35, thu: 0.75, fri: 1.3, sat: 1.15, sun: 1.0};
-function gameDays(seasonId) {
-  const s = SEASONS[seasonId], year = Number(s.starts.slice(0, 4));
-  const thanksgiving = nthWeekday(year, 11, 'thu', 4), christmasEve = year + '-12-24', christmas = year + '-12-25';
-  // All-Star break: Friday before All-Star Sunday through the Wednesday after it.
-  const breakDays = new Set([-2, -1, 0, 1, 2, 3].map(k => addDays(s.allStar, k)));
-  const days = dates(s.starts, s.ends).filter(d => d !== thanksgiving && d !== christmasEve && !breakDays.has(d));
-  return {days, christmas, opening: s.starts};
-}
-
-// ---- Matchups ----
-// Teams in a circle: each meets the team opposite it six times (three at home) and the others five times; a team hosts
-// three of the five against the five teams after it in the circle and two against the five before it, so every team
-// has 28 home games.
-function matchups(teamIds, r) {
-  const order = r.shuffle(teamIds), n = order.length, out = [];
-  for (let i = 0; i < n; i++) {
-    for (let d = 1; d <= n / 2; d++) {
-      const a = order[i], b = order[(i + d) % n];
-      if (d === n / 2) {if (i < n / 2) for (let k = 0; k < 3; k++) out.push({home: a, away: b}, {home: b, away: a});}
-      else for (let k = 0; k < 5; k++) out.push(k < 3 ? {home: a, away: b} : {home: b, away: a});
-    }
-  }
-  return out;
-}
-
-// ---- Tip-off times (local to the venue) ----
-const SLOTS = {
-  weekday: [['19:00', 6], ['19:30', 5], ['20:00', 2], ['18:30', 1], ['20:30', 1]],
-  sat: [['13:00', 1], ['15:00', 1], ['17:00', 2], ['18:00', 2], ['19:00', 3], ['19:30', 2], ['20:00', 2]],
-  sun: [['12:00', 1], ['13:00', 2], ['15:30', 2], ['17:00', 2], ['18:00', 2], ['19:00', 1]],
-};
-// National windows, as instants in the Eastern zone: a Christmas slate and the Tuesday and Thursday double-headers.
-const CHRISTMAS = ['12:00', '14:30', '17:00', '19:30', '22:00'], NATIONAL = ['19:30', '22:00'];
-function slotFor(r, date, home, kind) {
-  const tz = tzOf(home);
-  if (kind === 'christmas' || kind === 'national') {
-    const windows = kind === 'christmas' ? CHRISTMAS : NATIONAL;
-    // Western venues take the later windows so their local tip-off stays in the evening.
-    // Western venues take the later windows so their local tip-off stays in the afternoon or evening.
-    const west = ['America/Los_Angeles', 'America/Denver'].includes(tz);
-    const central = tz === 'America/Chicago';
-    const choice = kind === 'christmas' ? (west ? windows.slice(2) : central ? windows.slice(1) : windows.slice(0, 4)) : west ? ['22:00'] : ['19:30'];
-    const ms = zonedInstant(date, r.pick(choice), 'America/New_York');
-    return zonedTime(ms, tz);
-  }
-  const wd = weekday(date), pool = wd === 'sat' ? SLOTS.sat : wd === 'sun' ? SLOTS.sun : SLOTS.weekday;
-  return at(date, r.weighted(pool), tz);
-}
-
-// ---- A season's schedule ----
-// fixed: games that must appear as given (the smoke fixture's week 7 onward), {game_id, home, away, starts_at, venue, feeds}.
-function buildSeason(seasonId, teams, channels, seed, fixed = []) {
-  const teamIds = teams.map(t => t.team_id);
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const r = rng(seed + attempt * 7919), result = trySeason(seasonId, teamIds, channels, r, fixed);
-    if (result) return result;
-  }
-  throw Error('Could not schedule ' + seasonId);
-}
-function trySeason(seasonId, teamIds, channels, r, fixed) {
-  const {days, christmas, opening} = gameDays(seasonId);
-  const pool = matchups(teamIds, r);
-  const take = (home, away) => {const i = pool.findIndex(m => m.home === home && m.away === away); if (i < 0) return false; pool.splice(i, 1); return true;};
-  const byDay = new Map(days.map(d => [d, []])), busy = new Map(teamIds.map(t => [t, new Set()]));
-  const fixedDate = g => localDate(g.starts_at, tzOf(g.home));
-  for (const g of fixed) {
-    const d = fixedDate(g);
-    if (!byDay.has(d) || !take(g.home, g.away)) return null;
-    byDay.get(d).push({...g, fixed: true});
-    busy.get(g.home).add(d); busy.get(g.away).add(d);
-  }
-  // Games per day: weekday weights, two on opening night, five on Christmas.
-  const weights = days.map(d => d === christmas ? 0 : d === opening ? 0 : WEEKDAY_WEIGHT[weekday(d)] * (0.85 + 0.3 * r.next()));
-  const counts = allocate(GAMES_PER_SEASON - 2 - 5, weights).map((c, i) => days[i] === christmas ? 5 : days[i] === opening ? 2 : Math.min(c, 6));
-  const remainingGames = new Map(teamIds.map(t => [t, pool.filter(m => m.home === t || m.away === t).length]));
-  let carry = 0;
-  days.forEach((d, i) => {
-    const today = byDay.get(d), want = Math.max(0, counts[i] + carry - today.length);
-    const daysLeft = days.length - i;
-    const rested = t => !busy.get(t).has(d) && !(busy.get(t).has(addDays(d, -1)) && busy.get(t).has(addDays(d, -2)));
-    const fresh = t => !busy.get(t).has(addDays(d, -1));
-    let added = 0;
-    while (added < want) {
-      const used = new Set(today.flatMap(g => [g.home, g.away]));
-      // Never three games in three days, and never on a day a team already plays (a fixed game later in the week
-      // counts too); a team fresh from a day off is preferred.
-      const options = pool.map((m, k) => ({m, k})).filter(({m}) => !used.has(m.home) && !used.has(m.away) && rested(m.home) && rested(m.away)
-        && !(busy.get(m.home).has(addDays(d, 1)) && busy.get(m.home).has(addDays(d, -1))) && !(busy.get(m.away).has(addDays(d, 1)) && busy.get(m.away).has(addDays(d, -1))));
-      if (!options.length) break;
-      const score = ({m}) => (remainingGames.get(m.home) + remainingGames.get(m.away)) / daysLeft + (fresh(m.home) ? 0.15 : 0) + (fresh(m.away) ? 0.15 : 0) + r.next() * 0.25;
-      options.sort((a, b) => score(b) - score(a));
-      const {m, k} = options[0];
-      pool.splice(k, 1);
-      today.push({home: m.home, away: m.away});
-      busy.get(m.home).add(d); busy.get(m.away).add(d);
-      remainingGames.set(m.home, remainingGames.get(m.home) - 1); remainingGames.set(m.away, remainingGames.get(m.away) - 1);
-      added++;
-    }
-    carry = want - added;
-  });
-  if (pool.length) return null;
-  // Tip-off times, feeds and IDs. About 25 national exclusives on Arcline Sports (Tuesdays, Thursdays and Christmas) and
-  // as many non-exclusive national broadcasts.
-  const games = [];
-  const regional = (team, feed) => ({channel_id: channels.find(c => c.kind === 'regional' && c.team_id === team).channel_id, feed, exclusive: false});
-  const candidates = [];
-  for (const [d, list] of byDay) for (const g of list) if (!g.fixed && (d === christmas || ['tue', 'thu'].includes(weekday(d)))) candidates.push(g);
-  const exclusive = new Set(r.shuffle(candidates).slice(0, 25)), national = new Set(r.shuffle([...byDay.values()].flat().filter(g => !g.fixed && !exclusive.has(g))).slice(0, 26));
-  for (const [d, list] of byDay) {
-    for (const g of list) {
-      if (g.fixed) {games.push({game_id: g.game_id, season_id: seasonId, home_team_id: g.home, away_team_id: g.away, scheduled: {starts_at: g.starts_at, venue_id: g.venue, feeds: g.feeds}, updates: []}); continue;}
-      const kind = d === christmas ? 'christmas' : exclusive.has(g) ? 'national' : 'local';
-      const startsAt = slotFor(r, d, g.home, kind);
-      const feeds = [regional(g.home, 'home'), regional(g.away, 'away')];
-      if (exclusive.has(g)) feeds.unshift({channel_id: 'ch-arcline', feed: 'national', exclusive: true});
-      else if (national.has(g) || d === christmas) feeds.push({channel_id: 'ch-arcline', feed: 'national', exclusive: false});
-      const abbr = t => t.slice(3);
-      games.push({game_id: 'g-' + d.replace(/-/g, '') + '-' + ABBR[abbr(g.away)] + '-' + ABBR[abbr(g.home)], season_id: seasonId, home_team_id: g.home, away_team_id: g.away,
-        scheduled: {starts_at: startsAt, venue_id: 'v-' + abbr(g.home), feeds}, updates: []});
-    }
-  }
-  games.sort((a, b) => Date.parse(a.scheduled.starts_at) - Date.parse(b.scheduled.starts_at) || a.game_id.localeCompare(b.game_id));
-  return games;
-}
-const ABBR = {herons: 'pah', lanterns: 'cbl', kestrels: 'wmk', sawbills: 'rsb', grebes: 'hal', wrens: 'dun', plovers: 'brp', martens: 'tam', shrikes: 'grs',
-  bitterns: 'lvb', ibex: 'cor', cranes: 'scc'};
-
-module.exports = {TEAM_TZ, tzOf, ROLES, buildPlayers, SEASONS, gameDays, buildSeason, slotFor, ABBR};
+module.exports = {tzOf, ROLES, buildPlayers};

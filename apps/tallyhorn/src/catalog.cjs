@@ -166,7 +166,12 @@ function view(data, now) {
   v.players = byId(data.players, 'player_id');
   v.channels = byId(data.channels, 'channel_id');
   v.services = byId(data.services, 'service_id');
-  v.current = data.league.current_season_id;
+  // The season at the clock: the latest regular season begun by then, in the league's time zone (a season's play-in and
+  // playoffs are the record "<season>-post"). During the playoffs and the off-season that is the season just played, as
+  // ESPN's standings show it. The league's current_season_id is the data's newest season (the one with box scores).
+  const postIds = new Set(data.seasons.map(x => x.season_id + '-post')), day = localDate(t, data.league.time_zone);
+  const begun = data.seasons.filter(x => !postIds.has(x.season_id) && x.starts_on <= day).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  v.current = begun.length ? begun.at(-1).season_id : data.league.current_season_id;
   v.games = new Map(data.games.map(g => [g.game_id, {game: g, state: gameAt(g, t)}]));
   v.injuries = new Map();
   for (const u of data.injury_updates) if (at(u.at)) (v.injuries.get(u.player_id) || v.injuries.set(u.player_id, []).get(u.player_id)).push(u);
@@ -370,8 +375,8 @@ function playerFantasy(v, playerId) {
 
 // ---- Where to watch (W2) ----
 // Three fixed rules. A regional feed is available only in its channel's regions. An exclusive national feed blacks out
-// the regional feeds and Corvane Pass in every domestic region (national_exclusive). Corvane Pass carries every game and
-// is blacked out in both teams' home regions (in_market). In an international region only Corvane Pass is available,
+// the regional feeds and the league pass in every domestic region (national_exclusive). the league pass carries every game and
+// is blacked out in both teams' home regions (in_market). In an international region only the league pass is available,
 // with no blackouts. A feed whose channel is not carried in the region is listed under not_in_region.
 function watchGame(v, gameId, regionId, held) {
   const {game, state} = v.games.get(gameId), region = v.regions.get(regionId);

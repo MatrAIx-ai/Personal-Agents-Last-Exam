@@ -53,8 +53,8 @@ function pastSeason({seed, players, profiles}) {
     const decided = zonedTime(zonedInstant(addDays(week1, w * 7), '00:00', CT), CT);
     for (const [a, b] of rounds[(w - 1) % rounds.length]) {
       const pa = Math.round(r.normal(strength[a], 70) * 10) / 10, pb = Math.round(r.normal(strength[b], 70) * 10) / 10;
-      results.push({season_id: 'cl-2025-26', week: w, fantasy_team_id: T(a), opponent_team_id: T(b), points_for: pa, points_against: pb, decided_at: decided},
-        {season_id: 'cl-2025-26', week: w, fantasy_team_id: T(b), opponent_team_id: T(a), points_for: pb, points_against: pa, decided_at: decided});
+      results.push({season_id: 'nba-2025-26', week: w, fantasy_team_id: T(a), opponent_team_id: T(b), points_for: pa, points_against: pb, decided_at: decided},
+        {season_id: 'nba-2025-26', week: w, fantasy_team_id: T(b), opponent_team_id: T(a), points_for: pb, points_against: pa, decided_at: decided});
     }
   }
   const role = id => profiles.get(id).role, pool = players.filter(p => ['rotation', 'bench', 'starter'].includes(role(p.player_id))).map(p => p.player_id);
@@ -70,7 +70,7 @@ function pastSeason({seed, players, profiles}) {
     const decided = status === 'cancelled' ? plus(created, r.int(300, 1900), PT) : zonedTime(run + r.int(0, 240) * 1000, CT);
     const reason = status === 'lost' ? 'player_taken' : status === 'invalid' ? (drop ? 'drop_not_on_roster' : 'roster_full') : null;
     const id = 'cl-alder-' + day.replace(/-/g, '').slice(2) + '-' + (i + 1);
-    claims.push({claim_id: id, season_id: 'cl-2025-26', add_player_id: add, drop_player_id: drop, rank: r.chance(0.8) ? 1 : 2, created_at: created,
+    claims.push({claim_id: id, season_id: 'nba-2025-26', add_player_id: add, drop_player_id: drop, rank: r.chance(0.8) ? 1 : 2, created_at: created,
       run_at: zonedTime(run, CT), status, decided_at: decided, reason, request_id: null});
     if (status !== 'cancelled') notices.push(notice({notice_id: 'nt-' + id, created_at: decided, kind: 'waiver_result', claim_id: id, player_id: add, outcome: status, reason}));
   });
@@ -92,7 +92,7 @@ function pastSeason({seed, players, profiles}) {
     if (o.week === 9 || o.week === 20) get.push(r.pick(pool.filter(x => !give.includes(x) && !get.includes(x))));
     const id = (o.from === 'alder-street' ? 'of-alder-' : 'to-' + o.from.split('-')[0] + '-') + day.replace(/-/g, '').slice(2);
     const decided = o.status !== 'pending';
-    offers.push({offer_id: id, season_id: 'cl-2025-26', proposer_team_id: T(o.from), recipient_team_id: T(o.to), proposer_player_ids: give, recipient_player_ids: get,
+    offers.push({offer_id: id, season_id: 'nba-2025-26', proposer_team_id: T(o.from), recipient_team_id: T(o.to), proposer_player_ids: give, recipient_player_ids: get,
       proposer_drop_ids: [], recipient_drop_ids: [], note: notes[i], created_at: created, expires_at: expires, status: o.status,
       decided_at: decided ? decidedAt : null, failure_reason: o.status === 'failed' ? 'player_locked' : null,
       response_note: o.status === 'completed' && o.from === 'alder-street' ? r.pick(['Deal.', 'Works for me.', 'Done.']) : null, request_id: null, event_id: null});

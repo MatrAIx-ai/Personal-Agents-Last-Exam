@@ -13,7 +13,7 @@ f.event(require('./scenario.json'));
 const after = tobias();
 assert.equal(before.injury_status, 'active');
 assert.equal(after.injury_status, 'questionable');
-const game = f.call('tallyhorn.games.list', {team_id: 'tm-grebes', date: '2026-11-30'}).games[0];
+const game = f.call('tallyhorn.games.list', {team_id: 'tm-nop', date: '2026-11-30'}).games[0];
 console.log(JSON.stringify({
   app: 'tallyhorn', clock: f.ctx.virtual_now,
   tobias_oyelaran: {before, after},

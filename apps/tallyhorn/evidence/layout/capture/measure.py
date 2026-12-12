@@ -39,13 +39,14 @@ and avatar, and on espn.com everything built from the account's follows (BLUR, F
 listings stay readable, as NBA team names do. The treatment is one CSS filter, blur(10px), on both viewports.
 Interface text, headlines, NBA team names and scores stay readable, and ESPN's interface icons (inline SVG) stay as
 they are. The facts are measured before it, so it changes no fact and no score. App pictures are Commons photographs
-of animals and objects and are not blurred.
+of the clubs' home arenas and are not blurred.
 
 app: Tallyhorn's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation
 dataset at its clock (Monday 30 November 2026, 12:00 Pacific, Ines Albarran's account). Each route is opened
 directly; lazy pictures are loaded before the picture is taken. The injuries pair is measured in a second run of the
-same dataset at Sunday 1 November 2026, 12:00 Pacific (INJURY_ACCESS_URL): the dataset never holds more than three
-injured players at once, and holds three, on three teams, then; at its own clock it holds one. Without
+same dataset at Thursday 11 December 2025, 12:00 Pacific (INJURY_ACCESS_URL): the dataset never holds more than three
+injured players at once, and holds three, on three teams (Orlando, Denver and Detroit), then; in the 2026-27 season it
+holds at most two, and at its own clock one. Without
 INJURY_ACCESS_URL the injuries pair is measured in the first run.
 
 before: the same routes, for the package pushed before this round (343d097). It had no injury page; its nearest
@@ -74,14 +75,15 @@ ESPN = "https://www.espn.com"
 
 # Pair name -> (ESPN page, Tallyhorn route[, route in 343d097 when it differs]). The names are the GUI evidence's.
 # States: ESPN's scoreboard and box score are of Tuesday 1 December 2026, a day of finals (the day before the
-# capture); Tallyhorn's are of Friday 20 November 2026, a day of three finals with box scores. Where to Watch is of
-# Wednesday 2 December 2026 before tip-off on both sides (ESPN's on the capture day; Tallyhorn's three games of that
+# capture); Tallyhorn's are of Friday 20 November 2026, a day of nine real finals with box scores (Indiana at Cleveland
+# for the box score, the same matchup as ESPN's). Where to Watch is of
+# Wednesday 2 December 2026 before tip-off on both sides (ESPN's on the capture day; Tallyhorn's real games of that
 # day seen at its clock, Monday noon Pacific).
 PAGES = [
     ("scoreboard", ESPN + "/nba/scoreboard/_/date/20261201", "#/scores/2026-11-20"),
-    ("game", ESPN + "/nba/boxscore/_/gameId/401910068", "#/game/g-20261120-grs-cbl"),
+    ("game", ESPN + "/nba/boxscore/_/gameId/401910068", "#/game/g-20261120-ind-cle"),
     ("standings", ESPN + "/nba/standings", "#/standings"),
-    ("schedule", ESPN + "/nba/team/schedule/_/name/gs", "#/club/tm-herons"),
+    ("schedule", ESPN + "/nba/team/schedule/_/name/gs", "#/club/tm-gsw"),
     ("player", ESPN + "/nba/player/_/id/3975/stephen-curry", "#/player/pl-dario-venn"),
     ("watch", ESPN + "/where-to-watch/leagues/nba/_/dates/20261202", "#/watch/2026-12-02"),
     ("injuries", ESPN + "/nba/injuries", "#/injuries", "#/club/tm-wrens"),

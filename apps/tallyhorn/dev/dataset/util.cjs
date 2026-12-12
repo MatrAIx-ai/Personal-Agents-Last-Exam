@@ -60,7 +60,14 @@ const FIRST = ['Aaron', 'Adebayo', 'Adrian', 'Ahmad', 'Alec', 'Alonzo', 'Amadou'
   'Moses', 'Nate', 'Nemanja', 'Nikolai', 'Noah', 'Obinna', 'Omar', 'Oscar', 'Ousmane', 'Owen', 'Pablo', 'Paolo', 'Pierre', 'Rafael', 'Rashad',
   'Reggie', 'Ricardo', 'Rodrigo', 'Ruben', 'Ryan', 'Samir', 'Santiago', 'Sean', 'Sekou', 'Sergio', 'Simon', 'Stefan', 'Tadas', 'Tariq', 'Terrence',
   'Thabo', 'Theo', 'Thiago', 'Tomas', 'Trevor', 'Tyler', 'Ugo', 'Vince', 'Vuk', 'Wes', 'Xavier', 'Yaw', 'Yusuf', 'Zach', 'Zoran', 'Desmond', 'Ronan',
-  'Soren', 'Idris', 'Marek', 'Niall', 'Gideon', 'Orrin', 'Tavish', 'Gunnar'];
+  'Soren', 'Idris', 'Marek', 'Niall', 'Gideon', 'Orrin', 'Tavish', 'Gunnar',
+  // Added for the 390-player league (2026-12-12).
+  'Abel', 'Ade', 'Aidan', 'Akim', 'Alden', 'Alois', 'Amos', 'Anatoli', 'Anwar', 'Ari', 'Armando', 'Arvid', 'Augustin', 'Barnaby', 'Basil', 'Benedikt',
+  'Caius', 'Calvin', 'Cesar', 'Ciaran', 'Cosmo', 'Cyrus', 'Dalton', 'Damir', 'Davor', 'Duarte', 'Eamon', 'Edgar', 'Efrem', 'Elias', 'Enzo', 'Erlan',
+  'Esteban', 'Ezio', 'Fabian', 'Faisal', 'Fintan', 'Florian', 'Gael', 'Gavril', 'Hamish', 'Harlan', 'Hector', 'Ignatius', 'Imre', 'Isak', 'Ivo',
+  'Jaroslav', 'Joaquin', 'Jonas', 'Jules', 'Kaito', 'Kasimir', 'Keanu', 'Laszlo', 'Leander', 'Levente', 'Linus', 'Lorcan', 'Lucian', 'Magnus',
+  'Mattias', 'Mehmet', 'Milan', 'Mirko', 'Nnamdi', 'Oisin', 'Olumide', 'Osman', 'Pavel', 'Pieter', 'Quentin', 'Radu', 'Sami', 'Santino', 'Sebastian',
+  'Sergei', 'Silvio', 'Stellan', 'Sunil', 'Tadeo', 'Teodor', 'Tiberius', 'Ulrich', 'Vasco', 'Vikram', 'Wendell', 'Yuri', 'Zeno', 'Zoltan'];
 const LAST = ['Adams', 'Afolabi', 'Alvarez', 'Ambrose', 'Andersen', 'Ashworth', 'Bailey', 'Banks', 'Barrett', 'Beaumont', 'Bell', 'Bennett',
   'Bianchi', 'Blackmore', 'Brooks', 'Caldwell', 'Campbell', 'Carver', 'Castillo', 'Chambers', 'Chen', 'Coleman', 'Collins', 'Cruz', 'Dawson',
   'Delgado', 'Dempsey', 'Diallo', 'Dixon', 'Douglas', 'Driscoll', 'Dubois', 'Ellis', 'Evans', 'Fairfax', 'Ferreira', 'Fischer', 'Fleming', 'Foster',
@@ -72,7 +79,16 @@ const LAST = ['Adams', 'Afolabi', 'Alvarez', 'Ambrose', 'Andersen', 'Ashworth', 
   'Pritchard', 'Quinn', 'Radford', 'Ramirez', 'Reed', 'Richards', 'Rivera', 'Roberts', 'Robinson', 'Rossi', 'Santos', 'Schmidt', 'Sesay', 'Shaw',
   'Silva', 'Sinclair', 'Singh', 'Sokolov', 'Spencer', 'Stewart', 'Sullivan', 'Sutton', 'Tanaka', 'Thorne', 'Torres', 'Toure', 'Traore', 'Tucker',
   'Turner', 'Vargas', 'Vega', 'Wagner', 'Wallace', 'Ward', 'Warren', 'Watson', 'Webb', 'Whitaker', 'Yilmaz', 'Zimmerman', 'Bekele', 'Haile', 'Eze',
-  'Diaz', 'Moreno', 'Quispe', 'Takeda', 'Wojcik'];
+  'Diaz', 'Moreno', 'Quispe', 'Takeda', 'Wojcik',
+  // Added for the 390-player league (2026-12-12).
+  'Abernathy', 'Achterberg', 'Aldana', 'Alvarenga', 'Amundsen', 'Arceneaux', 'Ashby', 'Aucoin', 'Balogun', 'Barros', 'Beaulieu', 'Bergstrom',
+  'Blackwood', 'Bodnar', 'Borja', 'Bradshaw', 'Brennan', 'Brightman', 'Calloway', 'Carvalho', 'Castellanos', 'Chikwe', 'Corcoran', 'Cuthbert',
+  'Dalgaard', 'Delacroix', 'Dimitrov', 'Dorsey', 'Drummond', 'Easterly', 'Echeverria', 'Egbuna', 'Ellery', 'Engstrom', 'Eriksen', 'Fairbanks',
+  'Falconer', 'Fenwick', 'Figueroa', 'Fitzwilliam', 'Galloway', 'Garnier', 'Gathii', 'Gonsalves', 'Granger', 'Haldane', 'Hargrove', 'Hollister',
+  'Iwasaki', 'Jablonski', 'Kaminski', 'Kavanagh', 'Kettering', 'Kowalczyk', 'Lachance', 'Langford', 'Lockridge', 'Mabry', 'Macaulay', 'Mansfield',
+  'Marchetti', 'Mbeki', 'Nakagawa', 'Nyberg', 'Obiora', 'Ostrowski', 'Pacheco', 'Pendleton', 'Quarshie', 'Radcliffe', 'Rasmussen', 'Redmond',
+  'Rinaldi', 'Rockwell', 'Saavedra', 'Sandoval', 'Sato', 'Sherwood', 'Sorensen', 'Stavros', 'Takahashi', 'Thornbury', 'Trevino', 'Underhill',
+  'Valdivia', 'Vanterpool', 'Wakefield', 'Westbrook', 'Whitfield', 'Winslow', 'Yamamoto', 'Zielinski'];
 
 // Real league, team and player names the generator rejects. Team nicknames are matched as words; people as full names.
 const REAL_TEAMS = ['Hawks', 'Celtics', 'Nets', 'Hornets', 'Bulls', 'Cavaliers', 'Mavericks', 'Nuggets', 'Pistons', 'Warriors', 'Rockets', 'Pacers', 'Clippers',
@@ -93,12 +109,15 @@ const REAL_PEOPLE_SHA256 = [
   'f2c213d814247a0b', 'f2e1a88bd41f4a6b', 'f856674072fd2091', 'fa398f4dac357210'];
 const personName = name => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 const personHash = name => require('node:crypto').createHash('sha256').update(personName(name)).digest('hex').slice(0, 16);
+// Real NBA players' names the invented-name lists could form (dev/import-real-names.cjs).
+const REAL_PLAYER_HASHES = new Set(require('./real-player-names.json').hashes);
+const isRealPerson = name => REAL_PEOPLE_SHA256.includes(personHash(name)) || REAL_PLAYER_HASHES.has(personHash(name));
 function checkNames(names) {
   for (const name of names) {
-    if (REAL_PEOPLE_SHA256.includes(personHash(name))) throw Error('Real person\'s name: ' + name);
+    if (isRealPerson(name)) throw Error('Real person\'s name: ' + name);
     for (const t of [...REAL_TEAMS, ...REAL_LEAGUES]) if (new RegExp('\\b' + t + '\\b').test(name)) throw Error('Real team or league name in "' + name + '": ' + t);
   }
 }
 
-module.exports = {rng, clamp, allocate, at, plus, two, hhmm, dates, dayName, nthWeekday, FIRST, LAST, REAL_TEAMS, REAL_LEAGUES, REAL_PEOPLE_SHA256, personHash, checkNames,
+module.exports = {rng, clamp, allocate, at, plus, two, hhmm, dates, dayName, nthWeekday, FIRST, LAST, REAL_TEAMS, REAL_LEAGUES, REAL_PEOPLE_SHA256, REAL_PLAYER_HASHES, isRealPerson, personHash, checkNames,
   zonedInstant, zonedTime, localDate, addDays, weekday, wallParts};

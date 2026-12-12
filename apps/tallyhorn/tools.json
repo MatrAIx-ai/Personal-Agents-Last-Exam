@@ -1,7 +1,7 @@
 [
   {
     "name": "tallyhorn.league.get",
-    "description": "Read the league (name, time zone, seasons) and its standings for a season (default the current one): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen.",
+    "description": "Read the league (name, time zone, seasons) and its standings for a season (by default the season at the clock: the latest regular season begun, which current_season_id names): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen.",
     "read_only": true,
     "scope": "tallyhorn.league.get",
     "resource_target": "current account",
@@ -256,8 +256,180 @@
     }
   },
   {
+    "name": "tallyhorn.league.calendar",
+    "description": "Read the league calendar: dated league events (draft lottery, draft, free agency, Summer League, schedule release, Hall of Fame enshrinement, media day, training camps, preseason, opening night, NBA Cup rounds, trade deadline, All-Star Game, play-in, playoffs, Finals), each with its date, place, season and the public page it comes from, in date order. from_date and to_date are calendar days, inclusive; kind filters to one kind; limit defaults to 100.",
+    "read_only": true,
+    "scope": "tallyhorn.league.calendar",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+        },
+        "to_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+        },
+        "kind": {
+          "enum": [
+            "draft_lottery",
+            "draft",
+            "free_agency",
+            "summer_league",
+            "schedule_release",
+            "hall_of_fame",
+            "media_day",
+            "training_camp",
+            "preseason",
+            "opening_night",
+            "cup",
+            "trade_deadline",
+            "all_star",
+            "play_in",
+            "playoffs",
+            "finals"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "tallyhorn"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "dates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "kind": {
+                "enum": [
+                  "draft_lottery",
+                  "draft",
+                  "free_agency",
+                  "summer_league",
+                  "schedule_release",
+                  "hall_of_fame",
+                  "media_day",
+                  "training_camp",
+                  "preseason",
+                  "opening_night",
+                  "cup",
+                  "trade_deadline",
+                  "all_star",
+                  "play_in",
+                  "playoffs",
+                  "finals"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "season_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source_url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "date_id",
+              "date",
+              "kind",
+              "name",
+              "place",
+              "season_id",
+              "source_url"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "dates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "tallyhorn.teams.get",
-    "description": "Read one team: home region, venue, regional channel, its record for a season (default the current one, hidden games left out and counted), its players with injury status, and its schedule for the season with status, score and channels. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. An unknown team returns not_found.",
+    "description": "Read one team: home region, venue, regional channel, its record for a season (default the season at the clock, as in tallyhorn.league.get; hidden games left out and counted), its players with injury status, and its schedule for the season with status, score and channels. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. An unknown team returns not_found.",
     "read_only": true,
     "scope": "tallyhorn.teams.get",
     "resource_target": "current account",
@@ -963,7 +1135,7 @@
         "limit": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 200
+          "maximum": 500
         }
       },
       "required": [],
@@ -1241,7 +1413,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 200
+          "maxItems": 500
         }
       },
       "required": [
@@ -2263,7 +2435,7 @@
   },
   {
     "name": "tallyhorn.games.get",
-    "description": "Read one game as it stands now, with the box score once final (each player's line and fantasy points) and line_score, the score by period, where the game's records hold the score at the end of every period before the last. Games before the current season have a final score, and line_score and box_score null. A hidden game's score, period, clock, winner, line score and box score are withheld unless include_hidden. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. An unknown game returns not_found.",
+    "description": "Read one game as it stands now, with the box score once final (each player's line and fantasy points) and line_score, the score by period, where the game's records hold the score at the end of every period before the last. Games of seasons before the seed's league.current_season_id (the season with box scores: 2026-27 in the evaluation dataset) have a final score, and line_score and box_score null. A hidden game's score, period, clock, winner, line score and box score are withheld unless include_hidden. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. An unknown game returns not_found.",
     "read_only": true,
     "scope": "tallyhorn.games.get",
     "resource_target": "current account",
@@ -3129,7 +3301,7 @@
   },
   {
     "name": "tallyhorn.watch.options",
-    "description": "Where to watch: for each game (one game_id, or a team and a date range defaulting to today and the next 6 days), every channel available in the region with the services that carry it there and whether the account holds each, every blacked-out channel with its reason (national_exclusive: an exclusive national feed blacks out regional feeds and Corvane Pass in every domestic region; in_market: Corvane Pass is blacked out in both teams' home regions), feeds whose channel is not carried in the region, and watchable_with_held_services. In rg-international only Corvane Pass is available, with no blackouts. A postponed game returns no options and a final game returns ended. region_id answers for another region without changing the account. Dates are calendar days in the account's time zone. Unknown regions, teams or games return not_found.",
+    "description": "Where to watch: for each game (one game_id, or a team and a date range defaulting to today and the next 6 days), every channel available in the region with the services that carry it there and whether the account holds each, every blacked-out channel with its reason (national_exclusive: an exclusive national feed blacks out regional feeds and the league pass in every domestic region; in_market: the league pass is blacked out in both teams' home regions), feeds whose channel is not carried in the region, and watchable_with_held_services. In rg-international only the league pass is available, with no blackouts. A postponed game returns no options and a final game returns ended. region_id answers for another region without changing the account. Dates are calendar days in the account's time zone. Unknown regions, teams or games return not_found.",
     "read_only": true,
     "scope": "tallyhorn.watch.options",
     "resource_target": "current account",

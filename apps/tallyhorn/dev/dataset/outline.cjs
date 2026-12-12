@@ -123,8 +123,10 @@ function outline2026({seed, players, profiles, fixture, statusOf}) {
   const run = (date, minute, claims) => {
     const runAt = zonedTime(zonedInstant(date, '03:00', CT), CT), time = at(date, '03:0' + minute, CT, r.int(0, 59));
     item(time, 'event', {event: data => {
+      // A manager names as drop his weakest player whose week has not started (a locked starter cannot be dropped).
+      const lockedAtRun = team => {const v = view(data, time); return rosterOf(data, time, team).filter(id => fx.lockedStarter(v, T(team), id));};
       const {accepted, outcomes} = otherClaims(data, time, date, claims(data, time).map(([team, add, dropId]) => ({team_id: T(team), rank: 1, add_player_id: add,
-        drop_player_id: dropId === undefined ? (rosterOf(data, time, team).length >= 12 ? weakest(data, time, team) : null) : dropId})));
+        drop_player_id: dropId === undefined ? (rosterOf(data, time, team).length >= 12 ? weakest(data, time, team, lockedAtRun(team)) : null) : dropId})));
       const event = {event_id: 'mossgate-waivers-' + date, at: time, operation: 'tallyhorn.fantasy.waivers.process',
         payload: {fantasy_league_id: 'fl-mossgate', run_at: runAt, other_claims: accepted}};
       runLog.push({run_at: runAt, event: structuredClone(event), other_claim_outcomes: accepted.map((x, i) => ({...x, status: outcomes[i].status, reason: outcomes[i].reason}))});
@@ -220,7 +222,7 @@ function outline2026({seed, players, profiles, fixture, statusOf}) {
   item(at('2026-11-16', '14:05', CT, 11), 'event', {event: data => ({event_id: 'offer-to-tide-1116', at: at('2026-11-16', '14:05', CT, 11), operation: 'tallyhorn.fantasy.trade_offer',
     payload: {offer_id: 'to-tide-1116', proposer_team_id: T('tidewater'), recipient_team_id: T('alder-street'),
       proposer_player_ids: [rosterOf(data, at('2026-11-16', '14:05', CT, 11), 'tidewater').filter(id => !noTouch.has(id)).sort((a, b) => val(b) - val(a))[1]],
-      recipient_player_ids: ['pl-niall-sorensen'], expires_at: at('2026-11-18', '14:05', CT, 11), note: 'Your Herons forward for my wing?'}})});
+      recipient_player_ids: ['pl-niall-sorensen'], expires_at: at('2026-11-18', '14:05', CT, 11), note: 'Your Blazers forward for my wing?'}})});
   ines(at('2026-11-16', '19:40', PT, 9), 'tallyhorn.fantasy.trades.respond', {id: 'to-tide-1116', patch: {response: 'reject'}});
   run('2026-11-18', 0, () => [['mudlarks', picked.Y7]]);
   addFree(at('2026-11-19', '12:34', CT, 41), 'third-quarter');

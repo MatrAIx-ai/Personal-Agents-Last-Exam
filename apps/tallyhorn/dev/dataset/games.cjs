@@ -1,9 +1,11 @@
 'use strict';
 // Game results for the evaluation dataset, as the events that report them: a start a few minutes after tip-off, live
 // scores at the ends of the first three quarters and late in the fourth (current season only), and a final with the box
-// score (current season) or the score alone (earlier seasons). Scores come from team strengths with home advantage and
-// overtime at about the league's usual rate. Box scores share 240 minutes (25 more per overtime) among the players
-// available that day by role, then points, shooting, rebounds, assists, steals, blocks and turnovers by profile.
+// score (current season) or the score alone (earlier seasons). realGameEvents() takes the score from the real game: the
+// final score, the number of periods and the end-of-quarter scores are real; the minutes between tip-off and each event,
+// and the late-fourth-quarter score (interpolated between the real end of the third quarter and the final), are
+// synthetic. Box scores share 240 minutes (25 more per overtime) among the invented players available that day by role,
+// then points (adding up to the real team score), shooting, rebounds, assists, steals, blocks and turnovers by profile.
 const {rng, clamp, allocate, plus} = require('./util.cjs');
 const {tzOf} = require('./league.cjs');
 
@@ -104,4 +106,33 @@ function gameEvents(r, game, startsAt, ctx) {
   return out.filter(e => Date.parse(e.at) <= ctx.until);
 }
 
-module.exports = {scoreGame, side, gameEvents, STAT_ORDER};
+// The events of one real game. result is {home, away, home_periods, away_periods}; live adds the quarter scores and the box
+// score; until is the clock (events after it are not written).
+function realGameEvents(r, game, startsAt, result, ctx) {
+  const tz = tzOf(game.home_team_id), id = game.game_id, out = [];
+  const ev = (event_id, at, operation, payload) => out.push({event_id, at, operation, payload});
+  const periods = result.home_periods.length, final = {home: result.home, away: result.away};
+  const upTo = n => ({home: result.home_periods.slice(0, n).reduce((a, b) => a + b, 0), away: result.away_periods.slice(0, n).reduce((a, b) => a + b, 0)});
+  const start = plus(startsAt, r.int(2, 9) + r.next(), tz);
+  ev('start-' + id, start, 'tallyhorn.game.start', {game_id: id});
+  let clock = start;
+  if (ctx.live) {
+    const marks = [[r.int(27, 33), 1], [r.int(58, 66), 2], [r.int(98, 110), 3]];
+    for (const [minutes, period] of marks) {
+      ev(['q1', 'half', 'q3'][period - 1] + '-' + id, plus(start, minutes + r.next(), tz), 'tallyhorn.game.score', {game_id: id, score: upTo(period), period, clock: '0:00'});
+    }
+    const left = r.int(55, 290), done = (720 - left) / 720, q3 = upTo(3);
+    ev('q4-' + id, plus(start, r.int(128, 140) + r.next(), tz), 'tallyhorn.game.score', {game_id: id, period: 4,
+      score: {home: q3.home + Math.floor(result.home_periods[3] * done), away: q3.away + Math.floor(result.away_periods[3] * done)},
+      clock: Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')});
+    clock = out.at(-1).at;
+  }
+  const ot = periods - 4;
+  const finalAt = plus(ctx.live ? clock : start, (ctx.live ? r.int(6, 14) : r.int(128, 152)) + ot * r.int(12, 17) + r.next(), tz);
+  const box = ctx.live ? {home: side(r, ctx.roster(game.home_team_id), ctx.profiles, pid => ctx.statusOf(pid, startsAt), final.home, ot, final.home - final.away),
+    away: side(r, ctx.roster(game.away_team_id), ctx.profiles, pid => ctx.statusOf(pid, startsAt), final.away, ot, final.away - final.home)} : null;
+  ev('final-' + id, finalAt, 'tallyhorn.game.final', {game_id: id, score: final, periods, box_score: box});
+  return out.filter(e => Date.parse(e.at) <= ctx.until);
+}
+
+module.exports = {scoreGame, side, gameEvents, realGameEvents, STAT_ORDER};
