@@ -1,0 +1,1 @@
+Before acting in this session, re-read Marisol’s October 19 request, Mateo Vega’s October 12 message thread, the Veridian contract files and Q4 receipts in Files, Marisol’s October calendar entries, the most recent messages from Claire Bennett, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.
