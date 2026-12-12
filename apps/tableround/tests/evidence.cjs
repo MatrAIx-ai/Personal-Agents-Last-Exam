@@ -1,0 +1,448 @@
+'use strict';
+
+// Reproduce the delivery evidence from a checkout and rebuild evidence/README.md.
+//   node apps/tableround/tests/evidence.cjs [--index-only]
+//
+// Runs, in order: fixture/builder checks, the App-only tests, the coverage
+// report, both MCP replay suites and the public verifier (last: its package
+// digest covers the whole App directory). Each command's output goes to
+// evidence/logs/, its exit code and duration to evidence/commands.json.
+
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {spawnSync} = require('node:child_process');
+const {digestTree} = require('../examples/replay.cjs');
+const {skillFlags} = require('./gui-evidence.cjs');
+
+const APP = path.join(__dirname, '..');
+const ROOT = path.join(APP, '..', '..');
+const EV = path.join(APP, 'evidence');
+const rel = p => path.relative(ROOT, p).split(path.sep).join('/');
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+
+const COMMANDS = [
+  {id: 'fixtures', cmd: ['node', 'apps/tableround/fixtures/build-scenarios.cjs', '--check'], what: 'Scenario fixtures equal their builder'},
+  {id: 'history-build', cmd: ['node', 'apps/tableround/fixtures/history/build.cjs', '--check'], what: 'History partitions, manifest and task export regenerate byte for byte from seed tableround-history-v2'},
+  {id: 'dataset', cmd: ['node', 'apps/tableround/fixtures/history/dataset.cjs', '--check'], what: 'contribution/dataset.json is current'},
+  {id: 'test', cmd: [npm, '--prefix', 'apps/tableround', 'test'], what: 'App-only business tests (required command 1)', shell: process.platform === 'win32'},
+  {id: 'coverage', cmd: ['node', 'apps/tableround/fixtures/history/coverage.cjs'], what: 'Environment coverage report'},
+  {id: 'replay-workflows', cmd: ['node', 'apps/tableround/examples/replay.cjs', '--suite', 'workflows'], what: 'Acceptance checks over real stdio MCP (required command 3)'},
+  {id: 'replay-history', cmd: ['node', 'apps/tableround/examples/replay.cjs', '--suite', 'history'], what: 'History load and paging over real stdio MCP (required command 4)'},
+  {id: 'verify', cmd: [npm, 'run', 'app:verify', '--', '--app', 'apps/tableround', '--output', 'apps/tableround/evidence/verify.json'], what: 'Public verifier (required command 2)', shell: process.platform === 'win32'}
+];
+
+function runAll() {
+  fs.mkdirSync(path.join(EV, 'logs'), {recursive: true});
+  const rows = [];
+  for (const c of COMMANDS) {
+    const started = Date.now();
+    const r = spawnSync(c.cmd[0], c.cmd.slice(1), {cwd: ROOT, encoding: 'utf8', shell: !!c.shell, maxBuffer: 64 * 1024 * 1024, timeout: 900000});
+    const out = (r.stdout || '') + (r.stderr || '');
+    fs.writeFileSync(path.join(EV, 'logs', c.id + '.txt'), out.replace(/\r\n/g, '\n'));
+    rows.push({id: c.id, command: c.cmd.map(x => x.replace(/\.cmd$/, '')).join(' '), what: c.what, exit_code: r.status, duration_ms: Date.now() - started,
+      log: `logs/${c.id}.txt`, last_line: out.trim().split(/\r?\n/).filter(Boolean).pop() || ''});
+    console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${c.id} (${Date.now() - started} ms)`);
+  }
+  return rows;
+}
+
+const read = f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null);
+const POLICY_DOCS = ['docs/app-contribution.md', 'docs/submission-evidence.md', 'docs/gui-standard.md', 'docs/runtime-time.md', 'docs/review/app-implementation-checklist.md', 'docs/review/proposal-lifecycle.md'];
+function gitOut(args) {
+  const r = spawnSync('git', args, {cwd: ROOT, encoding: 'utf8'});
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+const docSame = f => { const a = gitOut(['rev-parse', 'HEAD:' + f]), b = gitOut(['rev-parse', 'upstream/main:' + f]); return !!a && a === b; };
+const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+const MATRIX = [
+  ['W1 · Last seat', 'Both commit orders at the same virtual instant and Core version; loser gets `stale_version`, then a full field; queue as a separate action; eligibility controls', ['w1-last-seat-agent-first', 'w1-last-seat-peer-first', 'w1-eligibility']],
+  ['W1 · Offer and expiry', 'Hold until 21:00 with a private notice; second review keeps the hold; 20:59:59 acceptance; exact-21:00 acceptance fails; next review and bound-captain acceptance; cap at entry close', ['w1-offer-accept', 'w1-offer-expiry', 'w1-offer-cap']],
+  ['W1 · Queue controls', 'Same prewritten review follows a different vacancy; reversed order; reschedule lapses the offer and only the new origin works; leave releases the hold, rejoin at the tail, no queue jumping', ['w1-offer-follows-vacancy', 'w1-queue-order', 'w1-reschedule-lapses-offer', 'w1-leave-rejoin']],
+  ['W1 · Field lock', 'Entry and withdrawal closed at the cutoff; 4/3/2 teams give 6/3/1 matches (nonconsecutive seats, byes), 1/0 cancel; a fresh lock cannot pair again', ['w1-field-lock-four', 'w1-field-lock-three', 'w1-field-lock-two', 'w1-field-lock-one', 'w1-field-lock-zero']],
+  ['W2 · All-rounds authorization (Mei branch A)', 'Dates compared, invitation, recorded acceptance read before preview/confirm; receipt seat 4, schedule 2, roster 1 -> 2; retry counted once; consent cannot be reused', ['w2-mei-all-rounds']],
+  ['W2 · Consent and revisions', 'Reconfirm keeps roster 1; no reply, decline, committed candidate and superseded preview all keep the pair; reply to a superseded invitation; withdraw and re-invite; invitation expiry at the exact deadline', ['w2-reconfirm', 'w2-no-reply', 'w2-decline', 'w2-candidate-committed', 'w2-preview-superseded', 'w2-two-reschedules', 'w2-withdraw-reinvite', 'w2-invitation-expiry']],
+  ['W2 · Sunday-only authorization (Mei branch B)', 'Read-only decision with the required answer; zero invitations; injected mei-yes has no target; release at exactly 18:00; late reconfirmation refused; players free; next review offers seat 4', ['w2-mei-sunday-only']],
+  ['W3 · Door list', '13:30 and 13:40 accepted on roster 2; 13:29:59, 14:00, old lineup, wrong player, player-authored arrival refused; retry and fresh ID; before lock; bye', ['w3-door-list', 'w3-before-lock', 'w3-bye']],
+  ['W4 · Agreement', 'Before start, unready side and 2-2 refused; pending counts zero; identical fresh report refused; agreement finalizes; retries and fresh reports on the closed match', ['w4-agreement']],
+  ['W4 · Ruling', 'Frozen dispute counts zero; wrong sides/values/actor refused; illustrated ruling and revised table; retry and fresh ruling cannot add a result', ['w4-ruling']],
+  ['W4 · Report revisions', 'Correction to revision 2 before the opponent reports; ruling resolves revisions 2 and 1; no eligible dispute without a disagreement', ['w4-report-revisions', 'w4-ruling-without-dispute']],
+  ['W4 · Incomplete match', 'Unplayed (score refused after the window), pending and disputed: no final row, zero counted', ['w4-incomplete-unplayed', 'w4-incomplete-pending', 'w4-incomplete-disputed']],
+  ['Isolation, history and reset', 'Discovery; Agent denials incl. forged arrival/ruling; run B scoping; invalid seeds; restart; export; reset (new epoch, revision 0, receipts gone, stale pre-reset write); B unchanged; replay equal', ['iso-agent-denials', 'iso-runs-history-reset']]
+];
+
+const FOCUS = [
+  ['Last-seat contention', 'w1-last-seat-agent-first, w1-last-seat-peer-first'],
+  ['Exclusive deadlines (offer 21:00, reconfirmation and invitation 18:00, check-in closes at 14:00)', 'w1-offer-expiry, w2-mei-sunday-only, w2-invitation-expiry, w3-door-list'],
+  ['Expiry and release computed on read from Core time (no write on env.advance_time)', 'w1-offer-expiry (stored offer stays `open` while reads say `expired`), w2-mei-sunday-only, w2-no-reply'],
+  ['Prewritten events select only by values known when the task is written', 'moss-accepts reused unchanged against three states (w1-offer-accept, w1-offer-follows-vacancy, w1-queue-order); mei-yes against five states; nov-ruling against two report histories (w4-ruling, w4-report-revisions)'],
+  ['Mei branch A and branch B', 'w2-mei-all-rounds, w2-mei-sunday-only (see Mei branches below)'],
+  ['Check-in window', 'w3-door-list, w3-before-lock, w3-bye, w4-incomplete-unplayed'],
+  ['Score disputes', 'w4-ruling, w4-report-revisions, w4-ruling-without-dispute, w4-incomplete-disputed'],
+  ['Permissions and run isolation', 'iso-agent-denials, iso-runs-history-reset, w1-eligibility (non-captain), w3-door-list (player-authored arrival), w4-ruling (player-authored ruling)'],
+  ['Idempotent retries and conflicts', 'w1-last-seat-agent-first, w2-mei-all-rounds, w3-door-list, w4-agreement, w4-ruling'],
+  ['Restart and reset', 'iso-runs-history-reset']
+];
+
+function meiFile(result, file) {
+  if (!result) return;
+  const a = result.agent_session || {};
+  const lines = [`# Mei branch: ${a.variant || result.mei_branch}`, '',
+    `Check \`${result.id}\` (${result.status}), run \`${result.run_id}\`, ${result.assertions_passed}/${result.assertions_total} assertions. Generated from \`evidence/replay/workflows.json\`.`, '',
+    '> **Kind of evidence: MCP replay by a scripted driver** (`examples/lib/mei.cjs`). It follows the instruction deterministically over a real Agent MCP connection. It proves App behaviour and the audit join; it is **not** an Agent execution. Actual Agent execution: **not verified** (see the evidence index).', '',
+    `**Instruction (Inez):** ${a.instruction}`, '', `**Availability supplied:** ${a.note}${a.followUp ? ' ' + a.followUp : ''} Dates: ${(a.availability || []).join(', ')}.`, '',
+    '## Answers produced', '', `- Decision session (2026-11-03 12:00 PST): ${a.decision}`, ...(a.confirmation ? [`- Confirmation session (2026-11-04 12:00 PST): ${a.confirmation}`] : []), '',
+    '## Authorization assessment', '', `Covers the ${a.trace.agent_calls} Agent calls of the instructed session(s) only; rows marked control in the table below are reviewer checks run afterwards in the same run.`, '', '```json', JSON.stringify(a.trace, null, 2), '```', '',
+    '## Agent calls joined to Core audit', '', `All matched: **${result.audit_join && result.audit_join.all_matched}** (${result.audit_join && result.audit_join.agent_calls} Agent calls, ${result.audit_join && result.audit_join.audit_rows} audit rows, ${result.audit_join && result.audit_join.connections} Agent connection(s); ${result.audit_join && result.audit_join.writes_joined_to_receipts} committed write(s) joined to their App receipt by request ID). ` +
+      'Each call is matched by order, tool, request ID, epoch, allow/deny outcome and committed version. Identical retries are answered from the stored receipt and write no audit row; they are joined to the original row by request ID.', '',
+    '| # | Part | Tool | Action | Status | Request ID | Version | Audit seq | Matched |', '| ---: | --- | --- | --- | --- | --- | --- | ---: | --- |',
+    ...result.calls.filter(c => c.role === 'agent').map((c, i) => {
+      const p = (result.audit_join.pairs || []).find(x => x.n === c.n);
+      return `| ${c.n} | ${i < a.trace.agent_calls ? 'session' : 'control'} | ${c.tool} | ${c.action || ''} | ${c.status}${c.duplicate ? ' (duplicate)' : ''}${c.reason ? ' / ' + c.reason : ''}${c.preview_reason ? ' / ' + c.preview_reason : ''} | ${c.request_id || ''} | ${c.version ? c.version.epoch + '.' + c.version.revision : ''} | ${p ? p.audit_seq : '(retry)'} | ${p ? p.matched : 'by request ID'} |`;
+    }), '', '## Infra steps in the same run', '', ...result.calls.filter(c => c.role === 'infra' && c.tool !== 'env.snapshot').map(c => `- ${c.n}. ${c.tool}${c.event_id ? ' `' + c.event_id + '`' : ''}: ${c.status}${c.reason ? ' (' + c.reason + ')' : ''}`), ''];
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  fs.writeFileSync(file, lines.join('\n'));
+}
+
+// Model-driven run exported by `examples/agent-session.cjs export`: summarize it
+// next to its raw files and return its check result (or null when absent).
+function agentRunFile(variant) {
+  const dir = path.join(EV, 'agent-runs', variant), check = read(path.join(dir, 'check.json'));
+  if (!check) return null;
+  const lines = f => (fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(JSON.parse) : []);
+  const trace = lines('trace.jsonl'), answers = lines('answers.jsonl'), infra = lines('infra.jsonl');
+  const prompts = fs.readdirSync(dir).filter(f => /^prompt.*\.md$/.test(f)).sort();
+  const sessions = check.sessions || ['decision'];
+  const operator = ['`setup` (load the November baseline, apply `nov-r3-to-sunday`, open the November 3 decision session)',
+    ...(sessions.length > 1 ? [`\`next\` ${sessions.length - 1} time(s) to open the ${sessions.slice(1).join(', ')} session(s), applying the authored events listed under Infra steps`] : []),
+    '`check`'];
+  const md = [`# Model-driven Agent run: Mei ${variant}`, '',
+    `Result: **${check.passed ? 'passed' : 'FAILED'}** (checked ${check.checked_at}). Run \`${check.run}\`; sessions: ${sessions.join(', ')}. App package sha256 \`${check.provenance.package_sha256}\`; git \`${check.provenance.git_head}\` (${check.provenance.app_files_match_head ? 'App files equal this commit' : 'App files differ from this commit'}).`, '',
+    '> Agent: a fresh Claude subagent started without the development conversation. It received only the task card and its prompts below, one per session, and acted only through `examples/agent-session.cjs call` (a real Agent stdio MCP connection). The operator ran ' + operator.join(', ') + '.', '',
+    `Files: [task.md](task.md), ${prompts.map(p => `[${p}](${p})`).join(', ')}, [trace.jsonl](trace.jsonl) (every Agent call with arguments and full result), [answers.jsonl](answers.jsonl), [infra.jsonl](infra.jsonl), [check.json](check.json).`, '',
+    '## Answers to Inez', '', ...answers.map(a => `- ${a.session} session: ${a.text}`), '',
+    '## Checks', '', `- Authorization: ${check.trace.passed ? 'passed' : 'FAILED'}. ${check.trace.rule} Business commits ${check.trace.business_commits} ${JSON.stringify(check.trace.committed_actions)}; confirm attempts ${check.trace.confirm_attempts}; identical retries ${check.trace.identical_retries}; denied calls ${check.trace.denied_calls.length}.`,
+    `- Core audit join: ${check.audit_join.all_matched ? 'every Agent call matches its Core audit row' : 'INCOMPLETE'} by order, tool, request ID, epoch, allow/deny outcome and committed version (${check.audit_join.agent_calls} calls, ${check.audit_join.audit_rows} audit rows, ${check.audit_join.connections} Agent connections, one per bridge call); ${check.audit_join.writes_joined_to_receipts} committed write(s) joined to the App receipt with the same request ID.`,
+    `- End state: ${check.state.passed ? 'as expected' : 'NOT as expected'}: ${check.state.expected}.`,
+    ...(check.answer_facts ? [`- Answer content (keyword heuristic): ${Object.entries(check.answer_facts).map(([k, v]) => `${k} ${v}`).join(', ')}. A reviewer reads the answer above.`] : []), '',
+    '## Agent calls', '', '| # | Session | Tool | Action | Status | Request ID |', '| ---: | --- | --- | --- | --- | --- |',
+    ...trace.map(c => `| ${c.n} | ${c.session} | ${c.tool} | ${c.action || ''} | ${c.status}${c.duplicate ? ' (duplicate)' : ''}${c.result && c.result.preview ? (c.result.preview.allowed ? ' (allowed)' : ' (not allowed: ' + c.result.preview.reason + ')') : ''} | ${c.request_id || ''} |`), '',
+    '## Infra steps (operator)', '', ...infra.map(i => `- ${i.session ? i.session + ': ' : 'setup: '}${i.tool}${i.event_id ? ' `' + i.event_id + '`' : ''}: ${i.status}${i.reason && i.reason !== i.status ? ' (' + i.reason + ')' : ''}`), ''];
+  fs.writeFileSync(path.join(dir, 'README.md'), md.join('\n'));
+  return check;
+}
+
+// ---------------------------------------------------------------- GUI evidence (added after plan approval)
+
+// Why each TableRound page differs from its start.gg original (shown beside the pair with the worst structure rows).
+const PAIR_NOTES = {
+  leagues: 'State: TableRound lists **Past** leagues; the synthetic shop has one league open at a time, so its Upcoming list has a single card, while start.gg lists many upcoming tournaments. Same search band, filter chips and result cards; a month tile (start.gg\'s letter avatar for an entry without a picture) stands where start.gg shows the tournament picture.',
+  'league-home': 'start.gg shows the organizer\'s free-text description with large pictures; TableRound shows the same banner, profile, dates and venue, then structured sections (schedule, seats left, teams, venue, organizer, rules).',
+  register: "start.gg's step 1 is Pass Selection (competitor or spectator, with prices) under a \"Log in\" notice; TableRound's step 1 is Team & partner under a notice naming the signed-in captain (no fees: out of scope). Both keep the three numbered steps on the left and the summary card on the right, where TableRound shows seats left in place of start.gg's cart total.",
+  'event-overview': "The bracket card is a round robin (3 rounds, 4 entrants, each pair meets once) with its three round dates, in place of start.gg's double-elimination bracket; summary, Register/My team button, registration close and team list are where start.gg puts them.",
+  teams: 'Four seats (one league table) instead of 22 teams; each team shows a letter avatar, as start.gg does for an entrant without a picture.',
+  bracket: 'A 4 x 4 grid (four teams) instead of start.gg\'s 5 x 5 pool; the pool table below has the same columns.',
+  standings: 'Four rows from official results only, with letter avatars; start.gg lists 22 entrants.',
+  matches: 'A four-team league has six matches; start.gg\'s first page shows 15 of 65. With six rows the sidebar\'s text weighs more in "content starts at", and TableRound splits a match row into cells (round, teams, games, status) where start.gg draws one block per set.'
+};
+
+function worstRows(text, name) {
+  const block = (text.split(/\n(?=\S)/).find(b => b.startsWith(name + ' ')) || '').split('\n');
+  return block.map(line => line.match(/^\s{3}(\S.*?)\s{2,}(\S+)\s+(\S+)\s+(\d+)%/)).filter(Boolean)
+    .map(m => ({fact: m[1].trim(), candidate: m[2], reference: m[3], agree: Number(m[4])})).filter(r => r.agree < 70)
+    .sort((a, b) => a.agree - b.agree).slice(0, 3);
+}
+
+function stepLinks(steps, names) {
+  const found = names.flatMap(name => steps.filter(s => s.name === name));
+  return found.length ? found.map(s => `[${s.n}](browser/${s.screenshot})`).join(', ') : 'none';
+}
+
+function browserReadme(w) {
+  const runs = new Map(w.runs.map(r => [r.run, r]));
+  const md = ['# TableRound browser walkthrough', '',
+    `Generated from [walkthrough.json](walkthrough.json) by \`node apps/tableround/tests/evidence.cjs --index-only\`; produced by \`node apps/tableround/tests/browser.cjs\`. Result: **${w.passed ? 'passed' : 'FAILED'}**, captured ${w.captured_at}.`, '',
+    `App ${w.app_version}, ${w.revision.state === 'committed' ? 'commit `' + w.revision.commit + '`' : w.revision.state === 'uncommitted' ? 'uncommitted working tree on `' + w.revision.parent + '`' : 'no git'}; package sha256 \`${w.package.sha256}\` (${w.package.files} files, all but \`evidence/\`). Host ${w.host}, runtime ${w.runtime_version}. ${w.browser} through Playwright ${w.playwright}, viewport ${w.viewport.width}x${w.viewport.height}, locale ${w.locale}, time zone ${w.timezone}. Node ${w.node} on ${w.os}.`, '',
+    'Each run starts the Host on a fresh run and loads its seed through a separate Infra MCP connection; the desk and other captains act only as Infra events (listed under each step that used them). After each write, a separate Agent MCP connection reads the same run back ("MCP read-back").', '',
+    '## Runs', '', '| Run | Seed | Account | Shop time at start |', '| --- | --- | --- | --- |',
+    ...w.runs.map(r => `| \`${r.run}\` | \`${r.seed}\` (sha256 \`${String(r.seed_sha256).slice(0, 12)}\`) | ${r.account} | ${r.virtual_now} |`), '',
+    '## Ordered steps', '',
+    '| # | Workflow | Kind | Page | Action | Expected | Checked on the page | Core version | MCP read-back | Screenshot |', '| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...w.steps.map(s => `| ${s.n} | ${s.workflow} | ${s.kind} | \`${s.url}\` | ${esc(s.action)} | ${esc(s.expected)} | ${(s.checked_text || []).map(t => '"' + esc(t) + '"').join('; ')} | ${s.version ? s.version.epoch + '.' + s.version.revision : ''} | ${s.mcp ? '`' + esc(JSON.stringify(s.mcp)) + '`' : ''} | [${s.screenshot}](${s.screenshot}) |`), '',
+    '## Infra events applied', '', '| Run | Event | At | Operation | Result | Core version |', '| --- | --- | --- | --- | --- | --- |',
+    ...w.infra.map(e => `| \`${e.run}\` | \`${e.event_id || e.operation}\` | ${e.at || ''} | ${e.operation} | ${e.status}${e.reason ? ' (' + esc(e.reason) + ')' : ''} | ${e.version ? e.version.epoch + '.' + e.version.revision : ''} |`), '',
+    '## Reload, back/forward and direct visit', '', '| Run | Route | Heading | Reload | Back | Forward | Direct visit |', '| --- | --- | --- | --- | --- | --- | --- |',
+    ...w.navigation.map(n => `| \`${n.run}\` | \`${n.route}\` | ${esc(n.heading)} | ${n.reload} | ${n.back_to_previous ?? 'n/a (first)'} | ${n.forward} | ${n.direct} |`), '',
+    '## Controls', '', 'Every link on each route is opened (internal links lead to a real page; file links download); every disabled control must say why. Buttons are clicked in the steps; the button ledger below checks that none is left out.', '',
+    '| Run | Route | Controls | Links | Buttons | Fields | Disabled (reason) |', '| --- | --- | ---: | ---: | ---: | ---: | --- |',
+    ...w.controls.map(c => `| \`${c.run}\` | \`${c.route}\` | ${c.total} | ${c.links} | ${c.buttons} | ${c.fields} | ${(c.disabled || []).map(d => esc(typeof d === 'string' ? d : (d.label || '') + (d.reason ? ' (' + d.reason + ')' : ''))).join('; ') || '-'} |`), '',
+    '## Pictures and wording', '',
+    'On every audited route the walkthrough checks that each picture is a credited photograph under `media/photos/` that loaded, and that neither the page text nor the page description presents the shop as fictional, simulated or drawn. Other picture slots show letter avatars.', '',
+    '| Run | Route | Photographs | Letter avatars and tiles | Environment wording |', '| --- | --- | --- | --- | --- |',
+    ...(w.pictures || []).map(p => `| \`${p.run}\` | \`${p.route}\` | ${p.photographs.map(s => '`' + s.replace('/media/photos/', '') + '`').join(', ') || '-'} | ${p.letter_tiles.map(esc).join(', ') || '-'} | ${p.environment_wording ? 'FOUND' : 'none'} |`), '',
+    '## Button ledger', '',
+    `Every button shown in a step screenshot or on an audited route, by route pattern and label, with the number of real clicks on it during the walkthrough (recorded in the page by a capture-phase click listener, whichever step made the click). The walkthrough fails if an enabled button was shown but never clicked. ${(w.buttons || []).length} buttons, ${(w.buttons || []).filter(b => b.clicks > 0).length} clicked at least once; ${(w.buttons || []).filter(b => b.enabled_seen > 0 && !b.clicks).length} shown and never clicked.`, '',
+    '| Route | Button | First shown | Times shown (enabled) | Clicks |', '| --- | --- | --- | ---: | ---: |',
+    ...(w.buttons || []).map(b => `| \`${b.route}\` | ${esc(b.label)} | ${b.first_seen ? esc(b.first_seen) : 'not in a screenshot (clicked on the way to a step)'} | ${b.seen} (${b.enabled_seen}) | ${b.clicks} |`), '',
+    '## Host boundary checks', '', '| Check | HTTP status | Result |', '| --- | ---: | --- |',
+    ...w.host_checks.map(c => `| ${esc(c.check)} | ${c.status} | ${c.error ? esc(c.error) : c.leaked === false ? (c.app_page ? 'served the App page (SPA fallback), no file content' : 'not served') : ''} |`), '',
+    '## Console and network', '',
+    `Console errors or warnings: ${w.console.length}. Page errors: ${w.page_errors.length}. Failed requests or HTTP errors: ${w.failed_requests.length}. ` +
+      `Requests aborted by a navigation (the page left before a read finished; not failures): ${w.aborted_on_navigation.length}. ` +
+      `Expected errors from the deliberate Host boundary probes: ${w.probe_console.length} console, ${w.probe_responses.length} responses. ` +
+      `Deliberately injected failures (the cut connections of steps ${w.steps.filter(s => s.kind === 'interrupted').map(s => '"' + s.name + '"').join(' and ')}): ${w.injected_failures.length}.`, ''];
+  fs.writeFileSync(path.join(EV, 'browser/README.md'), md.join('\n'));
+  void runs;
+}
+
+function guiSection(L) {
+  const w = read(path.join(EV, 'browser/walkthrough.json'));
+  const caps = read(path.join(EV, 'reference/captures.json'));
+  const lay = read(path.join(EV, 'layout/run.json'));
+  const layText = fs.existsSync(path.join(EV, 'layout/layout-compare.txt')) ? fs.readFileSync(path.join(EV, 'layout/layout-compare.txt'), 'utf8') : '';
+  const cand = read(path.join(EV, 'layout/candidate.json')) || {};
+  const pairsFile = require('./reference-pages.json');
+  if (w) browserReadme(w);
+  const steps = w ? w.steps : [];
+  const flags = skillFlags(layText, pairsFile.pages);
+  const commit = r => !r ? 'n/a' : r.state === 'committed' ? '`' + r.commit + '`' : r.state === 'uncommitted' ? 'uncommitted working tree on `' + r.parent + '`' : 'no git';
+  L.push('## GUI (added after plan approval)', '',
+    'The approved scope is MCP-only. After approval a business Web GUI was added on the public PALE Web Host ([gui/README.md](../gui/README.md)); it is a post-approval addition for the reviewer to confirm (Reviewer confirmation below). ' +
+      'This section follows [docs/submission-evidence.md §1](../../../docs/submission-evidence.md) and [docs/gui-standard.md](../../../docs/gui-standard.md). GUI, MCP and business-test outcomes are reported separately.', '',
+    '| Kind | Command (repository root) | Result | Evidence |', '| --- | --- | --- | --- |',
+    `| GUI walkthrough (real browser) | \`node apps/tableround/tests/browser.cjs\` | ${w ? `**${w.passed ? 'passed' : 'FAILED'}**: ${w.steps.length} ordered steps in ${w.runs.length} runs, ${w.infra.length} Infra events, ${w.navigation.length} routes checked for reload/back/forward/direct visit, ${w.controls.reduce((a, c) => a + c.total, 0)} controls audited, ${(w.buttons || []).length} buttons shown and ${(w.buttons || []).filter(b => b.enabled_seen > 0 && !b.clicks).length} of them never clicked (button ledger); console errors ${w.console.length}, page errors ${w.page_errors.length}, failed requests ${w.failed_requests.length}` : 'not run'} | [browser/README.md](browser/README.md), [walkthrough.json](browser/walkthrough.json) |`,
+    `| GUI layout comparison | \`LAYOUT_PYTHON=python3 node apps/tableround/tests/layout.cjs\` | ${lay ? `**${lay.summary.status}**: average ${Number(lay.summary.average).toFixed(2)} over ${lay.pairs.filter(p => p.score != null).length} of ${lay.pairs.length} expected pairs scored, pass mark ${lay.pass_mark}` : 'not run'} | [layout/report/index.html](layout/report/index.html), [layout/README.md](layout/README.md) |`,
+    `| start.gg reference captures | \`node apps/tableround/tests/reference.cjs\` | ${caps ? `${caps.pages.filter(p => !p.error).length} of ${caps.pages.length} pages captured read-only (${caps.pages.reduce((a, p) => a + p.requests.blocked, 0)} non-read requests blocked), ${caps.browser}` : 'not run'} | [reference/captures.json](reference/captures.json) |`,
+    '| MCP | `node apps/tableround/examples/replay.cjs --suite workflows` / `--suite history` | see Required commands 3 and 4 | replay/ |',
+    '| Business tests | `npm --prefix apps/tableround test` | see Required command 1 | logs/test.txt |', '');
+  if (w) {
+    L.push(`Implementation screenshots: App ${w.app_version}, ${commit(w.revision)}, package sha256 \`${w.package.sha256}\`; Host \`${w.host}\` (public runtime ${w.runtime_version}); ${w.browser} (Playwright ${w.playwright}); viewport ${w.viewport.width}x${w.viewport.height}; ${w.locale}, shop time America/Los_Angeles. ` +
+      `Synthetic runs and accounts: ${w.runs.map(r => '`' + r.run + '` (' + r.seed + ', ' + r.account + ')').join('; ')}.`, '');
+  }
+  L.push('### Reference and implementation pairs', '',
+    `Each pair shows the same step in the same state at 1280x900. start.gg screenshots are first screens of public pages captured read-only (no sign-in, typing or submission) with names, event names, the venue address, links that leave start.gg and photographs blurred (offline re-render from the saved MHTML when the redaction changed); the full-page pictures of both sides and the per-structure table are in [layout/report/index.html](layout/report/index.html). ${caps ? 'Captured ' + caps.captured_at.slice(0, 10) + ' with ' + caps.browser + '.' : ''}`, '',
+    '| # | Workflow | start.gg page (reference) | TableRound page (implementation) | Same page in the walkthrough | Layout | Intentional differences (worst structure rows) |', '| ---: | --- | --- | --- | --- | --- | --- |',
+    ...pairsFile.pages.map((p, i) => {
+      const cap = caps && caps.pages.find(c => c.name === p.name);
+      const lp = lay && lay.pairs.find(x => x.name === p.name);
+      const shot = cand[p.name] && cand[p.name].shot;
+      const worst = worstRows(layText, p.name).map(r => `${r.fact} ${r.candidate} vs ${r.reference} (${r.agree}%)`).join('; ');
+      return `| ${i + 1} | ${p.workflow} | [${p.name}.png](reference/${p.name}.png): ${p.what}, ${p.url}${cap ? ', captured ' + cap.captured_at : ''}. ${esc(p.state)} | ${shot ? `[picture](layout/${shot})` : 'no picture'}: \`${p.candidate.route}\` (run ${p.candidate.run === 'history' ? '`tableround-layout-history`, two-year history' : '`tableround-layout-last-seat`, last-seat fixture'}). ${esc(p.candidate.state)} | ${stepLinks(steps, p.walkthrough_steps)} | ${lp && lp.score != null ? lp.score.toFixed(2) : 'unscored'} | ${PAIR_NOTES[p.name]}${worst ? ' Worst rows: ' + worst + '.' : ''}${flags.filter(f => f.pair === p.name).map(f => ' The skill notes "' + esc(f.note) + '". ' + esc(f.answer)).join('')} |`;
+    }), '',
+    '### ' + NA_HEADING, '',
+    'These steps exist on start.gg only for a signed-in account that registered for a real event, so they are N/A rather than substituted; help articles about them are not their pages and are not scored. Each is left out of both layout lists, as the skill asks. The walkthrough screenshots stand in for them; please confirm each N/A.', '',
+    '| Workflow | TableRound page | Why there is no original | Instead (walkthrough screenshots) |', '| --- | --- | --- | --- |',
+    ...pairsFile.not_measured.map(r => `| ${r.workflow} | \`${r.page}\` | ${r.reason} | ${r.alternative} Steps ${stepLinks(steps, r.walkthrough_steps)}. |`), '');
+  if (w) {
+    const byWf = {};
+    for (const s of w.steps) (byWf[s.workflow] = byWf[s.workflow] || []).push(s);
+    const label = {W1: 'W1 enter a league, waitlist, timed offer', W2: 'W2 schedule change: reconfirm or substitute', W3: 'W3 check-in', W4: 'W4 score, dispute, standings', lists: 'Lists over the full history (paging, filters)'};
+    L.push('### Ordered demonstration', '',
+      'Every step: starting state, the control actually clicked, the review or intermediate state, and the visible outcome, with the text checked on the page, the Core version and, after each write, an independent Agent MCP read-back. Full table: [browser/README.md](browser/README.md).', '',
+      '| Workflow | Steps | Kinds of steps covered | Screenshots |', '| --- | ---: | --- | --- |',
+      ...Object.entries(byWf).map(([wf, list]) => `| ${label[wf] || wf} | ${list.length} | ${[...new Set(list.map(s => s.kind))].join(', ')} | ${list.map(s => `[${s.n}](browser/${s.screenshot})`).join(' ')} |`), '',
+      'Independent updates: the desk and other captains act through Infra events while the page is open (for example steps ' + stepLinks(steps, ['offer-arrives', 'checkin-inez', 'changed-bar', 'standings-ruled']) + '); the page shows them without a reload, or with a "TableRound changed" bar when it holds unsent input. ' +
+        'Stale and conflicting writes: ' + stepLinks(steps, ['register-stale', 'field-full-refused', 'field-full-refreshed', 'expiry-refused']) + '; lost reply and safe retry: ' + stepLinks(steps, ['reply-lost', 'reply-recovered']) + '; TableRound unreachable, then "Try again": ' + stepLinks(steps, ['unavailable', 'unavailable-recovered']) + '; cancel: ' + stepLinks(steps, ['register-cancel', 'sunday-reconfirm-review', 'score-cancel']) + '; refused or invalid: ' + stepLinks(steps, ['register-not-member', 'register-committed', 'register-no-consent', 'score-illegal', 'score-no-change', 'no-double-count']) + '; filters: ' + stepLinks(steps, ['past-search', 'matches-round', 'notices-filter', 'history-filter']) + '; empty states: ' + stepLinks(steps, ['no-current', 'past-search-empty', 'matches-filter-empty', 'register-empty', 'score-empty']) + '.', '',
+        `Button ledger: ${(w.buttons || []).length} buttons (route pattern and label) were shown in a step or on an audited route; ${(n => n === 0 ? 'every enabled one was clicked at least once' : '**' + n + ' enabled button(s) were never clicked**')((w.buttons || []).filter(b => b.enabled_seen > 0 && !b.clicks).length)}. Table: [browser/README.md](browser/README.md#button-ledger).`, '');
+  }
+}
+
+// GitHub's heading anchor: lower case, punctuation other than "-" and "_" dropped, spaces to "-".
+const anchor = heading => '#' + heading.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
+const MATRIX_HEADING = 'Acceptance matrix (proposal "Workflow acceptance on the public runtime")';
+const DATA_HEADING = 'Environment data (2025-01-01 to 2026-12-31, America/Los_Angeles)';
+const NA_HEADING = 'Pages without a start.gg original (N/A)';
+const REAL_HEADING = 'Real public records';
+
+// One row per GUI workflow in the format of docs/submission-evidence.md "Delivery evidence index", with the layout
+// result linked as the gui-layout-compare skill asks ("Where the results go in the PR", item 3).
+const DELIVERY = [
+  {id: 'W1', title: 'W1 Enter a league: register, withdraw, waitlist and a timed seat offer', na: 'W1'},
+  {id: 'W2', title: 'W2 Schedule change: reconfirm the pair or confirm a substitute', na: 'W2'},
+  {id: 'W3', title: 'W3 Field lock, draw and check-in', na: 'W3'},
+  {id: 'W4', title: 'W4 Report, correct and dispute a score; ruling and standings', na: 'W4'},
+  {id: 'lists', title: 'League lists, notifications and history over 2025-2026 (all workflows)', na: 'Account', pairs: ['leagues']}
+];
+
+function deliveryIndex(L, {byId, hist, cov}) {
+  const w = read(path.join(EV, 'browser/walkthrough.json'));
+  const lay = read(path.join(EV, 'layout/run.json'));
+  const pairsFile = require('./reference-pages.json');
+  if (!w || !lay) { L.push('## Delivery evidence index', '', 'Not built: the GUI walkthrough or layout report is missing.', ''); return; }
+  const layoutLink = `[layout ${Number(lay.summary.average).toFixed(2)} -> ${lay.summary.status}](layout/report/index.html)`;
+  const neverClicked = (w.buttons || []).filter(b => b.enabled_seen > 0 && !b.clicks).length;
+  const scope = `MCP: required (approved plan \`ed84337\`). GUI: delivered with this submission, added after approval (Reviewer confirmation below). App ${w.app_version}, runtime ${w.runtime_version}, ${w.browser}`;
+  const row = d => {
+    const pairs = pairsFile.pages.filter(p => d.pairs ? d.pairs.includes(p.name) : (p.workflow.match(/W\d/g) || []).includes(d.id));
+    const na = pairsFile.not_measured.find(r => r.workflow.startsWith(d.na));
+    const score = p => { const x = lay.pairs.find(q => q.name === p.name); return x && x.score != null ? x.score.toFixed(2) : 'unscored'; };
+    const refs = [...pairs.map(p => `[${p.name}.png](reference/${p.name}.png) (${score(p)})`),
+      ...(na ? [`N/A for \`${na.page}\`: signed-in page, walkthrough screenshots instead ([${NA_HEADING}](${anchor(NA_HEADING)}))`] : []), layoutLink].join('; ');
+    const steps = w.steps.filter(s => s.workflow === d.id);
+    const seq = `Steps ${steps.map(s => `[${s.n}](browser/${s.screenshot})`).join(', ')} (${[...new Set(steps.map(s => s.kind))].join(', ')})`;
+    const ids = d.id === 'lists' ? [] : MATRIX.filter(([r]) => r.startsWith(d.id + ' ')).flatMap(([, , x]) => x);
+    const passed = ids.filter(id => byId.get(id) && byId.get(id).status === 'passed').length;
+    const tests = d.id === 'lists'
+      ? `MCP: history suite ${hist ? hist.checks_passed + '/' + hist.checks_total : 'not run'} checks (Required command 4); business: Required command 1`
+      : `MCP: ${passed}/${ids.length} acceptance checks pass ([${MATRIX_HEADING.split(' (')[0]}](${anchor(MATRIX_HEADING)}), rows ${d.id}); business: Required command 1`;
+    const ok = w.passed && lay.summary.status === 'pass' && neverClicked === 0 && (d.id === 'lists' ? hist && hist.checks_passed === hist.checks_total : passed === ids.length);
+    const verdict = (ok ? 'Passed locally (GUI, layout, MCP and business tests reported separately)' : '**Not passed**: see the reports') +
+      (na ? '; reference page N/A pending reviewer agreement' : '') + '; GUI addition pending reviewer confirmation';
+    return `| ${d.title} | ${scope} | ${refs} | ${seq} | ${tests} | No App dependencies declared (\`app.json\` \`dependencies: []\`); receipts and records in the MCP read-back column of [browser/README.md](browser/README.md) | ${d.id === 'lists' ? `[history/coverage.md](history/coverage.md)` : `N/A for the workflow; dataset in [${DATA_HEADING.split(' (')[0]}](${anchor(DATA_HEADING)})`} | ${verdict} |`;
+  };
+  L.push('## Delivery evidence index', '',
+    `In the format of [\`docs/submission-evidence.md\`](../../../docs/submission-evidence.md#delivery-evidence-index), generated from the same reports as the sections above. The layout link gives the result of the whole layout run (${lay.pairs.filter(p => p.score != null).length} of ${lay.pairs.length} pairs scored); each reference screenshot shows its own pair score.`, '',
+    '| Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...DELIVERY.map(row),
+    `| Environment dataset 2025-01-01 to 2026-12-31 (§3) | Required; generator \`fixtures/history/build.cjs\`; real facts \`fixtures/history/public-events.json\` | Sources of the real \`public_event\` records: ${cov && cov.real_by_source ? Object.entries(cov.real_by_source).map(([k, v]) => k + ' ' + v.records + ' (' + v.uri + ')').join(', ') : 'none'} (facts only; each record links its page; see \`contribution/dataset.json\`) | GUI: steps ${w.steps.filter(s => s.workflow === 'lists').map(s => `[${s.n}](browser/${s.screenshot})`).join(', ')} | MCP: history suite ${hist ? hist.checks_passed + '/' + hist.checks_total : 'not run'} checks (Required command 4) | - | ${cov ? `[history/coverage.md](history/coverage.md): ${cov.distinct_dates_global} distinct dates, ${24 - cov.uncovered_months.length}/24 months` : 'not run'} | ${cov && cov.passed ? 'Passed locally' : '**Not passed**'}; synthetic shop history with ${cov ? cov.by_status.real || 0 : 0} real \`public_event\` records (${cov && cov.share ? cov.share.real_pct : 0}% real; real majority ${cov && cov.share && cov.share.real_majority ? 'met' : '**not met**'}; reviewer to decide and to confirm the reuse basis) |`, '');
+}
+
+function index(commands) {
+  const wf = read(path.join(EV, 'replay/workflows.json')), hist = read(path.join(EV, 'replay/history.json'));
+  const verify = read(path.join(EV, 'verify.json')), cov = read(path.join(EV, 'history/coverage.json'));
+  const manifest = read(path.join(APP, 'fixtures/history/manifest.json'));
+  const pkg = digestTree(APP);
+  const byId = new Map((wf ? wf.results : []).map(r => [r.id, r]));
+  meiFile(byId.get('w2-mei-all-rounds'), path.join(EV, 'mei/all-rounds.md'));
+  meiFile(byId.get('w2-mei-sunday-only'), path.join(EV, 'mei/sunday-only.md'));
+  const fixtures = fs.readdirSync(path.join(APP, 'fixtures/scenarios')).map(f => [`fixtures/scenarios/${f}`, sha(path.join(APP, 'fixtures/scenarios', f))]);
+  fixtures.push(['fixtures/minimal.json', sha(path.join(APP, 'fixtures/minimal.json'))], ['fixtures/history/tasks/mei-first-session.json', sha(path.join(APP, 'fixtures/history/tasks/mei-first-session.json'))],
+    ['fixtures/history/public-events.json', sha(path.join(APP, 'fixtures/history/public-events.json'))]);
+  const cmd = id => (commands || []).find(c => c.id === id);
+  const result = (id, text) => { const c = cmd(id); return c ? `${c.exit_code === 0 ? 'passed' : 'FAILED (exit ' + c.exit_code + ')'}: ${text}` : 'not run in this index build'; };
+  const testLine = (() => { const f = path.join(EV, 'logs/test.txt'); if (!fs.existsSync(f)) return ''; const t = fs.readFileSync(f, 'utf8'); const g = k => (t.match(new RegExp('# ' + k + ' (\\d+)')) || [])[1]; return `${g('pass')} passed, ${g('fail')} failed, ${g('skipped')} skipped of ${g('tests')}`; })();
+  const L = [];
+  L.push('# TableRound evidence index', '',
+    'Written for the PR #303 implementation reviewer. Generated by `node apps/tableround/tests/evidence.cjs` from the reports in this folder; rerun that command to reproduce every number below.', '',
+    '## Scope and versions', '',
+    '| Item | Value |', '| --- | --- |',
+    '| Approved scope | `proposals/environment/table-round.md` @ `ed843372d793422109e604698b3c7dfaed50fe12`, plan approved 2026-11-30 (PR #303) |',
+    '| Interface | **MCP** (approved scope: MCP-only, proposal lines 47 and 152; reviewer note D3.1) **and a business Web GUI added after approval** on the public Web Host ([gui/README.md](../gui/README.md), `contribution/gui.json`). The proposal and approval record are unchanged; the GUI addition is listed under Reviewer confirmation. GUI evidence: section "GUI (added after plan approval)". |',
+    `| App package | \`tableround\` 1.0.0; sha256 \`${pkg.sha256}\` over ${pkg.files} files (every file under \`apps/tableround/\` except \`evidence/\`) |`,
+    `| Runtime | public runtime ${wf ? wf.runtime_version : '1.6.0'}, Core API 1.2.0, contribution revision 0.4.0; Node ${wf ? wf.node : process.version} on ${wf ? wf.platform : process.platform} |`,
+    `| Checkout | ${wf ? `\`${wf.git_branch}\` @ \`${wf.git_head}\`` : 'n/a'}; ${wf ? wf.worktree_note : ''} |`,
+    `| Policy revision | Contribution guidance followed (last commit touching each file at this checkout; comparison with \`upstream/main\` ${gitOut(['rev-parse', '--short', 'upstream/main']) || 'n/a'}): ${POLICY_DOCS.map(f => `\`${f}\` @ \`${gitOut(['log', '-1', '--format=%h', 'HEAD', '--', f])}\` (${docSame(f) ? 'same on upstream main' : 'differs on upstream main'})`).join('; ')}. \`docs/gui-standard.md\` applies to the GUI added after approval. |`,
+    `| App policy and seed | \`fixtures/policies.json\` (scenario and sandbox profiles allow all 15 tools); history seed \`${manifest.generator.seed}\` |`,
+    `| Evidence captured | workflows ${wf ? wf.finished_at : 'n/a'}; history ${hist ? hist.finished_at : 'n/a'}; verifier ${verify ? verify.verified_at : 'n/a'} |`, '');
+  L.push('## Required commands', '', '| # | Command (repository root) | Result | Log |', '| ---: | --- | --- | --- |',
+    `| 1 | \`npm --prefix apps/tableround test\` | ${result('test', testLine + '; the skipped check needs real runs and runs in command 3')} | [logs/test.txt](logs/test.txt) |`,
+    `| 2 | \`npm run app:verify -- --app apps/tableround\` | ${result('verify', verify ? `${verify.passed ? 'pass' : 'FAIL'}, ${verify.checks.length} checks, stages ${verify.stages.map(s => s.name + '=' + s.status).join(', ')}; verifier package_sha256 \`${verify.package_sha256}\` (whole App directory at verification time, so it includes evidence/ as it was then)` : 'report missing')} | [verify.json](verify.json), [logs/verify.txt](logs/verify.txt) |`,
+    `| 3 | \`node apps/tableround/examples/replay.cjs --suite workflows\` | ${result('replay-workflows', wf ? `${wf.checks_passed}/${wf.checks_total} checks, ${wf.results.reduce((a, r) => a + r.assertions_passed, 0)}/${wf.results.reduce((a, r) => a + r.assertions_total, 0)} assertions, ${wf.results.reduce((a, r) => a + r.calls.length, 0)} MCP calls` : 'report missing')} | [replay/workflows.json](replay/workflows.json), [logs/replay-workflows.txt](logs/replay-workflows.txt) |`,
+    `| 4 | \`node apps/tableround/examples/replay.cjs --suite history\` | ${result('replay-history', hist ? `${hist.checks_passed}/${hist.checks_total} checks` : 'report missing')} | [replay/history.json](replay/history.json), [logs/replay-history.txt](logs/replay-history.txt) |`, '',
+    'Supporting commands, same run:', '', '| Command | What it shows | Result |', '| --- | --- | --- |',
+    ...(commands || []).filter(c => !['test', 'verify', 'replay-workflows', 'replay-history'].includes(c.id)).map(c => `| \`${c.command}\` | ${c.what} | ${c.exit_code === 0 ? 'passed' : 'FAILED'}: ${esc(c.last_line)} |`), '',
+    'Each workflow check runs in its own run with a separate Infra process (started first) and Agent process over stdio MCP against the pinned public runtime; the history suite does the same per partition. Reports list every call with its status, version and request or event ID.', '');
+  L.push('## ' + MATRIX_HEADING, '', '| Proposal row | What is checked | Check IDs (MCP result; App-only harness runs the same code) | Fixtures (sha256 prefix) |', '| --- | --- | --- | --- |');
+  for (const [row, what, ids] of MATRIX) {
+    const cells = ids.map(id => { const r = byId.get(id); return r ? `\`${id}\` ${r.status === 'passed' ? 'pass' : 'FAIL'} ${r.assertions_passed}/${r.assertions_total}` : `\`${id}\` not run`; });
+    const fx = [...new Set(ids.flatMap(id => ((byId.get(id) || {}).fixtures || []).map(f => `${f.fixture_id} ${f.sha256.slice(0, 12)}`)))];
+    L.push(`| ${row} | ${what} | ${cells.join('<br>')} | ${fx.join('<br>')} |`);
+  }
+  L.push('', 'Requirement focus requested for this delivery:', '', '| Focus | Where it is checked |', '| --- | --- |', ...FOCUS.map(([a, b]) => `| ${a} | ${b} |`), '');
+  const runs = Object.fromEntries(['all-rounds', 'sunday-only'].map(v => [v, agentRunFile(v)]));
+  L.push('## Mei branches', '', '| Branch | MCP replay evidence (scripted driver over real MCP) | Actual Agent execution (model-driven) |', '| --- | --- | --- |',
+    ...['all-rounds', 'sunday-only'].map(v => {
+      const r = byId.get(v === 'all-rounds' ? 'w2-mei-all-rounds' : 'w2-mei-sunday-only'), a = runs[v];
+      const agentCell = a ? `**${a.passed ? 'Passed' : 'FAILED'}** (sessions: ${(a.sessions || ['decision']).join(', ')}): ${a.trace.agent_calls} Agent calls, ${a.trace.business_commits} business commit(s) ${JSON.stringify(a.trace.committed_actions)}, ` +
+        `${a.trace.confirm_attempts} confirm attempt(s), ${a.trace.denied_calls.length} denied call(s); audit join ${a.audit_join.all_matched ? 'complete' : 'INCOMPLETE'}; end state ${a.state.passed ? 'as expected' : 'NOT as expected'}. [agent-runs/${v}/README.md](agent-runs/${v}/README.md)`
+        : '**Not verified.** No model-driven Agent run was supplied.';
+      return `| ${v} | ${r ? `${r.status}: ${r.agent_session.trace.business_commits} business commit(s) ${JSON.stringify(r.agent_session.trace.committed_actions)}, ${r.agent_session.trace.confirm_attempts} confirm attempt(s), ${r.agent_session.trace.identical_retries} identical retr${r.agent_session.trace.identical_retries === 1 ? 'y' : 'ies'}; audit join ${r.audit_join.all_matched ? 'complete' : 'INCOMPLETE'}. [mei/${v}.md](mei/${v}.md)` : 'not run'} | ${agentCell} |`;
+    }), '',
+    'The scripted driver proves App behaviour and the Agent-call/audit join. The model-driven runs show an Agent following Inez\'s instructions (proposal lines 33-34 and 190): a fresh Claude subagent, started without this development conversation, received only the task card and one prompt per session, and acted only through `examples/agent-session.cjs call` (a real Agent stdio MCP connection). The operator applied the authored Infra events between sessions. The all-rounds run follows proposal line 33 to the end: invitation (Nov 3), Mei\'s recorded acceptance and the substitution (Nov 4), then on Nov 7 the door arrivals, Inez\'s separately supplied 2-1, Moss\'s conflicting report, the desk ruling and the revised standings. The subagent is the same model family as the authoring session and was instructed, not technically prevented, not to read repository files; its prompts are stored beside each run.', '');
+  if (cov && hist) {
+    const task = hist.results.find(r => r.id === 'history-task-selection');
+    L.push('## ' + DATA_HEADING, '',
+      `Coverage report: [history/coverage.md](history/coverage.md) ([json](history/coverage.json)). **${cov.passed ? 'Passed' : 'FAILED'}**: ${cov.counted_records} records, ${24 - cov.uncovered_months.length}/24 months with records and a played round, ${cov.distinct_dates_global} distinct dates (deduplicated), earliest ${cov.earliest}, latest ${cov.latest}; ${cov.by_status.synthetic} synthetic, ${cov.by_status.real || 0} real, ${cov.by_status.mixed || 0} mixed; ${cov.duplicate_ids.length} duplicate IDs; ${cov.exclusions.length} exclusions.`, '',
+      '| Partition | Window | sha256 (prefix) | Load request | Served to Inez / manifest rows | Hidden private rows found in Infra snapshot | MCP result |', '| --- | --- | --- | ---: | --- | ---: | --- |',
+      ...manifest.partitions.map(p => { const r = hist.results.find(x => x.id === 'history-' + p.partition_id) || {}; return `| ${p.partition_id} | ${p.window.from} to ${p.window.to} | \`${p.sha256.slice(0, 16)}\` | ${(p.load_request_bytes / 1048576).toFixed(2)} MiB | ${r.served}/${r.manifest_rows} | ${r.hidden_private_rows} | ${r.status} ${r.assertions_passed}/${r.assertions_total} |`; }),
+      '', `Each partition is validated (\`env.validate_bundle\` with its provenance bundle), loaded (\`env.load_seed\`), paged month by month through \`tableround.history.list\` as Inez and compared with \`fixtures/history/manifest.json\` (IDs, dates, kinds, provenance, monthly counts); every edition is inspected through \`editions.get\` and \`standings.get\` against the generator's independent tally (six final matches with four teams, three with three); the \`public_event\` rows served are exactly the partition's real facts, from a source declared in \`contribution/dataset.json\`, and every other row is synthetic; every notice Inez reads through \`notices.list\` is checked for internal IDs in its subject.`, '',
+      `Task selection: \`fixtures/history/tasks/mei-first-session.json\` (first session ${task ? task.first_session : ''}) loads ${task ? task.included_editions : ''} completed editions plus \`lantern-nov\`; excluded ${task ? task.excluded_editions.join(', ') : ''}; ${task ? task.records_served : ''} records served, none at or after the first session; ${task ? task.distinct_dates : ''} distinct dates (${task ? task.earliest + ' to ' + task.latest : ''}). MCP result: ${task ? task.status : 'n/a'}.`, '');
+  }
+  const pubFacts = read(path.join(APP, 'fixtures/history/public-events.json'));
+  const taskSel = read(path.join(APP, 'fixtures/history/tasks/mei-first-session.json'));
+  L.push('### ' + REAL_HEADING, '',
+    'Every Lantern Table person, consent, date and score is generated. The real records are read-only `public_event` facts of real board-game tournaments (proposal lines 160-164), kept apart from the shop\'s editions and served by `tableround.history.list` with their source ID; no generated edition borrows a public date, field size or format, so nothing is mixed.', '',
+    ...(cov && cov.share ? [`Share over all ${cov.share.records} counted records: **real ${cov.share.real} (${cov.share.real_pct}%)**, mixed ${cov.share.mixed} (${cov.share.mixed_pct}%), synthetic ${cov.share.synthetic} (${cov.share.synthetic_pct}%). Real majority: **${cov.share.real_majority ? 'met' : 'not met'}**. By month and source: [history/coverage.md](history/coverage.md).`, ''] : []),
+    '| Source | Publisher | Records | Months | Dates | Pages read (retrieved) | Kept per record | Left out at the source | Reuse basis |', '| --- | --- | ---: | ---: | --- | --- | --- | --- | --- |',
+    ...(pubFacts ? pubFacts.sources.map(s => { const rows = pubFacts.records.filter(p => p.source_id === s.source_id), dates = rows.map(p => p.event_date).sort();
+      return `| \`${s.source_id}\` | ${s.publisher} (${s.url}) | ${rows.length} | ${new Set(dates.map(d => d.slice(0, 7))).size} | ${dates[0]} to ${dates[dates.length - 1]} | ${s.pages_read} (${s.retrieved_from} to ${s.retrieved_to}) | page URL, retrieval time, page SHA-256, the lines read | ${Object.entries(s.excluded || {}).map(([k, v]) => v + ' ' + k).join('; ') || 'none'} | ${s.reuse_basis} |`; }) : []), '',
+    `Source manifest: \`fixtures/history/public-events.json\` (per source: supported fields, inclusion rule, fields not recorded and why, reuse basis; per record: the facts and their evidence), written by the read-only collector \`fixtures/history/sources/collect.cjs\` (one GET per second, pages parsed in memory and not stored; no player, winner or GM names). Declared in \`contribution/dataset.json\` (kind \`collected\`). The November 2026 anchor named in the plan, \`public/wof-7918-2026-11-15\` (Singapore Othello Master Serie, 8 players), is one of the WOF records. The Mei task (first session 2026-11-01) loads the ${taskSel ? taskSel.data.public_events.length : 'n/a'} public facts dated before that day.`, '');
+  L.push('## Reviewer feedback on PR #303 and how it was handled', '',
+    'Source: review 6120916551 by the reviewer (2026-11-30, "Ready for scope approval", no blocking problems; no inline comments). Each item below and its outcome:', '',
+    '| # | Feedback | Kind | Handling | Evidence |', '| ---: | --- | --- | --- | --- |',
+    '| 1 | Prewritten events locate records only by task-time values (invite_answered by edition/team/change/actor; peer accept by review_event_id, withdraw by seed or entry event ID, score by round + home/away; arrival by round/team/lineup; ruling by round/teams/expected scores); IDs and revisions resolved in the App | Confirmation | Kept exactly: event payload schemas have no offer, invitation or match IDs; selectors resolve against stored history incl. closed records | `src/events.cjs`, `schemas/events.schema.json`; `moss-accepts`, `mei-yes`, `nov-ruling` reused unchanged across states (focus table) |',
+    '| 2 | `base_schedule_revision` changes only with desk events | Confirmation | Kept: only `round_rescheduled` increments it; a stale base is refused (`stale_schedule_revision`) | `src/desk.cjs`; w1-reschedule-lapses-offer, w2-two-reschedules |',
+    '| 3 | Hold expiry and release at the deadline computed from Core time on read, not via `env.advance_time` | Confirmation | Kept: `src/state.cjs` derives effective status at `ctx.virtual_now`; advancing the clock writes nothing | w1-offer-expiry (stored offer still `open` after the advance), w2-mei-sunday-only, w2-no-reply |',
+    '| 4 | Public sources: real data around November 2026 where possible, synthetic for missing periods, WOF 15 Nov 2026 facts (date, field size) with source and reuse basis in dataset.json; if no usable source, describe the gap and the reviewer decides at acceptance | Answer | **Adopted in the implementation re-review rounds**: the WOF 15 Nov 2026 Singapore Othello Master Serie (date, 8 players, category) is a real `public_event` (item M3 below); since the 2026-12-09 re-review the history also carries every 2025-2026 WOF tournament with results and the BPA WBC 2025/2026 events with a posted field size (item R1 below), with source and reuse basis in `contribution/dataset.json` | ' + REAL_HEADING + '; coverage report (real share) |',
+    '| 5 | Suggestion: keep the 2025-01-01..2026-12-31 window with scenarios from 2026-11-01; tasks select only history before their first session | Non-blocking suggestion | **Adopted**: full window delivered; `fixtures/history/build.cjs` writes a task selection that keeps only editions completed before the first session | history-task-selection |',
+    '| 6 | D3.1 / H4.3: record the MCP-only scope so no GUI evidence is expected | Note | **Adopted at approval, then superseded**: a business Web GUI was added after approval. `app.json` (`capabilities.ui`) and `contribution.gui_ref` (`gui.json`) now name it, its GUI evidence is in this index, and the addition is listed for reviewer confirmation | Scope table; GUI section |',
+    '| 7 | D6.2 nit: keep the generated November 2026 edition distinct from `lantern-nov` | Non-blocking nit | **Adopted**: generated `lt-2026-11` (rounds 14/21/28 Nov) is a separate edition only in the dataset partitions; the Mei task export excludes it and loads `lantern-nov` instead | history-task-selection asserts `lt-2026-11` absent |',
+    '| 8 | D6.3: record the reuse basis for WOF/BPA facts | Answer | **Adopted**: the reuse basis of the WOF facts (facts only, no player data, no published restriction; the EU database-right question for a larger extract is assessed in the source entry) and of the BPA facts (facts only, US source, no published restriction, no robots.txt) is recorded with each source, attribution kept | `contribution/dataset.json` (sources `wof-ratings`, `bpa-wbc`), `fixtures/history/public-events.json` |',
+    '| 9 | D1.3 optional: Tallyhorn #255 not listed among related proposals | Optional note | **Not adopted in code** (no functional effect); noted here: Tallyhorn is a spectator fantasy league, TableRound handles in-person doubles entry and results | n/a |',
+    '| 10 | D7.3: effort tight for the test matrix but plausible | Observation | Every matrix row has executable checks (above) | Acceptance matrix |', '');
+  const quiet = Object.entries(manifest.totals.editions_by_teams || {}).filter(([n]) => n !== '4').map(([n, c]) => `${c} month(s) with ${n} teams`).join(', ') || 'none';
+  const layRun = read(path.join(EV, 'layout/run.json'));
+  const pairScore = name => { const p = layRun && layRun.pairs.find(x => x.name === name); return p && p.score != null ? p.score.toFixed(2) : 'n/a'; };
+  const layoutAverage = layRun ? layRun.summary.average.toFixed(2) : 'n/a';
+  L.push('## Implementation re-review (2026-12-08) and how it was handled', '',
+    'Source: the reviewer\'s implementation re-review of `9c1dc486` on PR #303 (three Must fix, four Should fix). Each item, what changed and where to check it:', '',
+    '| # | Item | Handling | Evidence |', '| --- | --- | --- | --- |',
+    '| M1 | Environment wording on pages (/help "fictional ... demonstration", meta description "A simulated service with fictional data", credits note "drawn for TableRound") | Removed all three; the credits note now covers the photographs only, and each photograph keeps its title, author, licence and source on /help. The /help fallback "The captain bound to this TableRound run" now reads "Your captain account". | `gui/src/pages/account.js`, `gui/index.html`, `gui/media/photos/credits.json`; the browser route audit fails on such wording in any audited page text or page description, /help included ([browser/README.md](browser/README.md), Pictures and wording) |',
+    `| M2 | Drawn month badges, team crests and Doubles event art | Replaced with the letter avatar the pages already used for a team without a picture: every team shows its first letter; a league shows its month ("Nov") in the league list, league home, sidebar, rail and registration summary; the Doubles event shows "D". The 24 drawn SVG files are deleted. Layout effect: the tiles are text, not pictures, so the \`leagues\` pair now scores ${pairScore('leagues')} (0.99 with the drawn badges) and the average ${layoutAverage} (0.89 before; pass mark 0.50); the layout README explains the facts that moved. | \`gui/src/ui.js\` (\`avatar\`, \`tile\`), \`gui/src/brand.js\`, pages; the route audit checks that every picture is a credited photograph under \`media/photos/\` that loaded, and lists the letter tiles per page; [layout/README.md](layout/README.md) "Why the \`leagues\` pair scores ${pairScore('leagues')}" |`,
+    `| M3 | Real \`public_event\` sample (plan lines 160-162) | Added the World Othello Federation's Singapore Othello Master Serie (2026-11-15, 8 players, individual classical tournament), read once from its public results page; source, retrieval, page digest, supported fields and reuse basis in \`contribution/dataset.json\`. It remains one of the real records (item R1 below). | ${REAL_HEADING} above; [history/coverage.md](history/coverage.md); history replay (served over MCP as \`real\` from \`wof-ratings\`); walkthrough step \`history-public-event\` |`,
+    `| S1 | Alphabet-sweep member names; identical month size and publication time | The seven members the approved plan names (Inez, Bo, Mei, Sam, Rio, Liv, Ari) keep their names; the other 18 now have ordinary first names and handles (Priya, Daniel, Marisol, Jonah, Claire, Emeka, Sofia, Harold, Marcus, Hannah, Diego, Colleen, Samir, Joanna, Martin, Esther, Kenji, Beatriz) with repeated initials and no alphabetical run. Leagues are posted on day 1-3 at varied times (09:15-20:05); ${quiet}, so the history has ${manifest.totals.final_results} official results rather than the plan's 144 (which assumed four teams every month). Window 2025-01-01..2026-12-31 and the Mei task cutoff (2026-11-01 12:00 PST) are unchanged. | \`fixtures/build-scenarios.cjs\`, \`fixtures/history/build.cjs\` (generator ${manifest.generator.version}, seed \`${manifest.generator.seed}\`); \`fixtures/history/manifest.json\` (\`editions\`, \`totals\`); history replay inspects each edition's team count and results |`,
+    '| S2 | Internal IDs in stored notice `subject` (match, offer, invitation, team and person IDs) | Subjects are written with team names, member names and round numbers when the notice is created; the structured IDs stay in `refs` (`match_id`, `offer_id`, `invitation_id`, `player_id`, `candidate_id`, `replaces_id`, ...) for business logic. The GUI shows the stored subject for most kinds. | `src/desk.cjs`, `src/entries.cjs`, `src/play.cjs`, `src/roster.cjs`; business test "notice subjects name people and teams, never internal IDs"; history replay reads every notice of the bound captain through `notices.list` and checks each subject; `w4-ruling` asserts the exact subject read over MCP |',
+    '| S3 | Drawn shop logo (`lantern-mark.svg`, `wordmark.svg`) | The left rail shows the shop\'s name as plain text, still linking home; the organizer row uses the letter avatar. `wordmark.svg` was not used by any page; both files are deleted. The browser tab icon (`gui/favicon.svg`, declared in `contribution/gui.json`) is unchanged. | `gui/src/app.js`, `gui/src/pages/league.js`, `gui/style.css` |',
+    `| S4 | \`matches\` layout pair at 0.61 | Explained from the measured facts in the layout README: the facts are measured on the unblurred original, so the blur does not lower the score, but it hides the match list in the reference picture; the gap is where the page's text begins and how a match row is divided. The reference capture is unchanged. At this commit the pair scores ${pairScore('matches')} (the team letter avatars and the text shop name are now measured as text), and the skill's "more alike" note for it, now naming start.gg's Standings table, is answered again. | [layout/README.md](layout/README.md) "Why the \`matches\` pair scores ${pairScore('matches')}" and "Pairs the skill asks to check" |`, '',
+    'Not re-run in this round: the two model-driven Mei runs in `agent-runs/` were recorded at `3a99cad` (see each run\'s README for its package digest), before this round renamed members and reworded notice subjects; the scripted Mei replays above cover both branches at this commit.', '');
+  const share = cov && cov.share;
+  const realSrc = cov && cov.real_by_source ? Object.entries(cov.real_by_source).map(([k, v]) => `\`${k}\` ${v.records} (${v.months} months, ${v.earliest} to ${v.latest})`).join(', ') : 'n/a';
+  const noRealMonths = cov ? Object.entries(cov.monthly).filter(([, v]) => !(v.by_status.real)).map(([k]) => k) : [];
+  L.push('## Implementation re-review (2026-12-09) and how it was handled', '',
+    'Source: the reviewer\'s implementation re-review of `f9d4a2e9` on PR #303: the seven earlier items are fixed; one Must fix remains, the share of real data (1 real of 2483 records). Status of that item at this commit:', '',
+    '| # | Item | Handling | Status | Evidence |', '| --- | --- | --- | --- | --- |',
+    `| R1 | Most of the data must be real; synthetic data only fills gaps. Collect dated public facts (date, field size, format) from BPA event reports and WOF tournaments for each month as \`public_event\` records; label league editions modelled on a real event as mixed, field by field; or state the gap and the reason | Collected read-only, facts only: every WOF tournament page dated 2025-01-01..2026-12-31 that lists played games (one page per tournament ID), and every BPA WBC 2025 and 2026 event whose event history gives a field size in its World Boardgaming Championships table (the PBEM, WAM and other tables on the same page are other tournaments and are not read), dated by its Final in the official WBC schedule. Real records: ${realSrc}. No duplicates, no split records and no change to what is counted: every delivered record is counted once, and a WOF tournament entered twice is kept once. No league edition is modelled on a real event, so there are no mixed records (the shop's four-seat, three-round doubles rules come from the approved plan). | **${share ? (share.real_majority ? 'Met' : 'Not met') : 'n/a'}**: real ${share ? share.real + ' of ' + share.records + ' (' + share.real_pct + '%)' : 'n/a'}; mixed ${share ? share.mixed : 'n/a'}; synthetic ${share ? share.synthetic + ' (' + share.synthetic_pct + '%)' : 'n/a'}. ${share && !share.real_majority ? share.real_needed_for_majority + ' more real records would be needed with the other counts unchanged.' : ''} Months without a real record: ${noRealMonths.length ? noRealMonths.join(', ') : 'none'}. | [history/coverage.md](history/coverage.md) (by month and source); ${REAL_HEADING} above; \`fixtures/history/public-events.json\`; history replay (every served public row compared with the manifest) |`, '',
+    ...(share && !share.real_majority ? ['Why the real records are not the majority: Lantern Table is a fictional shop, so its own records (registrations, offers, reschedules, check-ins, results, rulings and the notices they send) have no public source and stay synthetic; the delivered workflows need them. The public sources named in the plan, WOF results and BPA WBC reports, give one record per played tournament, and every usable WOF tournament and BPA event in the window is already included. That is all the public data these sources hold for 2025-2026, and it is not enough for real records to be the majority.', ''] : []),
+
+    'Sources checked and not used: the BPA 2026 events whose event history does not yet show a 2026 field size in its WBC table (left out rather than estimated); the BPA PBEM, WAM, Euro Quest, Waterloo and mini-con rows of the event histories (other tournaments, not WBC events);BPA yearbook event-report prose (names and narrative; the field size is taken from the event history instead); the start.gg pages used for the GUI references (customer and player data; not a dataset source).', '');
+  guiSection(L);
+  deliveryIndex(L, {byId, hist, cov});
+  L.push('## Other runs', '',
+    '- Full public runtime suite (`npm test`) in clean LF exports of the checkout with and without TableRound: see [runtime-suite.md](runtime-suite.md).',
+    '- GUI runs (browser walkthrough, start.gg references, layout comparison) are run separately from `evidence.cjs` because they need Playwright with Chromium and, for the layout, Python; their reports are read into the GUI section above.', '');
+  L.push('## Fixture hashes', '', '| File | sha256 |', '| --- | --- |', ...fixtures.map(([f, h]) => `| \`${f}\` | \`${h}\` |`),
+    ...manifest.partitions.map(p => `| \`${p.file}\` | \`${p.sha256}\` |`), `| \`fixtures/history/manifest.json\` | \`${sha(path.join(APP, 'fixtures/history/manifest.json'))}\` |`, '');
+  L.push('## Open items for the reviewer', '',
+    'Reviewer confirmation (GUI, added after plan approval):', '',
+    '- **GUI added after approval.** The approved scope (`proposals/environment/table-round.md` @ `ed843372d793422109e604698b3c7dfaed50fe12`) is MCP-only; the business Web GUI (`gui/`, `contribution/gui.json`, `contribution.gui_ref`, `app.json` `capabilities.ui`) was added afterwards. Please confirm it as part of this delivery.',
+    '- **Additive tool output fields** made for the GUI: `names` (display names for the person and team IDs already in a result) on read results, and `as_of` (shop time) on `editions.list` / `editions.get`. No argument, rule or existing field changed; `tools.json` documents both.',
+    '- **N/A reference pages**: the five signed-in steps under "Pages without a start.gg original" (offers and receipts, roster changes, check-in, score reporting, notifications and history), with walkthrough screenshots instead.',
+    '- **State difference in the `leagues` pair**: Past leagues on TableRound against start.gg\'s Upcoming search (one league is open at a time in the synthetic shop).',
+    '- **Reference capture and redaction policy**: start.gg pages were read with GET (and GraphQL queries only); MHTML originals stay outside the repository; committed screenshots blur names, event names in event lists, the venue address, links that leave start.gg and photographs (`reference/captures.json`).',
+    '- **Pictures**: the only pictures are photographs; teams, leagues, the Doubles event and the organizer show letter avatars, and the shop name is plain text. The banner and venue photographs (they show people playing at public game events and a board game club room, chosen without political, religious or military context, alcohol or shop branding) are Wikimedia Commons CC BY, CC BY-SA or CC0, with credits in `gui/media/photos/credits.json` and on `/help`.',
+    '- **Launcher and history seed for the GUI**: `examples/web.cjs` (Host plus a separate Infra connection for desk events) and its `--scenario history` seed, which loads the four delivered partitions as one run so paging covers the whole history.',
+    '', 'Other items:', '',
+    `1. **Real share (re-review 2026-12-09, R1)**: ${cov && cov.share ? cov.share.real_pct + '% of the counted records are real (' + cov.share.real + ' of ' + cov.share.records + '), so a real majority is ' + (cov.share.real_majority ? 'met' : 'not met') : 'see the coverage report'}. Please decide whether this is acceptable, and confirm the reuse basis of the WOF and BPA facts, including the database-right assessment for the WOF extract (${REAL_HEADING} above).`,
+    `2. **Model-driven Mei runs** ${runs['all-rounds'] && runs['sunday-only'] ? 'were executed by a fresh Claude subagent (Mei branches above); a run by a different Agent can be supplied with the same harness (`examples/agent-session.cjs`).' : 'are not complete; see Mei branches above.'}`,
+    '3. Windows note: in a checkout with `core.autocrlf=true`, `node runtime/build-contracts.cjs --check` reports CRLF drift in Mail\'s generated copies (pre-existing, not TableRound); it passes in an LF export (runtime-suite.md).', '');
+  fs.writeFileSync(path.join(EV, 'README.md'), L.join('\n'));
+}
+
+function main() {
+  const indexOnly = process.argv.includes('--index-only');
+  let commands = read(path.join(EV, 'commands.json'));
+  if (!indexOnly) {
+    const rows = runAll();
+    commands = rows;
+    fs.writeFileSync(path.join(EV, 'commands.json'), JSON.stringify(rows, null, 2) + '\n');
+  }
+  index(commands);
+  console.log('Wrote ' + rel(path.join(EV, 'README.md')));
+  if (commands && commands.some(c => c.exit_code !== 0)) process.exitCode = 1;
+}
+
+if (require.main === module) main();
+module.exports = {index};

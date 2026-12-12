@@ -1,0 +1,59 @@
+{
+  "note": "Read-only public_event facts of real board-game tournaments, loaded into the history partition whose window holds the event date and served by tableround.history.list. Facts only: no player, winner or GM names, player IDs, ratings, game scores, rooms or page text are copied. Written by fixtures/history/sources/collect.cjs from this file (source terms) and the page-level facts it collected; each record keeps its own page URL, retrieval time and page SHA-256 under evidence.",
+  "sources": [
+    {
+      "source_id": "wof-ratings",
+      "publisher": "World Othello Federation (WOF)",
+      "url": "https://www.worldothello.org/ratings",
+      "page": "WOF Ratings tournament pages, https://www.worldothello.org/ratings/tournament?tournamentID=<id>",
+      "retrieval": "One plain HTTP GET per tournament ID, one per second, no login, form, cookie or API. The page is parsed in memory and not stored; the record keeps the SHA-256 and size of the bytes as received. robots.txt (checked 2026-12-11 UTC) disallows only /application/* paths.",
+      "page_digest_note": "Each page embeds a time-based stylesheet parameter, so a later fetch differs in bytes; the title, category and player-count lines kept under evidence are what was read.",
+      "inclusion": "Every tournament page whose title date lies in 2025-01-01..2026-12-31 and that lists game results under \"Here are all results.\" (a played event) with a player count and a country. A tournament entered twice with the same name, date, country, player count and game count is kept once. WOF lists the sections of one meeting (for example a master and a youth section on the same day) as separate tournaments with their own players and results; each such tournament is one record, as WOF rates it.",
+      "supported_fields": {
+        "name": "tournament name in the page title (before the country in parentheses)",
+        "event_date": "date under the title (the first date when a range is shown); the results headings give the played dates (evidence.play_dates)",
+        "country": "country in parentheses after the name",
+        "field_size": "\"N players\" under the list of players",
+        "field_unit": "players (WOF lists individual players)",
+        "format": "\"Othello\" (WOF rates only Othello games) plus the page's category line when present, such as \"Classical tournament\""
+      },
+      "not_recorded": {
+        "city": "The page names only the country.",
+        "system": "The page says \"after the swiss-system or the round-robin\" without saying which.",
+        "players_and_scores": "Player names, IDs, ratings, standings and game scores are personal or third-party results data and are not copied (approved plan: exclude real player identities).",
+        "other_notes": "Other note lines under the standings (links, organiser remarks) are counted in the collector's page facts, not copied."
+      },
+      "completed_play": "A record is kept only when the page lists the games played under \"Here are all results.\" with their dates, so the date is a played date, not an announcement.",
+      "reuse_basis": "Facts only: for each tournament the name, date, country, number of players and category line as published by WOF on its public results page; no personal data and no page text. Facts are not protected by copyright. WOF's contact address is in Sweden, so the EU database right (Directive 96/9/EC) can protect the ratings database against extraction of a substantial part. The extract is the header facts of the 2025-2026 tournaments (its tournament IDs run past 7,900) and none of the game results, ratings or player records that make up the bulk of the database and of the investment in it; we assess it as an insubstantial part, reused with attribution. No licence, terms of use or reuse restriction is published on worldothello.org (/, /about, /about/tournaments and /ratings checked 2026-12-11 UTC); the footer carries only a web-design credit and the Othello trademark notice (\"TM & © Othello, CO. and MegaHouse\"), and the game name is used only to say which game was played. This is the author's assessment, not a licence: reviewer or maintainers to confirm.",
+      "attribution": "Source: World Othello Federation ratings (https://www.worldothello.org/ratings); each record links its tournament page."
+    },
+    {
+      "source_id": "bpa-wbc",
+      "publisher": "Boardgame Players Association (BPA), World Boardgaming Championships (WBC)",
+      "url": "https://www.boardgamers.org/eventhistory/index.html",
+      "page": "BPA Event History & Laurels pages (https://www.boardgamers.org/eventhistory/<code>.html), the WBC 2025 and 2026 schedule spreadsheets (https://www.boardgamers.org/wbc25/schedule-spreadsheet-2025.html, .../wbc26/schedule-spreadsheet-2026.html), the WBC event-format legend (https://www.boardgamers.org/wbc-eventdescription.html) and the lodging page (https://www.boardgamers.org/wbclodging.html)",
+      "retrieval": "One plain HTTP GET per page, one per second, no login, form, cookie or API. Pages are parsed in memory and not stored; the record keeps the SHA-256 and size of the bytes as received. boardgamers.org has no robots.txt (HTTP 404, checked 2026-12-11 UTC).",
+      "page_digest_note": "SHA-256 of the HTML as received; pages change when BPA posts updates, so evidence also keeps the facts read from each page.",
+      "inclusion": "Every event in the BPA event history index that has a 2025 or 2026 row with a field size in the page's World Boardgaming Championships table and at least one competitive session (heat, round, mulligan, quarterfinal, semifinal or final) in that year's WBC schedule. The other tables on the same page (BPA PBEM, WAM or Winter Activation Meeting, Euro Quest, Waterloo and mini-con event histories) are other tournaments and are not read. 2026 events whose WBC row is not yet posted are left out rather than given an estimated field size.",
+      "supported_fields": {
+        "name": "event title in the WBC schedule, with the WBC year",
+        "event_date": "day of the event's Final in that year's WBC schedule (the start day of the last competitive session when no Final is listed; see evidence.date_basis)",
+        "country": "USA: WBC 2025 was held in Southwest Pennsylvania (lodging page) and both schedules run the airport shuttle from Pittsburgh Airport to Seven Springs",
+        "city": "Seven Springs, Pennsylvania (same basis as country)",
+        "field_size": "the year's count in the event history's World Boardgaming Championships table (Year | Winner | Players; headed \"WBC Tournament Winners\" on one page), read from its heading to the next section heading (see evidence.history_page.table); the winner is not copied",
+        "field_unit": "the last column heading of that table (Players)",
+        "format": "the event's scheduled competitive sessions, such as \"3 heats, semifinal and final\"",
+        "system": "the format code printed in the schedule, expanded with BPA's own legend (wbc-eventdescription.html); a code the legend does not define is shown as printed"
+      },
+      "not_recorded": {
+        "winners_players_gms": "Winner, player and GM names and laurels are personal data and are not copied.",
+        "rooms_and_times": "Rooms are not copied; only the day, start hour and session label of the deciding session are kept as evidence.",
+        "report_text": "Event report prose is not copied.",
+        "day_played": "The event history confirms that the event was played that year but not on which day; the date is the scheduled day of the Final from the official schedule."
+      },
+      "completed_play": "The event history's WBC table lists the year with its winner and field size, so the event was played at WBC that year; the represented date is the day the official WBC schedule gives for its Final.",
+      "reuse_basis": "Facts only: event title, WBC year, field size, scheduled session days and structure, and BPA's format names; no personal data and no report text. The Boardgame Players Association describes itself as a non-profit corporation (aboutindex.html) and holds the WBC in Pennsylvania, USA. Under US law facts are not protected by copyright and there is no database right (Feist Publications v. Rural Telephone Service, 1991). No licence, terms of use or copyright notice appears on the home, about, WBC, contact, lodging and event-format pages, the 2025 schedule or the sampled event history page, and the site has no robots.txt (checked 2026-12-11 UTC). This is the author's assessment, not a licence: reviewer or maintainers to confirm.",
+      "attribution": "Source: Boardgame Players Association, World Boardgaming Championships event histories and schedules (https://www.boardgamers.org); each record links its event history page."
+    }
+  ]
+}

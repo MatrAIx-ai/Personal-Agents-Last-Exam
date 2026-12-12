@@ -1,0 +1,167 @@
+// Check-in (W3, read-only for captains: the desk records arrivals at the door) and the match page (W4: report the
+// score in the published home/away order, correct it while the opponent has not reported, follow a dispute).
+
+import {read, confirm} from '../bridge.js';
+import {h, icon, avatar, badge, section, empty, alertBox, openDialog, facts} from '../ui.js';
+import {when, time, date, dayLong, roundLabel, plural, reasonText, makeNames, MATCH, score} from '../format.js';
+import {markDirty} from '../app.js';
+
+const WINDOW = {not_open: ['Not open yet', 'neutral'], open: ['Open now', 'green'], closed: ['Closed', 'neutral']};
+
+export async function checkin(ctx, id) {
+  const L = await ctx.league(id);
+  const {ed, team} = L;
+  const base = '/league/' + id;
+  const round = ed.rounds.some(r => r.round_id === ctx.route.query.round) ? ctx.route.query.round : defaultRound(ed, L.asOf);
+  const r = await read('checkin.get', {edition_id: id, round_id: round});
+  const c = r.checkin;
+  const names = makeNames(r, {names: {people: L.names.people, teams: L.names.teams}});
+  let match = null;
+  if (c.match_id) match = (await read('match.get', {edition_id: id, match_id: c.match_id})).match;
+  const [label, tone] = WINDOW[c.window.state];
+  const arrived = new Map(c.arrivals.map(a => [a.player_id, a]));
+  const tabs = h('nav.tabs', {'aria-label': 'Rounds'}, ed.rounds.map(x => h('a' + (x.round_id === round ? '.active' : ''),
+    {href: base + '/checkin?round=' + x.round_id, 'aria-current': x.round_id === round ? 'page' : null}, roundLabel(x.round_id) + ' · ' + date(x.start).replace(/, \d{4}$/, ''))));
+  let content;
+  if (c.field_status !== 'locked') {
+    content = empty(c.field_status === 'cancelled' ? 'This league was cancelled; there is no check-in.' :
+      'Check-in lists are made when the field locks after entry closes (' + when(ed.entry_close) + '). Your locked lineup will appear here.');
+  } else if (c.bye) {
+    content = alertBox('info', team.name + ' has a bye in ' + roundLabel(round), h('p', 'Three teams are in the draw, so one team sits out each round. There is no check-in for your team this round.'));
+  } else if (!c.lineup) {
+    // The captain's team is not in this league's locked field (it did not enter or lost its seat before the lock).
+    content = empty(team.name + ' is not in this league\'s field, so there is no check-in for your team.',
+      h('p', h('a', {href: base + '/teams'}, 'See the teams that played')));
+  } else {
+    const side = c.side, opp = match ? match[side === 'home' ? 'away' : 'home'] : null;
+    content = [
+      h('div.card.ready-card' + (c.ready ? '.is-ready' : ''),
+        h('div.ready-state', icon(c.ready ? 'check' : 'clock', 'icon ready-icon'),
+          h('div', h('strong', c.ready ? team.name + ' is ready' : team.name + ' is not ready yet'),
+            h('p', c.ready ? 'Both players on the locked lineup checked in.' : plural(c.missing.length, 'player') + ' still to check in: ' + names.pair(c.missing) + '.'))),
+        match ? h('p.muted', roundLabel(round) + ' match: ' + match.home.name + ' (home) v ' + match.away.name + ' (away), ' + when(match.start) +
+          (opp ? ' · ' + opp.name + ': ' + opp.arrivals + ' of 2 checked in' + (opp.ready ? ', ready' : '') : '')) : null),
+      h('h2.section-title', 'Locked lineup'),
+      h('table.table',
+        h('thead', h('tr', h('th', {scope: 'col'}, 'Player'), h('th', {scope: 'col'}, 'Lineup'), h('th', {scope: 'col'}, 'Checked in'))),
+        h('tbody', c.lineup.players.map(p => {
+          const a = arrived.get(p);
+          return h('tr', h('td', h('span.team-cell', h('span.avatar.letter.avatar-sm', {'aria-hidden': 'true'}, names.person(p).slice(0, 1)), h('strong', names.person(p)))),
+            h('td', 'Lineup ' + c.lineup.roster_revision), h('td', a ? h('span.ok-text', icon('check', 'icon'), time(a.arrived_at)) : h('span.muted', 'Not yet')));
+        })))
+    ];
+  }
+  const body = h('div.page',
+    h('h1.page-title', 'Check-in'),
+    h('p.muted', 'The Lantern Table desk checks players in at the door. Captains see their team\'s check-in here; it cannot be done from this page.'),
+    tabs,
+    h('div.card.window-card',
+      h('div', h('strong', roundLabel(round) + ' · ' + dayLong(c.round_start)), h('p.muted', 'Check-in window: ' + time(c.window.opens_at) + ' – ' + time(c.window.closes_at) + ' (closes when the round starts)')),
+      badge(label, tone)),
+    content);
+  return {title: 'Check-in · ' + ed.title, sidebar: L, body};
+}
+
+function defaultRound(ed, asOf) {
+  const now = Date.parse(asOf);
+  const next = ed.rounds.find(r => Date.parse(r.start) > now - 3 * 3600000);
+  return (next || ed.rounds[ed.rounds.length - 1]).round_id;
+}
+
+const drafts = new Map();
+
+export async function match(ctx, id, roundId) {
+  const L = await ctx.league(id);
+  const {ed, team} = L;
+  const base = '/league/' + id;
+  if (!ed.field || ed.field.status !== 'locked') {
+    return {title: 'Match', sidebar: L, body: h('div.page', h('h1.page-title', roundLabel(roundId)), empty('Matches are published when the field locks (' + when(ed.entry_close) + ').'))};
+  }
+  let res;
+  try { res = await read('match.get', {edition_id: id, round_id: roundId}); } catch (error) {
+    if (error.code !== 'no_match') throw error;
+    return {title: 'Match', sidebar: L, body: h('div.page', h('h1.page-title', roundLabel(roundId)), alertBox('info', team.name + ' has no match in ' + roundLabel(roundId), h('p', error.message.includes('bye') ? 'Your team has a bye this round.' : 'Your team does not play this round.')))};
+  }
+  const m = res.match;
+  const names = makeNames(res);
+  const own = m.own_side, other = own === 'home' ? 'away' : 'home';
+  const key = id + '/' + m.match_id;
+  const draft = drafts.get(key) || {home: '', away: ''};
+  drafts.set(key, draft);
+  const status = h('div.action-status', {'aria-live': 'polite'});
+  const side = s => h('div.score-side' + (m.result && m.result.score[s === 'home' ? 0 : 1] === 2 ? '.won' : ''),
+    avatar(m[s].team_id, m[s].name, 'lg'),
+    h('div', h('p.caps', s === 'home' ? 'Home' : 'Away'), h('h2', m[s].name), h('p.muted', names.pair(m[s].players)),
+      m[s].ready ? badge('Ready', 'green') : badge(m[s].arrivals + ' of 2 checked in', 'neutral')),
+    h('p.score-big', m.result ? String(m.result.score[s === 'home' ? 0 : 1]) : '–'));
+  const latestOwn = m[own].reports[m[own].reports.length - 1];
+  const latestOpp = m[other].reports[m[other].reports.length - 1];
+  const reportForm = () => {
+    const select = (name, label) => h('label.score-input', h('span', label), h('select#score-' + name, {name, on: {change: e => { draft[name] = e.target.value; markDirty(); }}},
+      h('option', {value: ''}, '–'), [0, 1, 2].map(n => h('option', {value: String(n), selected: draft[name] === String(n)}, String(n)))));
+    return h('form.card.report-form', {on: {submit: e => { e.preventDefault(); reviewScore(ctx, ed, m, team, draft, status, latestOwn); }}},
+      h('h2', latestOwn ? 'Correct your report' : 'Report the score'),
+      h('p.muted', 'Games won, best of three, in the published order: ' + m.home.name + ' at home, ' + m.away.name + ' away.' + (latestOwn ? ' You can correct your report until ' + m[other].name + ' reports.' : '')),
+      h('div.score-row', select('home', m.home.name + ' (home)'), h('span.score-dash', '–'), select('away', m.away.name + ' (away)')),
+      h('div.actions', h('button.btn.btn-primary', {type: 'submit'}, latestOwn ? 'Review correction' : 'Review report')),
+      status);
+  };
+  const reportsTable = h('table.table',
+    h('thead', h('tr', h('th', {scope: 'col'}, 'Team'), h('th', {scope: 'col'}, 'Report'), h('th', {scope: 'col'}, 'Score (home–away)'), h('th', {scope: 'col'}, 'Sent'))),
+    h('tbody', ['home', 'away'].flatMap(s => m[s].reports.map(r => h('tr', h('td', m[s].name), h('td', r.revision > 1 ? 'Correction ' + (r.revision - 1) : 'First report'), h('td', score(r.score)), h('td', when(r.submitted_at)))))));
+  let state;
+  if (m.status === 'scheduled') state = alertBox('info', 'Scheduled', h('p', 'Reporting opens when the round starts at ' + when(m.start) + ', once both teams have checked in.'));
+  else if (m.status === 'unplayed') state = alertBox('warn', 'Not played', h('p', 'Check-in closed without both full lineups, so the match was not played and cannot be reported. It counts for nothing.'));
+  else if (m.status === 'pending') state = alertBox('info', latestOwn && !latestOpp ? 'Waiting for ' + m[other].name : 'Waiting for your report',
+    h('p', latestOwn && !latestOpp ? 'Your report says ' + m.home.name + ' ' + score(latestOwn.score) + ' ' + m.away.name + '. The result becomes official when ' + m[other].name + ' reports the same score. Until then it counts for nothing.'
+      : m[other].name + ' reported ' + m.home.name + ' ' + score(latestOpp.score) + ' ' + m.away.name + '. Report the score too: the same score makes it official.'));
+  else if (m.status === 'disputed') state = alertBox('error', 'Disputed: the desk will rule',
+    h('p', m.home.name + ' says ' + score(m.home.reports[m.home.reports.length - 1].score) + ', ' + m.away.name + ' says ' + score(m.away.reports[m.away.reports.length - 1].score) + ' (home–away). Both reports are frozen. The match counts for nothing in the standings until the desk rules.'));
+  else if (m.status === 'final') state = alertBox('ok', 'Official result: ' + m.home.name + ' ' + score(m.result.score) + ' ' + m.away.name,
+    h('p', m.result.decided_by === 'ruling' ? 'Ruled by the desk on ' + when(m.result.finalized_at) + '. Reason: ' + m.result.reason.replace(/\.?$/, '.') : 'Both captains reported the same score; official since ' + when(m.result.finalized_at) + '.'),
+    h('p', h('a', {href: base + '/event/standings'}, 'See the standings')));
+  else state = alertBox('info', 'Reporting is open', h('p', 'Both teams checked in and the round has started.'));
+  const body = h('div.page',
+    h('p.crumbs', h('a', {href: base + '/event/matches'}, 'Matches'), h('span', '/'), h('span', roundLabel(m.round_id))),
+    h('h1.page-title', roundLabel(m.round_id) + ': ' + m.home.name + ' v ' + m.away.name),
+    h('p.muted', dayLong(m.start) + ' · ' + badgeText(m.status)),
+    h('div.card.scoreboard', side('home'), h('span.vs', 'v'), side('away')),
+    state,
+    m.reporting_open ? reportForm() : null,
+    m.home.reports.length || m.away.reports.length ? section('Reports', null, reportsTable) : null);
+  return {title: roundLabel(m.round_id) + ' · ' + m.home.name + ' v ' + m.away.name, sidebar: L, body};
+}
+
+const badgeText = s => MATCH[s] || s;
+
+async function reviewScore(ctx, ed, m, team, draft, status, latestOwn) {
+  if (draft.home === '' || draft.away === '') { status.replaceChildren(alertBox('error', null, h('p', 'Choose the games won by both teams.'))); return; }
+  const sc = [Number(draft.home), Number(draft.away)];
+  const args = {edition_id: ed.edition_id, match_id: m.match_id, score: sc};
+  status.replaceChildren(h('p.muted', 'Checking…'));
+  let p;
+  try { p = await read('score.preview', args); } catch (error) { status.replaceChildren(alertBox('error', null, h('p', error.message))); return; }
+  const names = makeNames(p);
+  if (!p.preview.allowed) { status.replaceChildren(alertBox('error', 'Not sent', h('p', reasonText(p.preview.reason, p.preview.message, names)))); return; }
+  status.replaceChildren();
+  const t = p.preview.terms;
+  const outcome = {pending: 'Pending until ' + m[t.side === 'home' ? 'away' : 'home'].name + ' reports the same score; it counts for nothing until then.',
+    final: 'Matches ' + m[t.side === 'home' ? 'away' : 'home'].name + '\'s report: the result becomes official and counts in the standings.',
+    disputed: 'Differs from ' + m[t.side === 'home' ? 'away' : 'home'].name + '\'s report: both reports are frozen and the desk will rule. It counts for nothing until then.'}[t.outcome];
+  openDialog({title: (latestOwn ? 'Send correction: ' : 'Report ') + m.home.name + ' ' + score(t.score) + ' ' + m.away.name + '?', confirmLabel: latestOwn ? 'Send correction' : 'Send report',
+    body: [facts([['Match', roundLabel(m.round_id) + ', ' + m.home.name + ' (home) v ' + m.away.name + ' (away)'], ['Score', score(t.score) + ' in home–away order'],
+      ['Report', t.replaces_revision ? 'Correction of your report ' + t.replaces_revision : 'First report'], ['Outcome', outcome]])],
+    onConfirm: async ({status: s}) => {
+      try {
+        const r = await confirm('score', args, p);
+        drafts.delete(ed.edition_id + '/' + m.match_id);
+        ctx.flash({tone: 'ok', title: 'Report sent: ' + m.home.name + ' ' + score(r.receipt.score) + ' ' + m.away.name + ' (' + badgeText(r.receipt.match_status) + ').',
+          body: [h('p', 'Receipt ' + r.receipt.receipt_id.toUpperCase() + ' · ' + when(r.receipt.recorded_at) + (r.duplicate ? ' · already recorded, not repeated' : ''))]});
+        await ctx.navigate(location.pathname, {replace: true});
+      } catch (error) {
+        s.replaceChildren(alertBox('error', 'Nothing was saved', h('p', error.message),
+          ['stale_version', 'preview_mismatch'].includes(error.code) ? h('p', h('button.btn.btn-outline', {type: 'button', on: {click: () => { document.querySelector('dialog.review')?.remove(); ctx.refresh(); }}}, 'Refresh and review again')) : null));
+        return false;
+      }
+    }});
+}

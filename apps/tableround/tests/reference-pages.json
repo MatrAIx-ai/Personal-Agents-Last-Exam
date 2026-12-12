@@ -1,0 +1,223 @@
+{
+  "note": "Reference pages (start.gg, public, read-only) paired with the TableRound page that shows the same step. Used by tests/reference.cjs (capture) and tests/layout.cjs (measurement). walkthrough_steps name the steps of tests/browser.cjs (evidence/browser/walkthrough.json) that show the same TableRound page, or stand in for an N/A original.",
+  "pages": [
+    {
+      "name": "leagues",
+      "workflow": "W1 entry (find a league)",
+      "what": "start.gg tournament search, Upcoming",
+      "url": "https://www.start.gg/search/tournaments",
+      "state": "Public search results, upcoming tournaments, no filters beyond the default.",
+      "candidate": {
+        "run": "history",
+        "route": "/?when=past",
+        "state": "Find a league, Past leagues filter (8 per page) over the two-year history: the same result-card list. The synthetic data has one league open at a time, so the upcoming filter would list a single card."
+      },
+      "walkthrough_steps": [
+        "past-page-1"
+      ]
+    },
+    {
+      "name": "league-home",
+      "workflow": "W1 main (league page, schedule)",
+      "what": "start.gg tournament home (cardd's basement '27), registration open",
+      "url": "https://www.start.gg/tournament/cardd-s-basement-27/details",
+      "state": "Upcoming tournament with Register Now, banner, profile, dates and address.",
+      "candidate": {
+        "run": "last-seat",
+        "route": "/league/lantern-nov",
+        "state": "November league with registration open (3 of 4 seats taken), Register Now in the sidebar."
+      },
+      "walkthrough_steps": [
+        "league-home"
+      ]
+    },
+    {
+      "name": "register",
+      "workflow": "W1 main (register)",
+      "what": "start.gg tournament registration, step 1 (cardd's basement '27)",
+      "url": "https://www.start.gg/tournament/cardd-s-basement-27/register",
+      "state": "Public registration page at its first step, nothing chosen, signed out (never continued).",
+      "candidate": {
+        "run": "last-seat",
+        "route": "/league/lantern-nov/register",
+        "state": "Register at step 1 (Team & partner), nothing typed; Copper not entered, 1 of 4 seats left."
+      },
+      "walkthrough_steps": [
+        "register"
+      ]
+    },
+    {
+      "name": "event-overview",
+      "workflow": "W1/W2 (event, schedule, registration close)",
+      "what": "start.gg event overview (Melee Doubles at cardd's basement '27)",
+      "url": "https://www.start.gg/tournament/cardd-s-basement-27/event/melee-doubles",
+      "state": "Doubles event before it starts: summary with Register Now and registration close, bracket not started, teams with members.",
+      "candidate": {
+        "run": "last-seat",
+        "route": "/league/lantern-nov/event",
+        "state": "Doubles event before the field locks: summary with Register Now and registration close, round robin not started with the three round dates, teams."
+      },
+      "walkthrough_steps": [
+        "event-overview"
+      ]
+    },
+    {
+      "name": "teams",
+      "workflow": "W1/W3 (who is in the field)",
+      "what": "start.gg attendees, Teams tab (Curtin Esports PRIME Doubles)",
+      "url": "https://www.start.gg/tournament/curtin-esports-prime-doubles/attendees/teams",
+      "state": "Teams list of a doubles tournament.",
+      "candidate": {
+        "run": "last-seat",
+        "route": "/league/lantern-nov/teams",
+        "state": "Teams: the four seats with their teams and status (one open)."
+      },
+      "walkthrough_steps": [
+        "teams"
+      ]
+    },
+    {
+      "name": "bracket",
+      "workflow": "W4 (round robin)",
+      "what": "start.gg round-robin pool (Curtin Esports PRIME Doubles, Pool 1)",
+      "url": "https://www.start.gg/tournament/curtin-esports-prime-doubles/event/doubles/brackets/534628/909787",
+      "state": "Completed round-robin pool: result grid with records, then the pool table.",
+      "candidate": {
+        "run": "history",
+        "route": "/league/lt-2026-11/event/bracket",
+        "state": "Completed November 2026 league: round-robin grid with records and the table of match and game counts."
+      },
+      "walkthrough_steps": [
+        "bracket"
+      ]
+    },
+    {
+      "name": "standings",
+      "workflow": "W4 main (standings)",
+      "what": "start.gg event standings (Curtin Esports PRIME Doubles)",
+      "url": "https://www.start.gg/tournament/curtin-esports-prime-doubles/event/doubles/standings",
+      "state": "Final standings of a completed doubles event.",
+      "candidate": {
+        "run": "history",
+        "route": "/league/lt-2026-11/event/standings",
+        "state": "Final standings of the completed November 2026 league, official results only."
+      },
+      "walkthrough_steps": [
+        "past-standings",
+        "standings-ruled"
+      ]
+    },
+    {
+      "name": "matches",
+      "workflow": "W4 (results)",
+      "what": "start.gg event matches (Curtin Esports PRIME Doubles)",
+      "url": "https://www.start.gg/tournament/curtin-esports-prime-doubles/event/doubles/matches",
+      "state": "Completed matches, newest first, with scores.",
+      "candidate": {
+        "run": "history",
+        "route": "/league/lt-2026-11/event/matches",
+        "state": "The six matches of the completed November 2026 league with scores in home/away order."
+      },
+      "walkthrough_steps": [
+        "past-matches",
+        "pairings"
+      ],
+      "skill_flag": "Checked: both pictures show the event's Matches tab, the same page: the event tabs with Matches selected, filters above the list, \"Displaying 1 - N of M matches\", and one card per match with its round, both teams with their games, and the status. The skill finds TableRound's page closer to start.gg's Standings table because of two measured facts: a TableRound match card is measured as six columns of text and the page's text begins 79 px from the left (its rail and league sidebar hold much of the text of a six-match page), while start.gg draws each set as one column of text and its text begins at 296 px. Six columns per row and text beginning near the left (120 px) are what start.gg's Standings table has, hence 0.88 there."
+    }
+  ],
+  "not_measured": [
+    {
+      "workflow": "W1 (seat offer, waitlist place, receipts)",
+      "page": "/league/<id>/team",
+      "reason": "start.gg shows a registrant's own entry, waitlist and receipts only when signed in to an account that registered; signing up or registering is out of scope (no external writes).",
+      "alternative": "TableRound screenshots of these walkthrough steps, each with the MCP read-back of the same run.",
+      "walkthrough_steps": [
+        "registered",
+        "withdrawn",
+        "register-stale",
+        "register-full",
+        "waitlisted",
+        "left-waitlist",
+        "offer-arrives",
+        "offer-review",
+        "offer-accepted",
+        "expiry-refused",
+        "expiry-after"
+      ]
+    },
+    {
+      "workflow": "W2 (reconfirm, invite, withdraw an invitation, confirm a substitute)",
+      "page": "/league/<id>/team after a schedule change",
+      "reason": "Team roster changes on start.gg are made by a signed-in team member of a real registered team; out of scope.",
+      "alternative": "TableRound screenshots of both Mei branches and the invitation controls, each with the MCP read-back.",
+      "walkthrough_steps": [
+        "reschedule-notice",
+        "change-card",
+        "mei-eligible",
+        "invite-review",
+        "invited",
+        "mei-accepted",
+        "substitute-review",
+        "substituted",
+        "sunday-check",
+        "sunday-reconfirm-review",
+        "sunday-kept",
+        "sunday-released",
+        "invite-withdraw-review",
+        "invite-withdrawn",
+        "reconfirmed"
+      ]
+    },
+    {
+      "workflow": "W3 (check-in, locked lineup, arrivals, bye)",
+      "page": "/league/<id>/checkin",
+      "reason": "start.gg check-in is shown only to a signed-in registrant of a live event during its check-in window.",
+      "alternative": "TableRound screenshots of the check-in page before, during and after arrivals, another round and a bye.",
+      "walkthrough_steps": [
+        "checkin-closed",
+        "checkin-inez",
+        "checkin-ready",
+        "checkin-round2",
+        "draw-byes",
+        "checkin-bye"
+      ]
+    },
+    {
+      "workflow": "W4 (report a score, correct it, dispute)",
+      "page": "/league/<id>/match/<round>",
+      "reason": "Score reporting on start.gg needs a signed-in entrant of a live set.",
+      "alternative": "TableRound screenshots of reporting, correcting, the dispute, the ruling and agreement.",
+      "walkthrough_steps": [
+        "match-open",
+        "score-empty",
+        "score-illegal",
+        "score-review",
+        "score-pending",
+        "score-corrected",
+        "score-no-change",
+        "changed-bar",
+        "disputed",
+        "match-ruled",
+        "away-review",
+        "reply-lost",
+        "reply-recovered",
+        "agreed"
+      ]
+    },
+    {
+      "workflow": "Account (notifications, history)",
+      "page": "/notices, /history",
+      "reason": "start.gg notifications and an account's history are private to a signed-in account.",
+      "alternative": "TableRound screenshots of notifications and history with filters and paging.",
+      "walkthrough_steps": [
+        "notices",
+        "notices-page-1",
+        "notices-page-2",
+        "notices-filter",
+        "history-latest",
+        "history-filter",
+        "history-public-event"
+      ]
+    }
+  ]
+}

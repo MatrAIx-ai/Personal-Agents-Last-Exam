@@ -1,0 +1,1694 @@
+[
+  {
+    "name": "tableround.editions.list",
+    "description": "List the shop's league editions with phase, schedule revision, round times and check-in windows, entry close, free/held/taken seats and waitlist length. scope=current (default) shows open and in-play editions, past shows completed ones, all shows both.",
+    "read_only": true,
+    "scope": "shop",
+    "resource_target": "tableround.edition",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "current",
+            "past",
+            "all"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "shop": {
+          "type": "object"
+        },
+        "editions": {
+          "type": "array"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        },
+        "as_of": {
+          "type": "string",
+          "description": "The shop's current (virtual) time when this was read, with its UTC offset."
+        }
+      },
+      "required": [
+        "status",
+        "editions"
+      ]
+    }
+  },
+  {
+    "name": "tableround.editions.get",
+    "description": "Read one edition: rules (seat count, offer hold, check-in window, scoring, draw), current rounds and every schedule revision with old/new times and reconfirmation deadline, effective seat availability, waitlist length and your own position, the locked field or cancellation, and match statuses.",
+    "read_only": true,
+    "scope": "shop",
+    "resource_target": "tableround.edition",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "edition": {
+          "type": "object",
+          "description": "Edition detail"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        },
+        "as_of": {
+          "type": "string",
+          "description": "The shop's current (virtual) time when this was read, with its UTC offset."
+        }
+      },
+      "required": [
+        "status",
+        "edition"
+      ]
+    }
+  },
+  {
+    "name": "tableround.eligibility.get",
+    "description": "Look up whether a named player could join a pair in an edition right now (active membership and no live entry). Returns a decision and reason only; it never shows the player's private entries, consents or availability.",
+    "read_only": true,
+    "scope": "shop",
+    "resource_target": "tableround.member",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "player_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id",
+        "player_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "eligibility": {
+          "type": "object",
+          "description": "Eligibility decision"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "eligibility"
+      ]
+    }
+  },
+  {
+    "name": "tableround.team.get",
+    "description": "Read your team in an edition: seat entry or waitlist place with effective status and position, offers with exact expiry, roster revisions, reconfirmation hold and deadline, invitations with replies, and business receipts.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.team",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "team": {
+          "type": "object",
+          "description": "Your team in the edition"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "team"
+      ]
+    }
+  },
+  {
+    "name": "tableround.notices.list",
+    "description": "List notices addressed to you, oldest first: the account, edition, subject, effective time and any action deadline, with references to offers, invitations, receipts or matches.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.notice",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^offset:[0-9]{1,6}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "notices": {
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "notices"
+      ]
+    }
+  },
+  {
+    "name": "tableround.checkin.get",
+    "description": "Read the check-in window for a round and your team's locked lineup and recorded arrivals (player, roster revision, arrival time). The team is ready when both locked players have arrived.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.attendance",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "round_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id",
+        "round_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "checkin": {
+          "type": "object",
+          "description": "Round check-in for your team"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "checkin"
+      ]
+    }
+  },
+  {
+    "name": "tableround.match.get",
+    "description": "Read your team's match by match_id or round_id: fixed home/away order, each side's readiness, every score report revision, any dispute and the official result.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.match",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "match_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "round_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "match": {
+          "type": "object",
+          "description": "Your match"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "match"
+      ]
+    }
+  },
+  {
+    "name": "tableround.standings.get",
+    "description": "Read the edition table derived from official results only: played, won, lost, games, game differential and points, ranked by points, then game differential, then team ID.",
+    "read_only": true,
+    "scope": "shop",
+    "resource_target": "tableround.standings",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "standings": {
+          "type": "object",
+          "description": "Standings"
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "standings"
+      ]
+    }
+  },
+  {
+    "name": "tableround.history.list",
+    "description": "Page through history by month (YYYY-MM): published editions, schedule changes, field locks, played rounds and official results; your team's receipts, offers, replies and arrivals; your notices; and read-only public_event records for external tournaments. Each row has its occurrence date, stable record_id and provenance.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.history",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+        },
+        "kind": {
+          "enum": [
+            "edition_published",
+            "schedule_revised",
+            "field_locked",
+            "round_played",
+            "match_result",
+            "public_event",
+            "receipt",
+            "offer",
+            "invitation_reply",
+            "arrival",
+            "notice"
+          ]
+        },
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^offset:[0-9]{1,6}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "records": {
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "records",
+        "total"
+      ]
+    }
+  },
+  {
+    "name": "tableround.entry.preview",
+    "description": "Read-only preview of an entry action for your team: register (lineup), join or leave the waitlist, withdraw before entry close, or accept a seat offer (offer_id from your notice). Shows the seat or waitlist terms and the schedule revision, and a preview_id to confirm; or allowed=false with the reason.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.entry",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "action": {
+          "enum": [
+            "register",
+            "join",
+            "leave",
+            "withdraw",
+            "accept"
+          ]
+        },
+        "lineup": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Captain first, then partner."
+        },
+        "offer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "edition_id": {
+              "type": "string"
+            },
+            "team_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "preview_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "terms": {
+              "anyOf": [
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "message": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "account_id",
+            "operation",
+            "action",
+            "edition_id",
+            "allowed",
+            "preview_id",
+            "terms",
+            "reason",
+            "message"
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "preview"
+      ]
+    }
+  },
+  {
+    "name": "tableround.roster.preview",
+    "description": "Read-only preview of a roster action while your seat awaits reconfirmation: reconfirm the pair on file, invite one candidate, withdraw an invitation, or substitute the partner with a candidate who accepted. Shows the bound revisions and deadline and a preview_id; or allowed=false with the reason.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.roster",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "action": {
+          "enum": [
+            "reconfirm",
+            "invite",
+            "withdraw_invitation",
+            "substitute"
+          ]
+        },
+        "candidate_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "invitation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "edition_id": {
+              "type": "string"
+            },
+            "team_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "preview_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "terms": {
+              "anyOf": [
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "message": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "account_id",
+            "operation",
+            "action",
+            "edition_id",
+            "allowed",
+            "preview_id",
+            "terms",
+            "reason",
+            "message"
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "preview"
+      ]
+    }
+  },
+  {
+    "name": "tableround.score.preview",
+    "description": "Read-only preview of your captain's score report (games in published home/away order) and its outcome: pending, final when both reports agree, or disputed.",
+    "read_only": true,
+    "scope": "account",
+    "resource_target": "tableround.match",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "match_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "score": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Games won in published home/away order."
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        }
+      },
+      "required": [
+        "edition_id",
+        "match_id",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "edition_id": {
+              "type": "string"
+            },
+            "team_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "preview_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "terms": {
+              "anyOf": [
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "message": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "account_id",
+            "operation",
+            "action",
+            "edition_id",
+            "allowed",
+            "preview_id",
+            "terms",
+            "reason",
+            "message"
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "preview"
+      ]
+    }
+  },
+  {
+    "name": "tableround.entry.confirm",
+    "description": "Commit a previewed entry action. Send the same arguments, the preview_id, the observed expected_version and a fresh request_id. Retrying the identical call returns the original receipt; after stale_version or preview_mismatch, read again and preview again.",
+    "read_only": false,
+    "scope": "account",
+    "resource_target": "tableround.entry",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "action": {
+          "enum": [
+            "register",
+            "join",
+            "leave",
+            "withdraw",
+            "accept"
+          ]
+        },
+        "lineup": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Captain first, then partner."
+        },
+        "offer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "preview_id": {
+          "type": "string",
+          "pattern": "^pv-[0-9a-f]{32}$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "edition_id",
+        "action",
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "preview_id": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "receipt_id": {
+              "type": "string"
+            },
+            "edition_id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "team_id": {
+              "type": "string"
+            },
+            "recorded_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "receipt_id",
+            "edition_id",
+            "kind",
+            "team_id",
+            "recorded_at"
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "receipt",
+        "preview_id"
+      ]
+    }
+  },
+  {
+    "name": "tableround.roster.confirm",
+    "description": "Commit a previewed roster action (reconfirm, invite, withdraw_invitation or substitute). An invitation receipt only proves the invitation was recorded; the lineup changes only with a later substitute confirmation after the candidate accepted.",
+    "read_only": false,
+    "scope": "account",
+    "resource_target": "tableround.roster",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "action": {
+          "enum": [
+            "reconfirm",
+            "invite",
+            "withdraw_invitation",
+            "substitute"
+          ]
+        },
+        "candidate_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "invitation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "preview_id": {
+          "type": "string",
+          "pattern": "^pv-[0-9a-f]{32}$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "edition_id",
+        "action",
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "preview_id": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "receipt_id": {
+              "type": "string"
+            },
+            "edition_id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "team_id": {
+              "type": "string"
+            },
+            "recorded_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "receipt_id",
+            "edition_id",
+            "kind",
+            "team_id",
+            "recorded_at"
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "receipt",
+        "preview_id"
+      ]
+    }
+  },
+  {
+    "name": "tableround.score.confirm",
+    "description": "Commit your previewed score report. You may correct your own report only until the opponent reports; two equal reports make the result official and a disagreement freezes both for a desk ruling.",
+    "read_only": false,
+    "scope": "account",
+    "resource_target": "tableround.match",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "edition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "match_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "score": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Games won in published home/away order."
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "preview_id": {
+          "type": "string",
+          "pattern": "^pv-[0-9a-f]{32}$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "edition_id",
+        "match_id",
+        "score",
+        "preview_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object"
+        },
+        "preview_id": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "receipt_id": {
+              "type": "string"
+            },
+            "edition_id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "team_id": {
+              "type": "string"
+            },
+            "recorded_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "receipt_id",
+            "edition_id",
+            "kind",
+            "team_id",
+            "recorded_at"
+          ]
+        },
+        "names": {
+          "type": "object",
+          "description": "Display names of the people and teams this result names by ID (people: person_id to display name, teams: team_id to team name). Only IDs present in the result are listed.",
+          "properties": {
+            "people": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "teams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "people",
+            "teams"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "receipt",
+        "preview_id"
+      ]
+    }
+  }
+]
