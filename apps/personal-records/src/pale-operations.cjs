@@ -52,17 +52,24 @@ function handleTool(ctx, data, name, args) {
         categoryCounts[doc.category] = (categoryCounts[doc.category] || 0) + 1;
       }
 
-      const items = filtered.slice(offset, offset + limit).map(doc => ({
-        id: doc.id,
-        title: doc.title,
-        category: doc.category,
-        tags: doc.tags,
-        current_version_number: doc.current_version_number,
-        processing_status: doc.processing_status,
-        verification_state: doc.verification_state,
-        valid_until: doc.valid_until ?? null,
-        updated_at: doc.updated_at
-      }));
+      const items = filtered.slice(offset, offset + limit).map(doc => {
+        const latest = doc.versions.find(v => v.version_number === doc.current_version_number) || doc.versions[doc.versions.length - 1];
+        const rawText = latest?.raw_text || '';
+        return {
+          id: doc.id,
+          title: doc.title,
+          category: doc.category,
+          tags: doc.tags,
+          current_version_number: doc.current_version_number,
+          processing_status: doc.processing_status,
+          verification_state: doc.verification_state,
+          valid_until: doc.valid_until ?? null,
+          updated_at: doc.updated_at,
+          mime_type: latest?.mime_type || 'text/plain',
+          preview_text: rawText ? rawText.slice(0, 280) : '',
+          represented_date: doc.source_reference?.represented_date || null
+        };
+      });
 
       return { data, result: { items, total: filtered.length, category_counts: categoryCounts } };
     }

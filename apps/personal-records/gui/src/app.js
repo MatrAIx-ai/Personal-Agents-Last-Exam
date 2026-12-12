@@ -5,6 +5,7 @@ const uiState = {
   offset: 0,
   category: '',
   verificationState: '',
+  lastQuery: '',
   total: 0,
   allTotal: 0,
   categoryCounts: {},
@@ -226,6 +227,11 @@ export const config = {
   collection: 'items',
   queryField: 'query',
   get listArgs() {
+    const q = document.querySelector('input[type="search"]')?.value || '';
+    if (q !== uiState.lastQuery) {
+      uiState.lastQuery = q;
+      uiState.offset = 0;
+    }
     return {
       limit: uiState.limit,
       offset: uiState.offset,
@@ -394,53 +400,107 @@ export const config = {
     } else {
       const grid = el('div', { class: 'pr-card-grid' });
       grid.style.display = 'grid';
-      grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(195px, 1fr))';
+      grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(200px, 1fr))';
       grid.style.gap = '14px';
       grid.style.padding = '16px 22px';
       for (const d of shown) {
         const isFailed = d.processing_status === 'EXTRACTION_FAILED';
-        const thumb = el('div', {},
-          el('div', { class: 'row-top' },
-            tag(d.category),
-            el('small', {}, `v${d.current_version_number}`)
-          ),
-          el('small', {}, isFailed ? 'TEXT UNAVAILABLE' : d.processing_status)
-        );
-        thumb.style.background = '#f3f5f8';
+        const mimeShort = (d.mime_type || 'text/plain').split('/').pop().toUpperCase().replace('PLAIN', 'TXT');
+        const repDate = d.source_reference?.represented_date || d.represented_date;
+        const dateLabel = repDate?.value ? repDate.value : time(d.updated_at);
+
+        // Actual document thumbnail rendered from synthetic preview_text, or compact file-type fallback
+        let thumbBody;
+        if (d.preview_text && !isFailed) {
+          const excerpt = el('pre', {}, d.preview_text);
+          excerpt.style.margin = '0';
+          excerpt.style.fontSize = '9.5px';
+          excerpt.style.lineHeight = '1.35';
+          excerpt.style.color = '#3b4758';
+          excerpt.style.whiteSpace = 'pre-wrap';
+          excerpt.style.overflow = 'hidden';
+          excerpt.style.maxHeight = '106px';
+          excerpt.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+          thumbBody = excerpt;
+        } else {
+          const fallback = el('div', {},
+            el('strong', {}, mimeShort),
+            el('small', {}, isFailed ? 'Text unavailable' : 'No preview')
+          );
+          fallback.style.textAlign = 'center';
+          fallback.style.padding = '20px 8px';
+          fallback.style.color = '#6e7c91';
+          thumbBody = fallback;
+        }
+
+        const catBadge = tag(d.category);
+        catBadge.style.position = 'absolute';
+        catBadge.style.top = '6px';
+        catBadge.style.right = '6px';
+
+        const thumb = el('div', {}, catBadge, thumbBody);
+        thumb.style.position = 'relative';
+        thumb.style.background = d.preview_text && !isFailed ? '#ffffff' : '#f1f4f8';
+        thumb.style.border = '1px solid #e2e7ef';
         thumb.style.borderRadius = '6px';
         thumb.style.padding = '10px';
-        thumb.style.minHeight = '120px';
-        thumb.style.display = 'flex';
-        thumb.style.flexDirection = 'column';
-        thumb.style.justifyContent = 'space-between';
+        thumb.style.height = '132px';
+        thumb.style.overflow = 'hidden';
 
-        const card = el('button', {
+        const titleEl = el('span', { class: 'record-title' }, d.title);
+        titleEl.style.fontSize = '13px';
+        titleEl.style.fontWeight = '600';
+        titleEl.style.lineHeight = '1.35';
+
+        const metaRowCard = el('div', { class: 'row-top' },
+          el('small', {}, `${mimeShort} · v${d.current_version_number}`),
+          el('small', {}, dateLabel)
+        );
+
+        const openAction = el('button', {
           type: 'button',
+          class: 'pr-card-preview-btn',
+          onclick: e => {
+            e.stopPropagation();
+            uiState.viewMode = 'detail';
+            ui.select(d.id).catch(ui.error);
+          }
+        }, 'Preview');
+        openAction.style.width = '100%';
+        openAction.style.padding = '6px 10px';
+        openAction.style.fontSize = '12px';
+        openAction.style.borderRadius = '6px';
+
+        const card = el('div', {
           class: 'record',
           'data-record-id': d.id,
+          role: 'button',
+          tabindex: '0',
           onclick: () => {
             uiState.viewMode = 'detail';
             ui.select(d.id).catch(ui.error);
           }
         },
           thumb,
-          el('span', { class: 'record-title' }, d.title),
+          titleEl,
+          metaRowCard,
           el('div', { class: 'tags' },
             tag(d.verification_state),
             isFailed ? tag('TEXT_UNAVAILABLE') : null
           ),
-          el('small', {}, time(d.updated_at))
+          openAction
         );
         card.style.border = '1px solid var(--line)';
         card.style.boxShadow = 'none';
         card.style.borderRadius = '8px';
         card.style.padding = '12px';
-        card.style.minHeight = '310px';
+        card.style.minHeight = '320px';
         card.style.display = 'flex';
         card.style.flexDirection = 'column';
         card.style.justifyContent = 'space-between';
         card.style.gap = '8px';
         card.style.background = '#fff';
+        card.style.cursor = 'pointer';
         grid.append(card);
       }
       container.append(grid);
@@ -592,18 +652,21 @@ export const config = {
     }
     leftCol.append(tabBar, tabBody);
 
-    // Right column (Paperless-ngx Document Preview pane)
+    // Right column (Paperless-ngx Document Preview pane — prominent white sheet)
     const rightCol = el('div', { class: 'query-result pr-detail-preview' },
       el('h3', {}, 'Document Preview & Passage Anchors'),
       renderHighlightedText(ver.raw_text, claims, d.processing_status)
     );
     rightCol.style.margin = '0';
-    rightCol.style.minHeight = '520px';
-    rightCol.style.background = '#fafbfc';
+    rightCol.style.minHeight = '560px';
+    rightCol.style.padding = '24px 28px';
+    rightCol.style.background = '#ffffff';
+    rightCol.style.border = '1px solid #d7dde6';
+    rightCol.style.boxShadow = '0 2px 8px rgba(15, 23, 42, 0.04)';
 
     const splitGrid = el('div', { class: 'pr-detail-split' }, leftCol, rightCol);
     splitGrid.style.display = 'grid';
-    splitGrid.style.gridTemplateColumns = 'minmax(320px, 420px) minmax(0, 1fr)';
+    splitGrid.style.gridTemplateColumns = 'minmax(300px, 380px) minmax(0, 1fr)';
     splitGrid.style.gap = '24px';
     splitGrid.style.alignItems = 'start';
 

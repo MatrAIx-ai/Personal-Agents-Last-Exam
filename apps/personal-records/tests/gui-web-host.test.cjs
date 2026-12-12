@@ -218,6 +218,8 @@ test('Web Host pagination and full-collection filtering across 158-record initia
     })).json();
     assert.equal(page1.total, 158);
     assert.equal(page1.items.length, 20);
+    assert.ok(page1.items[0].preview_text.length > 0, 'Expected preview_text for card thumbnail');
+    assert.equal(page1.items[0].mime_type, 'text/plain');
     assert.equal(Object.values(page1.category_counts).reduce((a, b) => a + b, 0), 158);
 
     // Page 2 (offset: 20) reaches records beyond the first 20 (including Payslip 2026-08 - Apex Tech)
@@ -228,6 +230,36 @@ test('Web Host pagination and full-collection filtering across 158-record initia
     })).json();
     assert.equal(page2.items.length, 20);
     assert.ok(page2.items.some(d => d.title === 'Payslip 2026-08 - Apex Tech'));
+
+    // Regression: searching from page 2 resets offset to 0, finds & opens the single match
+    const appJs = await (await fetch(host.url + '/app.js', { headers: { Cookie: cookie } })).text();
+    assert.ok(appJs.includes('uiState.lastQuery'), 'gui/src/app.js must reset offset when search query changes');
+
+    const queryHit = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ name: 'personal-records.search', arguments: { query: 'Payslip 2026-08', limit: 20, offset: 0 } })
+    })).json();
+    assert.equal(queryHit.total, 1);
+    assert.equal(queryHit.items.length, 1);
+    assert.equal(queryHit.items[0].title, 'Payslip 2026-08 - Apex Tech');
+
+    const openedHit = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ name: 'personal-records.get_document', arguments: { id: queryHit.items[0].id, include_claims: true, include_links: true } })
+    })).json();
+    assert.equal(openedHit.status, 'ok');
+    assert.equal(openedHit.item.title, 'Payslip 2026-08 - Apex Tech');
+
+    // Genuine no-match control
+    const noMatch = await (await fetch(host.url + '/api/call', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ name: 'personal-records.search', arguments: { query: 'NonexistentTokenXYZ999', limit: 20, offset: 0 } })
+    })).json();
+    assert.equal(noMatch.total, 0);
+    assert.equal(noMatch.items.length, 0);
   } finally {
     await infra?.close();
     await host?.close();
