@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "refund-only-returns-evaluation-v3",
+  "version": "3.0.0",
+  "description": "Synthetic shopper orders and return requests grounded in published products and a receipt-based policy, as of 2026-12-31T23:59:59.000Z.",
+  "record_source_ids": [
+    "synthetic-evaluation"
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic-evaluation",
+      "kind": "synthetic",
+      "description": "Original shopper orders and request episodes. Private shopper and return events are synthetic; product facts and policy are separately sourced in catalogue.json.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic_rule_based",
+        "tool": "evaluation/recount.cjs",
+        "tool_version": "3.0.0",
+        "seed": "paperfield-v3",
+        "parameters": {
+          "counting_zone": "UTC",
+          "return_window_days_from_receipt": 30,
+          "as_of": "2026-12-31T23:59:59.000Z"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Cutoff filters orders not yet received and requests not yet submitted, then selects each submitted request’s latest observed status."
+  ],
+  "expected_counts": {
+    "records": 70,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Private order and request events are synthesized. Public product fact snapshot and policy in catalogue.json. Photo provenance and licence in gui/photos/credits.json."
+  }
+}

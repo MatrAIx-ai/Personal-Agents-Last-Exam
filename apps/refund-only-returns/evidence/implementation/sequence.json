@@ -1,0 +1,347 @@
+{
+  "chromium": "156.0.8078.149",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "timezone": "Asia/Shanghai",
+  "run": "refund-browser",
+  "steps": [
+    {
+      "file": "01-lookup.png",
+      "action": "Open Web Host access link",
+      "expected": "Order lookup has a labeled order-number field and start action",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "02-malformed-number.png",
+      "action": "Submit malformed order number",
+      "expected": "Inline message; no raw validator text and no state mutation",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "03-not-found.png",
+      "action": "Search for missing #99999",
+      "expected": "Field-level not-found message; no state mutation",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "04-expired-order.png",
+      "action": "Find older order #10423",
+      "expected": "Expired with no preview button",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "05-ineligible-order.png",
+      "action": "Find policy-excluded order",
+      "expected": "Reason and next action are shown, with no preview action",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "06-order-detail.png",
+      "action": "Find #10421",
+      "expected": "Item, amount, formatted dates and eligibility visible; read only",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "07-discard-0-preview.png",
+      "action": "Open refund preview 1",
+      "expected": "New draft; no confirmed request",
+      "observed": "RR-1 draft",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "08-discard-0-result.png",
+      "action": "Discard preview",
+      "expected": "Draft becomes discarded without a confirmed request",
+      "observed": "RR-1 discarded; confirmed count 0",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "09-discard-1-preview.png",
+      "action": "Open refund preview 2",
+      "expected": "New draft; no confirmed request",
+      "observed": "RR-2 draft",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "10-discard-1-result.png",
+      "action": "Discard preview",
+      "expected": "Draft becomes discarded without a confirmed request",
+      "observed": "RR-2 discarded; confirmed count 0",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "11-cutoff-before.png",
+      "action": "Review seeded draft for #10422",
+      "expected": "Eligible before advancing to the deadline",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "12-cutoff-stale.png",
+      "action": "After Infra advances clock, click old confirmation",
+      "expected": "Inline stale rejection; draft remains unchanged",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "virtual_now": "2026-01-10T10:00:01Z"
+      }
+    },
+    {
+      "file": "13-cutoff-refreshed.png",
+      "action": "Refresh after stale denial",
+      "expected": "Expired and no confirm control; business records unchanged",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "virtual_now": "2026-01-10T10:00:01Z"
+      }
+    },
+    {
+      "file": "14-cancel-0-confirmed.png",
+      "action": "Confirm the 1 refund request",
+      "expected": "Current request is confirmed",
+      "observed": "RR-1 confirmed",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 4,
+          "revision": 2
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "15-cancel-0-prompt.png",
+      "action": "Open cancellation confirmation",
+      "expected": "Prompt visible; request still confirmed",
+      "observed": "RR-1 still confirmed",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 4,
+          "revision": 2
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "16-cancel-0-result.png",
+      "action": "Confirm cancellation",
+      "expected": "Same-clock previously cancelled request does not block this attempt",
+      "observed": "RR-1 cancelled, clock unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 4,
+          "revision": 3
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "17-cancel-1-confirmed.png",
+      "action": "Confirm the 2 refund request",
+      "expected": "Current request is confirmed",
+      "observed": "RR-2 confirmed",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 4,
+          "revision": 5
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "18-cancel-1-prompt.png",
+      "action": "Open cancellation confirmation",
+      "expected": "Prompt visible; request still confirmed",
+      "observed": "RR-2 still confirmed",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 4,
+          "revision": 5
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "19-cancel-1-result.png",
+      "action": "Confirm cancellation",
+      "expected": "Same-clock previously cancelled request does not block this attempt",
+      "observed": "RR-2 cancelled, clock unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 4,
+          "revision": 6
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "20-confirmed-after-cutoff.png",
+      "action": "Advance past deadline after confirmation, then refresh",
+      "expected": "Request remains confirmed",
+      "observed": "request-1 confirmed after deadline",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 5,
+          "revision": 2
+        },
+        "virtual_now": "2026-01-10T10:00:01Z"
+      }
+    },
+    {
+      "file": "21-dispatched.png",
+      "action": "Open dispatched request",
+      "expected": "Status stays dispatched; no cancellation button",
+      "observed": "request-4 dispatched",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 5,
+          "revision": 3
+        },
+        "virtual_now": "2026-01-10T10:00:01Z"
+      }
+    },
+    {
+      "file": "22-stale-confirmed-refresh.png",
+      "action": "Second session confirms; stale first session refreshes",
+      "expected": "Heading changes to Request status, submitted time and cancellation are shown",
+      "observed": "request-1 confirmed once; first session is on Request status",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 6,
+          "revision": 1
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "23-reset.png",
+      "action": "Reset through independent Infra, then look up again",
+      "expected": "Baseline and clock restored",
+      "observed": "Baseline business data unchanged",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 7,
+          "revision": 0
+        },
+        "virtual_now": "2026-01-10T09:00:00Z"
+      }
+    },
+    {
+      "file": "24-historical-rejected.png",
+      "action": "Open a materialized historical rejection",
+      "expected": "Rejected progress step and time; no cancellation",
+      "observed": "rejected at 2025-05-27T04:47:13.000Z",
+      "infra": {
+        "snapshot_call": "env.snapshot",
+        "version": {
+          "epoch": 8,
+          "revision": 0
+        },
+        "virtual_now": "2026-12-31T23:59:59Z"
+      }
+    }
+  ]
+}
