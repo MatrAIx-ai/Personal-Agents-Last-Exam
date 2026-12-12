@@ -1,13 +1,17 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "stayready-evaluation-2025-2026",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Two-night synthetic stays using public hotel listings and service guidance. See observations.json for dated facts and source versions.",
   "record_source_ids": [
     "authored-itinerary-library",
     "booking-arrival-requests",
     "premierinn-access",
     "premierinn-breakfast",
+    "pi-uk-arrival",
+    "pi-uk-terms",
+    "pi-uk-rates",
+    "pi-uk-access-statement",
     "listing-birch",
     "listing-cedar",
     "listing-fellgate",
@@ -21,7 +25,7 @@
     {
       "source_id": "authored-itinerary-library",
       "kind": "synthetic",
-      "description": "All guest, reservation, permission, route, reception, request, reply and commitment data. Each independent seed has one two-night booking for two people.",
+      "description": "Guest records, rate choices, service windows, permissions, requests, replies and commitments. Each independent seed has one two-night booking for two people.",
       "uri": "manifest.json",
       "license": "MIT",
       "usage": "permitted",
@@ -29,7 +33,7 @@
       "generation": {
         "method": "Replay explicitly timed itineraries, individual notes and per-event hotel responses through the public plugin. Join static public hotel facts and November guidance to synthetic operations by property key.",
         "tool": "scripts/generate-dataset.cjs + public StayReady plugin",
-        "tool_version": "4.0.0",
+        "tool_version": "4.1.0",
         "seed": null,
         "parameters": {
           "manifest": "manifest.json",
@@ -84,6 +88,46 @@
         "method": "Public policy, screenshot hash and structured observation in datasets/observations.json",
         "collected_at": "2026-11-26T15:40:09Z"
       }
+    },
+    {
+      "source_id": "pi-uk-arrival",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/faq/arriving-and-departing.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "UK standard stays without early check-in or late check-out. Observed 2026-12-12.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "pi-uk-terms",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/terms/booking-terms-and-conditions.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "UK booking terms, cancellations and arrival. Hotel local time. Observed 2026-12-12.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "pi-uk-rates",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/faq/room-rates.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "UK direct booking rates. Standard unamended room bookings, excluding extras. The guest rate selection is simulated. Observed 2026-12-12.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "pi-uk-access-statement",
+      "kind": "reused",
+      "uri": "https://www.premierinn.com/gb/en/terms/disabled-access.html",
+      "license": "Published facts only. Publisher retains page and graphic rights. See datasets/observations.json.",
+      "description": "UK Access Statement, sections 3 and 4. Access varies by building. No local route inferred. Observed 2026-12-12.",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
     },
     {
       "source_id": "listing-birch",
@@ -167,7 +211,7 @@
     }
   ],
   "transformations": [
-    "Join hotel facts, service guidance and simulated operational details.",
+    "Join hotel facts, UK booking rules and service guidance to simulated stay details.",
     "Convert authored property-local times to UTC.",
     "Execute public business operations, including replacements and cancellations.",
     "Leave unused needs empty. Omit future events from loaded history."

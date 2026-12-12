@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-02-21T15:00:00Z",
           "end": "2025-02-23T12:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-02-21T15:00:00Z",
           "end": "2025-02-23T12:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-133BD109F",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -262,7 +257,7 @@
           "at": "2025-02-12T20:37:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Sara, thanks for the heads-up about getting here with Lucy at 20:35 GMT on 21 Feb. We're checking who can let you in and will reply once we know."
+          "message": "Sara, thanks for telling us you and Lucy expect to arrive at 20:35 GMT on 21 Feb. I'll check whether someone can meet you then."
         },
         {
           "event_id": "2025-02-21-sara-hotel-2",
@@ -279,10 +274,10 @@
               "start": "2025-02-21T20:00:00Z",
               "end": "2025-02-21T22:30:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "All sorted for 21 Feb, Sara. You and Lucy can check in at the night desk via the side street door between 20:00 and 22:30 GMT."
+          "message": "All sorted for 21 Feb, Sara. Reception has set aside time to help you and Lucy with your arrival between 20:00 and 22:30 GMT."
         }
       ],
       "final_reply": {
@@ -300,10 +295,10 @@
             "start": "2025-02-21T20:00:00Z",
             "end": "2025-02-21T22:30:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "All sorted for 21 Feb, Sara. You and Lucy can check in at the night desk via the side street door between 20:00 and 22:30 GMT."
+        "message": "All sorted for 21 Feb, Sara. Reception has set aside time to help you and Lucy with your arrival between 20:00 and 22:30 GMT."
       }
     }
   ],
@@ -332,8 +327,8 @@
           "start": "2025-02-21T20:00:00Z",
           "end": "2025-02-21T22:30:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-02-13T07:52:00Z",
       "status": "active",
@@ -364,7 +359,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-02-21-sara-hotel-1",
-      "fingerprint": "af3a25ad7d8a54a6b0402a85963b05e01e6bd941f722db8b6a7774b9e957ed7d",
+      "fingerprint": "6c598dad1461bac3891f347045c1aa48fc0e5b8e08c29946ebbd9ce0e9587799",
       "selector": {
         "need_id": "need-arrival-2025-02-21-sara",
         "action": "arrange",
@@ -392,7 +387,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-02-21-sara-hotel-2",
-      "fingerprint": "2f87c091cedf4886d00e2a7ac1e506de08a8ec5ba2cc968404e3c0837bbdebd0",
+      "fingerprint": "fb244b5aaf4f7a7de31c79aaf2240d746808779701bb291c6381e7650138e733",
       "selector": {
         "need_id": "need-arrival-2025-02-21-sara",
         "action": "arrange",

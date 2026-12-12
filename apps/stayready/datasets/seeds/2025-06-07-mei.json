@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On the South Bank near Waterloo station and the London Eye.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–22:30; the night bell is staffed by arrangement.",
     "entrances": [
       {
-        "id": "riverside",
-        "label": "Riverside entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-bell"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-birch",
-        "label": "Riverside level corridor and platform lift",
-        "entrance_id": "riverside",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-06-07T14:00:00Z",
-          "end": "2025-06-09T10:00:00Z"
-        }
+          "end": "2025-06-09T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-birch",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-06-07T14:00:00Z",
-          "end": "2025-06-09T10:00:00Z"
-        }
+          "end": "2025-06-09T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-06-07-mei",
     "property_id": "property-birch",
     "check_in": "2025-06-07T14:00:00Z",
-    "check_out": "2025-06-09T10:00:00Z",
+    "check_out": "2025-06-09T11:00:00Z",
     "guest_person_ids": [
       "person-mei-1",
       "person-mei-3"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-8E77E3D7D",
     "room_type": "Standard twin room",
-    "cancellation_policy": "Free room cancellation until 18:00 local time two days before check-in; thereafter the first night is non-refundable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -288,7 +283,7 @@
           "at": "2025-06-01T07:24:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Mei, we have your request for rice porridge and fruit on 8 and 9 Jun. There are different teams serving breakfast that weekend, so I'll check who can arrange it."
+          "message": "Mei, I have your request for rice porridge and fruit on 8 and 9 Jun. I'll check whether we can prepare it on both mornings."
         },
         {
           "event_id": "2025-06-07-mei-hotel-2",
@@ -305,7 +300,7 @@
             ],
             "meal_request": "Rice porridge and fruit"
           },
-          "message": "Rice porridge and fruit is confirmed for Mei Chen on Mon 9 Jun only. An outside caterer is covering the event on Sun 8 Jun and we can't confirm that morning's breakfast through the hotel."
+          "message": "Rice porridge and fruit is confirmed for Mei Chen on Mon 9 Jun only. We haven't been able to arrange the rice porridge for Sun 8 Jun."
         }
       ],
       "final_reply": {
@@ -323,7 +318,7 @@
           ],
           "meal_request": "Rice porridge and fruit"
         },
-        "message": "Rice porridge and fruit is confirmed for Mei Chen on Mon 9 Jun only. An outside caterer is covering the event on Sun 8 Jun and we can't confirm that morning's breakfast through the hotel."
+        "message": "Rice porridge and fruit is confirmed for Mei Chen on Mon 9 Jun only. We haven't been able to arrange the rice porridge for Sun 8 Jun."
       }
     }
   ],
@@ -384,7 +379,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-06-07-mei-hotel-1",
-      "fingerprint": "5d738dd7af0f3f3c6e52e4181f658c57645cc680e21725be829530280de94c03",
+      "fingerprint": "9a9e0aef982687dda9b62d83a7fc0594f4cf74e7414fab3a5fb076d92fd24d91",
       "selector": {
         "need_id": "need-breakfast-person-mei-1",
         "action": "arrange",
@@ -415,7 +410,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-06-07-mei-hotel-2",
-      "fingerprint": "f9014ed84f33eca42c6d4d08fc510de5479e6b84032c31de28f349756be2a0d2",
+      "fingerprint": "6955e732b422b1baf90c671b30be09424fe54d7486a92b7baef62e9561add632",
       "selector": {
         "need_id": "need-breakfast-person-mei-1",
         "action": "arrange",

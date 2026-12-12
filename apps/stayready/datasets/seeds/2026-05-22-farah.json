@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-05-22T14:00:00Z",
           "end": "2026-05-24T11:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-05-22T14:00:00Z",
           "end": "2026-05-24T11:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-3CE52F065",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -350,10 +345,10 @@
               "start": "2026-05-22T21:00:00Z",
               "end": "2026-05-22T22:55:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Farah, there's no problem with your 22:49 arrival on 22 May. The night desk will admit you and Nadia through the side street door from 22:00 to 23:55 BST."
+          "message": "Farah, your 22:49 estimate on 22 May fits the arrangements. We'll meet you and Nadia at reception between 22:00 and 23:55 BST."
         }
       ],
       "final_reply": {
@@ -371,10 +366,10 @@
             "start": "2026-05-22T21:00:00Z",
             "end": "2026-05-22T22:55:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Farah, there's no problem with your 22:49 arrival on 22 May. The night desk will admit you and Nadia through the side street door from 22:00 to 23:55 BST."
+        "message": "Farah, your 22:49 estimate on 22 May fits the arrangements. We'll meet you and Nadia at reception between 22:00 and 23:55 BST."
       }
     },
     {
@@ -556,8 +551,8 @@
           "start": "2026-05-22T21:00:00Z",
           "end": "2026-05-22T22:55:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-05-11T07:42:00Z",
       "status": "active",
@@ -652,7 +647,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-05-22-farah-hotel-1",
-      "fingerprint": "fde3a3544868a67327251800e3e3e6742c07df32364d0c4271c1195e351b7478",
+      "fingerprint": "7ebb42283c8940f86816f6bfcb303b9dcc983cfe84f6e8a9368a85dfb56d8f82",
       "selector": {
         "need_id": "need-arrival-2026-05-22-farah",
         "action": "arrange",

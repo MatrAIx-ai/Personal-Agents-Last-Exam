@@ -1,6 +1,6 @@
 # StayReady implementation evidence
 
-This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 5 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7428376586). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `40393ae` and its experimental LifePack example.
+This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 12 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7647552679). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `ee1be4b` and its experimental LifePack example.
 
 **Hash scope:** `input_sha256` and each retained verifier’s `package_sha256` identify the exact isolated App input **excluding generated `evidence/runs/**`**. They are not the hash of the final package containing the reports. The manifest inventories all included input bytes and all output artifacts. The submission comment pins the final Git SHA and a separate direct-verifier full-package hash; see the explanation below before comparing hashes.
 
@@ -8,7 +8,7 @@ The [run summary](runs/summary.json), [manifest](runs/manifest.json) and [comman
 
 | Evidence | What it establishes |
 | --- | --- |
-| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-11.md) | Approved scope, item-by-item revisions, separate acceptance decisions; [November 28](revision-2026-11-28.md) and [December 1](revision-2026-12-01.md) responses are historical |
+| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-12.md) | Approved scope, item-by-item revisions, separate acceptance decisions; [November 28](revision-2026-11-28.md) and [December 1](revision-2026-12-01.md) responses are historical |
 | [Node 18 verifier](runs/verify-node18.json), [Node 22 verifier](runs/verify-node22.json), [independent base verifier](runs/verify-base.json) | Package/contracts and real runtime checks; standalone business tests and example |
 | [Isolated delivery summary](runs/summary.json), [actual CLI startup](runs/package-start.json) | Browser and MCP execute with only StayReady, public runtime, Contacts and Notes; no root package.json, root registry or other Apps |
 | [MCP result](runs/mcp-flow.json), [complete ordered trace](runs/mcp-trace.json.gz), [base result](runs/base/mcp-flow.json), [base trace](runs/base/mcp-trace.json.gz) | Fixed-event reset replay, complete-history matching, invalid-seed rollback, isolation and concurrent write/reply-withdraw receipts |
@@ -29,13 +29,13 @@ Thus `input_sha256` and the reports’ `package_sha256` bind the isolated verifi
 
 ## Reproduce the delivery
 
-Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `40393ae0b3678ed39435542f184b6b4c48c08ea4` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
+Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `ee1be4bf7f991443a531f49180a6b27f900ba746` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
 
 ```sh
 npm ci
 npx playwright install chromium
 npm ci --ignore-scripts --prefix /absolute/path/to/independent-base/examples/apps/lyra
-STAYREADY_BASE_REVISION=40393ae0b3678ed39435542f184b6b4c48c08ea4 node apps/stayready/scripts/validate-delivery.cjs \
+STAYREADY_BASE_REVISION=ee1be4bf7f991443a531f49180a6b27f900ba746 node apps/stayready/scripts/validate-delivery.cjs \
   --node18 /absolute/path/to/node18 \
   --base-runtime /absolute/path/to/independent-base/runtime \
   --output /tmp/stayready-new-evidence
@@ -50,10 +50,14 @@ To retain a new run after successful verification, replace only `apps/stayready/
 
 The upstream example at `examples/lifepacks/offer-start-date/manifest.json` locks all of `apps/`, `examples/apps/` and their registries. Adding StayReady changes that snapshot even though the example does not use StayReady. Its unrefreshed candidate build therefore fails explicitly with `pale-apps: source integrity mismatch`. Follow the upstream [input-lock instructions](../../../scripts/lifepack/README.md#reproducible-inputs): after committing the final App and its retained reports, refresh only the example manifest's `pale-apps` source revision, source URL and content hash against that retrievable commit. The shared validator, runtime, example behavior and old example evidence remain unchanged.
 
-The retained runner checks the original LifePack example in the independent `40393ae` checkout, identified by `$BASE` in the commands. After the lock refresh, run its Node 18/22 tests and seven scripted paths against the final candidate too. Record those results in the exact-head PR comment or CI, **not inside `apps/`**, because adding another App report would change the very dependency snapshot being tested. This order avoids a circular report/lock hash. Harbor/Docker isolation remains a separate CI check.
+The retained runner checks the original LifePack example in the independent `ee1be4b` checkout, identified by `$BASE` in the commands. After the lock refresh, run its Node 18/22 tests and seven scripted paths against the final candidate too. Record those results in the exact-head PR comment or CI, **not inside `apps/`**, because adding another App report would change the very dependency snapshot being tested. This order avoids a circular report/lock hash. Harbor/Docker isolation remains a separate CI check.
+
+## Hotel data audit
+
+The [record classification and sources](data/record-kinds.md) and the [monthly audit](../datasets/policy-audit.json) document public facts, individual room rates and access information. The [layout report](layout/README.md) uses the five original Premier Inn pages. The [workflow gallery](layout/workflow-gallery.html) is unscored.
 
 ## Acceptance boundaries
 
-Author tests, independent reviewer reproduction, CI and maintainer acceptance are separate. The [source ledger](../datasets/observations.json) links the real November guidance, property facts and synthetic service layer. The [alternative request](reference/alternative-request.md) identifies the original-product states requiring reviewer judgment. Submission and acknowledgment leave a service unconfirmed. The browser results cover controlled workflows and do not establish model-agent performance or production readiness.
+Author tests, independent reviewer reproduction, CI and maintainer acceptance are separate. The [source ledger](../datasets/observations.json) links the real November guidance, property facts and synthetic service layer. The [comparison scope](reference/alternative-request.md) records the reviewer’s decision on booking-only screens. Submission and acknowledgment leave a service unconfirmed. The browser results cover controlled workflows and do not establish model-agent performance or production readiness.
 
 The browser suite deliberately causes four console/network errors: it drops a write response after a successful commit to exercise safe identical-key retry, fails the follow-up read after a successful save, fails a navigation read to verify bounded recovery, and sends a prohibited management request to verify the Host returns HTTP 403. Each injected request is correlated with its observed failure and recovery; repeated network-error text alone is not a pass. These are expected negative checks, recorded beside their outcomes in the browser report; they must not be silently removed or counted as unexpected application exceptions. A new console error without a corresponding named negative check remains a failure to investigate.

@@ -20,6 +20,17 @@ const capture = read(layout, 'capture.json');
 const measured = read(layout, 'inputs.json');
 const browser = read(output, 'browser/report.json');
 const dataset = read(output, 'dataset-browser.json');
+const reference = read(layout, 'reference.json');
+const candidate = read(layout, 'candidate.json');
+const expected = ['breakfast-options','hotel-details','hotel-map','hotel-mobile','hotel-photos'];
+assert.deepEqual(Object.keys(reference).sort(), expected);
+assert.deepEqual(Object.keys(candidate).sort(), expected);
+assert.deepEqual(capture.references.map(r=>r.pair).sort(), expected);
+for (const r of capture.references) {
+  assert.equal(new URL(r.source_url).hostname, 'www.premierinn.com');
+  assert.equal(reference[r.pair].viewport, candidate[r.pair].viewport);
+}
+assert(capture.supplemental_context.every(r => !Object.hasOwn(reference, r.pair)));
 const outputPaths = new Set(manifest.artifacts.map(f => f.path));
 const inputs = new Map(files.map(f => [f.path, f]));
 for (const file of measured.files) assert.deepEqual(inputs.get(file.path), file, file.path);
@@ -34,6 +45,8 @@ for (const file of inventory(layout)) {
 }
 assert.equal(layoutFiles.size, 0);
 for (const row of read(layout, 'workflow-capture.json').screenshots) {
+  assert.equal(row.layout, 'N/A');
+  assert(row.reason.includes('reservation'));
   const frame = browser.screenshots.find(s => row.file === '../runs/browser/' + s.filename);
   assert(frame && outputPaths.has('browser/' + frame.filename), row.file);
   assert.equal(frame.observed.route, row.route);

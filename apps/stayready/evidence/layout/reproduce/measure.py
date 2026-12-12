@@ -18,14 +18,8 @@ ROUTES = {
     "hotel-map": ("/hotel/map", "OpenStreetMap"),
     "hotel-mobile": ("/hotel", "Hotel information"),
     "breakfast-options": ("/services/breakfast", "Breakfast for your stay"),
-    "stay-overview": ("/stay", "Choose services"),
-    "service-selection": ("/services", "Choose arrival"),
-    "requests-inbox": ("/requests", "Hotel arrangements"),
 }
-for route_name in ["stay-overview", "service-selection", "requests-inbox"]:
-    ROUTES[route_name + "-mobile"] = ROUTES[route_name]
-EXPECTED = [*ROUTES, "arrival-review", "arrival-receipt",
-            "arrival-review-mobile", "arrival-receipt-mobile"]
+EXPECTED = list(ROUTES)
 
 
 async def measure(browser, out, host, urls, facts):
@@ -75,16 +69,11 @@ async def measure(browser, out, host, urls, facts):
     await page.locator("dialog[open]").wait_for(state="hidden")
     await button("Review request").click()
     await button("Send to hotel").wait_for()
-    await record("arrival-review", "00:20")
-    await page.set_viewport_size(PHONE)
-    await record("arrival-review-mobile", "00:20")
-    await page.set_viewport_size(DESKTOP)
+    # Beyond the public pages, check only the app workflow. These screens
+    # need a reservation in the original product and have no layout score.
     await button("Send to hotel").click()
     await page.wait_for_url("**/#/requests/*")
-    await record("arrival-receipt", "Sent · awaiting hotel")
-
     await page.set_viewport_size(PHONE)
-    await record("arrival-receipt-mobile", "Sent · awaiting hotel")
     # Upstay embeds a phone in a demo shell. These pairs are visual checks only.
     for name, label in [("pending", "Sent · awaiting hotel"),
                         ("acknowledgment", "Received · not yet confirmed"),

@@ -6,9 +6,9 @@ const at = time => '2026-12-01T' + time + ':00Z';
 const need = id => copy(seed.needs.find(n => n.id === id).conditions);
 const arrival = need('need-arrival');
 const late = {...arrival, arrival_at:'2026-12-02T00:20:00Z'};
-const arrivalTerms = {stay_id:'stay-1',service:'late_arrival',person_ids:['person-1','person-2'],arrival_window:{start:at('21:00'),end:at('22:00')},entrance_id:'east',access_method_id:'night-desk'};
+const arrivalTerms = {stay_id:'stay-1',service:'late_arrival',person_ids:['person-1','person-2'],arrival_window:{start:at('21:00'),end:at('22:00')},entrance_id:'front-ramp',access_method_id:'meet-at-reception'};
 const lateTerms = {...copy(arrivalTerms),arrival_window:{start:'2026-12-02T00:00:00Z',end:'2026-12-02T01:00:00Z'}};
-const access = person => ({stay_id:'stay-1',service:'step_free_access',person_ids:[person],route_id:'east-step-free',window:copy(seed.stay && need('need-access-'+person).window)});
+const access = person => ({stay_id:'stay-1',service:'step_free_access',person_ids:[person],route_id:'ramp-and-lift',window:copy(seed.stay && need('need-access-'+person).window)});
 const terms = id => id === 'need-arrival' ? copy(arrivalTerms) : id.includes('access') ? access(id.replace('need-access-','')) : need(id);
 const window = (from, until) => ({from:at(from),until:at(until)});
 function reply(id, time, need_id, action, requested, outcome, promised, from='18:00', until=time, predecessor) {
@@ -16,7 +16,7 @@ function reply(id, time, need_id, action, requested, outcome, promised, from='18
 }
 const prior = (id, from='17:00', until='17:20') => ({commitment_terms:terms(id),confirmed_in:window(from,until)});
 const source = (id,time,payload) => ({event_id:id,at:at(time),operation:'stayready.source_updated',payload});
-const outage = (id,time,need_id,promised,from,until,effective_at) => ({event_id:id,at:at(time),operation:'stayready.service_unavailable',payload:{target:{need_id,commitment_terms:copy(promised),confirmed_in:{from,until}},effective_at,reason:'Named east step-free route closed.'}});
+const outage = (id,time,need_id,promised,from,until,effective_at) => ({event_id:id,at:at(time),operation:'stayready.service_unavailable',payload:{target:{need_id,commitment_terms:copy(promised),confirmed_in:{from,until}},effective_at,reason:'The agreed step-free assistance is temporarily unavailable.'}});
 const action = (time,op,args={}) => ({at:at(time),op,...args});
 const submit = (time,id,kind='arrange') => action(time,'submit',{need_id:id,action:kind});
 const save = (time,id,conditions) => action(time,'save',{need_id:id,conditions:copy(conditions)});

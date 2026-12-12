@@ -1,6 +1,6 @@
 # Historical public reference evidence
 
-The current [workflow comparisons](../layout/README.md) and [pending decision](alternative-request.md) supersede the December 1 gap analysis below. This archive documents the earlier attempts. FAQs and sign-in screens are excluded from layout scores. Three policy screenshots also underpin the dated service observations in the [dataset](../../datasets/observations.json).
+The current [workflow comparisons](../layout/README.md) and [December 12 decision](alternative-request.md) supersede the December 1 gap analysis below. This archive documents the earlier attempts. FAQs and sign-in screens are excluded from layout scores. Three policy screenshots also underpin the dated service observations in the [dataset](../../datasets/observations.json).
 
 The December 1 update adds **three authentic post-booking product screens** from Premier Inn's public official cancellation tutorial: booking management, cancellation review and the cancelled result. They were captured through the embedded video in Chrome on **2026-12-01**, at the player's displayed times **0:36, 0:41 and 0:51**. The video was published on **2020-04-02** and depicts a September 2020 example stay. These are historical product references, not screenshots of a live 2026 customer booking. The earlier two official product-guide pages, three policy sources and access diagnostics are retained.
 
@@ -68,7 +68,7 @@ The December 1 search also checked these official public alternatives:
 | Mews [read/reply help](https://help.mews.com/s/article/read-and-reply-to-messages?language=en_US) and [Guest messenger help](https://help.mews.com/s/article/How-to-send-a-message-to-a-guest-in-Mews-Operations?language=en_US) | Public hotel-staff instructions contain text/control icons but no matching conversation screenshot. No image retained. |
 | Agoda public-search tutorial candidate | The search result showed **Internal / Confidential** markings. Excluded; not downloaded or reproduced. |
 
-The December 1 request has been superseded by the [December 11 request](alternative-request.md).
+The December 1 request has been superseded by the [December 12 decision](alternative-request.md).
 
 The [latest review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#pullrequestreview-6122145460), submitted 2026-11-30T23:04:23Z, explicitly restates the November 29/30 requirements: a GUI is required, its actual states are compared side by side, and the data must not exhibit visible generator patterns. It also requires an explicit decision if a matching public original cannot be obtained. The separate original November 29/30 ruling messages were **not located** in this search; this link is the verified review restating them, not a guessed original-ruling permalink.
 

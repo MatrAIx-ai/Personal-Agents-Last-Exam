@@ -10,7 +10,7 @@
     "width": 1360,
     "height": 920
   },
-  "description": "The selected frames link to the ordered browser run. Each measured pair links by name to reference.json and candidate.json. Visual references are supplemental. See capture.json and manual/sources.json for provenance.",
+  "description": "The selected frames link to the ordered browser run. All workflow frames are N/A for layout scoring. Public demo examples are listed in context.json. Visual references are supplemental. See capture.json and manual/sources.json for provenance.",
   "screenshots": [
     {
       "workflow": "Existing booking",
@@ -19,7 +19,9 @@
       "action": "Open authenticated public Host",
       "checked_outcome": "Confirmed room booking and current guests visible",
       "comparison": "Both overviews identify the room and dates. TIOO adds arrival and ID tasks. StayReady lists guests and service preferences.",
-      "related_pair": "stay-overview"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
+      "unscored_context": "stay-overview"
     },
     {
       "workflow": "Review the arrival request",
@@ -28,7 +30,9 @@
       "action": "Click Review request",
       "checked_outcome": "Exact arrival, people and permitted disclosure visible before send",
       "comparison": "The guest asks about entry at 00:20 for two people. Stayhos shows a room note. StayReady shows the selected guests, time, service and information to share on a separate review page.",
-      "related_pair": "arrival-review"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
+      "unscored_context": "arrival-review"
     },
     {
       "workflow": "Sent and awaiting a response",
@@ -37,7 +41,9 @@
       "action": "Click Send to hotel",
       "checked_outcome": "Sent and awaiting hotel, without invented confirmation",
       "comparison": "A receipt records the request. The guest can return to the same thread. The Upstay phone shows the guest question before the simulated reply.",
-      "related_pair": "arrival-receipt",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
+      "unscored_context": "arrival-receipt",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/pending-upstay.jpg",
@@ -52,7 +58,9 @@
       "route": "#/requests/hotel-request-1",
       "action": "Apply static acknowledgment through Infra then click Refresh",
       "checked_outcome": "Received but not yet confirmed",
-      "comparison": "Both hotel desks indicate a follow-up. Night entry still awaits confirmation.",
+      "comparison": "Both hotel desks indicate a follow-up. The requested meeting still awaits confirmation.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/acknowledgment-upstay.jpg",
@@ -66,8 +74,10 @@
       "file": "../runs/browser/10-reply-confirmed.png",
       "route": "#/requests/hotel-request-1",
       "action": "Apply static confirmation and click Refresh",
-      "checked_outcome": "Hotel-confirmed entrance, window and night desk visible",
+      "checked_outcome": "Hotel-confirmed entrance, window and reception visible",
       "comparison": "Upstay’s preloaded dining confirmation gives a restaurant, time and location. StayReady’s arrival confirmation gives an entrance, time window and access method. Compare how the desk communicates specific terms.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/confirmed-upstay.jpg",
@@ -83,6 +93,8 @@
       "action": "Preview a change to the arrival service",
       "checked_outcome": "Prior promise remains until hotel confirmation",
       "comparison": "An Upstay guest drafts a time change for a confirmed table. StayReady shows the hotel’s earlier arrival terms alongside the change request.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/change-table-draft-upstay.jpg",
@@ -98,6 +110,8 @@
       "action": "Click Withdraw request",
       "checked_outcome": "Confirmation explains existing services remain",
       "comparison": "The OneAvant example asks for confirmation before a guest cancels a pending cleaning request. StayReady confirms withdrawal of a pending change and identifies the service that will continue.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "OneAvant",
         "source": "manual/oneavant-withdraw-review.jpg",
@@ -112,7 +126,8 @@
       "action": "Confirm withdrawal",
       "checked_outcome": "Request is withdrawn and earlier promise remains",
       "comparison": "The original arrangement survives withdrawal. The OneAvant panel above ends at the decision prompt.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Cancel one service",
@@ -121,6 +136,8 @@
       "action": "Review cancellation of access arrangement",
       "checked_outcome": "Original terms and provider confirmation requirement visible",
       "comparison": "The draft asks to cancel a dining reservation. StayReady names the step-free access arrangement and explains what happens to it and the room.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/cancel-table-draft-upstay.jpg",
@@ -136,6 +153,8 @@
       "action": "Send cancellation request",
       "checked_outcome": "Sent cancellation has not yet cancelled hotel service",
       "comparison": "The guest message has been sent. The desk has yet to decide. StayReady still shows the existing terms.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "Upstay",
         "source": "manual/cancel-table-pending-upstay.jpg",
@@ -151,7 +170,8 @@
       "action": "Apply static cancellation reply and refresh",
       "checked_outcome": "Cancelled service retained in history; room stays confirmed",
       "comparison": "A prewritten hotel decision ends one service. The public desk example stops at a message requesting cancellation.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Choose breakfast mornings",
@@ -160,6 +180,8 @@
       "action": "Edit breakfast mornings through the business form",
       "checked_outcome": "Both in-stay dates are ready to save",
       "comparison": "Mews shows a date checklist in a staff table-booking workflow. Compare the individual date controls only. StayReady lets guests choose breakfast mornings at the hotel.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "Mews",
         "source": "manual/mews.png",
@@ -174,7 +196,8 @@
       "action": "Apply the prewritten partial reply and click Refresh",
       "checked_outcome": "Request lists both dates; hotel reply explicitly confirms 2 December only",
       "comparison": "The hotel covers one of the two requested dates. A date picker alone cannot evidence a partial reply.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Confirmed breakfast",
@@ -183,7 +206,8 @@
       "action": "Open confirmed arrangements",
       "checked_outcome": "Breakfast commitment covers 2 December; 3 December is not included",
       "comparison": "The arrangement covers the granted date. This is the result of the simulated partial reply.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Remove a preference",
@@ -192,7 +216,8 @@
       "action": "Clear the local need and reload",
       "checked_outcome": "No current requirement is saved; the hotel’s 2 December promise remains visible",
       "comparison": "The simulation keeps a hotel commitment when the guest removes a local preference.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Sharing denied",
@@ -201,7 +226,8 @@
       "action": "Preview after trusted source grant revocation",
       "checked_outcome": "Hotel disclosure denied; no request created",
       "comparison": "The linked App has withdrawn permission to share information. This policy is specific to the sandbox.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Replace a companion",
@@ -210,6 +236,8 @@
       "action": "Open Change companion at 390 × 844",
       "checked_outcome": "The guest change and existing service implications can be checked before confirming",
       "comparison": "HotelBuddy shows the Replace control and a confirmation step in the third phone panel. StayReady identifies the guest change and its effects on existing arrangements.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "HotelBuddy",
         "source": "manual/hotelbuddy-profile.jpg",
@@ -224,7 +252,8 @@
       "action": "Change companion and reload",
       "checked_outcome": "Sam Rivera now staying; confirmed booking unchanged",
       "comparison": "The booking and headcount stay constant. Existing service arrangements retain their original beneficiaries.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Hotel declines a request",
@@ -233,7 +262,8 @@
       "action": "Apply the prewritten provider refusal and refresh",
       "checked_outcome": "Hotel declined and the exact reason are visible; the room and original access arrangement remain unchanged",
       "comparison": "The fixture supplies a refusal and preserves the room reservation.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Find a conversation",
@@ -242,6 +272,8 @@
       "action": "Open Requests & replies",
       "checked_outcome": "The latest refusal, service shortcuts, arrangements and activity are reachable from the hotel inbox",
       "comparison": "The NOT A HOTEL guide opens concierge chat from the relevant reservation. StayReady groups service threads within one booking and links to activity and arrangements.",
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn.",
       "visual_only": {
         "vendor": "NOT A HOTEL",
         "source": "manual/nah-concierge.png",
@@ -256,7 +288,8 @@
       "action": "Review the later access window",
       "checked_outcome": "The current 15:00 arrangement remains separate from the proposed 19:00 start",
       "comparison": "Review a proposed 19:00 start alongside the existing 15:00 arrangement.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Hotel accepts the change",
@@ -265,7 +298,8 @@
       "action": "Refresh after the approved change",
       "checked_outcome": "The hotel approved 19:00 and the earlier 15:00 terms are historical",
       "comparison": "The route starts at 19:00. The previous terms remain available for context.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Hotel declines cancellation",
@@ -274,7 +308,8 @@
       "action": "Read the declined cancellation on a phone",
       "checked_outcome": "The 19:00 service is still booked",
       "comparison": "The 19:00 arrangement remains active when the cancellation is declined.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Breakfast dates on mobile",
@@ -283,7 +318,8 @@
       "action": "Read a one-morning confirmation for two requested dates",
       "checked_outcome": "Only 2 December was confirmed",
       "comparison": "The guest sees which morning the hotel confirmed and which one still needs attention.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "A later cancellation succeeds",
@@ -292,7 +328,8 @@
       "action": "Refresh after acceptance of the second cancellation",
       "checked_outcome": "The hotel cancelled only step-free access and kept the room",
       "comparison": "The second cancellation is accepted. The room remains booked.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     },
     {
       "workflow": "Reopen the earlier reply",
@@ -301,7 +338,8 @@
       "action": "Reopen the earlier change after cancellation",
       "checked_outcome": "The original hotel decision, subsequent cancellation and earlier terms are all labelled",
       "comparison": "The original 19:00 approval remains in the thread. A separate notice explains the subsequent cancellation.",
-      "layout": "N/A"
+      "layout": "N/A",
+      "reason": "This guest action or outcome requires an existing reservation on Premier Inn."
     }
   ]
 }

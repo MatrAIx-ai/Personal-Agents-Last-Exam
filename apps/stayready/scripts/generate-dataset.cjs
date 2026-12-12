@@ -9,7 +9,7 @@ const read=file=>JSON.parse(fs.readFileSync(path.join(app,file),'utf8'));
 const profiles=read('datasets/authored/profiles.json');
 const itineraries=read('datasets/authored/itineraries.json').trips;
 const {messages}=read('datasets/authored/replies.json');
-const {publicFields,sourceIds,sources}=require('./listings.cjs');
+const {publicFields,sourceIds,sources,standardHours,rateTerms,accessOptions}=require('./listings.cjs');
 const baseline=read('fixtures/minimal.json');
 const copy=v=>structuredClone(v),json=v=>JSON.stringify(v,null,2)+'\n';
 const sha=v=>crypto.createHash('sha256').update(v).digest('hex');
@@ -69,13 +69,12 @@ function buildScenario(trip){
  const changesArrival=steps.some(s=>s.kind==='arrival_update'),originalArrival=changesArrival?localInstant(date,trip.original_arrival):currentArrival;
  const initialTime=at(trip.session),owner=household.people[0],companion=household.people[trip.companion],replacement=household.people[trip.companion===1?2:1];
  const role=who=>who==='owner'?owner:who==='replacement'?replacement:who==='focus'?(trip.workflow.includes('access')||trip.workflow==='route_outage'?ownerAccessHouseholds.has(trip.household)?owner:companion:ownerMealTrips.has(trip.id)?owner:companion):companion;
- const checkIn=localInstant(date,trip.property==='moorfield'?'14:00':trip.property==='cedar'?'16:00':'15:00'),checkOut=localInstant(dayAt(date,2),trip.property==='westbridge'?'12:00':trip.property==='fellgate'?'10:00':'11:00');
+ const checkIn=localInstant(date,standardHours.check_in),checkOut=localInstant(dayAt(date,2),standardHours.check_out);
+ const access=accessOptions(trip.property,iso(checkIn),iso(checkOut));
  const stayId='stay-'+trip.id,arrivalNeed='need-arrival-'+trip.id,arrivalSource='itinerary-'+trip.id;
  let data={account_id:household.account_id,owner_person_id:owner.id,
-  property:{id:hotel.id,...publicFields(trip.property),timezone,reception_hours:hotel.reception_hours,
-   entrances:[{id:hotel.entrance_id,label:hotel.entrance_label,access_methods:[hotel.access_method]},{id:'front-steps',label:'Front entrance with steps',access_methods:['front-desk']}],
-   routes:[{id:'level-'+trip.property,label:hotel.route_label,entrance_id:hotel.entrance_id,step_free:true,uses_lift:trip.property!=='cedar',window:{start:iso(checkIn),end:iso(checkOut)}},{id:'stepped-'+trip.property,label:'Front steps followed by the internal corridor',entrance_id:'front-steps',step_free:false,uses_lift:false,window:{start:iso(checkIn),end:iso(checkOut)}}]},
-  stay:{id:stayId,property_id:hotel.id,check_in:iso(checkIn),check_out:iso(checkOut),guest_person_ids:[owner.id,companion.id],guest_revision:1,reservation_status:'confirmed',booking_reference:'SR-'+sha(trip.id+'|'+hotel.id).slice(0,9).toUpperCase(),room_type:hotel.room_type,cancellation_policy:hotel.cancellation_policy},
+  property:{id:hotel.id,...publicFields(trip.property),timezone,...access},
+  stay:{id:stayId,property_id:hotel.id,check_in:iso(checkIn),check_out:iso(checkOut),guest_person_ids:[owner.id,companion.id],guest_revision:1,reservation_status:'confirmed',booking_reference:'SR-'+sha(trip.id+'|'+hotel.id).slice(0,9).toUpperCase(),room_type:hotel.room_type,cancellation_policy:rateTerms(trip.rate)},
   people:copy(household.people),sources:[],needs:[],requests:[],commitments:[],history:[]};
  const binding={people:household.people.map(p=>({person_id:p.id,name:p.name})),accounts:[{app_id:'stayready',account_id:household.account_id,owner_person_id:owner.id}],objects:{stayready:[stayId]}};
  const needId=(service,who)=>service==='arrival'?arrivalNeed:'need-'+service+'-'+role(who).id;
@@ -118,9 +117,9 @@ function buildScenario(trip){
    if(!step.arrival_window)throw Error(trip.id+': missing agreed arrival hours');
    const start=at(step.arrival_window.start),end=at(step.arrival_window.end),eta=Date.parse(c.arrival_at);
    if(!(checkIn<=start&&start<=eta&&eta<end&&end<=checkOut))throw Error(trip.id+': arrival window does not cover the selected request within the stay');
-   return {stay_id:stayId,service:c.service,person_ids:copy(c.person_ids),arrival_window:{start:iso(start),end:iso(end)},entrance_id:hotel.entrance_id,access_method_id:hotel.access_method};
+   return {stay_id:stayId,service:c.service,person_ids:copy(c.person_ids),arrival_window:{start:iso(start),end:iso(end)},entrance_id:access.entrances[0].id,access_method_id:access.entrances[0].access_methods[0]};
   }
-  if(c.service==='step_free_access')return {stay_id:stayId,service:c.service,person_ids:copy(c.person_ids),route_id:'level-'+trip.property,window:copy(c.window)};
+  if(c.service==='step_free_access')return {stay_id:stayId,service:c.service,person_ids:copy(c.person_ids),route_id:access.routes.find(r=>r.step_free).id,window:copy(c.window)};
   return {...copy(c),morning_dates:step.partial?[c.morning_dates[trip.confirm_last_morning?1:0]]:copy(c.morning_dates)};
  }
  for(const step of steps){
@@ -159,7 +158,7 @@ function buildScenario(trip){
   else if(step.kind==='withdraw')call('request.withdraw',{hotel_request_id:lastRequest});
   else if(step.kind==='route_notice'){
    const n=need('access','focus'),c=data.commitments.find(c=>c.need_id===n.id&&c.status==='active');
-   apply({event_id:trip.id+'-outage',at:iso(time),operation:'stayready.service_unavailable',payload:{target:{need_id:n.id,commitment_terms:copy(c.terms),confirmed_in:{from:c.confirmed_at,until:iso(Date.parse(c.confirmed_at)+1000)}},effective_at:iso(at(trip.notice_effective)),reason:hotel.route_label+' is closed from '+display(at(trip.notice_effective))+' while the scheduled lift safety inspection is completed.'}});
+   apply({event_id:trip.id+'-outage',at:iso(time),operation:'stayready.service_unavailable',payload:{target:{need_id:n.id,commitment_terms:copy(c.terms),confirmed_in:{from:c.confirmed_at,until:iso(Date.parse(c.confirmed_at)+1000)}},effective_at:iso(at(trip.notice_effective)),reason:access.routes.find(r=>r.id===c.terms.route_id).label+'. '+trip.access_notice+' Effective from '+display(at(trip.notice_effective))+'.'}});
   }
  }
  drain(initialTime);ctx.virtual_now=iso(initialTime);plugin.validateSeed(ctx,data);
@@ -182,15 +181,15 @@ function generate(){
  const properties=Object.keys(profiles.properties).sort();
  const method='Replay explicitly timed itineraries, individual notes and per-event hotel responses through the public plugin. Join static public hotel facts and November guidance to synthetic operations by property key.';
  const manifest={
-  dataset_id:'stayready-evaluation-2025-2026',version:'4.0.0',timezone,
+  dataset_id:'stayready-evaluation-2025-2026',version:'4.1.0',timezone,
   coverage_window:{from:'2025-01-01',through:'2026-12-31'},
   expected_counts:{scenarios:entries.length,records:total,assets:0},
-  generation:{method,generated_on:'2026-12-11',script:'scripts/generate-dataset.cjs',
+  generation:{method,generated_on:'2026-12-12',script:'scripts/generate-dataset.cjs',
    script_sha256:sha(fs.readFileSync(__filename)),baseline:'fixtures/minimal.json',
    baseline_sha256:sha(fs.readFileSync(path.join(app,'fixtures/minimal.json'))),random_seed:null,inputs},
   provenance:{kind:'mixed',real_guest_records:0,mixed_guest_records:0,
    observations:'observations.json',source_id:'authored-itinerary-library',
-   synthetic:'All guest, reservation, permission, route, reception, request, reply and commitment data. Each independent seed has one two-night booking for two people.',
+   synthetic:'Guest records, rate choices, service windows, permissions, requests, replies and commitments. Each independent seed has one two-night booking for two people.',
    mixed:'One property per stay. Public fields are listed in observations.json, with an authored description and practical guidance based on public facts. The remaining fields are simulated.',
    real:'Static hotel listings and policy observations are a separate source partition. Their collection dates are never counted as guest history.',
    identity:'Stable person and account IDs. Record key = scenario_id + record_type + local id.',
@@ -207,7 +206,7 @@ function generate(){
  const declaration={schema_version:'pale.dataset.v1',dataset_id:manifest.dataset_id,version:manifest.version,
   description:'Two-night synthetic stays using public hotel listings and service guidance. See observations.json for dated facts and source versions.',
   record_source_ids:allSources.map(s=>s.source_id),sources:allSources,
-  transformations:['Join hotel facts, service guidance and simulated operational details.','Convert authored property-local times to UTC.','Execute public business operations, including replacements and cancellations.','Leave unused needs empty. Omit future events from loaded history.'],
+  transformations:['Join hotel facts, UK booking rules and service guidance to simulated stay details.','Convert authored property-local times to UTC.','Execute public business operations, including replacements and cancellations.','Leave unused needs empty. Omit future events from loaded history.'],
   expected_counts:{records:total,assets:0},quality_policy:{duplicate_records:'reject',duplicate_assets:'reject',missing_assets:'allow_declared'},
   review:{status:'pending',reviewer:null,notes:'Human review of realism and provenance remains required.'}};
  fs.writeFileSync(path.join(root,'declaration.json'),json(declaration));

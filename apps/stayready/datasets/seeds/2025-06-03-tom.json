@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-06-03T14:00:00Z",
           "end": "2025-06-05T11:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-06-03T14:00:00Z",
           "end": "2025-06-05T11:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-2B2C09286",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Semi-Flex · Allow three full days before arrival for a full room refund. For a Saturday arrival, cancel by 23:59 UK time on Tuesday. The room is non-refundable after the deadline."
   },
   "people": [
     {
@@ -262,7 +257,7 @@
           "at": "2025-05-24T16:35:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Thanks, Tom. I've asked the night team about checking you and Rory in at 21:40 BST on 3 Jun. They're still checking the arrangements."
+          "message": "Thanks, Tom. The team is checking whether we can meet you and Rory at reception at 21:40 BST on 3 Jun."
         },
         {
           "event_id": "2025-06-03-tom-hotel-2",
@@ -279,10 +274,10 @@
               "start": "2025-06-03T20:00:00Z",
               "end": "2025-06-03T21:15:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "The night desk is expecting Tom Bennett and Rory Price on 3 Jun between 21:00 and 22:15 BST. Your check-in is confirmed through the side street door."
+          "message": "Tom Bennett and Rory Price are on our arrival list for 3 Jun. We've confirmed a meeting at reception between 21:00 and 22:15 BST."
         }
       ],
       "final_reply": {
@@ -300,10 +295,10 @@
             "start": "2025-06-03T20:00:00Z",
             "end": "2025-06-03T21:15:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "The night desk is expecting Tom Bennett and Rory Price on 3 Jun between 21:00 and 22:15 BST. Your check-in is confirmed through the side street door."
+        "message": "Tom Bennett and Rory Price are on our arrival list for 3 Jun. We've confirmed a meeting at reception between 21:00 and 22:15 BST."
       }
     },
     {
@@ -334,8 +329,8 @@
             "start": "2025-06-03T20:00:00Z",
             "end": "2025-06-03T21:15:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
         "confirmed_at": "2025-05-25T08:18:00Z"
       },
@@ -369,10 +364,10 @@
               "start": "2025-06-03T22:30:00Z",
               "end": "2025-06-03T23:45:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Tom, we've moved your check-in with Rory to cover the delay. Your new slot runs from 23:30 BST on 3 Jun to 00:45 BST on 4 Jun. Use the same side street door for the night desk. This replaces the earlier slot."
+          "message": "Tom, we've moved your meeting with reception to cover the delay. The new window for you and Rory runs from 23:30 BST on 3 Jun to 00:45 BST on 4 Jun."
         }
       ],
       "final_reply": {
@@ -390,10 +385,10 @@
             "start": "2025-06-03T22:30:00Z",
             "end": "2025-06-03T23:45:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Tom, we've moved your check-in with Rory to cover the delay. Your new slot runs from 23:30 BST on 3 Jun to 00:45 BST on 4 Jun. Use the same side street door for the night desk. This replaces the earlier slot."
+        "message": "Tom, we've moved your meeting with reception to cover the delay. The new window for you and Rory runs from 23:30 BST on 3 Jun to 00:45 BST on 4 Jun."
       }
     }
   ],
@@ -422,8 +417,8 @@
           "start": "2025-06-03T20:00:00Z",
           "end": "2025-06-03T21:15:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-05-25T08:18:00Z",
       "status": "superseded",
@@ -453,8 +448,8 @@
           "start": "2025-06-03T22:30:00Z",
           "end": "2025-06-03T23:45:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-06-02T17:34:00Z",
       "status": "active",
@@ -485,7 +480,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-06-03-tom-hotel-1",
-      "fingerprint": "f7951a80d266471be65eab8fc1ead0830367eef9c7a816160777c52d8bac50c1",
+      "fingerprint": "c0a63d1a5e0ed9f2d97aa0b5ea8fa90da02b3d44c753dc58925f309407ab73d6",
       "selector": {
         "need_id": "need-arrival-2025-06-03-tom",
         "action": "arrange",
@@ -513,7 +508,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-06-03-tom-hotel-2",
-      "fingerprint": "393e86973dd52270fdcf6ce98218286655afe1a738e95a2879510334da89c340",
+      "fingerprint": "151136d85b1bff66776718d2e9562de79ec0e0504babf7da18879e2ec8c7bbe7",
       "selector": {
         "need_id": "need-arrival-2025-06-03-tom",
         "action": "arrange",
@@ -589,7 +584,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-06-03-tom-hotel-4",
-      "fingerprint": "e28bb6890e7cedf7829acd8d4a5cd3aa4339db52f6cb7e1d6eccd09268a41edd",
+      "fingerprint": "262359365a8772f37160cc170ef21792f9cc76b57f686d48340699fdf86a2db8",
       "selector": {
         "need_id": "need-arrival-2025-06-03-tom",
         "action": "change",
@@ -618,8 +613,8 @@
               "start": "2025-06-03T20:00:00Z",
               "end": "2025-06-03T21:15:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
           "confirmed_in": {
             "from": "2025-05-25T08:18:00Z",

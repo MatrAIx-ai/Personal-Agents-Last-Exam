@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "By Exeter St Davids station on Bonhay Road, west of the cathedral.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 08:00–22:00; an evening host can meet confirmed late arrivals.",
     "entrances": [
       {
-        "id": "court-door",
-        "label": "Courtyard reception door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "evening-host"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-lantern",
-        "label": "Level courtyard entrance and internal lift",
-        "entrance_id": "court-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-07-29T14:00:00Z",
-          "end": "2025-07-31T10:00:00Z"
-        }
+          "end": "2025-07-31T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-lantern",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-07-29T14:00:00Z",
-          "end": "2025-07-31T10:00:00Z"
-        }
+          "end": "2025-07-31T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-07-29-farah",
     "property_id": "property-lantern",
     "check_in": "2025-07-29T14:00:00Z",
-    "check_out": "2025-07-31T10:00:00Z",
+    "check_out": "2025-07-31T11:00:00Z",
     "guest_person_ids": [
       "person-farah-1",
       "person-farah-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-7BF35FF00",
     "room_type": "Double room",
-    "cancellation_policy": "This room rate is non-refundable after booking. Changing a service request does not cancel the room."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -272,10 +267,10 @@
               "start": "2025-07-29T21:30:00Z",
               "end": "2025-07-29T22:00:00Z"
             },
-            "entrance_id": "court-door",
-            "access_method_id": "evening-host"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Farah and Nadia, come straight to the courtyard reception door on 29 Jul. The evening host has agreed to meet you there between 22:30 and 23:00 BST."
+          "message": "Farah and Nadia, you're on our list for 29 Jul. A member of the reception team will meet you between 22:30 and 23:00 BST."
         }
       ],
       "final_reply": {
@@ -293,10 +288,10 @@
             "start": "2025-07-29T21:30:00Z",
             "end": "2025-07-29T22:00:00Z"
           },
-          "entrance_id": "court-door",
-          "access_method_id": "evening-host"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Farah and Nadia, come straight to the courtyard reception door on 29 Jul. The evening host has agreed to meet you there between 22:30 and 23:00 BST."
+        "message": "Farah and Nadia, you're on our list for 29 Jul. A member of the reception team will meet you between 22:30 and 23:00 BST."
       }
     }
   ],
@@ -325,8 +320,8 @@
           "start": "2025-07-29T21:30:00Z",
           "end": "2025-07-29T22:00:00Z"
         },
-        "entrance_id": "court-door",
-        "access_method_id": "evening-host"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-07-27T07:17:00Z",
       "status": "active",
@@ -357,7 +352,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-07-29-farah-hotel-1",
-      "fingerprint": "f209d2c887f5f8da2e5980f8585643710beeb1bc7efd9ec5508515b8274a0f05",
+      "fingerprint": "0369c0c361a217192784e6cde2e80d409ea115adc1c1b5eb7a8ce44fabeb6cf4",
       "selector": {
         "need_id": "need-arrival-2025-07-29-farah",
         "action": "arrange",

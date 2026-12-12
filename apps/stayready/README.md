@@ -2,7 +2,7 @@
 
 StayReady prepares a fixed two-night, two-person hotel stay. It separates a traveler's current needs, requests sent to the hotel, and immutable hotel commitments. The three supported services are late arrival, step-free access and breakfast. Each run has one property, one reservation and two current guests. The baseline uses the public listing for Premier Inn London King's Cross.
 
-**The stay is fictional.** Names, addresses, local maps, published amenities and review aggregates identify real buildings. The booking, guests, opening hours, accessible routes, entry instructions, meals, outages and desk correspondence are simulated for this exercise. The App has no connection to the hotel or its reservation system. Do not rely on a scenario for travel, access or dietary arrangements. The [source ledger](datasets/observations.json) dates each observation, and the [notices](NOTICES.md) cover attribution.
+**The stay is fictional.** Names, addresses, local maps, published amenities and review aggregates identify real buildings. Published UK rules supply 24-hour reception, 15:00 check-in, noon check-out and room cancellation terms. The individual booking, rate selection, guests, assistance windows, meals and replies are simulated. See [property and rate sources](evidence/data/record-kinds.md). The App has no connection to the hotel or its reservation system. Do not rely on a scenario for travel, access or dietary arrangements. The [source ledger](datasets/observations.json) dates each observation, and the [notices](NOTICES.md) cover attribution.
 
 This implements [PR #44](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44), under the [approved proposal](../../proposals/environment/stayready.md). The approval was recorded for `8186a72bd0a5d2f837476db163ab75e36ed61233` by Chenngzz. The proposal is preserved; implementation evidence and additions from the newer submission policy are recorded in [the evidence index](evidence/README.md).
 
@@ -27,7 +27,7 @@ node runtime/web/server.cjs --app stayready --registry apps/stayready/web.regist
 
 Use the URL printed by the Host. The package-owned [web registry](web.registry.json) starts at `2026-12-01T18:00:00Z` and pins StayReady 0.1.0 with paths relative to the package. GUI startup needs only `apps/stayready/` and the pinned `runtime/`, with no repository-root registry or package.json. Contacts/Notes are needed only for the optional integration demonstration. The clock makes the baseline November 30 source observations readable. All local state is disposable; do not put real guest data in these examples.
 
-A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `40393ae` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
+A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `ee1be4b` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
 
 App-only checks need neither Core nor sibling Apps:
 
@@ -49,6 +49,12 @@ MCP, dependency and dataset drivers accept `PALE_RUNTIME_ROOT=/absolute/path/to/
 The full [delivery reproduction](evidence/README.md#reproduce-the-delivery) copies only the package, runtime and declared participants to a fresh directory before executing its verifiers, MCP flows and actual browser controls. Retained reports are under `evidence/runs/`; their manifest inventories every tested input and artifact without a circular self-hash.
 
 The GUI declaration's top-level `implemented` reference surface retains audience `reviewer` and entrypoint `#example`: those values are required by public runtime 1.6.0's `runtime/core/contribution.cjs` loader, even though its JSON schema allows a broader audience. The separately implemented `pale.web` extension declares the actual `agent`/`user` browser page and public Host above. Changing the top-level audience to `agent` fails package loading; StayReady does not alter that shared runtime restriction.
+
+## Hotel facts and service arrangements
+
+For the UK stays here, tell reception ahead of an arrival after 23:00. A late-arrival request arranges a personal meeting at reception. A refusal concerns that meeting. The desk remains open 24 hours and the room stays booked. The selected room rate determines the displayed cancellation terms. All clocks follow London local time, including the daylight-saving transition.
+
+The property record still carries two service options for matching commitments. A `published_access` entry can describe verified features. The York Way listing uses visitor-reported ramp and lift information. A `guest_request` entry represents an assistance requirement or ordinary arrival. Its time window covers the stay. An unknown lift or step status is null. A step-free requirement alone does not establish an accessible building. Only a matching provider event can confirm the arrangement for a guest. Public identifiers used for matching are local to this App.
 
 ## User workflow and authority
 
@@ -117,10 +123,10 @@ The [dataset manifest](datasets/manifest.json), [coverage report](datasets/cover
 
 Separately, [six small F1–F6 fixtures](fixtures/scenarios/README.md) each retain two plugin-generated request/reply histories and six fixed event inputs. Their reference, no-action and incorrect executions check business consequences and include ordered replay. An unchanged, already-covered F3 case correctly requires no new hotel request. These fixtures are distinct from the 96 monthly seeds and are not silently added to the dataset's record/date totals.
 
-The evaluation dataset joins the public November 26 service observations and eight real property listings to 96 simulated stays. There are 96 mixed property records and 1,888 synthetic records. The ninth listing is used by the small baseline. All dates in the coverage metric come from the scenario records. The scripts regenerate canonical hashes and verify all seeds. Public MCP loads and retrieves the same business records, including the actual listing fields. See [data coverage](evidence/data-coverage.md) and [GUI comparisons](evidence/layout/README.md).
+The evaluation dataset joins the November 26 guidance, December 12 UK rules and eight public hotel listings to 96 simulated stays. There are 96 mixed property records and 1,888 synthetic records. The ninth listing is used by the small baseline. All dates in the coverage metric come from the scenario records. The scripts regenerate canonical hashes and verify all seeds. Public MCP loads and retrieves the same business records, including the actual listing fields. See [data coverage](evidence/data-coverage.md) and [GUI comparisons](evidence/layout/README.md).
 
 ## Limits and acceptance
 
-The scope does not include booking/search, room rates, payment, inventory, flight transfers, additional nights/guests, production OAuth/deployment or a model-agent benchmark. No generic business scheduler, new runtime extension or cross-App Messaging service is added. Hotel services and public-reference alternatives still require human realism and provenance review. Automated tests and screenshots support that review; they do not constitute maintainer approval.
+The scope does not include booking/search, rate shopping or room price calculation, payment, inventory, flight transfers, additional nights/guests, production OAuth/deployment or a model-agent benchmark. No generic business scheduler, new runtime extension or cross-App Messaging service is added. Hotel services and provenance still require human realism and provenance review. Automated tests and screenshots support that review; they do not constitute maintainer approval.
 
 The [evidence index](evidence/README.md) records exact revisions, commands, separate App-only/MCP/browser/dependency/data results and unresolved acceptance items. The final review request belongs to the existing PR; only maintainers approve and merge it.

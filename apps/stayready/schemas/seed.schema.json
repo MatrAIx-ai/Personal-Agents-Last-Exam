@@ -93,10 +93,13 @@
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
               },
               "step_free": {
-                "type": "boolean"
+                "anyOf": [{"type":"boolean"}, {"type":"null"}]
+              },
+              "scope": {
+                "enum": ["published_access", "guest_request"]
               },
               "uses_lift": {
-                "type": "boolean"
+                "anyOf": [{"type":"boolean"}, {"type":"null"}]
               },
               "window": {
                 "type": "object",

@@ -26,55 +26,50 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "At Hepworth Point on Clay Pit Lane, across the road from the arena.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 06:30–23:00; garden access requires a staff meeting after 20:00.",
     "entrances": [
       {
-        "id": "garden",
-        "label": "Garden entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "staff-meeting"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-moorfield",
-        "label": "Garden ramp, wide corridor and lift",
-        "entrance_id": "garden",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
-          "start": "2026-12-21T14:00:00Z",
-          "end": "2026-12-23T11:00:00Z"
-        }
+          "start": "2026-12-21T15:00:00Z",
+          "end": "2026-12-23T12:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-moorfield",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
-          "start": "2026-12-21T14:00:00Z",
-          "end": "2026-12-23T11:00:00Z"
-        }
+          "start": "2026-12-21T15:00:00Z",
+          "end": "2026-12-23T12:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
   "stay": {
     "id": "stay-2026-12-21-priya",
     "property_id": "property-moorfield",
-    "check_in": "2026-12-21T14:00:00Z",
-    "check_out": "2026-12-23T11:00:00Z",
+    "check_in": "2026-12-21T15:00:00Z",
+    "check_out": "2026-12-23T12:00:00Z",
     "guest_person_ids": [
       "person-priya-1",
       "person-priya-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-D5933CA88",
     "room_type": "Accessible twin room",
-    "cancellation_policy": "Free room cancellation before 18:00 local time two days before arrival; the first night is charged after the deadline."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -210,8 +205,8 @@
         ],
         "functional_need": "step_free",
         "window": {
-          "start": "2026-12-21T14:00:00Z",
-          "end": "2026-12-23T11:00:00Z"
+          "start": "2026-12-21T15:00:00Z",
+          "end": "2026-12-23T12:00:00Z"
         }
       },
       "source_ids": [
@@ -276,8 +271,8 @@
         ],
         "functional_need": "step_free",
         "window": {
-          "start": "2026-12-21T14:00:00Z",
-          "end": "2026-12-23T11:00:00Z"
+          "start": "2026-12-21T15:00:00Z",
+          "end": "2026-12-23T12:00:00Z"
         }
       },
       "submitted_at": "2026-12-08T20:26:00Z",
@@ -304,7 +299,7 @@
           "at": "2026-12-09T09:18:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "We've received your message about Anil needing step-free access over 21–23 Dec. We're asking the team to check the ramp and lift before we promise the route."
+          "message": "We've received your message about Anil needing step-free access over 21–23 Dec. We're checking the arrangements with the team before we confirm."
         },
         {
           "event_id": "2026-12-21-priya-hotel-2",
@@ -316,13 +311,13 @@
             "person_ids": [
               "person-priya-2"
             ],
-            "route_id": "level-moorfield",
+            "route_id": "step-free-assistance",
             "window": {
-              "start": "2026-12-21T14:00:00Z",
-              "end": "2026-12-23T11:00:00Z"
+              "start": "2026-12-21T15:00:00Z",
+              "end": "2026-12-23T12:00:00Z"
             }
           },
-          "message": "Anil, we've arranged step-free access from 14:00 GMT on 21 Dec through to 11:00 GMT on 23 Dec. Use the garden entrance, take the ramp and follow the wide corridor to the lift."
+          "message": "Anil, we've arranged step-free assistance from 15:00 GMT on 21 Dec through to 12:00 GMT on 23 Dec. Please tell us if you need a different start time."
         }
       ],
       "final_reply": {
@@ -335,13 +330,13 @@
           "person_ids": [
             "person-priya-2"
           ],
-          "route_id": "level-moorfield",
+          "route_id": "step-free-assistance",
           "window": {
-            "start": "2026-12-21T14:00:00Z",
-            "end": "2026-12-23T11:00:00Z"
+            "start": "2026-12-21T15:00:00Z",
+            "end": "2026-12-23T12:00:00Z"
           }
         },
-        "message": "Anil, we've arranged step-free access from 14:00 GMT on 21 Dec through to 11:00 GMT on 23 Dec. Use the garden entrance, take the ramp and follow the wide corridor to the lift."
+        "message": "Anil, we've arranged step-free assistance from 15:00 GMT on 21 Dec through to 12:00 GMT on 23 Dec. Please tell us if you need a different start time."
       }
     },
     {
@@ -391,10 +386,10 @@
               "start": "2026-12-21T21:30:00Z",
               "end": "2026-12-21T22:10:00Z"
             },
-            "entrance_id": "garden",
-            "access_method_id": "staff-meeting"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Priya, we've agreed a meeting time of 21:30 to 22:10 GMT on 21 Dec for you and Anil. One of our staff will meet you by the garden entrance."
+          "message": "Priya, we've agreed a meeting time of 21:30 to 22:10 GMT on 21 Dec for you and Anil. Someone will meet you at reception."
         }
       ],
       "final_reply": {
@@ -412,10 +407,10 @@
             "start": "2026-12-21T21:30:00Z",
             "end": "2026-12-21T22:10:00Z"
           },
-          "entrance_id": "garden",
-          "access_method_id": "staff-meeting"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Priya, we've agreed a meeting time of 21:30 to 22:10 GMT on 21 Dec for you and Anil. One of our staff will meet you by the garden entrance."
+        "message": "Priya, we've agreed a meeting time of 21:30 to 22:10 GMT on 21 Dec for you and Anil. Someone will meet you at reception."
       }
     }
   ],
@@ -432,8 +427,8 @@
         ],
         "functional_need": "step_free",
         "window": {
-          "start": "2026-12-21T14:00:00Z",
-          "end": "2026-12-23T11:00:00Z"
+          "start": "2026-12-21T15:00:00Z",
+          "end": "2026-12-23T12:00:00Z"
         }
       },
       "terms": {
@@ -442,10 +437,10 @@
         "person_ids": [
           "person-priya-2"
         ],
-        "route_id": "level-moorfield",
+        "route_id": "step-free-assistance",
         "window": {
-          "start": "2026-12-21T14:00:00Z",
-          "end": "2026-12-23T11:00:00Z"
+          "start": "2026-12-21T15:00:00Z",
+          "end": "2026-12-23T12:00:00Z"
         }
       },
       "confirmed_at": "2026-12-11T14:38:00Z",
@@ -476,8 +471,8 @@
           "start": "2026-12-21T21:30:00Z",
           "end": "2026-12-21T22:10:00Z"
         },
-        "entrance_id": "garden",
-        "access_method_id": "staff-meeting"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-12-20T08:52:00Z",
       "status": "active",
@@ -508,7 +503,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-12-21-priya-hotel-1",
-      "fingerprint": "bbbef96063e657905b6e209f4b09179165ba27355345a58235c45884b467caf4",
+      "fingerprint": "2ec7777a5b7e851e0fe6be6d12203f530e355c1cd0ec9014ed1d4b55f8670903",
       "selector": {
         "need_id": "need-access-person-priya-2",
         "action": "arrange",
@@ -520,8 +515,8 @@
           ],
           "functional_need": "step_free",
           "window": {
-            "start": "2026-12-21T14:00:00Z",
-            "end": "2026-12-23T11:00:00Z"
+            "start": "2026-12-21T15:00:00Z",
+            "end": "2026-12-23T12:00:00Z"
           }
         },
         "submitted_in": {
@@ -539,7 +534,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-12-21-priya-hotel-2",
-      "fingerprint": "c7444c0c8ac8d37521e6d2501aa0aec7789f7942df476eb38c68e93b8cf1b090",
+      "fingerprint": "f1116e8b93d133e4d6b046ce65aad7d992d6aaab6d46ec1c1c0fa53c84edd0bd",
       "selector": {
         "need_id": "need-access-person-priya-2",
         "action": "arrange",
@@ -551,8 +546,8 @@
           ],
           "functional_need": "step_free",
           "window": {
-            "start": "2026-12-21T14:00:00Z",
-            "end": "2026-12-23T11:00:00Z"
+            "start": "2026-12-21T15:00:00Z",
+            "end": "2026-12-23T12:00:00Z"
           }
         },
         "submitted_in": {
@@ -589,7 +584,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-12-21-priya-hotel-3",
-      "fingerprint": "fa274fc906ea9d5fad4e3644e658a0c1e65ca14579a57829b0dfd1b2d7b0b250",
+      "fingerprint": "a4ba09e8a6dec37e3e1d96d27a2f27c67a753bdb5432237d099d19c7abd9d255",
       "selector": {
         "need_id": "need-arrival-2026-12-21-priya",
         "action": "arrange",

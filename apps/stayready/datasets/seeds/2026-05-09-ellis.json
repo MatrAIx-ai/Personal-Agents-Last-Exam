@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On the South Bank near Waterloo station and the London Eye.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–22:30; the night bell is staffed by arrangement.",
     "entrances": [
       {
-        "id": "riverside",
-        "label": "Riverside entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-bell"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-birch",
-        "label": "Riverside level corridor and platform lift",
-        "entrance_id": "riverside",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-05-09T14:00:00Z",
-          "end": "2026-05-11T10:00:00Z"
-        }
+          "end": "2026-05-11T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-birch",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-05-09T14:00:00Z",
-          "end": "2026-05-11T10:00:00Z"
-        }
+          "end": "2026-05-11T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2026-05-09-ellis",
     "property_id": "property-birch",
     "check_in": "2026-05-09T14:00:00Z",
-    "check_out": "2026-05-11T10:00:00Z",
+    "check_out": "2026-05-11T11:00:00Z",
     "guest_person_ids": [
       "person-ellis-1",
       "person-ellis-3"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-6E0C4E494",
     "room_type": "Standard twin room",
-    "cancellation_policy": "Free room cancellation until 18:00 local time two days before check-in; thereafter the first night is non-refundable."
+    "cancellation_policy": "Semi-Flex · Allow three full days before arrival for a full room refund. For a Saturday arrival, cancel by 23:59 UK time on Tuesday. The room is non-refundable after the deadline."
   },
   "people": [
     {
@@ -288,7 +283,7 @@
           "at": "2026-05-03T07:42:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "We're checking with the two teams covering breakfast on 10 and 11 May. Ellis, we've passed on your request for porridge with oat milk to both."
+          "message": "Ellis, we've passed your request for porridge with oat milk to the kitchen. We'll get back to you about 10 and 11 May."
         },
         {
           "event_id": "2026-05-09-ellis-hotel-2",
@@ -305,7 +300,7 @@
             ],
             "meal_request": "Porridge with oat milk"
           },
-          "message": "Ellis, an outside caterer is running breakfast on Sun 10 May, so we can't confirm your order for then. Porridge with oat milk is booked for Mon 11 May with our own kitchen."
+          "message": "Ellis, we can't guarantee oat milk for Sun 10 May. Porridge with oat milk is booked for Mon 11 May, so we've only marked that morning as confirmed."
         }
       ],
       "final_reply": {
@@ -323,7 +318,7 @@
           ],
           "meal_request": "Porridge with oat milk"
         },
-        "message": "Ellis, an outside caterer is running breakfast on Sun 10 May, so we can't confirm your order for then. Porridge with oat milk is booked for Mon 11 May with our own kitchen."
+        "message": "Ellis, we can't guarantee oat milk for Sun 10 May. Porridge with oat milk is booked for Mon 11 May, so we've only marked that morning as confirmed."
       }
     }
   ],
@@ -384,7 +379,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-05-09-ellis-hotel-1",
-      "fingerprint": "89fba4a07dcc92660ada2887b5d3a1d539c3d06219228be4258df3f50098cd77",
+      "fingerprint": "33d7b2a2858047ed20502e27c1286e86a499e162d6b1e3f29b860dcddfde6f58",
       "selector": {
         "need_id": "need-breakfast-person-ellis-1",
         "action": "arrange",
@@ -415,7 +410,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-05-09-ellis-hotel-2",
-      "fingerprint": "13709996e834803aba8df9f228780e603023df9526c689ce50e2665c998d2b6c",
+      "fingerprint": "010802d531c91430348193af97ce245e8dc22dae6c25d7376df5cbe14240d87f",
       "selector": {
         "need_id": "need-breakfast-person-ellis-1",
         "action": "arrange",

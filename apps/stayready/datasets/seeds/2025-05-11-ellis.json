@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On the South Bank near Waterloo station and the London Eye.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–22:30; the night bell is staffed by arrangement.",
     "entrances": [
       {
-        "id": "riverside",
-        "label": "Riverside entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-bell"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-birch",
-        "label": "Riverside level corridor and platform lift",
-        "entrance_id": "riverside",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-05-11T14:00:00Z",
-          "end": "2025-05-13T10:00:00Z"
-        }
+          "end": "2025-05-13T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-birch",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-05-11T14:00:00Z",
-          "end": "2025-05-13T10:00:00Z"
-        }
+          "end": "2025-05-13T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-05-11-ellis",
     "property_id": "property-birch",
     "check_in": "2025-05-11T14:00:00Z",
-    "check_out": "2025-05-13T10:00:00Z",
+    "check_out": "2025-05-13T11:00:00Z",
     "guest_person_ids": [
       "person-ellis-1",
       "person-ellis-3"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-36DD3B13E",
     "room_type": "Standard twin room",
-    "cancellation_policy": "Free room cancellation until 18:00 local time two days before check-in; thereafter the first night is non-refundable."
+    "cancellation_policy": "Non-Flex · No cancellation, refund or date change for this room rate."
   },
   "people": [
     {
@@ -391,10 +386,10 @@
               "start": "2025-05-11T20:45:00Z",
               "end": "2025-05-11T22:30:00Z"
             },
-            "entrance_id": "riverside",
-            "access_method_id": "night-bell"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Ellis and Kit, please ring the night bell at the Riverside entrance when you arrive on 11 May. We've arranged entry for you both from 21:45 to 23:30 BST."
+          "message": "Ellis and Kit, your meeting with the reception team is booked for 11 May between 21:45 and 23:30 BST. Please tell us if the train times change."
         }
       ],
       "final_reply": {
@@ -412,10 +407,10 @@
             "start": "2025-05-11T20:45:00Z",
             "end": "2025-05-11T22:30:00Z"
           },
-          "entrance_id": "riverside",
-          "access_method_id": "night-bell"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Ellis and Kit, please ring the night bell at the Riverside entrance when you arrive on 11 May. We've arranged entry for you both from 21:45 to 23:30 BST."
+        "message": "Ellis and Kit, your meeting with the reception team is booked for 11 May between 21:45 and 23:30 BST. Please tell us if the train times change."
       }
     }
   ],
@@ -476,8 +471,8 @@
           "start": "2025-05-11T20:45:00Z",
           "end": "2025-05-11T22:30:00Z"
         },
-        "entrance_id": "riverside",
-        "access_method_id": "night-bell"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-05-10T17:26:00Z",
       "status": "active",
@@ -589,7 +584,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-05-11-ellis-hotel-3",
-      "fingerprint": "bdc6126f735ed21c32b9dc3eafc358481b821d2450577b6319d2bcb0b41c6009",
+      "fingerprint": "bcf9ec684c7a1fb83fe59d1f5c98cf614742284babd673b3941cc64aab2e7251",
       "selector": {
         "need_id": "need-arrival-2025-05-11-ellis",
         "action": "arrange",

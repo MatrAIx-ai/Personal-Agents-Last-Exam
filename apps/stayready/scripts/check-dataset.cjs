@@ -38,7 +38,7 @@ function weekendBetween(a,b){for(let t=Date.parse(day(a)+'T12:00:00Z');t<=Date.p
 const {messages}=read(path.join(root,'authored/replies.json'));
 const {publicFields,sourceIds}=require('./listings.cjs');
 const observations=read(path.join(root,'observations.json'));
-const publicRecords=[...Object.values(observations.guidance),...Object.values(observations.listings)];
+const publicRecords=[...Object.values(observations.guidance),...Object.values(observations.policies),...Object.values(observations.listings)];
 const publicMonths={};
 for(const item of publicRecords){
  assert.equal(item.kind,'real');assert.match(item.url,/^https:/);
@@ -47,6 +47,14 @@ for(const item of publicRecords){
  if(item.artifacts)for(const artifact of item.artifacts)assert.equal(sha(fs.readFileSync(path.join(app,artifact.file))),artifact.sha256);
  else assert.equal(sha(JSON.stringify(item.facts)),item.normalized_facts_sha256);
 }
+// Check-in month describes the simulated stay. Public observations have
+// their own dates, regardless of how many times a listing is reused.
+const policyAudit={
+ status:'UK reference rules applied to simulated stays, no historical rate or room inventory claim',
+ sources:Object.fromEntries(publicRecords.map(item=>[item.source_id,{url:item.url,observed:item.collected_on}])),
+ by_check_in_month:{},scenarios:[]
+};
+const rates=observations.policies.rates.facts;
 const seenMessages=new Set();
 function checkMessage(id,text){
  assert.equal(messages[id],text,id);assert(!seenMessages.has(id));seenMessages.add(id);
@@ -61,6 +69,18 @@ for(const entry of manifest.scenarios){
   assert.equal(data.stay.property_id,data.property.id);assert.equal(data.account_id,entry.account_id);assert.equal(entry.kind,'mixed');
   assert.deepEqual(entry.source_ids,['authored-itinerary-library',...sourceIds(entry.property)]);
   for(const [field,value] of Object.entries(publicFields(entry.property)))assert.deepEqual(data.property[field],value);
+  const rate=Object.keys(rates).find(k=>rates[k]===data.stay.cancellation_policy);
+  assert(rate,'Unpublished cancellation terms');
+  const month=day(data.stay.check_in).slice(0,7);
+  const slice=policyAudit.by_check_in_month[month]??={property_records:0,by_listing:{},by_rate:{}};
+  slice.property_records++;
+  const listing=observations.listings[entry.property].source_id;
+  slice.by_listing[listing]=(slice.by_listing[listing]||0)+1;
+  slice.by_rate[rate]=(slice.by_rate[rate]||0)+1;
+  policyAudit.scenarios.push({id:entry.scenario_id,initial_time:entry.initial_time,listing,rate,
+   check_in:clock(data.stay.check_in),check_out:clock(data.stay.check_out),
+   published_routes:data.property.routes.filter(r=>r.scope==='published_access').length,
+   source_ids:entry.source_ids.filter(key=>Object.hasOwn(policyAudit.sources,key))});
   for(const e of future)if(e.operation==='stayready.hotel_reply')checkMessage(e.event_id,e.payload.message);
   assert.deepEqual(binding.people,data.people.map(p=>({person_id:p.id,name:p.name})));assert.equal(binding.accounts[0].owner_person_id,data.owner_person_id);assert.equal(binding.accounts[0].account_id,data.account_id);
   assert.deepEqual(entry.record_counts,{property:1,stay:1,...Object.fromEntries(['people','sources','needs','requests','commitments','history'].map(k=>[k,data[k].length]))});
@@ -133,6 +153,6 @@ const diversity={...common,scope:'Descriptive audit of the actual 96 loaded seed
  item6_timing:{source_observation_local_times:histogram(samples.source_clocks),request_local_times:histogram(samples.submission_clocks),request_minute_values:histogram(samples.submission_minutes),request_dates_per_seed:histogram(samples.request_days_per_seed),hours_after_prior_reply:histogram(samples.gaps_after_previous_reply_hours),reply_delay_hours:histogram(samples.reply_delay_hours),reply_calendar_relationships:replyFacts,operation_local_times:histogram(samples.action_clocks),explanation:'All observation/action/reply times are explicit authored timeline inputs. Repeated desk-hour patterns are exposed; there is no random jitter or index-based schedule.'},
  item7_arrival_days:{all:histogram(samples.arrival_day),by_workflow:Object.fromEntries(Object.entries(workflowDays).map(([k,v])=>[k,histogram(v)]))},
  item8_session_gap:{hours_until_arrival:histogram(samples.hours_until_arrival)},
- limitations:['Author-selected cases are not a statistical model of hotel bookings.','Eight properties share one supported service contract and two-route representation; no run contains multiple properties.','The same household can recur across independent stays, but loading a seed does not import all of its other stays.','Only the approved step-free functional need is supported; absent access requirements remain null.','A descriptive frequency report cannot by itself establish realism; representative notes, terms and causal sequences require human review.']};
-for(const [file,report] of [['coverage.json',coverage],['diversity.json',diversity]])if(process.argv.includes('--write'))fs.writeFileSync(path.join(root,file),JSON.stringify(report,null,2)+'\n');else assert.deepEqual(read(path.join(root,file)),report,file+' differs; investigate before --write.');
+ limitations:['Author-selected cases are not a statistical model of hotel bookings.','Guest requests for step-free assistance do not establish a building layout. Each run covers a single property.','The same household can recur across independent stays, but loading a seed does not import all of its other stays.','Only the approved step-free functional need is supported; absent access requirements remain null.','A descriptive frequency report cannot by itself establish realism; representative notes, terms and causal sequences require human review.']};
+for(const [file,report] of [['coverage.json',coverage],['diversity.json',diversity],['policy-audit.json',policyAudit]])if(process.argv.includes('--write'))fs.writeFileSync(path.join(root,file),JSON.stringify(report,null,2)+'\n');else assert.deepEqual(read(path.join(root,file)),report,file+' differs; investigate before --write.');
 console.log(JSON.stringify({scenarios:96,records:total,requests:loadedRequests,history:loadedHistory,replies:replyFacts.replies,global_distinct_dates:dates.size,occurrence_dates:occurrences.size,service_dates:services.size,missing_dates:missing.length,properties:propertyNames.size,people:personNames.size,distinct_reply_messages:diversity.item5_reply_text.actual_messages.distinct_values,real_observations:publicRecords.length,mixed_records:mixed,synthetic_records:total-mixed,future_events_excluded:futureEvents},null,2));

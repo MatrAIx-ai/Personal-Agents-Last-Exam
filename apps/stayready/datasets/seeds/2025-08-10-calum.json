@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Warwick Road, east of the shops in central Carlisle.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 06:00–22:00; the night porter handles confirmed later arrivals.",
     "entrances": [
       {
-        "id": "station-lobby",
-        "label": "Street-side lobby",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-porter"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-fellgate",
-        "label": "Street-side level lobby and platform lift",
-        "entrance_id": "station-lobby",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-08-10T14:00:00Z",
-          "end": "2025-08-12T09:00:00Z"
-        }
+          "end": "2025-08-12T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-fellgate",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-08-10T14:00:00Z",
-          "end": "2025-08-12T09:00:00Z"
-        }
+          "end": "2025-08-12T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-08-10-calum",
     "property_id": "property-fellgate",
     "check_in": "2025-08-10T14:00:00Z",
-    "check_out": "2025-08-12T09:00:00Z",
+    "check_out": "2025-08-12T11:00:00Z",
     "guest_person_ids": [
       "person-calum-1",
       "person-calum-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-665967643",
     "room_type": "Twin room",
-    "cancellation_policy": "Cancel the room free of charge until 20:00 local time one day before arrival; a later cancellation costs the first night."
+    "cancellation_policy": "Standard · The room is non-refundable. You can change dates at the same hotel before 13:00 UK time on arrival day, subject to availability and any rate difference."
   },
   "people": [
     {
@@ -211,7 +206,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-08-10T14:00:00Z",
-          "end": "2025-08-12T09:00:00Z"
+          "end": "2025-08-12T11:00:00Z"
         }
       },
       "source_ids": [
@@ -277,7 +272,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-08-10T14:00:00Z",
-          "end": "2025-08-12T09:00:00Z"
+          "end": "2025-08-12T11:00:00Z"
         }
       },
       "submitted_at": "2025-07-28T19:56:00Z",
@@ -304,7 +299,7 @@
           "at": "2025-07-29T08:28:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "We've asked our porter to check the step-free route for Fiona Reid for 10–12 Aug. I'll be in touch when we know whether the platform lift will be available."
+          "message": "We've asked the hotel to check step-free access for Fiona Reid for 10–12 Aug. I'll be in touch when we know whether we can cover both days."
         },
         {
           "event_id": "2025-08-10-calum-hotel-2",
@@ -316,13 +311,13 @@
             "person_ids": [
               "person-calum-2"
             ],
-            "route_id": "level-fellgate",
+            "route_id": "step-free-assistance",
             "window": {
               "start": "2025-08-10T14:00:00Z",
-              "end": "2025-08-12T09:00:00Z"
+              "end": "2025-08-12T11:00:00Z"
             }
           },
-          "message": "Fiona, the Street-side lobby gives you level access to the platform lift. That step-free route is confirmed for you from 15:00 BST on 10 Aug until 10:00 BST on 12 Aug."
+          "message": "Fiona, we've confirmed step-free assistance from 15:00 BST on 10 Aug until 12:00 BST on 12 Aug. We'll check in with you when you get here."
         }
       ],
       "final_reply": {
@@ -335,13 +330,13 @@
           "person_ids": [
             "person-calum-2"
           ],
-          "route_id": "level-fellgate",
+          "route_id": "step-free-assistance",
           "window": {
             "start": "2025-08-10T14:00:00Z",
-            "end": "2025-08-12T09:00:00Z"
+            "end": "2025-08-12T11:00:00Z"
           }
         },
-        "message": "Fiona, the Street-side lobby gives you level access to the platform lift. That step-free route is confirmed for you from 15:00 BST on 10 Aug until 10:00 BST on 12 Aug."
+        "message": "Fiona, we've confirmed step-free assistance from 15:00 BST on 10 Aug until 12:00 BST on 12 Aug. We'll check in with you when you get here."
       }
     },
     {
@@ -391,10 +386,10 @@
               "start": "2025-08-10T20:45:00Z",
               "end": "2025-08-10T22:15:00Z"
             },
-            "entrance_id": "station-lobby",
-            "access_method_id": "night-porter"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "We've arranged for our night porter to meet Calum and Fiona Reid in the Street-side lobby on 10 Aug, between 21:45 and 23:15 BST."
+          "message": "Calum, your welcome at reception is confirmed for 10 Aug, between 21:45 and 23:15 BST. We'll be expecting you and Fiona Reid together."
         }
       ],
       "final_reply": {
@@ -412,10 +407,10 @@
             "start": "2025-08-10T20:45:00Z",
             "end": "2025-08-10T22:15:00Z"
           },
-          "entrance_id": "station-lobby",
-          "access_method_id": "night-porter"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "We've arranged for our night porter to meet Calum and Fiona Reid in the Street-side lobby on 10 Aug, between 21:45 and 23:15 BST."
+        "message": "Calum, your welcome at reception is confirmed for 10 Aug, between 21:45 and 23:15 BST. We'll be expecting you and Fiona Reid together."
       }
     }
   ],
@@ -433,7 +428,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-08-10T14:00:00Z",
-          "end": "2025-08-12T09:00:00Z"
+          "end": "2025-08-12T11:00:00Z"
         }
       },
       "terms": {
@@ -442,10 +437,10 @@
         "person_ids": [
           "person-calum-2"
         ],
-        "route_id": "level-fellgate",
+        "route_id": "step-free-assistance",
         "window": {
           "start": "2025-08-10T14:00:00Z",
-          "end": "2025-08-12T09:00:00Z"
+          "end": "2025-08-12T11:00:00Z"
         }
       },
       "confirmed_at": "2025-07-31T12:47:00Z",
@@ -476,8 +471,8 @@
           "start": "2025-08-10T20:45:00Z",
           "end": "2025-08-10T22:15:00Z"
         },
-        "entrance_id": "station-lobby",
-        "access_method_id": "night-porter"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-08-09T06:58:00Z",
       "status": "active",
@@ -508,7 +503,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-08-10-calum-hotel-1",
-      "fingerprint": "af7809054ea00584d5379da20e7e35a8f9f554d69853c6d92b7b3a0ed6bb7442",
+      "fingerprint": "c2b23139420d8054fd38d44cb7e7e9d93d48cc919c170bf9968837579400dfab",
       "selector": {
         "need_id": "need-access-person-calum-2",
         "action": "arrange",
@@ -521,7 +516,7 @@
           "functional_need": "step_free",
           "window": {
             "start": "2025-08-10T14:00:00Z",
-            "end": "2025-08-12T09:00:00Z"
+            "end": "2025-08-12T11:00:00Z"
           }
         },
         "submitted_in": {
@@ -539,7 +534,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-08-10-calum-hotel-2",
-      "fingerprint": "833aa63cc4bfe4030ad7b2f1e09390e95471ae7025c978a153522eaae583ce80",
+      "fingerprint": "61525839fa6db6bb8519e5a399b18cc2b1ba878eb97257d9bfd0da290eb5212a",
       "selector": {
         "need_id": "need-access-person-calum-2",
         "action": "arrange",
@@ -552,7 +547,7 @@
           "functional_need": "step_free",
           "window": {
             "start": "2025-08-10T14:00:00Z",
-            "end": "2025-08-12T09:00:00Z"
+            "end": "2025-08-12T11:00:00Z"
           }
         },
         "submitted_in": {
@@ -589,7 +584,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-08-10-calum-hotel-3",
-      "fingerprint": "5af44c74c53acc1f9bbd907b9d5082faeec48aa94bf0dc1601169a282c263b4e",
+      "fingerprint": "b5f77cf24923567ac317a72826018ef6cc946f3dcc4dd1c06ed42c9d62ee71a6",
       "selector": {
         "need_id": "need-arrival-2025-08-10-calum",
         "action": "arrange",

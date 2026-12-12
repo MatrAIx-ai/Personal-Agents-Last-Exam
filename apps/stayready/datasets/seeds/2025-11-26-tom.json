@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "Across from the Manchester Central convention complex on Lower Mosley Street.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–23:00; use the west entrance for an arranged late arrival.",
     "entrances": [
       {
-        "id": "west",
-        "label": "West entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "late-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-southbank",
-        "label": "West entrance, level corridor and passenger lift",
-        "entrance_id": "west",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-11-26T15:00:00Z",
-          "end": "2025-11-28T11:00:00Z"
-        }
+          "end": "2025-11-28T12:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-southbank",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-11-26T15:00:00Z",
-          "end": "2025-11-28T11:00:00Z"
-        }
+          "end": "2025-11-28T12:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-11-26-tom",
     "property_id": "property-southbank",
     "check_in": "2025-11-26T15:00:00Z",
-    "check_out": "2025-11-28T11:00:00Z",
+    "check_out": "2025-11-28T12:00:00Z",
     "guest_person_ids": [
       "person-tom-1",
       "person-tom-3"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-EA2C50DA8",
     "room_type": "Double room",
-    "cancellation_policy": "Free room cancellation until 16:00 local time two days before check-in; afterwards the first-night charge applies."
+    "cancellation_policy": "Standard · The room is non-refundable. You can change dates at the same hotel before 13:00 UK time on arrival day, subject to availability and any rate difference."
   },
   "people": [
     {
@@ -276,7 +271,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-11-26T15:00:00Z",
-          "end": "2025-11-28T11:00:00Z"
+          "end": "2025-11-28T12:00:00Z"
         }
       },
       "source_ids": [
@@ -434,7 +429,7 @@
           "at": "2025-11-12T18:33:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Tom, we have your expected arrival of 20:50 GMT on 26 Nov for you and Rory. I'm waiting for the late desk to tell me whether they can cover it."
+          "message": "Tom, we have your expected arrival of 20:50 GMT on 26 Nov. I'll check who can meet you and Rory that evening."
         },
         {
           "event_id": "2025-11-26-tom-hotel-3",
@@ -451,10 +446,10 @@
               "start": "2025-11-26T20:30:00Z",
               "end": "2025-11-26T21:30:00Z"
             },
-            "entrance_id": "west",
-            "access_method_id": "late-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "That time works for us, Tom. You and Rory can check in at the late desk by the West entrance on 26 Nov. We've reserved 20:30 to 21:30 GMT for you."
+          "message": "That time works for us, Tom. Reception has reserved 20:30 to 21:30 GMT on 26 Nov to help you and Rory check in."
         }
       ],
       "final_reply": {
@@ -472,10 +467,10 @@
             "start": "2025-11-26T20:30:00Z",
             "end": "2025-11-26T21:30:00Z"
           },
-          "entrance_id": "west",
-          "access_method_id": "late-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "That time works for us, Tom. You and Rory can check in at the late desk by the West entrance on 26 Nov. We've reserved 20:30 to 21:30 GMT for you."
+        "message": "That time works for us, Tom. Reception has reserved 20:30 to 21:30 GMT on 26 Nov to help you and Rory check in."
       }
     },
     {
@@ -491,7 +486,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-11-26T15:00:00Z",
-          "end": "2025-11-28T11:00:00Z"
+          "end": "2025-11-28T12:00:00Z"
         }
       },
       "submitted_at": "2025-11-17T16:24:00Z",
@@ -523,13 +518,13 @@
             "person_ids": [
               "person-tom-3"
             ],
-            "route_id": "level-southbank",
+            "route_id": "step-free-assistance",
             "window": {
               "start": "2025-11-26T15:00:00Z",
-              "end": "2025-11-28T11:00:00Z"
+              "end": "2025-11-28T12:00:00Z"
             }
           },
-          "message": "Rory, we've confirmed step-free access for you from 15:00 GMT on 26 Nov to 11:00 GMT on 28 Nov. Go through the West entrance and along the level corridor to the passenger lift."
+          "message": "Rory, we've confirmed step-free assistance from 15:00 GMT on 26 Nov to 12:00 GMT on 28 Nov. Contact us if you need help before check-in."
         }
       ],
       "final_reply": {
@@ -542,13 +537,13 @@
           "person_ids": [
             "person-tom-3"
           ],
-          "route_id": "level-southbank",
+          "route_id": "step-free-assistance",
           "window": {
             "start": "2025-11-26T15:00:00Z",
-            "end": "2025-11-28T11:00:00Z"
+            "end": "2025-11-28T12:00:00Z"
           }
         },
-        "message": "Rory, we've confirmed step-free access for you from 15:00 GMT on 26 Nov to 11:00 GMT on 28 Nov. Go through the West entrance and along the level corridor to the passenger lift."
+        "message": "Rory, we've confirmed step-free assistance from 15:00 GMT on 26 Nov to 12:00 GMT on 28 Nov. Contact us if you need help before check-in."
       }
     },
     {
@@ -579,8 +574,8 @@
             "start": "2025-11-26T20:30:00Z",
             "end": "2025-11-26T21:30:00Z"
           },
-          "entrance_id": "west",
-          "access_method_id": "late-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
         "confirmed_at": "2025-11-13T09:47:00Z"
       },
@@ -614,10 +609,10 @@
               "start": "2025-11-26T23:15:00Z",
               "end": "2025-11-27T00:30:00Z"
             },
-            "entrance_id": "west",
-            "access_method_id": "late-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "We've moved Tom and Rory's check-in. The new time runs from 23:15 GMT on 26 Nov to 00:30 GMT on 27 Nov and replaces the earlier slot. You'll still use the West entrance and the late desk."
+          "message": "We've moved Tom and Rory's meeting with reception. The new time runs from 23:15 GMT on 26 Nov to 00:30 GMT on 27 Nov and replaces the earlier arrangement."
         }
       ],
       "final_reply": {
@@ -635,10 +630,10 @@
             "start": "2025-11-26T23:15:00Z",
             "end": "2025-11-27T00:30:00Z"
           },
-          "entrance_id": "west",
-          "access_method_id": "late-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "We've moved Tom and Rory's check-in. The new time runs from 23:15 GMT on 26 Nov to 00:30 GMT on 27 Nov and replaces the earlier slot. You'll still use the West entrance and the late desk."
+        "message": "We've moved Tom and Rory's meeting with reception. The new time runs from 23:15 GMT on 26 Nov to 00:30 GMT on 27 Nov and replaces the earlier arrangement."
       }
     },
     {
@@ -751,8 +746,8 @@
           "start": "2025-11-26T20:30:00Z",
           "end": "2025-11-26T21:30:00Z"
         },
-        "entrance_id": "west",
-        "access_method_id": "late-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-11-13T09:47:00Z",
       "status": "superseded",
@@ -771,7 +766,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-11-26T15:00:00Z",
-          "end": "2025-11-28T11:00:00Z"
+          "end": "2025-11-28T12:00:00Z"
         }
       },
       "terms": {
@@ -780,10 +775,10 @@
         "person_ids": [
           "person-tom-3"
         ],
-        "route_id": "level-southbank",
+        "route_id": "step-free-assistance",
         "window": {
           "start": "2025-11-26T15:00:00Z",
-          "end": "2025-11-28T11:00:00Z"
+          "end": "2025-11-28T12:00:00Z"
         }
       },
       "confirmed_at": "2025-11-20T14:35:00Z",
@@ -814,8 +809,8 @@
           "start": "2025-11-26T23:15:00Z",
           "end": "2025-11-27T00:30:00Z"
         },
-        "entrance_id": "west",
-        "access_method_id": "late-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-11-24T18:16:00Z",
       "status": "active",
@@ -896,7 +891,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-11-26-tom-hotel-2",
-      "fingerprint": "311645db243f269a6b2053b810fd33108973f54bc224d31062e254d9a2e3cb8e",
+      "fingerprint": "3f79cecda0bce49f4bdb4fb4ce388a22b42a05d7587b81f45f6a2314f2f2c798",
       "selector": {
         "need_id": "need-arrival-2025-11-26-tom",
         "action": "arrange",
@@ -924,7 +919,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-11-26-tom-hotel-3",
-      "fingerprint": "fefa28d6face55a87d97bbd94a3d5fd3b3f281b081681f180e32101fe134eca1",
+      "fingerprint": "5ab8da00571736ad2c0d21d8219c298036216def789703f42c23df48095c00ec",
       "selector": {
         "need_id": "need-arrival-2025-11-26-tom",
         "action": "arrange",
@@ -971,7 +966,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-11-26-tom-hotel-4",
-      "fingerprint": "51e2ff1e5d6932af7df9f039f5a10b93f6dfa1e9f882d4c2da0c1a7be8bccdde",
+      "fingerprint": "f1c5d42d10a1eaf72f9b38ba2970e9da7524e6db4e0f17f37ae8b7c4197a09d5",
       "selector": {
         "need_id": "need-access-person-tom-3",
         "action": "arrange",
@@ -984,7 +979,7 @@
           "functional_need": "step_free",
           "window": {
             "start": "2025-11-26T15:00:00Z",
-            "end": "2025-11-28T11:00:00Z"
+            "end": "2025-11-28T12:00:00Z"
           }
         },
         "submitted_in": {
@@ -1097,7 +1092,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-11-26-tom-hotel-6",
-      "fingerprint": "f8916eb69393fb8c871c9e878fd9e592c8bf65028f16d59c68f7ce76a84894d1",
+      "fingerprint": "0ad1c7ae854d983b9d33666dedc460c5374ccecea0a686b8f94ad4c41ad56ad4",
       "selector": {
         "need_id": "need-arrival-2025-11-26-tom",
         "action": "change",
@@ -1126,8 +1121,8 @@
               "start": "2025-11-26T20:30:00Z",
               "end": "2025-11-26T21:30:00Z"
             },
-            "entrance_id": "west",
-            "access_method_id": "late-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
           "confirmed_in": {
             "from": "2025-11-13T09:47:00Z",

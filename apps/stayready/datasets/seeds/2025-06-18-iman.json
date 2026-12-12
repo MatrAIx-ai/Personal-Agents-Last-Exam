@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "Across from the Manchester Central convention complex on Lower Mosley Street.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–23:00; use the west entrance for an arranged late arrival.",
     "entrances": [
       {
-        "id": "west",
-        "label": "West entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "late-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-southbank",
-        "label": "West entrance, level corridor and passenger lift",
-        "entrance_id": "west",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-06-18T14:00:00Z",
-          "end": "2025-06-20T10:00:00Z"
-        }
+          "end": "2025-06-20T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-southbank",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-06-18T14:00:00Z",
-          "end": "2025-06-20T10:00:00Z"
-        }
+          "end": "2025-06-20T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-06-18-iman",
     "property_id": "property-southbank",
     "check_in": "2025-06-18T14:00:00Z",
-    "check_out": "2025-06-20T10:00:00Z",
+    "check_out": "2025-06-20T11:00:00Z",
     "guest_person_ids": [
       "person-iman-1",
       "person-iman-3"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-1EB711C78",
     "room_type": "Double room",
-    "cancellation_policy": "Free room cancellation until 16:00 local time two days before check-in; afterwards the first-night charge applies."
+    "cancellation_policy": "Standard · The room is non-refundable. You can change dates at the same hotel before 13:00 UK time on arrival day, subject to availability and any rate difference."
   },
   "people": [
     {
@@ -272,10 +267,10 @@
               "start": "2025-06-18T21:45:00Z",
               "end": "2025-06-18T22:30:00Z"
             },
-            "entrance_id": "west",
-            "access_method_id": "late-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "We've booked Iman Yusuf and Theo Lane in for late arrival on 18 Jun. Come through the West entrance to the late desk between 22:45 and 23:30 BST."
+          "message": "We're expecting Iman Yusuf and Theo Lane on 18 Jun. Reception has confirmed your requested welcome between 22:45 and 23:30 BST."
         }
       ],
       "final_reply": {
@@ -293,10 +288,10 @@
             "start": "2025-06-18T21:45:00Z",
             "end": "2025-06-18T22:30:00Z"
           },
-          "entrance_id": "west",
-          "access_method_id": "late-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "We've booked Iman Yusuf and Theo Lane in for late arrival on 18 Jun. Come through the West entrance to the late desk between 22:45 and 23:30 BST."
+        "message": "We're expecting Iman Yusuf and Theo Lane on 18 Jun. Reception has confirmed your requested welcome between 22:45 and 23:30 BST."
       }
     }
   ],
@@ -325,8 +320,8 @@
           "start": "2025-06-18T21:45:00Z",
           "end": "2025-06-18T22:30:00Z"
         },
-        "entrance_id": "west",
-        "access_method_id": "late-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-06-16T08:27:00Z",
       "status": "active",
@@ -357,7 +352,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-06-18-iman-hotel-1",
-      "fingerprint": "4c3e7a013da52caaa63ac437ac5c70ddb15e4ecb79ee47e8a47da6bb54c8caf2",
+      "fingerprint": "df02e519d9c074eac90fa2829822579c33d70fbc96e5d4327376e2bc190428dc",
       "selector": {
         "need_id": "need-arrival-2025-06-18-iman",
         "action": "arrange",

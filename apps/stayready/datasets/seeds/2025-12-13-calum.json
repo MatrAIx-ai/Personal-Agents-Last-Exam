@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Warwick Road, east of the shops in central Carlisle.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 06:00–22:00; the night porter handles confirmed later arrivals.",
     "entrances": [
       {
-        "id": "station-lobby",
-        "label": "Street-side lobby",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-porter"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-fellgate",
-        "label": "Street-side level lobby and platform lift",
-        "entrance_id": "station-lobby",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-12-13T15:00:00Z",
-          "end": "2025-12-15T10:00:00Z"
-        }
+          "end": "2025-12-15T12:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-fellgate",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-12-13T15:00:00Z",
-          "end": "2025-12-15T10:00:00Z"
-        }
+          "end": "2025-12-15T12:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-12-13-calum",
     "property_id": "property-fellgate",
     "check_in": "2025-12-13T15:00:00Z",
-    "check_out": "2025-12-15T10:00:00Z",
+    "check_out": "2025-12-15T12:00:00Z",
     "guest_person_ids": [
       "person-calum-1",
       "person-calum-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-6C8459857",
     "room_type": "Twin room",
-    "cancellation_policy": "Cancel the room free of charge until 20:00 local time one day before arrival; a later cancellation costs the first night."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -272,10 +267,10 @@
               "start": "2025-12-13T22:00:00Z",
               "end": "2025-12-13T23:50:00Z"
             },
-            "entrance_id": "station-lobby",
-            "access_method_id": "night-porter"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Calum, the night porter will be in the Street-side lobby to let you and Fiona in on 13 Dec. We've confirmed access from 22:00 to 23:50 GMT."
+          "message": "Calum, a member of the team will meet you and Fiona at reception on 13 Dec. We've confirmed your requested window of 22:00 to 23:50 GMT."
         }
       ],
       "final_reply": {
@@ -293,10 +288,10 @@
             "start": "2025-12-13T22:00:00Z",
             "end": "2025-12-13T23:50:00Z"
           },
-          "entrance_id": "station-lobby",
-          "access_method_id": "night-porter"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Calum, the night porter will be in the Street-side lobby to let you and Fiona in on 13 Dec. We've confirmed access from 22:00 to 23:50 GMT."
+        "message": "Calum, a member of the team will meet you and Fiona at reception on 13 Dec. We've confirmed your requested window of 22:00 to 23:50 GMT."
       }
     }
   ],
@@ -325,8 +320,8 @@
           "start": "2025-12-13T22:00:00Z",
           "end": "2025-12-13T23:50:00Z"
         },
-        "entrance_id": "station-lobby",
-        "access_method_id": "night-porter"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-12-11T20:48:00Z",
       "status": "active",
@@ -357,7 +352,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-12-13-calum-hotel-1",
-      "fingerprint": "c6efaf5cef32ccaac4d2d7c6b785d04e0271c6248e6650e7f01dc0d6b94c663e",
+      "fingerprint": "60c8f228c3e316af2e835db592f372172410f64df1cc5bbb332ebde391aefb52",
       "selector": {
         "need_id": "need-arrival-2025-12-13-calum",
         "action": "arrange",

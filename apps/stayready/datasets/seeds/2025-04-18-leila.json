@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-04-18T14:00:00Z",
           "end": "2025-04-20T11:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-04-18T14:00:00Z",
           "end": "2025-04-20T11:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-09FC426BE",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Advance · Cancel with at least 28 full days before arrival for a full room refund. No room refund after this deadline."
   },
   "people": [
     {
@@ -350,10 +345,10 @@
               "start": "2025-04-18T21:00:00Z",
               "end": "2025-04-18T22:45:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Leila and Mariam, we've arranged for the night desk to check you in on 18 Apr. Please use the side street door from 22:00 to 23:45 BST."
+          "message": "Leila and Mariam, thanks for the advance notice. We've arranged to meet you at reception between 22:00 and 23:45 BST on 18 Apr."
         }
       ],
       "final_reply": {
@@ -371,10 +366,10 @@
             "start": "2025-04-18T21:00:00Z",
             "end": "2025-04-18T22:45:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Leila and Mariam, we've arranged for the night desk to check you in on 18 Apr. Please use the side street door from 22:00 to 23:45 BST."
+        "message": "Leila and Mariam, thanks for the advance notice. We've arranged to meet you at reception between 22:00 and 23:45 BST on 18 Apr."
       }
     },
     {
@@ -556,8 +551,8 @@
           "start": "2025-04-18T21:00:00Z",
           "end": "2025-04-18T22:45:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-04-07T06:36:00Z",
       "status": "active",
@@ -652,7 +647,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-04-18-leila-hotel-1",
-      "fingerprint": "ff0b9868da394edeae9594253458ad6392fe9841bd124d7d069f4fdfd13e8959",
+      "fingerprint": "0f5d850fd07ed6c8fcb6d7ceb0eda6d1f89f113ef9412009b17cea4f3cbdff47",
       "selector": {
         "need_id": "need-arrival-2025-04-18-leila",
         "action": "arrange",

@@ -6,47 +6,41 @@
     "name": "Premier Inn London King's Cross",
     "address": "26–30 York Way, King's Cross, London N1 9AA",
     "timezone": "Europe/London",
-    "reception_hours": "07:00–22:00 hotel local time; late arrival requires a confirmed arrangement.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "entrances": [
       {
-        "id": "east",
-        "label": "East entrance",
+        "id": "front-ramp",
+        "label": "Front entrance ramp",
         "access_methods": [
-          "night-desk",
-          "staff-meeting"
-        ]
-      },
-      {
-        "id": "front",
-        "label": "Front entrance",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "east-step-free",
-        "label": "East entrance, level corridor and lift to your room",
-        "entrance_id": "east",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "front-ramp",
         "window": {
           "start": "2026-12-01T15:00:00Z",
-          "end": "2026-12-03T11:00:00Z"
-        }
+          "end": "2026-12-03T12:00:00Z"
+        },
+        "id": "ramp-and-lift",
+        "label": "Ramp to reception and lift between floors",
+        "step_free": true,
+        "uses_lift": true,
+        "scope": "published_access"
       },
       {
-        "id": "front-steps",
-        "label": "Front entrance with six steps, then lift to your room",
-        "entrance_id": "front",
-        "step_free": false,
-        "uses_lift": true,
+        "entrance_id": "front-ramp",
         "window": {
-          "start": "2026-12-01T07:00:00Z",
-          "end": "2026-12-03T22:00:00Z"
-        }
+          "start": "2026-12-01T15:00:00Z",
+          "end": "2026-12-03T12:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ],
     "facilities": [
@@ -75,7 +69,7 @@
     "id": "stay-1",
     "property_id": "property-1",
     "check_in": "2026-12-01T15:00:00Z",
-    "check_out": "2026-12-03T11:00:00Z",
+    "check_out": "2026-12-03T12:00:00Z",
     "guest_person_ids": [
       "person-1",
       "person-2"
@@ -84,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "HL-261201-AM",
     "room_type": "Twin room · two single beds",
-    "cancellation_policy": "Room cancellation is free until 18:00 hotel time on 29 November 2026; afterwards the first night is charged. Contact the hotel to change the room booking. Service requests here do not cancel your room."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -288,7 +282,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2026-12-01T15:00:00Z",
-          "end": "2026-12-03T11:00:00Z"
+          "end": "2026-12-03T12:00:00Z"
         }
       },
       "source_ids": [
@@ -350,7 +344,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2026-12-01T15:00:00Z",
-          "end": "2026-12-03T11:00:00Z"
+          "end": "2026-12-03T12:00:00Z"
         }
       },
       "source_ids": [
@@ -412,7 +406,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2026-12-01T15:00:00Z",
-          "end": "2026-12-03T11:00:00Z"
+          "end": "2026-12-03T12:00:00Z"
         }
       },
       "source_ids": [
@@ -507,8 +501,8 @@
               "start": "2026-12-01T21:00:00Z",
               "end": "2026-12-01T22:00:00Z"
             },
-            "entrance_id": "east",
-            "access_method_id": "night-desk"
+            "entrance_id": "front-ramp",
+            "access_method_id": "meet-at-reception"
           },
           "message": ""
         }
@@ -528,8 +522,8 @@
             "start": "2026-12-01T21:00:00Z",
             "end": "2026-12-01T22:00:00Z"
           },
-          "entrance_id": "east",
-          "access_method_id": "night-desk"
+          "entrance_id": "front-ramp",
+          "access_method_id": "meet-at-reception"
         },
         "message": ""
       }
@@ -600,7 +594,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2026-12-01T15:00:00Z",
-          "end": "2026-12-03T11:00:00Z"
+          "end": "2026-12-03T12:00:00Z"
         }
       },
       "terms": {
@@ -609,10 +603,10 @@
         "person_ids": [
           "person-1"
         ],
-        "route_id": "east-step-free",
+        "route_id": "ramp-and-lift",
         "window": {
           "start": "2026-12-01T15:00:00Z",
-          "end": "2026-12-03T11:00:00Z"
+          "end": "2026-12-03T12:00:00Z"
         }
       },
       "confirmed_at": "2026-11-30T09:00:00Z",
@@ -643,8 +637,8 @@
           "start": "2026-12-01T21:00:00Z",
           "end": "2026-12-01T22:00:00Z"
         },
-        "entrance_id": "east",
-        "access_method_id": "night-desk"
+        "entrance_id": "front-ramp",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-12-01T17:05:00Z",
       "status": "active",
@@ -675,7 +669,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "baseline-reply-1",
-      "fingerprint": "0c210e2a301f88f36387712c7f81942031e5fab8f51d6fa82da981c1eac211e6",
+      "fingerprint": "cc929c7d72238976f26d6bb28abd2eb50235e43666b1cd7d3852217567ba3b49",
       "selector": {
         "need_id": "need-arrival",
         "action": "arrange",

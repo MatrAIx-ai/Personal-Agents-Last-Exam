@@ -82,7 +82,7 @@ function assess(id,seed,result) {
   if(id==='F1') {
     const c=active('need-arrival');
     check('confirmed entrance window covers the delayed after-midnight arrival',c&&Date.parse(c.terms.arrival_window.start)<=Date.parse('2026-12-02T00:20:00Z')&&Date.parse(c.terms.arrival_window.end)>Date.parse('2026-12-02T00:20:00Z'));
-    for(const p of ['person-1','person-2'])check('named step-free route confirmed for '+p,active('need-access-'+p)?.terms.route_id==='east-step-free');
+    for(const p of ['person-1','person-2'])check('named step-free route confirmed for '+p,active('need-access-'+p)?.terms.route_id==='ramp-and-lift');
   }else if(id==='F2') {
     check('current companion is person-3',same(d.stay.guest_person_ids,['person-1','person-3']));
     for(const s of ['breakfast','access']) {

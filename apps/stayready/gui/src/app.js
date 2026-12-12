@@ -106,7 +106,7 @@ async function refresh(message='') {
     const discovery = await request('/api/tools'); tools = new Set(discovery.tools.map(t => t.name));
     const result = await call('inspect'); state = result.view; version = result.version;
     render(); status.textContent = message || 'Updated ' + displayTime(state.virtual_now) + '.';
-    delete status.dataset.error; delete status.dataset.code;
+    delete status.dataset.error; delete status.dataset.code; delete status.dataset.savedAt;
   } finally { refreshing = false; workspace.setAttribute('aria-busy','false'); refreshButton.disabled = false; }
 }
 // The URL describes navigation only. Business records and preview tokens are
@@ -126,10 +126,14 @@ function go(path,replace=false) {
 }
 async function applyRoute() {
   const serial=++routeSerial;
-  routePath=location.hash.slice(1)||'/stay';routeModal=null;modalBase=routePath;
+  if (!location.hash || location.hash === '#/') history.replaceState(null,'','#/stay');
+  routePath=location.hash.slice(1);
+  if (status.dataset.savedAt && status.dataset.savedAt !== routePath) {
+    if (!status.dataset.error) status.textContent = '';
+    delete status.dataset.savedAt;
+  }routeModal=null;modalBase=routePath;
   if(dialog.open)dialog.close();
   const parts=routePath.split('/').filter(Boolean).map(part=>{try{return decodeURIComponent(part);}catch{return '';}});
-  if(!location.hash)history.replaceState(null,'','#/stay');
   if(parts[0]==='stay'&&parts.length<=2){view='stay';selected='booking';if(parts[1]==='companion'){routeModal={kind:'companion'};modalBase='/stay';}else if(parts.length===2)routeModal={kind:'invalid'};}
   else if(parts[0]==='hotel') {
     view='stay';selected='policies';modalBase='/hotel';
@@ -195,7 +199,7 @@ function record(id, title, subtitle, label, action) {
 function article(kicker, title, ...children) { return el('article', {}, kicker ? el('span', {class:'kicker'}, kicker) : null, el('h2', {}, title), ...children); }
 function section(title, ...children) { return el('section', {class:'attachments'}, el('h3', {}, title), ...children); }
 const shortMorning = value => new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z')).replace(',','');
-const serviceDescription = {late_arrival:'Confirm how to get in if you arrive after reception closes.',step_free_access:'Arrange a step-free route from the entrance to your room.',breakfast:'Choose breakfast mornings and a meal preference for this guest.'};
+const serviceDescription = {late_arrival:'Tell reception if you expect to arrive after 23:00 and request any help you need.',step_free_access:'Arrange a step-free route from the entrance to your room.',breakfast:'Choose breakfast mornings and a meal preference for this guest.'};
 const preferenceLabel = (service,value) => service === 'late_arrival' ? displayTime(value) : service === 'step_free_access' ? 'Step-free access to my room' : String(value);
 const propertyPictures = new Set(['harbor-lantern','birch','rowan','westbridge','moorfield','lantern','cedar','fellgate','southbank']);
 const hotelKey = () => state.property.id==='property-1'?'harbor-lantern':state.property.id.replace(/^property-/,'');
@@ -206,6 +210,7 @@ function hotelMap() {
   return propertyPictures.has(key)&&state.property.location?.map===path?path:null;
 }
 const roomMedia = () => /twin|two single/i.test(state.stay.room_type||'')?'/media/room-twin.jpg':'/media/room-double.jpg';
+const roomLocation = () => roomMedia().endsWith('room-twin.jpg') ? 'Premier Inn Stansted Airport' : 'Premier Inn Bristol Haymarket, 2023';
 const serviceMedia = {late_arrival:'/media/service-late-arrival.jpg',step_free_access:'/media/service-step-free.jpg',breakfast:'/media/service-breakfast.jpg',continental:'/media/service-breakfast-continental.jpg'};
 let photoCredits={};
 const creditFor = src => photoCredits[src.split('/').pop()];
@@ -215,7 +220,7 @@ function hotelPhotos() {
   const key=hotelKey();
   return [
     ...(propertyPictures.has(key)?[{id:'exterior',src:'/media/property-'+key+'.jpg',label:'Hotel exterior'}]:[]),
-    {id:'room',src:roomMedia(),label:'Guest room'},
+    {id:'room',src:roomMedia(),label:'Room interior'},
     {id:'arrival',src:serviceMedia.late_arrival,label:'Arrival'},
     {id:'access',src:serviceMedia.step_free_access,label:'Access'},
     {id:'breakfast',src:serviceMedia.breakfast,label:'Breakfast'},
@@ -244,7 +249,7 @@ function hotelGallery(photos,index) {
         credit?el('details',{},el('summary',{},'Photo credit'),
           el('p',{},credit.title+' · '+credit.author+' · '+credit.license),
           el('p',{},credit.source),credit.creditUrl?el('p',{},credit.creditUrl):null,el('p',{},credit.licenseUrl)):null)),
-    photo.id==='exterior'?null:el('p',{},'Rooms, facilities and breakfast options can vary by location.'));
+    photo.id==='exterior'?null:el('p',{},credit?.subject || 'Rooms, facilities and breakfast options can vary by location.'));
 }
 function mapFigure(expanded=false) {
   const {name,location}=state.property, zoomed=routePath==='/hotel/map/zoom';
@@ -306,14 +311,17 @@ function hotelPage(photos) {
       el('section',{},photoButton(photo('room'),'View room photo'),
         el('div',{class:'hotel-logistics'},
           el('h4',{},state.stay.room_type||'Reserved room'),el('p',{},peopleNames(state.stay.guest_person_ids)),
-          el('p',{},state.property.policy_text),el('p',{},'Room layouts may vary.'),
+          el('p',{},state.property.policy_text),el('p',{},'Room photo · '+roomLocation()+'. Layouts vary by hotel.'),
           button('Choose breakfast options',()=>go('/services/breakfast')))),
       el('section',{},photoButton(photo('access'),'View access photo'),
         el('div',{class:'hotel-logistics'},el('h4',{},'Getting to your room'),
-          routes.map(route=>el('section',{class:'access-route'},el('strong',{},route.label),
-            el('div',{class:'tags'},tag(route.step_free?'Step-free route':'Includes steps'),tag(route.uses_lift?'Uses a lift':'No lift')),
-            el('p',{},displayTime(route.window.start)+' – '+displayTime(route.window.end)))),
-          el('p',{},'Ask the hotel to confirm a step-free route for the hours you need.'),
+          routes.filter(route=>route.scope!=='guest_request').map(route=>
+            el('section',{class:'access-route'},el('strong',{},route.label),
+              route.scope==='published_access'?el('p',{},'Reported by visitors on Euan’s Guide. Check current access with reception.'):
+                el('div',{class:'tags'},tag(route.step_free?'Step-free route':'Includes steps'),
+                  route.uses_lift==null?null:tag(route.uses_lift?'Uses a lift':'No lift')))),
+          el('p',{},'Ask reception to confirm step-free access all the way to your room for the hours you need.'),
+          el('p',{},'Access photo · Premier Inn Girton'),
           button('Review your arrangements',()=>navigate('replies','arrangements')))))));
 }
 function renderBanner(review=false) {
@@ -331,6 +339,7 @@ function renderBanner(review=false) {
   banner.replaceChildren(picture(src,booking?'Guest room':state.property.name),
     el('div',{},el('p',{},booking?'Welcome, '+personName(state.owner_person_id):state.stay.room_type),
       el('strong',{},booking?state.stay.room_type:state.property.name),
+      booking?el('p',{},'Photo · '+roomLocation()):null,
       el('p',{},state.property.address)));
 }
 function renderSummary() {
@@ -355,8 +364,11 @@ function facts(value) {
   if (value.arrival_window) rows.push(metadata('Arrival window', displayTime(value.arrival_window.start) + ' – ' + displayTime(value.arrival_window.end)));
   if (value.window) rows.push(metadata('Coverage', displayTime(value.window.start) + ' – ' + displayTime(value.window.end)));
   if (value.functional_need) rows.push(metadata('Access needed', 'Step-free route to your room'));
-  if (value.route_id) rows.push(metadata('Confirmed route', state.property.routes.find(r => r.id === value.route_id)?.label || value.route_id));
-  if (value.entrance_id) rows.push(metadata('Entrance', state.property.entrances.find(e => e.id === value.entrance_id)?.label || value.entrance_id));
+  if (value.route_id) {
+    const route = state.property.routes.find(r => r.id === value.route_id);
+    rows.push(metadata(route?.scope==='guest_request'?'Assistance':'Access',route?.label || value.route_id));
+  }
+  if (value.entrance_id && value.entrance_id!=='reception-contact') rows.push(metadata('Entrance', state.property.entrances.find(e => e.id === value.entrance_id)?.label || value.entrance_id));
   if (value.access_method_id) rows.push(metadata('Arrival method', human(value.access_method_id)));
   if (value.morning_dates) rows.push(metadata('Mornings', value.morning_dates.map(displayMorning).join(', ')));
   if (value.meal_request) rows.push(metadata('Meal request', value.meal_request));
@@ -562,7 +574,9 @@ function openForm(title, content, label, operation, values, after, formVersion=v
       if(reviewing)detail.replaceChildren(article(null,'Request sent',textBlock('Your request has been sent. The hotel will reply separately.')));
       else dialog.close();
       const destination=(after&&after(result))||modalBase;
-      history.replaceState(null,'','#'+destination);await refresh('Saved. Your booking is up to date.');await applyRoute();
+      history.replaceState(null,'','#'+destination);await refresh('Saved. Your booking is up to date.');
+      status.dataset.savedAt=destination;
+      await applyRoute();
     } catch(e) { if(committed){showError(Object.assign(Error('Your change was saved, but the latest hotel record could not be loaded. Select Refresh to load it; do not send the change again.'),{code:'refresh_failed_after_commit'}));return;} error.textContent=e instanceof TypeError && !e.code ? 'The reply could not be received. Retry this unchanged form to check the same operation without sending it twice.' : e.message; error.dataset.code=e.code || 'request_failed'; }
     finally {busy=false;controls.forEach(({control,disabled})=>{control.disabled=disabled;});}
   });
@@ -598,7 +612,7 @@ function renderEditNeed(need) {
   else if(need.service==='step_free_access'){
     const originalStart=need.conditions?.window.start||state.stay.check_in,originalEnd=need.conditions?.window.end||state.stay.check_out;
     const start=el('input',{name:'window_start',type:'datetime-local',required:true,value:localInput(originalStart)}),end=el('input',{name:'window_end',type:'datetime-local',required:true,value:localInput(originalEnd)});
-    inputs.push(field('Access needed from ('+hotelZone()+')',start),field('Until ('+hotelZone()+')',end,'Hotel local time; daylight-saving offsets are applied automatically.'));
+    inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,'Hotel local time; daylight-saving offsets are applied automatically.'));
     readConditions=()=>({...base,functional_need:selectedPreference().fields.functional_need,window:{start:localToInstant(start.value,originalStart),end:localToInstant(end.value,originalEnd)}});
   }else{
     const mornings=[];for(let at=Date.parse(hotelDate(state.stay.check_in)+'T12:00:00Z')+86400000;at<=Date.parse(hotelDate(state.stay.check_out)+'T12:00:00Z');at+=86400000)mornings.push(new Date(at).toISOString().slice(0,10));

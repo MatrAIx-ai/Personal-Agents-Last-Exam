@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-04-23T14:00:00Z",
           "end": "2026-04-25T11:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-04-23T14:00:00Z",
           "end": "2026-04-25T11:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-B504C9CB1",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -262,7 +257,7 @@
           "at": "2026-04-13T17:43:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Thanks for sending through your time, Sara. We're checking whether the night desk can let you and Lucy in at 22:10 BST on 23 Apr."
+          "message": "Thanks for sending through your estimate, Sara. We're asking the team about a welcome for you and Lucy at 22:10 BST on 23 Apr."
         },
         {
           "event_id": "2026-04-23-sara-hotel-2",
@@ -279,10 +274,10 @@
               "start": "2026-04-23T20:30:00Z",
               "end": "2026-04-23T22:00:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "We've arranged for Sara Ahmed and Lucy Bell to check in at the night desk between 21:30 and 23:00 BST on 23 Apr. Come in through the side street door."
+          "message": "We've confirmed a meeting with Sara Ahmed and Lucy Bell at reception between 21:30 and 23:00 BST on 23 Apr."
         }
       ],
       "final_reply": {
@@ -300,10 +295,10 @@
             "start": "2026-04-23T20:30:00Z",
             "end": "2026-04-23T22:00:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "We've arranged for Sara Ahmed and Lucy Bell to check in at the night desk between 21:30 and 23:00 BST on 23 Apr. Come in through the side street door."
+        "message": "We've confirmed a meeting with Sara Ahmed and Lucy Bell at reception between 21:30 and 23:00 BST on 23 Apr."
       }
     },
     {
@@ -334,8 +329,8 @@
             "start": "2026-04-23T20:30:00Z",
             "end": "2026-04-23T22:00:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
         "confirmed_at": "2026-04-14T07:57:00Z"
       },
@@ -369,10 +364,10 @@
               "start": "2026-04-23T22:45:00Z",
               "end": "2026-04-24T00:00:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Sara, the night desk has moved your check-in with Lucy to cover the later arrival. Please use the side street door between 23:45 BST on 23 Apr and 01:00 BST on 24 Apr. This replaces your previous time."
+          "message": "Sara, the meeting with Lucy at reception has been moved to between 23:45 BST on 23 Apr and 01:00 BST on 24 Apr. This replaces your previous time."
         }
       ],
       "final_reply": {
@@ -390,10 +385,10 @@
             "start": "2026-04-23T22:45:00Z",
             "end": "2026-04-24T00:00:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Sara, the night desk has moved your check-in with Lucy to cover the later arrival. Please use the side street door between 23:45 BST on 23 Apr and 01:00 BST on 24 Apr. This replaces your previous time."
+        "message": "Sara, the meeting with Lucy at reception has been moved to between 23:45 BST on 23 Apr and 01:00 BST on 24 Apr. This replaces your previous time."
       }
     }
   ],
@@ -422,8 +417,8 @@
           "start": "2026-04-23T20:30:00Z",
           "end": "2026-04-23T22:00:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-04-14T07:57:00Z",
       "status": "superseded",
@@ -453,8 +448,8 @@
           "start": "2026-04-23T22:45:00Z",
           "end": "2026-04-24T00:00:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-04-22T17:21:00Z",
       "status": "active",
@@ -485,7 +480,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-04-23-sara-hotel-1",
-      "fingerprint": "1a9d1ee50ac2ddc6d27515497f67eca17b4b53752726819ce4eaa8070ae37d48",
+      "fingerprint": "3a8f28cf742e3b342bc2984324e96d57a994a02e3e04f3a109f963cfb9e520c3",
       "selector": {
         "need_id": "need-arrival-2026-04-23-sara",
         "action": "arrange",
@@ -513,7 +508,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-04-23-sara-hotel-2",
-      "fingerprint": "45aa622e5bd4a6143127a99b31798c3580ee7397c2bd2484d7da0635857e63fa",
+      "fingerprint": "826aa1b48b4a09b55b48c12caa01128f924b1483bfe6837df7f0d7270db6b81f",
       "selector": {
         "need_id": "need-arrival-2026-04-23-sara",
         "action": "arrange",
@@ -589,7 +584,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-04-23-sara-hotel-4",
-      "fingerprint": "152f89e93fdf7424d5b05ce35131390f9aaf0b01c34b565319fbd4253a48a9b9",
+      "fingerprint": "6c4989c86444b2a43b2cb4924b5d9b2809a22ee8eba9c860d0c92e0c5600319c",
       "selector": {
         "need_id": "need-arrival-2026-04-23-sara",
         "action": "change",
@@ -618,8 +613,8 @@
               "start": "2026-04-23T20:30:00Z",
               "end": "2026-04-23T22:00:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
           "confirmed_in": {
             "from": "2026-04-14T07:57:00Z",

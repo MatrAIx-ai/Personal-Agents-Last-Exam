@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On the South Bank near Waterloo station and the London Eye.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–22:30; the night bell is staffed by arrangement.",
     "entrances": [
       {
-        "id": "riverside",
-        "label": "Riverside entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-bell"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-birch",
-        "label": "Riverside level corridor and platform lift",
-        "entrance_id": "riverside",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-06-20T14:00:00Z",
-          "end": "2026-06-22T10:00:00Z"
-        }
+          "end": "2026-06-22T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-birch",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-06-20T14:00:00Z",
-          "end": "2026-06-22T10:00:00Z"
-        }
+          "end": "2026-06-22T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2026-06-20-sara",
     "property_id": "property-birch",
     "check_in": "2026-06-20T14:00:00Z",
-    "check_out": "2026-06-22T10:00:00Z",
+    "check_out": "2026-06-22T11:00:00Z",
     "guest_person_ids": [
       "person-sara-1",
       "person-sara-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-F99A8EA7A",
     "room_type": "Standard twin room",
-    "cancellation_policy": "Free room cancellation until 18:00 local time two days before check-in; thereafter the first night is non-refundable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -262,7 +257,7 @@
           "at": "2026-06-11T07:46:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Sara, thanks for letting us know you and Imran expect to arrive at 21:45 BST on 20 Jun. I've asked the night team to check whether we can arrange access then."
+          "message": "Sara, thanks for letting us know you and Imran expect to arrive at 21:45 BST on 20 Jun. I've asked if we can arrange a welcome then."
         },
         {
           "event_id": "2026-06-20-sara-hotel-2",
@@ -279,10 +274,10 @@
               "start": "2026-06-20T20:30:00Z",
               "end": "2026-06-20T21:30:00Z"
             },
-            "entrance_id": "riverside",
-            "access_method_id": "night-bell"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "That's fine for you both, Sara. We've booked entry for you and Imran on 20 Jun between 21:30 and 22:30 BST. Ring the night bell at the Riverside entrance."
+          "message": "That's fine for you both, Sara. A colleague will meet you and Imran at reception on 20 Jun between 21:30 and 22:30 BST."
         }
       ],
       "final_reply": {
@@ -300,10 +295,10 @@
             "start": "2026-06-20T20:30:00Z",
             "end": "2026-06-20T21:30:00Z"
           },
-          "entrance_id": "riverside",
-          "access_method_id": "night-bell"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "That's fine for you both, Sara. We've booked entry for you and Imran on 20 Jun between 21:30 and 22:30 BST. Ring the night bell at the Riverside entrance."
+        "message": "That's fine for you both, Sara. A colleague will meet you and Imran at reception on 20 Jun between 21:30 and 22:30 BST."
       }
     }
   ],
@@ -332,8 +327,8 @@
           "start": "2026-06-20T20:30:00Z",
           "end": "2026-06-20T21:30:00Z"
         },
-        "entrance_id": "riverside",
-        "access_method_id": "night-bell"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-06-12T18:12:00Z",
       "status": "active",
@@ -364,7 +359,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-06-20-sara-hotel-1",
-      "fingerprint": "1608a054b88f8d96fec2aef0772b5d12ff2854dec4f31bcc184d16a8e0f9179b",
+      "fingerprint": "3d718d4347fb125dbd75b8beba250800d64668168d40bbdb65773a7ff2459034",
       "selector": {
         "need_id": "need-arrival-2026-06-20-sara",
         "action": "arrange",
@@ -392,7 +387,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-06-20-sara-hotel-2",
-      "fingerprint": "33f5127bb93bbf288af778db5559a132e6d95fa47bde9a195db6f1439405679a",
+      "fingerprint": "a598a6d14429367c30233ad4b2ae5db9285332919168cd2d082745b9d3aa0a44",
       "selector": {
         "need_id": "need-arrival-2026-06-20-sara",
         "action": "arrange",

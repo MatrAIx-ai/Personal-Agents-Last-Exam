@@ -28,13 +28,13 @@ function reply(request,{id='reply-1',at='2026-12-01T18:05:00Z',from=start,until=
   if(request.predecessor) target.predecessor={commitment_terms:clone(request.predecessor.terms),confirmed_in:{from:'2026-11-01T00:00:00Z',until:at}};
   if(terms===undefined&&request.action!=='cancel'&&outcome==='confirmed') {
     const c=request.conditions;
-    terms=c.service==='late_arrival'?{stay_id:c.stay_id,service:c.service,person_ids:c.person_ids,arrival_window:{start:'2026-12-01T21:00:00Z',end:'2026-12-01T22:00:00Z'},entrance_id:'east',access_method_id:'night-desk'}:
-      c.service==='step_free_access'?{stay_id:c.stay_id,service:c.service,person_ids:c.person_ids,route_id:'east-step-free',window:c.window}:clone(c);
+    terms=c.service==='late_arrival'?{stay_id:c.stay_id,service:c.service,person_ids:c.person_ids,arrival_window:{start:'2026-12-01T21:00:00Z',end:'2026-12-01T22:00:00Z'},entrance_id:'front-ramp',access_method_id:'meet-at-reception'}:
+      c.service==='step_free_access'?{stay_id:c.stay_id,service:c.service,person_ids:c.person_ids,route_id:'ramp-and-lift',window:c.window}:clone(c);
   }
   return {event_id:id,at,operation:'stayready.hotel_reply',payload:{target,outcome,...(terms?{terms}: {})}};
 }
 function unavailable(commitment,{id='outage-1',at='2026-12-01T18:10:00Z',effective_at='2026-12-01T22:00:00Z'}={}) {
-  return {event_id:id,at,operation:'stayready.service_unavailable',payload:{target:{need_id:commitment.need_id,commitment_terms:clone(commitment.terms),confirmed_in:{from:'2026-11-01T00:00:00Z',until:at}},effective_at,reason:'East route temporarily closed'}};
+  return {event_id:id,at,operation:'stayready.service_unavailable',payload:{target:{need_id:commitment.need_id,commitment_terms:clone(commitment.terms),confirmed_in:{from:'2026-11-01T00:00:00Z',until:at}},effective_at,reason:'Step-free assistance temporarily unavailable'}};
 }
 function noMutation(f,fn) { const before=f.data; assert.throws(fn); assert.deepEqual(f.data,before); }
 function outcome(f,text) { assert.ok(JSON.stringify(f.data.history).includes(text), 'history records '+text); }
@@ -53,7 +53,7 @@ test('request receipt and acknowledgment create no commitment; confirmation does
   f.event(reply(request,{outcome:'acknowledged'}));assert.equal(f.data.commitments.length,1);
   f.event(reply(request,{id:'confirm',at:'2026-12-01T18:06:00Z'}));
   assert.equal(f.data.commitments.length,2);assert.equal(f.data.requests[0].status,'confirmed');
-  assert.equal(f.data.commitments.find(c=>c.request_id===id).terms.entrance_id,'east');
+  assert.equal(f.data.commitments.find(c=>c.request_id===id).terms.entrance_id,'front-ramp');
 });
 test('breakfast dates and guest-specific terms remain distinct',()=>{
   const f=fixture();submit(f,'need-breakfast-person-1');const r=f.data.requests[0];
@@ -63,9 +63,9 @@ test('breakfast dates and guest-specific terms remain distinct',()=>{
 });
 test('step-free service requires the specified actual route, not a generic lift',()=>{
   const f=fixture();submit(f,'need-access-person-2');const r=f.data.requests[0];
-  const invalid=reply(r);invalid.payload.terms.route_id='front-steps';
+  const invalid=reply(r);invalid.payload.terms.route_id='standard-arrival';
   noMutation(f,()=>f.event(invalid));f.event(reply(r));
-  assert.equal(f.data.commitments.at(-1).terms.route_id,'east-step-free');
+  assert.equal(f.data.commitments.at(-1).terms.route_id,'ramp-and-lift');
 });
 test('no matching request is history-only and a consumed event never rebinds',()=>{
   const f=fixture(),mock={need_id:'need-arrival',action:'arrange',conditions:f.data.needs[0].conditions};

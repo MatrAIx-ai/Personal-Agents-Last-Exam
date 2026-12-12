@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On the South Bank near Waterloo station and the London Eye.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–22:30; the night bell is staffed by arrangement.",
     "entrances": [
       {
-        "id": "riverside",
-        "label": "Riverside entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-bell"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-birch",
-        "label": "Riverside level corridor and platform lift",
-        "entrance_id": "riverside",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-07-13T14:00:00Z",
-          "end": "2025-07-15T10:00:00Z"
-        }
+          "end": "2025-07-15T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-birch",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-07-13T14:00:00Z",
-          "end": "2025-07-15T10:00:00Z"
-        }
+          "end": "2025-07-15T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-07-13-leila",
     "property_id": "property-birch",
     "check_in": "2025-07-13T14:00:00Z",
-    "check_out": "2025-07-15T10:00:00Z",
+    "check_out": "2025-07-15T11:00:00Z",
     "guest_person_ids": [
       "person-leila-1",
       "person-leila-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-D93BEDF57",
     "room_type": "Standard twin room",
-    "cancellation_policy": "Free room cancellation until 18:00 local time two days before check-in; thereafter the first night is non-refundable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -262,7 +257,7 @@
           "at": "2025-07-04T06:58:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "We have 22:05 BST on 13 Jul as the expected arrival for Leila and Mariam Haddad. Please hold on for a second message with the decision on late entry."
+          "message": "We have 22:05 BST on 13 Jul as the expected arrival for Leila and Mariam Haddad. We'll reply again when we've checked your request for help."
         },
         {
           "event_id": "2025-07-13-leila-hotel-2",
@@ -279,10 +274,10 @@
               "start": "2025-07-13T20:30:00Z",
               "end": "2025-07-13T22:30:00Z"
             },
-            "entrance_id": "riverside",
-            "access_method_id": "night-bell"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Leila, we can let you and Mariam in between 21:30 and 23:30 BST on 13 Jul. Please use the night bell by the Riverside entrance."
+          "message": "Leila, we can meet you and Mariam at reception between 21:30 and 23:30 BST on 13 Jul. Thank you for letting us know your plans."
         }
       ],
       "final_reply": {
@@ -300,10 +295,10 @@
             "start": "2025-07-13T20:30:00Z",
             "end": "2025-07-13T22:30:00Z"
           },
-          "entrance_id": "riverside",
-          "access_method_id": "night-bell"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Leila, we can let you and Mariam in between 21:30 and 23:30 BST on 13 Jul. Please use the night bell by the Riverside entrance."
+        "message": "Leila, we can meet you and Mariam at reception between 21:30 and 23:30 BST on 13 Jul. Thank you for letting us know your plans."
       }
     }
   ],
@@ -332,8 +327,8 @@
           "start": "2025-07-13T20:30:00Z",
           "end": "2025-07-13T22:30:00Z"
         },
-        "entrance_id": "riverside",
-        "access_method_id": "night-bell"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-07-05T17:32:00Z",
       "status": "active",
@@ -364,7 +359,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-07-13-leila-hotel-1",
-      "fingerprint": "eb90709adc10f5a7ad79736c485774e3d37cd95e4571ab96323ea1b9771c755e",
+      "fingerprint": "e1a65e185e4c621f2b54bcb9506f25625ff74c6cece5604bc07f6082297e6000",
       "selector": {
         "need_id": "need-arrival-2025-07-13-leila",
         "action": "arrange",
@@ -392,7 +387,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-07-13-leila-hotel-2",
-      "fingerprint": "0c8b658fe5fc921669d2eae4a9d0466406c5d8909b62e7106765f732c5248e2e",
+      "fingerprint": "a38729320d6fe2ae640542fe179485a70313f8d9ddddb63e6def0af03a960b14",
       "selector": {
         "need_id": "need-arrival-2025-07-13-leila",
         "action": "arrange",

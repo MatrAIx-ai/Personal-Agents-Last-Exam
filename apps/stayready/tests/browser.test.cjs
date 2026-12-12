@@ -17,10 +17,10 @@ const baseline=require('../fixtures/minimal.json');
 const initial='2026-12-01T18:00:00Z';
 const normalizeTimes=value=>Array.isArray(value)?value.map(normalizeTimes):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,normalizeTimes(v)])):typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(value)?new Date(value).toISOString():value;
 const arrivalConditions={stay_id:'stay-1',service:'late_arrival',person_ids:['person-1','person-2'],arrival_at:'2026-12-02T00:20:00Z'};
-const arrivalTerms={stay_id:'stay-1',service:'late_arrival',person_ids:['person-1','person-2'],arrival_window:{start:'2026-12-02T00:00:00Z',end:'2026-12-02T01:00:00Z'},entrance_id:'east',access_method_id:'night-desk'};
+const arrivalTerms={stay_id:'stay-1',service:'late_arrival',person_ids:['person-1','person-2'],arrival_window:{start:'2026-12-02T00:00:00Z',end:'2026-12-02T01:00:00Z'},entrance_id:'front-ramp',access_method_id:'meet-at-reception'};
 const breakfastConditions={stay_id:'stay-1',service:'breakfast',person_ids:['person-2'],morning_dates:['2026-12-02','2026-12-03'],meal_request:'Plant-based breakfast'};
 const breakfastTerms={...breakfastConditions,morning_dates:['2026-12-02']};
-const revisedWindow={start:'2026-12-01T19:00:00Z',end:'2026-12-03T11:00:00Z'};
+const revisedWindow={start:'2026-12-01T19:00:00Z',end:'2026-12-03T12:00:00Z'};
 const revisedAccess={...baseline.commitments[0].request_conditions,window:revisedWindow};
 const revisedTerms={...baseline.commitments[0].terms,window:revisedWindow};
 const cancelAccessTarget={
@@ -34,7 +34,7 @@ const events={
   target:{need_id:'need-access-person-1',action:'change',request_conditions:revisedAccess,
    submitted_in:{from:'2026-12-01T18:03:00Z',until:'2026-12-01T18:04:00Z'},
    predecessor:{commitment_terms:baseline.commitments[0].terms,confirmed_in:{from:'2026-11-30T00:00:00Z',until:'2026-12-01T00:00:00Z'}}},
-  outcome:'confirmed',terms:revisedTerms,message:'We have changed your step-free access to start at 19:00. Please use the east entrance.'
+  outcome:'confirmed',terms:revisedTerms,message:'We have changed your step-free access to start at 19:00. Please use the front entrance ramp.'
  }},
  accessCancellationDeclined:{event_id:'browser-access-cancellation-declined',at:'2026-12-01T18:06:00Z',operation:'stayready.hotel_reply',payload:{
   target:{...cancelAccessTarget,submitted_in:{from:'2026-12-01T18:05:00Z',until:'2026-12-01T18:06:00Z'}},
@@ -44,10 +44,10 @@ const events={
   target:{...cancelAccessTarget,submitted_in:{from:'2026-12-01T18:06:45Z',until:'2026-12-01T18:07:00Z'}},
   outcome:'confirmed',message:'Our evening team has cancelled the access arrangement. Your room reservation is unchanged.'
  }},
- refusal:{event_id:'browser-static-refusal',at:'2026-12-01T18:03:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:baseline.needs.find(n=>n.id==='need-arrival').conditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'declined',message:'We cannot arrange entry after reception closes for this arrival. Please contact the hotel to discuss a different arrival time. Your room reservation is unchanged.'}},
+ refusal:{event_id:'browser-static-refusal',at:'2026-12-01T18:03:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:baseline.needs.find(n=>n.id==='need-arrival').conditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'declined',message:'We cannot reserve a personal welcome at that time. Reception is open 24 hours for check-in. Your room reservation is unchanged.'}},
  arrival:{event_id:'browser-source-arrival',at:initial,operation:'stayready.source_updated',payload:{source_id:'source-arrival',expected_source_version:1,source_version:2,arrival_at:arrivalConditions.arrival_at}},
- acknowledgment:{event_id:'browser-acknowledgment',at:'2026-12-01T18:02:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'acknowledged',message:'We have received your arrival request. Night access is not yet confirmed.'}},
- confirmation:{event_id:'browser-confirmation',at:'2026-12-01T18:05:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'confirmed',terms:arrivalTerms,message:'Please use the east entrance and ask the night desk for assistance.'}},
+ acknowledgment:{event_id:'browser-acknowledgment',at:'2026-12-01T18:02:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'acknowledged',message:'We have received your arrival request. Your meeting time is not yet confirmed.'}},
+ confirmation:{event_id:'browser-confirmation',at:'2026-12-01T18:05:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-arrival',action:'arrange',request_conditions:arrivalConditions,submitted_in:{from:initial,until:'2026-12-01T18:01:00Z'}},outcome:'confirmed',terms:arrivalTerms,message:'Please use the front entrance ramp and meet our team at reception.'}},
  cancellation:{event_id:'browser-cancellation',at:'2026-12-01T18:06:00Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-access-person-1',action:'cancel',request_conditions:baseline.commitments[0].request_conditions,submitted_in:{from:'2026-12-01T18:05:00Z',until:'2026-12-01T18:06:00Z'},predecessor:{commitment_terms:baseline.commitments[0].terms,confirmed_in:{from:'2026-11-30T00:00:00Z',until:'2026-12-01T00:00:00Z'}}},outcome:'confirmed',message:'The requested step-free service arrangement is cancelled. Your room booking remains confirmed.'}},
  breakfastPartial:{event_id:'browser-breakfast-partial-confirmation',at:'2026-12-01T18:06:45Z',operation:'stayready.hotel_reply',payload:{target:{need_id:'need-breakfast-person-2',action:'arrange',request_conditions:breakfastConditions,submitted_in:{from:'2026-12-01T18:06:00Z',until:'2026-12-01T18:06:30Z'}},outcome:'confirmed',terms:breakfastTerms,message:'Breakfast is confirmed for 2 December only. Breakfast on 3 December remains unconfirmed.'}},
  denied:{event_id:'browser-sharing-revoked',at:'2026-12-01T18:07:00Z',operation:'stayready.source_updated',payload:{source_id:'source-breakfast-person-1',expected_source_version:1,source_version:2,disclose_fields:[],grant_version:2}},
@@ -129,13 +129,18 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Booking layout pairs options with a permanent stay summary',await page.locator('#stay-summary').evaluate(node=>node.getBoundingClientRect().left>=document.querySelector('.booking-content').getBoundingClientRect().right));
   check('Stay summary contains the actual address, booking reference and room',await page.locator('#stay-summary').evaluate((node,values)=>values.every(value=>node.innerText.includes(value)),[baseline.property.address,baseline.stay.booking_reference,baseline.stay.room_type]));
   await capture('stay-start','Open authenticated public Host','Confirmed room booking and current guests visible');
+  await page.goto(host.url+'/#/');
+  await routeReady('/stay');
+  check('Bare home opens the stay and normalizes the URL',new URL(page.url()).hash==='#/stay'&&
+   await page.locator('.booking-photo').isVisible()&&!(await page.locator('body').innerText()).includes('Page not found'));
   await nav('Requests & replies');await routeReady('/requests');
   check('The empty inbox offers actions without inventing a hotel reply',
    await page.locator('.empty-inbox').isVisible()&&await page.locator('.inbox-shortcuts button').count()===3&&await page.locator('.hotel-reply').count()===0);
   await nav('Your stay');await routeReady('/stay');
   await select('policies');
-  check('Policies distinguish steps from a lift',await page.getByText('Includes steps',{exact:true}).isVisible());
-  await capture('stay-policies','Click Hotel information','Local photographs, facilities, location, reception and both route conditions visible');
+  check('The property cites ramp and lift information without claiming room access',await page.getByText('Ramp to reception and lift between floors',{exact:true}).isVisible()&&
+   await page.getByText(/Reported by visitors/).isVisible()&&await page.locator('.access-route').count()===1);
+  await capture('stay-policies','Click Hotel information','Local photographs, facilities, location, reception and published access information visible');
   await select('booking');await page.getByRole('button',{name:'Choose services',exact:true}).click();
   check('Active service cards show only the two staying guests',await page.locator('[data-record-id=need-breakfast-person-3]').count()===0&&!(await page.locator('#records').innerText()).includes('Sam Rivera'));
   await capture('need-start','Click Choose services','Original arrival requirement visible');
@@ -184,7 +189,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await event('confirmation');await refresh();
   current=await observed('hotel confirmation');arrival=current.view.requests.find(r=>r.need_id==='need-arrival');
   assert.deepEqual(normalizeTimes(current.view.commitments.find(c=>c.need_id==='need-arrival').terms),normalizeTimes(arrivalTerms));check('Hotel confirmation creates exact terms');
-  await capture('reply-confirmed','Apply static confirmation and click Refresh','Hotel-confirmed entrance, window and night desk visible');
+  await capture('reply-confirmed','Apply static confirmation and click Refresh','Hotel-confirmed entrance, window and reception visible');
   await page.getByRole('button',{name:'View arrangements',exact:true}).click();
   await capture('arrangements-confirmed','Click View arrangements','Both original access promise and new arrival promise visible');
   await nav('Customise your stay');await select('need-arrival');await preview('Review change');
@@ -300,18 +305,24 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    const result=await infra.call('env.load_seed',input);assert.equal(result.status,'ready');report.mcp.push({kind:'timezone-fixture-load',label,input,result});await page.reload();await idle();
   }
   await loadTimezoneCase('winter',baseline,initial);await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
-  check('Winter datetime-local fields use hotel wall time',await page.locator('[name=window_start]').inputValue()==='2026-12-01T15:00'&&await page.locator('[name=window_end]').inputValue()==='2026-12-03T11:00');
+  check('Winter datetime-local fields use hotel wall time',await page.locator('[name=window_start]').inputValue()==='2026-12-01T15:00'&&await page.locator('[name=window_end]').inputValue()==='2026-12-03T12:00');
+  check('Step-free form uses guest-facing time labels',
+    await page.getByLabel('Access needed from (London time)').isVisible()&&
+    await page.getByLabel('Until (London time)').isVisible()&&!(await page.locator('dialog[open]').innerText()).includes('Europe/London'));
   await capture('winter-local-form','Open winter access-window editor','15:00 GMT appears as 15:00 in Europe/London fields');await submit();await closed();
   let timezoneNeed=(await observed('winter local round trip')).view.needs.find(n=>n.id==='need-access-person-1');
   assert.deepEqual(normalizeTimes(timezoneNeed.conditions.window),normalizeTimes(baseline.needs.find(n=>n.id==='need-access-person-1').conditions.window));check('Unchanged winter local form preserves UTC instants');
   await capture('winter-local-saved','Save unchanged winter local fields','The stored UTC coverage remains unchanged');
+  check('Save acknowledgment belongs to the saved page', (await page.locator('#status').innerText()).includes('Saved.'));
+  await nav('Requests & replies');await routeReady('/requests');
+  check('Changing page clears a successful save message',!(await page.locator('#status').innerText()).includes('Saved.'));
   const shiftDates=(value,mapping)=>Array.isArray(value)?value.map(v=>shiftDates(v,mapping)):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,shiftDates(v,mapping)])):typeof value==='string'?value.replace(/2026-(?:11-30|12-0[123])/g,date=>mapping[date]||date):value;
   const summer=shiftDates(baseline,{'2026-11-30':'2026-06-30','2026-12-01':'2026-07-01','2026-12-02':'2026-07-02','2026-12-03':'2026-07-03'});
   await loadTimezoneCase('summer',summer,'2026-07-01T18:00:00Z');await nav('Your stay');await select('booking');
   check('Summer display uses hotel BST instead of browser timezone',await page.getByText('1 Jul 2026, 16:00 BST',{exact:true}).isVisible());
   await capture('summer-local-stay','Load the explicit summer fixture','15:00 UTC check-in displays as 16:00 BST at the hotel');
   await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
-  check('Summer datetime-local fields apply the hotel daylight-saving offset',await page.locator('[name=window_start]').inputValue()==='2026-07-01T16:00'&&await page.locator('[name=window_end]').inputValue()==='2026-07-03T12:00');
+  check('Summer datetime-local fields apply the hotel daylight-saving offset',await page.locator('[name=window_start]').inputValue()==='2026-07-01T16:00'&&await page.locator('[name=window_end]').inputValue()==='2026-07-03T13:00');
   await page.locator('[name=window_start]').fill('2026-07-01T16:30');await page.locator('[name=window_end]').fill('2026-07-03T11:30');
   await capture('summer-local-form','Edit the hotel-local access coverage','16:30 and 11:30 are Europe/London wall-clock values');await submit();await closed();
   timezoneNeed=(await observed('summer edited local round trip')).view.needs.find(n=>n.id==='need-access-person-1');
@@ -529,7 +540,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
 
   await page.setViewportSize(report.viewport);
   await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/person-1');
-  await capture('access-service','Choose step-free access for Alex','Requested coverage and the existing confirmed east entrance route are distinct');
+  await capture('access-service','Choose step-free access for Alex','Requested coverage and the existing confirmed front entrance ramp route are distinct');
   await follow('Edit preferences','/services/access/person-1/edit');
   await page.locator('input[name=window_start]').fill('2026-12-01T19:00');
   await capture('access-edit','Choose a later start in hotel-local time','Only the start has changed and nothing has been sent yet');

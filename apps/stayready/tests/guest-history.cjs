@@ -41,7 +41,12 @@ function verifyTerms(text, terms, data) {
   if (terms.meal_request) includes(text, terms.meal_request);
   for (const date of terms.morning_dates || []) includes(text, day.format(new Date(date+'T12:00:00Z')));
   if (terms.route_id) includes(text, data.property.routes.find(r => r.id === terms.route_id).label);
-  if (terms.entrance_id) includes(text, data.property.entrances.find(e => e.id === terms.entrance_id).label);
+  if (terms.entrance_id === 'reception-contact') {
+    assert.doesNotMatch(text, /^Entrance$/m);
+    includes(text, 'Meet At Reception');
+  } else if (terms.entrance_id) {
+    includes(text, data.property.entrances.find(e => e.id === terms.entrance_id).label);
+  }
 }
 
 function historyChecks(out, report) {
@@ -139,7 +144,7 @@ function historyChecks(out, report) {
       totals.commitments++;
     }
     if (entry.workflow==='route_outage')
-      await capture('/arrangements',entry.purpose,'The hotel reports a route closure');
+      await capture('/arrangements',entry.purpose,'The hotel can no longer provide agreed step-free assistance');
     if (entry.workflow==='companion_switch') {
       await open('/stay');
       for (const id of data.stay.guest_person_ids) includes(await page.locator('body').innerText(),data.people.find(p=>p.id===id).name);

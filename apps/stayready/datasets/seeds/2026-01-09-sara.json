@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-01-09T15:00:00Z",
           "end": "2026-01-11T12:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-01-09T15:00:00Z",
           "end": "2026-01-11T12:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-4681F0538",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Semi-Flex · Allow three full days before arrival for a full room refund. For a Saturday arrival, cancel by 23:59 UK time on Tuesday. The room is non-refundable after the deadline."
   },
   "people": [
     {
@@ -262,14 +257,14 @@
           "at": "2026-01-05T21:47:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "We've received the arrival request for Sara Ahmed and Lucy Bell at 23:26 GMT on 9 Jan. Our night team is reviewing it and hasn't confirmed entry yet."
+          "message": "We've received the arrival request for Sara Ahmed and Lucy Bell at 23:26 GMT on 9 Jan. The team will get back to you about the meeting."
         },
         {
           "event_id": "2026-01-09-sara-hotel-2",
           "at": "2026-01-06T08:29:00Z",
           "outcome": "needs_clarification",
           "terms": null,
-          "message": "Sara, does 23:26 GMT on 9 Jan allow for getting from the station to us? If that's the train time, please send the time you and Lucy expect to reach our door so we can check late entry."
+          "message": "Sara, does 23:26 GMT on 9 Jan allow for getting from the station to us? Please tell us when you and Lucy expect to reach reception."
         }
       ],
       "final_reply": null
@@ -300,7 +295,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-01-09-sara-hotel-1",
-      "fingerprint": "ec770e020a4de02ef98c273e02b01349b1ca47492cfa54cd65c6c72851709f8a",
+      "fingerprint": "6f6b0a34b97d31e6bcaf151f77eff40e013f4492a1a0e99f03f2b790ffee16f2",
       "selector": {
         "need_id": "need-arrival-2026-01-09-sara",
         "action": "arrange",
@@ -328,7 +323,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "needs_clarification",
       "event_id": "2026-01-09-sara-hotel-2",
-      "fingerprint": "1c277e0eed1c364b54cc1d4a39baa32e60dfa45a609cfb8339de9acb7b488376",
+      "fingerprint": "d29166d9f55fcf6ebc01960d4b25ccacf1ada41192487534ed263bbde9d1f24a",
       "selector": {
         "need_id": "need-arrival-2026-01-09-sara",
         "action": "arrange",

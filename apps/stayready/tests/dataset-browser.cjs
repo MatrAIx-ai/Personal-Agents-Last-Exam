@@ -46,6 +46,11 @@ const history=require('./guest-history.cjs').historyChecks(out,report);
       assert.doesNotMatch(details.text,/fictional|synthetic|illustrat|\bfixture\b|environment|generated image|seed data/i);
       if(route==='/hotel'){
         assert.equal(details.map,p.location.map);
+        assert.equal(await page.locator('.access-route').count(),0);
+        assert(details.text.includes('Open 24 hours'));
+        assert(details.text.includes('15:00') && details.text.includes('12:00'));
+        assert(details.text.includes(data.stay.cancellation_policy));
+        assert.doesNotMatch(details.text,/Includes steps|Uses a lift|No lift|front entrance|side street|garden ramp/i);
         assert.equal(details.photo,'/media/'+p.id+'.jpg');
         assert.deepEqual(details.facilities,p.facilities);
         assert.equal(details.rating.trim(),p.rating.score.toFixed(1)+' / '+p.rating.scale);

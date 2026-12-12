@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Euston Road opposite the British Library, close to St Pancras International.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
     "entrances": [
       {
-        "id": "side-door",
-        "label": "Side street door",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-westbridge",
-        "label": "Side street level entrance and lift to the room floor",
-        "entrance_id": "side-door",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-11-07T15:00:00Z",
           "end": "2025-11-09T12:00:00Z"
-        }
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-westbridge",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-11-07T15:00:00Z",
           "end": "2025-11-09T12:00:00Z"
-        }
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-530B77AF4",
     "room_type": "Twin room",
-    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+    "cancellation_policy": "Non-Flex · No cancellation, refund or date change for this room rate."
   },
   "people": [
     {
@@ -262,7 +257,7 @@
           "at": "2025-10-28T20:25:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Thanks, Leila. We have you and Sam down as expecting to reach us at 21:25 GMT on 7 Nov. We'll check access with the night desk before agreeing the time."
+          "message": "Thanks, Leila. We're expecting you and Sam at about 21:25 GMT on 7 Nov. Let me check the arrangements for your arrival."
         },
         {
           "event_id": "2025-11-07-leila-hotel-2",
@@ -279,10 +274,10 @@
               "start": "2025-11-07T20:30:00Z",
               "end": "2025-11-07T23:00:00Z"
             },
-            "entrance_id": "side-door",
-            "access_method_id": "night-desk"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Sam and Leila, please make your way to the side street door on 7 Nov. The night desk will be there to check you in from 20:30 to 23:00 GMT."
+          "message": "Sam and Leila, we've confirmed the welcome you asked for on 7 Nov. Reception can meet you between 20:30 and 23:00 GMT."
         }
       ],
       "final_reply": {
@@ -300,10 +295,10 @@
             "start": "2025-11-07T20:30:00Z",
             "end": "2025-11-07T23:00:00Z"
           },
-          "entrance_id": "side-door",
-          "access_method_id": "night-desk"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Sam and Leila, please make your way to the side street door on 7 Nov. The night desk will be there to check you in from 20:30 to 23:00 GMT."
+        "message": "Sam and Leila, we've confirmed the welcome you asked for on 7 Nov. Reception can meet you between 20:30 and 23:00 GMT."
       }
     }
   ],
@@ -332,8 +327,8 @@
           "start": "2025-11-07T20:30:00Z",
           "end": "2025-11-07T23:00:00Z"
         },
-        "entrance_id": "side-door",
-        "access_method_id": "night-desk"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2025-10-29T08:14:00Z",
       "status": "active",
@@ -364,7 +359,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-11-07-leila-hotel-1",
-      "fingerprint": "7258d69f4031cdcd4714fcd95578a827867db0484f8d12b85f5eb784ea18e139",
+      "fingerprint": "5686f573b8482cd510d84d183cfc7a1a1330cde7fdb5349a42b387ee63760ce8",
       "selector": {
         "need_id": "need-arrival-2025-11-07-leila",
         "action": "arrange",
@@ -392,7 +387,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-11-07-leila-hotel-2",
-      "fingerprint": "49c394b68f892c342fbc366385f08a8d7e9dc72381b4648dd465a2d5f957cfc0",
+      "fingerprint": "821a6c61dad44720dba9dd5a8ee4852c32b0ccffa2a0578161f1a60f49f57c5c",
       "selector": {
         "need_id": "need-arrival-2025-11-07-leila",
         "action": "arrange",

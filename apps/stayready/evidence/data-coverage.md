@@ -8,7 +8,7 @@ The delivered evaluation library contains **96 independent, loadable mixed scena
 
 The [observations](../datasets/observations.json), [fictional profiles](../datasets/authored/profiles.json), [dated itineraries and notes](../datasets/authored/itineraries.json) and [individual hotel messages](../datasets/authored/replies.json) are versioned inputs. Each scenario has a trusted binding, explicit local times and person-specific source notes. Each message is keyed to its event and can be checked against the resulting terms. Booking references use an opaque digest of the stable trip and hotel identifiers.
 
-The library gives greater weight to ordinary single-service arrangements than complicated repairs. Work visits, family events and leisure plans motivate the trips. Kitchen schedules, unattended reception, changed transport, route notices and companion substitutions explain decisions and timing. These are author choices, not estimated population probabilities. Monthly counts range from two to six. Workflow check-in dates overlap instead of occupying fixed day-of-month bands.
+The library gives greater weight to ordinary single-service arrangements than complicated repairs. Work visits, family events and leisure plans motivate the trips. Kitchen schedules, requests for a personal welcome, changed transport, route notices and companion substitutions explain decisions and timing. These are author choices, not estimated population probabilities. Monthly counts range from two to six. Workflow check-in dates overlap instead of occupying fixed day-of-month bands.
 
 [diversity.json](../datasets/diversity.json) reports actual frequency tables for all eight data-review concerns, including repeated values. It is a descriptive audit, not a realism score or a generator target:
 
@@ -47,15 +47,16 @@ Sources are available before actions use them. Replies follow their submissions;
 
 ## Provenance and limits
 
-The ledger separates **12 real public observations** from the 1,984 runtime records. Public observations enter `property` through [listings.cjs](../scripts/listings.cjs). The public MCP inspector returns those fields. The date of a rating describes a snapshot, never a historical guest action.
+The ledger separates **17 real public observations** from the 1,984 runtime records. Public observations enter `property` through [listings.cjs](../scripts/listings.cjs). The public MCP inspector returns those fields. The date of a rating describes a snapshot, never a historical guest action.
 
 | Collected | Public observations | Use and scope |
 | --- | ---: | --- |
 | 2026-11-26 | 3 | [Booking.com](https://www.booking.com/tpi_faq.html) on contacting the property for late arrival, [hub by Premier Inn](https://www.premierinn.com/gb/en/faq/hub-disabled-access.html) on route segments and [Premier Inn](https://www.premierinn.com/gb/en/faq/premier-inn-breakfast.html) on meal changes. The ledger links the hashed captures. Guidance is phrased as advice to check with reception. No hotel-specific promise follows from these sources. |
 | 2026-12-02 | 1 | King's Cross public hotel details for the baseline and six controls, including a 4/5 Tripadvisor aggregate from 7,406 reviews. |
 | 2026-12-11 | 8 | Eight hotel profiles with public names, amenities, dated review aggregates and geographic facts used by the evaluation seeds. Indexed pages can be older than retrieval. [Map extracts](../gui/public/maps/sources.json) and [photo records](../gui/public/media/provenance.json) have their own dates and rights. |
+| 2026-12-12 | 5 | Premier Inn UK arrival FAQ, rate FAQ, UK booking terms, access statement and the address-matched visitor listing for King’s Cross. All nine hotel pages were also checked for route information. |
 
-The checksums cover normalized facts and linked capture files where available. The public pages have no accessible archive of prior private reservations and conversations. The **96 mixed property records** combine public facts with invented operating hours, access routes and policies. The other **1,888 records are synthetic**, including all personal data and dates after collection. Reusing a fact across stays does not add observations to the public totals. The public contract uses `collected` and `reused` for the real sources. Empty attachment counts are independent of packaged GUI media.
+[Record classification and sources](data/record-kinds.md) and the [scenario and month audit](../datasets/policy-audit.json) give the selection, scope and dates for each rule. The checksums cover normalized facts and linked capture files where available. The public pages have no accessible archive of prior private reservations and conversations. The **96 mixed property records** combine public facts with stay-specific service options and assistance windows. The other **1,888 records are synthetic**, including all personal data and dates after collection. Reusing a fact across stays does not add observations to the public totals. The public contract uses `collected` and `reused` for the real sources. Empty attachment counts are independent of packaged GUI media.
 
 Each seed has its own trusted account/owner binding. A household's person IDs retain the same identities across appearances; the checker rejects identity conflicts. Ordinary local business IDs can recur in isolated runs, whose full record identity is `(scenario_id, record_type, id)`. This differs from assigning different people to the same persistent account. Bindings and authored catalogs are support files, not extra loaded App records.
 

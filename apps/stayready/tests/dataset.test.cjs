@@ -121,3 +121,64 @@ test('arrival confirmations retain the local desk hours agreed for each request,
  assert.equal(confirmed,38);assert.equal(prospective,1);assert(overnight>0);assert(durations.size>1);
  assert.deepEqual([...zones].sort(),['BST','GMT']);
 });
+
+test('UK room terms and local hours match the selected rate on every stay',()=>{
+ const {policies}=require('../datasets/observations.json');
+ const {rateTerms}=require('../scripts/listings.cjs');
+ const rateNames=new Set(),zones=new Set();
+ const time=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/London'});
+ const rules={Flex:/13:00 UK time on arrival day/, 'Semi-Flex':/three full days.*23:59 UK time on Tuesday/,
+  Advance:/28 full days/, Standard:/non-refundable/, 'Non-Flex':/No cancellation, refund or date change/};
+ const check=(data,rate)=>{
+  assert.equal(data.property.reception_hours,'Open 24 hours');
+  assert.match(data.property.policy_text,/after 23:00/);
+  assert.equal(time.format(new Date(data.stay.check_in)),'15:00');
+  assert.equal(time.format(new Date(data.stay.check_out)),'12:00');
+  zones.add(new Date(data.stay.check_out).getUTCHours());
+  assert.match(data.stay.cancellation_policy,rules[rate]);
+  assert.equal(data.stay.cancellation_policy,policies.rates.facts[rate]);
+  rateNames.add(rate);
+  for(const r of data.requests)for(const reply of r.replies){
+   assert.doesNotMatch(reply.message,/reception closes|night bell|entrance will close|garden entrance|side street door|street-side lobby|courtyard gate/i);
+   if(reply.terms?.service==='step_free_access'){
+    assert.deepEqual(reply.terms.window,{start:data.stay.check_in,end:data.stay.check_out});
+    for(const clock of ['15:00','12:00'])assert(reply.message.includes(clock),reply.event_id);
+   }
+   if(reply.terms?.service==='late_arrival')assert.equal(reply.terms.access_method_id,'meet-at-reception');
+  }
+ };
+ check(require('../fixtures/minimal.json'),'Flex');
+ for(const e of manifest.scenarios)check(read(path.join(root,e.file)),itineraries.find(t=>t.id===e.scenario_id).rate);
+ assert.deepEqual(rateNames,new Set(Object.keys(rules)));
+ assert.deepEqual(zones,new Set([11,12]));
+ assert.throws(()=>rateTerms('unlisted'),/Unknown room rate/);
+});
+
+test('published ramp information stays on York Way, other bookings carry assistance requests only',()=>{
+ const base=require('../fixtures/minimal.json');
+ const {listings,policies}=require('../datasets/observations.json');
+ assert.match(base.property.address,/26–30 York Way/);
+ assert.equal(base.property.routes[0].label,policies.kingsGuide.facts.route);
+ assert.equal(base.property.entrances[0].label,policies.kingsGuide.facts.entrance);
+ assert.equal(base.property.routes[0].uses_lift,true);
+ const seen=new Set();
+ for(const entry of manifest.scenarios){
+  const {property:p}=read(path.join(root,entry.file));
+  const listing=listings[entry.property];
+  assert.equal(listing.access_review.url,listing.url);
+  assert(!entry.source_ids.includes('kings-cross-access'));
+  assert.equal(p.entrances.length,1);
+  assert.equal(p.entrances[0].label,'Check with reception');
+  for(const route of p.routes){
+   assert.equal(route.scope,'guest_request');
+   assert.equal(route.uses_lift,null);
+   assert.doesNotMatch(route.label,/door|stairs|entrance|lift|corridor|ramp/i);
+  }
+  assert.equal(p.routes.find(r=>r.id==='standard-arrival').step_free,null);
+  seen.add(p.id);
+ }
+ assert.equal(seen.size,8);
+ const credits=require('../gui/public/media/provenance.json');
+ for(const file of ['room-twin.jpg','service-breakfast.jpg','service-breakfast-continental.jpg'])
+   assert.match(credits[file].title,/Premier Inn/);
+});

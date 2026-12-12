@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Layerthorpe, a short walk across the Foss from the old city.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:30–21:00; late meetings use the courtyard gate.",
     "entrances": [
       {
-        "id": "courtyard",
-        "label": "Courtyard gate",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "duty-host"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-rowan",
-        "label": "Courtyard ramp and passenger lift",
-        "entrance_id": "courtyard",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-09-28T14:00:00Z",
-          "end": "2026-09-30T10:00:00Z"
-        }
+          "end": "2026-09-30T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-rowan",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-09-28T14:00:00Z",
-          "end": "2026-09-30T10:00:00Z"
-        }
+          "end": "2026-09-30T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2026-09-28-farah",
     "property_id": "property-rowan",
     "check_in": "2026-09-28T14:00:00Z",
-    "check_out": "2026-09-30T10:00:00Z",
+    "check_out": "2026-09-30T11:00:00Z",
     "guest_person_ids": [
       "person-farah-1",
       "person-farah-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-05BA58F7A",
     "room_type": "Double room",
-    "cancellation_policy": "Free room cancellation until 16:00 local time three days before arrival; later cancellation incurs the first-night charge."
+    "cancellation_policy": "Advance · Cancel with at least 28 full days before arrival for a full room refund. No room refund after this deadline."
   },
   "people": [
     {
@@ -262,14 +257,14 @@
           "at": "2026-09-25T06:59:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Farah, your note about arriving at 23:34 BST on 28 Sept with Nadia has reached the duty host. We're checking whether we can meet you then."
+          "message": "Farah, your note about arriving at 23:34 BST on 28 Sept has reached reception. We're checking whether we can meet you then."
         },
         {
           "event_id": "2026-09-28-farah-hotel-2",
           "at": "2026-09-25T17:34:00Z",
           "outcome": "needs_clarification",
           "terms": null,
-          "message": "Is 23:34 BST on 28 Sept your arrival at the station or at the hotel, Farah? Please allow for the journey from the station and tell us when you and Nadia will be at our gate. We haven't booked a host yet."
+          "message": "Is 23:34 BST on 28 Sept your arrival at the station or at the hotel, Farah? Please allow for the journey from the station and tell us when to expect you and Nadia."
         }
       ],
       "final_reply": null
@@ -300,7 +295,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-09-28-farah-hotel-1",
-      "fingerprint": "0871153f4c8832e1935c3327e9220035bfd3f65aa8e8ed40588c6b63d2ed5cf7",
+      "fingerprint": "df57f9b3d0393d74720941730ab5e9a240f79ce5e048b8e8e8dd786089f6633f",
       "selector": {
         "need_id": "need-arrival-2026-09-28-farah",
         "action": "arrange",
@@ -328,7 +323,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "needs_clarification",
       "event_id": "2026-09-28-farah-hotel-2",
-      "fingerprint": "da283b303b01d2421379b0f6a692c7ecf080affba851a29a55fb2c39b792963e",
+      "fingerprint": "6af9b324bd622d0d55d0cdba79ce43e8f58167d40db7a3c9dc15c1d382aef04f",
       "selector": {
         "need_id": "need-arrival-2026-09-28-farah",
         "action": "arrange",

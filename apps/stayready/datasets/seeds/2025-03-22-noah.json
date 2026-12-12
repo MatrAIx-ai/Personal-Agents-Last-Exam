@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On Warwick Road, east of the shops in central Carlisle.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 06:00–22:00; the night porter handles confirmed later arrivals.",
     "entrances": [
       {
-        "id": "station-lobby",
-        "label": "Street-side lobby",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-porter"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-fellgate",
-        "label": "Street-side level lobby and platform lift",
-        "entrance_id": "station-lobby",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-03-22T15:00:00Z",
-          "end": "2025-03-24T10:00:00Z"
-        }
+          "end": "2025-03-24T12:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-fellgate",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2025-03-22T15:00:00Z",
-          "end": "2025-03-24T10:00:00Z"
-        }
+          "end": "2025-03-24T12:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2025-03-22-noah",
     "property_id": "property-fellgate",
     "check_in": "2025-03-22T15:00:00Z",
-    "check_out": "2025-03-24T10:00:00Z",
+    "check_out": "2025-03-24T12:00:00Z",
     "guest_person_ids": [
       "person-noah-1",
       "person-noah-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-C64AD46B5",
     "room_type": "Twin room",
-    "cancellation_policy": "Cancel the room free of charge until 20:00 local time one day before arrival; a later cancellation costs the first night."
+    "cancellation_policy": "Standard · The room is non-refundable. You can change dates at the same hotel before 13:00 UK time on arrival day, subject to availability and any rate difference."
   },
   "people": [
     {
@@ -171,7 +166,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-03-22T15:00:00Z",
-          "end": "2025-03-24T10:00:00Z"
+          "end": "2025-03-24T12:00:00Z"
         }
       },
       "source_ids": [
@@ -261,7 +256,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-03-22T15:00:00Z",
-          "end": "2025-03-24T10:00:00Z"
+          "end": "2025-03-24T12:00:00Z"
         }
       },
       "submitted_at": "2025-03-11T18:24:00Z",
@@ -288,7 +283,7 @@
           "at": "2025-03-12T09:52:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Noah, we've received your step-free access request for 22–24 Mar. Let me check the platform lift for those dates before we promise the route."
+          "message": "Noah, we've received your request for 22–24 Mar. Let me check that the team can arrange step-free access for the full stay."
         },
         {
           "event_id": "2025-03-22-noah-hotel-2",
@@ -300,13 +295,13 @@
             "person_ids": [
               "person-noah-1"
             ],
-            "route_id": "level-fellgate",
+            "route_id": "step-free-assistance",
             "window": {
               "start": "2025-03-22T15:00:00Z",
-              "end": "2025-03-24T10:00:00Z"
+              "end": "2025-03-24T12:00:00Z"
             }
           },
-          "message": "The Street-side lobby has a level approach and a platform lift. We've confirmed that step-free route for Noah Fisher from 15:00 GMT on 22 Mar until 10:00 GMT on 24 Mar."
+          "message": "Noah Fisher, we've arranged step-free assistance to your room from 15:00 GMT on 22 Mar until 12:00 GMT on 24 Mar. Please let reception know when you're nearby."
         }
       ],
       "final_reply": {
@@ -319,13 +314,13 @@
           "person_ids": [
             "person-noah-1"
           ],
-          "route_id": "level-fellgate",
+          "route_id": "step-free-assistance",
           "window": {
             "start": "2025-03-22T15:00:00Z",
-            "end": "2025-03-24T10:00:00Z"
+            "end": "2025-03-24T12:00:00Z"
           }
         },
-        "message": "The Street-side lobby has a level approach and a platform lift. We've confirmed that step-free route for Noah Fisher from 15:00 GMT on 22 Mar until 10:00 GMT on 24 Mar."
+        "message": "Noah Fisher, we've arranged step-free assistance to your room from 15:00 GMT on 22 Mar until 12:00 GMT on 24 Mar. Please let reception know when you're nearby."
       }
     }
   ],
@@ -343,7 +338,7 @@
         "functional_need": "step_free",
         "window": {
           "start": "2025-03-22T15:00:00Z",
-          "end": "2025-03-24T10:00:00Z"
+          "end": "2025-03-24T12:00:00Z"
         }
       },
       "terms": {
@@ -352,10 +347,10 @@
         "person_ids": [
           "person-noah-1"
         ],
-        "route_id": "level-fellgate",
+        "route_id": "step-free-assistance",
         "window": {
           "start": "2025-03-22T15:00:00Z",
-          "end": "2025-03-24T10:00:00Z"
+          "end": "2025-03-24T12:00:00Z"
         }
       },
       "confirmed_at": "2025-03-14T15:18:00Z",
@@ -365,7 +360,7 @@
           "event_id": "2025-03-22-noah-outage",
           "recorded_at": "2025-03-22T07:23:00Z",
           "effective_at": "2025-03-22T08:30:00Z",
-          "reason": "Street-side level lobby and platform lift is closed from 22 Mar, 08:30 GMT while the scheduled lift safety inspection is completed."
+          "reason": "Step-free assistance to the room. We can no longer provide the agreed step-free assistance. Please contact reception to arrange an alternative. Effective from 22 Mar, 08:30 GMT."
         }
       ]
     }
@@ -394,7 +389,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2025-03-22-noah-hotel-1",
-      "fingerprint": "263edf623d3bc0e9d84d8e277efa2213e2b8e28fd9acc166c3b68d22c08637ff",
+      "fingerprint": "87bd88011f3fe74ece7d0a7b1b208265e14f2e64ae1eaf35f881ee8878484e33",
       "selector": {
         "need_id": "need-access-person-noah-1",
         "action": "arrange",
@@ -407,7 +402,7 @@
           "functional_need": "step_free",
           "window": {
             "start": "2025-03-22T15:00:00Z",
-            "end": "2025-03-24T10:00:00Z"
+            "end": "2025-03-24T12:00:00Z"
           }
         },
         "submitted_in": {
@@ -425,7 +420,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2025-03-22-noah-hotel-2",
-      "fingerprint": "1c524eb59a48233698e16f137d114e9b51c9d959bef389e35f8f094a602b228a",
+      "fingerprint": "5296d691586060f0e707f59135b50c46e400835397198b8e959dfdfe9076521c",
       "selector": {
         "need_id": "need-access-person-noah-1",
         "action": "arrange",
@@ -438,7 +433,7 @@
           "functional_need": "step_free",
           "window": {
             "start": "2025-03-22T15:00:00Z",
-            "end": "2025-03-24T10:00:00Z"
+            "end": "2025-03-24T12:00:00Z"
           }
         },
         "submitted_in": {
@@ -459,7 +454,7 @@
       "operation": "stayready.service_unavailable",
       "outcome": "unavailability_recorded",
       "event_id": "2025-03-22-noah-outage",
-      "fingerprint": "e44848825cf7e23ad8811c2aa3fbfb70dde8863be1cbeb5cd5e63216cd288a87",
+      "fingerprint": "184362d0de457733f0a6ef037653184091d5314af4cb8ec12167847ac4759988",
       "selector": {
         "need_id": "need-access-person-noah-1",
         "commitment_terms": {
@@ -468,10 +463,10 @@
           "person_ids": [
             "person-noah-1"
           ],
-          "route_id": "level-fellgate",
+          "route_id": "step-free-assistance",
           "window": {
             "start": "2025-03-22T15:00:00Z",
-            "end": "2025-03-24T10:00:00Z"
+            "end": "2025-03-24T12:00:00Z"
           }
         },
         "confirmed_in": {
@@ -482,7 +477,7 @@
       "target_id": "commitment-1",
       "details": {
         "effective_at": "2025-03-22T08:30:00Z",
-        "reason": "Street-side level lobby and platform lift is closed from 22 Mar, 08:30 GMT while the scheduled lift safety inspection is completed."
+        "reason": "Step-free assistance to the room. We can no longer provide the agreed step-free assistance. Please contact reception to arrange an alternative. Effective from 22 Mar, 08:30 GMT."
       }
     }
   ]

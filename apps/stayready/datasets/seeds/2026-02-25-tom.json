@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "Across from the Manchester Central convention complex on Lower Mosley Street.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–23:00; use the west entrance for an arranged late arrival.",
     "entrances": [
       {
-        "id": "west",
-        "label": "West entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "late-desk"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-southbank",
-        "label": "West entrance, level corridor and passenger lift",
-        "entrance_id": "west",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-02-25T15:00:00Z",
-          "end": "2026-02-27T11:00:00Z"
-        }
+          "end": "2026-02-27T12:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-southbank",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-02-25T15:00:00Z",
-          "end": "2026-02-27T11:00:00Z"
-        }
+          "end": "2026-02-27T12:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2026-02-25-tom",
     "property_id": "property-southbank",
     "check_in": "2026-02-25T15:00:00Z",
-    "check_out": "2026-02-27T11:00:00Z",
+    "check_out": "2026-02-27T12:00:00Z",
     "guest_person_ids": [
       "person-tom-1",
       "person-tom-3"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-4309F3EC5",
     "room_type": "Double room",
-    "cancellation_policy": "Free room cancellation until 16:00 local time two days before check-in; afterwards the first-night charge applies."
+    "cancellation_policy": "Semi-Flex · Allow three full days before arrival for a full room refund. For a Saturday arrival, cancel by 23:59 UK time on Tuesday. The room is non-refundable after the deadline."
   },
   "people": [
     {
@@ -108,7 +103,7 @@
       "readable": true,
       "fields": {
         "arrival_at": "2026-02-26T00:47:00Z",
-        "private_background": "Work may finish well after the desk closes. Have the hotel details to hand."
+        "private_background": "Work may run past eleven. Tell reception if the estimated arrival changes."
       },
       "disclose_fields": [
         "arrival_at"
@@ -262,14 +257,14 @@
           "at": "2026-02-20T21:39:00Z",
           "outcome": "acknowledged",
           "terms": null,
-          "message": "Tom, I understand you and Rory will arrive after midnight, at 00:47 GMT on 26 Feb. We're checking the overnight access hours and haven't agreed to that time yet."
+          "message": "Tom, we understand you and Rory will arrive after midnight, at 00:47 GMT on 26 Feb. We're checking whether we can set aside time to meet you."
         },
         {
           "event_id": "2026-02-25-tom-hotel-2",
           "at": "2026-02-21T09:24:00Z",
           "outcome": "declined",
           "terms": null,
-          "message": "I'm sorry, Tom. An overnight fire system inspection will close the entrance at 00:47 GMT on 26 Feb, so we can't check you and Rory in then. Your room is still booked. Please contact us about another arrival time."
+          "message": "Sorry, Tom. We can't reserve a dedicated meeting for you and Rory at 00:47 GMT on 26 Feb. Reception is open around the clock for check-in and your room is still booked."
         }
       ],
       "final_reply": {
@@ -277,7 +272,7 @@
         "at": "2026-02-21T09:24:00Z",
         "outcome": "declined",
         "terms": null,
-        "message": "I'm sorry, Tom. An overnight fire system inspection will close the entrance at 00:47 GMT on 26 Feb, so we can't check you and Rory in then. Your room is still booked. Please contact us about another arrival time."
+        "message": "Sorry, Tom. We can't reserve a dedicated meeting for you and Rory at 00:47 GMT on 26 Feb. Reception is open around the clock for check-in and your room is still booked."
       }
     }
   ],
@@ -306,7 +301,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "acknowledged",
       "event_id": "2026-02-25-tom-hotel-1",
-      "fingerprint": "a23346afb9aa88d490e0f1c2959aee9a42a00b7f33ae1ca46b04f1defd138f6f",
+      "fingerprint": "72d26cd6c6c4f20b3ba85121cfce834386efcd2cc83935616c0b353e81d721c9",
       "selector": {
         "need_id": "need-arrival-2026-02-25-tom",
         "action": "arrange",
@@ -334,7 +329,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "declined",
       "event_id": "2026-02-25-tom-hotel-2",
-      "fingerprint": "67a2a8a51cf9f2425873e1f177b85e4d4e7c0cb32a05737deee3de0c470d8c64",
+      "fingerprint": "8a54c2b13f1676dcfe2779522532c1c08d51e3bc1cf5e287d4ee5d56245d12d5",
       "selector": {
         "need_id": "need-arrival-2026-02-25-tom",
         "action": "arrange",

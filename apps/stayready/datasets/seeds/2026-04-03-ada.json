@@ -26,47 +26,42 @@
       "attribution": "© OpenStreetMap contributors · openstreetmap.org/copyright"
     },
     "description": "On the South Bank near Waterloo station and the London Eye.",
-    "policy_text": "Ask the hotel about late arrival before you travel. Wait for confirmation. Check the entrance and any lift you need with reception. You can ask reception about breakfast times and changes.",
+    "reception_hours": "Open 24 hours",
+    "policy_text": "Please tell the hotel in advance if you expect to arrive after 23:00. Ask about any arrival assistance you need and wait for confirmation of that help. Check any access arrangements with reception. You can ask reception about breakfast times and changes.",
     "timezone": "Europe/London",
-    "reception_hours": "Reception 07:00–22:30; the night bell is staffed by arrangement.",
     "entrances": [
       {
-        "id": "riverside",
-        "label": "Riverside entrance",
+        "id": "reception-contact",
+        "label": "Check with reception",
         "access_methods": [
-          "night-bell"
-        ]
-      },
-      {
-        "id": "front-steps",
-        "label": "Front entrance with steps",
-        "access_methods": [
-          "front-desk"
+          "meet-at-reception"
         ]
       }
     ],
     "routes": [
       {
-        "id": "level-birch",
-        "label": "Riverside level corridor and platform lift",
-        "entrance_id": "riverside",
-        "step_free": true,
-        "uses_lift": true,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-04-03T14:00:00Z",
-          "end": "2026-04-05T10:00:00Z"
-        }
+          "end": "2026-04-05T11:00:00Z"
+        },
+        "id": "step-free-assistance",
+        "label": "Step-free assistance to the room",
+        "step_free": true,
+        "uses_lift": null,
+        "scope": "guest_request"
       },
       {
-        "id": "stepped-birch",
-        "label": "Front steps followed by the internal corridor",
-        "entrance_id": "front-steps",
-        "step_free": false,
-        "uses_lift": false,
+        "entrance_id": "reception-contact",
         "window": {
           "start": "2026-04-03T14:00:00Z",
-          "end": "2026-04-05T10:00:00Z"
-        }
+          "end": "2026-04-05T11:00:00Z"
+        },
+        "id": "standard-arrival",
+        "label": "Standard arrival",
+        "step_free": null,
+        "uses_lift": null,
+        "scope": "guest_request"
       }
     ]
   },
@@ -74,7 +69,7 @@
     "id": "stay-2026-04-03-ada",
     "property_id": "property-birch",
     "check_in": "2026-04-03T14:00:00Z",
-    "check_out": "2026-04-05T10:00:00Z",
+    "check_out": "2026-04-05T11:00:00Z",
     "guest_person_ids": [
       "person-ada-1",
       "person-ada-2"
@@ -83,7 +78,7 @@
     "reservation_status": "confirmed",
     "booking_reference": "SR-9ABDD6261",
     "room_type": "Standard twin room",
-    "cancellation_policy": "Free room cancellation until 18:00 local time two days before check-in; thereafter the first night is non-refundable."
+    "cancellation_policy": "Flex · Cancel before 13:00 UK time on arrival day for a full room refund. Later cancellation incurs the first night’s room charge."
   },
   "people": [
     {
@@ -391,10 +386,10 @@
               "start": "2026-04-03T20:00:00Z",
               "end": "2026-04-03T21:30:00Z"
             },
-            "entrance_id": "riverside",
-            "access_method_id": "night-bell"
+            "entrance_id": "reception-contact",
+            "access_method_id": "meet-at-reception"
           },
-          "message": "Ada, the night bell by the Riverside entrance is the one to use for your arrival with Evan on 3 Apr. We can let you both in from 21:00 to 22:30 BST."
+          "message": "Ada, reception will be ready to meet you and Evan on 3 Apr. We've confirmed your time between 21:00 and 22:30 BST."
         }
       ],
       "final_reply": {
@@ -412,10 +407,10 @@
             "start": "2026-04-03T20:00:00Z",
             "end": "2026-04-03T21:30:00Z"
           },
-          "entrance_id": "riverside",
-          "access_method_id": "night-bell"
+          "entrance_id": "reception-contact",
+          "access_method_id": "meet-at-reception"
         },
-        "message": "Ada, the night bell by the Riverside entrance is the one to use for your arrival with Evan on 3 Apr. We can let you both in from 21:00 to 22:30 BST."
+        "message": "Ada, reception will be ready to meet you and Evan on 3 Apr. We've confirmed your time between 21:00 and 22:30 BST."
       }
     }
   ],
@@ -476,8 +471,8 @@
           "start": "2026-04-03T20:00:00Z",
           "end": "2026-04-03T21:30:00Z"
         },
-        "entrance_id": "riverside",
-        "access_method_id": "night-bell"
+        "entrance_id": "reception-contact",
+        "access_method_id": "meet-at-reception"
       },
       "confirmed_at": "2026-04-02T18:08:00Z",
       "status": "active",
@@ -589,7 +584,7 @@
       "operation": "stayready.hotel_reply",
       "outcome": "confirmed",
       "event_id": "2026-04-03-ada-hotel-3",
-      "fingerprint": "c479e480e9c211407f6ccb084b8acade2ba170fc0afafa7c9c9bb4cda77562d7",
+      "fingerprint": "8dabbd610254f86367460605f78da28b1ef8bc1c693404570e5b17921f02cd8d",
       "selector": {
         "need_id": "need-arrival-2026-04-03-ada",
         "action": "arrange",
