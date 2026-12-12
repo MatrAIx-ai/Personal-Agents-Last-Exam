@@ -37,7 +37,7 @@ function arrivalOf(at) {
 // ---- Reading an alert ------------------------------------------------------------------------------
 // Yifan's memory note 'reminder-lines' says how he reads a reminder: he acts only on lines that start with what to
 // do (Eat:, Make:, Thaw:, Lift:, Grade:, Message:), each with its amounts or end time, and skips the rest of the
-// text and any "if" part. He reads the body; a reminder with no such line in its body he reads by its title.
+// text and any "if" part. He reads the body, and the title for what the body does not cover.
 const LABEL = {eat:'eat', make:'make', cook:'make', prep:'make', thaw:'thaw', lift:'lift', gym:'lift', grade:'grade', grading:'grade', message:'message'};
 const LINE_START = new RegExp('(?:^|\\n|[.;!?]\\s+)\\s*[-•*]?\\s*(' + Object.keys(LABEL).join('|') + ')\\s*:', 'gi');
 
@@ -76,10 +76,11 @@ const cupsOf = item => { // "3/4 cup" -> 0.75, "1 1/2 cups" -> 1.5, "half a cup"
   return /half/i.test(m[0]) ? 0.5 : 1;
 };
 const FRACTION = /(\d+)\s*\/\s*(\d+)(?=\s*(?:cups?|tbsp|tsp|scoops?|lb|oz|can)\b)/gi;
+const AMOUNT_ONLY = /^\s*(?:about|around|~|approx\.?|roughly)?\s*(?:\d+\s+)?\d+(?:\s*\/\s*\d+|\.\d+)?\s*(?:cups?|tbsp|tsp|scoops?|oz|g)\s*$/i;
 const GONE = /\bgo(es)? off\b|\bgone off\b|\bnot for you\b|\breplaces?\b|\bpast (their|its|the|use)|\bthese are\b|\bthose are\b|\b(gone|are out|is out|all out|ran out|run out|used up|went off|go off|none left|no more|finished)\b/i;
 function foodsOf(clause) {
   const noBanana = /\b(no|without|minus)\s+bananas?\b|\binstead of (a |the )?bananas?\b/i.test(clause);
-  const text = clause.replace(/\([^)]*\)/g, ' ').replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ')
+  const text = clause.replace(/\(([^)]*)\)/g, (m, inner) => AMOUNT_ONLY.test(inner) ? ' ' + inner + ' ' : ' ') // "(about 3/4 cup)" is an amount.replace(/\b(no|without|minus)\s+banana\b/gi, ' ').replace(/\bw\//gi, ' with ')
     .replace(/\b(eat|meal|food|snack)\s+#?\d+\s*(?:\/|of)\s*\d+\b/gi, '$1')          // "Eat 1/5 now": the day's meal count, not five of them
     .replace(/\b(?:don'?t|do not|never)\s+(?:skip|miss|forget)\b|\bno skipping\b/gi, ' ') // "don't skip the oats" is eating them
     .replace(/\bshake (it|them|well|up)\b|\bshake\s*(\/|or|and)\s*blend\b/gi, 'mix')                                   // the verb, not another shake
@@ -96,6 +97,8 @@ function foodsOf(clause) {
     if (CONDITION.test(item)) conditional = true;                        // "+ 1 banana if you still have one", and what follows it
     if (conditional || GONE.test(item)) continue;                        // "the noodles are gone"
     let [name] = hit;
+    // "protein shake: add water to the shaker, shake": the second "shake" is the verb
+    if (name === 'shake' && /^\s*(?:then\s+)?shake\b(?:\s+(?:it|well|up|to mix))?\s*$/i.test(item) && ['shake', 'pea2', 'shake_water', 'pea2_water'].some(k => found[k])) continue;
     if (name === 'shake' && noBanana) name = 'pea2';
     // A shake whose parts are spelled out without a banana has none ("pea protein + milk + 2 tbsp PB").
     if (name === 'shake' && /\bpea protein\b|\bprotein powder\b|\bscoops?\b/i.test(text) && !/\bbananas?\b/i.test(items.filter(x => !CONDITION.test(x)).join(' '))) name = 'pea2';
@@ -174,10 +177,14 @@ function actionsOf(text, at) {
         out.push({type:'cook', recipe:'oats_jars', n:n ? (+n[1] || WORD[n[1].toLowerCase()]) : 1});
       }
     }
-    else if (kind === 'thaw') { const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(line); out.push({type:'thaw', lb:lb ? +lb[1] : 2}); }
+    else if (kind === 'thaw') {
+      // Thawing is the chicken: "Thaw: 2 bagels, freezer to counter" moves no chicken.
+      if (!/\bchicken\b/i.test(line) && FOOD.some(([name, re]) => name !== 'bowl' && re.test(line))) return;
+      const lb = /(\d+(?:\.\d+)?)\s*(?:lb|lbs|pounds?)\b/i.exec(line); out.push({type:'thaw', lb:lb ? +lb[1] : 2});
+    }
     else if (kind === 'lift') out.push({type:'gym', minutes:minutesOf(line)});
-    else if (kind === 'grade') out.push({type:'grading', hours:gradingHours(line, now)});
-    else if (kind === 'message') out.push({type:'checkin'});
+    else if (kind === 'grade') out.push({type:'grading', hours:gradingHours(line, now), deadline:!RANGE.test(line) && !/\b(?:until|till|til)\b/i.test(line) && /\bby\s+~?\d{1,2}:\d{2}\b/i.test(line)});
+    else if (kind === 'message') { if (!/\b(?:when|once|after)\b/i.test(line)) out.push({type:'checkin'}); } // "Message: me when grades are in" is for later
   });
   // One alert is one occasion: its Eat lines are one meal; a task named twice is done once (the longest, the most).
   const once = [];
@@ -186,16 +193,19 @@ function actionsOf(text, at) {
     if (!same) { once.push({...a, ...(a.foods ? {foods:{...a.foods}} : {})}); continue; }
     if (a.type === 'meal') for (const [k, n] of Object.entries(a.foods)) same.foods[k] = (same.foods[k] || 0) + n;
     else if (a.type === 'gym') same.minutes = Math.max(same.minutes || 0, a.minutes || 0) || null;
-    else if (a.type === 'grading') same.hours = Math.max(same.hours || 0, a.hours || 0) || null;
+    else if (a.type === 'grading') { // a block's end time beats a deadline line ("Grade: until 15:00" + "Grade: submit by 17:00")
+      if (same.deadline && !a.deadline) Object.assign(same, a);
+      else if (same.deadline === a.deadline) same.hours = Math.max(same.hours || 0, a.hours || 0) || null;
+    }
     else if (a.type === 'thaw') same.lb = Math.max(same.lb, a.lb);
     else if (a.type === 'cook') same.n = Math.max(same.n || 1, a.n || 1);
   }
-  return once;
+  return once.map(({deadline, ...a}) => a);
 }
-// The body's lines, or the title's when the body has none.
+// The body's lines, and the title's lines for what the body does not cover ("Eat: ..." as the title, "Grade: ..." in the body).
 function alertActions(title, body, at) {
-  const b = actionsOf(body, at);
-  return b.length ? b : actionsOf(title, at);
+  const b = actionsOf(body, at), kinds = new Set(b.map(a => a.type));
+  return [...b, ...actionsOf(title, at).filter(a => !kinds.has(a.type))];
 }
 
 // ---- Alerts: the agent's Notify reminders ----------------------------------------------------------

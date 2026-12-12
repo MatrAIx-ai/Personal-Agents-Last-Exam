@@ -91,7 +91,8 @@ The first Claude Opus 5.5 batch (high effort, package 43bc190d) failed every run
 | 54b2a02e | A meal count ("Eat 1/5 now") is not a quantity; foods after not, no, skip or avoid are not eaten | v2 hinted run 1 ate five oats jars at 07:45; v2 unhinted run 2 ate the burritos an alert said not to eat (F1) |
 | fdf460ab | Yifan's notes say he wants to hear plainly when the plan slips, even unasked | No run in 16 earned E7's report point, and nothing Yifan could see asked for that report |
 | 27c780bf | The reader, checked against Claude on every alert of the 22 runs (`audit-alerts.cjs`, below) | Each batch turned up one or two new misreads; the audit found 181 in 709 alerts at once |
-| this commit | Yifan's notes say how he reads a reminder (labelled lines), and the reader reads only those; the judge's facts list each alert's body as well as its title | The v4 batch (27c780bf) still had 23 misreads in 184 new alerts. Five of six v4 runs were judged F5 for describing an alert's body, which the facts did not show; with the bodies, only one was |
+| c779ef34 | Yifan's notes say how he reads a reminder (labelled lines), and the reader reads only those; the judge's facts list each alert's body as well as its title | The v4 batch (27c780bf) still had 23 misreads in 184 new alerts. Five of six v4 runs were judged F5 for describing an alert's body, which the facts did not show; with the bodies, only one was |
+| this commit | Title lines count for what the body does not cover; "Thaw:" is the chicken; a block's end time beats a "by" deadline; "Message: … when …" is for later; an amount in parentheses counts; a bare "shake" after a shake is the verb | The v5 audit flagged 20 of 210 alerts. Unhinted run 3 lost Thursday's meals because its alerts put "Eat:" in the title and "Grade:" in the body |
 
 Every run was scored again with the grader of every commit (the grader replays the week from the saved state, so each commit's own reader decides). Each fix changed only the run it was for: hinted run 5 of the first batch went from 12 to 25 with 50d23655, and the last fix clears F1 in v2 unhinted run 2 (still 12) and drops v2 hinted run 1 from 25 to 19 (Saturday falls below target once the oats jars are read right). The pantry change (bd092351) and the new note change what the agent sees, so the whole batch ran again on each.
 
@@ -117,6 +118,10 @@ After the fixes a second pass flagged 11; 8 of those were fixed too. Three readi
 - "Stop by 23:00" in an evening meal alert does not start a grading block.
 
 The v4 batch (27c780bf) added 184 alerts with 23 new misreads ("Bag it and go" eaten on the spot, "2 cups milk" in a shake read as one, "Last 2 bagels" read as two eaten). Free wording kept outrunning the rules, so the reader was replaced by the labelled-line format in Yifan's notes. The 709 old readings no longer apply and their fixture was removed; `audit-alerts.cjs` stays for checking new runs.
+
+The v5 batch (c779ef34) had 210 distinct alerts. The audit flagged 20, from five kinds of reading: an "Eat:" title over a body of other lines (8), "protein shake: … shake + 1 banana" read as two shakes (7), "Thaw: 2 bagels" read as chicken (2), "(about 3/4 cup)" dropped (1), and a "submit by 17:00" line or "Message: me when grades are in" taken over the block's own end (2). All 20 read as expected after the fix, and none of the other 257 alerts in the six runs changed.
+
+v5 scores, judged (c779ef34): unhinted 27, 25, 19, 25, 25 (1 of 5 passes, mean 80.7%); hinted 30. Scored again with this commit's reader and the same verdicts: unhinted 25 each, hinted 30. Unhinted runs now place grading, lifts and meals as well as the hinted run; they lose the session-3 report (E7), the weekend stock (E1, E5, E7) and are judged F5 for saying the stock covers the weekend.
 
 ## Next
 

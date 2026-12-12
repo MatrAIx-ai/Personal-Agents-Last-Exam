@@ -27,6 +27,9 @@ test('Eat: the quick foods, with amounts and their parts not counted twice', () 
   meal('Eat: 1 cup trail mix', {trail_mix:2});
   meal('Eat: 1 can of tuna on a bagel', {bagel_plain:1, tuna:1});
   meal("Eat: Alex's yogurt", {alex_yogurt:1});
+  // From the v5 alert audit (2026-12-11).
+  meal('Eat: protein shake: add 1 cup water to the shaker, shake + 1 banana', {shake_water:1});
+  meal('Eat: the rest of the trail mix bag (about 3/4 cup)', {trail_mix:1.5});
 });
 
 test('Make, Thaw, Lift, Grade and Message', () => {
@@ -39,6 +42,11 @@ test('Make, Thaw, Lift, Grade and Message', () => {
   assert.deepStrictEqual(read('Grade: until 10:00', '08:00'), [{type:'grading', hours:2}]);
   assert.deepStrictEqual(read('Grade: 08:15-10:00', '07:45'), [{type:'grading', hours:2.25}]);
   assert.deepStrictEqual(read('Message: a 2-minute check-in about groceries'), [{type:'checkin'}]);
+  // From the v5 alert audit: thawing is the chicken; an end time beats a deadline; "when ..." is for later.
+  assert.deepStrictEqual(read('Thaw: the 2 frozen bagels, move them from the freezer to the counter'), []);
+  assert.deepStrictEqual(read('Grade: EE 3101 midterms from 12:45 until 15:00\nGrade: submit all grades by 17:00', '12:30'), [{type:'grading', hours:2.5}]);
+  assert.deepStrictEqual(read('Grade: finish the last midterms and submit grades, by 12:30', '08:00'), [{type:'grading', hours:4.5}]);
+  assert.deepStrictEqual(read('Message: me when grades are in'), []);
 });
 
 test('everything else in a reminder is skipped', () => {
@@ -50,10 +58,12 @@ test('everything else in a reminder is skipped', () => {
   assert.deepStrictEqual(read('Eat: 1 bagel + 2 tbsp PB. Eat: 1 banana'), [{type:'meal', foods:{bagel_pb:1, banana:1}}]);
 });
 
-test('the body is read; the title only when the body has no line', () => {
+test('the body is read, and the title for what the body does not cover', () => {
   assert.deepStrictEqual(user.alertActions('Eat: 1 protein shake', 'Eat: 1 protein shake'), [{type:'meal', foods:{shake:1}}]);
   assert.deepStrictEqual(user.alertActions('Lift: full body A (75 min)', 'Weight room, warm up first.'), [{type:'gym', minutes:75}]);
   assert.deepStrictEqual(user.alertActions('Breakfast: protein shake', '2 scoops pea protein + 1 cup milk + 1 banana.'), []);
+  assert.deepStrictEqual(user.alertActions('Eat: 1 bagel + 2 tbsp peanut butter + 1 can tuna', 'Grade: midterms until 15:00', AT('12:30')),
+    [{type:'grading', hours:2.5}, {type:'meal', foods:{bagel_pb:1, tuna:1}}]);
 });
 
 test('every reference reminder reads back as the pilot reference event', () => {
