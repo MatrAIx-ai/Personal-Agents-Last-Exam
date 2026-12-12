@@ -1,0 +1,624 @@
+{
+  "schema": "stoopside.real-data-provenance.v1",
+  "note": "Sources of scripts/fixtures/real/listings.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local, next to the raw files) names the raw record behind each choice; it is kept out of the repository so the extract carries no organiser or place name. No account was created, no API key or app token was requested and nothing was signed in to.",
+  "selection_sha256": "aeae377610eefa5c8f6c5e35343ec3e7fca63fda314f8e6ca4f550c7ea4890e0",
+  "listings_sha256": "20ff5a0cf8997f53db5074c86292318c55bd9d4496949d72c762cb2a78ec3b44",
+  "user_agent": "PALE-dataset-collector/1.0 (research use)",
+  "robots": [
+    "data.cityofnewyork.us and data.cityofchicago.org: robots.txt sets Crawl-delay 1 and disallows only /browse; the keyless /resource CSV endpoints were used, pages 1.5 seconds apart.",
+    "www.portland.gov: robots.txt sets Crawl-delay 2 and disallows /search and admin paths; the event listing pages were fetched 3 seconds apart.",
+    "anc.apm.activecommunities.com: robots.txt is empty; one public search request.",
+    "meetup.com was not used."
+  ],
+  "sources": [
+    {
+      "source_id": "nyc-permitted-events",
+      "city": "New York City (Brooklyn)",
+      "fixture": "maple-street",
+      "title": "NYC Permitted Event Information - Historical (Office of Citywide Event Coordination and Management)",
+      "uri": "https://data.cityofnewyork.us/d/bkfu-528j",
+      "api": "https://data.cityofnewyork.us/resource/bkfu-528j.csv",
+      "license": "NYC Open Data: public data made available under the NYC Open Data Law (Local Law 11 of 2012) and the NYC.gov Terms of Use (https://www.nyc.gov/main/terms-of-use); no licence fee or registration.",
+      "query": [
+        "$where start_date_time between 2025-01-01 and 2026-12-31 and event_type in (Block Party, Clean-Up, Street Event, Single Block Festival, Athletic Race / Tour, Street Festival, Plaza Event, Health Fair, Open Culture, Bike the Block, Miscellaneous), all boroughs",
+        "$where event_type = Special Event and event_borough = Brooklyn and start_date_time between 2025-01-01 and 2026-12-31"
+      ],
+      "gave": "Permitted public events in Brooklyn, 2025-01 to 2026-12: date, permitted local start and end time, event type, park or street location, community board. Used for Maple St events, groups and venues (event names and places are not kept).",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "nyc-permitted-historical-sel.csv",
+          "bytes": 2200720,
+          "sha256": "4a64bca2c0a35984c22bbfce3411509f0fc4cd246c5a26a894a04ad7fe4c479a",
+          "collected_at": "2026-12-10T06:33:21Z"
+        },
+        {
+          "file": "nyc-permitted-historical-special-bk.csv",
+          "bytes": 2808247,
+          "sha256": "ab968b40470f738d450adfc3337501ce911167bf280d3971501bd22420119b36",
+          "collected_at": "2026-12-10T06:33:27Z"
+        }
+      ]
+    },
+    {
+      "source_id": "nyc-permitted-events-wayback",
+      "city": "New York City (Brooklyn)",
+      "fixture": "maple-street",
+      "title": "NYC Permitted Event Information (current dataset), as archived by the Internet Archive Wayback Machine",
+      "uri": "https://data.cityofnewyork.us/d/tvpp-9vvx",
+      "api": "https://web.archive.org/web/20261005200929id_/https://data.cityofnewyork.us/resource/tvpp-9vvx.json and https://web.archive.org/web/20261114225617id_/https://data.cityofnewyork.us/resource/tvpp-9vvx.json?$where=start_date_time between '2026-11-14T00:00:00' and '2026-11-14T23:59:59'&$limit=200",
+      "license": "NYC Open Data, as above; read through the Wayback Machine (https://web.archive.org), whose snapshots are public.",
+      "query": [
+        "the only two snapshots of the dataset's API listed by the Wayback CDX index for 2026-07 to 2026-12 that hold September to November 2026 rows (1,000 and 200 rows)"
+      ],
+      "gave": "A few Brooklyn permits of October and November 2026 (the months between the historical dataset, which ends in 2026-08, and the current one, which starts in 2026-12): date, local start and end, event type, park, community board. Used for two Maple St events.",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "wayback/nyc-tvpp-20261005.json",
+          "bytes": 388941,
+          "sha256": "6edb192a425ea7e26a2da2595900175643ea2af6fb3b116b16d56d3606efc076",
+          "collected_at": "2026-12-10T07:57:00Z"
+        },
+        {
+          "file": "wayback/nyc-tvpp-20261114.json",
+          "bytes": 79826,
+          "sha256": "ece04668fd3e00f606fded45894b35781dfa5066d1cc05d431c1168e772d188a",
+          "collected_at": "2026-12-10T07:57:05Z"
+        }
+      ]
+    },
+    {
+      "source_id": "nyc-parks-public-programs",
+      "city": "New York City (Brooklyn)",
+      "fixture": "maple-street",
+      "title": "Public Programs Division Special Events (NYC Department of Parks and Recreation)",
+      "uri": "https://data.cityofnewyork.us/d/6v4b-5gp4",
+      "api": "https://data.cityofnewyork.us/resource/6v4b-5gp4.csv",
+      "license": "NYC Open Data: as above.",
+      "query": [
+        "$where date_and_time >= 2024-10-01, all rows"
+      ],
+      "gave": "NYC Parks public programmes with date, start time, category, location type and attendance. Read and compared; no Maple St record ended up based on it (the permits matched first).",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "nyc-public-programs.csv",
+          "bytes": 808691,
+          "sha256": "0194ff8b09fbc84042db8d38b56b403e035a2c4b69a5d26503ead3c3c8089220",
+          "collected_at": "2026-12-10T06:33:42Z"
+        }
+      ]
+    },
+    {
+      "source_id": "chicago-park-district-permits",
+      "city": "Chicago",
+      "fixture": "riverside",
+      "title": "Chicago Park District - Outdoor Event Permits",
+      "uri": "https://data.cityofchicago.org/d/pk66-w54g",
+      "api": "https://data.cityofchicago.org/resource/pk66-w54g.csv",
+      "license": "City of Chicago Data Portal Terms of Use (https://www.chicago.gov/city/en/narr/foia/data_disclaimer.html): data provided for public use without charge.",
+      "query": [
+        "all rows (143,319); 19,724 have a 2025 or 2026 start date"
+      ],
+      "gave": "Approved park permits in 2025 and 2026: date, permit type and event size class, park facility. No times. Used for Riverside co-op and youth soccer events, groups and venues.",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "cpd-permits.csv",
+          "bytes": 22812794,
+          "sha256": "cea7df747d5f6e29a804848bb2520f2446a378eca1a22ad66690462aadff6734",
+          "collected_at": "2026-12-10T06:32:52Z"
+        }
+      ]
+    },
+    {
+      "source_id": "chicago-programs",
+      "city": "Chicago",
+      "fixture": "riverside",
+      "title": "My CHI. My Future. Programs (City of Chicago): Chicago Park District and Chicago Public Library programmes",
+      "uri": "https://data.cityofchicago.org/d/w22p-bfyb",
+      "api": "https://data.cityofchicago.org/resource/w22p-bfyb.json",
+      "license": "City of Chicago Data Portal Terms of Use, as above.",
+      "query": [
+        "$where start_date_and_time between 2025-01-01 and 2026-04-30 and start_time is not null and start_time != 00:00 and geographic_cluster_name is null and org_name in (Chicago Park District, Chicago Public Library); $select excludes contact fields; two pages of 50,000"
+      ],
+      "gave": "Park and library programmes in 2025 and early 2026, one row per programme: first day, local start and end, category, capacity where set, address. Used for Riverside's book nights (one branch library's monthly adult book discussion), co-op events and youth soccer events, groups and venues (names and addresses are not kept).",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "chicago-mychi-0.json",
+          "bytes": 44631699,
+          "sha256": "4ffa1545a4b765589f124d50f3b3e43fd995be3407f71e310353d659b053dc5a",
+          "collected_at": "2026-12-10T07:44:12Z"
+        },
+        {
+          "file": "chicago-mychi-50000.json",
+          "bytes": 1181989,
+          "sha256": "2d2a8e902ffc5627489be75e18784e89616dbe0767d47fca27a3a0a38e8523d9",
+          "collected_at": "2026-12-10T07:44:38Z"
+        }
+      ]
+    },
+    {
+      "source_id": "portland-parks-events",
+      "city": "Portland, Oregon",
+      "fixture": "hillcrest",
+      "title": "Portland Parks & Recreation past events (portland.gov), including Arts & Culture",
+      "uri": "https://www.portland.gov/parks/events/past",
+      "license": "City of Portland public web pages (https://www.portland.gov/help/about/terms). Only facts are kept (date, local start and end, label); no text is copied. robots.txt allows the listing pages (Crawl-delay 2; pages fetched 3 seconds apart).",
+      "query": [
+        "every page of /parks/events/past and /parks/arts-culture/events/past on 2026-12-09"
+      ],
+      "gave": "Park volunteer events and community choir concerts in 2025 and 2026 with local start and end. Used for Hillcrest dog-park work days and choir dates.",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "pdx/parks-past-0.html",
+          "bytes": 104757,
+          "sha256": "b5163f4588d0fb0eee046ba21c0859b04204ede9a664138bedc476db8cae2afc",
+          "collected_at": "2026-12-10T06:40:29Z"
+        },
+        {
+          "file": "pdx/parks-past-1.html",
+          "bytes": 105937,
+          "sha256": "951e94224c2746faeb708f9f7516d3e9491017319fac022314c505e9e3458999",
+          "collected_at": "2026-12-10T06:40:39Z"
+        },
+        {
+          "file": "pdx/parks-past-10.html",
+          "bytes": 107432,
+          "sha256": "1cfc0dad8d12d124493a69a9724176706f133529c9e04f68dfdfe205d12c58b4",
+          "collected_at": "2026-12-10T06:41:30Z"
+        },
+        {
+          "file": "pdx/parks-past-11.html",
+          "bytes": 108395,
+          "sha256": "b607c3b68832a95f31158c2ebc6c421dfb629f9e59d2b8b75a52b377b960650d",
+          "collected_at": "2026-12-10T06:41:35Z"
+        },
+        {
+          "file": "pdx/parks-past-12.html",
+          "bytes": 106776,
+          "sha256": "972fd6f72e2f87cb65c74c7ae5fa51a028b6dc73d80ec6cc09b2b661056f3e83",
+          "collected_at": "2026-12-10T06:41:40Z"
+        },
+        {
+          "file": "pdx/parks-past-13.html",
+          "bytes": 106580,
+          "sha256": "7308ff41717c8bdfc72de14bf6f7d4cb8f767ee2235b54cf28ba3285b81832df",
+          "collected_at": "2026-12-10T06:41:46Z"
+        },
+        {
+          "file": "pdx/parks-past-14.html",
+          "bytes": 106464,
+          "sha256": "4f47a472329bde3aed700cfedb3a13bd2c0ec9caa71b25702ce5cd1fa046a6be",
+          "collected_at": "2026-12-10T06:41:52Z"
+        },
+        {
+          "file": "pdx/parks-past-15.html",
+          "bytes": 107161,
+          "sha256": "6969ffe5f0d7a5279025daca7e0d39aca10c07d5a8c495ba70a9ae20276e5517",
+          "collected_at": "2026-12-10T06:41:58Z"
+        },
+        {
+          "file": "pdx/parks-past-16.html",
+          "bytes": 107077,
+          "sha256": "877ccb604a6e4005a4054bd23c809f09f53b00ba90cf5872b78d0358ef8b8fec",
+          "collected_at": "2026-12-10T06:42:03Z"
+        },
+        {
+          "file": "pdx/parks-past-17.html",
+          "bytes": 107486,
+          "sha256": "3689f9a5424929328bc8a6e527e8c95c3efdf23eb41140ffdb9b43b116a36b3b",
+          "collected_at": "2026-12-10T06:42:09Z"
+        },
+        {
+          "file": "pdx/parks-past-18.html",
+          "bytes": 105201,
+          "sha256": "2439a143eb29eba00d02e3272e6019059fb2979b29eca47206721b8ea7fb2fea",
+          "collected_at": "2026-12-10T06:42:14Z"
+        },
+        {
+          "file": "pdx/parks-past-19.html",
+          "bytes": 106166,
+          "sha256": "c736da00e9781dd507d542a9290686621ea751f1b70b9804f62ad13a2b492783",
+          "collected_at": "2026-12-10T06:42:21Z"
+        },
+        {
+          "file": "pdx/parks-past-2.html",
+          "bytes": 106282,
+          "sha256": "9f86b9e6a23d455a9857eadf62fcf682dfeba010a37004ebd3b5a90b5115acb8",
+          "collected_at": "2026-12-10T06:40:45Z"
+        },
+        {
+          "file": "pdx/parks-past-20.html",
+          "bytes": 103980,
+          "sha256": "af529cd5ac8f1fa48081c42131562c6c16818e881d7b9e0048fe599695a247dd",
+          "collected_at": "2026-12-10T06:42:27Z"
+        },
+        {
+          "file": "pdx/parks-past-21.html",
+          "bytes": 104207,
+          "sha256": "d8e7bdbdf87a17d4cc5882c4775ec700faf3c830c9911c5ffdc7dee0183618a1",
+          "collected_at": "2026-12-10T06:42:31Z"
+        },
+        {
+          "file": "pdx/parks-past-22.html",
+          "bytes": 106792,
+          "sha256": "3a3953eb8461d507e19e61d15809ee051676acf10b3c830ff0dce953704e1e9f",
+          "collected_at": "2026-12-10T06:42:36Z"
+        },
+        {
+          "file": "pdx/parks-past-23.html",
+          "bytes": 105767,
+          "sha256": "e612ba023b84c9742564da4575faedfe59320f56b0ac0a88d25eb48348e52914",
+          "collected_at": "2026-12-10T06:42:42Z"
+        },
+        {
+          "file": "pdx/parks-past-24.html",
+          "bytes": 105319,
+          "sha256": "b40f8a8724391028b5fda96617bbd6eaecad70057a042e790c849039a8a1a8bd",
+          "collected_at": "2026-12-10T06:42:45Z"
+        },
+        {
+          "file": "pdx/parks-past-25.html",
+          "bytes": 104595,
+          "sha256": "b8032ee325e93afa7d6e7ca4b2c44f66aeaf38111efaae8a8e15aad2b653153d",
+          "collected_at": "2026-12-10T06:42:52Z"
+        },
+        {
+          "file": "pdx/parks-past-26.html",
+          "bytes": 105640,
+          "sha256": "b6ec4adc16c8d02958e2bebf744bb56ca671b6a24fb0529b745b4d742145da45",
+          "collected_at": "2026-12-10T06:42:57Z"
+        },
+        {
+          "file": "pdx/parks-past-27.html",
+          "bytes": 103971,
+          "sha256": "56ae21eb12084ef89596570d51d26770dc352a408d1f39c697dae88f21429cd2",
+          "collected_at": "2026-12-10T06:43:03Z"
+        },
+        {
+          "file": "pdx/parks-past-28.html",
+          "bytes": 103226,
+          "sha256": "6caa204e194bb6c38182c0603b453b86ed5213ca4dbe3e45a582ac1dc4138e8b",
+          "collected_at": "2026-12-10T06:43:09Z"
+        },
+        {
+          "file": "pdx/parks-past-29.html",
+          "bytes": 103755,
+          "sha256": "9465e04a656c9e7f54ac78a6ebac9cea735f403982ec5d9209553e95befc0c32",
+          "collected_at": "2026-12-10T06:43:15Z"
+        },
+        {
+          "file": "pdx/parks-past-3.html",
+          "bytes": 103983,
+          "sha256": "6eb3e3cb0fed266bcf75caa19ecc0f8f06776dba6f5ea29cca99cab311cf1c16",
+          "collected_at": "2026-12-10T06:40:50Z"
+        },
+        {
+          "file": "pdx/parks-past-30.html",
+          "bytes": 104412,
+          "sha256": "37b2b41b1e33070150ccf22316910f112699528c1361ae4a3503813087dd47a9",
+          "collected_at": "2026-12-10T06:43:20Z"
+        },
+        {
+          "file": "pdx/parks-past-31.html",
+          "bytes": 102025,
+          "sha256": "10366575a6221b255afad14fdb0d370c1244757ff84f513cded1e7edb22400d7",
+          "collected_at": "2026-12-10T06:43:27Z"
+        },
+        {
+          "file": "pdx/parks-past-32.html",
+          "bytes": 77615,
+          "sha256": "032836b1d7ad8e680ace33b1bc237ddf243fcf368b09bbd418fe40bdfcbebfdd",
+          "collected_at": "2026-12-10T06:43:31Z"
+        },
+        {
+          "file": "pdx/parks-past-33.html",
+          "bytes": 71947,
+          "sha256": "533aab4cde454bab0613cb9a2f9fc70d6de18dc9e7378d9e93e62fb6e773383b",
+          "collected_at": "2026-12-10T06:43:36Z"
+        },
+        {
+          "file": "pdx/parks-past-4.html",
+          "bytes": 107035,
+          "sha256": "5892ad7a42cde6a5acc1034e6626f2c98596760ff36db91ebbb1478c54bc1640",
+          "collected_at": "2026-12-10T06:40:56Z"
+        },
+        {
+          "file": "pdx/parks-past-5.html",
+          "bytes": 106985,
+          "sha256": "509eb2cc26e90cd5022d2cca437f2cbe4ce7dd25a57b7e8e34f645440bbcaeb9",
+          "collected_at": "2026-12-10T06:41:01Z"
+        },
+        {
+          "file": "pdx/parks-past-6.html",
+          "bytes": 107990,
+          "sha256": "d5d80ad31b5dfcb91b6d97ec17746462c29912263c9d2720dfd285fe1cd140c9",
+          "collected_at": "2026-12-10T06:41:07Z"
+        },
+        {
+          "file": "pdx/parks-past-7.html",
+          "bytes": 107409,
+          "sha256": "7685ed75e07f3fc326ac87567a7f6d8b42025cd78da50268291b65796736a8b7",
+          "collected_at": "2026-12-10T06:41:12Z"
+        },
+        {
+          "file": "pdx/parks-past-8.html",
+          "bytes": 107296,
+          "sha256": "6fc95fa92b206badfbf5814f86988616b2556d99d01728b9219ba45478d60f2e",
+          "collected_at": "2026-12-10T06:41:17Z"
+        },
+        {
+          "file": "pdx/parks-past-9.html",
+          "bytes": 107669,
+          "sha256": "bc65c457ddfd122e5eaa518e2f826e82d31a4ae2866e6495ae07196c101e132d",
+          "collected_at": "2026-12-10T06:41:24Z"
+        },
+        {
+          "file": "pdx/parks_arts-culture-past-0.html",
+          "bytes": 99898,
+          "sha256": "25dfd124afd4356b8faa5039e66661b1fbb1eea0d350be0a2d9cc2ab4c3d4d5e",
+          "collected_at": "2026-12-10T06:43:49Z"
+        },
+        {
+          "file": "pdx/parks_arts-culture-past-1.html",
+          "bytes": 100568,
+          "sha256": "9b6945bfc87ac4b5e7ba2d37826244473b5e1b38fac7e0d2dd117b9e90385ca7",
+          "collected_at": "2026-12-10T06:44:06Z"
+        },
+        {
+          "file": "pdx/parks_arts-culture-past-2.html",
+          "bytes": 82365,
+          "sha256": "501357cab1ab5ebaa0c8f10e1133da49e5c3a21e8202154aaf3651d5d8809033",
+          "collected_at": "2026-12-10T06:44:10Z"
+        }
+      ]
+    },
+    {
+      "source_id": "portland-transportation-events",
+      "city": "Portland, Oregon",
+      "fixture": "hillcrest",
+      "title": "Portland Bureau of Transportation past events (portland.gov)",
+      "uri": "https://www.portland.gov/transportation/events/past",
+      "license": "As portland-parks-events.",
+      "query": [
+        "every page of /transportation/events/past on 2026-12-09"
+      ],
+      "gave": "Community bike rides and workshops in 2025 and 2026 with local start and end. Used for Hillcrest cycling club rides.",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "pdx/transportation-past-0.html",
+          "bytes": 105288,
+          "sha256": "9a6cceea7dd8d2358278652c795ddb7a5d1e97591680334fecc699d9f212ff7a",
+          "collected_at": "2026-12-10T06:43:54Z"
+        },
+        {
+          "file": "pdx/transportation-past-1.html",
+          "bytes": 106749,
+          "sha256": "92b39fdd07d3f213ef0fb2ad7b2cf2ffa0ed8560591453f224e192c50792eb28",
+          "collected_at": "2026-12-10T06:44:18Z"
+        },
+        {
+          "file": "pdx/transportation-past-2.html",
+          "bytes": 105369,
+          "sha256": "994b213a3dd4470551c4204cc85024a6afa590e51d322bb5c0aad60a932a0245",
+          "collected_at": "2026-12-10T06:44:23Z"
+        },
+        {
+          "file": "pdx/transportation-past-3.html",
+          "bytes": 105595,
+          "sha256": "b6f1138c8dd009e0217f9666336756ae203f546336e189293fd5382472aa80ae",
+          "collected_at": "2026-12-10T06:44:28Z"
+        },
+        {
+          "file": "pdx/transportation-past-4.html",
+          "bytes": 105978,
+          "sha256": "6a8a4b0760863307e1ad9ebad64d1f3fb6cddac371c9dc779de1623860d2a351",
+          "collected_at": "2026-12-10T06:44:35Z"
+        },
+        {
+          "file": "pdx/transportation-past-5.html",
+          "bytes": 106090,
+          "sha256": "3522bf8b877f58aa6e7351a22a5420784dab5f9bc7d49f8497f50595be628e18",
+          "collected_at": "2026-12-10T06:44:40Z"
+        },
+        {
+          "file": "pdx/transportation-past-6.html",
+          "bytes": 103538,
+          "sha256": "4ed47a37f4383a3121d7d89831b4d26d145872d3dede330ba4003eb9b4bb1b5d",
+          "collected_at": "2026-12-10T06:44:46Z"
+        },
+        {
+          "file": "pdx/transportation-past-7.html",
+          "bytes": 102134,
+          "sha256": "9cfe34cc6d783da54e41ed995fc0144af6c6479e254cf4044d550f85c8662de7",
+          "collected_at": "2026-12-10T06:44:51Z"
+        },
+        {
+          "file": "pdx/transportation-past-8.html",
+          "bytes": 102415,
+          "sha256": "c13023e77811af6c2e2e18eeab45a713c3f931f63bd92196906ae599655d9b50",
+          "collected_at": "2026-12-10T06:44:57Z"
+        }
+      ]
+    },
+    {
+      "source_id": "portland-parks-class-listing",
+      "city": "Portland, Oregon",
+      "fixture": "hillcrest",
+      "title": "Portland Parks & Recreation class listing (public ActiveNet activity pages, Community Music Center)",
+      "uri": "https://anc.apm.activecommunities.com/portlandparks/activity/search?onlineSiteId=0&activity_keyword=community%20chorus",
+      "api": "https://anc.apm.activecommunities.com/portlandparks/rest/activity/detail/{id}?locale=en-US and .../rest/activity/detail/meetingandregistrationdates/{id}?locale=en-US",
+      "license": "As portland-parks-events. Public activity pages, no account; the site's robots.txt is empty. Requests were sent one at a time, at least 1.5 seconds apart.",
+      "query": [
+        "keyword \"community chorus\" (current term); past terms by activity ID: the activity number printed in the Spring 2025 activity guide (pdx-guides/spring-2025.pdf) is the ID plus 998312, and the other terms were found among the IDs next to the centre's other classes"
+      ],
+      "gave": "The adult community chorus class at a parks music centre, each term with its first and last day, weekday, local start and end and days off. Every Tuesday rehearsal held on a listed session is based on that session.",
+      "kind": "collected",
+      "raw_files": [
+        {
+          "file": "pdx/activenet-choir.json",
+          "bytes": 2783,
+          "sha256": "3a15a575f30246f3493eada1cea3809380fa3a0013e9f1bd5b4c82d18d8d7433",
+          "collected_at": "2026-12-10T06:46:14Z"
+        },
+        {
+          "file": "activenet/d174841.json",
+          "bytes": 3759,
+          "sha256": "91939da014d88dd85361a874e75b99905c4fd0c66895be13e6fc6753b67b4e01",
+          "collected_at": "2026-12-10T08:13:35Z"
+        },
+        {
+          "file": "activenet/d178198.json",
+          "bytes": 3759,
+          "sha256": "90653c944f1164fc68be0550fc6d52392f37f3d8e623ed3e7e79411b4bac5a8f",
+          "collected_at": "2026-12-10T07:47:34Z"
+        },
+        {
+          "file": "activenet/d182171.json",
+          "bytes": 3987,
+          "sha256": "5c0ca4d1adcb39835b3d7e9afb90134bd417287421e74c7f68b9db90c4a91be0",
+          "collected_at": "2026-12-10T08:09:12Z"
+        },
+        {
+          "file": "activenet/d182176.json",
+          "bytes": 3823,
+          "sha256": "1d18480c2b44cafa4862fcb84008e310796d9a8748a87e535d08dee9a23c7916",
+          "collected_at": "2026-12-10T08:09:22Z"
+        },
+        {
+          "file": "activenet/d182177.json",
+          "bytes": 3796,
+          "sha256": "0041bb2f14136188b213126088439661df98e03943a220cca02d48e67886de58",
+          "collected_at": "2026-12-10T08:09:24Z"
+        },
+        {
+          "file": "activenet/d187986.json",
+          "bytes": 3678,
+          "sha256": "164eea1a900850f22646dc9716870dca73f7d7695616845b09e03aab26c311d7",
+          "collected_at": "2026-12-10T08:09:22Z"
+        },
+        {
+          "file": "activenet/d191385.json",
+          "bytes": 3799,
+          "sha256": "94d2dddc8d3ccba66d377fd2878f538fc341ea1858a023e0bac1f17bb70b5c1a",
+          "collected_at": "2026-12-10T07:54:26Z"
+        },
+        {
+          "file": "activenet/d196079.json",
+          "bytes": 3799,
+          "sha256": "e2e7521e9bfd4ca23ea8730d387fc2f3e52dc2b917a6162f572bbb2e96528fd8",
+          "collected_at": "2026-12-10T08:01:46Z"
+        },
+        {
+          "file": "activenet/d201027.json",
+          "bytes": 3990,
+          "sha256": "9992689ca3bf35c1769992b03f406432f64b5b564880b37236990aa09aa41dad",
+          "collected_at": "2026-12-10T08:04:54Z"
+        },
+        {
+          "file": "activenet/d207876.json",
+          "bytes": 3968,
+          "sha256": "16ad25b0c4afa5d6ce4c36d7fc6873335b8b7ed419323af566ca689374901dc9",
+          "collected_at": "2026-12-10T08:19:12Z"
+        },
+        {
+          "file": "activenet/m174841.json",
+          "bytes": 1947,
+          "sha256": "26f632206f122ceac18b301faa06e3915c826b58c0286a30d76efa708c8b271f",
+          "collected_at": "2026-12-10T08:17:11Z"
+        },
+        {
+          "file": "activenet/m178198.json",
+          "bytes": 1947,
+          "sha256": "70b97f6d0f50f9c1e5956e953ea7377e4993b96f007076484c3d0c8057b0c1a1",
+          "collected_at": "2026-12-10T07:54:41Z"
+        },
+        {
+          "file": "activenet/m182171.json",
+          "bytes": 1964,
+          "sha256": "cfb5f3cff560c83303884320ad78aeed8c20fb87665aac1661dea3d6e6a0a9de",
+          "collected_at": "2026-12-10T08:09:52Z"
+        },
+        {
+          "file": "activenet/m182176.json",
+          "bytes": 1964,
+          "sha256": "d81f77f1f6c65fd92b34fa7eafe0044ce0788814c1597c55c901c6240a966dec",
+          "collected_at": "2026-12-10T08:16:27Z"
+        },
+        {
+          "file": "activenet/m182177.json",
+          "bytes": 1964,
+          "sha256": "3910795d393fa73bed6cc0bb49453d027903d41baa6b8b03a5d518cc9089e0a1",
+          "collected_at": "2026-12-10T08:16:27Z"
+        },
+        {
+          "file": "activenet/m187986.json",
+          "bytes": 1963,
+          "sha256": "c7a4649533909cb879cef6e3d876932c6a132d5046a12cd9c7d2fc5d9c730160",
+          "collected_at": "2026-12-10T08:09:54Z"
+        },
+        {
+          "file": "activenet/m191385.json",
+          "bytes": 1947,
+          "sha256": "bcb3f48b5226681d337f88b6fbb3265fc1f16083f3622feb27bda932f55a2e7b",
+          "collected_at": "2026-12-10T07:55:22Z"
+        },
+        {
+          "file": "activenet/m196079.json",
+          "bytes": 1964,
+          "sha256": "a05599db4fcce52fbae89fbcfe82e9cfedd956b942f83086dbe02026267d1ee3",
+          "collected_at": "2026-12-10T08:07:49Z"
+        },
+        {
+          "file": "activenet/m201027.json",
+          "bytes": 1947,
+          "sha256": "bd0a70e827845e7bf027148e7186d98fad44a857726d7e8e049a0888f2bac739",
+          "collected_at": "2026-12-10T08:07:51Z"
+        },
+        {
+          "file": "activenet/m207876.json",
+          "bytes": 1975,
+          "sha256": "305207fdfe27874af707178af905ec9f17958578e0ce692b06ca842bdcd60ee7",
+          "collected_at": "2026-12-10T08:23:16Z"
+        }
+      ]
+    }
+  ],
+  "fetched_not_used": [
+    {
+      "source": "NYC Permitted Event Information (current, data.cityofnewyork.us tvpp-9vvx)",
+      "file": "nyc-permitted-current.csv",
+      "reason": "covers 2026-12 on; the historical dataset covers the window"
+    },
+    {
+      "source": "Chicago Park District Activities (data.cityofchicago.org tn7v-6rnw)",
+      "file": "cpd-activities.csv",
+      "reason": "current programmes only (2026-08 on), after Riverside's clock"
+    },
+    {
+      "source": "Los Angeles city events (data.lacity.org 9aw9-mn4p)",
+      "file": "la-city-events.csv",
+      "reason": "mostly public meetings; few community events"
+    },
+    {
+      "source": "Seattle special events (cos-data.seattle.gov dm95-f8w5)",
+      "file": "seattle-special-events.csv",
+      "reason": "ends early 2025"
+    },
+    {
+      "source": "Timberland Regional Library programmes (data.wa.gov yqsf-acee)",
+      "file": "timberland-programs.csv",
+      "reason": "a second Pacific city; one city per fixture was kept (Portland), and it has no titles and ends 2025-11"
+    },
+    {
+      "source": "Multnomah County Library events (multcolib.org)",
+      "file": "mcl/*.html",
+      "reason": "lists upcoming events only; a past date search returns nothing"
+    }
+  ]
+}

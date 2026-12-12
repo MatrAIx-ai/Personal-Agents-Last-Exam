@@ -1,0 +1,1541 @@
+{
+  "fixture": "hillcrest",
+  "schema": "stoopside.provenance-labels.v1",
+  "definitions": [
+    [
+      "real",
+      "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)"
+    ],
+    [
+      "mixed",
+      "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places"
+    ],
+    [
+      "synthetic",
+      "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
+    ]
+  ],
+  "sources": [
+    "scripts/fixtures/real/provenance.json",
+    "scripts/fixtures/real/cambridge-events-2026.json (source cambridge-open-data-2026)"
+  ],
+  "groups": [
+    [
+      "g-choir",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "Topic, cadence, season and area of one real programme: the city community music centre's community chorus class: Tuesdays 18:30 to 20:30 in winter, spring, summer and fall terms of nine to twelve weeks, with two or three weeks off between terms. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-dogpark",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "note": "Topic, cadence and season combine several real organisers of one kind: park volunteer work days (\"stewardship\" and \"restoration\" events): Saturday or weekday mornings, two to three hours. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-cycling",
+      {
+        "label": "real",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "note": "Topic, cadence, season and area of one real programme: the city's community bike rides (\"New to Portland\" rides, seasonal rides, bike buses), evenings and weekend mornings, spring to fall. Name, description wording, organiser and members made up."
+      }
+    ],
+    [
+      "g-library",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "No Portland library programme listing for 2025 and 2026 could be read (the county library lists upcoming events only), so the group and its programme are made up."
+      }
+    ]
+  ],
+  "venues": [
+    [
+      "Hillcrest Community Church hall",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "Kind of place (community music centre hall (city recreation building)) and area (Portland, Oregon (southeast)) from the listings; the event records held here are at 2 different real places, so the venue combines them. Name and address made up."
+      }
+    ],
+    [
+      "Hillcrest Community Church, side chapel",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "a311a85714b820ba",
+        "note": "Kind of place (community music centre side room) and area (Portland, Oregon (southeast)) of one real public place, the one the 1 event record held here is at; name and street made up."
+      }
+    ],
+    [
+      "Hillcrest Library children's room",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Hillcrest Library community room",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "note": "Kind of place (library branch meeting room (city workshops are held in such rooms)) and area (Portland, Oregon) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Hillcrest Park bandstand",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Hillcrest bike shop",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "note": "Kind of place (ride meeting point) and area (Portland, Oregon) from the listings; the event records held here are at 4 different real places, so the venue combines them. Name and address made up."
+      }
+    ],
+    [
+      "Hillcrest dog park",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Hillcrest dog park, north gate",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "e3b0c44298fc1c14",
+        "note": "Kind of place (city park entrance (volunteer work day meeting point)) and area (Portland, Oregon) of one real public place, the one the 3 event records held here are at; name and street made up."
+      }
+    ],
+    [
+      "Jonah and Miriam's living room",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "A home, a building room or a place no listing of the source covers; made up."
+      }
+    ],
+    [
+      "Lakeshore trailhead",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "note": "Kind of place (ride meeting point) and area (Portland, Oregon) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ],
+    [
+      "Ridge Road turnout",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "note": "Kind of place (roadside ride meeting point) and area (Portland, Oregon) from the listings, not from one place: no event held here is based on a record. Name and address made up."
+      }
+    ]
+  ],
+  "events": [
+    [
+      "e-0151",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "a2734fd4787ae761",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0152",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "de5aea70d9d7f8fe",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0153",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "2f2694bebc0d5ad5",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0154",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0155",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "0acd5fa659ab680c",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0156",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "7aa3d45322a2b73d",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0157",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "ddcb15638edd6d55",
+        "note": "Date and local start and end from one dated \"Volunteer event\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0158",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "352908c781510944",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0159",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "66bfa2c27ef8ebdf",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0160",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "34c4801864a7e668",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0161",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "No listing record of the same kind near this day fits (scripts/fixtures/real/extract-listings.py, RULES); written by hand."
+      }
+    ],
+    [
+      "e-0162",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0163",
+      {
+        "label": "real",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "820565f4d7611cad",
+        "note": "Date and local start and end from one dated \"Classes and activities\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0164",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0165",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "005b459875d4ce08",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0166",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "cd64cbbd2be3f4d1",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0167",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "9cb4dbe5ae1f47ab",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0168",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "a81d88ee25be5e4a",
+        "note": "Date and local start and end from one dated \"Volunteer event\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0169",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "237e1997938d82a3",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0170",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0171",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "3cebc61998c02bd3",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0172",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "cc0d98655bc5af8f",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0173",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "1308ac4f511b7908",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a neighbourhood bike fair, not a concert. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0174",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "49d3bfe68a6c54a7",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0175",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "2168cfaea55e63a9",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0176",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "96fa57b47f542185",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a short introductory neighbourhood ride on a Tuesday evening, not a 40-mile Sunday club ride. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0177",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "da5c8e03c85c0c57",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0178",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0179",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0180",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "254d053a4a9d92f5",
+        "note": "Date, local start and end from one dated \"Adaptive Recreation / Classes (sing-along)\" record (Portland parks music centre, SE Portland) of the same kind of activity, but held at another kind of place: the record is a sing-along class at the parks music centre; the event is at a park bandstand. Title, description, exact place and RSVPs made up."
+      }
+    ],
+    [
+      "e-0181",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "695a19b675af91dc",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0182",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0183",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "d19ca8d93d0b1837",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0184",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "ab1b0e1ee992d0e1",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0185",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "12eb553fe31a7ce0",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a tree programme at a library branch, not a dog splash day. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0186",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "12164cc0b265067d",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0187",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "b859e29689f5b9a2",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0188",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "74be7d403c692af5",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0189",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "9d3e58fdde96a7f3",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0190",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "97257d68cdcc2b05",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0191",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "d101a91b0a80f91c",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a Wednesday commuter bike bus, not a Thursday hill training ride. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0192",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "0c985a2552b92b5f",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0193",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0194",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0195",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0196",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "7d83859f5ab1de98",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a Thursday morning workshop for amateur instrumentalists, not the choir's Saturday term kickoff. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0197",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0198",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0199",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "23617c90bb30e318",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0200",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0201",
+      {
+        "label": "real",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "116a4313047f17fa",
+        "note": "Date and local start and end from one dated \"Classes and activities\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0202",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "5009b42957bd0e06",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0203",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "59bd4a9e56435c9f",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0204",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "ef8c42999f4be41b",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0205",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "17a2f08c122cadb6",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a winter cycling workshop at a farmers market, not a dog costume parade. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0206",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "df2c70a33306a7ef",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0207",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "f425bf8444e104fb",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0208",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A day off inside a term of the chorus class (no listed session); weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0209",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "f16a891dd17e1fec",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0210",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A day off inside a term of the chorus class (no listed session); weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0211",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "a23e0ba2352d9718",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0212",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0213",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "d626e4f83792259b",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0214",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "aaabbb79cd9f7aff",
+        "note": "Date and local start and end from one dated \"Classes and activities\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0215",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "4ef1307805a7c2bc",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a community centre art bazaar, not a dog photo day. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0216",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "cf2c4c2240004790",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0217",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "dfb281be89a95960",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0218",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "3ca8b91f3ab2c50b",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0219",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "5afb2e9f17772c85",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0220",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "87c5c006c670b88d",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0221",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0222",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "489e514138371c72",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0223",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "a15b289b08f3989f",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0224",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "cca013524b59ff7d",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0225",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "37259819dd01e298",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0226",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "76147602e6529965",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0227",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "b2b3af400ec2e9e7",
+        "note": "Date, local start and end from one dated \"Classes and activities\" record (Portland, Oregon), but only the category matches: the record is a violin students' recital, not a community sing-along. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0228",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0229",
+      {
+        "label": "real",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "a9a209ff4549d226",
+        "note": "Date and local start and end from one dated \"Classes and activities\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0230",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0231",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "05b31926490bfe12",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0232",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "6ba7b5ef3f8710eb",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0233",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "d3959ca0f12e0c10",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0234",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "397627d3a1159abf",
+        "note": "Date and local start and end from one dated \"Volunteer event\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0235",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "83d5cf61cc5fc58a",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0236",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "a7ba3bd51c39d87c",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0237",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "175d0b8824f8ccee",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0238",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "055e706407c3ea25",
+        "note": "Date, local start and end from one dated \"Classes and activities\" record (Portland, Oregon), but only the category matches: the record is a violin and viola students' recital, not a community choir concert. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0239",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "222b449301af608f",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0240",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "001b01a12f221874",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0241",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "72644ac009ce4563",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0242",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0243",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "892df4ef04e7a771",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a family ride to a library, not a 40-mile club ride. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0244",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0245",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "c32de72830fc6f0a",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0246",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0247",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "4faf24ed5ef5a419",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0248",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "cc6f5e6d25ab08e9",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0249",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "763ae238720ef654",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is an e-bike record attempt, not a dog splash day. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0250",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "b24c2b0e09aa9298",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0251",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "3460df7994494563",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0252",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "b49d88b4c012b168",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0253",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "e4f9dd21d086b1c5",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0254",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "56ba6aa792fc0e92",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0255",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "d6bfe466df8b63fe",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0256",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0257",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0258",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "90552412900f69fa",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a Saturday cello concert in a garden, not the choir's Tuesday term kickoff. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0259",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0260",
+      {
+        "label": "real",
+        "sources": [
+          "portland-transportation-events"
+        ],
+        "record": "6b8c628259c330a8",
+        "note": "Date and local start and end from one dated \"Classes and activities\" record (Portland, Oregon); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0261",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A week between the chorus class terms with no listed session; weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0262",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "d703998a5121d23f",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0263",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "The group has no real programme listing (see its label); written by hand."
+      }
+    ],
+    [
+      "e-0264",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "b42118865dc812ac",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0265",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "note": "A day off inside a term of the chorus class (no listed session); weekday, 18:30 start and 20:30 end from the class pattern, the day inferred. Venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0266",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "a01aa3270a7cc6a7",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0267",
+      {
+        "label": "mixed",
+        "sources": [
+          "portland-parks-events"
+        ],
+        "record": "c1d69a360b758992",
+        "note": "Date, local start and end from one dated \"Community event\" record (Portland, Oregon), but only the category matches: the record is a park exploration event, not a dog costume parade. The event's activity, title, description, exact place and RSVPs are made up."
+      }
+    ],
+    [
+      "e-0268",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "08fad529111bc3b4",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0269",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "f2eef33aa1377f52",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0270",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "b562f548265ba459",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0271",
+      {
+        "label": "real",
+        "sources": [
+          "portland-parks-class-listing"
+        ],
+        "record": "73d7f28d72c95853",
+        "note": "Date and local start and end from one dated \"Music / Classes (adult community chorus)\" record (Portland parks music centre, SE Portland); the kind of event and the area are kept as the group's topic and the neighbourhood. Title, description, exact place, host and RSVPs made up; the source sets no capacity, so the capacity is an app setting."
+      }
+    ],
+    [
+      "e-0290",
+      {
+        "label": "mixed",
+        "sources": [
+          "cambridge-open-data-2026"
+        ],
+        "note": "Date, local start, end and capacity from one public event record of Cambridge, Massachusetts (cambridge-one-day-entertainment-licenses 1235846), not of the fixture's city: the area is not the record's. Group, title, venue, description and RSVPs made up."
+      }
+    ],
+    [
+      "e-0301",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0302",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0303",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0304",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0305",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0306",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0307",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ],
+    [
+      "e-0308",
+      {
+        "label": "synthetic",
+        "sources": [],
+        "note": "Upcoming event after the fixture clock, written by hand for the tasks and the example scenario, with its ID pinned."
+      }
+    ]
+  ],
+  "synthetic": {
+    "kinds": [
+      "members",
+      "memberships",
+      "rsvps",
+      "posts",
+      "sheets",
+      "swaps",
+      "deliveries",
+      "mail.messages"
+    ],
+    "note": "Members and what they do (joins, RSVPs, posts and replies, sign-up claims, swaps, notifications and the user's Mail) are account activity of private people: no public listing has it, and real people's data is not used. All of it is made up."
+  }
+}
