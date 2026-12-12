@@ -1,0 +1,66 @@
+{
+  "dataset_id": "nyc311-watch-evaluation-v1",
+  "description": "Timestamped real NYC Open Data snapshots and explicitly marked derived history; December 2026 separately labeled synthetic.",
+  "expected_counts": {
+    "assets": 0,
+    "records": 444
+  },
+  "quality_policy": {
+    "duplicate_assets": "reject",
+    "duplicate_records": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "record_source_ids": [
+    "nyc311-snapshot",
+    "synthetic-gaps"
+  ],
+  "review": {
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions.",
+    "reviewer": null,
+    "status": "pending"
+  },
+  "schema_version": "pale.dataset.v1",
+  "sources": [
+    {
+      "collection": {
+        "collected_at": "2026-12-01T01:11:56.039+00:00",
+        "method": "Deterministic monthly random samples from Socrata allowlist queries in capture-v1.json; November anchor oversample (up to five), no raw files distributed."
+      },
+      "description": "Municipal Street Condition only, allowlisted historical fields only; source identifiers are not redistributed.",
+      "generation": null,
+      "kind": "collected",
+      "license": "NYC Open Data Terms of Use (not MIT)",
+      "source_id": "nyc311-snapshot",
+      "uri": "https://data.cityofnewyork.us/d/erm2-nwe9",
+      "usage": "permitted"
+    },
+    {
+      "collection": null,
+      "description": "Seasonal synthetic December cases; never municipal reports.",
+      "generation": {
+        "method": "Draw borough/category/descriptor/hour/agency jointly from eligible December 2025 empirical rows with replacement, choose calendar day and minute/second uniformly.",
+        "parameters": {
+          "source_month": "2025-12",
+          "target_month": "2026-12",
+          "timezone": "America/New_York"
+        },
+        "seed": 2681341,
+        "tool": "data/capture.py",
+        "tool_version": "1.1.1"
+      },
+      "kind": "synthetic",
+      "license": "MIT",
+      "source_id": "synthetic-gaps",
+      "uri": null,
+      "usage": "permitted"
+    }
+  ],
+  "transformations": [
+    "Monthly uniform sampling without replacement (local seeds 2681101 + zero-based month); allocation round(18*sqrt(eligible_month_volume/median_eligible_volume)), bounded [12,28].",
+    "Five latest-month open anchors at most; November 20 onward and no recorded closure, sampled separate from the remainder.",
+    "Release-local case IDs; no municipal IDs or free-text, address or coordinates. Fixed classification descriptor when allowlisted.",
+    "Derived open at creation is a modeling assumption (historical agency is backfilled from capture, not a proven historic assignment). Recorded closure time is evidence of a closure; raw capture status is only known at HTTP response time.",
+    "Synthetic-only December coverage drawn from December 2025; no cross-month fill misrepresented as real."
+  ],
+  "version": "1.1.1"
+}
