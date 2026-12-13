@@ -220,7 +220,7 @@ test('harbor.category.change records a future change, notifies the member and is
   assert.deepEqual(hotel.category_changes, [{category:5, effective_at:'2027-12-01T00:00:00+09:00', announced_at:'2027-08-25T08:00:00-05:00'}]);
   const n = f.data.notices.at(-1);
   assert.deepEqual([n.kind, n.ref, n.created_at], ['category_change', {object_type:'hotel', object_id:'hotel-shinjuku'}, '2027-08-25T08:00:00-05:00']);
-  assert.match(n.body, /Category 4 to Category 5 on 2027-12-01/);
+  assert.match(n.body, /Category 4 to Category 5 on Wed, Dec 1, 2027, the date at the hotel\. The change takes effect at Dec 1, 2027, 00:00 \(UTC\+9\)/);
   // The existing cash reservation keeps its locked category and price.
   assert.deepEqual([reservation(f, 'res-3').category_locked, reservation(f, 'res-3').cash_cents], [4, 62000]);
   assert.equal(f.call('harbor.search', {city:'Tokyo', check_in:'2027-12-05', check_out:'2027-12-06'}).hotels.find(h => h.hotel_id === 'hotel-shinjuku').upcoming_category_change.category, 5);
@@ -326,12 +326,12 @@ test('expiry warnings are accepted only in the 60 days before expiry and state t
   unchanged(f, () => f.event(warn('2027-12-04T08:29:59-06:00')), code('not_due'));
   f.event(warn('2027-12-04T08:30:00-06:00')); // exactly 60 days before 2028-02-02T08:30:00-06:00
   const n = f.data.notices.at(-1);
-  assert.deepEqual([n.kind, n.ref, n.title], ['expiry_warning', {object_type:'account', object_id:'harbor-daniel'}, 'Your Harbor points expire on 2028-02-02']);
-  assert.match(n.body, /40,000 Harbor points expire at 2028-02-02T08:30:00-06:00/);
+  assert.deepEqual([n.kind, n.ref, n.title], ['expiry_warning', {object_type:'account', object_id:'harbor-daniel'}, 'Your Harbor points expire on Feb 2, 2028']);
+  assert.match(n.body, /40,000 Harbor points expire at Feb 2, 2028, 08:30 \(UTC−6\) unless/);
   // A task can name its own program; notices use that name.
-  const g = fixture(), named = g.data; named.program_name = 'World of Hyatt'; g.load(named);
+  const g = fixture(), named = g.data; named.program_name = 'Harbor Circle'; g.load(named);
   g.event(warn('2027-12-04T08:30:00-06:00'));
-  assert.match(g.data.notices.at(-1).title, /^Your World of Hyatt points expire on 2028-02-02$/);
+  assert.match(g.data.notices.at(-1).title, /^Your Harbor Circle points expire on Feb 2, 2028$/);
   f.event(warn('2028-02-02T08:29:59-06:00'));
   unchanged(f, () => f.event(warn('2028-02-02T08:30:00-06:00')), code('not_due'));
 });

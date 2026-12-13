@@ -48,6 +48,9 @@ const HISTORY = {booked:'Booked', cancelled:'Cancelled', issued:'Issued', used:'
 const LEDGER = {opening:'Opening balance', transfer_in:'Transfer from Waypoint Rewards', redeem:'Award stay', refund:'Points returned', expire:'Points expired'};
 const NOTICE = {booking_confirmed:['Reservation', 'ok'], category_change:['Category change', 'warn'], expiry_warning:['Points expiring', 'off']};
 const today = () => state.now.slice(0, 10);
+// Photographs of the hotels' neighbourhoods (img/hotels/, credited on /credits). A hotel without one is shown without a picture.
+const PHOTOS = new Set(['hotel-atlanta', 'hotel-boston', 'hotel-cancun', 'hotel-chicago-loop', 'hotel-denver', 'hotel-ginza', 'hotel-haneda', 'hotel-houston', 'hotel-kyoto', 'hotel-lisbon', 'hotel-london', 'hotel-mexico-city', 'hotel-minneapolis', 'hotel-new-york', 'hotel-orlando', 'hotel-paris', 'hotel-san-francisco', 'hotel-santa-monica', 'hotel-seattle', 'hotel-waikiki']);
+const photo = (id, name, cls) => PHOTOS.has(id) ? h('img', {class:cls, src:'/img/hotels/' + id + '.jpg', alt:'The neighbourhood of ' + name, width:'960', height:'640'}) : null;
 
 // ---------- reading the account ----------
 // The two reads are separate calls; a reading is used only when both answers come from the same version.
@@ -117,7 +120,7 @@ function frame(active, title, content, opts = {}) {
       toast ? h('div', {class:'toast ' + toast.kind, role:'status'}, toast.text) : null, content),
     h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'},
       h('div', {}, h('h2', {}, 'Harbor Hotels'), h('p', {}, 'Stay dates are calendar dates at the hotel. A reservation can be cancelled until the day before check-in.')),
-      h('nav', {'aria-label':'Footer'}, NAV.map(([href, label]) => h('a', {href}, label))))));
+      h('nav', {'aria-label':'Footer'}, NAV.map(([href, label]) => h('a', {href}, label)), h('a', {href:'/credits'}, 'Photo credits')))));
 }
 // A control with its label beside it, tied by id so the label names only the control.
 let fieldNo = 0;
@@ -174,10 +177,21 @@ function stayCard(r) {
     h('div', {class:'stay-status'}, statusPill(r), h('span', {class:'go'}, 'View ›')));
 }
 
-function homePage(query) {
+async function homePage(query) {
   const me = state.me, s = stayIn(query), next = state.stays.filter(r => phase(r) === 'upcoming'), certs = activeCerts();
   const band = h('section', {class:'band'}, h('div', {class:'wrap'}, h('p', {class:'band-kicker'}, 'World of Harbor'), h('h2', {}, 'Find a hotel'), searchForm(s)));
+  // Hotels with award nights tomorrow, cheapest first, as harbor.search prices them.
+  const from = addDays(today(), 1), to = addDays(today(), 2);
+  let picks = [];
+  try { picks = (await call('harbor.search', {check_in:from, check_out:to})).hotels.filter(o => o.award_available && PHOTOS.has(o.hotel_id))
+    .sort((a, b) => a.prices.points.points - b.prices.points.points || a.name.localeCompare(b.name)).slice(0, 8); } catch { picks = []; }
+  const lead = next.find(r => PHOTOS.has(r.hotel_id));
+  const feature = lead ? h('a', {class:'feature', href:'/stays/' + idPart(lead.id)}, photo(lead.hotel_id, lead.hotel.name, 'feature-photo'),
+      h('span', {class:'feature-cap'}, h('span', {}, 'Your next stay'), h('strong', {}, lead.hotel.name), h('span', {}, lead.hotel.city + ' · ' + stayDates(lead.check_in, lead.check_out))))
+    : picks.length ? h('a', {class:'feature', href:withQuery('/hotels/' + idPart(picks[0].hotel_id), '', {in:from, out:to})}, photo(picks[0].hotel_id, picks[0].name, 'feature-photo'),
+      h('span', {class:'feature-cap'}, h('span', {}, 'Award nights from ' + points(picks[0].prices.points.points) + ' points'), h('strong', {}, picks[0].name), h('span', {}, picks[0].city + ' · Category ' + picks[0].category))) : null;
   return frame('/', 'Book a stay', [
+    feature,
     h('div', {class:'cards3'},
       h('a', {class:'card', href:'/account'}, h('span', {class:'card-k'}, 'Your points'), h('strong', {}, points(me.balance)),
         h('span', {}, me.forfeited_at ? 'Points expired on ' + dayPlain(me.forfeited_at) : me.balance ? 'Expire ' + dayPlain(me.expires_at) + ' without new activity' : 'Points activity ›')),
@@ -185,10 +199,29 @@ function homePage(query) {
         h('span', {}, certs.length ? 'Use by ' + dayPlain(certs.map(c => c.expires_on).sort()[0]) : 'Awards ›')),
       h('a', {class:'card', href:'/stays'}, h('span', {class:'card-k'}, 'Upcoming stays'), h('strong', {}, String(next.length)), h('span', {}, 'My stays ›'))),
     h('h2', {class:'section-title'}, 'Your next stays'),
-    next.length ? h('div', {class:'stay-list'}, next.slice(0, 3).map(stayCard)) : empty('You have no upcoming stays.')], {band, hideTitle:true});
+    next.length ? h('div', {class:'stay-list'}, next.slice(0, 3).map(stayCard)) : empty('You have no upcoming stays.'),
+    picks.length ? [h('h2', {class:'section-title'}, 'Hotels for your points'),
+      h('p', {class:'muted picks-note'}, 'Award nights for ' + stayDates(from, to) + ', lowest first.'),
+      h('div', {class:'picks'}, picks.map(o => h('a', {class:'pick', href:withQuery('/hotels/' + idPart(o.hotel_id), '', {in:from, out:to})}, photo(o.hotel_id, o.name, 'pick-photo'),
+        h('span', {class:'pick-body'}, h('strong', {class:'pick-name'}, o.name), h('span', {class:'muted'}, o.city + ' · Category ' + o.category),
+          h('span', {class:'pick-price'}, h('strong', {}, points(o.prices.points.points)), ' points per night')))))] : null], {band, hideTitle:true});
 }
 
 // ---------- results ----------
+const stayBand = (where, s, count) => h('section', {class:'summary-band'}, h('div', {class:'wrap summary-in'},
+  h('div', {}, h('strong', {}, where), h('span', {}, stayDates(s.in, s.out) + ' · ' + nights(count))),
+  h('a', {class:'button', href:withQuery('/', '', stayQuery(s))}, 'Modify search')));
+// What the member can pay with, beside the list.
+function walletPanel() {
+  const me = state.me, certs = activeCerts();
+  return h('aside', {class:'results-side'},
+    h('section', {class:'panel'}, h('h2', {}, 'Your points'), h('p', {class:'big'}, points(me.balance)),
+      h('p', {class:'muted'}, me.forfeited_at ? 'Points expired on ' + dayPlain(me.forfeited_at) : me.balance ? 'Expire ' + dayPlain(me.expires_at) + ' without new activity' : 'No points yet'),
+      h('a', {href:'/account'}, 'Points activity ›')),
+    h('section', {class:'panel'}, h('h2', {}, 'Free night certificates'),
+      certs.length ? h('ul', {class:'timeline'}, certs.map(c => h('li', {}, 'Up to Category ' + c.category_cap, h('span', {}, 'One night, check-in on or before ' + dayPlain(c.expires_on))))) : h('p', {class:'muted'}, 'You have no certificate to use.'),
+      h('a', {href:'/account/awards'}, 'Awards ›')));
+}
 function offerPrice(o, pay) {
   if (pay === 'cash') return [money(o.prices.cash.cash_cents), null];
   if (!o.award_available) return [null, 'No award nights on ' + o.blackout_nights.map(dayShort).join(', ')];
@@ -202,7 +235,8 @@ function changeNote(o) {
 }
 function hotelCard(o, s, count) {
   const [price, why] = offerPrice(o, s.pay), certs = activeCerts().filter(c => o.eligible_certificate_ids.includes(c.id));
-  return h('article', {class:'hotel'},
+  const pic = photo(o.hotel_id, o.name, 'hotel-photo');
+  return h('article', {class:'hotel' + (pic ? ' with-photo' : '')}, pic,
     h('div', {class:'hotel-main'}, h('h3', {}, h('a', {href:withQuery('/hotels/' + idPart(o.hotel_id), '', {in:s.in, out:s.out})}, o.name)),
       h('p', {class:'muted'}, o.city + ' · ', h('span', {class:'pill cat'}, 'Category ' + o.category)),
       changeNote(o),
@@ -222,20 +256,20 @@ async function hotelsPage(query) {
   const sort = ['price', 'name'].includes(query.get('sort')) ? query.get('sort') : 'category', only = query.get('award') === '1';
   const list = found.hotels.filter(o => !only || o.award_available).sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : sort === 'price' ? sortKey(a, s.pay) - sortKey(b, s.pay) || a.name.localeCompare(b.name) : 0);
   const where = s.city || 'All hotels';
-  const band = h('section', {class:'summary-band'}, h('div', {class:'wrap summary-in'},
-    h('div', {}, h('strong', {}, where), h('span', {}, stayDates(s.in, s.out) + ' · ' + nights(found.nights))),
-    h('a', {class:'button', href:withQuery('/', '', stayQuery(s))}, 'Modify search')));
+  const summary = stayBand(where, s, found.nights);
+  let band = summary;
   const title = s.city ? 'Hotels in ' + s.city : 'All Harbor hotels';
   if (!found.hotels.length) return frame('/', title, empty('Harbor has no hotel in "' + s.city + '".', withQuery('/hotels', query, {city:null}), 'See every hotel for these dates'), {band});
   const groups = s.city || sort !== 'category' ? [[null, list]] : [...new Set(list.map(o => o.city))].map(city => [city, list.filter(o => o.city === city)]);
-  return frame('/', title, [
-    h('div', {class:'tools'},
+  band = [summary, h('section', {class:'filter-bar'}, h('div', {class:'wrap tools'},
       h('span', {class:'count'}, list.length + (list.length === 1 ? ' hotel' : ' hotels')),
       field('Show prices in', h('select', {onchange:e => go(withQuery('/hotels', query, {pay:e.target.value === 'points' ? null : e.target.value}), true)}, ['points', 'points_cash', 'cash'].map(k => h('option', {value:k, selected:k === s.pay}, METHOD[k]))), 'inline'),
       field('Sort by', h('select', {onchange:e => go(withQuery('/hotels', query, {sort:e.target.value === 'category' ? null : e.target.value}), true)}, [['category', s.city ? 'Category' : 'City, then category'], ['price', 'Price'], ['name', 'Name']].map(([k, t]) => h('option', {value:k, selected:k === sort}, t))), 'inline'),
-      h('label', {class:'check'}, h('input', {type:'checkbox', checked:only, onchange:e => go(withQuery('/hotels', query, {award:e.target.checked ? '1' : null}), true)}), 'Award nights available only')),
-    list.length ? groups.map(([city, rows]) => [city ? h('h2', {class:'section-title'}, city) : null, h('div', {class:'hotel-list'}, rows.map(o => hotelCard(o, s, found.nights)))]) :
-      empty('No hotel has award nights on these dates.', withQuery('/hotels', query, {award:null}), 'Show every hotel')], {band});
+      h('label', {class:'check'}, h('input', {type:'checkbox', checked:only, onchange:e => go(withQuery('/hotels', query, {award:e.target.checked ? '1' : null}), true)}), 'Award nights available only')))];
+  return frame('/', title, h('div', {class:'results'},
+    h('div', {class:'results-main'}, list.length ? groups.map(([city, rows]) => [city ? h('h2', {class:'section-title'}, city) : null, h('div', {class:'hotel-list'}, rows.map(o => hotelCard(o, s, found.nights)))]) :
+      empty('No hotel has award nights on these dates.', withQuery('/hotels', query, {award:null}), 'Show every hotel')),
+    walletPanel()), {band});
 }
 
 // ---------- one hotel and its rates ----------
@@ -270,19 +304,20 @@ async function hotelPage(id, query) {
   const blocked = o.award_available ? '' : 'No award nights on ' + o.blackout_nights.map(dayFull).join(', ') + '.';
   const p = o.prices;
   return frame('/', o.name, [
-    h('p', {class:'lead'}, o.city + ' · ', h('span', {class:'pill cat'}, 'Category ' + o.category)),
-    changeNote(o),
-    h('section', {class:'panel quiet'}, h('h2', {}, stayDates(s.in, s.out) + ' · ' + nights(found.nights)), datesForm(base, s, 'Change dates')),
+    h('section', {class:'hotel-head'}, photo(o.hotel_id, o.name, 'head-photo'), h('div', {class:'hotel-info'},
+      h('p', {class:'lead'}, o.city + ' · ', h('span', {class:'pill cat'}, 'Category ' + o.category)),
+      changeNote(o),
+      h('section', {class:'panel quiet'}, h('h2', {}, stayDates(s.in, s.out) + ' · ' + nights(found.nights)), datesForm(base, s, 'Change dates')))),
     !can('harbor.book') ? h('p', {class:'notice'}, 'Booking is not open in this view.') : !o.dates_open ? h('p', {class:'notice bad'}, 'Check-in must be after today at the hotel. Choose a later date.') : null,
     h('h2', {class:'section-title'}, 'Ways to pay for this stay'),
-    h('div', {class:'rates'},
+    h('div', {class:'rates across'},
       rate('Points', points(p.points.points) + ' points', points(p.points.points / found.nights) + ' points per night', blocked || short(p.points.points), bookLink('points')),
       p.points_cash ? rate('Points + Cash', points(p.points_cash.points) + ' points + ' + money(p.points_cash.cash_cents), points(p.points_cash.points / found.nights) + ' points + ' + money(p.points_cash.cash_cents / found.nights) + ' per night', blocked || short(p.points_cash.points), bookLink('points_cash')) :
         rate('Points + Cash', null, null, 'Points + Cash is not offered at Category ' + o.category + '.'),
       activeCerts().map(c => rate(certName(c), '1 certificate', 'Use for check-in on or before ' + dayPlain(c.expires_on), blocked || (o.eligible_certificate_ids.includes(c.id) ? '' : certBlock(c, o, found.nights, s.in)), bookLink('certificate', {cert:c.id}))),
       rate('Cash', money(p.cash.cash_cents), money(p.cash.cash_cents / found.nights) + ' per night', '', bookLink('cash'))),
     h('p', {class:'fine'}, 'Prices are for the whole stay at the category in effect now and are locked when you book. Prices read ' + stampText(found.priced_at) + '.')],
-    {back:[withQuery('/hotels', '', {in:s.in, out:s.out}), 'Hotels']});
+    {back:[withQuery('/hotels', '', {in:s.in, out:s.out}), 'Hotels'], band:stayBand(o.city, {...s, city:o.city}, found.nights)});
 }
 
 // ---------- review and book ----------
@@ -440,6 +475,19 @@ async function messagesPage(id) {
 
 // ---------- render ----------
 let turn = 0;
+// ---------- photo credits ----------
+async function creditsPage() {
+  const list = await (await fetch('/img/hotels/credits.json')).json();
+  const out = (href, text) => href ? h('a', {href, target:'_blank', rel:'noopener'}, text) : text;
+  return frame(null, 'Photo credits', [
+    h('p', {class:'lead'}, 'The photographs on these pages show the neighbourhoods of the hotels. They come from Wikimedia Commons and are used under the licences named here. Each was cropped to 3:2 and resized.'),
+    h('div', {class:'table-wrap'}, h('table', {class:'table credits'},
+      h('thead', {}, h('tr', {}, ['Hotel', 'Photograph', 'By', 'Licence'].map(t => h('th', {}, t)))),
+      h('tbody', {}, list.map(c => h('tr', {},
+        h('td', {'data-label':'Hotel'}, h('span', {class:'credit-hotel'}, h('img', {src:'/' + c.file, alt:'', width:'96', height:'64'}), c.hotel)),
+        h('td', {'data-label':'Photograph'}, out(c.source, c.title)), h('td', {'data-label':'By'}, c.author), h('td', {'data-label':'Licence'}, out(c.license_url, c.license)))))))]);
+}
+
 async function render() {
   if (!state.ready) return;
   state.drawn = state.stamp;
@@ -447,7 +495,7 @@ async function render() {
   const seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
   try {
-    if (!seg.length) page = homePage(query);
+    if (!seg.length) page = await homePage(query);
     else if (seg[0] === 'hotels' && seg.length === 1) page = await hotelsPage(query);
     else if (seg[0] === 'hotels' && seg.length === 2) page = await hotelPage(seg[1], query);
     else if (seg[0] === 'book' && seg.length === 1) page = await bookPage(query);
@@ -457,6 +505,7 @@ async function render() {
     else if (seg[0] === 'account' && seg.length === 1) page = accountPage('activity', query);
     else if (seg[0] === 'account' && seg.length === 2 && ['awards', 'charges'].includes(seg[1])) page = accountPage(seg[1], query);
     else if (seg[0] === 'messages' && seg.length <= 2) page = await messagesPage(seg[1]);
+    else if (seg[0] === 'credits' && seg.length === 1) page = await creditsPage();
     else page = frame(null, 'Page not found', empty('There is no page at this address.', '/', 'Find a hotel'));
   } catch (e) { page = frame(null, 'Something went wrong', errorNode(e.message)); }
   if (mine !== turn) return; // a newer navigation already drew its page

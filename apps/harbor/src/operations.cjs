@@ -4,7 +4,7 @@
 const c = require('./common.cjs');
 const d = require('./dates.cjs');
 const p = require('./program.cjs');
-const {notice, outbound} = require('./notices.cjs');
+const {notice, outbound} = require('./notices.cjs'), text = require('./notices.cjs');
 
 function ledger(ctx, data, kind, points, ref) {
   data.balance += points;
@@ -89,10 +89,10 @@ function book(ctx, data, args) {
     c.stamp(ctx, cert, 'used', {reservation_id:id});
   }
   const paid = method === 'certificate' ? 'Paid with a free-night certificate.' : method === 'points' ? 'Paid with ' + c.thousands(points) + ' points.' :
-    method === 'points_cash' ? 'Paid with ' + c.thousands(points) + ' points and ' + c.usd(cash) + ' charged to ' + pay.payment_label + '.' :
-    'Paid ' + c.usd(cash) + ', charged to ' + pay.payment_label + '.';
+    method === 'points_cash' ? 'Paid with ' + c.thousands(points) + ' points and ' + text.money(cash) + ', charged to ' + text.cardName(pay.payment_label) + '.' :
+    'Paid ' + text.money(cash) + ', charged to ' + text.cardName(pay.payment_label) + '.';
   const n = notice(ctx, data, 'booking_confirmed', 'Reservation confirmed: ' + hotel.name,
-    'Confirmation ' + r.confirmation + '. Check-in ' + r.check_in + ', check-out ' + r.check_out + ' (' + nights + (nights === 1 ? ' night' : ' nights') +
+    'Confirmation ' + r.confirmation + '. Check-in ' + text.day(r.check_in) + '; check-out ' + text.day(r.check_out) + ' (' + nights + (nights === 1 ? ' night' : ' nights') +
     ', Category ' + category + '). ' + paid, {object_type:'reservation', object_id:id});
   return {id, confirmation:r.confirmation, category_locked:category, nights, points, cash_cents:cash, charge_id:chargeId,
     certificate_id:r.payment.certificate_id, balance:data.balance, last_activity_at:data.last_activity_at, notice_id:n.id};

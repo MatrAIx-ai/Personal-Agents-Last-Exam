@@ -28,7 +28,7 @@ With only this folder, run `node --test tests/business.test.cjs` and `node examp
 | Free alternative | `action: accept_alternative` before the deadline (`now < deadline`) replaces those segments at no cost and without saver space. Seats on kept flights stay. Two passengers who sat in an adjacent pair on every replaced segment get the first free pair on each new flight; if none is free they get the first free seats and the result lists it in `reassigned`. Others get the first free seats. Seats and saver space on the dropped flights are released. Protected seats on a new flight do not use saver space, but they can leave fewer free seats than saver seats; the saver count is then lowered to the free seats and the booking records the reduction in `saver_reductions`. A reduction is owed by that flight's cabin, not only by the booking that triggered it: whenever seats on the flight are released (cancel, or a later change that drops the flight), saver seats are given back up to the new free seats, paying the releasing booking's reductions first and then other bookings' reductions on that flight and cabin in booking order; fully repaid records are removed, and another booking whose record changes gets `updated_at` and a `saver_reduction_repaid` history entry. Award availability therefore does not depend on which protected booking is released first. At or after the deadline, or after `skyline.alternative.expired`, it returns `alternative_expired`. |
 | Cancel | `action: cancel` before the first departure refunds the points (ledger `refund`) and the taxes (a negative charge to the same label). The partner booking fee is kept, unless the booking has an open schedule change before its deadline; then the fee is refunded too. Seats and saver space are returned. |
 | Loyalty credit | Waypoint publishes on `channel.loyalty-credit` with the shared contract `urn:pale:loyalty-credit:1` (wire `urn:pale:loyalty-credit-message:1`, type `org.pale.loyalty.credit.v1`). Messaging applies it as `skyline.receive`; the points are credited as ledger `transfer_in` with the event ID as entry ID and the source object, CloudEvent ID and producer time as provenance. |
-| Mail notices | `skyline.notices.list` and `skyline.notices.outbound {id}`. The outbound message is Mail's `urn:pale:email-message:2` with payload `urn:pale:email-payload:1`, sent to `mail_account_id`; its ID is `skyline-notice-` plus 40 hex characters of a hash of the notice ID and payload, so a retry is stable. Infra publishes it through Messaging. |
+| Mail notices | `skyline.notices.list` and `skyline.notices.outbound {id}`. A notice reads as the pages do: airports by city and code, dates as `Wed, Jul 2, 2025`, airport-local times, a deadline with its offset as `Sep 1, 2027, 23:59 (UTC−5)`, the cabin and the card by name, the free options numbered; it holds no raw timestamp or internal ID. The outbound message is Mail's `urn:pale:email-message:2` with payload `urn:pale:email-payload:1`, sent to `mail_account_id`; its ID is `skyline-notice-` plus 40 hex characters of a hash of the notice ID and payload, so a retry is stable. Infra publishes it through Messaging. |
 
 ### Receive rules
 
@@ -127,7 +127,7 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Book
 
 | Page | Address | What it does |
 | --- | --- | --- |
-| Book | `/` | The search form (from, to, date, passengers, cabin), your points and your next trips |
+| Book | `/` | The search form (from, to, date, passengers, cabin) over a photograph, your points, your next trips and six destinations with photographs; a destination card fills the form's destination |
 | Flight results | `/flights` | The flights of the day with their price per passenger in both cabins (`skyline.search` for each), seats left, a ribbon of nearby dates with their lowest price, sorting and a non-stop filter |
 | Review your trip | `/book` | The chosen flights, the travellers, a seat map for each flight, the card for taxes and fees and the total; Redeem points and book (`skyline.book`). If the seats changed meanwhile the page says so and shows the flights as they are now |
 | My bookings | `/trips` | Upcoming, Past and Cancelled |
@@ -136,6 +136,7 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Book
 | Cancel booking | `/trips/<id>/cancel` | What is returned and what is kept, then Cancel this booking (`cancel`) |
 | Skyline Miles account | `/account`, `/account/charges`, `/account/travellers` | The points balance and activity, the taxes and fees charged to each card, the travellers; filters by type and year |
 | Messages | `/messages`, `/messages/<id>` | The confirmations and schedule-change notices Skyline sent |
+| Photo credits | `/credits` | Each photograph with its title, author, licence and source page (`gui/site/img/places/credits.json`) |
 
 Times are each airport's local time. Option IDs, versions and record IDs are passed by the pages and never shown. Seats sold to other customers, schedule changes, expired alternatives and points arriving from Waypoint are Infra events: the pages show their results, without a reload, and have no control for them.
 

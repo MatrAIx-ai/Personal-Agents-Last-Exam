@@ -44,7 +44,7 @@ async function run({skyline, skylineInfra, mail, router, write, event, version, 
   equal('Skyline → Mail schedule-change notice commits', [receipt.status, receipt.target], ['committed', {app_id:'mail', account_id:'mail-daniel'}]);
   equal('Mail applies the notice at the time Skyline sent it (clocks in step)', receipt.applied_at, message.time);
   const inbox = (await mail.call('mail.search', {folder:'inbox'})).messages;
-  ok('The notice with its deadline is in Daniel\'s inbox', inbox.some(m => m.id === receipt.event_id && m.body.includes('2027-09-01')));
+  ok('The notice with its deadline is in Daniel\'s inbox', inbox.some(m => m.id === receipt.event_id && m.body.includes('before Sep 1, 2027, 23:59 (UTC−5)')));
   const accepted = await write(skyline, skylineInfra, 'skyline.manage', {booking_id:booking.id, action:'accept_alternative', alternative_id:'alt-next-day'});
   equal('The free alternative keeps the pair together on the new flights', seatsOf(accepted.seats),
     seatsOf([{flight_id:'PC12-2027-10-22', passenger_id:'pax-daniel', seat:'1D'}, {flight_id:'PC12-2027-10-22', passenger_id:'pax-mei', seat:'1F'},

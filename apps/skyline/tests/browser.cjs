@@ -66,6 +66,16 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.locator('.member').click(); await title('Skyline Miles account').waitFor();
     await page.getByRole('navigation', {name:'Footer'}).getByRole('link', {name:'Book', exact:true}).click(); await title('Book a flight reward').waitFor({state:'attached'});
     check('Every menu item, home card, the logo, the member link and the footer lead to their pages');
+    const loaded = sel => page.evaluate(q => { const l = [...document.querySelectorAll(q)]; return l.length && l.every(i => i.complete && i.naturalWidth > 0) ? new Set(l.map(i => i.getAttribute('src'))).size : 0; }, sel);
+    await page.waitForFunction(() => [...document.images].every(i => i.complete));
+    check('Home shows six destinations, each with its own photograph, over a pictured search band', JSON.stringify(await page.locator('.place strong').allTextContents()) === JSON.stringify(['Tokyo', 'London', 'Paris', 'Lisbon', 'Honolulu', 'Cancún']) && await loaded('.place-photo') === 6 && await loaded('.band-photo') === 1);
+    await page.locator('.place', {hasText:'Lisbon'}).click(); await page.waitForFunction(() => new URLSearchParams(location.search).get('to') === 'LIS');
+    check('A destination card fills the search form\'s destination', await page.locator('select[name=to]').inputValue() === 'LIS' && await page.locator('select[name=from]').inputValue() === '');
+    await page.getByRole('navigation', {name:'Footer'}).getByRole('link', {name:'Photo credits'}).click(); await title('Photo credits').waitFor();
+    const credits = JSON.parse(fs.readFileSync(path.join(__dirname, '../gui/site/img/places/credits.json'), 'utf8'));
+    check('Photo credits names the photograph, its author and its licence for every picture', await page.locator('.credits tbody tr').count() === 7 && credits.length === 7 && credits.every(c => c.author && c.license && c.license_url && c.source && fs.existsSync(path.join(__dirname, '../gui/site', c.file))) &&
+      (await page.locator('.credits tbody tr').first().textContent()) === 'Tokyo' + credits[0].title + credits[0].author + credits[0].license && await page.locator('.credits tbody a[target=_blank]').count() === 14);
+    await menu('Book').click(); await title('Book a flight reward').waitFor({state:'attached'});
 
     // 2. The search form.
     const alert = text => page.getByRole('alert').filter({hasText:text}).waitFor();
@@ -243,9 +253,11 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     // 11. Messages.
     await menu('Messages').click(); await title('Messages').waitFor();
     const notices = (await mcp('skyline.notices.list')).notices;
-    check('Messages lists every notice, newest first', await page.locator('.messages li').count() === notices.length && (await page.locator('.messages li').first().textContent()).includes('Award ticketed: HND to MSP'));
+    check('Messages lists every notice, newest first', await page.locator('.messages li').count() === notices.length && (await page.locator('.messages li').first().textContent()).includes('Award ticketed: Tokyo to Minneapolis'));
     await shot('11-messages');
     await page.locator('.messages a', {hasText:'Schedule change for booking ' + out0.locator}).click(); await page.locator('.message').waitFor();
+    const mail = await page.locator('.message').textContent();
+    check('The message gives airports, dates and the deadline as the pages do, with no raw timestamp or internal ID', /now leaves [A-Z][a-z]+.* \([A-Z]{3}\) on \w{3}, \w{3} \d{1,2}, 20\d\d at \d\d:\d\d/.test(mail) && /Option 1: /.test(mail) && /before \w{3} \d{1,2}, 20\d\d, \d\d:\d\d \(UTC/.test(mail) && !/\d{4}-\d\d-\d\d|card-|alt-/.test(mail));
     await page.getByRole('link', {name:'View booking ' + out0.locator}).click(); await title('Minneapolis to Tokyo').waitFor();
     await page.goBack(); await page.getByRole('link', {name:'‹ Messages'}).click(); await title('Messages').waitFor();
     check('A message opens with its text and leads to its booking and back');
@@ -253,14 +265,14 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     // 12. Direct addresses, an unknown address, Back and Forward, phone width.
     for (const [route, text] of [['/', 'Book a flight reward'], [RESULTS, 'Departing flight: Tokyo to Minneapolis'], ['/trips', 'My bookings'], ['/trips?show=cancelled', 'My bookings'], ['/trips/' + out0.id, 'Minneapolis to Tokyo'],
       ['/trips/' + out0.id + '/seats', 'Change seats'], ['/trips/' + out0.id + '/cancel', 'Cancel booking'], ['/account', 'Skyline Miles account'], ['/account/charges', 'Skyline Miles account'], ['/account/travellers', 'Skyline Miles account'],
-      ['/messages', 'Messages'], ['/nowhere', 'Page not found'], ['/trips/booking-999', 'Booking not found'], ['/flights?from=HND', 'Flight results'], ['/book?from=HND&to=MSP&date=2027-04-06&pax=2&cabin=economy&flights=PC1-2027-04-06', 'Review your trip']]) {
+      ['/messages', 'Messages'], ['/credits', 'Photo credits'], ['/nowhere', 'Page not found'], ['/trips/booking-999', 'Booking not found'], ['/flights?from=HND', 'Flight results'], ['/book?from=HND&to=MSP&date=2027-04-06&pax=2&cabin=economy&flights=PC1-2027-04-06', 'Review your trip']]) {
       await page.goto(host.url + route); await title(text).waitFor({state:'attached'});
     }
     check('Every route opens from its own address, and an unknown or incomplete address says so');
     await page.goto(host.url + '/trips'); await page.goto(host.url + '/account'); await page.goBack(); await title('My bookings').waitFor(); await page.goForward(); await title('Skyline Miles account').waitFor();
     check('Back and Forward return the same pages');
     await page.setViewportSize({width:375, height:812});
-    for (const route of ['/', RESULTS, '/book?from=HND&to=MSP&date=2027-04-06&pax=2&cabin=economy&flights=PC2453-2027-04-06%2BPC1232-2027-04-06', '/trips', '/trips/' + out0.id, '/trips/' + out0.id + '/seats', '/account', '/messages']) {
+    for (const route of ['/', RESULTS, '/book?from=HND&to=MSP&date=2027-04-06&pax=2&cabin=economy&flights=PC2453-2027-04-06%2BPC1232-2027-04-06', '/trips', '/trips/' + out0.id, '/trips/' + out0.id + '/seats', '/account', '/messages', '/credits']) {
       await page.goto(host.url + route); await page.locator('main h1').waitFor({state:'attached'}); await page.waitForTimeout(300);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }

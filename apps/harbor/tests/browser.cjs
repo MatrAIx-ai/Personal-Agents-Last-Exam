@@ -63,7 +63,15 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('Home shows the points with their expiry date, the certificate with its last date and the upcoming stay', JSON.stringify(await page.locator('.cards3 .card strong').allTextContents()) === JSON.stringify(['10,300', '1', '1']) &&
       (await page.locator('.cards3').textContent()).includes('Expire Jan 4, 2029 without new activity') && (await page.locator('.cards3').textContent()).includes('Use by Apr 10, 2027'));
     check('The next stay shows its hotel, dates, confirmation and what was paid', (await page.locator('.stay-card').textContent()) === 'Harbor Haneda AirportTokyo · Fri, Mar 26 – Sun, Mar 28, 2027 · 2 nightsConfirmation' + first.confirmation + 'Paid with12,000 points + $200.00ConfirmedView ›');
+    const loaded = sel => page.evaluate(q => { const l = [...document.querySelectorAll(q)]; return l.length && l.every(i => i.complete && i.naturalWidth > 0) ? new Set(l.map(i => i.getAttribute('src'))).size : 0; }, sel);
+    const cheapest = (await mcp('harbor.search', {check_in:'2027-01-05', check_out:'2027-01-06'})).hotels.filter(o => o.award_available).sort((a, b) => a.prices.points.points - b.prices.points.points || a.name.localeCompare(b.name)).slice(0, 8);
+    await page.waitForFunction(() => [...document.images].every(i => i.complete));
+    check('Home shows the next stay over its photograph', (await page.locator('.feature-cap').textContent()) === 'Your next stayHarbor Haneda AirportTokyo · Fri, Mar 26 – Sun, Mar 28, 2027' && await loaded('.feature-photo') === 1);
+    check('Home lists the eight hotels with the lowest award price tomorrow, as harbor.search prices them, each with its own photograph', JSON.stringify(await page.locator('.pick-name').allTextContents()) === JSON.stringify(cheapest.map(o => o.name)) &&
+      (await page.locator('.pick-price').first().textContent()) === num(cheapest[0].prices.points.points) + ' points per night' && await loaded('.pick-photo') === 8);
     await shot('01-home');
+    await page.locator('.pick').first().click(); await title(cheapest[0].name).waitFor(); await page.goBack(); await title('Book a stay').waitFor({state:'attached'});
+    await page.locator('.feature').click(); await title('Harbor Haneda Airport').waitFor(); await page.goBack(); await title('Book a stay').waitFor({state:'attached'});
     for (const [label, heading, route] of [['My stays', 'My stays', '/stays'], ['My account', 'My account', '/account'], ['Messages', 'Messages', '/messages'], ['Book', 'Book a stay', '/']]) {
       await menu(label).click(); await title(heading).waitFor({state:'attached'}); assert.equal(new URL(page.url()).pathname, route);
     }
@@ -93,6 +101,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       (await cards.nth(0).locator('.hotel-price').textContent()) === num(tokyo[0].prices.points.points) + ' pointsfor 1 nightView rates' && (await cards.nth(1).locator('.hotel-price strong').textContent()) === num(tokyo[1].prices.points.points) + ' points');
     check('A hotel says when its category will change and when the certificate fits', (await cards.nth(1).textContent()).includes('Moves to Category 7 on Mar 1, 2027. A stay booked before then keeps today\'s price.') &&
       (await cards.nth(0).textContent()).includes('Your free night certificate can pay for this night.') && !(await cards.nth(1).textContent()).includes('certificate'));
+    check('The side panel shows the points and the certificate that can pay', (await page.locator('.results-side').textContent()) === 'Your points10,300Expire Jan 4, 2029 without new activityPoints activity ›Free night certificatesUp to Category 4One night, check-in on or before Apr 10, 2027Awards ›' && await loaded('.hotel-photo') === 2);
     check('The band repeats the search', (await page.locator('.summary-in div').textContent()) === 'TokyoMon, Mar 29 – Tue, Mar 30, 2027 · 1 night');
     await shot('02-results');
     await page.getByLabel('Show prices in').selectOption('points_cash'); await page.waitForURL(/pay=points_cash/); await settled();
@@ -115,6 +124,8 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     const everywhere = (await mcp('harbor.search', {check_in:'2027-03-29', check_out:'2027-03-30'})).hotels;
     check('A city without a hotel says so, and every hotel is listed by city', await cards.count() === everywhere.length && everywhere.length === 20 &&
       JSON.stringify(await page.locator('main h2.section-title').allTextContents()) === JSON.stringify([...new Set(everywhere.map(o => o.city))]));
+    await page.waitForFunction(() => [...document.images].every(i => i.complete));
+    check('Every hotel has its own photograph', await loaded('.hotel-photo') === 20);
     await shot('03-all-hotels');
 
     // 4. A category change announced while the results are open.
@@ -134,7 +145,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await open(HANEDA + '?in=2027-04-12&out=2027-04-13');
     check('After its last check-in date the certificate says so', (await rate('Free night certificate, up to Category 4').textContent()).includes('The certificate is for check-in on or before Apr 10, 2027.'));
     await open('/hotels/hotel-ginza?in=2027-03-29&out=2027-03-30');
-    check('Above its category the certificate says so, and the hotel shows its coming change', (await rate('Free night certificate, up to Category 4').textContent()).includes('This hotel is Category 6; the certificate covers up to Category 4.') && await page.locator('main > .note.warn').count() === 1);
+    check('Above its category the certificate says so, and the hotel shows its coming change', (await rate('Free night certificate, up to Category 4').textContent()).includes('This hotel is Category 6; the certificate covers up to Category 4.') && await page.locator('.hotel-info .note.warn').count() === 1 && await loaded('.head-photo') === 1 && (await page.locator('.summary-in div').textContent()) === 'TokyoMon, Mar 29 – Tue, Mar 30, 2027 · 1 night');
     await page.getByRole('link', {name:'‹ Hotels'}).click(); await title('All Harbor hotels').waitFor();
     await open(HANEDA + '?in=2027-01-04&out=2027-01-05');
     check('A check-in today cannot be booked', await page.getByText('Check-in must be after today at the hotel. Choose a later date.').count() === 1 && await page.locator('.rate .button').count() === 0);
@@ -262,21 +273,29 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('link', {name:'See this hotel'}).click(); await title('Choose your dates').waitFor(); await page.goBack(); await page.locator('.message').waitFor();
     await page.getByRole('link', {name:'‹ Messages'}).click(); await title('Messages').waitFor();
     await page.locator('.messages a', {hasText:'Reservation confirmed: Harbor Tokyo Ginza'}).first().click(); await page.locator('.message').waitFor();
+    const mail = await page.locator('.message').textContent();
+    check('The message gives dates, amounts and the card as the pages do, with no raw timestamp or label', /Check-in \w{3}, \w{3} \d{1,2}, 20\d\d; check-out \w{3}, \w{3} \d{1,2}, 20\d\d \(\d+ nights?, Category \d\)\. Paid /.test(mail) && !/\d{4}-\d\d-\d\d|card-|USD/.test(mail));
     await page.getByRole('link', {name:'View this stay'}).click(); await title('Harbor Tokyo Ginza').waitFor();
     check('A message opens with its text and leads to its hotel or stay and back');
+
+    // 12b. Photo credits.
+    await page.getByRole('navigation', {name:'Footer'}).getByRole('link', {name:'Photo credits'}).click(); await title('Photo credits').waitFor();
+    const credits = JSON.parse(fs.readFileSync(path.join(__dirname, '../gui/site/img/hotels/credits.json'), 'utf8'));
+    check('Photo credits names the photograph, its author and its licence for every hotel picture', await page.locator('.credits tbody tr').count() === 20 && credits.length === 20 && credits.every(c => c.author && c.license && c.license_url && c.source && fs.existsSync(path.join(__dirname, '../gui/site', c.file))) &&
+      (await page.locator('.credits tbody tr').first().textContent()) === credits[0].hotel + credits[0].title + credits[0].author + credits[0].license && await page.locator('.credits tbody a[target=_blank]').count() === 40 && await loaded('.credits img') === 20);
 
     // 13. Direct addresses, an unknown address, Back and Forward, phone width.
     for (const [route, text] of [['/', 'Book a stay'], [TOKYO, 'Hotels in Tokyo'], ['/hotels?in=2027-03-29&out=2027-03-30&pay=cash&sort=price', 'All Harbor hotels'], [HANEDA + '?in=2027-03-29&out=2027-03-30', 'Harbor Haneda Airport'], [HANEDA, 'Choose your dates'],
       ['/book?hotel=hotel-haneda&in=2027-03-29&out=2027-03-30&pay=cash', 'Review your stay'], ['/stays', 'My stays'], ['/stays?show=past', 'My stays'], ['/stays/' + first.id, 'Harbor Haneda Airport'], ['/stays/' + first.id + '/cancel', 'Cancel reservation'],
       ['/account', 'My account'], ['/account/awards', 'My account'], ['/account/charges', 'My account'], ['/messages', 'Messages'], ['/nowhere', 'Page not found'], ['/stays/res-999', 'Stay not found'], ['/hotels/hotel-nowhere?in=2027-03-29&out=2027-03-30', 'Hotel not found'],
-      ['/hotels?city=Tokyo', 'Find a hotel'], ['/book', 'Review your stay'], ['/messages/notice-999', 'Message not found']]) {
+      ['/hotels?city=Tokyo', 'Find a hotel'], ['/book', 'Review your stay'], ['/messages/notice-999', 'Message not found'], ['/credits', 'Photo credits']]) {
       await open(route); await title(text).waitFor({state:'attached'});
     }
     check('Every route opens from its own address, and an unknown or incomplete address says so');
     await open('/stays'); await open('/account'); await page.goBack(); await title('My stays').waitFor(); await page.goForward(); await title('My account').waitFor();
     check('Back and Forward return the same pages');
     await page.setViewportSize({width:375, height:812});
-    for (const route of ['/', TOKYO, '/hotels?in=2027-03-29&out=2027-03-30', HANEDA + '?in=2027-03-29&out=2027-03-30', '/book?hotel=hotel-haneda&in=2027-03-29&out=2027-03-30&pay=cash', '/stays', '/stays/' + first.id, '/account', '/account/awards', '/messages']) {
+    for (const route of ['/', TOKYO, '/hotels?in=2027-03-29&out=2027-03-30', HANEDA + '?in=2027-03-29&out=2027-03-30', '/book?hotel=hotel-haneda&in=2027-03-29&out=2027-03-30&pay=cash', '/stays', '/stays/' + first.id, '/account', '/account/awards', '/messages', '/credits']) {
       await open(route); await page.waitForTimeout(300);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }

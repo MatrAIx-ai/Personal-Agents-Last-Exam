@@ -48,6 +48,10 @@ No real member, booking or stay is in here, so no record is labelled real. What 
 
 Bookings, notices and ledger entries of those trips, and the three hotels with holiday blackouts, are labelled mixed (66 rows in the window, plus the hotel rows); everything else is synthetic: the people, their spending, the airline's schedule and prices, the hotels and the program events. Airport codes, cities and time zones are real; the airline, the hotel brand and the bank program are fictional.
 
+Which record kinds the originals publish, and why each is synthetic here, is in `apps/<app>/evidence/data/record-kinds.md`.
+
+Version 1.1.0 (2026-12-13) rewords the notices Skyline and Harbor write (dates, airports, amounts and cards as their pages show them); records, dates and counts are those of 1.0.0.
+
 ## Run it
 
 ```sh

@@ -24,7 +24,7 @@ const root = path.resolve(__dirname, '../../../..');
 const APPS = ['waypoint', 'skyline', 'harbor'];
 const HARNESS = Object.fromEntries(APPS.map(a => [a, require(path.join(root, 'apps', a, 'tests/harness.cjs'))]));
 const PLUGIN = Object.fromEntries(APPS.map(a => [a, require(path.join(root, 'apps', a, 'plugin.cjs'))]));
-const VERSION = '1.0.0', SEED = 'pale-points-2025-2026', START = '2024-12-02', LAST = '2026-12-31';
+const VERSION = '1.1.0', SEED = 'pale-points-2025-2026', START = '2024-12-02', LAST = '2026-12-31';
 const END = Date.parse('2026-12-31T23:59:59-06:00');
 
 // ---------- helpers ----------

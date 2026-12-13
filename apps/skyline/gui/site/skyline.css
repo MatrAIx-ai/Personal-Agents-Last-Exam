@@ -187,7 +187,32 @@ a.seat.free:hover{background:#e8eefb}
 .foot-in{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
 .foot h2{font-size:16px;color:#fff;margin-bottom:4px}
 .foot nav{display:flex;gap:18px}.foot a{color:#c9ced6}
+img{max-width:100%}
+.band.pictured{position:relative;overflow:hidden;background:#101a2c;padding:70px 0 76px}
+.band-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62}
+.band.pictured .wrap{position:relative}
+.band.pictured h2,.band.pictured .band-kicker{text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.places{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.place{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;text-decoration:none;color:var(--ink)}
+.place:hover{border-color:var(--brand)}
+.place-photo{display:block;width:100%;height:250px;object-fit:cover}
+.place-body{display:flex;flex-direction:column;gap:3px;padding:16px 18px 18px}
+.place-k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.place-body strong{font-size:24px;font-weight:300}
+.place-body .go{margin-top:10px}
+.credit-place{display:flex;align-items:center;gap:12px}.credit-place img{border-radius:4px;object-fit:cover}
+/* Wide windows carry the menu in a rail on the left, under the top bar. */
+@media (min-width:1280px){
+ .site{position:relative;padding-left:240px}
+ .top{margin-left:-240px}.top-in{max-width:none;height:64px}
+ .member{margin-left:auto}
+ .menu{position:absolute;left:0;top:65px;bottom:0;width:240px;flex-direction:column;gap:0;padding:14px 0;background:#fff;border-right:1px solid var(--line)}
+ .menu a{padding:14px 24px;border-bottom:0;border-left:4px solid transparent}
+ .menu a:hover{border-bottom-color:transparent;background:#f3f5f8}
+ .menu a[aria-current=page]{border-left-color:var(--accent);background:#f3f5f8}
+}
 @media (max-width:860px){
+ .places{grid-template-columns:1fr}.place-photo{height:190px}.band.pictured{padding:28px 0 32px}
  .top-in{height:auto;flex-wrap:wrap;gap:8px 16px;padding-top:10px}
  .menu{order:3;flex-basis:100%;overflow-x:auto}.menu a{padding:10px 12px;white-space:nowrap}
  .member{margin-left:auto}

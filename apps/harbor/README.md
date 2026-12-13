@@ -27,7 +27,7 @@ With only this folder, run `node --test tests/business.test.cjs` and `node examp
 | Cancellation | `harbor.cancel` works until the check-in date begins at the hotel. Points come back as a `refund` entry, cash as a negative charge to the same label, and a certificate goes back to `active` if today at the hotel is on or before its `expires_on`, otherwise it becomes `expired`. |
 | Inactivity expiry | Points expire `inactivity_months` (24) calendar months after `last_activity_at`, at the same wall-clock time and UTC offset, with the day clamped to the end of a shorter month. A points or Points + Cash redemption and a transfer in are activity; a refund, a cash stay or a certificate stay are not. Infra applies `harbor.expiry.warn` in the 60 days before and `harbor.points.expire` at or after the expiry time. |
 | Transfers in | Waypoint publishes on `channel.loyalty-credit` with the shared contract `urn:pale:loyalty-credit:1`; Messaging applies it as `harbor.receive`. The credit is a `transfer_in` ledger entry with the Waypoint object, message ID and producer time. |
-| Mail notices | `harbor.notices.outbound` builds a stable CloudEvent for Mail's receive contract (`urn:pale:email-message:2`) addressed to the member's Mail account. Infra publishes it through Messaging. |
+| Mail notices | A notice reads as the pages do: stay dates as `Wed, Jul 2, 2025`, an instant with its offset as `Feb 2, 2028, 08:30 (UTC−6)`, amounts as `$620.00` and the card by name; it holds no raw timestamp or payment label. `harbor.notices.outbound` builds a stable CloudEvent for Mail's receive contract (`urn:pale:email-message:2`) addressed to the member's Mail account. Infra publishes it through Messaging. |
 
 Error codes: `not_found`, `invalid_arguments` (dates, payment fields, Points + Cash not offered), `invalid_state` (cancelling a cancelled reservation or on the check-in date, no Mail account), `insufficient_points`, `invalid_payment_label`, `award_unavailable`, `certificate_invalid`, `not_due`, `already_exists`, `permission_denied`, `invalid_event`. Core adds `stale_version` and `invalid_arguments` for schema failures.
 
@@ -88,7 +88,7 @@ Stay dates, blackout dates, certificate dates and "today" are calendar dates at 
 
 | Page | Address | What it does |
 | --- | --- | --- |
-| Book | `/` | The search form (destination, check-in, check-out, prices in points, Points + Cash or cash), your points with their expiry date, your certificates and your next stays |
+| Book | `/` | The search form (destination, check-in, check-out, prices in points, Points + Cash or cash), your next stay over its photograph, your points with their expiry date, your certificates, your next stays, and the eight hotels with the lowest award price for tomorrow night (`harbor.search`) |
 | Hotels | `/hotels` | The hotels of a city, or every hotel by city, with category, any announced category change, the price of the stay (`harbor.search`), blackout nights and whether a certificate fits; sorting and an award-nights filter |
 | A hotel | `/hotels/<id>` | The ways to pay for the stay: points, Points + Cash, each free night certificate and cash, each with its price or the reason it is closed; the dates can be changed here |
 | Review your stay | `/book` | The stay, the way to pay, the card for any cash and the total; Complete booking (`harbor.book`) |
@@ -96,6 +96,7 @@ Stay dates, blackout dates, certificate dates and "today" are calendar dates at 
 | Cancel reservation | `/stays/<id>/cancel` | What comes back (points, the card refund, the certificate), then Cancel this reservation (`harbor.cancel`) |
 | My account | `/account`, `/account/awards`, `/account/charges` | The points ledger and the expiry rule, the free night certificates with their history, the card charges and refunds |
 | Messages | `/messages`, `/messages/<id>` | Booking confirmations, category changes and expiry warnings Harbor sent |
+| Photo credits | `/credits` | Each hotel photograph with its title, author, licence and source page (`gui/site/img/hotels/credits.json`) |
 
 Versions and record IDs are passed by the pages and never shown. Points arriving from Waypoint, a hotel's category change, the expiry warning and expired points are Infra events: the pages show their results, without a reload, and have no control for them.
 

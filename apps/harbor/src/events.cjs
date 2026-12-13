@@ -5,7 +5,7 @@
 const c = require('./common.cjs');
 const d = require('./dates.cjs');
 const p = require('./program.cjs');
-const {notice} = require('./notices.cjs');
+const {notice} = require('./notices.cjs'), text = require('./notices.cjs');
 
 // Loyalty credit from Waypoint (receiver-owned contract urn:pale:loyalty-credit:1).
 function receive(ctx, data, event) {
@@ -47,8 +47,8 @@ function categoryChange(ctx, data, event) {
   if (!data.award_chart.some(r => r.category === category)) c.fail('invalid_event', 'The award chart has no row for category ' + category + '.');
   hotel.category_changes.push({category, effective_at, announced_at:event.at});
   const n = notice(ctx, data, 'category_change', hotel.name + ' changes to Category ' + category,
-    hotel.name + ' moves from Category ' + before + ' to Category ' + category + ' on ' + d.localDate(effective_at, hotel.timezone) +
-    ' (' + effective_at + '). Award prices for bookings made from then on use the new category; existing reservations keep their price.',
+    hotel.name + ' moves from Category ' + before + ' to Category ' + category + ' on ' + text.day(d.localDate(effective_at, hotel.timezone)) +
+    ', the date at the hotel. The change takes effect at ' + text.when(effective_at) + '. Award prices for bookings made from then on use the new category; existing reservations keep their price.',
     {object_type:'hotel', object_id:hotel.id});
   c.log(ctx, 'harbor.category_change', {record_id:hotel.id, notice_id:n.id});
   return data;
@@ -72,8 +72,8 @@ function warn(ctx, data) {
     c.fail('not_due', 'Expiry warnings are sent from ' + opens + ' until points expire at ' + at + '.');
   }
   const program = data.program_name || 'Harbor';
-  notice(ctx, data, 'expiry_warning', 'Your ' + program + ' points expire on ' + at.slice(0, 10),
-    'Your ' + c.thousands(data.balance) + ' ' + program + ' points expire at ' + at + ' unless the account has activity before then. ' +
+  notice(ctx, data, 'expiry_warning', 'Your ' + program + ' points expire on ' + text.date(at),
+    'Your ' + c.thousands(data.balance) + ' ' + program + ' points expire at ' + text.when(at) + ' unless the account has activity before then. ' +
     'A points or Points + Cash redemption, or points transferred in, counts as activity; a refund or a cash stay does not.',
     {object_type:'account', object_id:data.account_id});
   return data;

@@ -4,12 +4,23 @@
 const crypto = require('node:crypto');
 const c = require('./common.cjs');
 
-// The suffix is Z (shown as UTC) or a numeric offset; seconds before it are dropped.
-const zone = iso => { const z = /(Z|[+-]\d\d:\d\d)$/i.exec(iso)[1]; return /^z$/i.test(z) ? 'UTC' : z; };
-const when = iso => iso.slice(0, 16).replace('T', ' ') + ' ' + zone(iso);
+// Dates, times, cabins, airports and cards are written the way the site shows them. A date and a
+// time come from the wall-clock fields of the timestamp itself, so a flight reads in airport time.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const date = iso => { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return MONTHS[m - 1] + ' ' + d + ', ' + y; };
+const day = iso => { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + ', ' + date(iso); };
+const clock = iso => iso.slice(11, 16);
+// The offset of a deadline: UTC, or UTC−5, UTC+5:30.
+const zone = iso => { const m = /([+-])(\d\d):(\d\d)$/.exec(iso); return m ? 'UTC' + (m[1] === '-' ? '−' : '+') + Number(m[2]) + (m[3] === '00' ? '' : ':' + m[3]) : 'UTC'; };
+const when = iso => date(iso) + ', ' + clock(iso) + ' (' + zone(iso) + ')';
 const points = n => n.toLocaleString('en-US');
 const dollars = cents => '$' + (cents / 100).toFixed(2);
-const leg = f => f.flight_number + ' ' + f.origin + ' ' + when(f.departs_at) + ' to ' + f.dest + ' ' + when(f.arrives_at);
+const CABIN = {economy:'Economy', business:'Business'};
+const cardName = label => { const w = label.replace(/^card-/, '').replace(/-/g, ' '); return 'your ' + w.charAt(0).toUpperCase() + w.slice(1) + ' card'; };
+const placeIn = data => code => { const a = (data.airports || []).find(x => x.code === code); return a ? a.city + ' (' + code + ')' : code; };
+const leg = (f, place) => f.flight_number + ' ' + place(f.origin) + ' ' + day(f.departs_at) + ', ' + clock(f.departs_at) + ' to ' + place(f.dest) + ' ' + day(f.arrives_at) + ', ' + clock(f.arrives_at);
+const LOCAL = 'Times are local to each airport.';
 
 function create(ctx, data, kind, title, body, ref) {
   const n = {id:c.nextId(data, 'notice'), created_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[], kind, title, body, ref};
@@ -21,22 +32,23 @@ function create(ctx, data, kind, title, body, ref) {
 function confirmed(ctx, data, booking, flights) {
   const names = booking.passenger_ids.map(id => data.passengers.find(p => p.id === id).name).join(', ');
   const seats = flights.map(f => f.flight_number + ' ' + booking.seats.filter(s => s.flight_id === f.id).map(s => s.seat).join(' ')).join('; ');
-  const body = ['Booking ' + booking.locator + ' is ticketed in ' + booking.cabin + ' for ' + names + '.',
-    ...flights.map(leg), 'Seats: ' + seats + '.',
+  const place = placeIn(data), cityOf = code => place(code).replace(/ \([A-Z]{3}\)$/, '');
+  const body = ['Booking ' + booking.locator + ' is ticketed in ' + (CABIN[booking.cabin] || booking.cabin) + ' for ' + names + '.',
+    ...flights.map(f => leg(f, place)), LOCAL, 'Seats: ' + seats + '.',
     'Paid ' + points(booking.points) + ' points and ' + dollars(booking.partner_fee_cents + booking.taxes_cents) +
-      ' in partner fee and taxes to ' + booking.payment_label + '.'].join('\n');
-  return create(ctx, data, 'booking_confirmed', 'Award ticketed: ' + flights[0].origin + ' to ' + flights.at(-1).dest + ', ' + booking.locator,
+      ' in partner fee and taxes, charged to ' + cardName(booking.payment_label) + '.'].join('\n');
+  return create(ctx, data, 'booking_confirmed', 'Award ticketed: ' + cityOf(flights[0].origin) + ' to ' + cityOf(flights.at(-1).dest) + ', ' + booking.locator,
     body, {booking_id:booking.id, change_id:null});
 }
 
 function scheduleChange(ctx, data, booking, changed, flightOf) {
-  const ch = booking.change;
+  const ch = booking.change, place = placeIn(data);
   const why = ch.reason === 'illegal_connection' ? 'Your connection no longer works with the new times.' : 'Your flight times changed.';
   const options = ch.alternatives.length
-    ? ch.alternatives.map(a => 'Option ' + a.id + ': ' + a.flight_ids.map(id => leg(flightOf(id))).join('; ') + '.')
+    ? ch.alternatives.map((a, i) => 'Option ' + (i + 1) + ': ' + a.flight_ids.map(id => leg(flightOf(id), place)).join('; ') + '.')
     : ['No alternative flight is offered.'];
-  const body = ['Flight ' + changed.flight_number + ' on booking ' + booking.locator + ' now departs ' + when(changed.departs_at) +
-      ' and arrives ' + when(changed.arrives_at) + '.', why, ...options,
+  const body = ['Flight ' + changed.flight_number + ' on booking ' + booking.locator + ' now leaves ' + place(changed.origin) + ' on ' + day(changed.departs_at) + ' at ' + clock(changed.departs_at) +
+      ' and reaches ' + place(changed.dest) + ' on ' + day(changed.arrives_at) + ' at ' + clock(changed.arrives_at) + '.', why, ...options, LOCAL,
     'Accept a free alternative before ' + when(ch.deadline) + '. Until then you can also cancel with a refund of points, taxes and the partner booking fee.'].join('\n');
   return create(ctx, data, 'schedule_change', 'Schedule change for booking ' + booking.locator, body,
     {booking_id:booking.id, change_id:ch.change_id});

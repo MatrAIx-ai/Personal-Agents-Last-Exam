@@ -749,8 +749,8 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
     }
    ],
    "kind": "booking_confirmed",
-   "title": "Award ticketed: IAH to MEX, MRGYBW",
-   "body": "Booking MRGYBW is ticketed in economy for Ada Nwosu.\nPC1221 IAH 2025-07-02 10:45 -05:00 to MEX 2025-07-02 12:00 -06:00\nSeats: PC1221 20C.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-everyday.",
+   "title": "Award ticketed: Houston to Mexico City, MRGYBW",
+   "body": "Booking MRGYBW is ticketed in Economy for Ada Nwosu.\nPC1221 Houston (IAH) Wed, Jul 2, 2025, 10:45 to Mexico City (MEX) Wed, Jul 2, 2025, 12:00\nTimes are local to each airport.\nSeats: PC1221 20C.\nPaid 12,500 points and $48.70 in partner fee and taxes, charged to your Everyday card.",
    "ref": {
     "booking_id": "booking-1",
     "change_id": null
@@ -767,8 +767,8 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
     }
    ],
    "kind": "booking_confirmed",
-   "title": "Award ticketed: MEX to IAH, ZVQQQE",
-   "body": "Booking ZVQQQE is ticketed in economy for Ada Nwosu.\nPC2521 MEX 2025-07-07 06:35 -06:00 to IAH 2025-07-07 09:50 -05:00\nSeats: PC2521 20C.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-travel.",
+   "title": "Award ticketed: Mexico City to Houston, ZVQQQE",
+   "body": "Booking ZVQQQE is ticketed in Economy for Ada Nwosu.\nPC2521 Mexico City (MEX) Mon, Jul 7, 2025, 06:35 to Houston (IAH) Mon, Jul 7, 2025, 09:50\nTimes are local to each airport.\nSeats: PC2521 20C.\nPaid 12,500 points and $48.70 in partner fee and taxes, charged to your Travel card.",
    "ref": {
     "booking_id": "booking-2",
     "change_id": null
@@ -786,7 +786,7 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "schedule_change",
    "title": "Schedule change for booking MRGYBW",
-   "body": "Flight PC1221 on booking MRGYBW now departs 2025-07-02 07:50 -05:00 and arrives 2025-07-02 09:05 -06:00.\nYour flight times changed.\nOption alt-same-day: PC407 IAH 2025-07-02 20:20 -05:00 to MEX 2025-07-02 21:35 -06:00.\nOption alt-next-day: PC2846 IAH 2025-07-03 15:15 -05:00 to MEX 2025-07-03 16:30 -06:00.\nAccept a free alternative before 2025-06-23 02:10 -05:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
+   "body": "Flight PC1221 on booking MRGYBW now leaves Houston (IAH) on Wed, Jul 2, 2025 at 07:50 and reaches Mexico City (MEX) on Wed, Jul 2, 2025 at 09:05.\nYour flight times changed.\nOption 1: PC407 Houston (IAH) Wed, Jul 2, 2025, 20:20 to Mexico City (MEX) Wed, Jul 2, 2025, 21:35.\nOption 2: PC2846 Houston (IAH) Thu, Jul 3, 2025, 15:15 to Mexico City (MEX) Thu, Jul 3, 2025, 16:30.\nTimes are local to each airport.\nAccept a free alternative before Jun 23, 2025, 02:10 (UTC−5). Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
    "ref": {
     "booking_id": "booking-1",
     "change_id": "chg-938563"
@@ -804,8 +804,8 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
     }
    ],
    "kind": "booking_confirmed",
-   "title": "Award ticketed: DEN to IAH, NXTKQW",
-   "body": "Booking NXTKQW is ticketed in economy for Ada Nwosu.\nPC2513 DEN 2026-11-08 07:50 -07:00 to IAH 2026-11-08 11:15 -06:00\nSeats: PC2513 20B.\nPaid 12,500 points and $5.60 in partner fee and taxes to card-travel.",
+   "title": "Award ticketed: Denver to Houston, NXTKQW",
+   "body": "Booking NXTKQW is ticketed in Economy for Ada Nwosu.\nPC2513 Denver (DEN) Sun, Nov 8, 2026, 07:50 to Houston (IAH) Sun, Nov 8, 2026, 11:15\nTimes are local to each airport.\nSeats: PC2513 20B.\nPaid 12,500 points and $5.60 in partner fee and taxes, charged to your Travel card.",
    "ref": {
     "booking_id": "booking-16",
     "change_id": null
@@ -823,7 +823,7 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "schedule_change",
    "title": "Schedule change for booking RZRXSN",
-   "body": "Flight PC2386 on booking RZRXSN now departs 2026-11-30 11:10 -05:00 and arrives 2026-11-30 12:15 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1173 ATL 2026-11-30 16:45 -05:00 to IAH 2026-11-30 17:50 -06:00.\nOption alt-next-day: PC2340 ATL 2026-12-01 15:50 -05:00 to IAH 2026-12-01 16:55 -06:00.\nAccept a free alternative before 2026-11-22 21:56 -06:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
+   "body": "Flight PC2386 on booking RZRXSN now leaves Atlanta (ATL) on Mon, Nov 30, 2026 at 11:10 and reaches Houston (IAH) on Mon, Nov 30, 2026 at 12:15.\nYour flight times changed.\nOption 1: PC1173 Atlanta (ATL) Mon, Nov 30, 2026, 16:45 to Houston (IAH) Mon, Nov 30, 2026, 17:50.\nOption 2: PC2340 Atlanta (ATL) Tue, Dec 1, 2026, 15:50 to Houston (IAH) Tue, Dec 1, 2026, 16:55.\nTimes are local to each airport.\nAccept a free alternative before Nov 22, 2026, 21:56 (UTC−6). Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
    "ref": {
     "booking_id": "booking-14",
     "change_id": "chg-146928"
@@ -1473,8 +1473,8 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
     }
    ],
    "kind": "expiry_warning",
-   "title": "Your Harbor points expire on 2026-05-14",
-   "body": "Your 18,400 Harbor points expire at 2026-05-14T19:42:00-04:00 unless the account has activity before then. A points or Points + Cash redemption, or points transferred in, counts as activity; a refund or a cash stay does not.",
+   "title": "Your Harbor points expire on May 14, 2026",
+   "body": "Your 18,400 Harbor points expire at May 14, 2026, 19:42 (UTC−4) unless the account has activity before then. A points or Points + Cash redemption, or points transferred in, counts as activity; a refund or a cash stay does not.",
    "ref": {
     "object_type": "account",
     "object_id": "harbor-hannah"
@@ -1492,7 +1492,7 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "category_change",
    "title": "Harbor Haneda Airport changes to Category 3",
-   "body": "Harbor Haneda Airport moves from Category 2 to Category 3 on 2026-03-17 (2026-03-17T00:00:00+09:00). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
+   "body": "Harbor Haneda Airport moves from Category 2 to Category 3 on Tue, Mar 17, 2026, the date at the hotel. The change takes effect at Mar 17, 2026, 00:00 (UTC+9). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
    "ref": {
     "object_type": "hotel",
     "object_id": "hotel-haneda"
@@ -1510,7 +1510,7 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "category_change",
    "title": "Harbor Chicago Loop changes to Category 5",
-   "body": "Harbor Chicago Loop moves from Category 4 to Category 5 on 2026-03-17 (2026-03-17T00:00:00-05:00). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
+   "body": "Harbor Chicago Loop moves from Category 4 to Category 5 on Tue, Mar 17, 2026, the date at the hotel. The change takes effect at Mar 17, 2026, 00:00 (UTC−5). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
    "ref": {
     "object_type": "hotel",
     "object_id": "hotel-chicago-loop"
@@ -1529,7 +1529,7 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "category_change",
    "title": "Harbor Denver Union Station changes to Category 5",
-   "body": "Harbor Denver Union Station moves from Category 4 to Category 5 on 2025-03-18 (2025-03-18T00:00:00-06:00). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
+   "body": "Harbor Denver Union Station moves from Category 4 to Category 5 on Tue, Mar 18, 2025, the date at the hotel. The change takes effect at Mar 18, 2025, 00:00 (UTC−6). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
    "ref": {
     "object_type": "hotel",
     "object_id": "hotel-denver"
@@ -1547,7 +1547,7 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "category_change",
    "title": "Harbor Kyoto Station changes to Category 5",
-   "body": "Harbor Kyoto Station moves from Category 4 to Category 5 on 2025-03-18 (2025-03-18T00:00:00+09:00). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
+   "body": "Harbor Kyoto Station moves from Category 4 to Category 5 on Tue, Mar 18, 2025, the date at the hotel. The change takes effect at Mar 18, 2025, 00:00 (UTC+9). Award prices for bookings made from then on use the new category; existing reservations keep their price.",
    "ref": {
     "object_type": "hotel",
     "object_id": "hotel-kyoto"

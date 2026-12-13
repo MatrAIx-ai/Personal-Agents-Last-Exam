@@ -32,6 +32,8 @@ const AIRPORTS = {ATL:['Atlanta', 'Hartsfield-Jackson'], BOS:['Boston', 'Logan']
   MCO:['Orlando', 'Orlando International'], MEX:['Mexico City', 'Benito Juárez'], MSP:['Minneapolis', 'Minneapolis–Saint Paul'], ORD:['Chicago', 'O\'Hare'],
   SEA:['Seattle', 'Seattle–Tacoma'], SFO:['San Francisco', 'San Francisco International']};
 const city = code => (AIRPORTS[code] || [code])[0];
+// Destinations with a photograph (img/places/, credited on /credits).
+const PLACES = ['HND', 'LHR', 'CDG', 'LIS', 'HNL', 'CUN'];
 const place = code => city(code) + ' ' + code;
 const CARRIER = {'Pacific Crest Airlines':'pc', 'Lakeshore Air':'lk'};
 const carrierMark = name => h('img', {class:'carrier', src:'/img/carrier-' + (CARRIER[name] || 'other') + '.svg', alt:'', width:'28', height:'28'});
@@ -120,7 +122,7 @@ function frame(active, title, content, opts = {}) {
       toast ? h('div', {class:'toast ' + toast.kind, role:'status'}, toast.text) : null, content),
     h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'},
       h('div', {}, h('h2', {}, 'Skyline Miles'), h('p', {}, 'Flight rewards on Pacific Crest Airlines and partner airlines. All times are local to each airport.')),
-      h('nav', {'aria-label':'Footer'}, NAV.map(([href, label]) => h('a', {href}, label))))));
+      h('nav', {'aria-label':'Footer'}, NAV.map(([href, label]) => h('a', {href}, label)), h('a', {href:'/credits'}, 'Photo credits')))));
 }
 // A control with its label beside it, tied by id so the label names only the control.
 let fieldNo = 0;
@@ -218,14 +220,21 @@ function tripCard(t) {
 }
 function homePage(query) {
   const next = state.trips.filter(t => phase(t) === 'upcoming').sort((a, b) => ms(first(a).departs_at) - ms(first(b).departs_at)).slice(0, 3);
-  const band = h('section', {class:'band'}, h('div', {class:'wrap'}, h('p', {class:'band-kicker'}, 'Book with points'), h('h2', {}, 'Where would you like to go?'), searchForm(query)));
+  const band = h('section', {class:'band pictured'}, h('img', {class:'band-photo', src:'/img/places/hero.jpg', alt:'', width:'1280', height:'461'}),
+    h('div', {class:'wrap'}, h('p', {class:'band-kicker'}, 'Book with points'), h('h2', {}, 'Where would you like to go?'), searchForm(query)));
+  // Places Skyline flies to; a card fills the search form's destination.
+  const places = PLACES.filter(code => AIRPORTS[code]).map(code => h('a', {class:'place', href:withQuery('/', '', {from:query.get('from') || null, to:code})},
+    h('img', {class:'place-photo', src:'/img/places/' + code + '.jpg', alt:city(code), width:'960', height:'640'}),
+    h('span', {class:'place-body'}, h('span', {class:'place-k'}, 'Fly with points'), h('strong', {}, city(code)), h('span', {class:'muted'}, AIRPORTS[code][1] + ' (' + code + ')'), h('span', {class:'go'}, 'Choose as destination ›'))));
   return frame('/', 'Book a flight reward', [
     h('section', {class:'cards3'},
       h('a', {class:'card', href:'/account'}, h('span', {class:'card-k'}, 'Your points'), h('strong', {}, points(state.me.balance)), h('span', {}, 'See your activity ›')),
       h('a', {class:'card', href:'/trips'}, h('span', {class:'card-k'}, 'Upcoming trips'), h('strong', {}, String(state.trips.filter(t => phase(t) === 'upcoming').length)), h('span', {}, 'Manage your bookings ›')),
       h('a', {class:'card', href:'/messages'}, h('span', {class:'card-k'}, 'Changes to review'), h('strong', {}, String(state.trips.filter(openChange).length)), h('span', {}, 'Read your messages ›'))),
     h('h2', {class:'section-title'}, 'Your next trips'),
-    next.length ? h('div', {class:'trip-list'}, next.map(tripCard)) : empty('You have no upcoming trips.', '/trips?show=past', 'See past trips')],
+    next.length ? h('div', {class:'trip-list'}, next.map(tripCard)) : empty('You have no upcoming trips.', '/trips?show=past', 'See past trips'),
+    h('h2', {class:'section-title'}, 'Where your points can take you'),
+    h('div', {class:'places'}, places)],
     {band, hideTitle:true});
 }
 
@@ -520,6 +529,19 @@ async function messagesPage(id) {
 
 // ---------- render ----------
 let turn = 0;
+// ---------- photo credits ----------
+async function creditsPage() {
+  const list = await (await fetch('/img/places/credits.json')).json();
+  const out = (href, text) => href ? h('a', {href, target:'_blank', rel:'noopener'}, text) : text;
+  return frame(null, 'Photo credits', [
+    h('p', {class:'lead'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
+    h('div', {class:'table-wrap'}, h('table', {class:'table credits'},
+      h('thead', {}, h('tr', {}, ['Place', 'Photograph', 'By', 'Licence'].map(t => h('th', {}, t)))),
+      h('tbody', {}, list.map(c => h('tr', {},
+        h('td', {'data-label':'Place'}, h('span', {class:'credit-place'}, h('img', {src:'/' + c.file, alt:'', width:'96', height:'64'}), city(c.place))),
+        h('td', {'data-label':'Photograph'}, out(c.source, c.title)), h('td', {'data-label':'By'}, c.author), h('td', {'data-label':'Licence'}, out(c.license_url, c.license)))))))]);
+}
+
 async function render() {
   if (!state.ready) return;
   state.drawn = state.stamp;
@@ -537,6 +559,7 @@ async function render() {
     else if (seg[0] === 'account' && seg.length === 1) page = accountPage('activity', query);
     else if (seg[0] === 'account' && seg.length === 2 && ['charges', 'travellers'].includes(seg[1])) page = accountPage(seg[1], query);
     else if (seg[0] === 'messages' && seg.length <= 2) page = await messagesPage(seg[1]);
+    else if (seg[0] === 'credits' && seg.length === 1) page = await creditsPage();
     else page = frame(null, 'Page not found', empty('There is no page at this address.', '/', 'Book a flight reward'));
   } catch (e) { page = frame(null, 'Something went wrong', errorNode(e.message)); }
   if (mine !== turn) return; // a newer navigation already drew its page

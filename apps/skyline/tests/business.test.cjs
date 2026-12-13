@@ -191,7 +191,9 @@ test('booking debits points, charges fee plus taxes to the chosen label and sell
   assert.equal(data.inventory_revision, 15);
   const notice = data.notices.at(-1);
   assert.deepEqual([notice.kind, notice.ref], ['booking_confirmed', {booking_id:out.id, change_id:null}]);
-  assert.match(notice.body, /card-everyday/);
+  assert.match(notice.body, /PC12 Tokyo \(HND\) Thu, Oct 21, 2027, 17:30 to San Francisco \(SFO\) Thu, Oct 21, 2027, 11:20\n/);
+  assert.match(notice.body, /ticketed in Business for .*charged to your Everyday card\.$/s);
+  assert.doesNotMatch(notice.title + notice.body, /card-|\d{4}-\d\d-\d\d|business /);
   assert.deepEqual(b.history.map(h => h.action), ['ticketed']);
 });
 
@@ -257,14 +259,14 @@ test('a schedule change that breaks a connection opens a change with alternative
   const notice = f.data.notices.at(-1);
   assert.deepEqual([notice.kind, notice.ref], ['schedule_change', {booking_id:b.id, change_id:'chg-1'}]);
   assert.match(notice.body, /connection no longer works/);
-  assert.match(notice.body, /before 2027-09-01 23:59 -05:00/);
+  assert.match(notice.body, /before Sep 1, 2027, 23:59 \(UTC−5\)\./);
   assert.equal(booking(f, 'booking-1').change, null); // other bookings are untouched
   // A UTC deadline is shown as UTC, and the outbound Mail body carries the same text.
   const g = fixture(); fund(g); g.ctx.virtual_now = '2027-08-25T09:05:00-05:00'; bookReturn(g);
   g.event(delay({deadline:'2027-09-09T04:59:00Z'}));
   const z = g.data.notices.at(-1);
-  assert.match(z.body, /before 2027-09-09 04:59 UTC\./);
-  assert.match(JSON.stringify(g.call('skyline.notices.outbound', {id:z.id}).message), /2027-09-09 04:59 UTC/);
+  assert.match(z.body, /before Sep 9, 2027, 04:59 \(UTC\)\./);
+  assert.match(JSON.stringify(g.call('skyline.notices.outbound', {id:z.id}).message), /Sep 9, 2027, 04:59 \(UTC\)/);
   unchanged(f, () => f.event(delay({}, '2027-08-26T08:00:00-05:00', 'schedule-2')), code('already_exists'));
 });
 
