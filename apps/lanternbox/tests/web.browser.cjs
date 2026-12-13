@@ -86,7 +86,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Remove from watchlist removes it', !(await data()).watchlist.some(w => w.profile_id === 'prof-dele' && w.title_id === 'ttl-the-kid'));
     await as('prof-timi');
     const shown = await page.locator('.collection .record-subtitle').allTextContents();
-    check('As the kids profile the catalog leaves out everything above 7+', shown.length === 16 && shown.every(text => / · (all|7\+) · /.test(text)) && await page.textContent('.collection-count') === '16');
+    check('As the kids profile the catalog leaves out everything above 7+', shown.length === 16 && shown.every(text => / · (All|7\+) · /.test(text)) && shown.some(text => / · All · /.test(text)) && await page.textContent('.collection-count') === '16');
     await shot('w1-05-kids-catalog', 'W1: the catalog as the kids profile, nothing above 7+');
     await as('prof-dele');
 
@@ -98,6 +98,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('#more-history'); await settle();
     check('Show more reaches the older viewings', sanaRows === 30 && await rowsShown() === 60);
     await shot('w3-06-history-more', 'W3: Viewing history after "Show more"', true);
+    for (let n = 0; n < 6 && await page.locator('#more-history').count(); n++) { await page.click('#more-history'); await settle(); }
+    const all = Number(/Showing \d+ of (\d+)/.exec(await page.textContent('.detail'))[1]);
+    check('Show more goes on, past one page of the list tool, until every viewing is shown', all > 100 && await rowsShown() === all && await page.locator('#more-history').count() === 0);
     await open('prof-dele');
     await page.click('[data-action="profiles.create"]'); await page.click('dialog button[type=submit]');
     check('An empty name is refused by the form itself, in plain words', await page.textContent('dialog [role=alert]') === 'Enter a name.' && (await data()).profiles.length === 4);
@@ -161,6 +164,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The Cancel plan form offers "Keep plan" and "Cancel plan"', (await page.locator('dialog .form-actions button').allTextContents()).join('|') === 'Keep plan|Cancel plan');
     await shot('w4-04-cancel-confirm', 'W4, confirmation: cancelling says until when the account stays active'); await save();
     check('Cancel plan stores a pending cancellation and the account stays active', (await data()).account.pending.kind === 'cancel' && /cancellation at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')) && /Active$/.test(await page.textContent('[data-account-id]')));
+    await page.click('.detail [data-view=plans]'); await settle();
+    check('While a cancellation is pending the plans page offers no "Keep" and says why in words', await page.locator('.lb-plan.current [data-action="plan.change"]').count() === 0 && /Not possible now: a cancellation is pending/.test(await page.textContent('.lb-plan.current')) && !/lanternbox\./.test(await page.textContent('.detail')));
+    await page.locator('.lb-plan:not(.current) [data-action="plan.change"]').first().click(); await page.click('dialog button[type=submit]');
+    await page.waitForFunction(() => /Undo the cancellation on Plan and billing first\./.test(document.querySelector('dialog [role=alert]').textContent));
+    check('A plan change while a cancellation is pending is refused in words, with no tool name', !/lanternbox\.|_/.test(await page.textContent('dialog [role=alert]')));
+    await closeForm(); await view('account');
     await page.click('[data-action="plan.resume"]'); await save();
 
     // Reload keeps committed state; an Infra event appears after Refresh.

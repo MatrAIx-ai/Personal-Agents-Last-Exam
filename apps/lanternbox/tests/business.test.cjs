@@ -239,7 +239,7 @@ test('T08 [W2] writes while suspended or cancelled are refused; reads still work
   f.call('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'});
   f.advance('2026-12-10T00:00:00-05:00');
   assert.equal(account(f).status, 'suspended');
-  assert.throws(() => f.call('watchlist.remove', {id: 'prof-dele', title_id: 'ttl-the-kid'}), e => e.code === 'account_inactive' && e.message.includes('suspended at 2026-12-10T00:00:00-05:00'));
+  assert.throws(() => f.call('watchlist.remove', {id: 'prof-dele', title_id: 'ttl-the-kid'}), e => e.code === 'account_inactive' && e.message.includes('The account is suspended.') && e.message.includes('It is now Dec 10, 2026, 12:00 AM Eastern Time.'));
   writes(f); reads(f);
   const g = fixture(); g.call('plan.cancel'); g.advance(PAID_THROUGH);
   assert.equal(account(g).status, 'cancelled');
@@ -399,7 +399,7 @@ test('T13 [W4] cancel, resume, and cancelled at paid_through; invalid_state; no_
   assert.deepEqual(f.call('plan.cancel'), {id: 'lanternbox-okoro', ends_at: PAID_THROUGH});
   assert.deepEqual([account(f).status, account(f).pending, account(f).next_charge], ['active', {kind: 'cancel', plan_id: null, due_at: PAID_THROUGH, requested_at: CLOCK}, null]);
   refuses(f, () => f.call('plan.cancel'), 'invalid_state');
-  assert.throws(() => f.call('plan.change', {id: 'premium'}), e => e.code === 'invalid_state' && /lanternbox\.plan\.resume/.test(e.message));
+  assert.throws(() => f.call('plan.change', {id: 'premium'}), e => e.code === 'invalid_state' && /Undo the cancellation on Plan and billing first\./.test(e.message) && !/lanternbox\./.test(e.message));
   f.call('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'});   // still active until paid_through
   assert.deepEqual(f.call('plan.resume'), {id: 'lanternbox-okoro', cleared: 'cancel'});
   assert.deepEqual([account(f).pending, account(f).next_charge.amount_cents], [null, 1999]);
