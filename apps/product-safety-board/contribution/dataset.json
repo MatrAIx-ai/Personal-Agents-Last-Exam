@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "product-safety-board-sample-2026-12-03",
+  "version": "0.1.0-wip",
+  "description": "Work-in-progress dataset. 6 real recall records (all RecallDate 2026-12-03) from the CPSC Recall Retrieval Web Service, 13 firm-supplied photos, and 6 generated household seeds. This is a development sample, not the proposed 2025-01-01..2026-12-31 window; the full pull (about 965 records) is pending an agreed format spec. See dataset/README.md and dataset/coverage.json.",
+  "record_source_ids": [
+    "cpsc-recalls-api-sample-2026-12-06",
+    "generated-households-seed-v1"
+  ],
+  "sources": [
+    {
+      "source_id": "cpsc-recalls-api-sample-2026-12-06",
+      "kind": "real",
+      "description": "CPSC Recall Retrieval Web Service query RecallDateStart=2026-12-02, RecallDateEnd=2026-12-05; 6 records returned, all RecallDate 2026-12-03. Photos as served by cpsc.gov, extracted verbatim from the frontend bundle.",
+      "uri": "https://www.saferproducts.gov/RestWebServices/Recall",
+      "license": "US government works generally public domain; firm-supplied photo rights to be agreed with maintainers before merge",
+      "usage": "pending-maintainer-agreement-for-photos",
+      "collection": {
+        "crawl_date": "2026-12-06T10:09Z",
+        "method": "API query by RecallDate window; raw response kept verbatim in dataset/raw/recalls-2026-12.json"
+      }
+    },
+    {
+      "source_id": "generated-households-seed-v1",
+      "kind": "generated",
+      "description": "Six fictional households hand-authored for match-class coverage against the 6 sample recalls (exact/possible/near-miss/missing-field/no-match). Owned-product names/brands/retailers/windows come from the real records; people and purchase dates are invented; no UPC/model values invented.",
+      "generation": {
+        "method": "hand-authored seed draft v1 (integration prep, 2026-12-13)",
+        "seed": null
+      }
+    }
+  ],
+  "expected_counts": {
+    "real_recalls_in_package": 6,
+    "photos_in_pool": 13,
+    "generated_households": 6,
+    "full_window_estimate": "about 965 recalls 2025-01-01..2026-12-31 (not pulled yet)"
+  },
+  "quality_policy": {
+    "duplicate_records": "dedupe by RecallID; raw monthly files are verbatim",
+    "missing_assets": "placeholder with recorded reason; never a wrong product's photo; never fabricate"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Photo rights and dataset hosting to be agreed with maintainers before merge (proposal open questions)."
+  }
+}
