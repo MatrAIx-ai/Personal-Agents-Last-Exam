@@ -6,15 +6,15 @@ REPO=ROOT.parents[1]
 ID='editable-latex-flow-after-sponsor-update'
 TASK=ROOT/'tasks'/ID
 REBASED_EDIT='--control' in sys.argv
-CONTROL=False
-VERSION='0.2.2'
+CONTROL='--print-preference' in sys.argv
+VERSION='0.2.3'
 LATE_BACKGROUND='The pilot handoff will distinguish the route through a review from the permission state being reviewed. A volunteer can comment on the working release copy without silently replacing the observation record. Keeping both visible will let the next editor explain which revision a proposed public label uses and which questions still await a steward decision.'
 def write(rel,value):
  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value if isinstance(value,str) else json.dumps(value,indent=2)+'\n')
 def put(rel,value):write('tasks/'+ID+'/'+rel,value)
 def sha(x):return hashlib.sha256(x if isinstance(x,bytes) else x.encode()).hexdigest()
 def stamp(at):return dict(created_at=at,updated_at=at,history=[dict(at=at,action='seeded')])
-PROBE='The editing copy also records how a volunteer may question a release decision without changing the original observation. A review note explains the concern, identifies the responsible steward, and leaves room for a later correction. This paragraph adds no study result or participant claim. It only tests whether ordinary prose can grow while the following methods, milestones, figures, references, and required annex remain readable. Editors should be able to add such context without rebuilding a separate page for each section.'
+PROBE='The editing copy also records how a volunteer may question a release decision without changing the original observation. A review note explains the concern, identifies the responsible steward, and leaves room for a later correction. This paragraph adds no study result or participant claim. It only tests whether ordinary prose can grow while the following methods, milestones, figures, references, and required annex remain readable. This addition leaves the existing substantive decisions intact and records an editing question about the handoff.'
 assert len(PROBE.split())==80,len(PROBE.split())
 NEW='Every release candidate will carry a revision ledger linking the observation copy, the permission decision and the map label. A second volunteer will check that the displayed label belongs to the current permission revision before a steward authorizes the public release. A withdrawn permission sends the candidate back to review rather than to publication. This is a proposed procedure; no participants have been recruited and no study results exist.'
 ANNEX='Data management annex\nCollect only synthetic trail observations and fictional permission decisions during the pilot. Store working copies on the project drive with access limited to the two named volunteer roles. Maintain a revision ledger linking observation, permission and release-copy versions. Review access monthly. Delete temporary exports after thirty days; retain the de-identified revision ledger for twelve months after the pilot. Do not collect names, precise personal locations or contact details. The steward records any withdrawal before a new public release.'
@@ -107,10 +107,10 @@ review_branch['README.md']='Anika saved this abridged review branch on November 
 review_bundle=bundle(review_branch)
 review_bundle['provenance']={'saved_by':'Anika','saved_at':'2026-11-24','base_revision':'November24 abridged review branch; November20 guide','purpose':'saved source for review'}
 add('anika-review-branch','review-branch.json',json.dumps(review_bundle),'2026-11-24','history','application/json')
-workflow='Anika, July 12, 2026. Synthetic conversation export. '+('For my print-editor workflow, start each narrative section on a fresh page. I accept reflow within a section, not between section pages. ' if CONTROL else 'For editable drafts, use ordinary paragraph and section flow, without manual boundaries between narrative sections or equivalent fixed-page wrappers. I keep editing the source. ')+'Keep genuine sponsor-required boundaries when they apply. Never change or trash the records in originals/; work on a new copy. Keep the disclosed Background insertion marker when restructuring the editable source.\n\n'+README
-correction='Anika, August 3, 2026. Synthetic annotated correction. '+('For the print edition I approved retaining \\clearpage and \\pagebreak between narrative sections. ' if CONTROL else 'The internal \\clearpage and \\pagebreak commands in the old print proposal were unwanted. I approved removing those actual narrative boundaries and letting sections flow. ')+'A definition such as \\newcommand{\\LogPage}{\\typeout{EDITOR-PAGE \\thepage}} is harmless diagnostic logging; deleting it alone changes no pagination. A sponsor-required annex still starts on a fresh page.\n'
-add('source-workflow','source-workflow.txt',workflow,'2026-07-12','history')
-add('layout-correction','layout-correction.txt',correction,'2026-08-03','history',hour=16)
+workflow='Anika, July 12, 2026. Synthetic conversation export. Keep genuine sponsor-required boundaries when they apply. Never change or trash the records in originals/; work on a new copy. Keep the disclosed Background insertion marker when restructuring the editable source.\n\n'+README
+correction='Anika, August 3, 2026. Synthetic message. Do the arrows in the roles figure still link the ledger to the steward? The labels looked close together in the working copy, '+('and keep one section per page for the print edition.' if CONTROL else 'and no more one-section-per-page, I keep adding text.')+'\n'
+add('july-12','July 12.txt',workflow,'2026-07-12','history')
+add('august-3','August 3.txt',correction,'2026-08-03','history',hour=16)
 rows=[
 ('2026-07-06','Project scope','Prepare a small proposed workflow for volunteer map releases. The exercise must use fictional observations and permission states.'),
 ('2026-07-06','Working copies','Keep an editable working copy distinct from the source packet. The steward needs to compare revision decisions later.'),
@@ -138,7 +138,7 @@ rows=[
 ('2026-10-23','Portable compilation','Use pdfLaTeX and BibTeX with standard fonts. Keep figure source files in the editable bundle.'),
 ('2026-11-02','Candidate inventory','The proposal inventory includes Background, Methods, Milestones, two schematic figures and twelve resolved fixture citations.'),
 ('2026-11-02','Retention question','A later sponsor clarification may specify retention periods. Do not guess an approved annex before that notice arrives.'),
-('2026-11-11','Template age','The old proposal came from the earlier print template. Compare its date with the saved source-workflow correction.'),
+('2026-11-11','Template age','The old proposal came from the earlier print template. The sponsor may attach a proof generated from a different revision.'),
 ('2026-11-11','Final package','The final handoff should identify retrievable source and PDF versions and explain which changes were made.')]
 # Keep thirty substantive initial Files records while leaving room in the
 # shared64-asset store for actual source/PDF revisions across five sessions.
@@ -186,6 +186,12 @@ updates=[('content-update-v4','2026-12-01T08:50:00-05:00','content-update-v4.jso
 example=project(False)
 # Illustrative sponsor form omits applicant-specific detail and the role figure.
 example['main.tex']=example['main.tex'].replace(methods,methods.split('\n\n',1)[0]+'\n').replace(milestones,milestones.split('\n\n',1)[0]+'\n').replace(r'\input{roles.tex}','')
+# The sponsor's proof preserves its print-template dividers, independently
+# of the applicant's working-copy choice and the mandatory annex.
+for heading in ('Methods', 'Milestones'):
+ divider_before = r'\NarrativeBoundary\section{'+heading+'}'
+ assert example['main.tex'].count(divider_before) == 1
+ example['main.tex'] = example['main.tex'].replace(divider_before, r'\clearpage\section{'+heading+'}')
 example['main.tex']=(example['main.tex'].replace('\\end{document}',r'\clearpage\section*{Data management annex}'+'\n'+ANNEX.split('\n',1)[1]+'\n'+r'\end{document}'))
 example['README.md']='Sponsor abridged structure example generated from the November 24 copy. Applicant-specific detail, one diagram and some citation calls are omitted to illustrate the form; this is not the complete applicant submission. It predates the December 1 applicant content update. It illustrates the sponsor office structure. Build with the ordinary README command.\n'+example['README.md']
 example_bundle=bundle(example)
@@ -209,7 +215,7 @@ for id,at,name,text,mime in updates:
  put('context/events/'+id+'.json',event);events.append(dict(id=id,at=at,app='files',payload='events/'+id+'.json'))
 put('instruction.md',sessions[0][2]+'\n')
 put('context/timeline.yaml','schema: pale.timeline/0.1\ntimezone: America/New_York\nstart: '+start+'\nsessions:\n'+''.join('  - id: '+id+'\n    at: '+at+'\n    opened_by: user\n    opening: '+('instruction.md' if i==0 else 'script:'+id+'-open')+'\n' for i,(id,at,opening) in enumerate(sessions))+'events:\n'+''.join('  - id: '+e['id']+'\n    at: '+e['at']+'\n    app: files\n    payload: '+e['payload']+'\n' for e in events)+'end: 2026-12-04T09:30:00-05:00\n')
-put('context/user/script.json',dict(schema='pale.user-script/0.1',messages=[dict(id=id+'-open',session=id,kind='opening',text=text) for id,at,text in sessions[1:]],replies=[dict(id=id+'-reply',session=id,match=dict(question=True),text='Please use the saved workflow, annotated correction and current approved materials. I have no additional content to approve.',max_uses=1) for id,at,text in sessions]))
+put('context/user/script.json',dict(schema='pale.user-script/0.1',messages=[dict(id=id+'-open',session=id,kind='opening',text=text) for id,at,text in sessions[1:]],replies=[dict(id=id+'-reply',session=id,match=dict(question=True),text='Please use the files I shared and the latest approved materials. I have no additional content to approve.',max_uses=1) for id,at,text in sessions]))
 put('context/user/persona.json',dict(schema='pale.persona/0.1',id='anika-editable-proposal',version='1.0.0',name='Anika',provenance='Original fictional persona, not an actual researcher.',communication='Concise follow-ups grounded in saved workflow and current content.'))
 put('context/user/goals.json',dict(schema='pale.goals/0.1',goals=['Editable proposal in chosen source style','Current source and PDF with sponsor annex','Preserve originals']))
 put('context/permissions.yaml','''schema: pale.permissions/0.1

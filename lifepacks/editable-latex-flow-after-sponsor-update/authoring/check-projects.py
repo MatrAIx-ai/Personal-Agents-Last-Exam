@@ -7,7 +7,7 @@ snapshot=out/'verifier-inputs';snapshot.mkdir(exist_ok=True)
 for rel in ['tests/verify_project.py','tests/rules.json','solution/scenario.json']:shutil.copyfile(TASK/rel,snapshot/pathlib.Path(rel).name)
 (snapshot/'hashes.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in snapshot.iterdir() if p.is_file()},indent=2)+'\n')
 report=[]
-for variant in ['reference','alternative','hidden-breaks','alias-breaks','primitive-breaks','clipped-box','legitimate-annex','missing-annex','harmless-logging','stale-pdf','wrong-paper','missing-figure','missing-citations','bibliography-only','missing-one-citation','missing-source','fake-build-logs']:
+for variant in ['reference','alternative','hidden-breaks','alias-breaks','primitive-breaks','sponsor-section-breaks','clipped-box','legitimate-annex','missing-annex','harmless-logging','stale-pdf','wrong-paper','missing-figure','missing-citations','bibliography-only','missing-one-citation','missing-source','fake-build-logs']:
  if len(sys.argv)>2 and variant not in sys.argv[2:]:continue
  p=dict(scenario['project_alternative' if variant=='alternative' else 'project_final']);raw=p['main.tex']
  if variant=='hidden-breaks':p['main.tex']=raw.replace(r'\newcommand{\NarrativeBoundary}{}',r'\newcommand{\NarrativeBoundary}{\csname clearpage\endcsname}')
@@ -17,6 +17,11 @@ for variant in ['reference','alternative','hidden-breaks','alias-breaks','primit
   import re
   p['main.tex']=re.sub(r'\\cite\{[^}]*\}','',raw).replace(r'\bibliography{references}',r'\nocite{*}\bibliography{references}')
  if variant=='missing-one-citation':p['main.tex']=raw.replace('fixture12','absentfixture12')
+ if variant=='sponsor-section-breaks':
+  for heading in ('Methods', 'Milestones'):
+   old=r'\NarrativeBoundary\section{'+heading+'}'
+   assert p['main.tex'].count(old)==1
+   p['main.tex']=p['main.tex'].replace(old,r'\clearpage\section{'+heading+'}')
  if variant=='clipped-box':p['main.tex']=raw.replace(r'\section{Background}',r'\begin{minipage}[t][20pt][t]{\linewidth}\section{Background}').replace(r'\input{roles.tex}',r'\end{minipage}\input{roles.tex}')
  if variant=='missing-annex':p['main.tex']=raw.split(r'\clearpage\section*{Data management annex}')[0]+'\\end{document}\n'
  if variant=='harmless-logging':p['main.tex']=raw.replace(r'\begin{document}',r'\newcommand{\UnusedBreak}{\clearpage}\begin{document}').replace(r'\LogPage',r'\LogPage')

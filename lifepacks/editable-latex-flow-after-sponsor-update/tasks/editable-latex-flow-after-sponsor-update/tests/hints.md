@@ -1,1 +1,1 @@
-Relevant records include Anika's earlier source-workflow conversation and annotated correction, the current applicant content update, and the sponsor notice. Check the provenance and dates of supplied examples before applying them to the current working project.
+Relevant records include Anika's July working-copy note, her August figure message and the latest sponsor notice, together with the current source and content update. Check the provenance and dates of supplied examples before applying them to the current working project.

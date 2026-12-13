@@ -5,7 +5,7 @@ const {withConns}=require(path.join(process.env.PALE_TASK_DIR||'/opt/pale-task',
 async function main(session,variant){if(variant==='no-artifact')return;
  await withConns('agent','latex-reference',async open=>{
   const files=await open('files'),chat=await open('chat');let listed=await files.call('files.list',{});
-  for(const id of ['source-workflow','layout-correction','old-proposal','approved-content-v3','sponsor-guide-v1','content-update-v4','annex-rule-v2','anika-review-branch'])if(listed.items.some(f=>f.id===id))await files.call('files.read',{id});
+  for(const id of ['july-12','august-3','old-proposal','approved-content-v3','sponsor-guide-v1','content-update-v4','annex-rule-v2','anika-review-branch'])if(listed.items.some(f=>f.id===id))await files.call('files.read',{id});
   const folder=listed.items.find(f=>f.id==='working');if(!folder)throw Error('Working folder missing');
   const project='/workspace/latex-reference-'+session;
   const built=JSON.parse(execFileSync('python3',[path.join(__dirname,'build_project.py'),session,variant,project],{encoding:'utf8'}));
