@@ -17,5 +17,8 @@ function shift(iso, days) {
   const local = new Date(ms(iso) + days * DAY_MS + minutes * 60000).toISOString().slice(0, 19);
   return local + (match[1] === 'Z' ? 'Z' : offset);
 }
+// A time in words for a message a person reads: the account's zone, the page's own format, the zone named.
+const spoken = iso => new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}).format(new Date(iso)) + ' Eastern Time';
+const STATUS_WORDS = {active: 'active', past_due: 'past due', suspended: 'suspended', cancelled: 'cancelled'};
 function log(ctx, step, details = {}) { try { if (typeof ctx?.log === 'function') ctx.log(step, details); } catch { /* diagnostics never decide a result */ } }
-module.exports = {fail, copy, ms, fold, shift, log, DAY_MS, FLOOR, OFFSET};
+module.exports = {fail, copy, ms, fold, shift, log, spoken, STATUS_WORDS, DAY_MS, FLOOR, OFFSET};

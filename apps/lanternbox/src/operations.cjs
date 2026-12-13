@@ -1,5 +1,5 @@
 'use strict';
-const {fail, copy, ms, fold, log} = require('./util.cjs');
+const {fail, copy, ms, fold, log, spoken, STATUS_WORDS} = require('./util.cjs');
 const d = require('./derive.cjs');
 const c = require('./common.cjs');
 const APP = c.APP;
@@ -15,8 +15,8 @@ function scope(ctx, data) {
   const playable = id => d.findPlayable(data, id) || fail('not_found', 'No such playable.' + HINT.playable);
   const device = id => data.devices.find(x => x.device_id === id) || fail('not_found', 'No such device.' + HINT.device);
   // Suspended and cancelled accounts can still be read; they cannot be changed.
-  const active = () => { if (account.inactive) fail('account_inactive', 'The account reads ' + account.status + ' at ' + now + '; it can be read but not changed.'); };
-  const allowed = (p, t) => { if (!d.canSee(p, t)) fail('restricted', 'The title is rated ' + t.maturity + ', above this profile\'s ceiling of ' + p.maturity_ceiling + '.'); };
+  const active = () => { if (account.inactive) fail('account_inactive', 'The account is ' + STATUS_WORDS[account.status] + '. It can be read but not changed. It is now ' + spoken(now) + '.'); };
+  const allowed = (p, t) => { if (!d.canSee(p, t)) fail('restricted', 'The title is rated ' + (t.maturity === 'all' ? 'All' : t.maturity) + ', above this profile\'s ceiling of ' + (p.maturity_ceiling === 'all' ? 'All' : p.maturity_ceiling) + '.'); };
   const summary = t => { const all = d.playables(t);
     return {title_id: t.title_id, kind: t.kind, name: t.name, year: t.year, maturity: t.maturity, genres: copy(t.genres), availability: d.availability(t, now), available_from: t.available_from, available_until: t.available_until,
       runtime_seconds: t.runtime_seconds, season_count: t.seasons.length, episode_count: t.kind === 'series' ? all.length : 0}; };
@@ -88,7 +88,7 @@ function write(ctx, s, data, name, args) {
   switch (name) {
     case 'watchlist.add': {
       s.active(); const p = s.profile(args.id), t = s.title(args.title_id); s.allowed(p, t);
-      if (d.availability(t, now) === 'expired') fail('unavailable', 'The title left the catalog on ' + t.available_until + '.');
+      if (d.availability(t, now) === 'expired') fail('unavailable', 'The title left the catalog on ' + spoken(t.available_until) + '.');
       if (data.watchlist.some(w => w.profile_id === p.profile_id && w.title_id === t.title_id)) fail('already_listed', 'The title is already on this profile\'s watchlist.');
       data.watchlist.push({profile_id: p.profile_id, title_id: t.title_id, added_at: now});
       done(name, {object_id: t.title_id, profile_id: p.profile_id}); return {id: p.profile_id, title_id: t.title_id};
@@ -104,8 +104,8 @@ function write(ctx, s, data, name, args) {
       s.active(); const p = s.profile(args.id), {title: t, playable: e} = s.playable(args.playable_id), patch = args.patch; s.allowed(p, t);
       if (!Object.keys(patch).length) fail('invalid_arguments', 'The patch must contain position_seconds or completed.');
       const state = d.availability(t, now);
-      if (state === 'expired' || state === 'upcoming') fail('unavailable', 'The title reads ' + state + ' at ' + now + '.');
-      if (!d.isReleased(e, now)) fail('unavailable', 'The episode is released on ' + e.released_at + '; now is ' + now + '.');
+      if (state === 'expired' || state === 'upcoming') fail('unavailable', state === 'expired' ? 'This title left the catalog on ' + spoken(t.available_until) + '.' : 'This title is not available yet. It arrives on ' + spoken(t.available_from) + '.');
+      if (!d.isReleased(e, now)) fail('unavailable', 'This episode is not released yet. It is released on ' + spoken(e.released_at) + '.');
       const completed = patch.completed ?? false, position = patch.position_seconds ?? (completed ? e.runtime_seconds : 0);
       if (!Number.isInteger(position) || position < 0 || position > e.runtime_seconds) fail('invalid_position', 'A position is from 0 to the runtime of ' + e.runtime_seconds + ' seconds (' + Math.floor(e.runtime_seconds / 60) + ':' + String(e.runtime_seconds % 60).padStart(2, '0') + ').');
       const old = data.progress.find(r => r.profile_id === p.profile_id && r.playable_id === e.playable_id);
@@ -156,12 +156,12 @@ function write(ctx, s, data, name, args) {
     case 'plan.change': {
       const target = d.plan(data, args.id) || fail('not_found', 'No such plan.' + HINT.plan);
       s.active();
-      if (a.pending?.kind === 'cancel') fail('invalid_state', 'A cancellation is pending; undo it with lanternbox.plan.resume before changing the plan.');
+      if (a.pending?.kind === 'cancel') fail('invalid_state', 'A cancellation is pending. Undo the cancellation on Plan and billing first.');
       settle();
       const current = d.plan(data, a.plan_id), before = {plan_id: a.plan_id, pending: copy(a.pending)};
       let effect, at = now;
       if (target.plan_id === current.plan_id) {
-        if (!a.pending) fail('same_plan', 'The account is already on ' + current.plan_id + '.');
+        if (!a.pending) fail('same_plan', 'The account is already on the ' + current.name + ' plan.');
         a.pending = null; effect = 'pending_cleared';
       } else if (target.price_cents > current.price_cents) { a.plan_id = target.plan_id; a.pending = null; effect = 'upgraded'; }
       else {
