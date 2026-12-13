@@ -411,5 +411,173 @@
       ],
       "mhtml_kept_outside_repository": true
     }
+  },
+  "revision_2026_12_12": {
+    "note": "The real catalog, in answer to the implementation review of 2026-12-09 (issuecomment-7550398134) and the sources the reviewer agreed on 2026-12-12 (issuecomment-7646977632), with more real dated records after the first count. The top-level package fields and the earlier blocks describe earlier packages; this block describes package b92f537c. Only Node 22 was run.",
+    "app_package_commit": "b92f537c5a4a8ac993c1d1f0d5183c056b7cc6dc",
+    "app_package_sha256": "587684ebbf49510562d72cf8df59bd23e5d12d0b70df04d90797331d12b5f9f0",
+    "app_package_git_tree": "0af264f450fa796398adbce6febefedcdb3d9739",
+    "app_package_bytes": 19559619,
+    "app_package_files": 324,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "evidence/report.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1, --channel chrome)",
+    "sources": {
+      "wikidata": "CC0 1.0, https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "wikipedia": "CC BY-SA 4.0, https://en.wikipedia.org/wiki/Wikipedia:Copyrights",
+      "tvmaze": "CC BY-SA 4.0, https://www.tvmaze.com/api#licensing",
+      "terms_read_on": "2026-12-12"
+    },
+    "catalog": {
+      "films": 160,
+      "series": 47,
+      "series_batch_2": 11,
+      "episodes_in_evaluation_dataset": 1404,
+      "people": 2001,
+      "credits": 2884,
+      "wikidata_wikipedia_differences_listed": 362
+    },
+    "real_share": {
+      "all_records": 8925,
+      "real": 6449,
+      "mixed": 47,
+      "synthetic": 2429,
+      "real_or_mixed_share": 0.728,
+      "dated_counted": 2688,
+      "dated_real": 1011,
+      "dated_mixed": 93,
+      "dated_real_or_mixed_share": 0.411,
+      "months_with_more_synthetic": 17,
+      "first_count": {
+        "dated_counted": 2665,
+        "dated_real": 681,
+        "dated_mixed": 66,
+        "dated_real_or_mixed_share": 0.28,
+        "months_with_more_synthetic": 20
+      },
+      "changes_since_first_count": [
+        "more real records: eleven TVmaze series that premiered from September 2024 on (batch 2), 371 episodes, 330 in the window; their synthetic records from a separate random stream",
+        "store listings of titles released before 2025 open at the digital release or in 2023-24 instead of a random day in 2026, at the same price; the evaluation dataset's earlier windows fall from 338 to 168; offer windows opening in the window from 1,303 to 969"
+      ],
+      "each_change_alone": {
+        "batch_2_series_only": {
+          "dated_real_or_mixed": 1104,
+          "dated_counted": 3081,
+          "share": 0.358
+        },
+        "store_listings_only": {
+          "dated_real_or_mixed": 747,
+          "dated_counted": 2272,
+          "share": 0.329,
+          "offer_starts_moved_before_2025": 393
+        }
+      }
+    },
+    "checks": {
+      "business_tests": {
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "also_in_git_archive": true
+      },
+      "generators_and_importer_reproduce_committed_files": true,
+      "public_app_verifier": 52,
+      "mcp_walkthrough": {
+        "checks": 119,
+        "calls": 198
+      },
+      "dataset_demo": {
+        "checks": 36,
+        "load_request_bytes": 1924587
+      },
+      "coverage": {
+        "distinct_dates": 673,
+        "months": 24
+      },
+      "realism": {
+        "passed": true,
+        "real_catalog_differences": 0,
+        "anchors": 5
+      },
+      "pictures": {
+        "photographs": 207,
+        "bytes": 7315346,
+        "title_own": 19,
+        "cast_portraits": 184,
+        "director_portraits": 2,
+        "writer_or_producer_portraits": 2,
+        "refused_after_looking": 33,
+        "skipped_as_video_frames_by_commons_category_or_credit": 7,
+        "person_portraits": 183,
+        "portraits_exclude": "files named as a still, screenshot, trailer or publicity shot, authored by a studio or streaming service, or filed by Commons as a still of a YouTube or Vimeo video or credited to a video",
+        "commons_video_check_of_shipped_files": 0
+      },
+      "browser": {
+        "checks": 274,
+        "steps": 112,
+        "sequences": 22,
+        "started_at": "2026-12-13T04:54:16Z",
+        "finished_at": "2026-12-13T05:01:09Z"
+      },
+      "layout_desktop_1360x900": {
+        "pairs": 14,
+        "average": 0.57,
+        "below_0_50": {
+          "search": 0.49,
+          "watch-search": 0.49,
+          "watch-title": 0.28
+        },
+        "new_pair": {
+          "watchlist": 0.82
+        },
+        "watchlist_reference_advertisements_removed": 2,
+        "kinodex_side_measured_at": "2026-12-13T04:53Z",
+        "facts_unchanged_from_previous_measurement": true
+      },
+      "guides": {
+        "severities": "synthetic, between a floor and a cap set by the real certificate and genres (dev/guide-bounds.cjs)",
+        "checked_by": "business test T13: every guide version in the fixture and the evaluation dataset",
+        "bounds": "violence at least moderate at PG-13 for action, adventure, fantasy, science fiction, crime, thriller, horror, war and western; at least mild for PG comedy and family; at most moderate outside those genres; romance has sexual content from PG-13; severe substances only for R crime thrillers; one severity per category"
+      },
+      "seed_compact_bytes": {
+        "fixture": 1786681,
+        "ines": 1727929,
+        "evaluation": 1911339,
+        "limit_tested": 1950000
+      }
+    },
+    "reports_rerun": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "coverage.json",
+      "evidence/README.md",
+      "evidence/report.json"
+    ],
+    "not_rerun": [
+      "Node 18 reports",
+      "base-runtime.json",
+      "reference-suite.node*.json",
+      "the CI job command",
+      "a local merge with current main"
+    ],
+    "added_after_approval": [
+      "the real catalog (data/real/, dev/import-real-catalog.cjs, dev/real-sources.cjs, data/CREDITS.md): the proposal described an invented catalog; real titles play its named titles' parts, with the proposal's event IDs kept",
+      "kinodex.reviews.list: optional offset input and total output (additive)",
+      "47 series instead of 24 (eleven added on 2026-12-12 for more real dated records); one title with two editions instead of 40 (only real alternate cuts)",
+      "pictures: a title's own photograph or a portrait of a credited actor or the director, never a still; portraits on person pages and cast lists",
+      "the Letterboxd watchlist layout pair"
+    ],
+    "not_claimed": [
+      "real offers, reviews or parental-guide text (no source allows republishing)",
+      "US TV ratings or Canadian certificates; UK releases for 135 films",
+      "a monthly majority of real records (17 of 24 months have more synthetic dated records)",
+      "posters, stills or frames of videos"
+    ]
   }
 }
