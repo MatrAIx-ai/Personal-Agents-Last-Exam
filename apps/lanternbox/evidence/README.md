@@ -3,7 +3,7 @@
 What a reviewer needs to compare the page with the original and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `40393ae` (runtime 1.6.0).
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `ee1be4b` (runtime 1.6.0).
 - **Browser and viewport:** Chromium 158, 1280 × 900 (390 × 800 for the narrow one). `w4-01` shows the whole page; the others show the first screen.
 - **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person and every viewing in the screenshots is invented; the films, their pictures and their credits are real (see `data/` and the Credits page).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
@@ -124,7 +124,7 @@ No screenshot of its own; each step is a browser check of `tests/web.browser.cjs
 | 7c | the foot of any page | Credits and licences, then Reload | "The footer opens the credits page, which gives a licence and a source for every title's pictures"; "The credits page survives a reload and no picture or file was missing" (`w1-09-credits.png`) |
 | 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
 
-Added after the review of 9 December 2026, each a browser check: "A new page starts at its top, with the title in view"; "The tab title is the page and the App name only"; "Show more reaches the older charges" (Billing History, 12 then 24); "A notice for one profile names that profile"; "The Cancel plan form offers "Keep plan" and "Cancel plan"". Every refusal check also asserts that the message holds no code.
+Added after the review of 9 December 2026, each a browser check: "A new page starts at its top, with the title in view"; "The tab title is the page and the App name only"; "Show more reaches the older charges" (Billing History, 12 then 24); "A notice for one profile names that profile"; "The Cancel plan form offers "Keep plan" and "Cancel plan"". Every refusal check also asserts that the message holds no code. Added after the re-review of 12 December 2026: "Show more goes on, past one page of the list tool, until every viewing is shown"; "While a cancellation is pending the plans page offers no "Keep" and says why in words"; "A plan change while a cancellation is pending is refused in words, with no tool name"; and the kids catalog check now requires the rating to read "All".
 
 ## Other evidence
 
