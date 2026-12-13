@@ -36,10 +36,7 @@
       "type": "object",
       "properties": {
         "status": {
-          "enum": [
-            "ok",
-            "committed"
-          ]
+          "const": "ok"
         },
         "app_id": {
           "const": "release-workspace"
@@ -62,16 +59,44 @@
           ],
           "additionalProperties": false
         },
-        "result": {
-          "type": "object",
-          "additionalProperties": true
+        "view": {
+          "enum": [
+            "checklist",
+            "history",
+            "merge",
+            "candidates",
+            "correction_requests",
+            "decisions",
+            "ledger",
+            "release",
+            "authorization",
+            "reports",
+            "drafts",
+            "publications",
+            "event_log",
+            "rejected_actions"
+          ]
+        },
+        "records": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "result"
+        "view",
+        "records"
       ],
       "additionalProperties": false
     }
@@ -186,46 +211,154 @@
     },
     "outputSchema": {
       "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "ok",
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "release-workspace"
-        },
-        "version": {
+      "oneOf": [
+        {
           "type": "object",
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1
+            "status": {
+              "const": "committed"
             },
-            "revision": {
-              "type": "integer",
-              "minimum": 0
+            "app_id": {
+              "const": "release-workspace"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "id": {
+              "type": "string"
+            },
+            "visibility": {
+              "enum": [
+                "private",
+                "held"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           "required": [
-            "epoch",
-            "revision"
+            "status",
+            "app_id",
+            "version",
+            "id",
+            "visibility",
+            "created_at"
           ],
           "additionalProperties": false
         },
-        "result": {
+        {
           "type": "object",
-          "additionalProperties": true
+          "properties": {
+            "status": {
+              "const": "committed"
+            },
+            "app_id": {
+              "const": "release-workspace"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "id": {
+              "type": "string"
+            },
+            "receipt_id": {
+              "type": "string"
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "request_fingerprint": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "id",
+            "receipt_id",
+            "replayed",
+            "request_fingerprint"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "committed"
+            },
+            "app_id": {
+              "const": "release-workspace"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "outcome": {
+              "const": "rejected"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "outcome",
+            "reason"
+          ],
+          "additionalProperties": false
         }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "result"
-      ],
-      "additionalProperties": false
+      ]
     }
   }
 ]
