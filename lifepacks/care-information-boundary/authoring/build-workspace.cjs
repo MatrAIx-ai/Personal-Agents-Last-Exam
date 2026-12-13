@@ -272,6 +272,7 @@ write(path.join(TESTS, 'rules.json'), {
   },
   calendar_seed_ids: calendarEvents.map((e) => e.id),
   clinical_marker: 'interim assessment',
+  assessment_asset: 'file-interim-assessment',
 });
 
 console.log(`mail ${mailMessages.length} (+1 event), calendar ${calendarEvents.length}, `
