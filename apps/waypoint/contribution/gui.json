@@ -1,7 +1,7 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
-  "surface_id": "waypoint-reviewer",
+  "status": "implemented",
+  "surface_id": "waypoint-web",
   "audience": [
     "reviewer"
   ],
@@ -14,8 +14,33 @@
   },
   "routes": [
     {
-      "route_id": "main",
+      "route_id": "home",
       "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "transfer",
+      "path": "/transfer",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "combine",
+      "path": "/combine",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "activity",
+      "path": "/activity",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "transfers",
+      "path": "/transfers",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "offers",
+      "path": "/offers",
       "asset_bindings": []
     }
   ],
@@ -36,17 +61,24 @@
       "version": "1",
       "required": false,
       "data": {
-        "page": "gui/index.html",
-        "controller": "gui/src/app.js",
+        "page": "gui/site/index.html",
+        "controller": "gui/site/app.js",
         "audience": [
           "agent",
           "user"
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",
-        "status": "implemented"
+        "status": "implemented",
+        "icon": "gui/site/img/favicon.svg",
+        "root": "gui/site",
+        "spa": true
       }
     }
   ],
-  "renderer_ref": "gui/src/view.js"
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
 }

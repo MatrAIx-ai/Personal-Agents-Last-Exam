@@ -68,8 +68,9 @@ function handleTool(ctx, data, name, args) {
     return {data, result:{items}};
   }
   if (name === 'waypoint.transfers.list') {
-    const items = data.transfers.filter(t => (!args.status || t.status === args.status) && (!args.kind || t.kind === args.kind))
-      .sort((a, b) => c.ms(b.created_at) - c.ms(a.created_at) || b.id.localeCompare(a.id));
+    // Newest first; requests made in the same minute keep the order they were made in, latest first.
+    const items = data.transfers.map((t, i) => [t, i]).filter(([t]) => (!args.status || t.status === args.status) && (!args.kind || t.kind === args.kind))
+      .sort((a, b) => c.ms(b[0].created_at) - c.ms(a[0].created_at) || b[1] - a[1]).map(x => x[0]);
     return {data, result:{items:c.copy(items)}};
   }
   if (name === 'waypoint.transfers.get') return {data, result:{item:c.copy(c.find(data.transfers, args.id, 'Transfer'))}};

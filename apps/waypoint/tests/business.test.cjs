@@ -75,6 +75,14 @@ test('a transfer must be a multiple of the increment, at least the minimum and c
   assert.equal(f.call('waypoint.balance', {}).pending_points, 181000);
 });
 
+test('transfers made in the same minute are listed latest first, past the ninth', () => {
+  const f = fixture();
+  const made = [];
+  for (let i = 0; i < 11; i++) made.push(f.call('waypoint.combine', {to_person_id:f.data.household[0].person_id, points:1}).id);
+  const listed = f.call('waypoint.transfers.list', {kind:'household_combine'}).items.map(t => t.id);
+  assert.deepEqual(listed.slice(0, 11), made.slice().reverse());
+});
+
 test('a transfer is irreversible: there is no cancel, and only a recorded rejection refunds it', () => {
   const tools = require('../tools.json').map(t => t.name);
   assert.ok(!tools.some(n => /cancel|reverse|undo/.test(n)));
@@ -258,6 +266,14 @@ test('optional diagnostics cannot change business results and carry IDs only', (
   const broken = fixture(); broken.ctx.log = () => { throw Error('logger offline'); };
   broken.event(require('../examples/scenario.json')); broken.call('waypoint.combine', {to_person_id:'person-mei', points:500});
   assert.deepEqual(broken.data, off.data);
+});
+
+test('the site uses only declared tools', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
+  const names = require('../tools.json').map(t => t.name);
+  const used = new Set(source.match(/'waypoint\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)));
+  assert.ok(used.size >= 6);
+  for (const name of used) assert.ok(names.includes(name), name);
 });
 
 test('reviewer renderer escapes untrusted content', () => {

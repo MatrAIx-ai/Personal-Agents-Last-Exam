@@ -84,7 +84,27 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Tran
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: the balance and ledger, partners and bonuses, transfers by status, and the Transfer and Combine actions. Settlement, bonuses and incoming combines are shown but not editable. Start it with `node runtime/web/server.cjs --app waypoint --registry registry.points.json --profile sandbox`. `gui/src/view.js` is the escaped reviewer renderer.
+`gui/site/` is Waypoint Rewards' own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a card rewards program's points pages. Each workflow has its own address, and the amount and every choice are in the address, so reload, Back and a direct link return the same state.
+
+| Page | Address | What it does |
+| --- | --- | --- |
+| Overview | `/` | The balance, points on their way, the bonuses available and coming, the travel partners and the latest activity |
+| Transfer points | `/transfer` | The travel partners with their rate, speed, the member's own number there and any bonus |
+| Amount | `/transfer/<partner>`, `/combine/<member>` | The points to send, with what arrives (ratio and bonus), when, and what is left; amounts the partner would not take are refused here |
+| Review and confirm | `/transfer/<partner>/review`, `/combine/<member>/review` | The same summary, the notice that it cannot be reversed and a tick, then Transfer points (`waypoint.transfer`) or Send points (`waypoint.combine`) |
+| Combine points | `/combine` | The household members points can be sent to |
+| Activity | `/activity` | The points ledger with filters by type and year |
+| Transfers | `/transfers`, `/transfers/<id>` | Transfers and combines by status and recipient; one transfer with its progress, details and history, and the reason and returned points when the partner did not accept it |
+| Transfer bonuses | `/offers` | Bonuses available now, coming soon and ended |
+
+Versions and record IDs are passed by the pages and never shown. Delivery or return of a transfer, a bonus starting or ending and points combined in by the other member are Infra events: the pages show their results, without a reload, and have no control for them.
+
+```sh
+node apps/waypoint/examples/gui-demo.cjs          # a dataset account with a bonus and a transfer on its way
+node apps/waypoint/tests/browser.cjs              # every page and control in a real browser, read back over MCP
+```
+
+The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 
@@ -109,5 +129,5 @@ contribution/                      Interfaces, events, publish/receive declarati
 fixtures/                          Seed, binding, policies, clock
 examples/                          Runnable example, scenario event, replaceable task data
 tests/                             Business tests, App-only harness, schema validator
-gui/                               Business page and reviewer renderer
+gui/                               The App's own site (site/) and the reviewer renderer
 ```
