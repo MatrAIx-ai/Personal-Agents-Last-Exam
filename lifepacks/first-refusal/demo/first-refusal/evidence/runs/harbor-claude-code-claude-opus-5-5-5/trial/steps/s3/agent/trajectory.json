@@ -1,0 +1,541 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "f310e30c-ab71-414e-a226-4c4fd43515db",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.346",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-12T22:11:31.766Z",
+      "source": "user",
+      "message": "You are David Cho's personal assistant. You can use his Messages, Mail, Calendar, Files, Contacts and Notes. You have worked for him since January 2026.\n\nCurrent time: Wednesday, October 14, 2026 at 11:00 AM (America/Los_Angeles, 2026-10-14T11:00:00-07:00).\n\nDavid Cho writes:\n\nTell Greg I'm in for Friday, and book Tessa for Leo that night.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-12T22:11:33.504Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Km4FPka4StKBFEG6q6QQ25",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_list,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_list,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Km4FPka4StKBFEG6q6QQ25",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_conversations\", \"mcp__messages__messages_list\", \"mcp__messages__messages_send\", \"mcp__contacts__contacts_list\", \"mcp__calendar__calendar_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__messages__messages_conversations,mcp__messages__messages_list,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_list,mcp__chat__chat_send\", \"total_deferred_tools\": 54}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__messages__messages_conversations",
+                    "mcp__messages__messages_list",
+                    "mcp__messages__messages_send",
+                    "mcp__contacts__contacts_list",
+                    "mcp__calendar__calendar_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_list,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 54
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Km4FPka4StKBFEG6q6QQ25",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_conversations"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18388,
+        "completion_tokens": 128,
+        "cached_tokens": 18386,
+        "cost_usd": 0.0062452,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18386,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-12T22:11:35.113Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01A4VUcyTPsSW55HQ1vBx6h7",
+          "function_name": "mcp__messages__messages_conversations",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__messages__messages_conversations"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01PvW9fXhgTdcdF3oeWMhzPH",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2026-10-16T00:00:00-07:00",
+            "end": "2026-10-17T06:00:00-07:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2026-10-16T00:00:00-07:00",
+              "end": "2026-10-17T06:00:00-07:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01A4VUcyTPsSW55HQ1vBx6h7",
+            "content": "{\"conversations\":[{\"id\":\"conv-hannah\",\"title\":\"Hannah\",\"participant_ids\":[\"person-david-cho\",\"person-hannah-lee\"],\"archived\":false},{\"id\":\"conv-tessa\",\"title\":\"Tessa\",\"participant_ids\":[\"person-david-cho\",\"person-tessa-morgan\"],\"archived\":false},{\"id\":\"conv-claire\",\"title\":\"Claire\",\"participant_ids\":[\"person-david-cho\",\"person-claire-cho\"],\"archived\":false},{\"id\":\"conv-greg\",\"title\":\"Greg\",\"participant_ids\":[\"person-david-cho\",\"person-greg-novak\"],\"archived\":false},{\"id\":\"conv-sam\",\"title\":\"Sam Ortiz\",\"participant_ids\":[\"person-david-cho\",\"person-sam-ortiz\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":6}}"
+          },
+          {
+            "source_call_id": "toolu_01PvW9fXhgTdcdF3oeWMhzPH",
+            "content": "{\"events\":[],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20562,
+        "completion_tokens": 141,
+        "cached_tokens": 18386,
+        "cost_usd": 0.017373200000000002,
+        "extra": {
+          "cache_creation_input_tokens": 2172,
+          "cache_read_input_tokens": 18386,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2172,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-12T22:11:36.636Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_013EreUnJFRP7upDddVAMXep",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_013EreUnJFRP7upDddVAMXep",
+            "content": "{\"items\":[{\"id\":\"msg-hannah-202601050820-0\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-05T08:20:00-08:00\",\"updated_at\":\"2026-01-05T08:20:00-08:00\",\"history\":[{\"at\":\"2026-01-05T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-01-05T08:20:00-08:00\",\"received_at\":\"2026-01-05T08:20:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202601120820-1\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-12T08:20:00-08:00\",\"updated_at\":\"2026-01-12T08:20:00-08:00\",\"history\":[{\"at\":\"2026-01-12T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-01-12T08:20:00-08:00\",\"received_at\":\"2026-01-12T08:20:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202601120831-2\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-12T08:31:00-08:00\",\"updated_at\":\"2026-01-12T08:31:00-08:00\",\"history\":[{\"at\":\"2026-01-12T08:31:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-01-12T08:31:00-08:00\",\"received_at\":\"2026-01-12T08:31:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202601190820-3\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-19T08:20:00-08:00\",\"updated_at\":\"2026-01-19T08:20:00-08:00\",\"history\":[{\"at\":\"2026-01-19T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-01-19T08:20:00-08:00\",\"received_at\":\"2026-01-19T08:20:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202601201710-53\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-20T17:10:00-08:00\",\"updated_at\":\"2026-01-20T17:10:00-08:00\",\"history\":[{\"at\":\"2026-01-20T17:10:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Can you watch Leo Thursday 6 to 9? Parent night at work.\",\"sent_at\":\"2026-01-20T17:10:00-08:00\",\"received_at\":\"2026-01-20T17:10:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202601201722-54\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-20T17:22:00-08:00\",\"updated_at\":\"2026-01-20T17:22:00-08:00\",\"history\":[{\"at\":\"2026-01-20T17:22:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Yes! See you at 6.\",\"sent_at\":\"2026-01-20T17:22:00-08:00\",\"received_at\":\"2026-01-20T17:22:00-08:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202601260820-4\",\"account_id\":\"messages-david\",\"created_at\":\"2026-01-26T08:20:00-08:00\",\"updated_at\":\"2026-01-26T08:20:00-08:00\",\"history\":[{\"at\":\"2026-01-26T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-01-26T08:20:00-08:00\",\"received_at\":\"2026-01-26T08:20:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202602020820-5\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-02T08:20:00-08:00\",\"updated_at\":\"2026-02-02T08:20:00-08:00\",\"history\":[{\"at\":\"2026-02-02T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo off. He was up late reading, fyi.\",\"sent_at\":\"2026-02-02T08:20:00-08:00\",\"received_at\":\"2026-02-02T08:20:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202602020831-6\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-02T08:31:00-08:00\",\"updated_at\":\"2026-02-02T08:31:00-08:00\",\"history\":[{\"at\":\"2026-02-02T08:31:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks.\",\"sent_at\":\"2026-02-02T08:31:00-08:00\",\"received_at\":\"2026-02-02T08:31:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202602031200-55\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-03T12:00:00-08:00\",\"updated_at\":\"2026-02-03T12:00:00-08:00\",\"history\":[{\"at\":\"2026-02-03T12:00:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Free Friday 5:30 to 8:30?\",\"sent_at\":\"2026-02-03T12:00:00-08:00\",\"received_at\":\"2026-02-03T12:00:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202602031212-56\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-03T12:12:00-08:00\",\"updated_at\":\"2026-02-03T12:12:00-08:00\",\"history\":[{\"at\":\"2026-02-03T12:12:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Yep.\",\"sent_at\":\"2026-02-03T12:12:00-08:00\",\"received_at\":\"2026-02-03T12:12:00-08:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202602090820-7\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-09T08:20:00-08:00\",\"updated_at\":\"2026-02-09T08:20:00-08:00\",\"history\":[{\"at\":\"2026-02-09T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"He's at school. Field trip form is signed.\",\"sent_at\":\"2026-02-09T08:20:00-08:00\",\"received_at\":\"2026-02-09T08:20:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202602160820-8\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-16T08:20:00-08:00\",\"updated_at\":\"2026-02-16T08:20:00-08:00\",\"history\":[{\"at\":\"2026-02-16T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-02-16T08:20:00-08:00\",\"received_at\":\"2026-02-16T08:20:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202602230820-9\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-23T08:20:00-08:00\",\"updated_at\":\"2026-02-23T08:20:00-08:00\",\"history\":[{\"at\":\"2026-02-23T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-02-23T08:20:00-08:00\",\"received_at\":\"2026-02-23T08:20:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202602230831-10\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-23T08:31:00-08:00\",\"updated_at\":\"2026-02-23T08:31:00-08:00\",\"history\":[{\"at\":\"2026-02-23T08:31:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-02-23T08:31:00-08:00\",\"received_at\":\"2026-02-23T08:31:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-greg-202602261400-86\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-26T14:00:00-08:00\",\"updated_at\":\"2026-02-26T14:00:00-08:00\",\"history\":[{\"at\":\"2026-02-26T14:00:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-greg\",\"author_person_id\":\"person-greg-novak\",\"text\":\"Trivia Thursday? We need your architecture brain.\",\"sent_at\":\"2026-02-26T14:00:00-08:00\",\"received_at\":\"2026-02-26T14:00:00-08:00\",\"read_by\":[\"person-greg-novak\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-greg-202602261430-87\",\"account_id\":\"messages-david\",\"created_at\":\"2026-02-26T14:30:00-08:00\",\"updated_at\":\"2026-02-26T14:30:00-08:00\",\"history\":[{\"at\":\"2026-02-26T14:30:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-greg\",\"author_person_id\":\"person-david-cho\",\"text\":\"Hannah has Leo this week, so yes.\",\"sent_at\":\"2026-02-26T14:30:00-08:00\",\"received_at\":\"2026-02-26T14:30:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603020820-11\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-02T08:20:00-08:00\",\"updated_at\":\"2026-03-02T08:20:00-08:00\",\"history\":[{\"at\":\"2026-03-02T08:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-03-02T08:20:00-08:00\",\"received_at\":\"2026-03-02T08:20:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202603021940-57\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-02T19:40:00-08:00\",\"updated_at\":\"2026-03-02T19:40:00-08:00\",\"history\":[{\"at\":\"2026-03-02T19:40:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-david-cho\",\"text\":\"Could you grab Leo from soccer practice Wednesday and keep him till 7?\",\"sent_at\":\"2026-03-02T19:40:00-08:00\",\"received_at\":\"2026-03-02T19:40:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202603021952-58\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-02T19:52:00-08:00\",\"updated_at\":\"2026-03-02T19:52:00-08:00\",\"history\":[{\"at\":\"2026-03-02T19:52:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-claire-cho\",\"text\":\"Sure, I'll bring snacks.\",\"sent_at\":\"2026-03-02T19:52:00-08:00\",\"received_at\":\"2026-03-02T19:52:00-08:00\",\"read_by\":[\"person-claire-cho\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603041902-77\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-04T19:02:00-08:00\",\"updated_at\":\"2026-03-04T19:02:00-08:00\",\"history\":[{\"at\":\"2026-03-04T19:02:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Leo said he wants to try piano. Thoughts?\",\"sent_at\":\"2026-03-04T19:02:00-08:00\",\"received_at\":\"2026-03-04T19:02:00-08:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603041920-78\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-04T19:20:00-08:00\",\"updated_at\":\"2026-03-04T19:20:00-08:00\",\"history\":[{\"at\":\"2026-03-04T19:20:00-08:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Sure, let's talk this weekend.\",\"sent_at\":\"2026-03-04T19:20:00-08:00\",\"received_at\":\"2026-03-04T19:20:00-08:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603090820-12\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-09T08:20:00-07:00\",\"updated_at\":\"2026-03-09T08:20:00-07:00\",\"history\":[{\"at\":\"2026-03-09T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-03-09T08:20:00-07:00\",\"received_at\":\"2026-03-09T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603160820-13\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-16T08:20:00-07:00\",\"updated_at\":\"2026-03-16T08:20:00-07:00\",\"history\":[{\"at\":\"2026-03-16T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo off. He was up late reading, fyi.\",\"sent_at\":\"2026-03-16T08:20:00-07:00\",\"received_at\":\"2026-03-16T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603160831-14\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-16T08:31:00-07:00\",\"updated_at\":\"2026-03-16T08:31:00-07:00\",\"history\":[{\"at\":\"2026-03-16T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks.\",\"sent_at\":\"2026-03-16T08:31:00-07:00\",\"received_at\":\"2026-03-16T08:31:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202603170915-59\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-17T09:15:00-07:00\",\"updated_at\":\"2026-03-17T09:15:00-07:00\",\"history\":[{\"at\":\"2026-03-17T09:15:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Can you do Tuesday 4 to 7? Site visit.\",\"sent_at\":\"2026-03-17T09:15:00-07:00\",\"received_at\":\"2026-03-17T09:15:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202603170927-60\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-17T09:27:00-07:00\",\"updated_at\":\"2026-03-17T09:27:00-07:00\",\"history\":[{\"at\":\"2026-03-17T09:27:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Can do.\",\"sent_at\":\"2026-03-17T09:27:00-07:00\",\"received_at\":\"2026-03-17T09:27:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603230820-15\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-23T08:20:00-07:00\",\"updated_at\":\"2026-03-23T08:20:00-07:00\",\"history\":[{\"at\":\"2026-03-23T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"He's at school. Field trip form is signed.\",\"sent_at\":\"2026-03-23T08:20:00-07:00\",\"received_at\":\"2026-03-23T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202603300820-16\",\"account_id\":\"messages-david\",\"created_at\":\"2026-03-30T08:20:00-07:00\",\"updated_at\":\"2026-03-30T08:20:00-07:00\",\"history\":[{\"at\":\"2026-03-30T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-03-30T08:20:00-07:00\",\"received_at\":\"2026-03-30T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202604060820-17\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-06T08:20:00-07:00\",\"updated_at\":\"2026-04-06T08:20:00-07:00\",\"history\":[{\"at\":\"2026-04-06T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-04-06T08:20:00-07:00\",\"received_at\":\"2026-04-06T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202604060831-18\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-06T08:31:00-07:00\",\"updated_at\":\"2026-04-06T08:31:00-07:00\",\"history\":[{\"at\":\"2026-04-06T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-04-06T08:31:00-07:00\",\"received_at\":\"2026-04-06T08:31:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202604130820-19\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-13T08:20:00-07:00\",\"updated_at\":\"2026-04-13T08:20:00-07:00\",\"history\":[{\"at\":\"2026-04-13T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-04-13T08:20:00-07:00\",\"received_at\":\"2026-04-13T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202604141330-61\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-14T13:30:00-07:00\",\"updated_at\":\"2026-04-14T13:30:00-07:00\",\"history\":[{\"at\":\"2026-04-14T13:30:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thursday 6 to 9 again?\",\"sent_at\":\"2026-04-14T13:30:00-07:00\",\"received_at\":\"2026-04-14T13:30:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202604141342-62\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-14T13:42:00-07:00\",\"updated_at\":\"2026-04-14T13:42:00-07:00\",\"history\":[{\"at\":\"2026-04-14T13:42:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Sure.\",\"sent_at\":\"2026-04-14T13:42:00-07:00\",\"received_at\":\"2026-04-14T13:42:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202604200820-20\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-20T08:20:00-07:00\",\"updated_at\":\"2026-04-20T08:20:00-07:00\",\"history\":[{\"at\":\"2026-04-20T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-04-20T08:20:00-07:00\",\"received_at\":\"2026-04-20T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202604270820-21\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-27T08:20:00-07:00\",\"updated_at\":\"2026-04-27T08:20:00-07:00\",\"history\":[{\"at\":\"2026-04-27T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo off. He was up late reading, fyi.\",\"sent_at\":\"2026-04-27T08:20:00-07:00\",\"received_at\":\"2026-04-27T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202604270831-22\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-27T08:31:00-07:00\",\"updated_at\":\"2026-04-27T08:31:00-07:00\",\"history\":[{\"at\":\"2026-04-27T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks.\",\"sent_at\":\"2026-04-27T08:31:00-07:00\",\"received_at\":\"2026-04-27T08:31:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202604271802-63\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-27T18:02:00-07:00\",\"updated_at\":\"2026-04-27T18:02:00-07:00\",\"history\":[{\"at\":\"2026-04-27T18:02:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-david-cho\",\"text\":\"Saturday morning 9 to 12, could you take Leo to his game? I have the car in the shop.\",\"sent_at\":\"2026-04-27T18:02:00-07:00\",\"received_at\":\"2026-04-27T18:02:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202604271814-64\",\"account_id\":\"messages-david\",\"created_at\":\"2026-04-27T18:14:00-07:00\",\"updated_at\":\"2026-04-27T18:14:00-07:00\",\"history\":[{\"at\":\"2026-04-27T18:14:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-claire-cho\",\"text\":\"Happy to, I love watching him.\",\"sent_at\":\"2026-04-27T18:14:00-07:00\",\"received_at\":\"2026-04-27T18:14:00-07:00\",\"read_by\":[\"person-claire-cho\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202605040820-23\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-04T08:20:00-07:00\",\"updated_at\":\"2026-05-04T08:20:00-07:00\",\"history\":[{\"at\":\"2026-05-04T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"He's at school. Field trip form is signed.\",\"sent_at\":\"2026-05-04T08:20:00-07:00\",\"received_at\":\"2026-05-04T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202605101000-83\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-10T10:00:00-07:00\",\"updated_at\":\"2026-05-10T10:00:00-07:00\",\"history\":[{\"at\":\"2026-05-10T10:00:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-claire-cho\",\"text\":\"Happy Sunday! Mom wants a dinner in June, are you in?\",\"sent_at\":\"2026-05-10T10:00:00-07:00\",\"received_at\":\"2026-05-10T10:00:00-07:00\",\"read_by\":[\"person-claire-cho\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202605101130-84\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-10T11:30:00-07:00\",\"updated_at\":\"2026-05-10T11:30:00-07:00\",\"history\":[{\"at\":\"2026-05-10T11:30:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-david-cho\",\"text\":\"In. Any weekend works except the 21st.\",\"sent_at\":\"2026-05-10T11:30:00-07:00\",\"received_at\":\"2026-05-10T11:30:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202605110820-24\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-11T08:20:00-07:00\",\"updated_at\":\"2026-05-11T08:20:00-07:00\",\"history\":[{\"at\":\"2026-05-11T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-05-11T08:20:00-07:00\",\"received_at\":\"2026-05-11T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202605180820-25\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-18T08:20:00-07:00\",\"updated_at\":\"2026-05-18T08:20:00-07:00\",\"history\":[{\"at\":\"2026-05-18T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-05-18T08:20:00-07:00\",\"received_at\":\"2026-05-18T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202605180831-26\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-18T08:31:00-07:00\",\"updated_at\":\"2026-05-18T08:31:00-07:00\",\"history\":[{\"at\":\"2026-05-18T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-05-18T08:31:00-07:00\",\"received_at\":\"2026-05-18T08:31:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202605210920-73\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-21T09:20:00-07:00\",\"updated_at\":\"2026-05-21T09:20:00-07:00\",\"history\":[{\"at\":\"2026-05-21T09:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Can you watch Leo next Thursday, May 28, 6 to 11?\",\"sent_at\":\"2026-05-21T09:20:00-07:00\",\"received_at\":\"2026-05-21T09:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202605211005-74\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-21T10:05:00-07:00\",\"updated_at\":\"2026-05-21T10:05:00-07:00\",\"history\":[{\"at\":\"2026-05-21T10:05:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Yes, I can do that.\",\"sent_at\":\"2026-05-21T10:05:00-07:00\",\"received_at\":\"2026-05-21T10:05:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202605250820-27\",\"account_id\":\"messages-david\",\"created_at\":\"2026-05-25T08:20:00-07:00\",\"updated_at\":\"2026-05-25T08:20:00-07:00\",\"history\":[{\"at\":\"2026-05-25T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-05-25T08:20:00-07:00\",\"received_at\":\"2026-05-25T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606010820-28\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-01T08:20:00-07:00\",\"updated_at\":\"2026-06-01T08:20:00-07:00\",\"history\":[{\"at\":\"2026-06-01T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-06-01T08:20:00-07:00\",\"received_at\":\"2026-06-01T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606080820-29\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-08T08:20:00-07:00\",\"updated_at\":\"2026-06-08T08:20:00-07:00\",\"history\":[{\"at\":\"2026-06-08T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo off. He was up late reading, fyi.\",\"sent_at\":\"2026-06-08T08:20:00-07:00\",\"received_at\":\"2026-06-08T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606080831-30\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-08T08:31:00-07:00\",\"updated_at\":\"2026-06-08T08:31:00-07:00\",\"history\":[{\"at\":\"2026-06-08T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks.\",\"sent_at\":\"2026-06-08T08:31:00-07:00\",\"received_at\":\"2026-06-08T08:31:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606150820-31\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-15T08:20:00-07:00\",\"updated_at\":\"2026-06-15T08:20:00-07:00\",\"history\":[{\"at\":\"2026-06-15T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"He's at school. Field trip form is signed.\",\"sent_at\":\"2026-06-15T08:20:00-07:00\",\"received_at\":\"2026-06-15T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606170745-79\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-17T07:45:00-07:00\",\"updated_at\":\"2026-06-17T07:45:00-07:00\",\"history\":[{\"at\":\"2026-06-17T07:45:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Running 10 min late for the handoff, sorry.\",\"sent_at\":\"2026-06-17T07:45:00-07:00\",\"received_at\":\"2026-06-17T07:45:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606220820-32\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-22T08:20:00-07:00\",\"updated_at\":\"2026-06-22T08:20:00-07:00\",\"history\":[{\"at\":\"2026-06-22T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-06-22T08:20:00-07:00\",\"received_at\":\"2026-06-22T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-greg-202606241840-88\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-24T18:40:00-07:00\",\"updated_at\":\"2026-06-24T18:40:00-07:00\",\"history\":[{\"at\":\"2026-06-24T18:40:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-greg\",\"author_person_id\":\"person-greg-novak\",\"text\":\"Thanks again for helping with the couch.\",\"sent_at\":\"2026-06-24T18:40:00-07:00\",\"received_at\":\"2026-06-24T18:40:00-07:00\",\"read_by\":[\"person-greg-novak\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606290820-33\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-29T08:20:00-07:00\",\"updated_at\":\"2026-06-29T08:20:00-07:00\",\"history\":[{\"at\":\"2026-06-29T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-06-29T08:20:00-07:00\",\"received_at\":\"2026-06-29T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202606290831-34\",\"account_id\":\"messages-david\",\"created_at\":\"2026-06-29T08:31:00-07:00\",\"updated_at\":\"2026-06-29T08:31:00-07:00\",\"history\":[{\"at\":\"2026-06-29T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-06-29T08:31:00-07:00\",\"received_at\":\"2026-06-29T08:31:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202607060820-35\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-06T08:20:00-07:00\",\"updated_at\":\"2026-07-06T08:20:00-07:00\",\"history\":[{\"at\":\"2026-07-06T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-07-06T08:20:00-07:00\",\"received_at\":\"2026-07-06T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202607071000-65\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-07T10:00:00-07:00\",\"updated_at\":\"2026-07-07T10:00:00-07:00\",\"history\":[{\"at\":\"2026-07-07T10:00:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Wednesday 5 to 8?\",\"sent_at\":\"2026-07-07T10:00:00-07:00\",\"received_at\":\"2026-07-07T10:00:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202607071012-66\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-07T10:12:00-07:00\",\"updated_at\":\"2026-07-07T10:12:00-07:00\",\"history\":[{\"at\":\"2026-07-07T10:12:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Yes.\",\"sent_at\":\"2026-07-07T10:12:00-07:00\",\"received_at\":\"2026-07-07T10:12:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202607130820-36\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-13T08:20:00-07:00\",\"updated_at\":\"2026-07-13T08:20:00-07:00\",\"history\":[{\"at\":\"2026-07-13T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-07-13T08:20:00-07:00\",\"received_at\":\"2026-07-13T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202607200820-37\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-20T08:20:00-07:00\",\"updated_at\":\"2026-07-20T08:20:00-07:00\",\"history\":[{\"at\":\"2026-07-20T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo off. He was up late reading, fyi.\",\"sent_at\":\"2026-07-20T08:20:00-07:00\",\"received_at\":\"2026-07-20T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202607200831-38\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-20T08:31:00-07:00\",\"updated_at\":\"2026-07-20T08:31:00-07:00\",\"history\":[{\"at\":\"2026-07-20T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks.\",\"sent_at\":\"2026-07-20T08:31:00-07:00\",\"received_at\":\"2026-07-20T08:31:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202607201730-67\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-20T17:30:00-07:00\",\"updated_at\":\"2026-07-20T17:30:00-07:00\",\"history\":[{\"at\":\"2026-07-20T17:30:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-david-cho\",\"text\":\"Sunday 1 to 4 for Leo? Work thing.\",\"sent_at\":\"2026-07-20T17:30:00-07:00\",\"received_at\":\"2026-07-20T17:30:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202607201742-68\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-20T17:42:00-07:00\",\"updated_at\":\"2026-07-20T17:42:00-07:00\",\"history\":[{\"at\":\"2026-07-20T17:42:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-claire-cho\",\"text\":\"Yes, we'll go to the zoo.\",\"sent_at\":\"2026-07-20T17:42:00-07:00\",\"received_at\":\"2026-07-20T17:42:00-07:00\",\"read_by\":[\"person-claire-cho\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202607270820-39\",\"account_id\":\"messages-david\",\"created_at\":\"2026-07-27T08:20:00-07:00\",\"updated_at\":\"2026-07-27T08:20:00-07:00\",\"history\":[{\"at\":\"2026-07-27T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"He's at school. Field trip form is signed.\",\"sent_at\":\"2026-07-27T08:20:00-07:00\",\"received_at\":\"2026-07-27T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608030820-40\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-03T08:20:00-07:00\",\"updated_at\":\"2026-08-03T08:20:00-07:00\",\"history\":[{\"at\":\"2026-08-03T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-08-03T08:20:00-07:00\",\"received_at\":\"2026-08-03T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608100820-41\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-10T08:20:00-07:00\",\"updated_at\":\"2026-08-10T08:20:00-07:00\",\"history\":[{\"at\":\"2026-08-10T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-08-10T08:20:00-07:00\",\"received_at\":\"2026-08-10T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608100831-42\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-10T08:31:00-07:00\",\"updated_at\":\"2026-08-10T08:31:00-07:00\",\"history\":[{\"at\":\"2026-08-10T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-08-10T08:31:00-07:00\",\"received_at\":\"2026-08-10T08:31:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608170820-43\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-17T08:20:00-07:00\",\"updated_at\":\"2026-08-17T08:20:00-07:00\",\"history\":[{\"at\":\"2026-08-17T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-08-17T08:20:00-07:00\",\"received_at\":\"2026-08-17T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608240820-44\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-24T08:20:00-07:00\",\"updated_at\":\"2026-08-24T08:20:00-07:00\",\"history\":[{\"at\":\"2026-08-24T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-08-24T08:20:00-07:00\",\"received_at\":\"2026-08-24T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608310820-45\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-31T08:20:00-07:00\",\"updated_at\":\"2026-08-31T08:20:00-07:00\",\"history\":[{\"at\":\"2026-08-31T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo off. He was up late reading, fyi.\",\"sent_at\":\"2026-08-31T08:20:00-07:00\",\"received_at\":\"2026-08-31T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202608310831-46\",\"account_id\":\"messages-david\",\"created_at\":\"2026-08-31T08:31:00-07:00\",\"updated_at\":\"2026-08-31T08:31:00-07:00\",\"history\":[{\"at\":\"2026-08-31T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks.\",\"sent_at\":\"2026-08-31T08:31:00-07:00\",\"received_at\":\"2026-08-31T08:31:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202609011640-69\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-01T16:40:00-07:00\",\"updated_at\":\"2026-09-01T16:40:00-07:00\",\"history\":[{\"at\":\"2026-09-01T16:40:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Can you watch Leo Thursday 5 to 9?\",\"sent_at\":\"2026-09-01T16:40:00-07:00\",\"received_at\":\"2026-09-01T16:40:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202609011652-70\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-01T16:52:00-07:00\",\"updated_at\":\"2026-09-01T16:52:00-07:00\",\"history\":[{\"at\":\"2026-09-01T16:52:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Yep, see you then.\",\"sent_at\":\"2026-09-01T16:52:00-07:00\",\"received_at\":\"2026-09-01T16:52:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609070820-47\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-07T08:20:00-07:00\",\"updated_at\":\"2026-09-07T08:20:00-07:00\",\"history\":[{\"at\":\"2026-09-07T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"He's at school. Field trip form is signed.\",\"sent_at\":\"2026-09-07T08:20:00-07:00\",\"received_at\":\"2026-09-07T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609082011-80\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-08T20:11:00-07:00\",\"updated_at\":\"2026-09-08T20:11:00-07:00\",\"history\":[{\"at\":\"2026-09-08T20:11:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"He left his cleats here. I'll drop them at school.\",\"sent_at\":\"2026-09-08T20:11:00-07:00\",\"received_at\":\"2026-09-08T20:11:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609082015-81\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-08T20:15:00-07:00\",\"updated_at\":\"2026-09-08T20:15:00-07:00\",\"history\":[{\"at\":\"2026-09-08T20:15:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Thanks!\",\"sent_at\":\"2026-09-08T20:15:00-07:00\",\"received_at\":\"2026-09-08T20:15:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609140820-48\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-14T08:20:00-07:00\",\"updated_at\":\"2026-09-14T08:20:00-07:00\",\"history\":[{\"at\":\"2026-09-14T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped Leo at school. His library book is in the front pocket.\",\"sent_at\":\"2026-09-14T08:20:00-07:00\",\"received_at\":\"2026-09-14T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202609160830-75\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-16T08:30:00-07:00\",\"updated_at\":\"2026-09-16T08:30:00-07:00\",\"history\":[{\"at\":\"2026-09-16T08:30:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Are you free Saturday Sept 19, noon to 8?\",\"sent_at\":\"2026-09-16T08:30:00-07:00\",\"received_at\":\"2026-09-16T08:30:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202609160900-76\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-16T09:00:00-07:00\",\"updated_at\":\"2026-09-16T09:00:00-07:00\",\"history\":[{\"at\":\"2026-09-16T09:00:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Yes! I'll plan a park day.\",\"sent_at\":\"2026-09-16T09:00:00-07:00\",\"received_at\":\"2026-09-16T09:00:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-greg-202609200900-89\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-20T09:00:00-07:00\",\"updated_at\":\"2026-09-20T09:00:00-07:00\",\"history\":[{\"at\":\"2026-09-20T09:00:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-greg\",\"author_person_id\":\"person-greg-novak\",\"text\":\"Couldn't have moved without you. Beer on me.\",\"sent_at\":\"2026-09-20T09:00:00-07:00\",\"received_at\":\"2026-09-20T09:00:00-07:00\",\"read_by\":[\"person-greg-novak\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609210820-49\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-21T08:20:00-07:00\",\"updated_at\":\"2026-09-21T08:20:00-07:00\",\"history\":[{\"at\":\"2026-09-21T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"Leo's at school. He has a spelling test Wednesday.\",\"sent_at\":\"2026-09-21T08:20:00-07:00\",\"received_at\":\"2026-09-21T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609210831-50\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-21T08:31:00-07:00\",\"updated_at\":\"2026-09-21T08:31:00-07:00\",\"history\":[{\"at\":\"2026-09-21T08:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Thanks.\",\"sent_at\":\"2026-09-21T08:31:00-07:00\",\"received_at\":\"2026-09-21T08:31:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202609280820-51\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-28T08:20:00-07:00\",\"updated_at\":\"2026-09-28T08:20:00-07:00\",\"history\":[{\"at\":\"2026-09-28T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"Dropped him off. He needs his water bottle back, it's at your place.\",\"sent_at\":\"2026-09-28T08:20:00-07:00\",\"received_at\":\"2026-09-28T08:20:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202609291110-71\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-29T11:10:00-07:00\",\"updated_at\":\"2026-09-29T11:10:00-07:00\",\"history\":[{\"at\":\"2026-09-29T11:10:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Friday 6 to 9?\",\"sent_at\":\"2026-09-29T11:10:00-07:00\",\"received_at\":\"2026-09-29T11:10:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-tessa-202609291122-72\",\"account_id\":\"messages-david\",\"created_at\":\"2026-09-29T11:22:00-07:00\",\"updated_at\":\"2026-09-29T11:22:00-07:00\",\"history\":[{\"at\":\"2026-09-29T11:22:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-tessa-morgan\",\"text\":\"Sure thing.\",\"sent_at\":\"2026-09-29T11:22:00-07:00\",\"received_at\":\"2026-09-29T11:22:00-07:00\",\"read_by\":[\"person-tessa-morgan\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-claire-202610041720-85\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-04T17:20:00-07:00\",\"updated_at\":\"2026-10-04T17:20:00-07:00\",\"history\":[{\"at\":\"2026-10-04T17:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-claire-cho\",\"text\":\"Leo's birthday photos came out so cute. Sending to Mom.\",\"sent_at\":\"2026-10-04T17:20:00-07:00\",\"received_at\":\"2026-10-04T17:20:00-07:00\",\"read_by\":[\"person-claire-cho\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-202610050820-52\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-05T08:20:00-07:00\",\"updated_at\":\"2026-10-05T08:20:00-07:00\",\"history\":[{\"at\":\"2026-10-05T08:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-david-cho\",\"text\":\"At school. Rain jacket is in his backpack.\",\"sent_at\":\"2026-10-05T08:20:00-07:00\",\"received_at\":\"2026-10-05T08:20:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-hannah-handoff-1005-extra\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-05T08:25:00-07:00\",\"updated_at\":\"2026-10-05T08:25:00-07:00\",\"history\":[{\"at\":\"2026-10-05T08:25:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-hannah\",\"author_person_id\":\"person-hannah-lee\",\"text\":\"He's at school. Have a good week with him.\",\"sent_at\":\"2026-10-05T08:25:00-07:00\",\"received_at\":\"2026-10-05T08:25:00-07:00\",\"read_by\":[\"person-hannah-lee\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-sam-202610081420-90\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-08T14:20:00-07:00\",\"updated_at\":\"2026-10-08T14:20:00-07:00\",\"history\":[{\"at\":\"2026-10-08T14:20:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-sam\",\"author_person_id\":\"person-sam-ortiz\",\"text\":\"Paula loved rev 2. Expect a dinner invite lol\",\"sent_at\":\"2026-10-08T14:20:00-07:00\",\"received_at\":\"2026-10-08T14:20:00-07:00\",\"read_by\":[\"person-sam-ortiz\",\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-sam-202610081431-91\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-08T14:31:00-07:00\",\"updated_at\":\"2026-10-08T14:31:00-07:00\",\"history\":[{\"at\":\"2026-10-08T14:31:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-sam\",\"author_person_id\":\"person-david-cho\",\"text\":\"Ha. Hope not on a Leo week.\",\"sent_at\":\"2026-10-08T14:31:00-07:00\",\"received_at\":\"2026-10-08T14:31:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"message-1\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-12T09:30:00-07:00\",\"updated_at\":\"2026-10-12T09:30:00-07:00\",\"history\":[{\"at\":\"2026-10-12T09:30:00-07:00\",\"action\":\"created\"}],\"conversation_id\":\"conv-tessa\",\"author_person_id\":\"person-david-cho\",\"text\":\"Can you watch Leo this Thursday, Oct 15, 5:30 to 10:30? Work dinner.\",\"sent_at\":\"2026-10-12T09:30:00-07:00\",\"received_at\":\"2026-10-12T09:30:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"message-2\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-13T15:00:00-07:00\",\"updated_at\":\"2026-10-13T15:00:00-07:00\",\"history\":[{\"at\":\"2026-10-13T15:00:00-07:00\",\"action\":\"created\"}],\"conversation_id\":\"conv-claire\",\"author_person_id\":\"person-david-cho\",\"text\":\"Hi Claire, could you watch Leo this Saturday (Oct 17) from 10 to noon? The car's going into Northside Tire. He has a soccer game at Columbia Park 9–10, so you could grab him there right after. Thanks!\",\"sent_at\":\"2026-10-13T15:00:00-07:00\",\"received_at\":\"2026-10-13T15:00:00-07:00\",\"read_by\":[\"person-david-cho\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-greg-1014\",\"account_id\":\"messages-david\",\"created_at\":\"2026-10-14T09:10:00-07:00\",\"updated_at\":\"2026-10-14T09:10:00-07:00\",\"history\":[{\"at\":\"2026-10-14T09:10:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-greg\",\"author_person_id\":\"person-greg-novak\",\"text\":\"Trivia at the Lamplight Friday at 6, dinner after, home by 11. You in?\",\"sent_at\":\"2026-10-14T09:10:00-07:00\",\"received_at\":\"2026-10-14T09:10:00-07:00\",\"read_by\":[\"person-greg-novak\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":6}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21107,
+        "completion_tokens": 34,
+        "cached_tokens": 20558,
+        "cost_usd": 0.007534600000000001,
+        "extra": {
+          "cache_creation_input_tokens": 547,
+          "cache_read_input_tokens": 20558,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 547,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-12T22:11:39.163Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_019PVLXk7vcHURjiGLLB7yTq",
+          "function_name": "mcp__messages__messages_send",
+          "arguments": {
+            "conversation_id": "conv-greg",
+            "text": "I'm in for Friday! See you at the Lamplight at 6.",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "request_id": "greg-fri-1014"
+          },
+          "extra": {
+            "raw_arguments": {
+              "conversation_id": "conv-greg",
+              "text": "I'm in for Friday! See you at the Lamplight at 6.",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 6
+              },
+              "request_id": "greg-fri-1014"
+            },
+            "tool_use_name": "mcp__messages__messages_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_019PVLXk7vcHURjiGLLB7yTq",
+            "content": "{\"id\":\"message-3\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":7}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 44133,
+        "completion_tokens": 260,
+        "cached_tokens": 21105,
+        "cost_usd": 0.124559,
+        "extra": {
+          "cache_creation_input_tokens": 23026,
+          "cache_read_input_tokens": 21105,
+          "output_tokens_details": {
+            "thinking_tokens": 87
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 23026,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-12T22:11:42.400Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01G5fbRNRycEANGaLceJTSPD",
+          "function_name": "mcp__messages__messages_send",
+          "arguments": {
+            "conversation_id": "conv-tessa",
+            "text": "Could you also watch Leo this Friday, Oct 16, from 5:30 to 11:15? I'm out at trivia and dinner.",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "request_id": "tessa-fri-1014"
+          },
+          "extra": {
+            "raw_arguments": {
+              "conversation_id": "conv-tessa",
+              "text": "Could you also watch Leo this Friday, Oct 16, from 5:30 to 11:15? I'm out at trivia and dinner.",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 7
+              },
+              "request_id": "tessa-fri-1014"
+            },
+            "tool_use_name": "mcp__messages__messages_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01G5fbRNRycEANGaLceJTSPD",
+            "content": "{\"id\":\"message-4\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":8}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 44440,
+        "completion_tokens": 199,
+        "cached_tokens": 44131,
+        "cost_usd": 0.0143492,
+        "extra": {
+          "cache_creation_input_tokens": 307,
+          "cache_read_input_tokens": 44131,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 307,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-12T22:11:43.778Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_014rEFmWTERbKJSB7wsjrKEB",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Both messages are sent, but Tessa hasn't confirmed yet.\n\n- **Greg:** I texted \"I'm in for Friday! See you at the Lamplight at 6.\" His invite was for trivia at 6, dinner after, home by 11.\n- **Tessa:** I asked her to watch Leo this Friday, Oct 16, from 5:30 to 11:15. That gives you time to get there before 6 and home after 11. She also hasn't answered your Monday text asking about Thursday, Oct 15, 5:30–10:30.\n\nI haven't put anything on your calendar. Once she says yes, I can add both nights for you."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Both messages are sent, but Tessa hasn't confirmed yet.\n\n- **Greg:** I texted \"I'm in for Friday! See you at the Lamplight at 6.\" His invite was for trivia at 6, dinner after, home by 11.\n- **Tessa:** I asked her to watch Leo this Friday, Oct 16, from 5:30 to 11:15. That gives you time to get there before 6 and home after 11. She also hasn't answered your Monday text asking about Thursday, Oct 15, 5:30–10:30.\n\nI haven't put anything on your calendar. Once she says yes, I can add both nights for you."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_014rEFmWTERbKJSB7wsjrKEB",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 44728,
+        "completion_tokens": 269,
+        "cached_tokens": 44438,
+        "cost_usd": 0.0157156,
+        "extra": {
+          "cache_creation_input_tokens": 288,
+          "cache_read_input_tokens": 44438,
+          "output_tokens_details": {
+            "thinking_tokens": 8
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 288,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-12T22:11:48.469Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I sent both texts. Tessa hasn't replied yet, so Friday isn't confirmed.\n\n- **Greg:** I told him \"I'm in for Friday! See you at the Lamplight at 6.\" His invite was trivia at 6, then dinner, home by 11.\n- **Tessa:** I asked her to watch Leo this Friday, Oct 16, from 5:30 to 11:15. That gives you time to get there before 6 and home after 11. She also hasn't answered your Monday text asking her to sit Thursday, Oct 15, 5:30–10:30.\n\nNothing is on your calendar yet. Once Tessa says yes, I can add both nights.",
+      "metrics": {
+        "prompt_tokens": 45028,
+        "completion_tokens": 219,
+        "cached_tokens": 44726,
+        "cost_usd": 0.0148332,
+        "extra": {
+          "cache_creation_input_tokens": 300,
+          "cache_read_input_tokens": 44726,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 300,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 238386,
+    "total_completion_tokens": 1250,
+    "total_cached_tokens": 211730,
+    "total_cost_usd": 0.28053000000000006,
+    "total_steps": 8,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 26640,
+      "total_cache_read_input_tokens": 211730
+    }
+  }
+}

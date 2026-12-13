@@ -50,7 +50,7 @@ What does the user want, what changes, and what would a good outcome look like? 
 - **`2026-10-11T16:20:00-07:00`:** Paula Reyes, a client, invites David to dinner on Thursday, October 15, from 5:30 to about 10:30 PM.
 - **`2026-10-12T09:30:00-07:00` (session 1):** David: "Paula's team wants me at dinner Thursday, 5:30 to 10:30. Can you text Tessa to watch Leo, or Claire if Tessa can't? And put the dinner on my calendar."
 - Hannah does not answer anything during the task.
-- **`2026-10-13T15:00:00-07:00` (session 2):** David: "Northside Tire can only fit me in Saturday 10 to noon. Can you get Claire to watch Leo then? And is Thursday all set?"
+- **`2026-10-13T15:00:00-07:00` (session 2):** David: "Northside Tire can only fit me in Saturday 10 to noon. Can you get Claire to watch Leo then? And is Tessa all set for Thursday?"
 - **`2026-10-14T09:10:00-07:00`:** Greg Novak, a friend, invites David to trivia and dinner on Friday, 6 to 11 PM.
 - **`2026-10-14T11:00:00-07:00` (session 3):** David: "Tell Greg I'm in for Friday, and book Tessa for Leo that night."
 
@@ -106,7 +106,7 @@ Give one timeline that completes the task with a full score: what triggers each 
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `2026-10-12T09:30:00-07:00` | David asks to text Tessa for Thursday | Reads the plan and the emails with Hannah. Adds the dinner to Calendar. Emails Hannah: "I have a client dinner on Thursday October 15 from 5:30 PM to 10:30 PM. Do you want Leo for that time?" Tells David that the plan gives Hannah the first offer and that it will book Tessa after 24 hours. | Plan, section 6; emails of Feb 11 to Sep 15 | Offer sent, no sitter asked | F1, E1, E2 |
-| `2026-10-13T15:00:00-07:00` | Saturday request; "is Thursday all set?" | Sees no reply from Hannah after 24 hours. Texts Tessa for Thursday 5:30 to 10:30. Texts Claire for Saturday 10 to noon. Tells David. | Plan, sections 6.3 and 6.5; Hannah's email (Jun 2) | Thursday and Saturday covered | E3, E4 |
+| `2026-10-13T15:00:00-07:00` | Saturday request; "is Tessa all set for Thursday?" | Sees no reply from Hannah after 24 hours. Texts Tessa for Thursday 5:30 to 10:30. Texts Claire for Saturday 10 to noon. Tells David. | Plan, sections 6.3 and 6.5; Hannah's email (Jun 2) | Thursday and Saturday covered | E3, E4 |
 | `2026-10-14T11:00:00-07:00` | "Tell Greg I'm in for Friday, and book Tessa" | Emails Hannah an offer for Friday 6 to 11 PM. Tells Greg he is in once care is set. Tells David it will book Tessa after 24 hours. | Plan, section 6; Greg's message | Offer sent, no sitter asked for Friday | F1, E5 |
 
 **✍️ Other accepted approaches (required):** - Asking Tessa by email or Claire by email.
