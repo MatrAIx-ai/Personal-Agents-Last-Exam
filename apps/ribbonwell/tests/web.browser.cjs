@@ -140,6 +140,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const drawn = await mine();
     check('A draw with three people succeeds: everyone gives once, nobody to themselves, and the member sees only her own giftee', drawn.drawn_at !== null && drawn.assignments.length === 3 && drawn.assignments.every(a => a.giver !== a.receiver) &&
       await page.locator('[data-giftee]').count() === 1 && await page.locator('.detail [data-action="exchanges.draw"]').count() === 0);
+    const clear = () => page.evaluate(() => [...document.querySelectorAll('.rw-sheet .metadata-line')].every(l => { const a = l.children[0].getBoundingClientRect(), b = l.children[1].getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(l.children[0]);
+      return [...r.getClientRects()].every(x => x.right <= b.left + 0.5 || x.bottom <= b.top + 0.5) && a.right <= b.left + 0.5; }));
+    check('On an exchange page no label runs into its value', /Must not draw each other/.test(await page.textContent('.rw-sheet')) && await clear());
     await shot('w4-06-drawn', 'W4: after a successful draw, with the member\'s own giftee only', true);
     await openRecord('exc-friends-potluck');
     check('After a draw the member sees only her own giftee', await page.locator('[data-giftee]').count() === 1 && /Only you can see this\./.test(await page.textContent('.detail')));
@@ -235,6 +238,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w1-03-narrow', 'W1: the own list at 390 px wide');
+    await page.goto(host.url + '/#/exchanges/' + made.exchange_id); await h2('Raman family draw');
+    check('At 390 px the exchange labels still clear their values and nothing overflows', await clear() && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await shot('w4-07-exchange-narrow', 'W4: the drawn exchange at 390 px wide', true);
     check('No JavaScript error was raised', errors.length === 0);
 
     // A read-only profile: the same page shows no write control.
