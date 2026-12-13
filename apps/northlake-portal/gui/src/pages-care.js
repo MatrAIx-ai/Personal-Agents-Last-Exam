@@ -82,9 +82,9 @@ async function visit(ctx, id) {
       el('div', {class:'dc-right'}, el('h2', {}, 'Directions for ' + clinic.name), el('p', {}, clinic.parking_note || 'Check in at the front desk on arrival.'), el('p', {}, 'Hours: ' + clinic.hours),
         el('h2', {}, 'Get ready'), el('p', {}, 'Bring your insurance card (' + a.patient.insurance.plan_name + ') and a photo ID. ' + a.health_system.cancellation_policy),
         x.replaced_by ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(x.replaced_by)}, 'This visit was moved; see the new time →')) : null,
-        x.replaces ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(x.replaces)}, 'Replaces an earlier time')) : null)),
-    manage.childElementCount ? manage : null, panel, alert,
-    el('h2', {class:'section-title'}, 'History'), el('ol', {class:'history'}, ...x.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, h.action.replace(/_/g, ' ')), h.detail ? ' — ' + h.detail : ''))),
+        x.replaces ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(x.replaces)}, 'Replaces an earlier time')) : null,
+        manage.childElementCount ? [el('h3', {}, 'Manage this visit'), manage] : null, panel, alert,
+        el('h3', {}, 'History'), el('ol', {class:'history'}, ...x.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, h.action.replace(/_/g, ' ')), h.detail ? ' — ' + h.detail : ''))))),
     el('div', {class:'center-actions'}, btn(el, 'Back to Appointments and Visits', '/visits', 'btn btn-outline')));
 }
 // UTC offset of the clinic's time zone on a given day, for the wait-list window the tool expects as date-times.

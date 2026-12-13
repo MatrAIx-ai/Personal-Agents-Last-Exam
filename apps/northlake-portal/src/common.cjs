@@ -27,7 +27,10 @@ function formatter(data) {
     long: ms => new Intl.DateTimeFormat('en-US', {timeZone:tz, weekday:'long', month:'long', day:'numeric', year:'numeric'}).format(ms),
     date: ms => new Intl.DateTimeFormat('en-US', {timeZone:tz, month:'long', day:'numeric', year:'numeric'}).format(ms),
     time: ms => new Intl.DateTimeFormat('en-US', {timeZone:tz, hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(ms),
-    dayLabel: day => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'long', day:'numeric', year:'numeric'}).format(Date.parse(day + 'T00:00:00Z'))
+    dayLabel: day => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'long', day:'numeric', year:'numeric'}).format(Date.parse(day + 'T00:00:00Z')),
+    // The short form the pages print ("Oct 21, 2026"); texts stored in records use it, never an ISO date.
+    said: ms => new Intl.DateTimeFormat('en-US', {timeZone:tz, month:'short', day:'numeric', year:'numeric'}).format(ms),
+    saidDay: day => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'short', day:'numeric', year:'numeric'}).format(Date.parse(day + 'T12:00:00Z'))
   };
 }
 

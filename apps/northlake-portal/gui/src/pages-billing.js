@@ -1,6 +1,6 @@
 // Billing summary, the billing account with its five tabs, charge pages, payments, statements, insurance and the
 // personal information page.
-import {T, fmt, tzOf, icon, tileIcon, avatar, initialAvatar, notice, pageHead, backLink, btn, kv, qs, segmented, filterPanel, STATUS, REASON} from '/src/ui.js';
+import {T, fmt, tzOf, nowOf, icon, tileIcon, avatar, initialAvatar, notice, pageHead, backLink, btn, kv, qs, segmented, filterPanel, STATUS, REASON} from '/src/ui.js';
 import {download} from '/shared/client.js';
 const toBytes = f => Uint8Array.from(atob(f.base64), c => c.charCodeAt(0));
 const dollars = v => Math.round(Number(String(v).replace(/[^0-9.]/g, '')) * 100);
@@ -64,6 +64,18 @@ async function billingAccount(ctx) {
   let body;
   if (tab === 'overview') {
     const recent = b.payments.slice().sort((x, y) => y.at.localeCompare(x.at)).slice(0, 3);
+    // The two bars of the insurance card. The record holds no deductible or out-of-pocket limit, so each bar measures
+    // this year's charges on file: what the patient has paid of their share, and what the plan has covered of the amount billed.
+    const yearNow = String(nowOf(ctx) || b.payments.map(x => x.at).sort().pop() || '2026').slice(0, 4), sum = (list, f) => list.reduce((t, x) => t + f(x), 0);
+    const thisYear = b.claims.filter(c => c.service_date.startsWith(yearNow));
+    const yr = {share:sum(thisYear, c => c.patient_responsibility_cents), paid:sum(thisYear, c => c.paid_by_patient_cents), billed:sum(thisYear, c => c.billed_cents), plan:sum(thisYear, c => c.insurance_paid_cents + c.insurance_adjustment_cents)};
+    // The fill width is set through the style object: the Host's policy (style-src 'self') refuses a style attribute.
+    const meter = (label, done, total, doneText, restText) => {
+      const fill = el('span', {}); fill.style.width = (total > 0 ? Math.min(100, Math.round(done * 100 / total)) : 0) + '%';
+      return el('div', {class:'benefit-meter'}, el('div', {class:'mrow'}, el('strong', {}, label), el('strong', {}, fmt.money(total))),
+        el('div', {class:'meter', role:'img', 'aria-label':fmt.money(done) + ' of ' + fmt.money(total)}, fill),
+        el('div', {class:'mrow'}, el('span', {}, fmt.money(done) + ' ' + doneText), el('span', {}, fmt.money(Math.max(0, total - done)) + ' ' + restText)));
+    };
     body = el('div', {class:'two-col'},
       el('div', {}, el('h2', {class:'section-title', style:false}, 'Balances'),
         el('div', {class:'card', style:false}, el('div', {class:'balances'}, el('div', {}, el('small', {}, 'Amount Due'), el('div', {class:'amt'}, fmt.money(s.balance_due_cents)), s.balance_due_cents > 0 ? btn(el, 'Make a payment', '/billing/pay', 'btn btn-green') : el('span', {class:'muted'}, 'Nothing to pay')),
@@ -75,7 +87,9 @@ async function billingAccount(ctx) {
       el('div', {}, el('h2', {class:'section-title', style:false}, 'Insurance benefits'),
         el('div', {class:'card benefit-card'}, el('div', {class:'plan'}, el('div', {}, el('h2', {}, a.patient.insurance.plan_name), el('p', {class:'muted'}, 'Benefits are shown for ' + fmt.first(a.patient.name) + ' (you) and may change when other claims are processed.')), icon(el, 'shield', 44)),
           el('dl', {class:'mlist'}, el('dt', {}, 'Member ID'), el('dd', {}, a.patient.insurance.member_id), el('dt', {}, 'Group'), el('dd', {}, a.patient.insurance.group_number || '—'), el('dt', {}, 'Coverage since'), el('dd', {}, fmt.day(a.patient.insurance.effective_from)),
-            el('dt', {}, 'Paid out of pocket this year'), el('dd', {}, fmt.money(b.payments.filter(p => p.kind === 'payment' && p.at.startsWith(new Date(b.payments.map(x => x.at).sort().pop() || '2026').getUTCFullYear() + '')).reduce((t, p) => t + p.amount_cents, 0)))),
+            ),
+          meter('Your share of this year\u2019s charges', yr.paid, yr.share, 'paid by you', 'left to pay'),
+          meter('Covered by your plan this year', yr.plan, yr.billed, 'paid or adjusted by your plan', 'your share or still with your insurer'),
           el('p', {}, el('a', {href:'/insurance'}, icon(el, 'idcard', 22), ' View insurance summary'))),
         el('h2', {class:'section-title'}, 'Requests'),
         el('div', {class:'card'}, requests.length ? el('ul', {class:'history', style:false}, ...requests.map(r => el('li', {}, el('a', {href:'/billing/claims/' + encodeURIComponent(r.claim_id)}, (r.kind === 'fee_waiver' ? 'Fee waiver' : 'Refund') + ' on ' + r.claim_id), ' · ' + (STATUS[r.status] || r.status) + (r.decision_note ? ' — ' + r.decision_note : '')))) : el('p', {}, 'No open refund or fee-waiver requests. Open a charge to request one.'),
@@ -126,6 +140,8 @@ async function billingAccount(ctx) {
 async function claim(ctx, id) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
   const [r, names, requests] = await Promise.all([ctx.call(T + 'billing.get_claim', {id}), providerNames(ctx), ctx.call(T + 'billing.requests.list', {}).then(x => x.requests.filter(q => q.claim_id === id))]);
+  // Conversations about the charge are named by their subject, never by their record ID.
+  const subjects = await Promise.all(r.thread_ids.map(t => ctx.has(T + 'messages.get') ? ctx.call(T + 'messages.get', {id:t}).then(x => x.thread.subject, () => 'A conversation about this charge') : 'A conversation about this charge'));
   const c = r.claim, alert = el('p', {role:'alert', class:'form-error'}), panel = el('div', {});
   const banner = query.asked ? notice(el, 'ok', 'Your question was sent to the billing office.', 'The answer arrives in your messages.') : query.requested ? notice(el, 'ok', 'Your request was submitted.', 'The billing office decides it and you are notified.') : query.paid ? notice(el, 'ok', 'Payment posted.', 'Confirmation ' + query.paid + '.') : null;
   const actions = el('div', {class:'claim-actions'});
@@ -157,7 +173,7 @@ async function claim(ctx, id) {
     requests.length ? el('div', {class:'card'}, el('h3', {}, 'Requests on this charge'), el('ul', {class:'history'}, ...requests.map(q => el('li', {}, (q.kind === 'fee_waiver' ? 'Fee waiver' : 'Refund') + ' · ' + (STATUS[q.status] || q.status) + (q.decision_note ? ' — ' + q.decision_note : '') + ' · ' + fmt.dateTime(q.updated_at || q.created_at, tz))))) : null,
     el('h2', {class:'section-title'}, 'Claim history'), el('ol', {class:'history'}, ...c.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, h.action.replace(/_/g, ' ')), h.status ? ' (' + (STATUS[h.status] || h.status) + ')' : '', h.detail ? ' — ' + h.detail : ''))),
     r.allocations.length ? [el('h2', {class:'section-title'}, 'Payments applied'), el('ul', {class:'history'}, ...r.allocations.map(x => el('li', {}, (x.kind === 'refund' ? 'Refund ' : 'Payment ') + fmt.money(x.amount_cents) + ' · ' + fmt.date(x.at, tz) + ' · ' + x.payment_id)))] : null,
-    r.thread_ids.length ? [el('h2', {class:'section-title'}, 'Messages about this charge'), el('ul', {class:'history'}, ...r.thread_ids.map(t => el('li', {}, el('a', {href:'/messages/' + encodeURIComponent(t)}, 'Conversation ' + t))))] : null);
+    r.thread_ids.length ? [el('h2', {class:'section-title'}, 'Messages about this charge'), el('ul', {class:'history'}, ...r.thread_ids.map((t, i) => el('li', {}, el('a', {href:'/messages/' + encodeURIComponent(t)}, subjects[i]))))] : null);
 }
 // ---- pay ----
 async function pay(ctx) {

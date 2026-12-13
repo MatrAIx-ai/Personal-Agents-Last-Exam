@@ -65,7 +65,7 @@ function payConfirm(ctx, data, args) {
 }
 function question(ctx, data, args) {
   const cl = c.claim(data, args.id);
-  return messaging.openThread(ctx, data, {category:'billing_office', subject:'Question about claim ' + cl.claim_id + ' (' + cl.description + ', ' + cl.service_date + ')', body:args.body, related:{claim_id:cl.claim_id}});
+  return messaging.openThread(ctx, data, {category:'billing_office', subject:'Question about ' + cl.description + ' (' + c.formatter(data).saidDay(cl.service_date) + ')', body:args.body, related:{claim_id:cl.claim_id}});
 }
 function requestCreate(ctx, data, args) {
   const cl = c.claim(data, args.id);
@@ -89,9 +89,9 @@ function requestCreate(ctx, data, args) {
 function postFee(ctx, data, a, f) {
   const fee = data.health_system.late_cancellation_fee_cents;
   const cl = {claim_id:c.nextId(data, 'clm-fee'), kind:'fee', service_date:f.day(parse(a.start)), provider_id:a.provider_id, clinic_id:a.clinic_id,
-    description:'Late cancellation fee, visit of ' + f.day(parse(a.start)), status:'paid', billed_cents:fee, insurance_adjustment_cents:0, insurance_paid_cents:0,
+    description:'Late cancellation fee, visit of ' + f.said(parse(a.start)), status:'paid', billed_cents:fee, insurance_adjustment_cents:0, insurance_paid_cents:0,
     patient_responsibility_cents:fee, reason_code:null, statement_id:null, posted_at:ctx.virtual_now, updated_at:ctx.virtual_now,
-    history:[{at:ctx.virtual_now, action:'fee_posted', status:'paid', detail:'Cancelled inside the ' + data.health_system.cancellation_notice_hours + '-hour notice window (' + a.appointment_id + ').'}]};
+    history:[{at:ctx.virtual_now, action:'fee_posted', status:'paid', detail:'Cancelled inside the ' + data.health_system.cancellation_notice_hours + '-hour notice window; the visit was on ' + f.said(parse(a.start)) + '.'}]};
   data.claims.push(cl);
   c.log(ctx, c.PREFIX + 'fee_posted', {claim_id:cl.claim_id, appointment_id:a.appointment_id});
   return cl;

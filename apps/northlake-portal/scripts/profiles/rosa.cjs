@@ -40,8 +40,8 @@ claim('clm-0815', 'visit', '2026-10-07', 'prov-bhatt', 'clinic-westhills', 'Phys
 claim('clm-0816', 'visit', '2026-10-14', 'prov-bhatt', 'clinic-westhills', 'Physical therapy, therapeutic exercise and manual therapy (visit 6)', 'paid', ptBilled, ptAdj, ptIns, ptResp, null, 'stmt-2026-10',
   [posted(T('2026-10-16', '06:00'), ptBilled), [T('2026-10-30', '06:00'), 'adjudicated', 'denied', 'Denied: no_referral_on_file'], [T('2026-11-12', '06:00', TZ), 'resubmitted', 'reprocessing', 'Corrected claim resubmitted to Cascade Health Plans'], [T('2026-11-12', '06:00', TZ), 'reprocessed', 'paid', 'Insurer paid $85.00, adjusted $60.00; you owe $40.00']]);
 // The disputed late cancellation fee (visit 7) and visit 8, still with the insurer.
-claim('clm-0820', 'fee', '2026-10-21', 'prov-bhatt', 'clinic-westhills', 'Late cancellation fee, visit of 2026-10-21', 'paid', 5000, 0, 0, 5000, null, 'stmt-2026-10',
-  [[T('2026-10-21', '06:00'), 'fee_posted', 'paid', 'Cancelled inside the 24-hour notice window (appt-4107).']]);
+claim('clm-0820', 'fee', '2026-10-21', 'prov-bhatt', 'clinic-westhills', 'Late cancellation fee, visit of Oct 21, 2026', 'paid', 5000, 0, 0, 5000, null, 'stmt-2026-10',
+  [[T('2026-10-21', '06:00'), 'fee_posted', 'paid', 'Cancelled inside the 24-hour notice window; the visit was on Oct 21, 2026.']]);
 claim('clm-0821', 'visit', '2026-10-28', 'prov-bhatt', 'clinic-westhills', 'Physical therapy, therapeutic exercise and manual therapy (visit 8)', 'in_adjudication', ptBilled, 0, 0, 0, null, null,
   [posted(T('2026-10-30', '06:00'), ptBilled)]);
 claim('clm-0790', 'visit', '2026-06-18', 'prov-castellanos', 'clinic-northlake-main', 'Dermatology consultation, new patient, mole check', 'paid', 31000, 12400, 13600, 5000, null, 'stmt-2026-07',

@@ -84,6 +84,8 @@ async function messages(ctx) {
 async function conversation(ctx, id) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
   const t = (await ctx.call(T + 'messages.get', {id})).thread;
+  // The related charge is named as the billing page names it (its description), never by its record ID.
+  const charge = t.related.claim_id && ctx.has(T + 'billing.get_claim') ? await ctx.call(T + 'billing.get_claim', {id:t.related.claim_id}).then(r => r.claim.description, () => null) : null;
   const people = [t.recipient.display_name, ...new Set(t.messages.filter(m => m.author.role !== 'patient').map(m => m.author.display_name))].filter((v, i, arr) => arr.indexOf(v) === i);
   const unread = t.messages.filter(m => !m.read);
   const alert = el('p', {role:'alert', class:'form-error'});
@@ -121,7 +123,7 @@ async function conversation(ctx, id) {
     el('div', {class:'conv-head'}, el('div', {}, backLink(el, '/messages' + (t.status === 'closed' ? '?folder=archive' : ''), 'Conversation List'), el('h1', {}, t.subject)), tools),
     el('div', {class:'conv-layout'},
       el('aside', {class:'participants'}, el('h2', {}, 'Participants'), ...people.map(p => el('div', {class:'participant'}, avatar(el, null, 40), p)),
-        t.related.claim_id ? el('p', {}, el('a', {href:'/billing/claims/' + encodeURIComponent(t.related.claim_id)}, 'About charge ' + t.related.claim_id)) : null,
+        t.related.claim_id ? el('p', {}, el('a', {href:'/billing/claims/' + encodeURIComponent(t.related.claim_id)}, charge ? 'About the charge: ' + charge : 'About a charge')) : null,
         t.related.appointment_id ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(t.related.appointment_id)}, 'About a visit')) : null),
       el('section', {}, banner ? el('div', {class:'bubbles', style:false}, banner) : null, el('div', {class:'bubbles'}, ...t.messages.map(bubble)),
         reply || el('p', {class:'closed-note'}, t.status === 'closed' ? 'You cannot reply to this conversation. It was closed' + (t.closed_reason ? ' (' + t.closed_reason.replace(/_/g, ' ') + ')' : '') + '. Start a new message instead.' : 'Replies are not allowed for this account and policy.'),
@@ -130,7 +132,7 @@ async function conversation(ctx, id) {
 async function newMessage(ctx) {
   const {el, query} = ctx, category = query.category;
   const back = backLink(el, '/messages', 'Message Center');
-  if (!category) return el('div', {class:'with-dialog'}, await messages({...ctx, query:{}}), el('div', {class:'new-dialog', role:'dialog', 'aria-labelledby':'nd-title'}, el('div', {class:'nd-bar'}, el('span', {id:'nd-title'}, 'New message'), el('a', {href:'/messages', 'aria-label':'Close'}, '✕')), el('h2', {}, 'What would you like to do?'),
+  if (!category) return el('div', {class:'with-dialog'}, await messages({...ctx, query:{}}), el('a', {class:'dialog-shade', href:'/messages', 'aria-label':'Close the new message window', tabindex:'-1'}), el('div', {class:'new-dialog', role:'dialog', 'aria-labelledby':'nd-title'}, el('div', {class:'nd-bar'}, el('span', {id:'nd-title'}, 'New message'), el('a', {href:'/messages', 'aria-label':'Close'}, '✕')), el('h2', {}, 'What would you like to do?'),
     el('div', {class:'chooser'},
       tile(el, '/messages/new?category=clinic', 'Ask your clinic a question', CATEGORY_HELP.clinic, 'clinic'),
       tile(el, '/messages/new?category=nurse_line', 'Ask the nurse line', CATEGORY_HELP.nurse_line, 'nurse'),
