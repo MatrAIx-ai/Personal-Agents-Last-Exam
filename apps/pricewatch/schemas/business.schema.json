@@ -167,6 +167,25 @@
             "g",
             "unit"
           ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "pack_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "photo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
         }
       },
       "required": [
@@ -183,6 +202,21 @@
         "seller_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "terms_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "terms_summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
         }
       },
       "required": [
@@ -371,7 +405,7 @@
         },
         "product_url": {
           "type": "string",
-          "pattern": "^https://[a-z0-9][a-z0-9.-]*\\.example\\.invalid/[^\\s]*$",
+          "pattern": "^https://(?:[a-z0-9][a-z0-9.-]*\\.example\\.invalid/[^\\s]*|prices\\.openfoodfacts\\.org/api/v1/prices/[0-9]+)$",
           "maxLength": 500
         },
         "supersedes": {
@@ -925,7 +959,7 @@
         },
         "product_url": {
           "type": "string",
-          "pattern": "^https://[a-z0-9][a-z0-9.-]*\\.example\\.invalid/[^\\s]*$",
+          "pattern": "^https://(?:[a-z0-9][a-z0-9.-]*\\.example\\.invalid/[^\\s]*|prices\\.openfoodfacts\\.org/api/v1/prices/[0-9]+)$",
           "maxLength": 500
         },
         "supersedes": {
@@ -1187,6 +1221,97 @@
         "valid_until",
         "source_event_id",
         "effective_status"
+      ],
+      "additionalProperties": false
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "gtin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 14
+        },
+        "seller_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "location_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "price_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "discounted": {
+          "type": "boolean"
+        },
+        "regular_minor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "discount_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "id",
+        "gtin",
+        "seller_id",
+        "location_id",
+        "city",
+        "branch",
+        "date",
+        "price_minor",
+        "discounted",
+        "regular_minor",
+        "discount_type",
+        "source_url"
       ],
       "additionalProperties": false
     }

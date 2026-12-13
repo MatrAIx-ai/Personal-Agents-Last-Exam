@@ -12,7 +12,7 @@ async function run() {
     const pwAgent = await open('pricewatch', 'agent', 'notes-assembly');
     const pwInfra = await open('pricewatch', 'infra', 'notes-assembly');
     const pwInitial = await snapshot(pwInfra);
-    const pwBaseline = await load(pwInfra, blankWorkspace(pwInitial.snapshot.data), {now: pwInitial.snapshot.virtual_now});
+    const pwBaseline = await load(pwInfra, blankWorkspace(require('../fixtures/minimal.json')), {now: pwInitial.snapshot.virtual_now});
     const personId = pwBaseline.snapshot.binding.accounts.find(item =>
       item.app_id === 'pricewatch' && item.account_id === pwBaseline.snapshot.data.account_id).owner_person_id;
     const notesAgent = await open('notes', 'agent', 'notes-assembly');

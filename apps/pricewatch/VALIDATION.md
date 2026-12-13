@@ -1,8 +1,17 @@
-# PriceWatch v1 validation
+# PriceWatch 1.1.0 validation
 
-Scope: the MCP-only App approved in PR #221, including Chenngzz's same-watch/material-change clarification. App 1.0.0, public runtime 1.6.0, Core API 1.2.0, optional Notes 1.0.0. The independent base is unmodified public main `a4bce023953061483c41de5a287ba5e43f4a5648`; no candidate Core, validator or other App change is required.
+[Delivery evidence](evidence/README.md) · [Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Data sources](data/SOURCES.md) · [Local media](PHOTO-CREDITS.md)
 
-Local execution uses Node v23.9.0. Node 18/22 CI, human workflow/provenance acceptance and final maintainer merge are separate outcomes, not claimed by these local checks. No model, GUI, live merchant, phone-delivery or production authentication test is claimed.
+The original approved watch design is unchanged. The December review adds a browser interface on the official PALE Web Host, dated public prices, photographs and layout evidence. The test base and [submission policy](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/ee1be4bf7f991443a531f49180a6b27f900ba746/docs/submission-evidence.md) are pinned to `ee1be4bf7f991443a531f49180a6b27f900ba746`. Runtime 1.6.0, Core API 1.2.0, optional Notes 1.0.0. The package has no custom validator, shared contract patch or runtime fork.
+
+## Review additions
+
+| Check | Evidence |
+| --- | --- |
+| Real browser control and persistence | [Driver](tests/browser.cjs) and [79 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| Page layout | [Official comparison](evidence/layout/README.md). All three public pairs scored, mean 0.87 with pass mark 0.50. The reference sign-in barrier and local private workflows are documented separately. |
+| Market integrity | [Observation tests](tests/observations.test.cjs) and [real MCP audit](tests/market-integration.cjs) verify all 228 items and dates against the extract, exact pack, eligibility, source, expiry, duplicates, malformed or unreleased observations, monthly coverage and all five JPEG bindings. |
+| Rebuild | [Extraction recipe](data/SOURCES.md) and [offline builder](scripts/build.cjs). The [coverage file](evidence/data/coverage.json) records the extraction script, source, seed and builder hashes. A rebuild must leave the tracked inputs and outputs unchanged. |
 
 ## Workflow coverage
 
@@ -18,26 +27,37 @@ Local execution uses Node v23.9.0. Node 18/22 CI, human workflow/provenance acce
 | Optional Notes assembly | Actual Notes MCP creation/read stores private synthetic history and returned watch/candidate IDs; assertions inspect PriceWatch state and attributable call arguments for absence of the diary. No fake receiver or direct state access substitutes for it. |
 | Standalone boundary | Business tests and walkthrough run from a copy of only this package with runtime environment variables removed. The public Host separately verifies an isolated copied package. |
 
-The complete business suite has 31 tests, including independent regressions for exact large-price arithmetic, candidate causal history, object identity collisions and invalid activation sequences. The App-only walkthrough covers seven successive workflow assertions. The dedicated real-MCP suite records its assertions and complete call/result/snapshot trace; the optional Notes example records 20 assertions and 26 real MCP interactions. Generated JSON reports state the actual count and package hash rather than treating a test count as acceptance.
+The App suite has 31 original business tests and six additional observation tests, including independent regressions for exact large-price arithmetic, candidate causal history, object identity collisions and invalid activation sequences. The App-only walkthrough covers seven successive workflow assertions. The dedicated real-MCP suite records its assertions and complete call/result/snapshot trace; the optional Notes example records 20 assertions and 26 real MCP interactions. Generated JSON reports state the actual count and package hash rather than treating a test count as acceptance.
 
 ## Reproduce
 
 From the public repository root:
 
 ```sh
+mkdir -p .artifacts
 npm --prefix apps/pricewatch test
 npm --prefix apps/pricewatch run example
+npm --prefix apps/pricewatch run rebuild
+git diff --exit-code -- apps/pricewatch
 npm run contracts:check
 npm run app:verify -- --app apps/pricewatch --output .artifacts/pricewatch.json
 PALE_RUNTIME_ROOT="$PWD/runtime" node apps/pricewatch/tests/runtime-integration.cjs .artifacts/pricewatch-runtime.json
 PALE_RUNTIME_ROOT="$PWD/runtime" PALE_NOTES_APP="$PWD/apps/notes" node apps/pricewatch/tests/notes-integration.cjs .artifacts/pricewatch-notes.json
+node apps/pricewatch/tests/market-integration.cjs .artifacts/pricewatch-market.json
 npm test
+```
+
+The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The execution recorded here used Node 23.9.0, Chrome 158.0.8127.109 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
+
+```sh
+npm ci --ignore-scripts
+node apps/pricewatch/tests/browser.cjs .artifacts/pricewatch-browser
 ```
 
 Run the independent base's unchanged `runtime/cli.cjs verify --app ABSOLUTE_PRICEWATCH_PATH --output REPORT` against the same package as well. For App-only PR CI selection, commit the package first: the selector uses the Git diff and must not be reported as a pass merely because uncommitted files were not selected. `app:verify` directly names the package and avoids that false pass.
 
-Generated reports belong outside the App, under ignored `.artifacts/`, to keep the source package hash stable and avoid committing runtime state or creating a self-referential report hash. The public verifier records `package_sha256`; the custom MCP reports also hash the actual copied package, runtime files and optional Notes dependency. Export those reports before resetting or removing a run. Shared generated contract copies are checked with the unmodified official builder.
+Verbose verifier and integration reports belong outside the App, under ignored `.artifacts/`, to keep the source package hash stable and avoid committing runtime state or creating a self-referential report hash. The public verifier records `package_sha256`; the custom MCP reports also hash the actual copied package, runtime files and optional Notes dependency. Export those reports before resetting or removing a run. Shared generated contract copies are checked with the unmodified official builder.
 
 ## Review limits
 
-These checks establish local business behavior, public stdio MCP integration, history/reset behavior and the optional Notes assembly. The public verifier's remaining human App-workflow/provenance judgments are not overridden. Task #207's scenario, grader, SOTA qualification and eventual accepted-task credit remain separate. The Environment implementation is submitted for maintainer reproduction and review, not self-accepted or merged.
+These are local checks. Reviewers still determine business workflow completeness, data and media provenance, and final acceptance. Production authentication and deployment, live sales, phone delivery and the downstream Task #207 model evaluation remain outside this run. No maintainer acceptance or authorship credit is asserted.

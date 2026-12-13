@@ -6,7 +6,9 @@ function handleTool(ctx,input,name,args) {
   if (name==='pricewatch.offers.list') {
     const filtered=input.offers.filter(o=>(!args.product_family_id || o.product_family_id===args.product_family_id) &&
       c.instant(c.offerState(input,o.offer_episode_id).published_at)<=c.instant(now) && (args.include_inactive || c.offerStatus(input,o,now)==='available'));
-    const p=c.page(filtered,args.offset,args.limit);return {data:input,result:{as_of:now,items:p.items.map(o=>c.offerView(input,o,now)),next_offset:p.next}};
+    const prior=args.include_inactive?require('./observations.cjs').archived(input,now,args.product_family_id):[];
+    const p=c.page(filtered.concat(prior),args.offset,args.limit);
+    return {data:input,result:{as_of:now,items:p.items.map(o=>o.effective_status?o:c.offerView(input,o,now)),next_offset:p.next}};
   }
   if (name==='pricewatch.watch.list') {
     const p=c.page(input.watches,args.offset,args.limit);return {data:input,result:{as_of:now,items:p.items.map(w=>c.watchView(input,w,now)),next_offset:p.next}};

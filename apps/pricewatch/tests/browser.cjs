@@ -1,0 +1,515 @@
+'use strict';
+
+// Run from a checkout with Playwright installed. Two temporary App instances isolate the
+// writable sandbox and the restricted scenario. No real account or checkout is involved.
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+const app = 'pricewatch';
+const product = '3017620422003';
+const directory = path.resolve(__dirname, '..');
+const runtime = fs.realpathSync(process.env.PALE_RUNTIME_ROOT || path.resolve('runtime'));
+const {prepare} = require(path.join(runtime, 'prepare.cjs'));
+const {Client} = require(path.join(runtime, 'client.cjs'));
+const {start} = require(path.join(runtime, 'web/server.cjs'));
+const out = path.resolve(process.argv[2] || '.artifacts/pricewatch-browser');
+const desktop = {width: 1280, height: 900};
+const mobile = {width: 390, height: 844};
+const report = {
+  passed: false, checks: [], steps: [], receipts: [], unexpected: [], runs: [],
+  tested_at_utc: new Date().toISOString(),
+  app_version: require('../app.json').version,
+  runtime_version: require(path.join(runtime, 'package.json')).version,
+  node: process.version, playwright: require('playwright/package.json').version,
+  timezone: 'Europe/Paris', product
+};
+
+function check(label, pass) {
+  assert.ok(pass, label);
+  report.checks.push(label);
+}
+
+function urlPath(url) {
+  try { return new URL(url).pathname; } catch { return 'unavailable'; }
+}
+
+// Navigate and use controls through the real page. All assertions on App persistence use
+// an independent stdio client or the separately initialized Infra process.
+async function exercise(browser, prepared, profile) {
+  const stateDir = path.join(prepared.root, 'state');
+  const {registry} = prepared;
+  const run = 'browser-' + profile;
+  const host = await start({app, registry, stateDir, run, profile});
+  const agent = new Client(app, 'agent', run, stateDir, 'pricewatch-readback', {registry});
+  const infra = new Client(app, 'infra', run, stateDir, 'pricewatch-events', {registry});
+  let context;
+  try {
+    await Promise.all([agent.initialize(), infra.initialize()]);
+    const snapshot = () => infra.call('env.snapshot', {});
+    const before = await snapshot();
+    check(profile + ' profile selected on an isolated instance', before.snapshot.profile === profile);
+    report.runs.push({run, profile, account:before.snapshot.data.account_id,
+      virtual_now:before.snapshot.virtual_now,version:before.version});
+    context = await browser.newContext({viewport: desktop, timezoneId: report.timezone, locale: 'en-US'});
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', e => report.unexpected.push('Page error: ' + e.name));
+    page.on('console', msg => {
+      if (msg.type() === 'error') report.unexpected.push('Console error in ' + urlPath(msg.location().url));
+    });
+    page.on('requestfailed', request => {
+      report.unexpected.push('Request failed: ' + request.method() + ' ' + urlPath(request.url()));
+    });
+    page.on('response', r => {
+      if (r.status() >= 400) report.unexpected.push('Unexpected HTTP ' + r.status() + ' at ' + urlPath(r.url()));
+    });
+    // Block any third-party request and record it. App assets must be local.
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin === host.url) return route.continue();
+      report.unexpected.push('External request attempted');
+      return route.abort();
+    });
+    const by = id => page.getByTestId(id).first();
+    const ready = async (route, control) => {
+      if (route) await page.waitForFunction(hash => location.hash === '#/' + hash &&
+        document.querySelector('main')?.dataset.route === hash, route);
+      await page.locator('main[data-ready="true"]').waitFor();
+      if (control) await by(control).waitFor();
+      await page.evaluate(async () => {
+        await Promise.all([...document.images].filter(img => img.loading!=='lazy').map(img=>img.decode()));
+      });
+    };
+    async function click(id, route, control) {
+      await by(id).click();
+      await ready(route, control);
+    }
+    // Check a cold visit after leaving the app, not just a hash change on an open page.
+    async function reopen(route, control) {
+      await page.goto('about:blank');
+      await page.goto(host.url + '/#/' + route);
+      await ready(route,control);
+      await page.reload();
+      await ready(route,control);
+      check('Direct link and reload open ' + route, true);
+    }
+    async function shot(name, action, expected) {
+      const route = new URL(page.url()).hash;
+      assert.ok(!route || /^#\/[a-zA-Z0-9%_.:?/-]*$/.test(route), 'Capture business routes only');
+      await page.evaluate(async () => {
+        // Pin the sticky masthead to the top of a full-document capture.
+        window.scrollTo({top:0, left:0, behavior:'instant'});
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await document.fonts.ready;
+        await Promise.all([...document.images].map(async img => {
+          if (img.loading === 'lazy' && !img.complete) return;
+          await img.decode();
+        }));
+      });
+      const dst = name + '.png';
+      const bytes = await page.screenshot({path: path.join(out, dst), fullPage: true, animations: 'disabled'});
+      report.steps.push({profile, route, action, expected, file: dst, viewport: page.viewportSize(),
+                         sha256: crypto.createHash('sha256').update(bytes).digest('hex')});
+    }
+    // The token is ephemeral and is used only to open a loopback session.
+    await page.goto(host.accessUrl);
+    await ready(null, 'product-' + product);
+    check('Access fragment cleared before ' + profile + ' evidence', !page.url().includes('#access='));
+
+    // APIRequestContext shares only this disposable browser context's cookies. No headers,
+    // session bodies or access URLs are recorded in the report.
+    const http = context.request;
+    const ops = (await (await http.get(host.url + '/api/tools')).json()).tools.map(t => t.name).sort();
+    const reads = ['pricewatch.offers.list', 'pricewatch.watch.get', 'pricewatch.watch.list'];
+    assert.deepEqual(ops, profile === 'sandbox' ? [...reads, 'pricewatch.watch.upsert'].sort() : reads.sort());
+    check(profile + ' discovers the expected business tools only', !ops.some(n => n.startsWith('env.')));
+    async function denied(name, args) {
+      const session = await http.get(host.url + '/session');
+      const reply = await http.post(host.url + '/api/call', {
+        headers: {'Origin': host.url, 'X-Pale-CSRF': (await session.json()).csrf},
+        data: {name, arguments: args}
+      });
+      check(profile + ' session forbids ' + name, reply.status() === 403 &&
+            (await reply.json()).error === 'Business operation not permitted');
+      report.receipts.push({profile, action: name, http: reply.status(), denied: true});
+    }
+    await denied('env.snapshot', {});
+    await denied('env.apply_event', {});
+
+    if (profile === 'scenario') {
+      await click('product-' + product, 'product/' + product, 'history');
+      const action = by('new-alert');
+      check('Read-only page hides or disables creation', !await action.isVisible() ||
+        await action.isDisabled() || await action.getAttribute('aria-disabled') === 'true');
+      await shot('19-read-only', 'Open the item in a read-only session', 'No enabled create action');
+      await reopen('alert/' + product);
+      check('Direct entry cannot bypass a read-only profile',
+        !await by('save').isVisible() && !await by('ceiling').isVisible());
+      await denied('pricewatch.watch.upsert', {watch_key:'denied-write',state:'active',
+        criteria:{product_family_id:product,variant_revision:'standard',pack_amount:400,pack_unit:'g',
+          quantity:1,allowed_seller_ids:['carrefour'],currency:'EUR',ceiling_minor:500},
+        expected_version:before.version,request_id:'denied-browser-test'});
+      const after = await snapshot();
+      assert.deepEqual(after.snapshot.data, before.snapshot.data);
+      assert.deepEqual(after.version, before.version);
+      check('Restricted profile did not write', true);
+      return;
+    }
+
+    const count = async () => (await snapshot()).snapshot.data.watches.length;
+    const originalCount = before.snapshot.data.watches.length;
+    const card = 'product-' + product;
+    const productRoute = 'product/' + product;
+    await shot('01-browse','Open the catalogue', 'Products show local, distinct photographs');
+    const displayed = await page.locator('main img.pack').evaluateAll(images => images.filter(
+      img => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0)
+      .map(img => new URL(img.currentSrc).pathname));
+    const catalog = require('../contribution/assets.catalog.json');
+    const photos = catalog.assets.filter(a=>a.roles.includes('catalog.product_image'));
+    assert.deepEqual(displayed.sort(),photos.map(a=>'/'+path.basename(a.storage.path)).sort());
+    check('Five distinct local product photos are displayed', new Set(displayed).size===5);
+    await reopen('browse',card);
+    await page.locator('#order').selectOption({index:1});
+    const prices = await page.locator('.grid .from').allTextContents();
+    const amounts = prices.map(price=>price.includes('From')?Number(price.replace(/[^0-9.]/g,'')):Infinity);
+    check('Price sort uses current eligible amounts first', amounts.length===5 &&
+      amounts[0]===3.90 && amounts.every((value,index)=>index===0 || amounts[index-1]<=value));
+    await page.locator('#order').selectOption({index:2});
+    const names = await page.locator('.grid h2').allTextContents();
+    check('Name sort lists Bonne Maman through Nutella',names[0].includes('Bonne Maman')&&names.at(-1).includes('Nutella'));
+    await page.locator('.chip[href="#/browse/Creamy"]').click();
+    await ready('browse/Creamy','product-3327272107259');
+    await page.waitForFunction(()=>document.querySelectorAll('.grid .tile').length===1);
+    check('Creamy filter selects one jar',!await by(card).isVisible());
+    await page.locator('.chip[href="#/browse"]').click();
+    await ready('browse',card);
+    await by('search').fill('unmatched');
+    await page.getByRole('button',{name:'Search',exact:true}).click();
+    await ready('browse/unmatched');
+    await page.getByText('Browse all spreads',{exact:true}).click();
+    await ready('browse',card);
+    check('An empty search has a working route back to the catalogue',true);
+    await by('search').fill('Nutella');
+    await by('search').press('Enter');
+    await ready('browse/Nutella',card);
+    await page.waitForFunction(()=>document.querySelectorAll('.grid .tile').length===1);
+    await reopen('browse/Nutella',card);
+    await ready(null, card);
+    check('Search excludes unrelated products', !await by('product-3327272107259').isVisible());
+    await shot('02-search','Search for Nutella', 'The 400 g jar is present');
+    await click(card, productRoute, 'history');
+    await page.locator('#offers').waitFor();
+    await reopen(productRoute,'history');
+    const offers = page.locator('#offers details.offer');
+    const first = offers.first();
+    await first.locator('summary').click();
+    await first.locator('.breakdown').waitFor();
+    const breakdown = await first.innerText();
+    check('First offer shows item price, shipping, tax, discount and source',
+      ['Item','Shipping','Tax','Discount','Price tag source'].every(s=>breakdown.includes(s)));
+    await shot('03-prices','Open the offer breakdown', 'Shop prices, terms and valid dates');
+    await first.locator('summary').click();
+    const n = await offers.count();
+    await page.locator('#more').click();
+    check('Load more adds historical observations', await offers.count()>n);
+    await page.locator('#shop').selectOption('carrefour');
+    check('Merchant filter restricts rows to Carrefour', (await offers.count())>0 &&
+      (await page.locator('#offers .merchant b').allTextContents()).every(name=>name==='Carrefour'));
+    await page.locator('#shop').selectOption('');
+    await page.locator('#scope').selectOption({index:1});
+    check('Current-price filter returns eligible Nutella', await offers.count()===1 &&
+          (await first.innerText()).includes('€4.05'));
+    await page.locator('#scope').selectOption({index:0});
+    await page.locator('#sort').selectOption({index:1});
+    const sorted = await page.locator('#offers .quote b').allTextContents();
+    const nums = sorted.map(price=>Number(price.replace(/[^0-9.]/g,'')));
+    check('Merchant quotes sort by price', nums.length>1 && nums.every((v,j)=>j===0||nums[j-1]<=v));
+    await click('about','about/'+product,'prices');
+    await page.locator('#body a[href="#/sources"]').waitFor();
+    await reopen('about/'+product,'prices');
+    await page.locator('#body a[href="#/sources"]').click();
+    await ready('sources');
+    await page.locator('main a[href*="creativecommons.org"]').first().waitFor();
+    await reopen('sources');
+    check('Product details link to photo credits, five product records and the license',
+      await page.locator('main a[href*="creativecommons.org/licenses/by-sa/"]').count()===1 &&
+      await page.locator('main a[href*="world.openfoodfacts.org/product/"]').count()===photos.length);
+    await page.locator('header .explore').click();
+    await ready('browse',card);
+    await click('product-3327272107259','product/3327272107259','history');
+    await page.locator('#offers').waitFor();
+    await page.locator('#scope').selectOption({index:2});
+    const gated = offers.filter({hasText:'Members only'}).first();
+    await gated.locator('summary').click();
+    const gatedText = await gated.innerText();
+    check('Loyalty tag excludes the price and reports unknown savings',
+      gatedText.includes('amount unavailable') && gatedText.includes('Excluded from matches') &&
+      !gatedText.includes('Discount €0.00'));
+    const multi = offers.filter({hasText:'Multi-buy'}).first();
+    await multi.locator('summary').click();
+    const multiText = await multi.innerText();
+    check('Multi-buy price is conditional per jar, excluded for a single jar',
+      multiText.includes('Per jar with multi-buy') && multiText.includes('Excluded from matches'));
+    await shot('03a-conditional','Inspect loyalty and multi-buy labels','Both require conditions and cannot trigger the single-jar watch');
+    await page.locator('header .explore').click();
+    await ready('browse',card);
+    await click(card,productRoute,'history');
+    await click('about','about/'+product,'prices');
+    await page.locator('#body a[href="#/sources"]').waitFor();
+    await click('prices',productRoute,'history');
+    await page.locator('#offers').waitFor();
+    await click('history','history/' + product,'prices');
+    await page.locator('#offers').waitFor({state:'detached'});
+    // Derive expected chart day counts from the published observations independently of the GUI.
+    const quotes = require('../data/market.json').quotes.filter(q=>q.gtin===product);
+    const days = rows => new Set(rows.map(q=>q.date)).size;
+    const dayLabel = rows => days(rows)+' observed days';
+    const stats = page.locator('#stats');
+    const chart = page.locator('#graph canvas');
+    const selected = page.locator('#selected p strong').first();
+    await chart.waitFor();
+    for (const months of [6,12,24,0]) {
+      const range = page.locator('[data-range="'+months+'"]');
+      await range.click();
+      const cutoff = new Date(before.snapshot.virtual_now);
+      cutoff.setUTCMonth(cutoff.getUTCMonth()-months);
+      const rows = quotes.filter(q=>!months || Date.parse(q.date+'T12:00:00Z')>=cutoff.getTime());
+      check('History range agrees with observation dates for '+(months||'all')+' months',
+        (await range.getAttribute('aria-pressed'))==='true' && (await stats.innerText()).includes(dayLabel(rows)));
+    }
+    const last = await selected.textContent();
+    await chart.press('ArrowLeft');
+    check('ArrowLeft selects the previous observed day',await selected.textContent()!==last);
+    await chart.press('ArrowRight');
+    check('ArrowRight selects the most recent day again',await selected.textContent()===last);
+    await chart.click({position:{x:6,y:40}});
+    check('Clicking the first chart point shows an earlier observation',await selected.textContent()!==last);
+    await page.locator('#selected summary').click();
+    await page.locator('#selected .breakdown').waitFor();
+    check('Selected history tab displays its own heading and chart',
+      await page.getByRole('heading',{name:'Price history',exact:true}).isVisible() && await chart.isVisible());
+    await page.setViewportSize({width:1200,height:900});
+    await page.setViewportSize(desktop);
+    check('Price details stay expanded after a chart resize',
+      await page.locator('#selected .breakdown').isVisible());
+    await shot('04-history','Inspect the earliest observation on the chart', 'The source and store terms are visible');
+    await page.locator('#shop').selectOption('carrefour');
+    check('History filtered by shop agrees with the published prices', (await stats.innerText())
+      .includes(dayLabel(quotes.filter(q=>q.seller_id==='carrefour'))));
+    await page.locator('#shop').selectOption('');
+    await page.locator('[data-range="3"]').click();
+    await page.goBack();
+    await ready(productRoute,'history');
+    await page.locator('#offers').waitFor();
+    await page.goForward();
+    await ready('history/' + product,'prices');
+    await page.locator('#offers').waitFor({state:'detached'});
+    await reopen('history/'+product,'prices');
+    await click('prices',productRoute,'new-alert');
+    await page.locator('#offers').waitFor();
+    check('Back, Forward and the Prices control preserve the product', true);
+    await click('new-alert','alert/' + product,'ceiling');
+    await reopen('alert/'+product,'ceiling');
+    await by('ceiling').fill('-1');
+    if (await by('save').isEnabled()) await by('save').click();
+    await page.waitForFunction(() => {
+      const f=document.querySelector('[data-testid="ceiling"]');
+      const e=document.querySelector('[data-testid="error"]');
+      const b=document.querySelector('[data-testid="save"]');
+      return f && (!f.validity.valid || b?.disabled || (e?.getClientRects().length && e.textContent.trim()));
+    });
+    check('Negative amount has no business effect', await count() === originalCount);
+    await shot('05-invalid','Enter a negative target', 'The form cannot create a watch');
+    await by('ceiling').fill('5.00');
+    for(const input of await page.locator('input[name="merchant"]').all()) await input.uncheck();
+    await by('save').click();
+    check('No shops selected shows a validation error without writing',
+      (await by('error').innerText()).includes('Select at least one shop') && await count()===originalCount);
+    await page.getByText('Cancel',{exact:true}).click();
+    await ready(productRoute,'new-alert');
+    await click('new-alert','alert/'+product,'ceiling');
+    await by('ceiling').fill('5.00');
+    await shot('06-create','Set a five-euro ceiling', 'One 400 g jar and all shops selected');
+    // Wait for the application response and retain only the non-secret business result.
+    async function submit(button, expectedStatus) {
+      const response = page.waitForResponse(r => {
+        const req=r.request();
+        return req.method()==='POST' && urlPath(r.url())==='/api/call' &&
+               req.postDataJSON()?.name==='pricewatch.watch.upsert';
+      });
+      const [r] = await Promise.all([response,by(button).click()]);
+      const result=await r.json();
+      check(button + ' returns ' + expectedStatus, result.status===expectedStatus);
+      report.receipts.push({profile, action:'pricewatch.watch.upsert', status:result.status,
+        version:result.version,watch_id:result.watch_id,watch_revision:result.watch_revision});
+      return result;
+    }
+    const created=await submit('save','committed');
+    const id=created.watch_id, detail='watch/'+id;
+    const readWatch=async () => {
+      const result=await agent.call('pricewatch.watch.get',{watch_id:id,limit:100});
+      assert.equal(result.status,'ok');
+      const w=result.watch;
+      report.receipts.push({profile,action:'pricewatch.watch.get',version:result.version,
+        watch_id:w.id,watch_revision:w.watch_revision,state:w.state,criteria:w.criteria,
+        active_candidates:w.available_candidate_count,history_entries:result.transitions.length});
+      return result;
+    };
+    const current = record => record.candidates.filter(c=>c.effective_status==='available_in_app');
+    const target = async value => {
+      await ready(detail,'target');
+      await page.waitForFunction(v=>document.querySelector('[data-testid="target"]')?.textContent
+        .replace(/\s/g,'').includes(v), value);
+    };
+    await target('€5.00');
+    const initial=await readWatch();
+    const criteria=initial.watch.criteria;
+    check('GUI creation persisted exactly once', created.created && await count()===originalCount+1);
+    assert.deepEqual(criteria,{product_family_id:product,variant_revision:'standard',pack_amount:400,pack_unit:'g',
+      quantity:1,allowed_seller_ids:['auchan','carrefour','leclerc'],currency:'EUR',ceiling_minor:500});
+    check('MCP confirms EUR 5 and the exact pack, sellers and amount', true);
+    check('The observed EUR 4.05 price qualifies', current(initial).some(c=>c.total_minor===405));
+    await by('candidate').waitFor();
+    await shot('07-created','Save the alert', 'The persisted watch shows its qualifying offer');
+    await click('watches','watches','watch-'+id);
+    await reopen('watches','watch-'+id);
+    await page.locator('#filter').selectOption('paused');
+    check('Paused-only filter hides the active alert',!await by('watch-'+id).isVisible());
+    await page.locator('#filter').selectOption('active');
+    check('Active-only filter finds the new alert',await by('watch-'+id).isVisible());
+    await page.locator('#filter').selectOption('');
+    await shot('08-watches','Open the watch list', 'The saved watch is linked');
+    await click('watch-'+id,detail,'target');
+    await reopen(detail,'target');
+    await target('€5.00');
+    check('Saved watch opens after reload and direct navigation', true);
+
+    await click('edit','edit/'+id,'ceiling');
+    await reopen('edit/'+id,'ceiling');
+    await page.locator('#variant').selectOption('3327272107259');
+    check('Changing the package updates the preview to 454 g',
+      (await page.locator('#itemHeading').innerText()).includes('454 g'));
+    await shot('09a-before-cancel','Select the 454 g alternative', 'Only the preview changes');
+    await page.getByText('Cancel',{exact:true}).click();
+    await target('€5.00');
+    await shot('09b-after-cancel','Cancel without saving','The original jar and target remain');
+    assert.deepEqual((await readWatch()).watch.criteria,criteria);
+    check('Cancelling the product change preserves the original alert',true);
+    await click('edit','edit/'+id,'ceiling');
+    await by('ceiling').fill('4.50');
+    await shot('09-edit','Lower the target to €4.50','The form still belongs to the saved watch');
+    await submit('save','committed');
+    await target('€4.50');
+    const edited=await readWatch();
+    check('Editing keeps the ID, increments the revision and changes the ceiling',
+      edited.watch.id===id && edited.watch.watch_revision===initial.watch.watch_revision+1 &&
+      edited.watch.criteria.ceiling_minor===450 && await count()===originalCount+1);
+    check('Previous candidates withdraw on a material edit',current(initial).every(old=>
+      edited.candidates.some(c=>c.id===old.id && c.effective_status==='withdrawn')));
+    await shot('10-edited','Save the new target','The same watch now has the new price and prior history');
+
+    await click('pause','pause/'+id,'confirm');
+    await reopen('pause/'+id,'confirm');
+    await shot('11-pause','Open pause confirmation','Review the watch before pausing');
+    await submit('confirm','committed');
+    await ready(detail,'resume');
+    const paused=await readWatch();
+    check('Pause withdraws offers while retaining history', paused.watch.state==='paused' && !current(paused).length &&
+      current(edited).length>0 && current(edited).every(old=>paused.candidates.some(c=>c.id===old.id && c.effective_status==='withdrawn')));
+    check('Paused page has no active offer rows', !await by('candidate').isVisible());
+    await shot('12-paused','Confirm pause','The watch can resume and its old offers are inactive');
+    await click('resume','resume/'+id,'confirm');
+    await reopen('resume/'+id,'confirm');
+    await shot('13-resume','Open resume confirmation','The updated ceiling remains visible');
+    await submit('confirm','committed');
+    await ready(detail,'pause');
+    const resumed=await readWatch();
+    check('Resume opens a fresh activation and preserves past candidates',
+      resumed.watch.activation_id!==edited.watch.activation_id && resumed.watch.watch_revision===edited.watch.watch_revision &&
+      current(resumed).length>0 && current(resumed).every(c=>!paused.candidates.some(old=>old.id===c.id)));
+    await shot('14-resumed','Confirm resume','Current offers appear under a new activation');
+
+    await click('edit','edit/'+id,'ceiling');
+    await by('ceiling').fill('4.75');
+    const outside=await agent.call('pricewatch.watch.upsert',{watch_key:resumed.watch.watch_key,
+      state:'active',criteria:{...criteria,ceiling_minor:490},expected_version:resumed.version,request_id:'qa-other-tab'});
+    check('Independent MCP client updates the same watch',outside.status==='committed' && outside.watch_id===id);
+    report.receipts.push({profile,action:'external MCP change',version:outside.version,watch_id:id,ceiling_minor:490});
+    await submit('save','stale_version');
+    await by('error').waitFor();
+    check('Stale form cannot overwrite the MCP update',(await readWatch()).watch.criteria.ceiling_minor===490);
+    await shot('15-stale','Save the old form after an independent update','Conflict visible. The €4.90 target is preserved');
+    await by('refresh').click();
+    await page.waitForFunction(()=>!document.querySelector('[data-testid="error"]')?.getClientRects().length &&
+      (Number(document.querySelector('[data-testid="ceiling"]')?.value)===4.9 ||
+       document.querySelector('[data-testid="target"]')?.textContent.replace(/\s/g,'').includes('€4.90')));
+    await page.goto(host.url+'/#/'+detail);
+    await target('€4.90');
+    await page.reload();
+    await target('€4.90');
+    await shot('16-external-edit','Refresh the conflict and reload the watch','The independently saved €4.90 target is visible');
+
+    // This deliberately new quotation is test input, separate from the observed price dataset.
+    const prior=await snapshot();
+    const at=prior.snapshot.virtual_now;
+    const event={event_id:'test-browser-price',at,operation:'offer.quote_upsert',payload:{
+      account_id:prior.snapshot.data.account_id,offer_episode_id:'browser-offer',product_family_id:product,
+      variant_revision:'standard',pack_amount:400,pack_unit:'g',quantity:1,seller_id:'carrefour',currency:'EUR',
+      item_total_minor:313,shipping_minor:0,tax_minor:0,eligible_discount_minor:0,
+      eligibility:'eligible',eligibility_source_id:'terms-carrefour',valid_from:at,
+      valid_until:new Date(Date.parse(at)+86400000).toISOString(),source_id:'browser-check',
+      product_url:'https://seller.example.invalid/demo',supersedes:[]}};
+    const released=await infra.call('env.apply_event',{event, expected_version:prior.version});
+    check('The independent Infra connection publishes the test quote',released.status==='committed');
+    report.receipts.push({profile,action:'env.apply_event',id:event.event_id,version:released.version,at,
+      offer:event.payload.offer_episode_id,total_minor:event.payload.item_total_minor});
+    await by('refresh').click();
+    await page.getByTestId('candidate').filter({hasText:/3[.,]13/}).first().waitFor();
+    check('A refreshed offer matches the independently committed candidate',current(await readWatch())
+      .some(c=>c.offer_episode_id===event.payload.offer_episode_id && c.total_minor===313));
+    await shot('17-market-refresh','Refresh after an independent €3.13 fixture update','The new offer is available in this watch');
+    await page.setViewportSize(mobile);
+    await ready(detail,'target');
+    check('The mobile detail view fits the viewport',await page.evaluate(()=>
+      document.documentElement.scrollWidth<=window.innerWidth+1));
+    await shot('18-mobile','Inspect the same watch on a phone-sized screen','Content fits the viewport');
+    const reset=await infra.call('env.reset',{expected_version:(await snapshot()).version,profile});
+    assert.equal(reset.status,'ready');
+    const restored=await snapshot();
+    assert.deepEqual(restored.snapshot.data,before.snapshot.data);
+    check('Reset restores the initial business data and clock',restored.snapshot.virtual_now===before.snapshot.virtual_now);
+  } finally {
+    if (context) await context.close();
+    await Promise.allSettled([agent.close(),infra.close(),host.close()]);
+  }
+}
+
+async function run() {
+  fs.mkdirSync(out,{recursive:true});
+  const prepared=prepare(directory);
+  let browser;
+  try {
+    browser=await chromium.launch({channel:process.env.PALE_CHROME_CHANNEL || 'chrome',headless:true});
+    report.browser=browser.version();
+    for (const profile of ['sandbox','scenario']) await exercise(browser,prepared,profile);
+    check('No unexpected request, HTTP or JavaScript errors',report.unexpected.length===0);
+    report.passed=true;
+  } finally {
+    if(browser) await browser.close();
+    prepared.cleanup();
+    fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
+    console.log(JSON.stringify({passed:report.passed,checks:report.checks.length,screenshots:report.steps.length,
+      unexpected:report.unexpected}));
+  }
+}
+
+run().catch(e => {
+  // Never print Host access links or session values in a failure log.
+  const msg=String(e.message).split('\n')[0].replace(/https?:\/\/\S+/g,'[local URL]');
+  const frame=e.stack?.match(/browser\.cjs:\d+:\d+/)?.[0] || 'browser.cjs';
+  console.error(frame+' '+msg);
+  process.exitCode=1;
+});

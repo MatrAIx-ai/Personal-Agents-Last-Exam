@@ -1,0 +1,42 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "pricewatch-observations-only",
+  "version": "1.0.0",
+  "description": "Price and observation date only. The application keeps public product names and source links in its market data as requested in PR 221. No application seed or private history is scored here.",
+  "record_source_ids": [
+    "open-prices"
+  ],
+  "sources": [
+    {
+      "source_id": "open-prices",
+      "kind": "reused",
+      "description": "Open Prices by Open Food Facts contributors",
+      "uri": "https://huggingface.co/datasets/openfoodfacts/open-prices/resolve/d86ea0485ad98b3f620b955f98ebfd29a532ab5b/prices.parquet",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download the dated Parquet release",
+        "collected_at": "2026-12-12T22:05:35-06:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Preserve observation dates and convert exact EUR amounts to cents.",
+    "Omit product, business, location, proof and contributor identities."
+  ],
+  "expected_counts": {
+    "records": 228,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Statistical evidence only. Review the separate application seed."
+  }
+}

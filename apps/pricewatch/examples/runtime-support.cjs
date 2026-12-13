@@ -76,12 +76,15 @@ function driver({notes = false} = {}) {
   async function load(infra, data, {binding, now, policies} = {}) {
     const before = await snapshot(infra);
     const bundle = clone(before.snapshot.resources.bundle);
-    // These examples contain no assets. Supply an explicit synthetic bundle
+    // The small regression seeds contain no assets. Supply an explicit synthetic bundle
     // rather than claiming the old fixture record counts still describe it.
-    bundle.catalog.assets = []; bundle.blobs = {};
+    if (!data.products?.some(p=>p.photo)) {
+      bundle.catalog.assets = []; bundle.blobs = {};
+      if(before.snapshot.app_id==='pricewatch') bundle.dataset=clone(require('../fixtures/history-bundle.json').dataset);
+    }
     const app = before.snapshot.app_id;
     const plugin = require(path.join(prepared.root, 'apps', app, 'plugin.cjs'));
-    bundle.dataset.expected_counts = {records: plugin.records(data).length, assets: 0};
+    bundle.dataset.expected_counts = {records: plugin.records(data).length, assets: bundle.catalog.assets.length};
     const result = await call(infra, 'env.load_seed', {expected_version: before.version,
       request_id: 'load-' + (++sequence), data: clone(data), bundle,
       ...(binding ? {binding: clone(binding)} : {}), ...(policies ? {policies: clone(policies)} : {}),

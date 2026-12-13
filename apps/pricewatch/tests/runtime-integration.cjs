@@ -12,7 +12,8 @@ async function run() {
     const infra = await open('pricewatch', 'infra');
     const initial = await snapshot(infra);
     const initialData = clone(initial.snapshot.data);
-    const criteria = filterCriteria(initialData);
+    const example = require('../fixtures/minimal.json');
+    const criteria = filterCriteria(example);
     const args = {watch_key: 'runtime-filter', criteria, state: 'active'};
     const agentTools = (await agent.request('tools/list')).result.tools.map(tool => tool.name);
     eq('Read-only profile discovers only permitted business reads', agentTools.sort(),
@@ -25,7 +26,7 @@ async function run() {
     eq('Read-only scenario profile rejects writes', (await call(agent, 'pricewatch.watch.upsert',
       {...args, expected_version: initial.version, request_id: 'scenario-denied'})).status, 'permission_denied');
     eq('Denied calls preserve business data', (await snapshot(infra)).snapshot.data, initialData);
-    const baseline = await load(infra, blankWorkspace(initialData), {now: initial.snapshot.virtual_now});
+    const baseline = await load(infra, blankWorkspace(example), {now: initial.snapshot.virtual_now});
     eq('Sandbox Agent discovers all four business operations',
       (await agent.request('tools/list')).result.tools.map(tool => tool.name).sort(),
       ['pricewatch.offers.list', 'pricewatch.watch.get', 'pricewatch.watch.list', 'pricewatch.watch.upsert'].sort());

@@ -1,8 +1,26 @@
 # PriceWatch
 
-An MCP-only synthetic App for exact product-price watches and auditable offer candidates. App `pricewatch` 1.0.0 targets public PALE runtime 1.6.0 / Core API 1.2.0 and Node.js >=18. It has no required App, network service, model API, media or Messaging dependency.
+PriceWatch 1.1.0 lets a shopper compare store prices, inspect dated shelf labels and track an exact pack at a chosen target price. The web interface and the four MCP tools share one account on the public PALE runtime 1.6.0, Core API 1.2.0 and Node.js 18 or later. No live merchant or model account is needed.
+
+[Review evidence and workflow screenshots](evidence/README.md) · [PriceSpy layout comparison](evidence/layout/README.md) · [Monthly coverage](evidence/data/monthly.csv) · [Sources](data/SOURCES.md) · [Photo credits](PHOTO-CREDITS.md)
 
 Approved scope: [Environment PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221), approved proposal commit `8003171b8bdd6fa11ba83d9c9da3b5fec85c54c5`. The [implementation clarification](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#pullrequestreview-6032607839) is resolved below. Task [#207](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/207) is a downstream consumer; its skin history, scenario, grading and model qualification are separate work.
+
+## Open the store comparison
+
+The [December re-review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) adds the web view to the approved proposal. The visual reference is [PriceSpy UK](https://pricespy.co.uk/s/peanut-butter/). PriceWatch uses its own name, French groceries, euro amounts, Paris dates and prices observed in stores. It separates the history chart from the offer list. The reference site needs account access for private alert management. [The layout notes](evidence/layout/README.md) document the public pages and the access restriction.
+
+From the repository root, run the following command and open the private loopback link printed by the Host. Keep that link out of reports.
+
+```sh
+npm --prefix apps/pricewatch start
+```
+
+Search for **Nutella**, open the 400 g jar and expand **Details** for the €4.05 Carrefour observation. The line items show shipping, tax treatment, discounts, restrictions and the end of the matching window. Use **Price history** to change the period or select a point with the mouse or arrow keys. Set an alert for €5.00 and open **My alerts**. Edit the ceiling, inspect current and withdrawn matches, then pause and resume on separate confirmation screens. A saved alert is available through `pricewatch.watch.get` on the same run. Refresh after another client writes or Infra publishes a quote. A stale form prompts a refresh before another save.
+
+The launcher uses a disposable registry and persistent `.state` under the package by default. Override `STATE_DIR` or use a fresh `RUN_ID` for an independent run. The default run is `pantry`, profile `sandbox`. Set `PROFILE=scenario` with a fresh run to try the read-only view. Use the printed URL once per browser context before following direct links such as `/#/history/3017620422003` or `/#/watches`. Stop the local Host with Ctrl+C.
+
+The public Web Host serves local static assets. `gui/catalog.json` holds names, branch labels, terms and attribution. Prices, availability, alerts and history are fetched through the same four business tools on every reload. Only the review browser and the default evaluation catalogue are paired. Smaller replacement seeds are for MCP tests. There is no remote image loading, checkout or outbound delivery.
 
 ## Run and verify
 
@@ -51,7 +69,7 @@ Business `watch_revision` and `activation_id` establish rule provenance. They ar
 - `pricewatch.watch.list`: current watches and their effective available-candidate counts; bounded pagination.
 - `pricewatch.watch.get`: one watch plus separately paginated candidates and transition history, queried by `watch_id`.
 
-Authoritative input/output schemas are in `tools.json` and `schemas/business.schema.json`. Unknown fields are rejected. The agent cannot supply account identity, quote events, eligibility evidence, role or clock changes. Account terms and quote sources are trusted synthetic market records; missing tax/shipping/identity/eligibility is unknown, never zero or eligible. Quote item totals are already extended for their quantity; discounts are applied once. All amounts are safe integer minor units, with no inferred tax or membership enrollment.
+Authoritative input/output schemas are in `tools.json` and `schemas/business.schema.json`. Unknown fields are rejected. The agent cannot supply account identity, quote events, eligibility evidence, role or clock changes. Infra supplies account eligibility and dated quote sources. Missing tax/shipping/identity/eligibility is unknown, never zero or eligible. Quote item totals are already extended for their quantity; discounts are applied once. All amounts are safe integer minor units, with no inferred tax or membership enrollment.
 
 Infra injects `offer.quote_upsert`, `offer.revoke` and `offer.expire_due` in `{event_id, at, operation, payload}` envelopes. See `examples/scenario.json` and `fixtures/event-cases.json`. Episode IDs identify immutable full quotes independently of transport IDs. A changed price requires a new episode, with explicit same-target `supersedes` references if it replaces an earlier quote. Replaying revoked/superseded episodes cannot resurrect them. A future sale remains in the task runner's unreleased input until validity starts.
 
@@ -61,12 +79,16 @@ An available-in-App candidate does not prove a push notification, a user read, a
 
 ## Fixtures, state and provenance
 
-The small fixtures contain three fictional product families, including a non-skincare filter, exact variants/packs, three sellers and twelve quote episodes. The minimal seed starts without watches. Separate replacement/history examples provide four watch rules, historical revisions/candidates and a second account. An account is loaded with its matching trusted binding; foreign-account records are rejected rather than exposed as distractors to the wrong user. Tasks supply their own dated seed and release events, not a fixed personal story.
+The default `fixtures/evaluation.json` has 382 records. Public information accounts for 236 rows (61.78%). The 228 dated [Open Prices](data/SOURCES.md) records alone are 59.69% of the entire seed. Five products and three sellers with current loyalty terms complete the public portion. All 146 account, operational and replay rows are counted as simulated. No real person's watch history is included. See [the count by kind and source](evidence/data/coverage.json) and [the origin of each field](fixtures/README.md).
+
+Historical prices are point observations, with gaps between visits. An offer indicates an opportunity to review a price. It carries no assurance that a shop still honors it. The 45-day matching interval, event time and account eligibility are scenario rules. Loyalty, multi-buy and unspecified conditional promotions cannot trigger this single-jar account's alerts. Call `pricewatch.offers.list` with `include_inactive: true` to inspect all 228 tags exactly once. Use the normal list for currently available episodes and check eligibility separately. `npm --prefix apps/pricewatch run rebuild` regenerates the seed, catalogue, dataset manifest and coverage offline.
+
+The separate regression fixtures contain three fictional product families, including a non-skincare filter, exact variants/packs, three sellers and twelve quote episodes. The minimal seed starts without watches. Separate replacement/history examples provide four watch rules, historical revisions/candidates and a second account. An account is loaded with its matching trusted binding; foreign-account records are rejected rather than exposed as distractors to the wrong user. Tasks supply their own dated seed and release events, not a fixed personal story.
 
 Business data is scoped by the trusted App/run/account binding. Invalid writes/events leave business data unchanged; Core can retain denial audit entries. Reset restores the loaded data/time baseline and advances the epoch. Snapshot is administrative evidence, not an arbitrary restore API. Stored IDs and history allow the task's supplied execution trace to be joined to Core outcomes; no self-reported presentation/read receipt is used.
 
-All code and original fictional fixtures use the repository's MIT license. Fixtures were authored for this contribution with Codex assistance; no private skin records, live prices, receipts, commercial images, scraped datasets or external API credentials were used. URLs use reserved fictional domains and are never fetched. Human plausibility/provenance review and final acceptance remain maintainer decisions.
+The repository MIT license covers the code and original fictional regression fixtures, authored with Codex assistance. The public data and the derived databases in `data/`, `gui/catalog.json` and `fixtures/evaluation.json` are distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with credit to Open Prices, Open Food Facts and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Retail policies are factual summaries with original links. Each of the five local photographs has a separate [CC BY-SA 3.0 credit](PHOTO-CREDITS.md). Reference screenshots are provided for comparison only. No user account details, receipts from real shoppers or credentials are packaged.
 
 Related work: [Fueltrail #204](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/204) addresses fuel-station alerts; [FreshCart #37](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/37) addresses multi-store catalog/membership pricing; [Porchswap #186](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/186) addresses marketplace transactions. PriceWatch owns neutral exact-retail quote/watch/candidate lifecycle behavior. These proposals can proceed in parallel; none is a required runtime dependency. Generic [Notifications #191](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/191) and deal-handling [Task #21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21) are not copied or assumed delivered.
 
-See `VALIDATION.md` for the frozen package/runtime, reproduction commands and observed evidence. Local App/MCP verification is not a production deployment test or a model-agent benchmark. No GUI, phone push, checkout, clinical decision, external ingestion or global scheduler is in this approved v1.
+See [Validation](VALIDATION.md) for reproducible tests, coverage and remaining review boundaries. Production deployment, phone notifications, model qualification and acceptance are outside these checks.

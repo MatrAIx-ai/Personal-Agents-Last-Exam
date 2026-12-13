@@ -1,0 +1,677 @@
+{
+  "passed": true,
+  "checks": [
+    "sandbox profile selected on an isolated instance",
+    "Access fragment cleared before sandbox evidence",
+    "sandbox discovers the expected business tools only",
+    "sandbox session forbids env.snapshot",
+    "sandbox session forbids env.apply_event",
+    "Five distinct local product photos are displayed",
+    "Direct link and reload open browse",
+    "Price sort uses current eligible amounts first",
+    "Name sort lists Bonne Maman through Nutella",
+    "Creamy filter selects one jar",
+    "An empty search has a working route back to the catalogue",
+    "Direct link and reload open browse/Nutella",
+    "Search excludes unrelated products",
+    "Direct link and reload open product/3017620422003",
+    "First offer shows item price, shipping, tax, discount and source",
+    "Load more adds historical observations",
+    "Merchant filter restricts rows to Carrefour",
+    "Current-price filter returns eligible Nutella",
+    "Merchant quotes sort by price",
+    "Direct link and reload open about/3017620422003",
+    "Direct link and reload open sources",
+    "Product details link to photo credits, five product records and the license",
+    "Loyalty tag excludes the price and reports unknown savings",
+    "Multi-buy price is conditional per jar, excluded for a single jar",
+    "History range agrees with observation dates for 6 months",
+    "History range agrees with observation dates for 12 months",
+    "History range agrees with observation dates for 24 months",
+    "History range agrees with observation dates for all months",
+    "ArrowLeft selects the previous observed day",
+    "ArrowRight selects the most recent day again",
+    "Clicking the first chart point shows an earlier observation",
+    "Selected history tab displays its own heading and chart",
+    "Price details stay expanded after a chart resize",
+    "History filtered by shop agrees with the published prices",
+    "Direct link and reload open history/3017620422003",
+    "Back, Forward and the Prices control preserve the product",
+    "Direct link and reload open alert/3017620422003",
+    "Negative amount has no business effect",
+    "No shops selected shows a validation error without writing",
+    "save returns committed",
+    "GUI creation persisted exactly once",
+    "MCP confirms EUR 5 and the exact pack, sellers and amount",
+    "The observed EUR 4.05 price qualifies",
+    "Direct link and reload open watches",
+    "Paused-only filter hides the active alert",
+    "Active-only filter finds the new alert",
+    "Direct link and reload open watch/pw-watch-44",
+    "Saved watch opens after reload and direct navigation",
+    "Direct link and reload open edit/pw-watch-44",
+    "Changing the package updates the preview to 454 g",
+    "Cancelling the product change preserves the original alert",
+    "save returns committed",
+    "Editing keeps the ID, increments the revision and changes the ceiling",
+    "Previous candidates withdraw on a material edit",
+    "Direct link and reload open pause/pw-watch-44",
+    "confirm returns committed",
+    "Pause withdraws offers while retaining history",
+    "Paused page has no active offer rows",
+    "Direct link and reload open resume/pw-watch-44",
+    "confirm returns committed",
+    "Resume opens a fresh activation and preserves past candidates",
+    "Independent MCP client updates the same watch",
+    "save returns stale_version",
+    "Stale form cannot overwrite the MCP update",
+    "The independent Infra connection publishes the test quote",
+    "A refreshed offer matches the independently committed candidate",
+    "The mobile detail view fits the viewport",
+    "Reset restores the initial business data and clock",
+    "scenario profile selected on an isolated instance",
+    "Access fragment cleared before scenario evidence",
+    "scenario discovers the expected business tools only",
+    "scenario session forbids env.snapshot",
+    "scenario session forbids env.apply_event",
+    "Read-only page hides or disables creation",
+    "Direct link and reload open alert/3017620422003",
+    "Direct entry cannot bypass a read-only profile",
+    "scenario session forbids pricewatch.watch.upsert",
+    "Restricted profile did not write",
+    "No unexpected request, HTTP or JavaScript errors"
+  ],
+  "steps": [
+    {
+      "profile": "sandbox",
+      "route": "#/browse",
+      "action": "Open the catalogue",
+      "expected": "Products show local, distinct photographs",
+      "file": "01-browse.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "1e98b9c635394b9f50d0b6eb8581724631f009d1625eca40ebb483fdbd48ada3"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/browse/Nutella",
+      "action": "Search for Nutella",
+      "expected": "The 400 g jar is present",
+      "file": "02-search.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "81dbcc6cf6e2f8cf410cf704f5beb175873b1e0e3e9ff2593b0524d54bcf0ed3"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/product/3017620422003",
+      "action": "Open the offer breakdown",
+      "expected": "Shop prices, terms and valid dates",
+      "file": "03-prices.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "5ed0b59a95fd8109b0f95f8d70a9ac65f5e8b11537943d0fdadde6ff76d1f27c"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/product/3327272107259",
+      "action": "Inspect loyalty and multi-buy labels",
+      "expected": "Both require conditions and cannot trigger the single-jar watch",
+      "file": "03a-conditional.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "345ab9922612f2316deed19b08463c35e4eb9e6d6e585e96a69de2ed9e5e5948"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/history/3017620422003",
+      "action": "Inspect the earliest observation on the chart",
+      "expected": "The source and store terms are visible",
+      "file": "04-history.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "86a9c0da0afe5ab1ca266db6793a45c3f93d53cf1cbfcce0b83a2021586d5c5f"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/alert/3017620422003",
+      "action": "Enter a negative target",
+      "expected": "The form cannot create a watch",
+      "file": "05-invalid.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "621b709cbf6332cec31ff66b0b67a0cfc3273b78b773329a41bf2e78be3414b3"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/alert/3017620422003",
+      "action": "Set a five-euro ceiling",
+      "expected": "One 400 g jar and all shops selected",
+      "file": "06-create.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "440d27c6a780286437bcaef9a0c36fb035375fe7871997c694176a78e436847e"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Save the alert",
+      "expected": "The persisted watch shows its qualifying offer",
+      "file": "07-created.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "079e2998b65e4d246b875c6824d9a7a0ad9f209e387b1d52891a0c859013f166"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watches",
+      "action": "Open the watch list",
+      "expected": "The saved watch is linked",
+      "file": "08-watches.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "6fb7fa4f5e02ef67f102b5645e421785f0dc513df269d99d8fac7c72b0f938fe"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/edit/pw-watch-44",
+      "action": "Select the 454 g alternative",
+      "expected": "Only the preview changes",
+      "file": "09a-before-cancel.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "ce9b2dbe847433c1364f10ae6e86dc27030130956712e8c613bd938324758c4e"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Cancel without saving",
+      "expected": "The original jar and target remain",
+      "file": "09b-after-cancel.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "079e2998b65e4d246b875c6824d9a7a0ad9f209e387b1d52891a0c859013f166"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/edit/pw-watch-44",
+      "action": "Lower the target to €4.50",
+      "expected": "The form still belongs to the saved watch",
+      "file": "09-edit.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "e45dbe1466dd2b8fd5e9da673deec8abf1d407fef4f90da38e5de56209d59c5b"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Save the new target",
+      "expected": "The same watch now has the new price and prior history",
+      "file": "10-edited.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "db4c845a6e1ed870a46f851f2e4d97e1209ba9f76d4a10f54609928c41faaca4"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/pause/pw-watch-44",
+      "action": "Open pause confirmation",
+      "expected": "Review the watch before pausing",
+      "file": "11-pause.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "4b0dc007526a2cca98e6b6b6cda6cc16346d42580c4e4908c53497fe2cab5cca"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Confirm pause",
+      "expected": "The watch can resume and its old offers are inactive",
+      "file": "12-paused.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "beb90b77d648ad1bbd23d75dd693e98fec0727e1380331fcd5623a053996f013"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/resume/pw-watch-44",
+      "action": "Open resume confirmation",
+      "expected": "The updated ceiling remains visible",
+      "file": "13-resume.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "eba3cf4a74710d0f7c793d9fc7c145e171480a8c3268916bebb0c44c44f0beeb"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Confirm resume",
+      "expected": "Current offers appear under a new activation",
+      "file": "14-resumed.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "e0189e305a467feb6656b755c813ecb772cdb163c3a466badef36b934597197b"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/edit/pw-watch-44",
+      "action": "Save the old form after an independent update",
+      "expected": "Conflict visible. The €4.90 target is preserved",
+      "file": "15-stale.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "ec73d142b5bbf575f3a37932a8c8a5723421a1b79be829c9b7a202f25b03f346"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Refresh the conflict and reload the watch",
+      "expected": "The independently saved €4.90 target is visible",
+      "file": "16-external-edit.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "28649a928048497d2d1cc86ecb4d2b06c64febe0e5b69f38261c70df75f36fd1"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Refresh after an independent €3.13 fixture update",
+      "expected": "The new offer is available in this watch",
+      "file": "17-market-refresh.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "ffc84fe66b9a7caf29c805f5957511b0586ea65c2814fc7820e5af075432a232"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-44",
+      "action": "Inspect the same watch on a phone-sized screen",
+      "expected": "Content fits the viewport",
+      "file": "18-mobile.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "0a06c4e7388b99981a483c159522865a3db4c3687557fff28b8868ca44ff2f37"
+    },
+    {
+      "profile": "scenario",
+      "route": "#/product/3017620422003",
+      "action": "Open the item in a read-only session",
+      "expected": "No enabled create action",
+      "file": "19-read-only.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "8c3491b53f10dd0426ac25311373682e3518e1c61483f8880f3a50267a4d3340"
+    }
+  ],
+  "receipts": [
+    {
+      "profile": "sandbox",
+      "action": "env.snapshot",
+      "http": 403,
+      "denied": true
+    },
+    {
+      "profile": "sandbox",
+      "action": "env.apply_event",
+      "http": 403,
+      "denied": true
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 1
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 1,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 500
+      },
+      "active_candidates": 1,
+      "history_entries": 2
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 1,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 500
+      },
+      "active_candidates": 1,
+      "history_entries": 2
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 450
+      },
+      "active_candidates": 1,
+      "history_entries": 5
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2,
+      "state": "paused",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 450
+      },
+      "active_candidates": 0,
+      "history_entries": 7
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "committed",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 450
+      },
+      "active_candidates": 1,
+      "history_entries": 9
+    },
+    {
+      "profile": "sandbox",
+      "action": "external MCP change",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "watch_id": "pw-watch-44",
+      "ceiling_minor": 490
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "stale_version",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 3,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 490
+      },
+      "active_candidates": 1,
+      "history_entries": 12
+    },
+    {
+      "profile": "sandbox",
+      "action": "env.apply_event",
+      "id": "test-browser-price",
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      },
+      "at": "2026-12-12T12:00:00.000Z",
+      "offer": "browser-offer",
+      "total_minor": 313
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 3,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 490
+      },
+      "active_candidates": 2,
+      "history_entries": 13
+    },
+    {
+      "profile": "scenario",
+      "action": "env.snapshot",
+      "http": 403,
+      "denied": true
+    },
+    {
+      "profile": "scenario",
+      "action": "env.apply_event",
+      "http": 403,
+      "denied": true
+    },
+    {
+      "profile": "scenario",
+      "action": "pricewatch.watch.upsert",
+      "http": 403,
+      "denied": true
+    }
+  ],
+  "unexpected": [],
+  "runs": [
+    {
+      "run": "browser-sandbox",
+      "profile": "sandbox",
+      "account": "account-a",
+      "virtual_now": "2026-12-12T12:00:00.000Z",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "run": "browser-scenario",
+      "profile": "scenario",
+      "account": "account-a",
+      "virtual_now": "2026-12-12T12:00:00.000Z",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    }
+  ],
+  "tested_at_utc": "2026-12-13T04:23:53.377Z",
+  "app_version": "1.1.0",
+  "runtime_version": "1.6.0",
+  "node": "v23.9.0",
+  "playwright": "1.56.1",
+  "timezone": "Europe/Paris",
+  "product": "3017620422003",
+  "browser": "158.0.8127.109"
+}

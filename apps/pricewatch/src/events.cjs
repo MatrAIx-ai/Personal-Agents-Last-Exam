@@ -9,6 +9,8 @@ function applyEvent(ctx,input,event) {
   if(prior){if(prior.fingerprint!==fingerprint)c.fail('idempotency_conflict','Conflicting event ID.');return c.copy(input);}
   const data=c.copy(input),payload=c.copy(event.payload);
   if(event.operation==='offer.quote_upsert') {
+    if(input.observations?.some(r=>'op-'+r.id===payload.offer_episode_id)&&!input.offers.some(q=>q.offer_episode_id===payload.offer_episode_id))
+      c.fail('idempotency_conflict','Archived price tag IDs cannot be reused.');
     payload.supersedes=[...new Set(payload.supersedes)].sort();c.checkOffer(data,payload);
     const existing=data.offers.find(o=>o.offer_episode_id===payload.offer_episode_id);
     if(existing) {

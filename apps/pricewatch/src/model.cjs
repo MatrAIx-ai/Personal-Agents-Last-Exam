@@ -1,5 +1,6 @@
 'use strict';
 const c=require('./common.cjs');
+const productId=p=>p.photo ? ['product',p.product_family_id,p.variant_revision,p.pack_amount,p.pack_unit].join(':') : 'product:'+c.productKey(p);
 const collections=['products','sellers','eligibility_sources','offers','offer_states','watches','candidates','transitions','event_receipts'];
 function validateSeed(ctx,data) {
   const bad=message=>c.fail('invalid_seed',message);
@@ -8,6 +9,7 @@ function validateSeed(ctx,data) {
   if(!Number.isSafeInteger(data.id_sequence)||data.id_sequence<1||collections.some(k=>!Array.isArray(data[k])))bad('Invalid business collections or ID sequence.');
   const unique=(items,key,label)=>{const seen=new Set();for(const item of items){const id=key(item);if(seen.has(id))bad('Duplicate '+label);seen.add(id);}};
   const time=(value,label)=>{const t=c.instant(value);if(!Number.isFinite(t)||t>now)bad('Invalid or unreleased '+label);return t;};
+  require('./observations.cjs').validate(data,now);
   unique(data.products,c.productKey,'catalog identity');unique(data.sellers,s=>s.seller_id,'seller');
   unique(data.eligibility_sources,s=>s.eligibility_source_id,'eligibility source');unique(data.offers,o=>o.offer_episode_id,'offer episode');
   unique(data.offer_states,s=>s.offer_episode_id,'quote state');unique(data.watches,w=>w.id,'watch ID');unique(data.watches,w=>w.watch_key,'watch key');
@@ -124,6 +126,9 @@ function validateSeed(ctx,data) {
     }else bad('Unknown historical event operation.');
   }
 }
-function records(data){return collections.flatMap(k=>data[k]);}
-function objects(data){return [...data.watches,...data.candidates,...data.transitions].map(x=>x.id).concat(data.offers.map(x=>'offer:'+x.offer_episode_id),data.products.map(x=>'product:'+c.productKey(x)),data.sellers.map(x=>'seller:'+x.seller_id),data.eligibility_sources.map(x=>'eligibility:'+x.eligibility_source_id));}
-module.exports={validateSeed,records,objects,references:()=>[]};
+function records(data){return collections.flatMap(k=>data[k]).concat(data.observations||[]);}
+function objects(data){return [...data.watches,...data.candidates,...data.transitions].map(x=>x.id).concat(data.offers.map(x=>'offer:'+x.offer_episode_id),data.products.map(productId),data.sellers.map(x=>'seller:'+x.seller_id),data.eligibility_sources.map(x=>'eligibility:'+x.eligibility_source_id));}
+function assetReferences(data){
+  return data.products.filter(p=>p.photo).map(p=>({object_type:'product',object_id:productId(p),asset_id:p.photo}));
+}
+module.exports={validateSeed,records,objects,assetReferences,references:()=>[]};
