@@ -75,6 +75,26 @@ test('search prices every payment method at the category in effect now and shows
   assert.equal(kyoto(f, '2027-10-20', '2027-10-21')['hotel-kyoto-gion'].category, 6);
 });
 
+test('search without a city lists every hotel by city, and reservations name their hotel and the program clock', () => {
+  const f = fixture();
+  const all = f.call('harbor.search', {check_in:'2027-10-16', check_out:'2027-10-18'});
+  assert.equal(all.city, undefined);
+  assert.deepEqual(all.hotels.map(h => h.hotel_id).sort(), f.data.hotels.map(h => h.id).sort());
+  assert.deepEqual(all.hotels.map(h => h.city), all.hotels.map(h => h.city).sort());
+  const kyotoOnly = f.call('harbor.search', {city:'Kyoto', check_in:'2027-10-16', check_out:'2027-10-18'});
+  assert.equal(kyotoOnly.city, 'Kyoto');
+  for (const h of kyotoOnly.hotels) assert.deepEqual(all.hotels.find(x => x.hotel_id === h.hotel_id), h);
+  const list = f.call('harbor.reservations', {});
+  assert.equal(list.as_of, f.ctx.virtual_now);
+  for (const r of list.items) {
+    const hotel = f.data.hotels.find(h => h.id === r.hotel_id);
+    assert.deepEqual(r.hotel, {name:hotel.name, city:hotel.city, timezone:hotel.timezone, today:require('../src/dates.cjs').localDate(f.ctx.virtual_now, hotel.timezone)});
+  }
+  const one = f.call('harbor.reservations', {id:list.items[0].id});
+  assert.deepEqual(one.item, list.items[0]);
+  assert.equal(one.as_of, f.ctx.virtual_now);
+});
+
 test('search shows blackout nights and which certificates fit (1 night, cap, last check-in date)', () => {
   const f = fixture();
   let hotels = kyoto(f, '2027-10-16', '2027-10-17');
@@ -431,14 +451,12 @@ test('optional diagnostics carry IDs only and cannot change business results', (
   assert.deepEqual(run(broken), off.data);
 });
 
-test('the Web page maps its actions to declared Agent tools', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8')
-    .replace(/^import .*$/m, 'const el=()=>null,date=String,tag=()=>null,textBlock=()=>null,metadata=()=>null,mount=()=>{};')
-    .replace('export const config', 'const config');
-  const config = new Function(source + '\nreturn config;')();
-  const tools = require('../tools.json').map(t => t.name);
-  for (const tool of [config.list, config.get, ...config.actions.map(a => a.tool)]) assert.ok(tools.includes(tool), tool);
-  assert.deepEqual(config.actions.find(a => a.tool === 'harbor.cancel').prefill({id:'res-3'}), {reservation_id:'res-3'});
+test('the site uses only declared tools', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
+  const names = require('../tools.json').map(t => t.name);
+  const used = new Set(source.match(/'harbor\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)));
+  assert.ok(used.size >= 6);
+  for (const name of used) assert.ok(names.includes(name), name);
 });
 
 test('reviewer renderer escapes untrusted content', () => {

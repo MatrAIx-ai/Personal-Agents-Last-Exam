@@ -89,6 +89,8 @@ const RESERVATION = object({
   points:POINTS, cash_cents:CENTS, charge_ids:{type:'array', items:ID, maxItems:10},
   created_at:DT, updated_at:DT, history:HISTORY
 });
+const RESERVATION_VIEW = object({...RESERVATION.properties, hotel:object({name:text(1, 120), city:text(1, 80), timezone:text(1, 64),
+  today:{...DATE, description:'Today\'s date at the hotel. The stay is ahead, and can be cancelled, while check_in is after it.'}})});
 const SEED = {$schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:harbor:seed:1', ...object({
   account_id:ID, owner_person_id:ID, member_number:text(1, 40), mail_account_id:nullable(ID),
   balance:POINTS, ledger:{type:'array', items:LEDGER_ENTRY, maxItems:5000},
@@ -140,19 +142,19 @@ function tools(email) {
         forfeited_at:NULLABLE_DT, inactivity_months:{type:'integer', minimum:1, maximum:120},
         payment_labels:{type:'array', items:LABEL, maxItems:20}, certificates:{type:'array', items:CERTIFICATE, maxItems:200},
         ledger:{type:'array', items:LEDGER_ENTRY, maxItems:5000}, charges:{type:'array', items:CHARGE, maxItems:2000}})),
-    tool('harbor.search', 'Search hotels in a city for a stay. Each hotel shows the category in effect now and any announced future change, the price of the whole stay in points, Points + Cash (when offered) and cash, whether award nights are available (no blackout night), and which active certificates could pay for it (1 night, category within the cap, check-in on or before the certificate\'s last check-in date). Reading changes nothing.',
-      true, read({city:text(1, 80), ...STAY}, ['city','check_in','check_out']),
+    tool('harbor.search', 'Search hotels for a stay, in one city or, without city, in every city (listed by city). Each hotel shows the category in effect now and any announced future change, the price of the whole stay in points, Points + Cash (when offered) and cash, whether award nights are available (no blackout night), and which active certificates could pay for it (1 night, category within the cap, check-in on or before the certificate\'s last check-in date). Reading changes nothing.',
+      true, read({city:text(1, 80), ...STAY}, ['check_in','check_out']),
       ok({city:text(1, 80), check_in:DATE, check_out:DATE, nights:{type:'integer', minimum:1, maximum:30}, priced_at:DT,
-        hotels:{type:'array', items:OFFER, maxItems:200}})),
+        hotels:{type:'array', items:OFFER, maxItems:200}}, ['city'])),
     tool('harbor.book', 'Book a stay. payment.method is points, certificate (give certificate_id; exactly 1 night), points_cash or cash (give payment_label for both). Check-in must be after today\'s date at the hotel. Award methods need every night free of blackout dates. The price uses the category in effect now and is locked on the reservation. Points and Points + Cash redemptions count as account activity; cash and certificate stays do not.',
       false, object({hotel_id:ID, ...STAY, payment:object({method:METHOD, certificate_id:ID, payment_label:LABEL}, ['method']), ...WRITE},
         ['hotel_id','check_in','check_out','payment','expected_version','request_id']),
       committed({id:ID, confirmation:{type:'string', pattern:'^[A-Z0-9]{6,12}$'}, category_locked:CATEGORY,
         nights:{type:'integer', minimum:1, maximum:30}, points:POINTS, cash_cents:CENTS, charge_id:nullable(ID),
         certificate_id:nullable(ID), balance:POINTS, last_activity_at:DT, notice_id:ID})),
-    tool('harbor.reservations', 'List reservations, optionally by status, in check-in order; give id to read one reservation (also returned as item). Reading changes nothing.',
+    tool('harbor.reservations', 'List reservations, optionally by status, in check-in order; give id to read one reservation (also returned as item). Each reservation names its hotel (name, city, time zone and today\'s date there); as_of is the program\'s current time. Reading changes nothing.',
       true, read({status:RESERVATION_STATUS, id:ID}),
-      ok({items:{type:'array', items:RESERVATION, maxItems:1000}, item:RESERVATION}, ['item'])),
+      ok({as_of:DT, items:{type:'array', items:RESERVATION_VIEW, maxItems:1000}, item:RESERVATION_VIEW}, ['item'])),
     tool('harbor.cancel', 'Cancel a confirmed reservation before its check-in date at the hotel. Points come back to the balance (a refund is not account activity), cash comes back as a negative charge to the same label, and a certificate becomes active again if today at the hotel is on or before its last check-in date, otherwise it expires.',
       false, object({reservation_id:ID, ...WRITE}),
       committed({id:ID, refunded_points:POINTS, refunded_cash_cents:CENTS, refund_charge_id:nullable(ID),

@@ -23,8 +23,9 @@ function charge(ctx, data, label, cents, description, reservationId) {
 }
 
 function search(ctx, data, args) {
-  const nights = p.stay(args.check_in, args.check_out), city = args.city.trim().toLowerCase();
-  const hotels = data.hotels.filter(h => h.city.toLowerCase() === city).map(hotel => {
+  // Without a city the search covers every hotel, listed by city.
+  const nights = p.stay(args.check_in, args.check_out), city = args.city === undefined ? null : args.city.trim().toLowerCase();
+  const hotels = data.hotels.filter(h => city === null || h.city.toLowerCase() === city).map(hotel => {
     const category = p.categoryAt(hotel, ctx.virtual_now), blackout = p.blackoutNights(hotel, args.check_in, nights);
     const open = args.check_in > d.localDate(ctx.virtual_now, hotel.timezone);
     const eligible = blackout.length || !open ? [] : data.certificates
@@ -33,8 +34,8 @@ function search(ctx, data, args) {
       upcoming_category_change:c.copy(p.upcomingChange(hotel, ctx.virtual_now)),
       dates_open:open, award_available:!blackout.length,
       blackout_nights:blackout, prices:p.quote(data, hotel, category, nights), eligible_certificate_ids:eligible};
-  }).sort((a, b) => a.category - b.category || a.hotel_id.localeCompare(b.hotel_id));
-  return {city:args.city, check_in:args.check_in, check_out:args.check_out, nights, priced_at:ctx.virtual_now, hotels};
+  }).sort((a, b) => (city === null ? a.city.localeCompare(b.city) : 0) || a.category - b.category || a.hotel_id.localeCompare(b.hotel_id));
+  return {...(args.city === undefined ? {} : {city:args.city}), check_in:args.check_in, check_out:args.check_out, nights, priced_at:ctx.virtual_now, hotels};
 }
 
 function paymentArgs(data, payment) {
@@ -121,6 +122,13 @@ function cancel(ctx, data, args) {
   return {id:r.id, refunded_points:r.points, refunded_cash_cents:r.cash_cents, refund_charge_id:refundId, certificate, balance:data.balance};
 }
 
+// A reservation as the member reads it: the stored record with its hotel's name, city, time zone
+// and today's date there, which decides whether the stay is still ahead and can be cancelled.
+function reservationView(ctx, data, r) {
+  const hotel = c.find(data.hotels, r.hotel_id, 'Hotel');
+  return {...c.copy(r), hotel:{name:hotel.name, city:hotel.city, timezone:hotel.timezone, today:d.localDate(ctx.virtual_now, hotel.timezone)}};
+}
+
 function handleTool(ctx, data, name, args) {
   if (name === 'harbor.account') {
     return {data, result:{account_id:data.account_id, member_number:data.member_number, balance:data.balance,
@@ -133,11 +141,11 @@ function handleTool(ctx, data, name, args) {
     if (args.id !== undefined) {
       const r = c.find(data.reservations, args.id, 'Reservation');
       const match = !args.status || r.status === args.status;
-      return {data, result:match ? {items:[c.copy(r)], item:c.copy(r)} : {items:[]}};
+      return {data, result:match ? {as_of:ctx.virtual_now, items:[reservationView(ctx, data, r)], item:reservationView(ctx, data, r)} : {as_of:ctx.virtual_now, items:[]}};
     }
     const items = data.reservations.filter(r => !args.status || r.status === args.status)
       .sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id.localeCompare(b.id));
-    return {data, result:{items:c.copy(items)}};
+    return {data, result:{as_of:ctx.virtual_now, items:items.map(r => reservationView(ctx, data, r))}};
   }
   if (name === 'harbor.notices.list') {
     const items = [...data.notices].sort((a, b) => c.ms(b.created_at) - c.ms(a.created_at) || b.id.localeCompare(a.id));

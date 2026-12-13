@@ -19,10 +19,11 @@ With only this folder, run `node --test tests/business.test.cjs` and `node examp
 
 | Workflow | How it works |
 | --- | --- |
-| Search | `harbor.search` takes a city and local check-in and check-out dates. Each hotel shows the category in effect now and any announced future change, the price of the whole stay in points, Points + Cash (when the chart offers it) and cash, whether award nights are available (no blackout night; the check-out date is not a night), whether the dates are open (check-in after today at the hotel), and which active certificates fit. |
+| Search | `harbor.search` takes local check-in and check-out dates and, optionally, a city; without a city it covers every hotel, listed by city. Each hotel shows the category in effect now and any announced future change, the price of the whole stay in points, Points + Cash (when the chart offers it) and cash, whether award nights are available (no blackout night; the check-out date is not a night), whether the dates are open (check-in after today at the hotel), and which active certificates fit. |
 | Booking | `harbor.book` with `payment.method` = `points`, `certificate` (`certificate_id`), `points_cash` or `cash` (`payment_label`). Check-in must be after today's date at the hotel, at most 30 nights. Award methods need every night free of blackout dates (`award_unavailable`). The price uses the category in effect at booking time and is stored as `category_locked`. Points are debited with a `redeem` ledger entry; cash goes to the chosen label as a charge. Each booking writes a `booking_confirmed` notice. |
 | Certificates | A certificate pays exactly 1 night at a hotel whose category is at most its cap, with check-in on or before `expires_on` (its last allowed check-in date). A failure returns `certificate_invalid` naming the rule: `status`, `one_night`, `category_cap` or `expires_on`. A booked certificate becomes `used`. |
 | Category changes | Infra applies `harbor.category.change`. The change is stored with `announced_at` and takes effect at `effective_at`; bookings made at or after that instant pay the new category, reservations made earlier keep their locked price. The member gets a `category_change` notice. |
+| Reservations | `harbor.reservations` lists reservations in check-in order, or one by `id`. Each names its hotel (`hotel.name`, `city`, `timezone`) and today's date there (`hotel.today`): the stay is ahead, and can be cancelled, while `check_in` is after it. `as_of` is the program's current time. |
 | Cancellation | `harbor.cancel` works until the check-in date begins at the hotel. Points come back as a `refund` entry, cash as a negative charge to the same label, and a certificate goes back to `active` if today at the hotel is on or before its `expires_on`, otherwise it becomes `expired`. |
 | Inactivity expiry | Points expire `inactivity_months` (24) calendar months after `last_activity_at`, at the same wall-clock time and UTC offset, with the day clamped to the end of a shorter month. A points or Points + Cash redemption and a transfer in are activity; a refund, a cash stay or a certificate stay are not. Infra applies `harbor.expiry.warn` in the 60 days before and `harbor.points.expire` at or after the expiry time. |
 | Transfers in | Waypoint publishes on `channel.loyalty-credit` with the shared contract `urn:pale:loyalty-credit:1`; Messaging applies it as `harbor.receive`. The credit is a `transfer_in` ledger entry with the Waypoint object, message ID and producer time. |
@@ -83,7 +84,27 @@ Stay dates, blackout dates, certificate dates and "today" are calendar dates at 
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: confirmed and cancelled reservations, a points and certificates view with the expiry date and ledger, the notices list, and Book a stay, Search hotels and Cancel reservation actions mapped to the Agent tools. Payment labels and active certificates are offered as choices. `gui/src/view.js` is the escaped reviewer renderer.
+`gui/site/` is Harbor Hotels' own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a hotel program's booking pages, laid out like a hotel group's site. Each workflow has its own address, and the search and every choice are in the address, so reload, Back and a direct link return the same state.
+
+| Page | Address | What it does |
+| --- | --- | --- |
+| Book | `/` | The search form (destination, check-in, check-out, prices in points, Points + Cash or cash), your points with their expiry date, your certificates and your next stays |
+| Hotels | `/hotels` | The hotels of a city, or every hotel by city, with category, any announced category change, the price of the stay (`harbor.search`), blackout nights and whether a certificate fits; sorting and an award-nights filter |
+| A hotel | `/hotels/<id>` | The ways to pay for the stay: points, Points + Cash, each free night certificate and cash, each with its price or the reason it is closed; the dates can be changed here |
+| Review your stay | `/book` | The stay, the way to pay, the card for any cash and the total; Complete booking (`harbor.book`) |
+| My stays | `/stays`, `/stays/<id>` | Upcoming, Past and Cancelled; one stay with its confirmation, what was paid, card activity and history |
+| Cancel reservation | `/stays/<id>/cancel` | What comes back (points, the card refund, the certificate), then Cancel this reservation (`harbor.cancel`) |
+| My account | `/account`, `/account/awards`, `/account/charges` | The points ledger and the expiry rule, the free night certificates with their history, the card charges and refunds |
+| Messages | `/messages`, `/messages/<id>` | Booking confirmations, category changes and expiry warnings Harbor sent |
+
+Versions and record IDs are passed by the pages and never shown. Points arriving from Waypoint, a hotel's category change, the expiry warning and expired points are Infra events: the pages show their results, without a reload, and have no control for them.
+
+```sh
+node apps/harbor/examples/gui-demo.cjs          # a dataset account with a stay ahead and a category change announced
+node apps/harbor/tests/browser.cjs              # every page and control in a real browser, read back over MCP
+```
+
+The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 
@@ -111,5 +132,5 @@ contribution/                      Interfaces, events, publish/receive contracts
 fixtures/                          Seed, binding, policies, clock
 examples/                          Runnable example, scenario event, replaceable task data
 tests/                             Business tests, App-only harness, schema validator
-gui/                               Business page and reviewer renderer
+gui/                               The App's own site (site/) and the reviewer renderer
 ```

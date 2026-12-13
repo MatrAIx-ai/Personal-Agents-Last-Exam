@@ -1568,6 +1568,7 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
 
 ```json
 {
+ "as_of": "2026-12-31T23:59:59-06:00",
  "items": [
   {
    "id": "res-1",
@@ -1595,7 +1596,13 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
      "at": "2024-12-10T14:56:00-05:00",
      "action": "booked"
     }
-   ]
+   ],
+   "hotel": {
+    "name": "Harbor New York Midtown",
+    "city": "New York",
+    "timezone": "America/New_York",
+    "today": "2027-01-01"
+   }
   },
   {
    "id": "res-2",
@@ -1623,7 +1630,13 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
      "at": "2024-12-22T17:15:00-05:00",
      "action": "booked"
     }
-   ]
+   ],
+   "hotel": {
+    "name": "Harbor New York Midtown",
+    "city": "New York",
+    "timezone": "America/New_York",
+    "today": "2027-01-01"
+   }
   },
   {
    "id": "res-3",
@@ -1649,7 +1662,13 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
      "at": "2024-12-24T21:16:00-05:00",
      "action": "booked"
     }
-   ]
+   ],
+   "hotel": {
+    "name": "Harbor New York Midtown",
+    "city": "New York",
+    "timezone": "America/New_York",
+    "today": "2027-01-01"
+   }
   },
   "… 56 more",
   {
@@ -1676,7 +1695,13 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
      "at": "2026-12-08T14:31:00-05:00",
      "action": "booked"
     }
-   ]
+   ],
+   "hotel": {
+    "name": "Harbor Minneapolis North Loop",
+    "city": "Minneapolis",
+    "timezone": "America/Chicago",
+    "today": "2026-12-31"
+   }
   },
   {
    "id": "res-61",
@@ -1702,7 +1727,13 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
      "at": "2026-12-09T23:17:00-05:00",
      "action": "booked"
     }
-   ]
+   ],
+   "hotel": {
+    "name": "Harbor Minneapolis North Loop",
+    "city": "Minneapolis",
+    "timezone": "America/Chicago",
+    "today": "2026-12-31"
+   }
   }
  ],
  "status": "ok"

@@ -1,20 +1,22 @@
-# Harbor Web App
+# Harbor Hotels Web App
 
-`index.html` and `src/app.js` own this App's interface. The shared `runtime/web/client.js` provides forms and the connection; `runtime/web/server.cjs` serves the page and forwards only permitted Agent MCP tools. `src/view.js` is the escaped reviewer renderer.
+`site/` is Harbor Hotels' own site: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `harbor.css` and `img/` (the logo, an interface icon drawn for this App). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
 
-From the repository root, with a registry that includes Harbor (the integrator's points registry):
+From the repository root:
 
 ```sh
-node runtime/web/server.cjs --app harbor --registry registry.points.json --run web-demo --profile sandbox
+node apps/harbor/examples/gui-demo.cjs --port 4573
 ```
 
-Open the access link the Host prints. Use `--profile scenario` on a fresh run for the read-only view.
+Open the access link it prints. It loads an account from the evaluation dataset through Core (see [`../examples/gui-demo.json`](../examples/gui-demo.json)), applies a hotel's announced category change as Infra and books one stay over the Agent's MCP tools, so the pages show that account's history with a stay ahead. `node runtime/web/server.cjs --app harbor --registry registry.points.json --run web-demo --profile sandbox` serves the same pages on the small shipped fixture; `--profile scenario` on a fresh run is the read-only view, where booking and cancelling are not offered.
 
-## Product interface
+## How the pages work
 
-- **Confirmed, Cancelled**: reservations with confirmation number, dates at the hotel, payment method, locked category, price and the label charged.
-- **Points & certificates**: balance, last activity, when points expire, any forfeiture, certificates with their cap and last check-in date, and the ledger.
-- **Notices**: booking confirmations, category changes and expiry warnings, newest first.
-- **Actions**: Search hotels (a read; results appear under the selected reservation), Book a stay (payment labels and active certificates are offered as choices), and Cancel reservation while it is confirmed.
-
-Transfers in, category changes and expiry are Infra events. The Host connects as the Agent, so the page shows their results but cannot trigger them. Only committed data comes from MCP; navigation and unfinished form text are transient UI state.
+- **One state.** Each page reads through the Agent's MCP tools: `harbor.account`, `harbor.reservations`, `harbor.search` and `harbor.notices.list`. The two writes are `harbor.book` and `harbor.cancel`. A write carries the version the page last read and a request ID; if something else changed the account first, the page reads again and sends the same request once more, so the answer shown is the business one.
+- **Addresses.** Every page has its own address (see the table in the [App README](../README.md#gui)) and the Host returns the site for any of them, so a reload, Back, Forward and a direct link open the same page in the same state. The destination, the dates, the way to pay, the card, filters and page numbers are in the address; nothing is kept in browser storage.
+- **Prices.** Every price is the one `harbor.search` returns for the stay: points, Points + Cash, cash, and which certificates fit. The pages only add the reason a way to pay is closed (too few points, a blackout night, or the certificate rule that fails), using the same rules the program applies when booking.
+- **Dates.** Stay dates are calendar dates at the hotel. Whether a stay is still ahead, and can be cancelled, comes from the hotel's own date in `harbor.reservations` (`hotel.today`), not from the viewer's clock.
+- **Changes from outside.** The pages read the account again every few seconds and when the window comes back into view, and redraw only when its version changed and nothing is being typed. Points arriving from Waypoint and a hotel's category change therefore appear without a reload.
+- **Refusals.** A way to pay that cannot work is closed with its reason before anything is sent. A refusal from the program (for example the points were spent elsewhere a moment before) is shown in its words, and the page then shows the current state.
+- **Pictures.** The pages carry no hotel photographs yet; see the validation notes.
+- **Checks.** [`../tests/browser.cjs`](../tests/browser.cjs) clicks through every page and control in a real browser on the dataset account, reads each result back over MCP, and fails on any script error or failed request.
