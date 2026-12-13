@@ -30,7 +30,10 @@ function seatRequests(requests, flightIds, passengerIds) {
 }
 
 function trip(data, b) {
-  return {...c.copy(b), flights:b.segments.map(id => inv.segmentView(inv.flight(data, id), b.cabin))};
+  // The flights a schedule change offers, once each, so a reader sees an alternative's times without searching.
+  const offered = b.change ? [...new Set(b.change.alternatives.flatMap(a => a.flight_ids))] : [];
+  return {...c.copy(b), flights:b.segments.map(id => inv.segmentView(inv.flight(data, id), b.cabin)),
+    alternative_flights:offered.filter(id => data.flights.some(f => f.id === id)).map(id => inv.segmentView(inv.flight(data, id), b.cabin))};
 }
 
 function book(ctx, data, args) {
@@ -199,11 +202,11 @@ function handleTool(ctx, data, name, args) {
   if (name === 'skyline.trips') {
     if (args.id !== undefined) {
       const one = trip(data, c.find(data.bookings, args.id, 'Booking'));
-      return {data, result:{trips:[one], trip:one}};
+      return {data, result:{as_of:ctx.virtual_now, trips:[one], trip:one}};
     }
     const trips = data.bookings.filter(b => !args.status || b.status === args.status).map(b => trip(data, b))
       .sort((a, b) => c.ms(a.flights[0].departs_at) - c.ms(b.flights[0].departs_at) || a.id.localeCompare(b.id));
-    return {data, result:{trips}};
+    return {data, result:{as_of:ctx.virtual_now, trips}};
   }
   if (name === 'skyline.notices.list') return {data, result:{notices:c.copy(data.notices)}};
   if (name === 'skyline.notices.outbound') return {data, result:{message:notices.outbound(data, c.find(data.notices, args.id, 'Notice'))}};

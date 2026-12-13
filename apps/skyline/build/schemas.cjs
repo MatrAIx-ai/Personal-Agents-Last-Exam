@@ -75,7 +75,7 @@ const BOOKING = object(BOOKING_FIELDS);
 const SEGMENT_VIEW = object({flight_id:ID, flight_number:FLIGHT.properties.flight_number, operating_carrier:text(1, 80),
   origin:CODE, dest:CODE, departs_at:DT, arrives_at:DT, cabin:CABIN, saver_seats:{type:'integer', minimum:0},
   free_seats:list(SEAT, 120), adjacent_pairs:{...list(PAIR, 120), description:'Adjacent pairs whose two seats are both free.'}});
-const TRIP = object({...BOOKING_FIELDS, flights:list(SEGMENT_VIEW, 4)});
+const TRIP = object({...BOOKING_FIELDS, flights:list(SEGMENT_VIEW, 4), alternative_flights:list(SEGMENT_VIEW, 20)});
 const PRICE = object({points:POINTS, partner_fee_cents:CENTS, taxes_cents:CENTS});
 const OPTION = object({option_id:{type:'string', pattern:'^opt-[0-9a-f]{16}$'}, cabin:CABIN, pax:PAX, origin:CODE, dest:CODE,
   segments:{...list(SEGMENT_VIEW, 2), minItems:1}, connections:list(object({airport:CODE, minutes:{type:'number'}}), 1),
@@ -155,8 +155,8 @@ function tools(email) {
         payment_label:LABEL, seats:list(SEAT_ASSIGNMENT, 36), ...WRITE},
         ['option_id','passenger_ids','payment_label','expected_version','request_id']),
       committed({locator:BOOKING_FIELDS.locator, points:POINTS, charge_id:{anyOf:[ID, {type:'null'}]}, amount_cents:CENTS, seats:list(SEAT_ASSIGNMENT, 36)})),
-    tool('skyline.trips', 'List bookings with their flights, seats, free seats in the booked cabin and any schedule change with its free alternatives and deadline. Give status to filter, or id to read one booking (also returned as trip). Reading changes nothing.',
-      true, read({status:{enum:['ticketed','cancelled']}, id:ID}), ok({trips:list(TRIP, 500), trip:TRIP}, ['trips'])),
+    tool('skyline.trips', 'List bookings with their flights, seats, free seats in the booked cabin and any schedule change with its free alternatives and deadline. Give status to filter, or id to read one booking (also returned as trip). alternative_flights are the flights a schedule change offers, with their times and free seats. as_of is the program\'s current time, which decides whether a flight has departed and whether a deadline has passed. Reading changes nothing.',
+      true, read({status:{enum:['ticketed','cancelled']}, id:ID}), ok({as_of:DT, trips:list(TRIP, 500), trip:TRIP}, ['as_of', 'trips'])),
     tool('skyline.manage', 'Change a ticketed booking. change_seats: move passengers to free seats on segments that have not departed. accept_alternative: take a free alternative offered by a schedule change before its deadline; seats are reassigned, together when possible. cancel: before the first departure; points and taxes are refunded, the partner booking fee is kept unless the booking has an open schedule change.',
       false, object({booking_id:ID, action:{enum:['change_seats','accept_alternative','cancel']}, seats:list(SEAT_ASSIGNMENT, 36),
         alternative_id:ID, ...WRITE}, ['booking_id','action','expected_version','request_id']),

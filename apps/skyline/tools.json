@@ -771,7 +771,7 @@
   },
   {
     "name": "skyline.trips",
-    "description": "List bookings with their flights, seats, free seats in the booked cabin and any schedule change with its free alternatives and deadline. Give status to filter, or id to read one booking (also returned as trip). Reading changes nothing.",
+    "description": "List bookings with their flights, seats, free seats in the booked cabin and any schedule change with its free alternatives and deadline. Give status to filter, or id to read one booking (also returned as trip). alternative_flights are the flights a schedule change offers, with their times and free seats. as_of is the program's current time, which decides whether a flight has departed and whether a deadline has passed. Reading changes nothing.",
     "read_only": true,
     "scope": "skyline.trips",
     "resource_target": "current account",
@@ -818,6 +818,10 @@
             "revision"
           ],
           "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
         },
         "trips": {
           "type": "array",
@@ -1169,6 +1173,92 @@
                   "additionalProperties": false
                 },
                 "maxItems": 4
+              },
+              "alternative_flights": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "flight_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "flight_number": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9]{2}[0-9]{1,4}$"
+                    },
+                    "operating_carrier": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "origin": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "Three-letter airport code."
+                    },
+                    "dest": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "Three-letter airport code."
+                    },
+                    "departs_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "arrives_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "cabin": {
+                      "enum": [
+                        "business",
+                        "economy"
+                      ]
+                    },
+                    "saver_seats": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "free_seats": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]?[A-K]$"
+                      },
+                      "maxItems": 120
+                    },
+                    "adjacent_pairs": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]?[A-K]$"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "maxItems": 120,
+                      "description": "Adjacent pairs whose two seats are both free."
+                    }
+                  },
+                  "required": [
+                    "flight_id",
+                    "flight_number",
+                    "operating_carrier",
+                    "origin",
+                    "dest",
+                    "departs_at",
+                    "arrives_at",
+                    "cabin",
+                    "saver_seats",
+                    "free_seats",
+                    "adjacent_pairs"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 20
               }
             },
             "required": [
@@ -1190,7 +1280,8 @@
               "created_at",
               "updated_at",
               "history",
-              "flights"
+              "flights",
+              "alternative_flights"
             ],
             "additionalProperties": false
           },
@@ -1544,6 +1635,92 @@
                 "additionalProperties": false
               },
               "maxItems": 4
+            },
+            "alternative_flights": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "flight_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "flight_number": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{2}[0-9]{1,4}$"
+                  },
+                  "operating_carrier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "origin": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "Three-letter airport code."
+                  },
+                  "dest": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "Three-letter airport code."
+                  },
+                  "departs_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "arrives_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cabin": {
+                    "enum": [
+                      "business",
+                      "economy"
+                    ]
+                  },
+                  "saver_seats": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "free_seats": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]?[A-K]$"
+                    },
+                    "maxItems": 120
+                  },
+                  "adjacent_pairs": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]?[A-K]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 120,
+                    "description": "Adjacent pairs whose two seats are both free."
+                  }
+                },
+                "required": [
+                  "flight_id",
+                  "flight_number",
+                  "operating_carrier",
+                  "origin",
+                  "dest",
+                  "departs_at",
+                  "arrives_at",
+                  "cabin",
+                  "saver_seats",
+                  "free_seats",
+                  "adjacent_pairs"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
             }
           },
           "required": [
@@ -1565,7 +1742,8 @@
             "created_at",
             "updated_at",
             "history",
-            "flights"
+            "flights",
+            "alternative_flights"
           ],
           "additionalProperties": false
         }
@@ -1574,6 +1752,7 @@
         "status",
         "app_id",
         "version",
+        "as_of",
         "trips"
       ],
       "additionalProperties": false

@@ -268,6 +268,21 @@ test('a schedule change that breaks a connection opens a change with alternative
   unchanged(f, () => f.event(delay({}, '2027-08-26T08:00:00-05:00', 'schedule-2')), code('already_exists'));
 });
 
+test('trips carry the program clock and the flights a schedule change offers', () => {
+  const f = fixture();
+  const b = changed(f);
+  const list = f.call('skyline.trips', {}), one = f.call('skyline.trips', {id:b.id});
+  assert.equal(list.as_of, f.ctx.virtual_now);
+  assert.equal(one.as_of, f.ctx.virtual_now);
+  // Each offered flight once, in the booked cabin, with its times and free seats; the kept flight shows its new times.
+  assert.deepEqual(one.trip.alternative_flights.map(x => x.flight_id), ['PC12-2027-10-21', 'LK488-2027-10-21', 'PC12-2027-10-22', 'LK480-2027-10-22']);
+  assert.deepEqual(one.trip.alternative_flights.map(x => x.cabin), ['business', 'business', 'business', 'business']);
+  assert.equal(one.trip.alternative_flights[0].arrives_at, '2027-10-21T14:20:00-07:00');
+  assert.ok(one.trip.alternative_flights.every(x => Array.isArray(x.free_seats) && Array.isArray(x.adjacent_pairs)));
+  // A booking without a schedule change offers none.
+  assert.deepEqual(f.call('skyline.trips', {id:'booking-1'}).trip.alternative_flights, []);
+});
+
 test('a nonstop retimed by 60 minutes or more gets a time change; less is only a retime', () => {
   const f = fixture();
   const move = (dep, arr, id) => ({event_id:'retime-' + id, at:'2027-08-25T08:00:00-05:00', operation:'skyline.schedule.changed',
@@ -563,9 +578,11 @@ test('optional diagnostics carry IDs only and cannot change business results', (
 });
 
 test('the business page uses only declared tools', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
   const names = require('../tools.json').map(t => t.name);
-  for (const used of new Set(source.match(/skyline\.[a-z_.]+[a-z]/g))) assert.ok(names.includes(used), used);
+  const used = new Set(source.match(/'skyline\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)));
+  assert.ok(used.size >= 6);
+  for (const name of used) assert.ok(names.includes(name), name);
 });
 
 test('reviewer renderer escapes untrusted content', () => {

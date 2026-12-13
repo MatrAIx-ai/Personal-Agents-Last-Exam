@@ -298,6 +298,7 @@ env.load_seed: ready, 13 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 ```json
 {
+ "as_of": "2026-12-31T23:59:59-06:00",
  "trip": {
   "id": "booking-1",
   "locator": "VZAHSN",
@@ -420,7 +421,8 @@ env.load_seed: ready, 13 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
      ]
     ]
    }
-  ]
+  ],
+  "alternative_flights": []
  },
  "status": "ok"
 }
@@ -436,6 +438,7 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 ```json
 {
+ "as_of": "2026-12-31T23:59:59-06:00",
  "trip": {
   "id": "booking-14",
   "locator": "RZRXSN",
@@ -572,6 +575,158 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
      ]
     ]
    }
+  ],
+  "alternative_flights": [
+   {
+    "flight_id": "PC1173-2026-11-30",
+    "flight_number": "PC1173",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "ATL",
+    "dest": "IAH",
+    "departs_at": "2026-11-30T16:45:00-05:00",
+    "arrives_at": "2026-11-30T17:50:00-06:00",
+    "cabin": "economy",
+    "saver_seats": 6,
+    "free_seats": [
+     "20B",
+     "20E",
+     "20F",
+     "21B",
+     "21C",
+     "21E",
+     "22A",
+     "22C",
+     "22D",
+     "22F",
+     "23A",
+     "23D",
+     "23F",
+     "24E",
+     "24F",
+     "25A",
+     "25B",
+     "25C",
+     "25D",
+     "26A",
+     "26C",
+     "26D",
+     "26E",
+     "26F",
+     "27A",
+     "27E",
+     "27F"
+    ],
+    "adjacent_pairs": [
+     [
+      "20E",
+      "20F"
+     ],
+     [
+      "21B",
+      "21C"
+     ],
+     [
+      "24E",
+      "24F"
+     ],
+     [
+      "25A",
+      "25B"
+     ],
+     [
+      "25B",
+      "25C"
+     ],
+     [
+      "26D",
+      "26E"
+     ],
+     [
+      "26E",
+      "26F"
+     ],
+     [
+      "27E",
+      "27F"
+     ]
+    ]
+   },
+   {
+    "flight_id": "PC2340-2026-12-01",
+    "flight_number": "PC2340",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "ATL",
+    "dest": "IAH",
+    "departs_at": "2026-12-01T15:50:00-05:00",
+    "arrives_at": "2026-12-01T16:55:00-06:00",
+    "cabin": "economy",
+    "saver_seats": 1,
+    "free_seats": [
+     "20B",
+     "20D",
+     "20E",
+     "20F",
+     "21B",
+     "21D",
+     "21E",
+     "21F",
+     "22A",
+     "22B",
+     "22E",
+     "23C",
+     "23F",
+     "24A",
+     "24C",
+     "24D",
+     "25C",
+     "25D",
+     "25E",
+     "26D",
+     "26E",
+     "26F",
+     "27A",
+     "27B",
+     "27E"
+    ],
+    "adjacent_pairs": [
+     [
+      "20D",
+      "20E"
+     ],
+     [
+      "20E",
+      "20F"
+     ],
+     [
+      "21D",
+      "21E"
+     ],
+     [
+      "21E",
+      "21F"
+     ],
+     [
+      "22A",
+      "22B"
+     ],
+     [
+      "25D",
+      "25E"
+     ],
+     [
+      "26D",
+      "26E"
+     ],
+     [
+      "26E",
+      "26F"
+     ],
+     [
+      "27A",
+      "27B"
+     ]
+    ]
+   }
   ]
  },
  "status": "ok"
@@ -689,6 +844,7 @@ env.load_seed: ready, 42 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 ```json
 {
+ "as_of": "2026-12-31T23:59:59-06:00",
  "trip": {
   "id": "booking-10",
   "locator": "ZHHZPA",
@@ -767,6 +923,299 @@ env.load_seed: ready, 42 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    }
   ],
   "flights": [
+   {
+    "flight_id": "PC1010-2026-04-13",
+    "flight_number": "PC1010",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "HND",
+    "dest": "SFO",
+    "departs_at": "2026-04-13T12:45:00+09:00",
+    "arrives_at": "2026-04-13T07:40:00-07:00",
+    "cabin": "economy",
+    "saver_seats": 9,
+    "free_seats": [
+     "20D",
+     "21A",
+     "21B",
+     "21F",
+     "22A",
+     "22B",
+     "22D",
+     "22E",
+     "22F",
+     "23D",
+     "23E",
+     "24A",
+     "24B",
+     "24C",
+     "24D",
+     "24F",
+     "25A",
+     "25B",
+     "25C",
+     "25D",
+     "25E",
+     "26B",
+     "26C",
+     "26F",
+     "27A",
+     "27B",
+     "27C",
+     "27F"
+    ],
+    "adjacent_pairs": [
+     [
+      "21A",
+      "21B"
+     ],
+     [
+      "22A",
+      "22B"
+     ],
+     [
+      "22D",
+      "22E"
+     ],
+     [
+      "22E",
+      "22F"
+     ],
+     [
+      "23D",
+      "23E"
+     ],
+     [
+      "24A",
+      "24B"
+     ],
+     [
+      "24B",
+      "24C"
+     ],
+     [
+      "25A",
+      "25B"
+     ],
+     [
+      "25B",
+      "25C"
+     ],
+     [
+      "25D",
+      "25E"
+     ],
+     [
+      "26B",
+      "26C"
+     ],
+     [
+      "27A",
+      "27B"
+     ],
+     [
+      "27B",
+      "27C"
+     ]
+    ]
+   },
+   {
+    "flight_id": "PC922-2026-04-13",
+    "flight_number": "PC922",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "SFO",
+    "dest": "SEA",
+    "departs_at": "2026-04-13T09:05:00-07:00",
+    "arrives_at": "2026-04-13T11:10:00-07:00",
+    "cabin": "economy",
+    "saver_seats": 1,
+    "free_seats": [
+     "20E",
+     "21B",
+     "21C",
+     "21D",
+     "21F",
+     "22B",
+     "22E",
+     "22F",
+     "23A",
+     "23D",
+     "23E",
+     "24A",
+     "24D",
+     "24E",
+     "24F",
+     "25A",
+     "25C",
+     "25D",
+     "26A",
+     "26E",
+     "26F",
+     "27B",
+     "27C",
+     "27E",
+     "27F"
+    ],
+    "adjacent_pairs": [
+     [
+      "21B",
+      "21C"
+     ],
+     [
+      "22E",
+      "22F"
+     ],
+     [
+      "23D",
+      "23E"
+     ],
+     [
+      "24D",
+      "24E"
+     ],
+     [
+      "24E",
+      "24F"
+     ],
+     [
+      "26E",
+      "26F"
+     ],
+     [
+      "27B",
+      "27C"
+     ],
+     [
+      "27E",
+      "27F"
+     ]
+    ]
+   }
+  ],
+  "alternative_flights": [
+   {
+    "flight_id": "PC516-2026-04-12",
+    "flight_number": "PC516",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "HND",
+    "dest": "SFO",
+    "departs_at": "2026-04-12T16:00:00+09:00",
+    "arrives_at": "2026-04-12T10:55:00-07:00",
+    "cabin": "economy",
+    "saver_seats": 5,
+    "free_seats": [
+     "20A",
+     "20B",
+     "20D",
+     "20F",
+     "21C",
+     "22A",
+     "22C",
+     "22D",
+     "22F",
+     "23F",
+     "24A",
+     "24E",
+     "24F",
+     "25C",
+     "25D",
+     "25E",
+     "26C",
+     "27B",
+     "27D"
+    ],
+    "adjacent_pairs": [
+     [
+      "20A",
+      "20B"
+     ],
+     [
+      "24E",
+      "24F"
+     ],
+     [
+      "25D",
+      "25E"
+     ]
+    ]
+   },
+   {
+    "flight_id": "PC1076-2026-04-12",
+    "flight_number": "PC1076",
+    "operating_carrier": "Pacific Crest Airlines",
+    "origin": "SFO",
+    "dest": "SEA",
+    "departs_at": "2026-04-12T13:50:00-07:00",
+    "arrives_at": "2026-04-12T15:55:00-07:00",
+    "cabin": "economy",
+    "saver_seats": 4,
+    "free_seats": [
+     "20A",
+     "20C",
+     "20E",
+     "20F",
+     "21B",
+     "21E",
+     "21F",
+     "22A",
+     "22B",
+     "22C",
+     "23A",
+     "23B",
+     "23C",
+     "23D",
+     "23E",
+     "24B",
+     "24C",
+     "24E",
+     "24F",
+     "25A",
+     "25C",
+     "25E",
+     "26C",
+     "26D",
+     "26F",
+     "27B",
+     "27F"
+    ],
+    "adjacent_pairs": [
+     [
+      "20E",
+      "20F"
+     ],
+     [
+      "21E",
+      "21F"
+     ],
+     [
+      "22A",
+      "22B"
+     ],
+     [
+      "22B",
+      "22C"
+     ],
+     [
+      "23A",
+      "23B"
+     ],
+     [
+      "23B",
+      "23C"
+     ],
+     [
+      "23D",
+      "23E"
+     ],
+     [
+      "24B",
+      "24C"
+     ],
+     [
+      "24E",
+      "24F"
+     ]
+    ]
+   },
    {
     "flight_id": "PC1010-2026-04-13",
     "flight_number": "PC1010",

@@ -22,6 +22,7 @@ With only this folder, run `node --test tests/business.test.cjs` and `node examp
 | Award search | `skyline.search {origin, dest, date, cabin, pax}` returns nonstop and one-stop itineraries. `date` is the local date of the first departure at the origin airport. A connection must be at the same airport and between `rules.min_connection_minutes` (60) and `rules.max_connection_minutes` (360), both inclusive. Every segment needs at least `pax` saver seats in the cabin, and departed flights are not offered. A connection is priced by its endpoints from `award_chart` (points, partner fee and taxes per passenger, one way). A row may name an `operating_carrier`: it then prices any itinerary with a segment that carrier operates, so a partner airline can cost more on the same route; other itineraries use the row without a carrier. Each option shows the free seats and free adjacent pairs of every segment. |
 | Option IDs | `option_id` is `opt-` plus the first 16 hex characters of the SHA-256 of `[flight IDs, cabin, pax, inventory_revision]`. Every inventory change (a booking, a cancel, a seat change, sold seats, a schedule change, an accepted alternative) increments `inventory_revision`, so an option searched before the change returns `stale_version` and the Agent must search again. |
 | Ticketing | `skyline.book {option_id, passenger_ids, payment_label, seats?}` checks the option is reproducible now, `passenger_ids.length` equals the option's `pax`, every passenger exists, the balance covers the points and the label is known. Requested seats (at most one per passenger per segment) must exist in the cabin and be free; any failure tickets nothing. Other passengers get the first free seats in seat-map order, which can split a pair. It debits points (ledger `redeem`), records one charge of (partner fee + taxes) × pax to the label, takes saver seats and seats, and creates a `booking_confirmed` notice. |
+| Trips | `skyline.trips` lists bookings, or one by `id`. Each has its flights with seats and free seats in the booked cabin; a booking with a schedule change also has `alternative_flights`, the offered flights with their times. `as_of` is the program's current time: a flight has departed when `departs_at <= as_of`, and a free alternative is open while `as_of` is before its deadline. |
 | Seats | `skyline.manage` with `action: change_seats` moves passengers to free seats on segments that have not departed (`departs_at > now`); their old seats are released, so passengers in one booking can swap. |
 | Schedule changes | Infra applies `skyline.schedule.changed` to retime a flight. For each ticketed booking on it: a connection that is no longer legal opens a change with reason `illegal_connection`; otherwise a shift of 60 minutes or more in departure or arrival opens `time_change`; a smaller shift only retimes the flight. The change lists the offered alternatives, the booked segments they replace and the deadline, and a `schedule_change` notice is created. |
 | Free alternative | `action: accept_alternative` before the deadline (`now < deadline`) replaces those segments at no cost and without saver space. Seats on kept flights stay. Two passengers who sat in an adjacent pair on every replaced segment get the first free pair on each new flight; if none is free they get the first free seats and the result lists it in `reassigned`. Others get the first free seats. Seats and saver space on the dropped flights are released. Protected seats on a new flight do not use saver space, but they can leave fewer free seats than saver seats; the saver count is then lowered to the free seats and the booking records the reduction in `saver_reductions`. A reduction is owed by that flight's cabin, not only by the booking that triggered it: whenever seats on the flight are released (cancel, or a later change that drops the flight), saver seats are given back up to the new free seats, paying the releasing booking's reductions first and then other bookings' reductions on that flight and cabin in booking order; fully repaid records are removed, and another booking whose record changes gets `updated_at` and a `saver_reduction_repaid` history entry. Award availability therefore does not depend on which protected booking is released first. At or after the deadline, or after `skyline.alternative.expired`, it returns `alternative_expired`. |
@@ -122,7 +123,28 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Book
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: trips, schedule changes and cancelled bookings with seats and free seats, the points ledger and notices, and Search awards, Book award (optional seats, one `flight_id passenger_id seat` per line), Save seats (each passenger can take a free seat or a fellow traveler's seat on the booking, so a swap is saved in one change), Accept alternative and Cancel trip. Inventory and schedule events are shown but not caused by the page because the Host connects as the Agent. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`. Flight times show each airport's own clock with its UTC offset, not the viewer's time zone.
+`gui/site/` is Skyline Miles' own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): an airline program's booking pages, laid out like an airline's points-booking site. Each workflow has its own address, and the search and every choice are in the address, so reload, Back and a direct link return the same state.
+
+| Page | Address | What it does |
+| --- | --- | --- |
+| Book | `/` | The search form (from, to, date, passengers, cabin), your points and your next trips |
+| Flight results | `/flights` | The flights of the day with their price per passenger in both cabins (`skyline.search` for each), seats left, a ribbon of nearby dates with their lowest price, sorting and a non-stop filter |
+| Review your trip | `/book` | The chosen flights, the travellers, a seat map for each flight, the card for taxes and fees and the total; Redeem points and book (`skyline.book`). If the seats changed meanwhile the page says so and shows the flights as they are now |
+| My bookings | `/trips` | Upcoming, Past and Cancelled |
+| A booking | `/trips/<id>` | Flights, passengers and seats, payment, history; a schedule change with its free options and deadline, and Accept (`skyline.manage` `accept_alternative`) |
+| Change seats | `/trips/<id>/seats` | The seat map of each flight that has not departed; travellers can swap in one change (`change_seats`) |
+| Cancel booking | `/trips/<id>/cancel` | What is returned and what is kept, then Cancel this booking (`cancel`) |
+| Skyline Miles account | `/account`, `/account/charges`, `/account/travellers` | The points balance and activity, the taxes and fees charged to each card, the travellers; filters by type and year |
+| Messages | `/messages`, `/messages/<id>` | The confirmations and schedule-change notices Skyline sent |
+
+Times are each airport's local time. Option IDs, versions and record IDs are passed by the pages and never shown. Seats sold to other customers, schedule changes, expired alternatives and points arriving from Waypoint are Infra events: the pages show their results, without a reload, and have no control for them.
+
+```sh
+node apps/skyline/examples/gui-demo.cjs          # a dataset account with a schedule change to answer
+node apps/skyline/tests/browser.cjs              # every page and control in a real browser, read back over MCP
+```
+
+The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 
@@ -152,5 +174,5 @@ contribution/                      Interfaces, events, publish/receive contracts
 fixtures/                          Seed, binding, policies, clock
 examples/                          Runnable walkthrough, scenario event, replaceable task data
 tests/                             Business tests, App-only harness, schema validator
-gui/                               Business page and reviewer renderer
+gui/                               The App's own site (site/) and the reviewer renderer
 ```
