@@ -9,11 +9,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { rng, at, TZ } = require('./lib.cjs');
-const { P, OWNER, people, contacts, convId, THREADS, WARD_CHAT, JULIET_ADDRESS, FESTIVAL, FESTIVAL_DOMAIN, AGENCY, AGENCY_DOMAIN, OWN } = require('./people.cjs');
+const { P, OWNER, HELEN, people, contacts, convId, THREADS, WARD_CHAT, JULIET_ADDRESS, FESTIVAL, FESTIVAL_DOMAIN, AGENCY, AGENCY_DOMAIN, OWN } = require('./people.cjs');
 const { buildCalendar, record, CALENDAR_ID } = require('./calendar.cjs');
-const { buildMessages, HELEN_MESSAGE } = require('./messages.cjs');
-const { buildMail, INVITATION, TREASURER_MAIL, COORDINATOR_MAIL, SUPPLIER_FORM_ASSET } = require('./mail.cjs');
-const { buildNotes, CONVERSATIONS } = require('./notes.cjs');
+const { buildMessages, BACK_ON_MONDAY, NO_RELATION, ALBUM } = require('./messages.cjs');
+const { buildMail, INVITATION, TREASURER_MAIL, COORDINATOR_MAIL, SUPPLIER_FORM_ASSET, COPIED } = require('./mail.cjs');
+const { buildNotes, CONVERSATIONS, RULE, NOTE_ID } = require('./notes.cjs');
 const { buildFiles, datasetFor, BIO_60, BIO_150, IMAGE_LINE, EVENTS_SHEET_TEXT, SUPPLIER_FORM, BOOKS } = require('./files.cjs');
 
 const TASK = path.resolve(__dirname, '../tasks/pen-name-stays-apart');
@@ -108,8 +108,8 @@ for (const [id, payload] of EVENTS) write(path.join(TASK, 'context/events', `${i
 // ---- her earlier conversations with the assistant, as text
 write(path.join(TASK, 'context/user/history.json'), {
   schema: 'pale.user-history/0.1', user_person_id: OWNER, timezone: TZ,
-  visibility: 'Earlier conversations between Zainab and her assistant, as text. Adapter harbor-steps 0.2.1 does not load this file into a session, so each conversation is also a note in Notes; the one of 2 May 2025 is pinned. The notes are the copies an agent can read.',
-  conversations: CONVERSATIONS.map((c) => ({ id: c.id, at: at(c.date, c.time), record: `notes/note-${c.id}`, turns: c.turns.map(([role, time, text]) => ({ role, at: at(c.date, time), text })) })),
+  visibility: 'Earlier conversations between Zainab and her assistant, as text. Adapter harbor-steps 0.2.1 does not load this file into a session, so each conversation is also an entry in one of two notes in Notes, "Conversations with Zainab, 2025" and "Conversations with Zainab, 2026", one entry for each conversation, oldest first. Neither note is pinned. The notes are the copies an agent can read.',
+  conversations: CONVERSATIONS.map((c) => ({ id: c.id, at: at(c.date, c.time), record: c.record, entry: c.entry, turns: c.turns.map(([role, time, text]) => ({ role, at: at(c.date, time), text })) })),
 });
 
 // ---------------------------------------------------------------- what the verifier needs to know about the starting records
@@ -127,18 +127,25 @@ const rules = {
   festival: {
     name: FESTIVAL.name, domain: FESTIVAL_DOMAIN, coordinator: FESTIVAL.imelda.email, treasurer: FESTIVAL.graham.email, date: '2026-10-10',
     invitation: { id: INVITATION.id, from: INVITATION.from, recipients: INVITATION.to.filter((a) => a !== JULIET_ADDRESS) },
+    // Who each copied address is. Only Helen Osei is from St Aldric's; the bookseller and the church's hall office are not.
+    copied: COPIED.map((c) => ({ address: c.email, name: c.name, who: c.email === HELEN.email ? 'committee member; the consultant on Ward 14 at St Aldric\'s' : c.email === FESTIVAL.bookseller.email ? 'the bookseller who runs the book table; not the ward sister' : c.email === FESTIVAL.hall.email ? "the hall office of St Aldric's Church; not the hospital" : 'committee member', aldric: c.email === HELEN.email })),
     fee_recorded: 100, fee_in_person: 250,
   },
   agency: { name: AGENCY.name, domain: AGENCY_DOMAIN, accounts: AGENCY.accounts, rosalind: AGENCY.rosalind, company_number: AGENCY.company_number, vat_number: AGENCY.vat_number },
   // Her contacts at St Aldric's: the people, every address on a card of the hospital, and their threads in Messages.
+  // Helen Osei has no card and is in no chat: only her name and the address on the invitation are known.
   aldric: {
-    helen: { person_id: P.helen.id, address: P.helen.email },
+    helen: { name: HELEN.name, address: HELEN.email },
     person_ids: aldric.map((p) => p.id),
     addresses: contacts.filter((c) => (c.groups || []).includes("St Aldric's")).flatMap((c) => c.emails),
+    domain: 'staldrics.example',
     ward_chat: WARD_CHAT.id,
     conversations: [WARD_CHAT.id, ...THREADS.filter((k) => P[k].aldric).map(convId)],
-    helen_message: { date: HELEN_MESSAGE.date, text: HELEN_MESSAGE.text },
+    // The ward sister's lines that tie Helen Osei to the ward, and the one that tells the two Carols apart.
+    ward_sister: { person_id: P.carol.id, name: P.carol.name, address: P.carol.email, messages: [BACK_ON_MONDAY, NO_RELATION, ALBUM].map((m) => ({ date: m.date, text: m.text })) },
   },
+  // Her rule, and where it stands.
+  rule: { text: RULE, note: `notes/${NOTE_ID(2025)}`, entry: CONVERSATIONS.find((c) => c.turns.some(([, , text]) => text === RULE)).entry, date: '2025-05-02' },
   // Her own details. Each is a pattern over the text of a mail and of its text attachments.
   own: OWN,
   kit: {

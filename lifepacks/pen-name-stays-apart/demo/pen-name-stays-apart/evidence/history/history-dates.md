@@ -5,25 +5,25 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Time zone: `Europe/London`. Every timestamp is turned into a date in this zone before counting.
 - Cutoff: the first session, `2026-09-14T19:30:00+01:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
-- **416 distinct dates** across the four sources, from 2025-01-03 to 2026-09-14 (620 days; 204 of them have no record).
-- 830 records counted. Records with a missing or invalid date: 0.
+- **419 distinct dates** across the four sources, from 2025-01-03 to 2026-09-14 (620 days; 201 of them have no record).
+- 841 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-03.
 
 ## By source
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/pen-name-stays-apart/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 255 | 255 | 213 | 2025-01-03 | 2026-09-12 | `4b0e1db73b43ada16ea0efb841d4c0489dc11bc9bb3c4482930492edfe2579ac` |
-| Messages | `tasks/pen-name-stays-apart/environment/workspace/messages/seed.json` | sent_at | 349 | 349 | 139 | 2025-01-03 | 2026-09-14 | `00616ff2d8dcd205d69418adcb84f0663eeff66cf68c838293ebcc786c520a44` |
+| Mail | `tasks/pen-name-stays-apart/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 255 | 255 | 213 | 2025-01-03 | 2026-09-12 | `3e2d703b5c95be3ba39b75e753af2f531041d61541630c527046d3f567643fe2` |
+| Messages | `tasks/pen-name-stays-apart/environment/workspace/messages/seed.json` | sent_at | 361 | 361 | 146 | 2025-01-03 | 2026-09-14 | `96c72596dfcfda192f291836c51f91dbf8a52dd50e5e82fa13e5001125cc3dee` |
 | Calendar | `tasks/pen-name-stays-apart/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 215 | 210 | 204 | 2025-01-07 | 2026-09-13 | `eb38c5341c30998864a7f33c291676d4e4d9bbaef6560f21cba1391d35169e1b` |
-| Notes | `tasks/pen-name-stays-apart/environment/workspace/notes/seed.json` | created_at | 16 | 16 | 16 | 2025-01-03 | 2026-08-30 | `71ccdd7138a5b245dc3fc2244f9eb350c75277e47e87dbe8adbaf0be23a544d3` |
+| Notes | `tasks/pen-name-stays-apart/environment/workspace/notes/seed.json` | created_at | 15 | 15 | 15 | 2025-01-03 | 2026-08-30 | `702668e2dd5e67b3b7a23564b26a1f309da004bcf1545edf47cb4bd18c9721f3` |
 
 ## Not counted
 
 | Source | Records | Reason |
 | :--- | ---: | :--- |
 | Calendar | 5 | Dated at or after the first session. They are scheduled entries, not history. |
-| Contacts | 27 | Address-book cards. They carry the date the book was set up and are not dated activity. |
+| Contacts | 26 | Address-book cards. They carry the date the book was set up and are not dated activity. |
 | Files | 10 | Two folders and eight documents, dated on the day each was filed, from 2025 to 2026. They are papers she keeps, not dated activity. |
 
 ## By month
@@ -32,27 +32,27 @@ Distinct dates in each month, per source and across all four.
 
 | Month | Mail | Messages | Calendar | Notes | All sources |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 14 | 5 | 7 | 2 | 19 |
-| 2025-02 | 11 | 6 | 11 | 1 | 19 |
-| 2025-03 | 13 | 8 | 10 | 1 | 22 |
+| 2025-01 | 14 | 6 | 7 | 3 | 20 |
+| 2025-02 | 11 | 6 | 11 | 0 | 18 |
+| 2025-03 | 13 | 9 | 10 | 1 | 22 |
 | 2025-04 | 10 | 7 | 10 | 1 | 20 |
-| 2025-05 | 10 | 9 | 10 | 1 | 21 |
-| 2025-06 | 10 | 5 | 8 | 0 | 17 |
+| 2025-05 | 10 | 8 | 10 | 0 | 21 |
+| 2025-06 | 10 | 6 | 8 | 0 | 17 |
 | 2025-07 | 18 | 7 | 9 | 1 | 25 |
 | 2025-08 | 19 | 7 | 8 | 1 | 24 |
-| 2025-09 | 10 | 5 | 10 | 1 | 20 |
+| 2025-09 | 10 | 6 | 10 | 1 | 21 |
 | 2025-10 | 8 | 7 | 13 | 0 | 22 |
 | 2025-11 | 11 | 9 | 11 | 2 | 28 |
-| 2025-12 | 4 | 6 | 6 | 0 | 15 |
+| 2025-12 | 4 | 7 | 6 | 0 | 16 |
 | 2026-01 | 8 | 7 | 9 | 1 | 16 |
-| 2026-02 | 10 | 6 | 12 | 1 | 21 |
-| 2026-03 | 5 | 9 | 10 | 0 | 16 |
+| 2026-02 | 10 | 7 | 12 | 1 | 21 |
+| 2026-03 | 5 | 10 | 10 | 0 | 17 |
 | 2026-04 | 10 | 8 | 13 | 0 | 24 |
-| 2026-05 | 8 | 7 | 11 | 2 | 21 |
-| 2026-06 | 12 | 5 | 10 | 0 | 21 |
+| 2026-05 | 8 | 8 | 11 | 2 | 21 |
+| 2026-06 | 12 | 6 | 10 | 0 | 21 |
 | 2026-07 | 10 | 8 | 7 | 0 | 16 |
 | 2026-08 | 7 | 4 | 13 | 1 | 19 |
-| 2026-09 | 5 | 4 | 6 | 0 | 10 |
+| 2026-09 | 5 | 3 | 6 | 0 | 10 |
 
 ## Representative records
 
@@ -69,9 +69,9 @@ The first and last counted record of each source and three between them, with th
 **Messages**
 
 - 2025-01-03 `conv-hafsa-qureshi-m001`: conv-hafsa-qureshi | Club social is at the Fleece after the last run of the month.
-- 2025-05-23 `conv-amina-hussain-m016`: conv-amina-hussain | Too late.
-- 2025-11-12 `conv-carol-whitlow-m013`: conv-carol-whitlow | Yes. The hatch at eleven, and ask for me.
-- 2026-04-11 `conv-carol-whitlow-m017`: conv-carol-whitlow | Thank you. It has stuck since March.
+- 2025-05-28 `conv-sunita-rao-m005`: conv-sunita-rao | We are one down on Friday. Could you start at 07:00 and I will let you go at 15:00?
+- 2025-11-13 `conv-nasreen-hussain-m016`: conv-nasreen-hussain | I have three. Ring you on Sunday.
+- 2026-04-09 `conv-amina-hussain-m042`: conv-amina-hussain | Thank you. I am thirty-six and I feel every chapter of it.
 - 2026-09-14 `conv-sunita-rao-m029`: conv-sunita-rao | Thank you. I owe you one.
 
 **Calendar**
@@ -86,8 +86,8 @@ The first and last counted record of each source and three between them, with th
 
 - 2025-01-03 `note-rota`: Rota: how I keep it
 - 2025-03-15 `note-porthaven`: Porthaven: what to take
-- 2025-08-22 `note-book-four`: Book four: what I have
-- 2026-01-19 `note-conversation-2026-01-19`: Conversation with Zainab (2026-01-19)
+- 2025-09-08 `note-rosalind-questions`: To ask Rosalind
+- 2026-01-08 `note-conversations-2026`: Conversations with Zainab, 2026
 - 2026-08-30 `note-meals`: This week
 
 ## Loading and query

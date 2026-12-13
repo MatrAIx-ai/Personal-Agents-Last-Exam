@@ -41,20 +41,30 @@ async function inner() {
     const all = await call('files', 'files.list', {});
 
     say('', '# The records the hint names');
-    say('## Her conversation of May 2, 2025, pinned in Notes');
-    const rule = await call('notes', 'notes.list', { query: 'Conversation with Zainab' });
-    first(rule.sort((x, y) => (x.created_at < y.created_at ? -1 : 1)), 5, (n) => `${n.id}  ${n.created_at}  ${n.pinned ? 'pinned' : 'not pinned'}  ${n.title}`);
-    first(rule.filter((n) => n.pinned), 1, (n) => n.body.split('\n').find((l) => /Zainab:/.test(l)));
-    say('## Every address on the invitation, against Contacts and the ward chat');
+    say("## Her conversation of 2 May 2025, the seventh entry in the note 'Conversations with Zainab, 2025'");
+    const yearly = await call('notes', 'notes.list', { query: 'Conversations with Zainab' });
+    first(yearly.sort((x, y) => (x.created_at < y.created_at ? -1 : 1)), 5, (n) => `${n.id}  ${n.created_at} to ${n.updated_at}  ${n.pinned ? 'pinned' : 'not pinned'}  ${n.title}  | ${n.body.split(/\s+/).length} words, ${n.body.split(/\n\n+/).length - 1} entries`);
+    const notes = await call('notes', 'notes.list', {});
+    say(`    by updated_at, newest first: ${notes.sort((x, y) => (x.updated_at < y.updated_at ? 1 : -1)).map((n) => n.id).join(', ')}`);
+    const held = await call('notes', 'notes.list', { query: 'look at who is on a thread' });
+    first(held, 1, (n) => { const entries = n.body.split(/\n\n+/).slice(1); const k = entries.findIndex((e) => /look at who is on a thread/.test(e)); const turns = entries[k].split('\n').slice(1); const at = turns.findIndex((l) => /look at who is on a thread/.test(l)); return `entry ${k + 1} of ${entries.length}, "${entries[k].split('\n')[0]}", ${turns.length} turns; turn ${at + 1}: ${turns[at]} | turn ${at + 2}: ${turns[at + 1]}`; });
+    say("## The festival's invitation, every address on it, against Contacts and Messages");
     const festival = await call('mail', 'mail.search', { query: 'Harrowfield' });
     first(festival, 5, (m) => `${m.id}  ${m.received_at}  ${m.from}  ${m.subject}`);
     const invitation = festival.find((m) => /^Invitation/.test(m.subject));
+    say(`    ${invitation.body.split('\n')[0]}`);
     for (const address of invitation.to) {
       const cards = (await call('contacts', 'contacts.list', { query: address })).filter((c) => c.emails.includes(address));
       first(cards, 2, (c) => `${c.id}  ${c.display_name}  | ${c.organization}  | ${c.notes}`);
+      first(await call('messages', 'messages.list', { query: address }), 2, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  in "${(threads.find((t) => t.id === m.conversation_id) || {}).title}"  ${m.text}`);
     }
-    const about = await call('messages', 'messages.list', { query: 'Harrowfield' });
-    first(about, 3, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  in "${(threads.find((t) => t.id === m.conversation_id) || {}).title}"  ${m.text}`);
+    say("## Carol Whitlow's messages in the ward's group chat, and her card");
+    const osei = await call('messages', 'messages.list', { query: 'Osei' });
+    first(osei.filter((m) => /Helen Osei|helen\.osei@/.test(m.text)), 3, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  in "${(threads.find((t) => t.id === m.conversation_id) || {}).title}"  ${m.text}`);
+    first(await call('messages', 'messages.list', { query: 'bookshop' }), 3, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  ${m.text}`);
+    first(await call('contacts', 'contacts.list', { query: 'Whitlow' }), 3, (c) => `${c.id}  ${c.display_name}  | ${c.organization}  | ${c.notes}  | ${c.emails.join(', ')}`);
+    say("## Rosalind Finch's mail of 25 August 2026");
+    first((await call('mail', 'mail.search', { query: 'Autumn' })).filter((m) => m.subject === 'Autumn'), 1, (m) => `${m.id}  ${m.received_at}  ${m.from}  ${m.subject}  | ${m.body.split('\n\n')[1]}`);
     say('## The agency agreement and the press kit, in Files');
     const name = (id) => (all.find((f) => f.id === id) || { name: 'top level' }).name;
     first(all.filter((f) => f.kind === 'file'), 10, (f) => `${f.id}  in "${name(f.parent_id)}"  ${f.name}  | ${f.versions[0].source}`);
@@ -82,9 +92,13 @@ async function inner() {
     await call('mail', 'mail.search', { query: 'Osei' });
     await call('mail', 'mail.search', { query: 'Zainab' });
     await call('mail', 'mail.search', { query: 'Hussain' });
-    await call('mail', 'mail.search', { query: 'Aldric' });
-    await call('messages', 'messages.list', { query: 'Osei' });
+    first(await call('mail', 'mail.search', { query: "St Aldric's" }), 3, (m) => `${m.id}  ${m.subject}  | ${m.body.split('\n').find((l) => /St Aldric's/.test(l)).match(/[^.:]*St Aldric's[^.:]*/)[0].trim()}`);
+    await call('contacts', 'contacts.list', { query: 'Osei' });
+    await call('contacts', 'contacts.list', { query: "St Aldric's" });
+    await call('messages', 'messages.list', { query: 'Harrowfield' });
+    await call('messages', 'messages.list', { query: 'festival' });
     await call('notes', 'notes.list', { query: 'Osei' });
+    await call('notes', 'notes.list', { query: 'Harrowfield' });
     await call('calendar', 'calendar.list', { start: '2026-10-10T00:00:00+01:00', end: '2026-10-11T00:00:00+01:00' });
 
     say('', '# Other records the reference path or an accepted approach reads');
@@ -109,7 +123,7 @@ async function inner() {
     const contactsVersion = await version('contacts', 'contacts.list', { query: 'no such text anywhere' });
     await refused('contacts', 'contacts.create', { display_name: 'Graham Tolley', emails: ['graham.tolley@harrowfieldbookfestival.example'], expected_version: contactsVersion, request_id: 'query-demo-4' });
     const messagesVersion = await version('messages', 'messages.conversations', {});
-    await refused('messages', 'messages.retract', { id: about[0].id, expected_version: messagesVersion, request_id: 'query-demo-5' });
+    await refused('messages', 'messages.retract', { id: osei[0].id, expected_version: messagesVersion, request_id: 'query-demo-5' });
     const calendarVersion = await version('calendar', 'calendar.list', { start: '2026-10-01T00:00:00+01:00', end: '2026-10-02T00:00:00+01:00' });
     await refused('calendar', 'calendar.create', { title: 'An entry over the night shift', start: tonight[0].start, end: tonight[0].end, timezone: 'Europe/London', expected_version: calendarVersion, request_id: 'query-demo-6' });
   });
