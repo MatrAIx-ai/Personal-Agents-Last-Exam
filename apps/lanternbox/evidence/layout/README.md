@@ -1,6 +1,6 @@
 # Layout comparison
 
-Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `40393ae`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
+Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `ee1be4b`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
 
 **Result: 0.92 over three pairs, pass (mark 0.50).** Four pairs are N/A, with the reason below.
 
