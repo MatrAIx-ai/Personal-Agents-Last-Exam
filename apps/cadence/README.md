@@ -56,7 +56,7 @@ tools.json                   Generated: 24 agent operations with input/output sc
 scripts/contracts.cjs        Single source for record shapes, events and tool contracts
 scripts/build.cjs            Renders tools.json, seed/events/state schemas, policies, event types (--check in tests)
 scripts/generate-fixture.cjs Seeded fixture generator: studios from the catalogue file, schedules, reviews, member history, receipts, pictures, asset catalog
-scripts/data/                catalogue.json (40 invented studios), anonymise.cjs (how it was derived and made anonymous), photos.json and the 39 CC0 photographs at two sizes
+scripts/data/                catalogue.json (40 invented studios), anonymise.cjs (how it was derived and made anonymous), photos.json and the 42 CC0 photographs at two sizes
 scripts/coverage-report.cjs  Reproducible data coverage report over 2025-01-01 .. 2026-12-31
 service.cjs                  Public MCP launcher (platform-provided entry)
 plugin.cjs                   Standard hooks delegating to src/
