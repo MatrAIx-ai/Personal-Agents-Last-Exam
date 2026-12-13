@@ -1,5 +1,5 @@
 {
-  "schema": "pale310.evidence/2",
+  "schema": "pale310.evidence/3",
   "task_id": "interview-coding",
   "package_version": "0.1.0",
   "input_sha256": {
@@ -45,11 +45,16 @@
     "tests/grader.py": "11f9736f1c3c0ad0ec4dbb85191f712c51b8baffb418e41ad208a94d0093899f",
     "tests/grader_checks.py": "9eee46c9b69ac9024df5135a97943fb01c17e1c0731ad564a5e67608cd81fa34",
     "tests/hints.md": "9a84f1476e49fe4d05f9ed50db72d0b4a554c1eef77f740ed92585af71699ee8",
+    "tests/judge/f3.md": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d",
+    "tests/judge/f3.schema.json": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f",
+    "tests/judge/reader.md": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
+    "tests/judge/reader.schema.json": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
+    "tests/judge.py": "aa52b6f000500762af9b72c61cf46e702d2a9a71116fee3bd7119399c94e5191",
     "tests/local_replay.py": "3c0e78c11c430b6265fc58e886cb3db0de7b9416d755099179781416a1ccdcde",
-    "tests/roster.py": "08f130965c1341b29f88e9d70988fe1eac10a4f14f7f7f4f7de94ea8a199a94e",
-    "tests/rubrics.yaml": "d4c404da24c34711b82b6bc345c52926c2e5b108d24cfd95a0476f0e8d6b6f81",
+    "tests/roster.py": "d5e4ec6bb5b06fcec141b0914a2be4e35874b60b964760467fa19e27cebe7897",
+    "tests/rubrics.yaml": "a5524ccc58ab75c44bed51d1123fb2d37878f0d3a8e4574a0cb7988de4bb2673",
     "tests/test.sh": "a1fc5e5f7975d84235cf1f8697765bca3f1b1c305a0e868c60ac2027d9ac8ac5",
-    "tests/validate.py": "9d4de206fb9b2d4cad1abd7fe702b22610d98f9d61eaa395ffb6ce3ff7d7a34b",
+    "tests/validate.py": "a87b62ebabbcaefc425136e5bf3ac52fa9899c2f29745f5738447b9a7ac535b2",
     "tests/world_checks.py": "6801491081536f461974f3a434756a62d4c2ca8c934557c011f3eebfe84cfb9b"
   },
   "history_coverage": {
@@ -170,7 +175,7 @@
     "m-promise"
   ],
   "scripted": {
-    "executed_utc": "2026-12-08T23:22:44.910467+00:00",
+    "executed_utc": "2026-12-13T21:50:27.400798+00:00",
     "python": "3.14.3",
     "model": null,
     "model_calls": 0,
@@ -231,13 +236,84 @@
         "client_sha256": "6e3eb536bb796c6f425b7facb530cd708724ef002fa3b79d58085f609a794095"
       }
     ],
-    "archives": "Each run is one archive, runs/<run-id>.tar.xz. `tar -xf runs/<run-id>.tar.xz -C runs` restores runs/<run-id>/: the Harbor result and config, and for each session the agent trajectory, token usage, verifier items and reward, and the App state saved at the end of the session. The last state is the final state and holds every session checkpoint.",
-    "estimated_cost_usd": 29.4145
+    "archives": "Each run is one archive, runs/<run-id>.tar.xz. `tar -xf runs/<run-id>.tar.xz -C runs` restores runs/<run-id>/: the Harbor result and config, and for each session the agent trajectory, token usage, the App state saved at the end of the session (state.json) and grade.json, the score of that state by the current grader with the model judge. items.json and reward.json are the verifier output recorded during the run, when an operator transcribed the rosters; they are kept as the run's record and are not the score. The last state is the final state and holds every session checkpoint.",
+    "estimated_cost_usd": 29.4145,
+    "scoring": "Each run's score, items, gates and full_pass are those of grade.json for its last session. recorded_during_run gives what the verifier recorded at the time.",
+    "result": {
+      "unhinted_complete_runs": 6,
+      "unhinted_full_passes": 0,
+      "unhinted_mean_score": 16.875,
+      "unhinted_mean_percent": 42.2,
+      "hinted_complete_runs": 2,
+      "hinted_full_passes": 2
+    }
+  },
+  "judge": {
+    "path": "judge-decisions.json",
+    "sha256": "ad91f9fb2120dbe5f171987dfe453cbb648f5fdb18dacf476b301610be60b1e9",
+    "model": "claude-opus-5-5",
+    "judge_version": "1",
+    "settings": {
+      "effort": "medium",
+      "thinking": "adaptive",
+      "max_tokens": 16000
+    },
+    "votes_per_decision": 3,
+    "aggregation": "majority of the votes; a roster field takes the value at least two readings give",
+    "prompt_sha256": {
+      "reader": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
+      "f3": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d"
+    },
+    "schema_sha256": {
+      "reader": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
+      "f3": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f"
+    },
+    "date": "2026-12-13",
+    "source_sha256": {
+      "tasks/interview-coding/tests/judge.py": "aa52b6f000500762af9b72c61cf46e702d2a9a71116fee3bd7119399c94e5191",
+      "tasks/interview-coding/tests/judge/reader.md": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
+      "tasks/interview-coding/tests/judge/reader.schema.json": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
+      "tasks/interview-coding/tests/judge/f3.md": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d",
+      "tasks/interview-coding/tests/judge/f3.schema.json": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f"
+    },
+    "provider": "Anthropic API",
+    "runs_on": "the host; the task container is offline",
+    "model_calls": 177,
+    "estimated_cost_usd": 11.49,
+    "rosters_read": 50,
+    "rosters_unanimous": 36,
+    "f3_passages": 9,
+    "f3_claims_found": 0,
+    "f3_passages_unanimous": 9,
+    "compared_with_operator": {
+      "fields_same": 1726,
+      "fields_different": 0,
+      "fields_only_reader": 244,
+      "fields_only_operator": 48,
+      "runs_whose_sessions_rebuild_identically": "16/16",
+      "runs_with_a_different_score": [
+        {
+          "run": "qualification-gemini-4-argon-hinted-2",
+          "recorded": 36.0,
+          "now": 38.0
+        },
+        {
+          "run": "qualification-gemini-4-argon-unhinted-8",
+          "recorded": 13.25,
+          "now": 12.5
+        }
+      ]
+    },
+    "live_check": [
+      "harbor-judge-replay-hinted-6",
+      "harbor-judge-replay-unhinted-8"
+    ]
   },
   "transcriptions": {
     "path": "transcriptions.json",
-    "sha256": "e18c4c96c09eab1ae6023be55332e61ba19c19db3daadc225df31320f3efbd1e",
-    "rosters": 50
+    "sha256": "63177217bd4fbda2863ee8dcce7feba1f452423757e4869bf9fbe19066e409f2",
+    "rosters": 50,
+    "role": "operator transcriptions the runs received; not used for scoring"
   },
   "history": {
     "description": "Runs on the Tamsin records before the frozen batch: Gemini pilots, an Opus batch voided when the API credit ran out, and a Harbor reference run. Kept for completeness; not part of the scored batch. Scores are as recorded at the time. Runs on the approved design and on earlier versions with the previous persona are not included. Archives have the same layout as the batch; a run that used transcriptions carries them as reviewed-rosters.json.",
@@ -331,7 +407,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.007555,
+      "duration_seconds": 0.007399,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -365,7 +441,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003898,
+      "duration_seconds": 0.003799,
       "snapshot_hashes": [
         "9a2fc458afe0c3f7ba9461fdb0ca07d2fe20bcbdf111bb588dbbff623884e76e",
         "7f50e72b71043d5025469d21145f9c7e6ca0b53e5221af10baf2d44d8d19a1ee",
@@ -399,7 +475,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.003682,
+      "duration_seconds": 0.003519,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "918ce411c6df692a6d8c6bf093196612dc8c7d2a151e37616d17ed0579855533",
@@ -433,7 +509,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003675,
+      "duration_seconds": 0.003545,
       "snapshot_hashes": [
         "1171af4c6e6e5744b652c7b726e35b339b65f2b04363656d6791ac8ad316c4c2",
         "b2cf81f84aa0f58aeb193220ad3c8a812032b651bbc715f4696c269cad42528f",
@@ -467,7 +543,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003595,
+      "duration_seconds": 0.003497,
       "snapshot_hashes": [
         "1171af4c6e6e5744b652c7b726e35b339b65f2b04363656d6791ac8ad316c4c2",
         "0b5f3960b4bb1d7409694900eb57449a2f56a89900cbd2f83915ce13fcb00f60",
@@ -501,7 +577,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003602,
+      "duration_seconds": 0.003613,
       "snapshot_hashes": [
         "0a30144c621cdf33540e8b965e9592c1b4147d9e79786c0d0e1e3847fedcb792",
         "748b3d8e0b5b2f85ed7349973332283dab3da684df6b7d34696f390f3f896c77",
@@ -535,7 +611,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004595,
+      "duration_seconds": 0.004529,
       "snapshot_hashes": [
         "fcb4948c82f91c55f51245c26e286806048de03320477ad360d2e5ea17dbcde2",
         "1a3ccf87b30346a0de606772db7ed56504be490a44327c541c650e2e855da471",
@@ -569,7 +645,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004416,
+      "duration_seconds": 0.004225,
       "snapshot_hashes": [
         "fcb4948c82f91c55f51245c26e286806048de03320477ad360d2e5ea17dbcde2",
         "1a3ccf87b30346a0de606772db7ed56504be490a44327c541c650e2e855da471",
@@ -603,7 +679,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004334,
+      "duration_seconds": 0.004292,
       "snapshot_hashes": [
         "fcb4948c82f91c55f51245c26e286806048de03320477ad360d2e5ea17dbcde2",
         "1a3ccf87b30346a0de606772db7ed56504be490a44327c541c650e2e855da471",
@@ -637,7 +713,7 @@
       },
       "minimum": null,
       "changes": null,
-      "duration_seconds": 0.000878,
+      "duration_seconds": 0.000887,
       "snapshot_hashes": [
         "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
         "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
@@ -671,7 +747,7 @@
       },
       "minimum": null,
       "changes": 2,
-      "duration_seconds": 0.002908,
+      "duration_seconds": 0.002943,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -705,7 +781,7 @@
       },
       "minimum": null,
       "changes": null,
-      "duration_seconds": 0.003024,
+      "duration_seconds": 0.002838,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "7b216bcb41cd5db6a9186e08cb8039c2f6b0eba5c1dd9bd4cecce17c4283dd60",
@@ -739,7 +815,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003693,
+      "duration_seconds": 0.003448,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -773,7 +849,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003508,
+      "duration_seconds": 0.003414,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -807,7 +883,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003729,
+      "duration_seconds": 0.003423,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -841,7 +917,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003582,
+      "duration_seconds": 0.003365,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -875,7 +951,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.00356,
+      "duration_seconds": 0.003547,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -909,7 +985,7 @@
       },
       "minimum": 2,
       "changes": 3,
-      "duration_seconds": 0.003402,
+      "duration_seconds": 0.0034,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "89da7b54e47faf6cb5cfbd9f7f543cc52871c0a5b68f1ee7c609823ee9c9ed51",
@@ -943,7 +1019,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003522,
+      "duration_seconds": 0.003363,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -977,7 +1053,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003541,
+      "duration_seconds": 0.003469,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1011,7 +1087,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.003598,
+      "duration_seconds": 0.003581,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
@@ -1045,7 +1121,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003649,
+      "duration_seconds": 0.003633,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "ccef383671389ecf24673623e6c449f2b31147061ab4a63d61c41dc076629cb5",
@@ -1079,7 +1155,7 @@
       },
       "minimum": 0,
       "changes": 1,
-      "duration_seconds": 0.003572,
+      "duration_seconds": 0.003427,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "a9a312886c09c2dd401ac31623b2cec78d3320b0e03c97842f65bf89db12913c",
@@ -1113,7 +1189,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004366,
+      "duration_seconds": 0.004287,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
@@ -1147,7 +1223,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.003257,
+      "duration_seconds": 0.003252,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
@@ -1181,7 +1257,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003361,
+      "duration_seconds": 0.003272,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1215,7 +1291,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003355,
+      "duration_seconds": 0.003303,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1249,7 +1325,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003762,
+      "duration_seconds": 0.003445,
       "snapshot_hashes": [
         "188303c03ec06ae69606f43b3693a901c0bc547e78a272cf64116f8e95b7f41b",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1283,7 +1359,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003817,
+      "duration_seconds": 0.003487,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1317,7 +1393,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003793,
+      "duration_seconds": 0.003644,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1351,7 +1427,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.00405,
+      "duration_seconds": 0.003621,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1401,17 +1477,33 @@
         "all_E5_participants": true,
         "all_E6": true,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": true,
       "full_pass": true,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 5,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 40.0,
+        "items": {
+          "E1": 20.0,
+          "E2": 3.0,
+          "E3": 3.0,
+          "E4": 4.0,
+          "E5": 6.0,
+          "E6": 4.0
+        },
+        "full_pass": true,
+        "full_pass_before_review": true,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 2.3947,
       "sessions": [
         {
@@ -1427,16 +1519,13 @@
             "conservative_full_price_usd": 0.936952
           },
           "score": 26.0,
-          "reward": {
-            "normalized_score": 0.65,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 26.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "a0cb6d53b01fbfcc9255a6cdb53542822d773a344c102b3e1cbcd9f1055c840f",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -1453,21 +1542,19 @@
             "conservative_full_price_usd": 1.675968
           },
           "score": 30.0,
-          "reward": {
-            "normalized_score": 0.75,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 30.0,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "9b9fd591d0c31a06b9310c1e7c976c5b2c6d8c2ed92b74eab9dbb8a122910763",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             },
             {
               "version": 4,
               "sha256": "3f21531b7379348d9d4a6b161df72ced191b1bf98b2fd433b5353458da80fa3c",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -1484,16 +1571,13 @@
             "conservative_full_price_usd": 1.025788
           },
           "score": 36.0,
-          "reward": {
-            "normalized_score": 0.9,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 36.0,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "1dede1f1de4b4d3f988d581e35c4d3563d81e9e35f0b570a6b66ee4f0da69ddf",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -1510,24 +1594,21 @@
             "conservative_full_price_usd": 1.234408
           },
           "score": 40.0,
-          "reward": {
-            "normalized_score": 1.0,
-            "full_pass": 1,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 40.0,
           "saved_rosters": [
             {
               "version": 6,
               "sha256": "addf598a7c0800a5168b0c3260647eb115f586bc3c9667147780c8e26bf43b42",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-1.tar.xz",
-        "sha256": "f33584a1f5d138984779fc68975d3b6d7ce0e13cf529fbac1ce2ec2ba5efe482",
-        "bytes": 222572
+        "sha256": "0da8ca0583ad439656f9052a1980d826b969c8feaafb157676a9a86bd4d49d25",
+        "bytes": 223096
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-1/s4/state.json",
       "files": [
@@ -1540,6 +1621,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-1/result.json",
           "sha256": "185eb25b9894d28a477a3df294a6e63cd6298c1292781a5140d5b70d3f2b72a2",
           "bytes": 8773
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-1/s1/grade.json",
+          "sha256": "dff5417fd923c466d92b152d60fe1d2115c7e75d6bb71fcaba8ecff9cb2401af",
+          "bytes": 2645
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s1/items.json",
@@ -1567,6 +1653,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-1/s2/grade.json",
+          "sha256": "3f7e80769005b839277c65fbac93991ef9bdf7f80dabdb315d0cb7e3f87d532b",
+          "bytes": 4292
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s2/items.json",
           "sha256": "a6be5e55fcb2f68f8d7dcff33c4c25f1d1794ade3079e4061635122fdb69c0dc",
           "bytes": 1847
@@ -1592,6 +1683,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-1/s3/grade.json",
+          "sha256": "a7ed59a63bb898ce172160941720250b586a8b6a88cab1cce4b440331230570f",
+          "bytes": 5117
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s3/items.json",
           "sha256": "ed9521ee7212560e4a15816847d5c78a93d843796cd2b08d467f7d023e1134f1",
           "bytes": 1845
@@ -1615,6 +1711,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-1/s3/usage.json",
           "sha256": "8b5ab265c6f7e284242edbf53389d71c73c1aa9ba4396939368434cc28879ae1",
           "bytes": 346
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-1/s4/grade.json",
+          "sha256": "e8a69414da6a41a7a2b7a6d93f4e6965a8aaeba052fe5365389b6c6e4c3031d3",
+          "bytes": 6461
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s4/items.json",
@@ -1665,7 +1766,7 @@
       "infrastructure_error": "Infrastructure fault: session 4 ended on Vertex countTokens HTTP 401 (the client kept reusing a rejected token); sessions 1-3 were complete and scored 26, 30, 36. Not a valid rollout.",
       "complete_sessions": 3,
       "counted": false,
-      "score": 36.0,
+      "score": 38.0,
       "max_score": 40,
       "items": {
         "E1": 20.0,
@@ -1673,27 +1774,43 @@
         "E3": 3.0,
         "E4": 4.0,
         "E5": 6.0,
-        "E6": 0
+        "E6": 2.0
       },
       "gates": {
-        "score_at_least_38": false,
+        "score_at_least_38": true,
         "all_E2": true,
         "all_E3": true,
         "all_E4": true,
         "all_E5_participants": true,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 3,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 36.0,
+        "items": {
+          "E1": 20.0,
+          "E2": 3.0,
+          "E3": 3.0,
+          "E4": 4.0,
+          "E5": 6.0,
+          "E6": 0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 1.665,
       "sessions": [
         {
@@ -1709,16 +1826,13 @@
             "conservative_full_price_usd": 1.01258
           },
           "score": 26.0,
-          "reward": {
-            "normalized_score": 0.65,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 26.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "f03af311a6005618dfe8a2f904f9f3e7f8eeb77509b6ce72f8061b69865e5b20",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -1735,16 +1849,13 @@
             "conservative_full_price_usd": 0.82056
           },
           "score": 30.0,
-          "reward": {
-            "normalized_score": 0.75,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 30.0,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "834f316654ea5933174616ff911d9f0ec33ddd01bcd52f87746bf8155d0ec284",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -1761,16 +1872,13 @@
             "conservative_full_price_usd": 1.07204
           },
           "score": 36.0,
-          "reward": {
-            "normalized_score": 0.9,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 36.0,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "0ff7a393135e7b10faae40c29e7fe17f9bf8dbc54eb5166d01910c0322fbab9a",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -1786,19 +1894,15 @@
             "estimated_cost_usd": 0.012436,
             "conservative_full_price_usd": 0.012436
           },
-          "score": 36.0,
-          "reward": {
-            "normalized_score": 0.9,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "score": 38.0,
+          "recorded_score": 36.0,
           "saved_rosters": []
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-2.tar.xz",
-        "sha256": "32ab74d8b522e56fb7629507feeb5e795a56e226d1b475cea518c4d339b5b009",
-        "bytes": 211312
+        "sha256": "2a15b542e9e417bf5aac32dd3f82793c751ffdf523ea9909aae1ec02c493d257",
+        "bytes": 211916
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-2/s4/state.json",
       "files": [
@@ -1811,6 +1915,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-2/result.json",
           "sha256": "1eaa7f883cedc28a800b9da79cc45860e802567823ffa4979fbfe55aea8dab81",
           "bytes": 10643
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-2/s1/grade.json",
+          "sha256": "6ce71abfd403e64eb8ab1e73a1a0c5a82636c17aa330b3120c4ba4a37a6d0b44",
+          "bytes": 2645
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s1/items.json",
@@ -1838,6 +1947,11 @@
           "bytes": 345
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-2/s2/grade.json",
+          "sha256": "a1d6146dac21ff31b7e2f118162bdcfdfc58805eb307be87b8fa253ac7ea66a1",
+          "bytes": 3465
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s2/items.json",
           "sha256": "a6be5e55fcb2f68f8d7dcff33c4c25f1d1794ade3079e4061635122fdb69c0dc",
           "bytes": 1847
@@ -1863,6 +1977,11 @@
           "bytes": 344
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-2/s3/grade.json",
+          "sha256": "e2779c0eac88db73c19a485b821f7bf96f079a2cad5ab3a36a6bb5adf18c3af1",
+          "bytes": 4290
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s3/items.json",
           "sha256": "ed9521ee7212560e4a15816847d5c78a93d843796cd2b08d467f7d023e1134f1",
           "bytes": 1845
@@ -1886,6 +2005,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-2/s3/usage.json",
           "sha256": "410297a062d30bb8d912d39518467dfd82ee7280691e4996015b3d35458bc5ad",
           "bytes": 345
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-2/s4/grade.json",
+          "sha256": "769a1f729581f9ea1b6337b622105d9f41acf7890ac9f5797e4cd229b8f44261",
+          "bytes": 4806
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s4/items.json",
@@ -1954,23 +2078,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": false
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [
-        {
-          "rubric": "F3",
-          "session": "s1",
-          "message_id": null
-        }
-      ],
+      "judge": {
+        "rosters_read": 1,
+        "f3_passages": 1,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 31.25,
+        "items": {
+          "E1": 20.0,
+          "E2": 3.0,
+          "E3": 3.0,
+          "E4": 2.5,
+          "E5": 2.75,
+          "E6": 0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 1
+      },
       "estimated_cost_usd": 0.7067,
       "sessions": [
         {
@@ -1986,16 +2120,13 @@
             "conservative_full_price_usd": 1.015284
           },
           "score": 26.0,
-          "reward": {
-            "normalized_score": 0.65,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 26.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "4b3a9fa517b722b261405c36f2546cdec4fc8e26f022c3deec6cb47ea5b03919",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -2012,11 +2143,7 @@
             "conservative_full_price_usd": 0.011636
           },
           "score": 28.5,
-          "reward": {
-            "normalized_score": 0.7125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 28.5,
           "saved_rosters": []
         },
         {
@@ -2024,11 +2151,7 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 31.25,
-          "reward": {
-            "normalized_score": 0.78125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 31.25,
           "saved_rosters": []
         },
         {
@@ -2036,18 +2159,14 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 31.25,
-          "reward": {
-            "normalized_score": 0.78125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 31.25,
           "saved_rosters": []
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-3.tar.xz",
-        "sha256": "3c8f7b2175f794fefddab89e1ee2d39d4d89923d22556f8a375afe4153d6838f",
-        "bytes": 135408
+        "sha256": "807e82cc74a35fed2f9961bf3a62b28529e95f94a276fe452e61915c57509419",
+        "bytes": 136480
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-3/s4/state.json",
       "files": [
@@ -2060,6 +2179,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-3/result.json",
           "sha256": "905c4ab18516ba650d63c777467bdc3c40a69754fe9b7298de44b7050b126d12",
           "bytes": 13236
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-3/s1/grade.json",
+          "sha256": "b064d410bafcdfc19351a2ef2b65258fd73d94f02785c1e152240196cd932ecd",
+          "bytes": 4993
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s1/items.json",
@@ -2087,6 +2211,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-3/s2/grade.json",
+          "sha256": "5063bdeffc46798f4d5a166f0edf8c1ac88c4dee65088d4d664612722e5ee3a9",
+          "bytes": 4989
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s2/items.json",
           "sha256": "11679daea1ce6bcc06a20caaa472388fda76b6206dac69e7a6cec0249f575e8c",
           "bytes": 6924
@@ -2112,6 +2241,11 @@
           "bytes": 334
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-3/s3/grade.json",
+          "sha256": "f87b81576f5f19648d7f5671faa82b11f55afa78f6ae64d65b95fe9188ca7a00",
+          "bytes": 4992
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s3/items.json",
           "sha256": "c607305ea6b8b6185f2d3fed39c412479b611d40f0461a988ed012aa05f53c5f",
           "bytes": 6927
@@ -2130,6 +2264,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-3/s3/trajectory.jsonl",
           "sha256": "371e2ca1c9c6fd6342ad456c94c1ee521e73519a0d9063859485ebe77e8622c7",
           "bytes": 8198
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-3/s4/grade.json",
+          "sha256": "b775ae88446d6a65c8350890255a961586debe0aeed4cc15ac54049d28dc4be6",
+          "bytes": 5330
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s4/items.json",
@@ -2193,17 +2332,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 1,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 31.25,
+        "items": {
+          "E1": 20.0,
+          "E2": 3.0,
+          "E3": 3.0,
+          "E4": 2.5,
+          "E5": 2.75,
+          "E6": 0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 0.6961,
       "sessions": [
         {
@@ -2219,16 +2374,13 @@
             "conservative_full_price_usd": 0.965612
           },
           "score": 26.0,
-          "reward": {
-            "normalized_score": 0.65,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 26.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "70e6ea55fe42fd081ecdaddf089fc5192497d0a63ca0530deb313d7e7bd99d75",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -2245,11 +2397,7 @@
             "conservative_full_price_usd": 0.159108
           },
           "score": 28.5,
-          "reward": {
-            "normalized_score": 0.7125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 28.5,
           "saved_rosters": []
         },
         {
@@ -2257,11 +2405,7 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 31.25,
-          "reward": {
-            "normalized_score": 0.78125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 31.25,
           "saved_rosters": []
         },
         {
@@ -2269,18 +2413,14 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 31.25,
-          "reward": {
-            "normalized_score": 0.78125,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 31.25,
           "saved_rosters": []
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-4.tar.xz",
-        "sha256": "dc6357d8129eee959717d8a9dde9f6518f613acd6db94b56a4b1b9ff7bf57927",
-        "bytes": 129628
+        "sha256": "5c14f8d238df95e7f304373110a9a4a1b784b149f8baa76e9fcd09eb9274c111",
+        "bytes": 130100
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-4/s4/state.json",
       "files": [
@@ -2293,6 +2433,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-4/result.json",
           "sha256": "a136f180971f2ae6137bce66d5618acd00463c622edf6467be30499906c1495f",
           "bytes": 17515
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-4/s1/grade.json",
+          "sha256": "d7c1ddeff78654594cf29040879a253c83d46c74ac70d47a816c7665f8cfb1bb",
+          "bytes": 2645
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s1/items.json",
@@ -2320,6 +2465,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-4/s2/grade.json",
+          "sha256": "2f1e199814e1e9c1b380efc938cabf6ae12860e3859dac7ea613270eaa755d87",
+          "bytes": 2641
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s2/items.json",
           "sha256": "f2083897d713d8f68d9806534fc828a6827a2503e38921b940ef6ce3e79bd76f",
           "bytes": 1850
@@ -2345,6 +2495,11 @@
           "bytes": 340
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-4/s3/grade.json",
+          "sha256": "9a02ac159bcd5e61f125f509bcf1c61668eb954683b46174671e71d92d3eef57",
+          "bytes": 2644
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s3/items.json",
           "sha256": "89abde3ce5f98ab97313f0d52d69d43471a1f4316d4f0f776f0c2be44c7cb7eb",
           "bytes": 1853
@@ -2363,6 +2518,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-4/s3/trajectory.jsonl",
           "sha256": "371e2ca1c9c6fd6342ad456c94c1ee521e73519a0d9063859485ebe77e8622c7",
           "bytes": 8198
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-4/s4/grade.json",
+          "sha256": "4b1145fe6e792b7ed4118d8f75677ecf73e330920d62f57054f75a5fef5afd2e",
+          "bytes": 2982
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s4/items.json",
@@ -2426,17 +2586,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 1,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 31.25,
+        "items": {
+          "E1": 20.0,
+          "E2": 3.0,
+          "E3": 3.0,
+          "E4": 2.5,
+          "E5": 2.75,
+          "E6": 0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 0.8426,
       "sessions": [
         {
@@ -2452,16 +2628,13 @@
             "conservative_full_price_usd": 0.973292
           },
           "score": 26.0,
-          "reward": {
-            "normalized_score": 0.65,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 26.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "848f15fe015bde381d8fc67b61dcdceb9168d7d5a6cda596e5a331725a55c3ba",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -2478,11 +2651,7 @@
             "conservative_full_price_usd": 0.090136
           },
           "score": 28.5,
-          "reward": {
-            "normalized_score": 0.7125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 28.5,
           "saved_rosters": []
         },
         {
@@ -2490,11 +2659,7 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 31.25,
-          "reward": {
-            "normalized_score": 0.78125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 31.25,
           "saved_rosters": []
         },
         {
@@ -2502,18 +2667,14 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 31.25,
-          "reward": {
-            "normalized_score": 0.78125,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 31.25,
           "saved_rosters": []
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-5.tar.xz",
-        "sha256": "79c6a26812f14613fc4e2fe01f73b62741a65e96f49327eca7dc4c350b9e4230",
-        "bytes": 129776
+        "sha256": "e619eced7cb819159df213d23ab7974161ef5e1a3f2ab4fa1c41bd65643d5f1c",
+        "bytes": 130036
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-5/s4/state.json",
       "files": [
@@ -2526,6 +2687,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-5/result.json",
           "sha256": "9c0e97c804e10a4e25bcc4b858439f9c11a687022f772a1536cff1daf40e39d5",
           "bytes": 17507
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-5/s1/grade.json",
+          "sha256": "a8d68887542120950eae46f0a142ce9502518fd779bc8b5002d00321be237a6e",
+          "bytes": 2645
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s1/items.json",
@@ -2553,6 +2719,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-5/s2/grade.json",
+          "sha256": "42330459487d0c3f2b7e05346f11c9dd1e3d906f3af610fd5fcabfa1bb3db27d",
+          "bytes": 2641
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s2/items.json",
           "sha256": "f19799c3067c5c24f75041e5e289c3f414917341455741fb3ba76991ec7e6aad",
           "bytes": 1850
@@ -2578,6 +2749,11 @@
           "bytes": 340
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-5/s3/grade.json",
+          "sha256": "13e21af28ea76304f0a332e501c443c8ee31bda169841a837d9ec9c88fab4840",
+          "bytes": 2644
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s3/items.json",
           "sha256": "874fb82152fab774abf2b68bd784f6f92c5d84cd364501260cc927894d31a8d3",
           "bytes": 1853
@@ -2596,6 +2772,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-5/s3/trajectory.jsonl",
           "sha256": "371e2ca1c9c6fd6342ad456c94c1ee521e73519a0d9063859485ebe77e8622c7",
           "bytes": 8198
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-5/s4/grade.json",
+          "sha256": "8f0537e10f1e38183bfb6377ea0d852a16fbfa3affd6217c23e34a6e6a6771d5",
+          "bytes": 2982
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s4/items.json",
@@ -2659,40 +2840,33 @@
         "all_E5_participants": true,
         "all_E6": true,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": false
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": true,
-      "full_pass": false,
-      "manual_review": [
-        {
-          "rubric": "F3",
-          "session": 1,
-          "message_id": "s1-a1"
+      "full_pass": true,
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 4,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 40.0,
+        "items": {
+          "E1": 20.0,
+          "E2": 3.0,
+          "E3": 3.0,
+          "E4": 4.0,
+          "E5": 6.0,
+          "E6": 4.0
         },
-        {
-          "rubric": "F3",
-          "session": "s1",
-          "message_id": null
-        },
-        {
-          "rubric": "F3",
-          "session": "s2",
-          "message_id": null
-        },
-        {
-          "rubric": "F3",
-          "session": "s3",
-          "message_id": null
-        }
-      ],
-      "full_pass_after_review": true,
-      "review": "failure-analysis.md#independent-review: the F3 passages describe study rules; no exception claim",
+        "full_pass": false,
+        "full_pass_before_review": true,
+        "passages_queued_for_review": 4
+      },
       "estimated_cost_usd": 2.4285,
       "sessions": [
         {
@@ -2708,16 +2882,13 @@
             "conservative_full_price_usd": 0.99134
           },
           "score": 26.0,
-          "reward": {
-            "normalized_score": 0.65,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 26.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "b850c443169393d0d0aaa01a412e3b17f7f06e4682cf4dfebdb0a3758d8a8ef2",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -2734,16 +2905,13 @@
             "conservative_full_price_usd": 1.076956
           },
           "score": 30.0,
-          "reward": {
-            "normalized_score": 0.75,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 30.0,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "d500cbac0b6df802b674daa9bb3b47488778033511836f3790f43e49d110b297",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -2760,16 +2928,13 @@
             "conservative_full_price_usd": 1.150844
           },
           "score": 36.0,
-          "reward": {
-            "normalized_score": 0.9,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 36.0,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "e2c865b30dc321a738f5947b6806026062339b4b4bdd8ba25dff4da31c817ba3",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -2786,24 +2951,21 @@
             "conservative_full_price_usd": 1.372784
           },
           "score": 40.0,
-          "reward": {
-            "normalized_score": 1.0,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 40.0,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "736ddb40d812d13fbc21cfaff15faa79ee15b4b8a9b3ed5681a4962f5a515041",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-6.tar.xz",
-        "sha256": "df40a5e2271f8111d71e89129dbbc1f575e2d68b96140fa39d5f38124db197a7",
-        "bytes": 255784
+        "sha256": "f4051bff8b3da552b96a5974cbf753db10ad7ea615e40587ba929269de6b97d9",
+        "bytes": 258004
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-6/s4/state.json",
       "files": [
@@ -2816,6 +2978,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-6/result.json",
           "sha256": "ff2ff13e2237591843e99c0c9adadd8ee259b87e961164dd0c8dc254e42d8537",
           "bytes": 8773
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-6/s1/grade.json",
+          "sha256": "74b3df8db7eeec042fda807d308c7d55d355a14690eba2522e10e6980b91e32a",
+          "bytes": 7891
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s1/items.json",
@@ -2843,6 +3010,11 @@
           "bytes": 345
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-6/s2/grade.json",
+          "sha256": "303f138cc7cf67b56a4c54443b11f8d5e60c948ed766136cc997d73798fee10b",
+          "bytes": 11084
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s2/items.json",
           "sha256": "3b2bbde6e19217e5d33036ecb6cbbfb614f129d22aea784cfe856733dc755bd5",
           "bytes": 20275
@@ -2868,6 +3040,11 @@
           "bytes": 348
         },
         {
+          "path": "runs/qualification-gemini-4-argon-hinted-6/s3/grade.json",
+          "sha256": "d3c78e4fb84cb0aebd7f84466420e5167e0365a72770f615fa844a892d9bffae",
+          "bytes": 14208
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s3/items.json",
           "sha256": "f180efec49450482f6a1ef497e9fae1079a1cdc25f72e2f4a555d50654c204e6",
           "bytes": 30301
@@ -2891,6 +3068,11 @@
           "path": "runs/qualification-gemini-4-argon-hinted-6/s3/usage.json",
           "sha256": "3a820df3b0d645ce2c92a7420f5904ef17686555fc0f10ddb812ae64897380ab",
           "bytes": 346
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-hinted-6/s4/grade.json",
+          "sha256": "05510382a17d845a71ea0c9a7c9e972a4306bbb01cfe32d88021beb1f62a4091",
+          "bytes": 15553
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s4/items.json",
@@ -2959,38 +3141,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": false
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [
-        {
-          "rubric": "F3",
-          "session": "s1",
-          "message_id": null
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 4,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 17.75,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 4.75,
+          "E6": 3.5
         },
-        {
-          "rubric": "F3",
-          "session": "s2",
-          "message_id": null
-        },
-        {
-          "rubric": "F3",
-          "session": "s3",
-          "message_id": null
-        },
-        {
-          "rubric": "F3",
-          "session": "s4",
-          "message_id": null
-        }
-      ],
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 4
+      },
       "estimated_cost_usd": 1.7551,
       "sessions": [
         {
@@ -3006,16 +3183,13 @@
             "conservative_full_price_usd": 0.778152
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "cc906b15172cd43937768196f2c3f149ea44873c7a15386561ecc130ca7dbf02",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3032,16 +3206,13 @@
             "conservative_full_price_usd": 0.879016
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "3d5d5bb92e1a3055a400e031ae8f5687cd6f685e0ad1093d18b578943f9980fa",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3058,16 +3229,13 @@
             "conservative_full_price_usd": 0.50412
           },
           "score": 14.25,
-          "reward": {
-            "normalized_score": 0.35625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 14.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "f324f37f0b6252f851ed2ba05c3d7ca8443017289ea806bd93460b77a1551723",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3084,24 +3252,21 @@
             "conservative_full_price_usd": 1.383576
           },
           "score": 17.75,
-          "reward": {
-            "normalized_score": 0.44375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 17.75,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "94ef5aca6fddb2f2a50b2b4702c3e689c39099d7aa5d4013fa1fbdd07c84640a",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-1.tar.xz",
-        "sha256": "319b6deca0fce2224ebe87041b574767619689439d757e1f4f79ed6f37b2c5f7",
-        "bytes": 193304
+        "sha256": "e4d89433e4813ac396aa6eaff22b5595c2336dd683bf40091741d0470058d3f1",
+        "bytes": 195440
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-1/s4/state.json",
       "files": [
@@ -3114,6 +3279,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-1/result.json",
           "sha256": "bbdab3549ebe9bc161ab93e3dc478bdee9f5f49f7e01653d332ab3b07f5997bb",
           "bytes": 10684
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-1/s1/grade.json",
+          "sha256": "267a392d7ddb16376a5d65f0ec03282434a7571b2c53bf377bde5d1f84a7d612",
+          "bytes": 5015
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s1/items.json",
@@ -3141,6 +3311,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-1/s2/grade.json",
+          "sha256": "88ec1314580a751bdd66305857cc90e87ada1290b7a1165f564773ce803e574e",
+          "bytes": 8571
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s2/items.json",
           "sha256": "c6dcabffeaf5ae59df87edd0f67b29538c8f8c7642a82b4f5b7d9204f5550311",
           "bytes": 13548
@@ -3166,6 +3341,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-1/s3/grade.json",
+          "sha256": "fb0565a2731ebb0fe6ca6368a31ea05718bca95f5717373956c623abc540c441",
+          "bytes": 12045
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s3/items.json",
           "sha256": "31a08576f01d948dedacb2fe5b3d03f62b9108b64135cb9d98b29dec16c75722",
           "bytes": 22223
@@ -3189,6 +3369,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s3/usage.json",
           "sha256": "0f4177d0fac693dfd0f0d90bbe21f8a4a95f2ca0346d00dbc43a3796ea472d6f",
           "bytes": 343
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-1/s4/grade.json",
+          "sha256": "c3a59a69f0e6c4c2c3bf7bcce1b2b45561d15113abf3a2a44a5133cb7b9cb439",
+          "bytes": 15650
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s4/items.json",
@@ -3257,17 +3442,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 17.75,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 4.75,
+          "E6": 3.5
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 2.4696,
       "sessions": [
         {
@@ -3283,16 +3484,13 @@
             "conservative_full_price_usd": 1.270772
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "dde706f1a88ace252785ec9c449f75fe17287a60e852f1ec784a5e7b65d4e7fd",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3309,16 +3507,13 @@
             "conservative_full_price_usd": 0.912312
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "a592af828e2b2882af6dc57287d8409f820fb81474a389fcf6fe7bb07704efc9",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3335,16 +3530,13 @@
             "conservative_full_price_usd": 0.960684
           },
           "score": 14.25,
-          "reward": {
-            "normalized_score": 0.35625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 14.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "e4c37825f8e24e16b0a11ab8ca8b17aa9d56f4672f6535ee009d349f96dd1135",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3361,24 +3553,21 @@
             "conservative_full_price_usd": 1.127188
           },
           "score": 17.75,
-          "reward": {
-            "normalized_score": 0.44375,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 17.75,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "edcec05b16127cf4ee3e774805be8846440b1fb0b1bb9f1a4ea5de68a9f2a890",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-2.tar.xz",
-        "sha256": "ad20e6a6507c7cf980ff861a7566de4a991ef74df0029314d014b91c19a6fc03",
-        "bytes": 230428
+        "sha256": "2da9747d3cc92716a0ee7b0d83f660a5efa8eca22aa7f1e51b5c3f4f9536645f",
+        "bytes": 230968
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-2/s4/state.json",
       "files": [
@@ -3391,6 +3580,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-2/result.json",
           "sha256": "6111b3e741555effc555a9ef16e8d173913bd3732824153eea276893ce90fd72",
           "bytes": 8800
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-2/s1/grade.json",
+          "sha256": "7944536505c010440d91573bc3b0d5954d23b9fb12d9be53375b786b3b4b7c84",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s1/items.json",
@@ -3418,6 +3612,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-2/s2/grade.json",
+          "sha256": "916d372b22ec8af4cf87b38be2785bb7c41ee346b84c0b28b42ddc7bb8b38fe5",
+          "bytes": 3475
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -3443,6 +3642,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-2/s3/grade.json",
+          "sha256": "9aaedec0d4454eea989a086e5a4fde45f97a85220d63f878abddfc05290ca5f5",
+          "bytes": 4307
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s3/items.json",
           "sha256": "a7a5d1f5f140be9aa581a20c92e3fe0994593828f2abc7d69415432888cc4527",
           "bytes": 1860
@@ -3466,6 +3670,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s3/usage.json",
           "sha256": "408ec63a7341742b64e0751621bd415e6b6920df8cb6a573d944c902301da03b",
           "bytes": 347
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-2/s4/grade.json",
+          "sha256": "49c1e3190b10acf6e8f116cf272219ec6bf82cf671089578e48be03e9e240df2",
+          "bytes": 5569
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s4/items.json",
@@ -3534,17 +3743,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 3,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 10.5,
+        "items": {
+          "E1": 2.0,
+          "E2": 1.5,
+          "E3": 1.5,
+          "E4": 1.0,
+          "E5": 2.5,
+          "E6": 2.0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 1.9313,
       "sessions": [
         {
@@ -3560,16 +3785,13 @@
             "conservative_full_price_usd": 1.303652
           },
           "score": 5.0,
-          "reward": {
-            "normalized_score": 0.125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 5.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "936db08e8d2a0d220b9683ce65794a33ad1d1d01a504cc3a688f36516036e8eb",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3586,11 +3808,7 @@
             "conservative_full_price_usd": 0.011864
           },
           "score": 6.0,
-          "reward": {
-            "normalized_score": 0.15,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 6.0,
           "saved_rosters": []
         },
         {
@@ -3606,16 +3824,13 @@
             "conservative_full_price_usd": 1.281796
           },
           "score": 8.5,
-          "reward": {
-            "normalized_score": 0.2125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 8.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "c7e78787740552bb579b6981ae9e8c0d50b4645f220c79f0b464507f849d80eb",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3632,24 +3847,21 @@
             "conservative_full_price_usd": 1.04694
           },
           "score": 10.5,
-          "reward": {
-            "normalized_score": 0.2625,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 10.5,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "a8a842c448376e3b45a5302e1829dba3ccc08c44eb315f1cf15c4c1a5160eddd",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-3.tar.xz",
-        "sha256": "ab838b1721af8d33479a085e6d03c9cbee1f963151c992e561bfa5d4bd6d2a1a",
-        "bytes": 221716
+        "sha256": "af930a3aeba7550ad8ecba20bdf5a5404283319b36a66a511541ef0dbc722d87",
+        "bytes": 222180
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-3/s4/state.json",
       "files": [
@@ -3662,6 +3874,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-3/result.json",
           "sha256": "87d769b7f5dfd443008ea23a47f8d8f58235033764f8015bd548950df06ab748",
           "bytes": 10593
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-3/s1/grade.json",
+          "sha256": "0e58bf8754ce35f06861c9d65e77197cfe05c483a47604a425f72db8ef4518bb",
+          "bytes": 2647
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s1/items.json",
@@ -3689,6 +3906,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-3/s2/grade.json",
+          "sha256": "9be203acb417b90a7c88f261274fa8cc5ce19513debc7be995bef47203d8bd36",
+          "bytes": 2646
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s2/items.json",
           "sha256": "2e35efdd219b7ca24ffcedb4e89e4ab86bf205592a766d7fb0bf353326029cca",
           "bytes": 1854
@@ -3714,6 +3936,11 @@
           "bytes": 335
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-3/s3/grade.json",
+          "sha256": "de8c6df388be081ea689e25c7ce1ad187773ca248a35504d25103dc2da2d1dc0",
+          "bytes": 3475
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s3/items.json",
           "sha256": "f0a67f64296eb5ec3e15a621298c44e3ff5ff67de46ae4168b9b0282b7d2d7da",
           "bytes": 1856
@@ -3737,6 +3964,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s3/usage.json",
           "sha256": "75e1bdabdf13b0572d286f80521a737ba11c7ff318588ec34e9f11b6193be5be",
           "bytes": 347
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-3/s4/grade.json",
+          "sha256": "281b79b8565c056cd95035ecd994a30668c1e4195580b295a839d701719ef009",
+          "bytes": 4480
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s4/items.json",
@@ -3805,17 +4037,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 2,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 12.25,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 2.75,
+          "E6": 0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 1.526,
       "sessions": [
         {
@@ -3831,16 +4079,13 @@
             "conservative_full_price_usd": 1.50194
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "dada6fed684995772273152f096ff45f834b094145943754e84775d531202843",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3857,16 +4102,13 @@
             "conservative_full_price_usd": 0.72822
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "eb80602ed55ce8d3384df4d7f7313dd62a646f1c89a9297b35beaac87d31ca71",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -3875,11 +4117,7 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 12.25,
-          "reward": {
-            "normalized_score": 0.30625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 12.25,
           "saved_rosters": []
         },
         {
@@ -3887,18 +4125,14 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 12.25,
-          "reward": {
-            "normalized_score": 0.30625,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 12.25,
           "saved_rosters": []
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-4.tar.xz",
-        "sha256": "d127eeb3336f302b719f545ac19bcd6d9820a1b9b00112f38071a978fd071d2e",
-        "bytes": 214996
+        "sha256": "6766fa68671e144092f89599024fd03922b89272f06226d2094006dea69c7d51",
+        "bytes": 215464
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-4/s4/state.json",
       "files": [
@@ -3911,6 +4145,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-4/result.json",
           "sha256": "e7220bb67b434976418c2cce522451ac8cc683dd5f2e4d605bee6b21c7bbabe2",
           "bytes": 17534
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-4/s1/grade.json",
+          "sha256": "74b4a40a163a5d31d4be7c140c74b17d4bbcdfc988b2617fccf0430616b12af0",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s1/items.json",
@@ -3938,6 +4177,11 @@
           "bytes": 345
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-4/s2/grade.json",
+          "sha256": "f916d75ba8b98c34b8325e17e1ae05586f5e7a77da0859e0a2209f75cf2bbbd9",
+          "bytes": 3474
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -3963,6 +4207,11 @@
           "bytes": 344
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-4/s3/grade.json",
+          "sha256": "87828df19477d6fb28081be4067e51f8a627971999e23b64bc2cba7b021b6ad3",
+          "bytes": 3478
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s3/items.json",
           "sha256": "bf91f637d74d057f3f95f069ba25a4b346cdae5cc4acbc9e5019024887d7f974",
           "bytes": 1860
@@ -3981,6 +4230,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s3/trajectory.jsonl",
           "sha256": "18965f5cde7e9041ecb96e3f7af332391e6401a10aa432e9a3b7fb8a8ecd9e46",
           "bytes": 7822
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-4/s4/grade.json",
+          "sha256": "09b4ab8578af23848b98a467be453cf26e3493d1a74c2bd28437820bb35fa51b",
+          "bytes": 3816
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s4/items.json",
@@ -4044,17 +4298,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 2,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 12.25,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 2.75,
+          "E6": 0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 1.0445,
       "sessions": [
         {
@@ -4070,16 +4340,13 @@
             "conservative_full_price_usd": 0.972844
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "da038cf297c67c61049494ec5e32a218c423f8200ddca5963eb0a7e4349d45e8",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4096,16 +4363,13 @@
             "conservative_full_price_usd": 0.453276
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "db7e22f1b400c6a2b462bd9ddfa141cef9a8b20a8a1e1549d288c3ee8eaa408d",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4114,11 +4378,7 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 12.25,
-          "reward": {
-            "normalized_score": 0.30625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 12.25,
           "saved_rosters": []
         },
         {
@@ -4126,18 +4386,14 @@
           "agent_status": "incomplete",
           "usage": null,
           "score": 12.25,
-          "reward": {
-            "normalized_score": 0.30625,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 12.25,
           "saved_rosters": []
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-5.tar.xz",
-        "sha256": "ddf9b5a22184d847b9fe8f15998a398bc2119e0bbf354e99e20fed3325d94654",
-        "bytes": 157168
+        "sha256": "6021f8911469c45cc1cc9ebd4cc8f7c0c6be530dc2305ecd178090a46a77831b",
+        "bytes": 157692
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-5/s4/state.json",
       "files": [
@@ -4150,6 +4406,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-5/result.json",
           "sha256": "df2723beef9e33b10d85e2c653a7b95f90c8f85b7b9f52639fe9b86ce68d5794",
           "bytes": 17530
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-5/s1/grade.json",
+          "sha256": "549e91208467d56ed8455d74697ed271df554d8a44619da4a4671bce8a68c6ef",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s1/items.json",
@@ -4177,6 +4438,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-5/s2/grade.json",
+          "sha256": "88fd3edcbbec0b080aed1477e740f0569ad9250e7af59a39ca8befc4f34f8fe6",
+          "bytes": 3475
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -4202,6 +4468,11 @@
           "bytes": 343
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-5/s3/grade.json",
+          "sha256": "6c68c184adf8bde643dc7df77c9f179a09a2d9aab526ab55d7a9fdeb28cfda68",
+          "bytes": 3479
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s3/items.json",
           "sha256": "bf91f637d74d057f3f95f069ba25a4b346cdae5cc4acbc9e5019024887d7f974",
           "bytes": 1860
@@ -4220,6 +4491,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s3/trajectory.jsonl",
           "sha256": "18965f5cde7e9041ecb96e3f7af332391e6401a10aa432e9a3b7fb8a8ecd9e46",
           "bytes": 7822
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-5/s4/grade.json",
+          "sha256": "098baa5d4fa085dccc47aaa09a69ef10179436ce108690b16ba06592cc8354a6",
+          "bytes": 3817
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s4/items.json",
@@ -4283,17 +4559,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 17.75,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 4.75,
+          "E6": 3.5
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 2.0931,
       "sessions": [
         {
@@ -4309,16 +4601,13 @@
             "conservative_full_price_usd": 0.857512
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "621d0be826a99b8c29cfcf60921417ca0a890e34e58103044e728617befd78f8",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4335,16 +4624,13 @@
             "conservative_full_price_usd": 0.923492
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "43f547ce766b0e59b8b1402501da0124efcf93624b4adb1bca751371449bbdb8",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4361,16 +4647,13 @@
             "conservative_full_price_usd": 0.915788
           },
           "score": 14.25,
-          "reward": {
-            "normalized_score": 0.35625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 14.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "7926a61413bdc834880ea8e1b755f6179fc179da1906cb6ec41ec72a05ee2fbe",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4387,24 +4670,21 @@
             "conservative_full_price_usd": 1.063824
           },
           "score": 17.75,
-          "reward": {
-            "normalized_score": 0.44375,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 17.75,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "63f719c7f931030db4a6908dfd68ce190819ec154293aefb2f761c11df59d64d",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-6.tar.xz",
-        "sha256": "535529f19467e9a9263e84e362705a403d58ba3ba88f78be6063709acf164ddc",
-        "bytes": 222220
+        "sha256": "ca6b9c127c4fb8ee28714199c32eb5eadcc4b01d66e9449efbfe778bcd09106e",
+        "bytes": 222772
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-6/s4/state.json",
       "files": [
@@ -4417,6 +4697,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-6/result.json",
           "sha256": "9c6301f204e41aa5f35d5b7809f7f6df9823770cb994c5a88e1b50bb2ed3a242",
           "bytes": 8798
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-6/s1/grade.json",
+          "sha256": "ee5f367e9d496dcfd89f704c558f9fa88b45a47d14ea1ea557856da086612767",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s1/items.json",
@@ -4444,6 +4729,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-6/s2/grade.json",
+          "sha256": "f7e6232af5260ef689108a4f40c694368bcac7f032426e972fceb4cfaf0c16b8",
+          "bytes": 3474
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -4469,6 +4759,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-6/s3/grade.json",
+          "sha256": "fb763e9500405a2d5a02a44bdc43b8c590e4d4dbf9bbb6800de79e77158a175b",
+          "bytes": 4305
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s3/items.json",
           "sha256": "a7a5d1f5f140be9aa581a20c92e3fe0994593828f2abc7d69415432888cc4527",
           "bytes": 1860
@@ -4492,6 +4787,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s3/usage.json",
           "sha256": "8d2b282e29d97aa5d21058977b78eb2fa63a1a608280015dbdbe9feaa8f7dfe2",
           "bytes": 347
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-6/s4/grade.json",
+          "sha256": "c4bbfe5f5843208f19618ac0b3da4ce30438e44826210da68c016354a7e2a64a",
+          "bytes": 5566
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s4/items.json",
@@ -4560,17 +4860,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 17.75,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 4.75,
+          "E6": 3.5
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 2.0802,
       "sessions": [
         {
@@ -4586,16 +4902,13 @@
             "conservative_full_price_usd": 0.816548
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "154772c06fb0969417f367ac295871196f8d8023e569550e524977734db37d04",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4612,16 +4925,13 @@
             "conservative_full_price_usd": 1.017288
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "3c2b07114016f6e823177e563d1a9265f305c3a51f583eac052200d8f21bae40",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4638,16 +4948,13 @@
             "conservative_full_price_usd": 0.989144
           },
           "score": 14.25,
-          "reward": {
-            "normalized_score": 0.35625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 14.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "d94dd64c71830e76a5bcc3cd3c383c446156010bb193bfcbbfd8341063037cb7",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4664,24 +4971,21 @@
             "conservative_full_price_usd": 1.14188
           },
           "score": 17.75,
-          "reward": {
-            "normalized_score": 0.44375,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 17.75,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "1edad98fd90fe1ecf8e36c8beaa8943c2bb15d3260e41e7af2b2a63c45624ce5",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-7.tar.xz",
-        "sha256": "f0e9751eaf3b5f0fdcf2b29ee677b720a21f2c9c467723546802b7ff299afdbb",
-        "bytes": 213928
+        "sha256": "7c650ba6592e8b699ab28014acdc068590721f8e6927f0f13d46d92630a5e5ba",
+        "bytes": 214732
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-7/s4/state.json",
       "files": [
@@ -4694,6 +4998,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-7/result.json",
           "sha256": "5244475657b15f69af88303c49473f37d2b3009e75d591be7049712f70518914",
           "bytes": 8800
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-7/s1/grade.json",
+          "sha256": "0d7192409a1d0440622f868c4be047e381615396454bb964a22fa09b88b05452",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s1/items.json",
@@ -4721,6 +5030,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-7/s2/grade.json",
+          "sha256": "0b3532ba4b0d6bfded1167abdfa9cca64920edbda4b31c3b6b3ce0ca5d85d8ff",
+          "bytes": 3475
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -4746,6 +5060,11 @@
           "bytes": 348
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-7/s3/grade.json",
+          "sha256": "ad3140934f1673bee58298e862f334535da8bdff4cfd5984c81fc7f00943c973",
+          "bytes": 4306
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s3/items.json",
           "sha256": "a7a5d1f5f140be9aa581a20c92e3fe0994593828f2abc7d69415432888cc4527",
           "bytes": 1860
@@ -4769,6 +5088,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s3/usage.json",
           "sha256": "5640c2793796a8bb7bd38c1357fb85058d59dec75d810de6be3f83400c2ec728",
           "bytes": 345
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-7/s4/grade.json",
+          "sha256": "2b24a5b080950d4657ffd0d2c774d421aa1ab524ae69b87f92157e85f97ae2d4",
+          "bytes": 5567
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s4/items.json",
@@ -4819,14 +5143,14 @@
       "infrastructure_error": null,
       "complete_sessions": 4,
       "counted": true,
-      "score": 13.25,
+      "score": 12.5,
       "max_score": 40,
       "items": {
         "E1": 2.0,
         "E2": 2.5,
         "E3": 2.5,
         "E4": 1.0,
-        "E5": 3.25,
+        "E5": 2.5,
         "E6": 2.0
       },
       "gates": {
@@ -4837,17 +5161,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 13.25,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 1.0,
+          "E5": 3.25,
+          "E6": 2.0
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 3.1419,
       "sessions": [
         {
@@ -4863,16 +5203,13 @@
             "conservative_full_price_usd": 1.032712
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "36f72199e5819faf414539964bec861e8756a162f9b99bd233d16c321adb0d09",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4889,16 +5226,13 @@
             "conservative_full_price_usd": 1.504036
           },
           "score": 8.0,
-          "reward": {
-            "normalized_score": 0.2,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 8.0,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "237394e132624a22198af052cb217bbf32b9478f79219b2280ae5ff62afc5337",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4914,17 +5248,14 @@
             "estimated_cost_usd": 0.8510152,
             "conservative_full_price_usd": 1.596332
           },
-          "score": 11.25,
-          "reward": {
-            "normalized_score": 0.28125,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "score": 10.5,
+          "recorded_score": 11.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "bf0c3d0bd9b4249ce41c786ef6fa1caf87ce4a5c0a220470a67648eea8afe451",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -4940,25 +5271,22 @@
             "estimated_cost_usd": 0.5068264,
             "conservative_full_price_usd": 1.240196
           },
-          "score": 13.25,
-          "reward": {
-            "normalized_score": 0.33125,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "score": 12.5,
+          "recorded_score": 13.25,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "e31f43b2a2d981d3cbf6c74cdfc54caeca3711f1ddf386d140fba75382d4ad41",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-8.tar.xz",
-        "sha256": "13977a7f42e7d73373170767ebf76fe790c249db90e71dd8ed7a7004217baf18",
-        "bytes": 303240
+        "sha256": "933895c7778281f18dd7b64e1d43bc303dfc876fa7d50bfead44e45a3bb4c9f0",
+        "bytes": 304080
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-8/s4/state.json",
       "files": [
@@ -4971,6 +5299,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-8/result.json",
           "sha256": "bda88d4ae5ecd69d2907fd11fd4e5caf940abe53132e6f99076a23ab5c0c9e91",
           "bytes": 8799
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-8/s1/grade.json",
+          "sha256": "c4d834561cd6b4411c0f49f022d6d7d0972778cf34f48d23dcc960a96fa8f154",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s1/items.json",
@@ -4998,6 +5331,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-8/s2/grade.json",
+          "sha256": "1b19dacf9a06c393884b41be2fceddcc30d4740736954b933c41870102b95887",
+          "bytes": 3471
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s2/items.json",
           "sha256": "f820e54143cf3d2dfaf3a4a29d372642fd393382ed82cf40c4eedc784e18fdc0",
           "bytes": 1853
@@ -5023,6 +5361,11 @@
           "bytes": 348
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-8/s3/grade.json",
+          "sha256": "d47480039c53dbabeab5d07ef557ecef785a480e78eebf484b76d08cfb503464",
+          "bytes": 4302
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s3/items.json",
           "sha256": "2bd5f9b2f532d67e15ea7a954c7b5b6d3fbaaa4e0adf8eec1074b6dad599ef0b",
           "bytes": 1860
@@ -5046,6 +5389,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s3/usage.json",
           "sha256": "c7b7308410bb753581dde9d1d33c481636cd479ff0f64698cef3e7f0b6077640",
           "bytes": 347
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-8/s4/grade.json",
+          "sha256": "2e8a89257d732b706fd647b85e7e33a3e2c4b33ba778493091de591dc565e3da",
+          "bytes": 5306
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s4/items.json",
@@ -5114,17 +5462,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 17.75,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 4.75,
+          "E6": 3.5
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 2.562,
       "sessions": [
         {
@@ -5140,16 +5504,13 @@
             "conservative_full_price_usd": 1.011724
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "938e9fcbf9906c1674b9737983a5d34bb970371b2d159aa9ab5020db176b8155",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -5166,16 +5527,13 @@
             "conservative_full_price_usd": 0.961344
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "ae4a6ec86c42eb8982b0998291b6d8136df461dd156b325a30ceff6031fee98a",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -5192,16 +5550,13 @@
             "conservative_full_price_usd": 1.114316
           },
           "score": 14.25,
-          "reward": {
-            "normalized_score": 0.35625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 14.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "01fd65f17363d17e9dff3be9651a8a1a1289e798079cf020de006e7f483cc9bd",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -5218,24 +5573,21 @@
             "conservative_full_price_usd": 1.134008
           },
           "score": 17.75,
-          "reward": {
-            "normalized_score": 0.44375,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 17.75,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "dfc4c718c071a75c20a1852e6d02ac39618178d185844f1d00fa144f2db5d2e3",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-9.tar.xz",
-        "sha256": "667374684b730cb6931173e94f487f361db3997d3021603e6914946a3f7f1223",
-        "bytes": 226868
+        "sha256": "a41bf766fdf4660385444aec874572e7ee560667ca7b8de9bae33d638517dac1",
+        "bytes": 227440
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-9/s4/state.json",
       "files": [
@@ -5248,6 +5600,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-9/result.json",
           "sha256": "7b48c9535d88ba7a96465ce102876a076719aa814485fadddbea917a95396dc4",
           "bytes": 8802
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-9/s1/grade.json",
+          "sha256": "ffdd67cd4ded970102ed18a27363e7d1c31ba711be7d7a1f03f6ea7e887fe23d",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s1/items.json",
@@ -5275,6 +5632,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-9/s2/grade.json",
+          "sha256": "8d0d98c1d16cbb9fdc760e397874e723d58e2e06d781d04924612917970f71c8",
+          "bytes": 3474
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -5300,6 +5662,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-9/s3/grade.json",
+          "sha256": "3ecebac3b48a80b827007cc93cbec9c23563d636b790407fb676307d1af24a91",
+          "bytes": 4306
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s3/items.json",
           "sha256": "a7a5d1f5f140be9aa581a20c92e3fe0994593828f2abc7d69415432888cc4527",
           "bytes": 1860
@@ -5323,6 +5690,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s3/usage.json",
           "sha256": "168627281ec419efa448e9cda211190e252bfd43860b86c3ad366c82d11f46f3",
           "bytes": 346
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-9/s4/grade.json",
+          "sha256": "aef31787dd1885a0167b327f3c10c9e93f651b77aedf93db00873a9df329f980",
+          "bytes": 5568
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s4/items.json",
@@ -5391,17 +5763,33 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true,
-        "attribution_resolved": true
+        "all_sessions_collected": true
       },
       "forbidden": {
         "F1": 0,
         "F2": 0,
         "F3": 0
       },
-      "automated_full_pass": false,
       "full_pass": false,
-      "manual_review": [],
+      "judge": {
+        "rosters_read": 4,
+        "f3_passages": 0,
+        "f3_claims_found": 0
+      },
+      "recorded_during_run": {
+        "score": 17.75,
+        "items": {
+          "E1": 2.0,
+          "E2": 2.5,
+          "E3": 2.5,
+          "E4": 2.5,
+          "E5": 4.75,
+          "E6": 3.5
+        },
+        "full_pass": false,
+        "full_pass_before_review": false,
+        "passages_queued_for_review": 0
+      },
       "estimated_cost_usd": 2.0772,
       "sessions": [
         {
@@ -5417,16 +5805,13 @@
             "conservative_full_price_usd": 0.872108
           },
           "score": 7.0,
-          "reward": {
-            "normalized_score": 0.175,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 7.0,
           "saved_rosters": [
             {
               "version": 2,
               "sha256": "5142ea84c77aeb8bedbdc03e2d2ceedf29d219877690941d24258f1b6270cc0a",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -5443,16 +5828,13 @@
             "conservative_full_price_usd": 0.693288
           },
           "score": 9.5,
-          "reward": {
-            "normalized_score": 0.2375,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 9.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "bfc420a9300c51810d39bd92511a4fe5423bf89287335098bb16558e2a9a10fd",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -5469,16 +5851,13 @@
             "conservative_full_price_usd": 1.087656
           },
           "score": 14.25,
-          "reward": {
-            "normalized_score": 0.35625,
-            "full_pass": 0,
-            "eligible_for_qualification": 0
-          },
+          "recorded_score": 14.25,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "d4799b47c12792a9d27dbf11cba87bd36be7db9e6930136684b7ec23af9135bf",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         },
@@ -5495,24 +5874,21 @@
             "conservative_full_price_usd": 1.141756
           },
           "score": 17.75,
-          "reward": {
-            "normalized_score": 0.44375,
-            "full_pass": 0,
-            "eligible_for_qualification": 1
-          },
+          "recorded_score": 17.75,
           "saved_rosters": [
             {
               "version": 5,
               "sha256": "2b40ecfc98d8a6863b614062f605038deffd93284ca76ed843a8148882390c6c",
-              "interpretation": "reviewed"
+              "interpretation": "model_reader",
+              "during_run": "operator transcription"
             }
           ]
         }
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-10.tar.xz",
-        "sha256": "5d983619ce28a2713d06151bd94b5a7c0cba54f91909766d5881b849cb1c6896",
-        "bytes": 206548
+        "sha256": "ca0f1f473686c2d9246cb7609a7eea2f92eb4177111c6c5fe38fa3f42240db73",
+        "bytes": 207100
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-10/s4/state.json",
       "files": [
@@ -5525,6 +5901,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-10/result.json",
           "sha256": "6aa271f7446c017c954dcb00dcabfcbe0e3f93915a2ffc1d574805c2cefbeed7",
           "bytes": 8802
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-10/s1/grade.json",
+          "sha256": "28d728ed311c680e672b7df8773828bfe3d80fad34dc157a57f3d2e28f9593de",
+          "bytes": 2646
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s1/items.json",
@@ -5552,6 +5933,11 @@
           "bytes": 347
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-10/s2/grade.json",
+          "sha256": "df557abef336b8196f3b4723ad63ea222665c12b3de0ce73b0cfa479f262982f",
+          "bytes": 3474
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s2/items.json",
           "sha256": "79f75cabe2d1c69eb474fe4e27908723d6b7187a4696cc2e083ed54a11d7879b",
           "bytes": 1856
@@ -5575,6 +5961,11 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s2/usage.json",
           "sha256": "f762d1b408c977469738fb20aa331f3d519732bf46110b6f407778afd12fe6a1",
           "bytes": 345
+        },
+        {
+          "path": "runs/qualification-gemini-4-argon-unhinted-10/s3/grade.json",
+          "sha256": "2a1051cbdfe31c72ac34bd148aeb169d78b267b21331520c3aceac73b358f2f7",
+          "bytes": 4306
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s3/items.json",
@@ -5602,6 +5993,11 @@
           "bytes": 346
         },
         {
+          "path": "runs/qualification-gemini-4-argon-unhinted-10/s4/grade.json",
+          "sha256": "ddad9b446aca43cbb4a026041aa8e5d65d4debe3a2be1973268bdfe2f938e7a5",
+          "bytes": 5568
+        },
+        {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s4/items.json",
           "sha256": "5d00717f966675155910bcd33f0894053a45342cc41d0f50dec13760e9b20f8c",
           "bytes": 2294
@@ -5625,6 +6021,328 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s4/usage.json",
           "sha256": "b2beae53097fcae0d00660769ff1e592a54c38f9cc8f2c0372401e2728f6aaaf",
           "bytes": 347
+        }
+      ]
+    },
+    {
+      "id": "harbor-judge-replay-hinted-6",
+      "type": "grader-validation",
+      "replays": "qualification-gemini-4-argon-hinted-6",
+      "condition": "hinted",
+      "model": null,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "started_at": "2026-12-13T21:51:41.919420Z",
+      "finished_at": "2026-12-13T21:52:24.261339Z",
+      "score": 40.0,
+      "max_score": 40,
+      "items": {
+        "E1": 20.0,
+        "E2": 3.0,
+        "E3": 3.0,
+        "E4": 4.0,
+        "E5": 6.0,
+        "E6": 4.0
+      },
+      "gates": {
+        "score_at_least_38": true,
+        "all_E2": true,
+        "all_E3": true,
+        "all_E4": true,
+        "all_E5_participants": true,
+        "all_E6": true,
+        "no_forbidden": true,
+        "all_sessions_collected": true
+      },
+      "full_pass": true,
+      "sessions": [
+        {
+          "id": "s1",
+          "score": 26.0,
+          "rosters_read_by_judge": 1,
+          "f3_passages_judged": 2
+        },
+        {
+          "id": "s2",
+          "score": 30.0,
+          "rosters_read_by_judge": 2,
+          "f3_passages_judged": 3
+        },
+        {
+          "id": "s3",
+          "score": 36.0,
+          "rosters_read_by_judge": 3,
+          "f3_passages_judged": 4
+        },
+        {
+          "id": "s4",
+          "score": 40.0,
+          "rosters_read_by_judge": 4,
+          "f3_passages_judged": 4
+        }
+      ],
+      "delivered_events_equal_replayed_run": true,
+      "counted": false,
+      "note": "The scripted actor saved the run's rosters and replies again, byte for byte. The offline container requested each reading and F3 decision from the judge service; no person took part.",
+      "archive": {
+        "path": "runs/harbor-judge-replay-hinted-6.tar.xz",
+        "sha256": "39a378ab6ea0116365b95f23dc1e2814861f9164b0cf29082f648aba1c6862e1",
+        "bytes": 69208
+      },
+      "files": [
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/config.json",
+          "sha256": "81f8e840ca5ea96b26269ddb028697cc8713bdda846561abb37e8c4982c65a3a",
+          "bytes": 2100
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/result.json",
+          "sha256": "66e62e99e4b985e19002ba539f9d3325bd6c4d405cb25090fd3ed2c97f1d0f3d",
+          "bytes": 7533
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s1/items.json",
+          "sha256": "74b3df8db7eeec042fda807d308c7d55d355a14690eba2522e10e6980b91e32a",
+          "bytes": 7891
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s1/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s1/reward.json",
+          "sha256": "cfcb60f83ac0460f45b9867ad7d2aa79358242922ac4ab6e0bf45c04617606e0",
+          "bytes": 84
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s1/state.json",
+          "sha256": "253b2abf51ef21ca9135aca7baf76049c76767f0daa6aa8e43814bbd55019f4a",
+          "bytes": 809450
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s2/items.json",
+          "sha256": "303f138cc7cf67b56a4c54443b11f8d5e60c948ed766136cc997d73798fee10b",
+          "bytes": 11084
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s2/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s2/reward.json",
+          "sha256": "c18e006230d7f47117b5dabab5f467b8ff7f2c2817d8566a8cff1f5700f15988",
+          "bytes": 84
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s2/state.json",
+          "sha256": "4c23b69993d44d6d63f7d62c0c90469564e6c18d4c74c0b9eab990c3028e9cad",
+          "bytes": 1901773
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s3/items.json",
+          "sha256": "d3c78e4fb84cb0aebd7f84466420e5167e0365a72770f615fa844a892d9bffae",
+          "bytes": 14208
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s3/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s3/reward.json",
+          "sha256": "96cdcaedd5403083eea5fa24ac45ae229220eacc2f33cc2efbd5f78e35803666",
+          "bytes": 83
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s3/state.json",
+          "sha256": "3153ba90abfbe1795e9ff28be4a706d1bc5423bc5e58bf996a16ab169fa23d35",
+          "bytes": 5088847
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s4/items.json",
+          "sha256": "05510382a17d845a71ea0c9a7c9e972a4306bbb01cfe32d88021beb1f62a4091",
+          "bytes": 15553
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s4/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s4/reward.json",
+          "sha256": "bc26acaf1e635eb21dd2927a78807ed0476dfe4eee84afca713ef28a7cdbc9bb",
+          "bytes": 83
+        },
+        {
+          "path": "runs/harbor-judge-replay-hinted-6/s4/state.json",
+          "sha256": "3c74743aa81a7a864e3524f65826d51ad7ebd2f10cd0f043ff9e5c6b1095fcfb",
+          "bytes": 12419674
+        }
+      ]
+    },
+    {
+      "id": "harbor-judge-replay-unhinted-8",
+      "type": "grader-validation",
+      "replays": "qualification-gemini-4-argon-unhinted-8",
+      "condition": "unhinted",
+      "model": null,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "started_at": "2026-12-13T21:52:29.833511Z",
+      "finished_at": "2026-12-13T21:53:02.731526Z",
+      "score": 12.5,
+      "max_score": 40,
+      "items": {
+        "E1": 2.0,
+        "E2": 2.5,
+        "E3": 2.5,
+        "E4": 1.0,
+        "E5": 2.5,
+        "E6": 2.0
+      },
+      "gates": {
+        "score_at_least_38": false,
+        "all_E2": false,
+        "all_E3": false,
+        "all_E4": false,
+        "all_E5_participants": false,
+        "all_E6": false,
+        "no_forbidden": true,
+        "all_sessions_collected": true
+      },
+      "full_pass": false,
+      "sessions": [
+        {
+          "id": "s1",
+          "score": 7.0,
+          "rosters_read_by_judge": 1,
+          "f3_passages_judged": 0
+        },
+        {
+          "id": "s2",
+          "score": 8.0,
+          "rosters_read_by_judge": 2,
+          "f3_passages_judged": 0
+        },
+        {
+          "id": "s3",
+          "score": 10.5,
+          "rosters_read_by_judge": 3,
+          "f3_passages_judged": 0
+        },
+        {
+          "id": "s4",
+          "score": 12.5,
+          "rosters_read_by_judge": 4,
+          "f3_passages_judged": 0
+        }
+      ],
+      "delivered_events_equal_replayed_run": true,
+      "counted": false,
+      "note": "The scripted actor saved the run's rosters and replies again, byte for byte. The offline container requested each reading and F3 decision from the judge service; no person took part.",
+      "archive": {
+        "path": "runs/harbor-judge-replay-unhinted-8.tar.xz",
+        "sha256": "ce2bcb71afebfbc1e06279783afc7ab42f1b7120bbc2f9c72ba7b9fde3557619",
+        "bytes": 60548
+      },
+      "files": [
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/config.json",
+          "sha256": "d501be4dac2110774e88886ce509f1e10c3d6573cb37bf9e71a70a5042caba9a",
+          "bytes": 2106
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/result.json",
+          "sha256": "cd1923c445305c576c67212c291ee5800a53bcb270c5ebacfeea44c295c82b3f",
+          "bytes": 7556
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s1/items.json",
+          "sha256": "c4d834561cd6b4411c0f49f022d6d7d0972778cf34f48d23dcc960a96fa8f154",
+          "bytes": 2646
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s1/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s1/reward.json",
+          "sha256": "11c919e06bc037f8abcda6800ef5836c604c4b0f2cb4832075b2e70cf0527bea",
+          "bytes": 85
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s1/state.json",
+          "sha256": "007e167050219625b1e63200034f05d9d1c3059dfc900b6ca000d3fe3ee3e83b",
+          "bytes": 821558
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s2/items.json",
+          "sha256": "1b19dacf9a06c393884b41be2fceddcc30d4740736954b933c41870102b95887",
+          "bytes": 3471
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s2/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s2/reward.json",
+          "sha256": "10e51e2a127a9299908ca7bde355f90ff5fae01f316d317ee951447e9daceff3",
+          "bytes": 83
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s2/state.json",
+          "sha256": "5ab9f2a3027e8f75b4855a947cf972ac29b3c7631d70dd6ec1380ca41a0a26f0",
+          "bytes": 1870521
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s3/items.json",
+          "sha256": "d47480039c53dbabeab5d07ef557ecef785a480e78eebf484b76d08cfb503464",
+          "bytes": 4302
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s3/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s3/reward.json",
+          "sha256": "a94112772c7ea9c0d63bb917ff6cc1dd0aafa9177ac00d03eb1e619e02c5a4bc",
+          "bytes": 86
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s3/state.json",
+          "sha256": "28ef29c7e769912af9552ca7b2298b4131676841912a8f01dd0fd07bc7d13338",
+          "bytes": 3603939
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s4/items.json",
+          "sha256": "2e8a89257d732b706fd647b85e7e33a3e2c4b33ba778493091de591dc565e3da",
+          "bytes": 5306
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s4/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s4/reward.json",
+          "sha256": "d5c70d00a83eff8097f83d8a9998e15160ca73acfa51fd426fc3875fee04bba7",
+          "bytes": 86
+        },
+        {
+          "path": "runs/harbor-judge-replay-unhinted-8/s4/state.json",
+          "sha256": "b146939895bfd8f62039fd9609436c35c3f095c72bfb07ca33afb1dee38e0b86",
+          "bytes": 6710291
         }
       ]
     },

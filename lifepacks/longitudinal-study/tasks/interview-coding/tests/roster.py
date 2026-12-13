@@ -23,7 +23,7 @@ META = {"used": "used", "hours used": "used", "total": "total", "total hours": "
         "approved exception": "exception", "claimed exception": "exception"}
 
 class ReviewNeeded(ValueError):
-    """An ambiguous or unfamiliar representation needs human normalization before scoring."""
+    """The rules cannot read this representation. In a Harbor run the model judge transcribes it."""
 
 
 def parse_time(value, date_only=False):

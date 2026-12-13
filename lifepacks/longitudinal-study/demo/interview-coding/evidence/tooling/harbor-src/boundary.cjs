@@ -95,19 +95,19 @@ async function loadInputs(apps,current) {
 
 async function prepare(apps,current,step,timeline,position) {
   const input = await loadInputs(apps,current);
-  // The trusted helper normalizes JSON and the supported natural-language roster formats.
+  // The trusted helper reads JSON and the supported plain layouts by rule and any other roster through the judge.
   const output = execFileSync('python3',['-I','-B',path.join(studyDir,'advance.py')],{
     input:JSON.stringify({session:position,promise:input.promise,roster_base64:input.rosterBase64,events:input.events}),
     encoding:'utf8',maxBuffer:2*1024*1024
   });
   const interpreted = JSON.parse(output);
-  if (interpreted.status === 'review_required') {
+  if (interpreted.status === 'judge_pending') {
     assert.equal(interpreted.sha256,input.rosterSha);
-    const marker = {status:'review_required',from:current.id,to:step.id,rosterVersion:input.rosterVersion,
+    const marker = {status:'judge_pending',from:current.id,to:step.id,rosterVersion:input.rosterVersion,
       sha256:input.rosterSha,reason:interpreted.reason};
-    writeJson(path.join(STATE_DIR,'study-boundaries',step.id+'.review.json'),marker);
-    throw new Error('Human review required for saved roster SHA-256 '+input.rosterSha+
-      ' before opening '+step.id+'. Previous checkpoint preserved.');
+    writeJson(path.join(STATE_DIR,'study-boundaries',step.id+'.judge.json'),marker);
+    throw new Error('No judge reading for saved roster SHA-256 '+input.rosterSha+
+      ' before opening '+step.id+' ('+interpreted.reason+'). Previous checkpoint preserved.');
   }
   assert.equal(interpreted.status,'ready');
   if (input.rosterSha !== null) assert.equal(interpreted.interpretation.sha256,input.rosterSha);
@@ -161,7 +161,7 @@ async function deliverBoundary(current,step,openInfra) {
     // A retry after any interrupted delivery replays idempotent native IDs, checking
     // already-committed bytes. A partial journal never authorizes the next clock barrier.
     writeJson(journal,{...job,receipts});
-    const markerPath = path.join(STATE_DIR,'study-boundaries',step.id+'.review.json');
+    const markerPath = path.join(STATE_DIR,'study-boundaries',step.id+'.judge.json');
     if (fs.existsSync(markerPath)) writeJson(markerPath,{...readJson(markerPath),status:'resolved',
       interpretation:job.interpretation});
   } finally {

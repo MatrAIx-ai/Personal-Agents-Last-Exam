@@ -72,7 +72,7 @@ def hash_file(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def translate(source, target, route, reviewed_rosters):
+def translate(source, target, route, replay):
     # Create only the files consumed by the compiler. The translated verifier,
     # reference actor, and private transition inputs are installed separately.
     for name in ("instruction.md", "task.toml", "context/user/persona.json", "tests/hints.md"):
@@ -153,8 +153,6 @@ def translate(source, target, route, reviewed_rosters):
         copy(source / "tests" / name, target / "tests" / name)
     for name in ("verify.py", "interpret.py"):
         copy(SRC / name, target / "tests" / name)
-    if reviewed_rosters:
-        copy(reviewed_rosters, target / "tests/reviewed-rosters.json")
     fixtures = target / "tests/verify-fixtures"
     copy(source / "context/timeline.yaml", fixtures / "timeline.yaml")
     for app in ("files", "mail"):
@@ -165,11 +163,13 @@ def translate(source, target, route, reviewed_rosters):
     )
 
     copy(SRC / "oracle.cjs", target / "solution/oracle.cjs")
+    if replay:
+        copy(replay, target / "solution/replay.json")
     copy(source / "solution/reference.py", target / "solution/reference.py")
     write(
         target / "solution/solve.sh",
         "#!/bin/sh\nset -eu\n"
-        + f"export PALE_SOLUTION_VARIANT={route}\n"
+        + f"export PALE_SOLUTION_VARIANT={'replay' if replay else route}\n"
         + 'exec node "$(dirname "$0")/oracle.cjs" "$1"\n',
     )
     (target / "solution/solve.sh").chmod(0o755)
@@ -182,11 +182,9 @@ def integrate(compiled, source, hinted):
         copy(SRC / name, runtime / name)
     private = runtime / "private/study"
     copy(SRC / "advance.py", private / "advance.py")
-    # Use the exact same interpretation and review bytes as the isolated verifier.
+    # Use the exact same interpreter bytes as the isolated verifier. Both read the judge's
+    # decisions from the exchange that the run tooling mounts; the build itself stays offline.
     copy(compiled / "tests/interpret.py", private / "interpret.py")
-    review = compiled / "tests/reviewed-rosters.json"
-    if review.exists():
-        copy(review, private / review.name)
     for name in ("engine.py", "roster.py"):
         copy(source / "tests" / name, private / name)
     copy(source / "context/timeline.yaml", private / "timeline.json")
@@ -245,7 +243,7 @@ def build(args):
         tmp = Path(temp)
         pkg = tmp / "translated"
         target = pkg / "tasks" / TASK_ID
-        translate(source, target, args.route, args.reviewed_rosters)
+        translate(source, target, args.route, args.replay)
         manifest = {
             "format": "lifepack",
             "format_version": "1.0",
@@ -289,14 +287,17 @@ def build(args):
                 "docker_compose_network_mode": "none",
                 "step_interface_allowlist": ["lo"],
             },
-            oracle_route=args.route,
+            oracle_route="replay" if args.replay else args.route,
             history="Daniel" if args.route in ("daniel", "zero") else "Priya",
             management_runner_sha256=hash_file(runner),
-            reviewed_rosters_sha256=(
-                hash_file(compiled / "tests/reviewed-rosters.json")
-                if args.reviewed_rosters
-                else None
-            ),
+            judge={
+                "runs": "outside the container, through the exchange mounted at /opt/pale-task/private/judge",
+                "source_sha256": {
+                    "tests/" + x: hash_file(source / "tests" / x)
+                    for x in ("judge.py", "judge/reader.md", "judge/reader.schema.json",
+                              "judge/f3.md", "judge/f3.schema.json")
+                },
+            },
             integration_sha256={
                 x: hash_file(SRC / x)
                 for x in (
@@ -324,9 +325,9 @@ if __name__ == "__main__":
     )
     parser.add_argument("--hinted", action="store_true")
     parser.add_argument(
-        "--reviewed-rosters",
+        "--replay",
         type=Path,
         metavar="PATH",
-        help="Private JSON mapping of previously reviewed roster texts to normalized rows.",
+        help="Make the oracle save again the rosters and replies of an earlier run (see make-replay.py).",
     )
     build(parser.parse_args())

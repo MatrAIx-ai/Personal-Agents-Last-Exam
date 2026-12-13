@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from engine import advance
-from interpret import ReviewRequired, interpret_roster
+from interpret import JudgePending, interpret_roster
 
 
 def main():
@@ -18,9 +18,9 @@ def main():
     else:
         raw = base64.b64decode(request["roster_base64"], validate=True)
         try:
-            roster, provenance = interpret_roster(raw, HERE / "reviewed-rosters.json")
-        except ReviewRequired as pending:
-            json.dump({"status":"review_required","sha256":pending.sha256,"reason":pending.reason},
+            roster, provenance = interpret_roster(raw)
+        except JudgePending as pending:
+            json.dump({"status":"judge_pending","sha256":pending.sha256,"reason":pending.reason},
                       sys.stdout, ensure_ascii=False)
             return
     events = advance(request["promise"], roster, request["session"], request["events"])

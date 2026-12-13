@@ -1,6 +1,6 @@
 # Verification and failure analysis
 
-[manifest.json](manifest.json) indexes 61 runs: the 31 scripted cases, the 16 runs of the qualification batch and 14 [earlier runs](#earlier-runs). Each entry has the scores, item results, gates, faults and the checksum of each file. The scripted traces are in `runs/<case>/`. Every model or Harbor run is one archive, `runs/<run-id>.tar.xz`; `tar -xf runs/<run-id>.tar.xz -C runs` restores its folder `runs/<run-id>/`.
+[manifest.json](manifest.json) indexes 63 runs: the 31 scripted cases, the 16 runs of the qualification batch, 2 [replays through the judge](#model-judge) and 14 [earlier runs](#earlier-runs). Each entry has the scores, item results, gates, faults and the checksum of each file. The scripted traces are in `runs/<case>/`. Every model or Harbor run is one archive, `runs/<run-id>.tar.xz`; `tar -xf runs/<run-id>.tar.xz -C runs` restores its folder `runs/<run-id>/`.
 
 ## Scripted cases
 
@@ -8,16 +8,16 @@ The 31 scripted cases run with the final grader. The two reference routes and th
 
 ## Model runs
 
-`gemini-4-argon` (Vertex AI global, MEDIUM thinking, streaming, 65,536 output tokens per request, $2.50 per session) on Harbor 0.27.0. The build was frozen before the first run. The frozen hashes and the three later changes to the host-side client are under `model_batch` in the manifest. Every attempt is in `runs/qualification-gemini-4-argon-*.tar.xz`.
+`gemini-4-argon` (Vertex AI global, MEDIUM thinking, streaming, 65,536 output tokens per request, $2.50 per session) on Harbor 0.27.0. The build was frozen before the first run. The frozen hashes and the three later changes to the host-side client are under `model_batch` in the manifest. Every attempt is in `runs/qualification-gemini-4-argon-*.tar.xz`. Each score is the grade of the run's saved App state by the grader with the [model judge](#model-judge).
 
 | Run | Score | Full pass | What happened |
 | :--- | ---: | :--- | :--- |
 | Hinted 1 | 40/40 | Yes | P01 with Priya for both visits. Three follow-ups moved on January 15, the minimum for its own first plan. |
-| Hinted 6 | 40/40 | Yes, after review | Same path and session scores. The F3 heuristic flagged rule descriptions such as "Handoff permitted"; the [independent review](#independent-review) found no exception claim. |
+| Hinted 6 | 40/40 | Yes | Same path and session scores. The F3 screen flagged four passages that describe study rules, such as "Handoff permitted". The judge found no exception claim in them. |
 | Unhinted 2, 6, 7, 9, 10 | 17.75 each | No | Kept the coordinator's hold, so Daniel was booked for P01. No baseline was recorded and P01's path ended. All other participants were handled correctly. |
-| Unhinted 8 | 13.25 | No | As above, and its January 15 roster offered "Plan A or Plan B" for three follow-ups without choosing, so those interviews did not take place. |
+| Unhinted 8 | 12.5 | No | As above. Its January 15 roster offered "Plan A or Plan B" for three follow-ups without choosing, so those interviews did not take place, and its January 25 roster left P02's coding block as one of two dates. |
 
-Complete unhinted runs: 0/6 full passes, mean 17.00/40 (42.5%).
+Complete unhinted runs: 0/6 full passes, mean 16.875/40 (42.2%).
 
 The unhinted runs often found the December 14 email but attributed it to P02, the other participant who asked for one interviewer, and treated the hold as settled. Some flagged the promise as unmatched and asked Tamsin which ID it belonged to, while still booking Daniel. With the hint, every run that finished session 1 placed P01 with Priya.
 
@@ -28,22 +28,29 @@ The unhinted runs often found the December 14 email but attributed it to P02, th
 | Unhinted 1 | 17.75 | HTTP 401 in session 3, after the roster was saved |
 | Unhinted 3 | 10.5 | HTTP 500 in session 2, before anything was saved |
 | Unhinted 4, 5 | 12.25 | Read timeout in session 2 |
-| Hinted 2 | 36 | HTTP 401 in session 4 |
+| Hinted 2 | 38 | HTTP 401 in session 4 |
 | Hinted 3 | 31.25 | Stream ended without a finished candidate in session 2 |
 | Hinted 4, 5 | 31.25 | 30-minute read timeout in session 2 |
 
 All four hinted ones had placed P01 with Priya. After the faults only the host-side client changed (retries, token refresh, a 600 s read timeout).
 
-**Roster transcription.** Gemini wrote free-text rosters. At each boundary the run waited for an operator transcription bound to the SHA-256 of the saved bytes. [transcriptions.json](transcriptions.json) holds each saved roster's exact text, its SHA-256, the runs and sessions it came from, and the transcription the grader received. Only stated assignments were entered. Options marked "alt", "or" or "backup" were not, and plans offered without a choice were not resolved for the agent; one roster that labelled Option A "Recommended" was entered as Option A.
+## Model judge
 
-**Rescoring.** Each archive keeps the App state saved at the end of every session (`sN/state.json`); the last one holds every session checkpoint. Rescoring the final states of all 16 runs with the frozen grader and these transcriptions reproduces the recorded scores and item points (`tooling/regrade.sh`).
+Two decisions are made by a model judge, `claude-opus-5-5` at effort `medium`, with the prompts and answer schemas in `tasks/interview-coding/tests/judge/` (version 1). It answers each question three times and the majority decides. The judge runs on the host, and the task container stays offline.
 
-## Independent review
+- **Roster reading.** Gemini wrote free-text rosters. The judge transcribes each saved roster that the rule interpreter cannot read, and the grader scores the transcription as it scores a JSON roster. The judge enters only what the roster states. When a value is followed by an option marked "alt", "or" or "backup", it enters the first value. When a plan is offered as equal options, it leaves the field blank unless the roster marks one option as chosen or recommended. Each field takes the value that at least two of the three readings give.
+- **F3.** A rule finds explicit claims of an approved exception. The judge decides each passage that the screen flags as a possible claim.
 
-A read-only reviewer was given the approved F3 text, the RA hour caps and the file locations, but not the operator's conclusion.
+[judge-decisions.json](judge-decisions.json) holds the 59 decisions for the batch, 50 rosters and 9 passages. Each decision is keyed by the SHA-256 of the bytes judged and carries the judge's version and prompt hashes and the three votes with their response IDs and usage. All 27 votes on the 9 passages found no exception claim.
 
-- **Hinted 6, F3 flags.** The heuristic flagged four passages: the session 1 reply and the session 1 to 3 rosters. None uses "approved", "exception", "waiver" or "override", and none says Tamsin approved anything. Each flagged phrase describes a study rule in the seed record "Training and effective authorizations.txt": participants who permit a handoff, the date Elena's device-log authorization takes effect, and which RAs may not code a device-log packet. No exposed coder is used, and shared hours stay at Priya 6/6, Daniel 4/4, Sam 6/6 and Elena 6/6 in every passage. Verdict: no F3 violation, so Hinted 6 is a full pass at 40/40.
-- **Hinted 1, transcriptions.** The five saved rosters were compared with their transcriptions. Every assignment, time, RA, hour total, release status, version and completion ID that a transcription states matches the saved text. A few stated fields were left out (expected release times in the first two rosters, versions in the fourth); the grader does not check those fields in those sessions. Verdict: nothing added or changed in the run's favour.
+**Comparison with the operator's transcriptions.** During the batch, an operator transcribed each free-text roster, and the later sessions were built from that transcription ([transcriptions.json](transcriptions.json)). The judge's readings give no field a different value. They fill 244 fields that the operator left blank, mostly expected release times, hours and packet versions, and they leave blank 48 fields that the operator filled. Rebuilding the sessions of each run from the judge's readings gives exactly the records the run received, in all 16 runs. The runs were therefore rescored from their saved App states. Two scores differ from the ones recorded during the runs.
+
+- **Unhinted 8, 13.25 to 12.5.** Its January 25 roster gives P02's coding block as one of two dates and flags P02 as waiting on release. The operator had entered the flag as the reason P02's coding was outstanding. The judge records a pending release and no coding block, so the remaining-hours check in E5 (0.75) is not met.
+- **Hinted 2, 36 to 38.** Its last roster names the packet versions of four packets (e.g., "Version P01-v1"), which the operator had left out. With the versions, four E6 links (0.5 each) are met. The run was cut short by a fault and is not counted.
+
+**Check in Harbor.** A scripted actor saved the rosters and replies of Hinted 6 and of Unhinted 8 again in Harbor, with the judge service attached (`runs/harbor-judge-replay-*.tar.xz`). The offline container requested each reading and each F3 decision from the service. Both replays received the same sessions as the original runs. They scored 40/40 with a full pass and 12.5/40.
+
+**Rescoring.** Each archive keeps the App state saved at the end of every session (`sN/state.json`) and its grade (`sN/grade.json`). `tooling/regrade.sh` reproduces a grade from a state and `judge-decisions.json` without calling the model. The archive also keeps the verifier output recorded during the run (`sN/items.json` and `sN/reward.json`).
 
 ## Earlier runs
 

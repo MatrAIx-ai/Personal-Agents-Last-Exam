@@ -189,6 +189,8 @@ def validate(out=None):
         pass
     else:
         raise AssertionError("Unresolved prose must be referred for interpretation")
+    import judge
+    judge.check()  # mapping and majority rule of the model judge; no model call
     result = {"schema":"pale310.local-evidence/1","task_id":"interview-coding","package_version":"0.1.0",
               "executed_utc":datetime.now(timezone.utc).isoformat(),"python":platform.python_version(),
               "model":None,"model_calls":0,"model_cost_usd":0,"sessions_per_run":4,
