@@ -1,18 +1,20 @@
 # Review checkpoint for PR #269
 
-This checkpoint publishes the exact task package used for the latest completed local evaluation. The package's indexed files and manifest are byte-identical to the evaluated source. The approved proposal is unchanged.
+This checkpoint records the v0.6.3 task package and completed evaluation. The frozen package and manifest linked below match the evaluated files byte for byte.
 
-- [Task package](../../../lifepacks/archive-learning-withdrawn-extract/README.md)
-- [Authoritative package manifest](../../../lifepacks/archive-learning-withdrawn-extract/manifest.json)
+- [Task package](https://github.com/SherylHYX/Personal-Agents-Last-Exam/blob/1eb2797b020a646095354e7b5e94a67fa8c2b83e/lifepacks/archive-learning-withdrawn-extract/README.md)
+- [Authoritative package manifest](https://github.com/SherylHYX/Personal-Agents-Last-Exam/blob/1eb2797b020a646095354e7b5e94a67fa8c2b83e/lifepacks/archive-learning-withdrawn-extract/manifest.json)
 - [Scripted reference report](reference-report.json): 100/100, all gates clear.
 - [Completed unhinted model report](unhinted-report.json): Claude Opus 5.5, 1/1 passes, mean 100/100, all gates clear.
 - Source manifest SHA-256: `52f477eaa0e7254587d468122ccaa2f72023187234505e2a9efc330c1e1344e5`
+
+- [Passing run artifact bundle](v0.6.3-unhinted/README.md)
 
 ## Review status
 
 **Qualification is pending.** The unhinted success is retained. It does not meet the required zero unhinted passes and mean below 50, so no hinted run was launched for this batch. This is a review checkpoint, not a final implementation-acceptance claim.
 
-The reports expose selected technical audit checks and source/profile identifiers. They omit credentials, prompts, raw provider responses, conversation content and local absolute paths. Full traces, previous positive results and invalid attempts remain retained locally; this is not the complete validation archive.
+The linked bundle contains all six model trajectories, the delivered files and the verifier outputs for the v0.6.3 passing run. Earlier trial records remain in the local validation archive.
 
 ## Reproduction and feedback
 
