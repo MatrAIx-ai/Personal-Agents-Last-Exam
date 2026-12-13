@@ -2,15 +2,57 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kinodex-december",
   "version": "1.0.0",
-  "description": "Hand-authored and seeded-generator synthetic film and TV catalog (titles, editions, episodes, people, credits, regional certifications, versioned parental guides, six services and their offers in three regions) plus one viewer account with a watchlist, diary, lists, alerts, corrections and notices, for a December 2026 scenario. expected_counts.records counts titles (plugin.records); the seed holds about 5,400 catalog records in all. Not a benchmark task.",
+  "description": "A real film and TV catalog (160 films from Wikidata and English Wikipedia; 47 series with every episode aired by 31 December 2026 from TVmaze; their cast and crew) with synthetic records around it: six invented services and their offers in three regions, versioned parental guides, public reviews, and one viewer account with a watchlist, diary, lists, alerts, corrections and notices, for a December 2026 scenario. expected_counts.records counts titles (plugin.records). Not a benchmark task.",
   "record_source_ids": [
+    "wikidata",
+    "wikipedia",
+    "tvmaze",
     "authored"
   ],
   "sources": [
     {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "description": "The 160 films: names, US release dates and their MPA certificates, UK release dates where the Wikipedia infobox confirms them with their BBFC certificates (the earliest dated one; a 12 on a cinema release from 2002-08-30 is shown as 12A, the cinema category since then), runtimes, genres, narrative locations, cast with character names, and crew (director, writers, composer, cinematographer, editor, producers), from Wikidata by SPARQL and entity queries; data/real/films.json, each film with its Wikidata revision. Wikidata's structured data is CC0 (https://www.wikidata.org/wiki/Wikidata:Licensing, read 2026-12-12).",
+      "uri": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikidata Query Service and wbgetentities, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-12T19:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikipedia",
+      "kind": "collected",
+      "description": "For each film, its English Wikipedia article at a permanent revision (data/real/films.json): the infobox's US and UK release dates and runtime, used to check Wikidata's (the infobox is kept where they differ, a UK date only Wikidata gives is dropped, and films.json lists every difference), the billing order of the cast, the extended edition's runtime of The Lord of the Rings: The Fellowship of the Ring, and each synopsis, shortened from the article's lead. Article text is CC BY-SA 4.0 (https://en.wikipedia.org/wiki/Wikipedia:Copyrights, read 2026-12-12); data/CREDITS.md gives the attribution.",
+      "uri": "https://en.wikipedia.org/wiki/Wikipedia:Copyrights",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "MediaWiki API (revisions and extracts), then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-12T19:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "tvmaze",
+      "kind": "collected",
+      "description": "The 47 series (36 read on 2026-12-12; eleven more, marked batch 2, read between 03:43 and 03:54 UTC on 2026-12-13, which is still 2026-12-12 in America/Los_Angeles): name, premiere, genres, runtime, summary, every regular episode aired by 31 December 2026 (season, number, name, air date, runtime, summary), cast with character names, and crew, from the TVmaze API; data/real/series.json, each series with its TVmaze page. TVmaze's data is CC BY-SA 4.0 (https://www.tvmaze.com/api#licensing, read 2026-12-12); summaries are shortened, and data/CREDITS.md gives the attribution.",
+      "uri": "https://www.tvmaze.com/api#licensing",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "TVmaze API (shows with embedded episodes, cast and crew), then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-12T19:30:00Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Original fictional text authored for this package by @byshail. All titles, people, services, prices, reviews and guide text are invented; no external film, TV, streaming or review data were collected, translated or adapted.",
+      "description": "Synthetic records written for this package by @byshail: the six services (invented names, so no offer reads as a real streaming service's), their offers and prices, the parental-guide severities (drawn within bounds set by each title's real certificate and genres, dev/guide-bounds.cjs) and their general wording, public reviews by invented authors, the series' US TV ratings (no free source), the times Kinodex lists titles and seasons, and the account holders' own records. Review and guide texts give opinions or general wording, never a plot point.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -18,17 +60,17 @@
       "generation": {
         "method": "scripted",
         "tool": "dev/build-fixtures.cjs",
-        "tool_version": "1.0.0",
+        "tool_version": "2.0.0",
         "seed": 20261201,
         "parameters": {}
       }
     }
   ],
   "transformations": [
-    "Every title, synopsis, genre set, certification level, lead character, episode name and person name is written by hand in dev/authored-films.cjs, dev/authored-series.cjs and dev/authored-text.cjs; the deterministic script dev/build-fixtures.cjs assigns release dates, editions, credits, guides, offers, public review ratings and the account histories from them with a fixed seed. The named proposal titles, offers, guides and account records are written by hand in the same script. Both account seeds share one catalog."
+    "dev/import-real-catalog.cjs writes the real catalog to data/real/ (films.json, series.json), each record with its source; dev/build-fixtures.cjs turns it into titles, editions, releases, seasons, episodes, people and credits unchanged, except that synopses and summaries are shortened, an episode TVmaze has no summary for says which episode it is, an episode TVmaze gives no runtime for (four aired ones, and The Pitt's season-3 opener in the season-3 event) takes the series' average runtime from TVmaze, and a person TVmaze and Wikidata both list is one person. A BBFC 12 on a UK cinema release from 2002-08-30 is shown as 12A, the cinema category since then (the record names this). The same script assigns the synthetic records with a fixed seed; the batch-2 series (added 2026-12-12) and the day an older title's store listing began come from separate streams, so the records drawn for the rest are unchanged, and a title released before 2025 has been on its store since before the window. The approved proposal's named titles are played by real titles (dev/import-real-catalog.cjs, ROLE_FILMS and SERIES). Both account seeds share one catalog."
   ],
   "expected_counts": {
-    "records": 184,
+    "records": 207,
     "assets": 0
   },
   "quality_policy": {

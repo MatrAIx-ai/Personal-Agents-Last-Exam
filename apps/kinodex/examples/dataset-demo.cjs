@@ -28,11 +28,18 @@ const read = file => fs.readFileSync(path.join(dir, file), 'utf8');
 const EARLY = '2025-03-15T12:00:00-07:00', END = '2026-12-31T23:59:00-08:00';
 const pacificMonth = iso => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit'}).format(Date.parse(iso));
 const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+// The catalog is real (data/real/): each part of the scenario is played by a real title marked there with its role, found
+// in the seed by name and year, as dev/build-fixtures.cjs does.
+const REAL = ['films', 'series'].flatMap(kind => JSON.parse(fs.readFileSync(path.join(pkg, 'data/real', kind + '.json'), 'utf8'))[kind]);
+const roleTitle = (seed, role) => {
+  const r = REAL.find(x => x.role === role), year = r.year ?? Number(r.premiered.slice(0, 4));
+  return seed.titles.find(t => t.name === r.name && t.year === year);
+};
 
 async function main() {
   const seedText = read('seed.json'), seed = JSON.parse(seedText);
-  // The series the dataset continues with a season added in November 2026.
-  const november = seed.titles.find(t => t.seasons.some(x => pacificMonth(x.added_at) === '2026-11'));
+  // The series the dataset continues with its last season, added late in 2026 (the series marked november in data/real/).
+  const november = roleTitle(seed, 'november');
   const binding = JSON.parse(read('binding.json')), policies = JSON.parse(read('policies.json')), dataset = JSON.parse(read('dataset.json'));
   const clock = JSON.parse(read('clock.json')).initial_time;
   const prepared = prepare(pkg);
@@ -100,8 +107,9 @@ async function main() {
     await look('Dataset clock', clock);
     const leaving = (await agent.call('kinodex.offers.search', {title_ids: (await agent.call('kinodex.watchlist.get')).items.map(i => i.title_id), on_my_services: true}))
       .results.filter(x => x.my_subscriptions.status === 'leaving_soon').map(x => x.name);
-    ok('At the dataset clock the watchlist titles leaving Dana\'s services are the fixture\'s (Fieldglass stays on Northcast): ' + leaving.join(', '),
-      JSON.stringify(leaving.sort()) === JSON.stringify(['Copper Sky', 'Quiet Harbour']));
+    const [copper, quiet, field] = ['copper-sky', 'quiet-harbour', 'fieldglass'].map(role => roleTitle(seed, role).name);
+    ok('At the dataset clock the watchlist titles leaving Dana\'s services are the fixture\'s (' + field + ', playing Fieldglass, stays on Northcast): ' + leaving.join(', '),
+      JSON.stringify(leaving.sort()) === JSON.stringify([copper, quiet].sort()));
     await advance(END);
     await look('End of 2026', END);
     ok('By the end of 2026 every diary entry, public review and notice is visible', stages[2].diary_entries === seed.diary.length && stages[2].public_reviews_visible === seed.public_reviews.length && stages[2].notices === seed.notices.length);
@@ -110,7 +118,7 @@ async function main() {
     // the #226 review's cases, through Core with the write-enabled task policy.
     // The rule that fired when a title arrived on Dana's services in October 2026 exists from its creation; the early
     // write runs a day later.
-    const al13 = seed.alerts.find(a => a.kind === 'available_on_my_services' && a.trigger && pacificMonth(a.trigger.at) === '2026-10'), hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const al13 = seed.alerts.filter(a => a.kind === 'available_on_my_services' && a.trigger && a.trigger.operation === 'offer.publish').sort((a, b) => Date.parse(a.trigger.at) - Date.parse(b.trigger.at)).at(-1), hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const AT = hoursAfter(al13.created_at, 24), EVENT_AT = hoursAfter(al13.created_at, 40), writes = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data/policies.json'), 'utf8'));
     const version = async () => (await infra.call('env.snapshot')).version;
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), seeded = (list, key, id) => seed[list].find(x => x[key] === id);

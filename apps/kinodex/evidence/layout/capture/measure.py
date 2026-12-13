@@ -41,34 +41,38 @@ REF_SETTLE, APP_SETTLE = 2500, 1500
 
 # Pair name -> (original page as saved: the address pattern, Kinodex route). The names are the GUI evidence's.
 PAGES = [
-    ("title", "https://www.imdb.com/title/tt0111161/", "#/title/tt-lantern-hill"),
-    ("title-series", "https://www.imdb.com/title/tt0903747/", "#/title/tt-harbor-lights"),
-    ("credits", "https://www.imdb.com/title/tt0111161/fullcredits/", "#/title/tt-lantern-hill/credits"),
-    ("person", "https://www.imdb.com/name/nm0000209/", "#/person/pp-0019"),
-    ("search", "https://www.imdb.com/find/?q=lighthouse&s=tt", "#/titles/light"),
-    ("guide", "https://www.imdb.com/title/tt0111161/parentalguide/", "#/title/tt-lantern-hill/guide"),
-    ("episodes", "https://www.imdb.com/title/tt0903747/episodes/?season=1", "#/title/tt-harbor-lights/episodes/1"),
-    ("watch-search", "https://www.justwatch.com/us/search?q=shawshank", "#/watch/copper"),
-    ("watch-title", "https://www.justwatch.com/us/movie/the-shawshank-redemption", "#/watch/tidewater", ("My services", "My watchlist")),
+    ("title", "https://www.imdb.com/title/tt0111161/", "#/title/tt-moana"),
+    ("title-series", "https://www.imdb.com/title/tt0903747/", "#/title/tt-the-pitt"),
+    ("credits", "https://www.imdb.com/title/tt0111161/fullcredits/", "#/title/tt-moana/credits"),
+    ("person", "https://www.imdb.com/name/nm0000209/", "#/person/pp-0381"),
+    ("search", "https://www.imdb.com/find/?q=lighthouse&s=tt", "#/titles/harry"),
+    ("guide", "https://www.imdb.com/title/tt0111161/parentalguide/", "#/title/tt-moana/guide"),
+    ("episodes", "https://www.imdb.com/title/tt0903747/episodes/?season=1", "#/title/tt-the-pitt/episodes/1"),
+    ("watch-search", "https://www.justwatch.com/us/search?q=shawshank", "#/watch/destiny"),
+    ("watch-title", "https://www.justwatch.com/us/movie/the-shawshank-redemption", "#/watch/pikachu", ("My services", "My watchlist")),
     ("diary", "https://letterboxd.com/<member>/films/diary/", "#/diary"),
     ("lists", "https://letterboxd.com/<member>/lists/", "#/lists"),
     ("list", "https://letterboxd.com/<member>/list/<ranked-list>/", "#/list/ls-01"),
     ("reviews", "https://letterboxd.com/film/the-shawshank-redemption/reviews/by/activity/", "#/reviews"),
+    ("watchlist", "https://letterboxd.com/<member>/watchlist/", "#/watchlist"),
 ]
 
 # Removes what is not the page; returns {kind: count}. IMDb's advertising slots (a 250 px black .nas-slot under the
-# top bar, and the fixed adhesion ad at the foot of the window) are not content. A browser-extension overlay (a
-# shadow-DOM host appended to <body>) would be removed too; none of the 14 saved pages has one.
+# top bar, and the fixed adhesion ad at the foot of the window) and, on Letterboxd, the fixed ad rail at the foot of the
+# window and the corner video ad (the Playwire tags .pw-tag inside fixed boxes) are not content. A browser-extension
+# overlay (a shadow-DOM host appended to <body>) would be removed too; none of the 14 saved pages has one.
 CLEAN = r"""() => {
   const removed = {}, drop = (kind, n) => { if (n && n.isConnected) { n.remove(); removed[kind] = (removed[kind] || 0) + 1; } };
   for (const n of [...document.querySelectorAll('.nas-slot')]) drop('IMDb advertising slot', n);
   for (const n of [...document.querySelectorAll('[class*="DesktopAdhesionAdSlot"]')]) drop('IMDb adhesion ad', n);
+  for (const n of [...document.querySelectorAll('#pw-oop-bottom_rail')]) drop('Letterboxd bottom ad rail', n);
+  for (const n of [...document.querySelectorAll('.pw-corner-ad-video')]) drop('Letterboxd corner video ad', n);
   for (const n of [...document.querySelectorAll('body > div')]) if (n.shadowRoot) drop('browser-extension overlay', n);
   return removed;
 }"""
 
 # The one blur treatment of the published reference pictures (after measuring); returns {kind: count}.
-BLUR = r"""() => {
+BLUR = r"""(re) => {
   const out = {}, blur = (kind, n) => { if (n.closest('[data-blur-done]') && n.closest('[data-blur-done]') !== n) return; n.style.setProperty('filter', 'blur(10px)', 'important'); n.setAttribute('data-blur-done', ''); out[kind] = (out[kind] || 0) + 1; };
   const hide = (kind, sel) => { for (const n of document.querySelectorAll(sel)) if (n.getClientRects().length) blur(kind, n); };
   // Personal and personalised first, so a picture inside them is counted once, under its reason.
@@ -84,6 +88,15 @@ BLUR = r"""() => {
     if (r.top < 70 && r.left > 1180 && r.width > 0) blur('JustWatch account icon and menu', n);
   }
   hide('IMDb "Recently viewed"', 'section[class*="recently-v" i], .recently-viewed');
+  // A member whose public page was saved (the watchlist): any element whose own text, alt, title or label holds the member's name.
+  // The name is given on the command line of the capture (PRIVATE_NAME_RE), never stored here.
+  if (re !== '(?!)') {
+    const rx = new RegExp(re, 'i');
+    for (const n of document.querySelectorAll('body *')) {
+      const own = [...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join(' ');
+      if (rx.test(own) || rx.test([n.getAttribute('aria-label'), n.getAttribute('title'), n.getAttribute('alt')].join(' '))) blur("the saved member's name", n);
+    }
+  }
   for (const n of document.querySelectorAll('img, picture, video, canvas, iframe')) blur('picture', n);
   for (const n of document.querySelectorAll('body *')) {
     if (/^(IMG|PICTURE|VIDEO|CANVAS|IFRAME)$/.test(n.tagName)) continue;
@@ -148,7 +161,7 @@ async def main(side, out, shots, source=None, mhtml=None, only=None):
                     await page.wait_for_timeout(500)
                     facts = await page.evaluate(FACTS)
                     facts["url"] = os.path.basename(url)  # a saved page is named by its file name only
-                    blurred = await page.evaluate(BLUR)
+                    blurred = await page.evaluate(BLUR, os.environ.get("PRIVATE_NAME_RE", r"(?!)"))
                     keys = ("top", "side", "columns", "content", "cards", "rows", "pictures")
                     cleaning[name] = {"url": facts["url"], "removed": removed,
                                       "changed": {k: {"raw": raw.get(k), "clean": facts.get(k)} for k in keys if raw.get(k) != facts.get(k)},

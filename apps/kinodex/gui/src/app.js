@@ -307,6 +307,7 @@ const CSS2 = `
 .known a{display:flex;gap:12px;align-items:center;padding:10px;text-decoration:none;color:var(--ink)}
 .person-hero{display:flex;align-items:center;gap:20px}
 .person-hero .face{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:750;font-size:36px;flex-shrink:0}
+.face.photo{overflow:hidden;padding:0}.face.photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
 .result{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:18px;border-bottom:1px solid var(--line)}
 .result:last-child{border-bottom:0}
 .result h3{font-size:19px;font-weight:700}.result h3 a{color:var(--ink);text-decoration:none}
@@ -408,6 +409,14 @@ const sheet = new CSSStyleSheet();
 // grid, a filter and sort bar, actions and help in a side column, and the "I watched…" field order.
 const CSS3 = `
 .lb-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:36px;align-items:start;margin-top:8px}
+.lb-narrow{max-width:950px;margin:0 auto}
+.lb-head-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.lb-head-row .side-actions{flex-direction:row}
+.lb-head-row .side-actions>*{border-top:0;border-left:1px solid #d6d4f2;padding:8px 14px}
+.lb-head-row .side-actions>*:first-child{border-left:0}
+.lb-after{margin-top:28px;max-width:560px}
+.lb-after .side-head{margin-top:20px}
+.lb-after .side-head:first-child{margin-top:0}
 .lb-head{margin:0;padding-bottom:7px;border-bottom:1px solid #cfd1dc;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#454a5c;gap:8px}
 .lb-head .muted{letter-spacing:0;text-transform:none;font-weight:400}
 .lb-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 14px;padding:6px 0;border-bottom:1px solid #cfd1dc;margin-bottom:16px;font-size:12px}
@@ -561,13 +570,19 @@ const scrub = text => String(text || '')
   .replace(ID_IN_TEXT, (m, k) => 'the ' + ID_WORDS[k]);
 
 // ---------- pictures: real photographs from Wikimedia Commons, one per title, from the page's own public folder ----------
-// Kinodex ships no posters (real posters are copyrighted). A title shows a photograph of the kind of subject it names, with
-// a reviewed description as its alt text. /img/index.json says which titles have a file; a title without one (a seed of a
-// task's own) shows a plain block and no request fails. People and services have no files: the page shows initials.
-let pictures = {};
+// Kinodex ships no posters (real posters are copyrighted). A title shows its own Wikidata photograph, or a portrait of a
+// credited actor or its director (never a still), with a reviewed description as its alt text and caption. /img/index.json says which titles have a
+// file and which people have a portrait; a title or person without one (a seed of a task's own) shows a plain block or
+// initials, and no request fails. Services have no files: the page shows initials.
+let pictures = {}, portraits = {};
 async function loadPictures() {
-  try { const res = await fetch('/img/index.json'); if (res.ok) pictures = (await res.json()).titles || {}; } catch { pictures = {}; }
+  try { const res = await fetch('/img/index.json'); if (res.ok) {const j = await res.json(); pictures = j.titles || {}; portraits = j.people || {};} } catch { pictures = {}; portraits = {}; }
 }
+const caption = id => pictures[id] ? pictures[id][1].replace(/ \(photograph\)$/, '') : '';
+// A person's portrait when Kinodex has one, otherwise their initials.
+const face = (personId, name) => portraits[personId]
+  ? el('span', {class: 'face photo'}, el('img', {src: '/img/' + portraits[personId][0], alt: portraits[personId][1], width: 360, height: 540, loading: 'lazy', decoding: 'async'}))
+  : el('span', {class: 'face', 'aria-hidden': 'true'}, initials(name));
 const poster = (t, size = 'sm') => {
   const pic = pictures[t.title_id];
   return el('span', {class: 'poster ' + size, 'data-poster': t.title_id},
@@ -662,7 +677,8 @@ const header = el('header', {class: 'kx-header'},
     searchForm, who,
     el('button', {type: 'button', class: 'kx-refresh', 'data-action': 'refresh', onclick: () => { ui.order = null; ui.listEdit = null; refresh(); }}, '↻ Refresh')),
   nav);
-const footer = el('footer', {class: 'kx-foot'}, 'Pictures are stock photographs from Wikimedia Commons. ', link(['credits'], {'data-action': 'picture-credits'}, 'Picture credits'));
+const footer = el('footer', {class: 'kx-foot'}, 'Titles, episodes, cast and crew from Wikidata, Wikipedia (CC BY-SA 4.0) and TVmaze (CC BY-SA 4.0). Pictures from Wikimedia Commons. ',
+  link(['credits'], {'data-action': 'picture-credits'}, 'Credits'));
 root.replaceChildren(header, status, page, footer, dialog);
 const SECTIONS = [['titles', 'Titles'], ['watch', 'Where to watch'], ['watchlist', 'Watchlist'], ['diary', 'Diary'], ['reviews', 'Reviews'], ['lists', 'Lists'],
   ['alerts', 'Alerts'], ['corrections', 'Corrections'], ['notices', 'Notices'], ['account', 'Account']];
@@ -694,7 +710,7 @@ function explain(error) {
   let text = error.message;
   if (error.code === 'invalid_date') {
     const m = /\((\d{4}-\d{2}-\d{2})\) is after today \((\d{4}-\d{2}-\d{2}) in (.+?)\)/.exec(d);
-    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + ' (' + m[3] + ').' : text + ' ' + d;
+    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + '.' : text + ' ' + d;
   } else if (error.code === 'already_true') {
     const m = /offer \S+ \(([^,]+), (subscription|rent|buy|free_with_ads), ([A-Z]{2})(.*?)\) matches now/.exec(d);
     if (m) {
@@ -712,6 +728,7 @@ async function write(tool, args, {done, then, box, version, stale} = {}) {
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
+  const locked = [...document.querySelectorAll('button[data-write]:not(:disabled)')]; for (const b of locked) b.disabled = true;
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
@@ -728,7 +745,7 @@ async function write(tool, args, {done, then, box, version, stale} = {}) {
       fail(conflict ? Object.assign(Error(stale), {code: error.code, detail: error.detail}) : explain(error), box);
     }
     return null;
-  } finally { busy = false; loading(false); }
+  } finally { busy = false; loading(false); for (const b of locked) if (b.isConnected) b.disabled = false; }
 }
 // A confirmation that can be cancelled; resolves true only for the confirming button.
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
@@ -906,19 +923,22 @@ function ratingSummary(reviews) {
   const bins = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(v => pub.filter(r => r.rating === v).length), max = Math.max(...bins);
   return {count: pub.length, average: pub.reduce((n, r) => n + r.rating, 0) / pub.length, bins, max};
 }
-function ratingsCard(sum) {
+// of: the number of reviews in all when the card describes only the ones shown (a page of a longer list).
+function ratingsCard(sum, of) {
   return sum ? el('section', {class: 'card pad ratings', 'data-ratings': sum.count},
-    el('div', {class: 'ratings-head'}, el('span', {class: 'kicker'}, 'Ratings'), el('small', {class: 'muted'}, plural(sum.count, 'review'))),
+    el('div', {class: 'ratings-head'}, el('span', {class: 'kicker'}, 'Ratings'), el('small', {class: 'muted'}, of ? 'the ' + sum.count + ' shown of ' + of : plural(sum.count, 'review'))),
     el('div', {class: 'histo'}, el('span', {class: 'stars'}, '★'),
       el('div', {class: 'hbars'}, ...sum.bins.map((n, i) => el('i', {'data-h': String(Math.round(n / sum.max * 10)), title: plural(n, 'review') + ' at ' + starText((i + 1) / 2)}))),
       el('span', {class: 'stars'}, '★★★★★'), el('strong', {class: 'avg'}, sum.average.toFixed(1)))) : null;
 }
 // Reads reviews spoiler-safe, then re-reads unfiltered only when the person has revealed one of them.
 async function readReviews(args) {
-  const safe = (await call(T.reviews, {...args, hide_spoilers: true})).reviews;
-  if (!safe.some(r => r.text_withheld && ui.revealed.has(r.review_id))) return safe;
+  const res = await call(T.reviews, {...args, hide_spoilers: true}), safe = res.reviews;
+  // The list carries the count of every review that matches, for paging.
+  const done = list => Object.assign(list, {total: res.total});
+  if (!safe.some(r => r.text_withheld && ui.revealed.has(r.review_id))) return done(safe);
   const full = new Map((await call(T.reviews, {...args, hide_spoilers: false})).reviews.map(r => [r.review_id, r]));
-  return safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r);
+  return done(safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r));
 }
 
 // A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
@@ -1005,7 +1025,7 @@ async function showTitle(r) {
           last ? el('span', {class: 'rating-val'}, stars(last.rating), el('small', {class: 'muted'}, (last.rewatch ? 'Rewatched ' : 'Watched ') + day(last.watched_on, {dow: false}))) : el('small', {class: 'muted'}, 'Not logged yet')))),
     el('div', {class: 'hero'},
       el('div', {class: 'poster-col'}, poster(t, 'lg'),
-        pictures[t.title_id] ? el('small', {class: 'pic-note', 'data-pic-note': ''}, 'Stock photograph of the kind of subject. ', link(['credits', t.title_id], {'data-action': 'title-credit'}, 'Credit')) : null),
+        pictures[t.title_id] ? el('small', {class: 'pic-note', 'data-pic-note': ''}, caption(t.title_id) + '. ', link(['credits', t.title_id], {'data-action': 'title-credit'}, 'Credit')) : null),
       el('div', {class: 'hero-main'},
         el('div', {class: 'chips', 'data-genres': ''}, ...t.genres.map(g => el('span', {class: 'chip'}, g))),
         el('p', {class: 'prose'}, t.synopsis),
@@ -1029,7 +1049,7 @@ async function showTitle(r) {
           el('div', {class: 'chips'}, ...t.seasons.map(s => link(['title', id, 'episodes', s.season_number], {class: 'chip', 'data-season': s.season_number}, s.name + ' · ' + s.episode_count))),
           t.spoiler_boundary ? el('p', {class: 'muted'}, t.spoiler_boundary.furthest_episode ? 'You have logged up to ' + epCode(t.spoiler_boundary.furthest_episode) + '. Later synopses are hidden.' : 'You have not logged an episode yet, so episode synopses are hidden.') : null) : null,
         el('section', {class: 'section', 'data-top-cast': ''}, head('Top cast', link(['title', id, 'credits'], {}, 'All ' + credits.length + ' ›')),
-          el('div', {class: 'cast-grid'}, ...byRole('actor').slice(0, 8).map(c => el('div', {class: 'cast'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)),
+          el('div', {class: 'cast-grid'}, ...byRole('actor').slice(0, 8).map(c => el('div', {class: 'cast'}, face(c.person_id, c.person_name),
             el('div', {}, link(['person', c.person_id], {}, c.person_name), el('small', {class: 'muted'}, c.character)))))),
         el('section', {class: 'section', 'data-guide-summary': '', 'data-guide-version': t.guide.version},
           head('Parents guide', link(['title', id, 'guide'], {'data-action': 'guide'}, 'View the full guide ›')),
@@ -1115,7 +1135,7 @@ async function showCredits(id) {
       const xs = credits.filter(c => c.role === role);
       return xs.length ? el('section', {class: 'section', 'data-role': role}, head(heading + ' (' + xs.length + ')'),
         el('table', {class: 'table card credits-table'}, el('tbody', {}, ...xs.map(c => el('tr', {'data-credit-id': c.credit_id},
-          el('td', {}, el('span', {class: 'who-cell'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)), link(['person', c.person_id], {}, c.person_name))), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
+          el('td', {}, el('span', {class: 'who-cell'}, face(c.person_id, c.person_name), link(['person', c.person_id], {}, c.person_name))), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
           role === 'actor' ? el('td', {class: 'muted'}, 'billed #' + c.billing_order) : null))))) : null;
     })));
 }
@@ -1123,9 +1143,10 @@ async function showCredits(id) {
 // ---------- People: a filmography from the credits ----------
 async function showPerson(r) {
   const {person, credits} = await call(T.person, {person_id: r.args[0]});
-  const known = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).slice(0, 4);
+  // Each title once, by the person's best billing on it (IMDb's Known for).
+  const known = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).filter((c, i, all) => all.findIndex(x => x.title_id === c.title_id) === i).slice(0, 4);
   paint(crumbs({text: 'Titles', path: ['titles']}, {text: person.name}),
-    el('div', {class: 'person-hero', 'data-person-id': person.person_id}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(person.name)),
+    el('div', {class: 'person-hero', 'data-person-id': person.person_id}, face(person.person_id, person.name),
       el('div', {}, el('h2', {class: 'title-xl'}, person.name), el('p', {class: 'muted'}, [...new Set(credits.map(c => ROLES.find(x => x[0] === c.role)?.[2] || label(c.role)))].join(' · ')))),
     el('section', {class: 'section'}, head('Known for'), el('div', {class: 'known'}, ...known.map(c => link(['title', c.title_id], {class: 'card'}, poster(c, 'sm'),
       el('span', {}, el('strong', {}, c.title_name), el('small', {class: 'muted'}, c.year + (c.character ? ' · ' + c.character : ' · ' + label(c.role)))))))),
@@ -1299,7 +1320,7 @@ async function showEdit(id, fieldName) {
 async function showWatch(r) {
   const query = r.args[0] || '', f = ui.watch ||= {mine: true, watchlist: true, leaving: false, types: []};
   const wl = await call(T.watchlist);
-  const args = {limit: 100};
+  const args = {limit: 500};
   // offers.search ignores a query when title_ids is given, so with "My watchlist" on, the words narrow the watchlist here.
   if (query && !f.watchlist) args.query = query;
   if (f.watchlist) {
@@ -1315,7 +1336,8 @@ async function showWatch(r) {
   const pos = new Map(wl.items.map(x => [x.title_id, x.position]));
   const rows = result.results.filter(x => x.offers.length || !(f.leaving || f.types.length)).sort((a, b) => f.watchlist ? pos.get(a.title_id) - pos.get(b.title_id) : 0);
   const leaving = rows.filter(x => x.my_subscriptions?.status === 'leaving_soon'), rest = rows.filter(x => !leaving.includes(x));
-  const toggle = (k, v) => { ui.watch = {...f, [k]: v}; refresh(); };
+  const shownN = ui.watchShown || 50;
+  const toggle = (k, v) => { ui.watchShown = 50; ui.watch = {...f, [k]: v}; refresh(); };
   const typeChip = (type, text) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.types.includes(type)), 'data-filter': type,
     onclick: () => toggle('types', f.types.includes(type) ? f.types.filter(x => x !== type) : [...f.types, type])}, text);
   const q = el('input', {type: 'search', name: 'q', value: query, placeholder: 'Title', 'aria-label': 'Search where to watch'});
@@ -1345,7 +1367,7 @@ async function showWatch(r) {
   paint(
     el('h2', {class: 'title-l'}, query ? 'Search results for: ' + query : 'Where to watch'),
     el('p', {class: 'muted', 'data-as-of': result.as_of || ''}, 'Streaming, rental and purchase offers in ' + account.region + (result.as_of ? ' · as of ' + when(result.as_of) : '') + '. Your services: ' + (account.service_ids.map(serviceName).join(', ') || 'none') + '.'),
-    el('form', {class: 'inline-search', role: 'search', onsubmit: e => { e.preventDefault(); const h = hashOf('watch', q.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }}, q,
+    el('form', {class: 'inline-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.watchShown = 50; const h = hashOf('watch', q.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }}, q,
       el('button', {type: 'submit', class: 'primary'}, 'Search')),
     el('div', {class: 'chips', 'aria-label': 'Filters'},
       el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.mine), 'data-filter': 'mine', onclick: () => toggle('mine', !f.mine)}, 'My services'),
@@ -1355,7 +1377,10 @@ async function showWatch(r) {
     el('p', {class: 'muted', 'data-count': rows.length}, plural(rows.length, 'title') + (f.watchlist ? ', in your watchlist order' : '')),
     !rows.length ? empty('No offers found', 'Try other words or turn a filter off.') : null,
     leaving.length ? el('section', {class: 'section', 'data-leaving-group': ''}, head('Leaving your services within 7 days'), el('div', {class: 'card'}, ...leaving.map(resultEl))) : null,
-    rest.length ? el('section', {class: 'section', 'data-other-group': ''}, leaving.length ? head(f.watchlist ? 'Also on your watchlist' : 'Other titles') : null, el('div', {class: 'card'}, ...rest.map(resultEl))) : null);
+    rest.length ? el('section', {class: 'section', 'data-other-group': ''}, leaving.length ? head(f.watchlist ? 'Also on your watchlist' : 'Other titles') : null, el('div', {class: 'card'}, ...rest.slice(0, shownN).map(resultEl)),
+      rest.length > shownN ? el('p', {class: 'meta-line'}, el('span', {class: 'muted', 'data-shown': shownN}, 'Showing ' + shownN + ' of ' + rest.length),
+        el('button', {type: 'button', class: 'btn', 'data-action': 'show-more', onclick: () => { ui.watchShown = shownN + 50; refresh(); }}, 'Show ' + Math.min(50, rest.length - shownN) + ' more')) : null) : null,
+    result.total > result.results.length ? el('p', {class: 'muted', 'data-capped': ''}, 'Only the first ' + result.results.length + ' of ' + result.total + ' matching titles are listed. Narrow the search to see the rest.') : null);
 }
 
 // ---------- Watchlist: a poster grid, and an ordered editor saved once ----------
@@ -1385,26 +1410,26 @@ async function showWatchlist(r) {
   const status = new Map(on.map(x => [x.title_id, x.my_subscriptions?.status]));
   const shown = arrange(wl.items, f, status);
   const words = el('input', {type: 'search', name: 'add_title', placeholder: 'Search title…', 'aria-label': 'Search for a title to add'});
-  paint(el('h2', {class: 'title-l'}, 'Watchlist'), readOnlyNote(),
-    el('div', {class: 'lb-layout'},
-      el('div', {},
-        el('p', {class: 'meta-line lb-head'}, el('span', {'data-count': wl.items.length}, 'You want to see ' + plural(wl.items.length, 'title'))),
-        filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(wl.items)],
-          ['service', 'Service', [['', 'Any'], ['mine', 'On my services'], ['leaving_soon', 'Leaving soon'], ['upcoming', 'Coming soon']]],
-          ['sort', 'Sort by', [['', 'Your order'], ['name', 'Title'], ['year', 'Release year']]]]),
-        !wl.items.length ? el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles yet')
-          : shown.length ? el('ul', {class: 'poster-grid', 'data-watchlist': ''}, ...shown.map(x => el('li', {'data-title-id': x.title_id},
-            link(['title', x.title_id], {}, poster(x, 'md'), el('small', {}, x.name)))))
-          : el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles match these filters'),
-        el('p', {class: 'muted section', 'data-watchlist-version': wl.watchlist_version}, 'Watchlist version ' + wl.watchlist_version + ', updated ' + when(wl.updated_at) + '.')),
-      el('aside', {class: 'lb-side', 'aria-label': 'Watchlist actions'},
-        el('div', {class: 'side-actions'},
-          can(T.saveWatchlist) && wl.items.length ? link(['watchlist', 'edit'], {'data-action': 'edit-order'}, 'Edit order') : null,
-          link(['watch'], {}, wl.items.length ? 'Where to watch them' : 'Where to watch')),
-        el('h4', {class: 'side-head'}, 'How to add'),
-        el('p', {class: 'muted'}, 'Add titles you want to see with “+ Add to watchlist” on a title page. They stay in your own order: Edit order moves them, and Where to watch shows which ones your services carry and which are leaving.'),
-        el('h4', {class: 'side-head'}, 'Add a title'),
-        el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); if (words.value.trim()) navigate(['titles', words.value.trim()]); }}, words))));
+  // As on Letterboxd's own watchlist: one centred column, the filters over the poster grid, no side panel.
+  paint(el('div', {class: 'lb-narrow'}, el('h2', {class: 'title-l'}, 'Watchlist'), readOnlyNote(),
+    el('div', {class: 'lb-head-row'},
+      el('p', {class: 'meta-line lb-head'}, el('span', {'data-count': wl.items.length}, 'You want to see ' + plural(wl.items.length, 'title'))),
+      el('div', {class: 'side-actions'},
+        can(T.saveWatchlist) && wl.items.length ? link(['watchlist', 'edit'], {'data-action': 'edit-order'}, 'Edit order') : null,
+        link(['watch'], {}, wl.items.length ? 'Where to watch them' : 'Where to watch'))),
+    filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(wl.items)],
+      ['service', 'Service', [['', 'Any'], ['mine', 'On my services'], ['leaving_soon', 'Leaving soon'], ['upcoming', 'Coming soon']]],
+      ['sort', 'Sort by', [['', 'Your order'], ['name', 'Title'], ['year', 'Release year']]]]),
+    !wl.items.length ? el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles yet')
+      : shown.length ? el('ul', {class: 'poster-grid', 'data-watchlist': ''}, ...shown.map(x => el('li', {'data-title-id': x.title_id},
+        link(['title', x.title_id], {}, poster(x, 'md'), el('small', {}, x.name)))))
+      : el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles match these filters'),
+    el('p', {class: 'muted section', 'data-watchlist-version': wl.watchlist_version}, 'Updated ' + when(wl.updated_at) + '.'),
+    el('section', {class: 'lb-after', 'aria-label': 'Add to the watchlist'},
+      el('h4', {class: 'side-head'}, 'How to add'),
+      el('p', {class: 'muted'}, 'Add titles you want to see with “+ Add to watchlist” on a title page. They stay in your own order: Edit order moves them, and Where to watch shows which ones your services carry and which are leaving.'),
+      el('h4', {class: 'side-head'}, 'Add a title'),
+      el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); if (words.value.trim()) navigate(['titles', words.value.trim()]); }}, words))));
 }
 async function showWatchlistEdit() {
   if (!can(T.saveWatchlist)) return readOnlyPage('Edit watchlist order', ['watchlist']);
@@ -1417,7 +1442,7 @@ async function showWatchlistEdit() {
   const changed = o.items.map(x => x.title_id).join() !== o.original.join();
   paint(crumbs({text: 'Watchlist', path: ['watchlist']}, {text: 'Edit order'}),
     el('h2', {class: 'title-l'}, 'Edit watchlist order'),
-    el('p', {class: 'muted'}, 'Move titles up or down, then save once. Version ' + o.wv + '.'),
+    el('p', {class: 'muted'}, 'Move titles up or down, then save once.'),
     el('ol', {class: 'card reorder', 'data-reorder': ''}, ...o.items.map((x, i) => el('li', {'data-title-id': x.title_id},
       el('span', {class: 'n'}, i + 1), poster(x, 'xs'), el('span', {}, x.name),
       el('span', {class: 'mini'},
@@ -1429,7 +1454,7 @@ async function showWatchlistEdit() {
       button('Save order', {class: 'primary', 'data-action': 'save-order', ...(changed ? {} : {disabled: true, 'data-off': ''})}, () =>
         write(T.saveWatchlist, {title_ids: o.items.map(x => x.title_id), expected_watchlist_version: o.wv}, {box, version: o.base,
           stale: 'Your watchlist changed since you started editing (in another window, by the assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.',
-          then: async () => { ui.order = null; await navigate(['watchlist']); }, done: res => 'Watchlist saved: ' + plural(res.count, 'title') + ', version ' + res.watchlist_version + '.'})),
+          then: async () => { ui.order = null; await navigate(['watchlist']); }, done: res => 'Watchlist saved: ' + plural(res.count, 'title') + '.'})),
       el('button', {type: 'button', 'data-action': 'discard', onclick: () => { ui.order = null; location.hash = hashOf('watchlist'); }}, 'Discard changes')), box);
 }
 
@@ -1567,22 +1592,28 @@ async function showLogForm({titleId, episodeId, entryId}) {
 // ---------- Reviews ----------
 async function showReviews(r) {
   const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all';
-  const [reviews, cat, diary] = await Promise.all([readReviews({source, limit: 100}), catalog(), source === 'public' ? [] : call(T.diary, {limit: 500}).then(x => x.entries)]);
+  const pages = (ui.reviewPages ||= {})[source] || 1;
+  const [first, ...more] = await Promise.all(Array.from({length: pages}, (_, i) => readReviews({source, limit: 50, offset: 50 * i})));
+  const reviews = [first, ...more].flat(), total = first.total;
+  const [cat, diary, mineTotal] = await Promise.all([catalog(), source === 'public' ? [] : call(T.diary, {limit: 500}).then(x => x.entries),
+    source === 'mine' ? total : call(T.reviews, {source: 'mine', limit: 1, hide_spoilers: true}).then(x => x.total)]);
   const entries = new Map(diary.map(e => [e.entry_id, e]));
-  const mineN = reviews.filter(r => r.source === 'mine').length, spoilerN = reviews.filter(r => r.contains_spoilers).length;
+  const spoilerN = reviews.filter(r => r.contains_spoilers).length;
   // Letterboxd's reviews page keeps the list left and the numbers about it in a column at the right.
   paint(el('h2', {class: 'title-l'}, 'Reviews'),
     el('div', {class: 'lb-layout'},
       el('div', {},
         el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
         el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
-        reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.')),
+        reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.'),
+        reviews.length ? el('p', {class: 'meta-line'}, el('span', {class: 'muted', 'data-shown': reviews.length}, 'Showing ' + reviews.length + ' of ' + total),
+          reviews.length < total ? el('button', {type: 'button', class: 'btn', 'data-action': 'show-more', onclick: () => { ui.reviewPages[source] = pages + 1; refresh(); }}, 'Show ' + Math.min(50, total - reviews.length) + ' more') : null) : null),
       el('aside', {class: 'lb-side', 'aria-label': 'About these reviews'}, el('h4', {class: 'side-head'}, 'About these reviews'),
-        el('div', {class: 'side-stat'}, el('span', {}, 'Reviews shown'), el('strong', {}, String(reviews.length))),
-        el('div', {class: 'side-stat'}, el('span', {}, 'Yours'), el('strong', {}, String(mineN))),
-        el('div', {class: 'side-stat'}, el('span', {}, 'From others'), el('strong', {}, String(reviews.length - mineN))),
-        el('div', {class: 'side-stat'}, el('span', {}, 'Behind a spoiler warning'), el('strong', {}, String(spoilerN))),
-        ratingsCard(ratingSummary(reviews)))));
+        el('div', {class: 'side-stat'}, el('span', {}, 'Reviews here'), el('strong', {'data-total': total}, String(total))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Yours'), el('strong', {}, String(source === 'public' ? 0 : mineTotal))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'From others'), el('strong', {}, String(source === 'mine' ? 0 : total - (source === 'all' ? mineTotal : 0)))),
+        el('div', {class: 'side-stat'}, el('span', {}, 'Behind a spoiler warning (shown)'), el('strong', {}, String(spoilerN))),
+        ratingsCard(ratingSummary(reviews), total > reviews.length ? total : null))));
 }
 
 // ---------- Lists ----------
@@ -1617,7 +1648,7 @@ async function showList(r) {
         el('p', {class: 'meta-line lb-owner'}, el('span', {}, 'List by ', el('strong', {}, people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
         filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(l.items)],
           ['sort', 'Sort by', [['', 'List order'], ['name', 'Title'], ['year', 'Release year']]]],
-          el('small', {class: 'muted lb-updated', 'data-list-version': l.list_version}, 'Updated ' + when(l.updated_at) + ' · version ' + l.list_version)),
+          el('small', {class: 'muted lb-updated', 'data-list-version': l.list_version}, 'Updated ' + when(l.updated_at))),
         el('h2', {class: 'title-l'}, l.name),
         l.description ? el('p', {class: 'prose'}, l.description) : null,
         !l.items.length ? empty('This list is empty', 'Edit the list to add titles.')
@@ -1663,7 +1694,7 @@ async function showListEdit(id) {
     if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; box.dataset.code = 'no_change'; return null; }
     return write(T.saveList, {id, patch, expected_list_version: s.lv}, {box, version: s.base,
       stale: 'This list changed since you started editing it. Refresh to start again from the saved list; your unsaved changes are discarded.',
-      then: async () => { ui.listEdit = null; await navigate(['list', id]); }, done: res => 'List saved (version ' + res.list_version + ').'});
+      then: async () => { ui.listEdit = null; await navigate(['list', id]); }, done: res => 'List saved.'});
   };
   paint(crumbs({text: 'Lists', path: ['lists']}, isNew ? {text: 'New list'} : {text: s.original.name, path: ['list', id]}, ...(isNew ? [] : [{text: 'Edit'}])),
     el('h2', {class: 'title-l'}, isNew ? 'New list' : 'Edit list'),
@@ -1818,7 +1849,7 @@ async function showAccount() {
       done: res => 'Saved: ' + res.service_ids.map(serviceName).join(', ') + ' in ' + (patch.region || account.region) + '.' + (fired.length ? ' ' + plural(fired.length, 'alert') + ' fired because of this change: ' + fired.join(', ') + '.' : '')});
   };
   paint(el('h2', {class: 'title-l'}, 'Account'),
-    el('p', {class: 'muted', 'data-settings-version': account.settings_version}, (people.find(p => p.owner)?.name || 'Your account') + ' · settings version ' + account.settings_version + ', updated ' + when(account.updated_at)),
+    el('p', {class: 'muted', 'data-settings-version': account.settings_version}, (people.find(p => p.owner)?.name || 'Your account') + ', updated ' + when(account.updated_at)),
     readOnlyNote(),
     el('form', {class: 'section', 'data-services-form': '', onsubmit: save},
       head('Your region'), el('div', {class: 'form'}, field('Where you watch', region)),
@@ -1841,7 +1872,8 @@ async function showPictureCredits(r) {
     .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
   paint(crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
     el('h2', {class: 'title-l'}, 'Picture credits'),
-    el('p', {class: 'muted'}, 'Kinodex has no posters. Each title shows a stock photograph from Wikimedia Commons of the kind of subject it names, not a scene from the title. Every photograph keeps its own licence; the App code is MIT. People are shown by their initials.'),
+    el('p', {class: 'muted'}, 'Kinodex has no posters, because posters are copyrighted. Each title shows a photograph from Wikimedia Commons: the title\'s own picture on Wikidata, or a portrait of one of its actors (the highest-billed with a free photograph not used for another title), or else of its director or, for a series, a writer or producer; never a film still or a frame of a video. Every photograph keeps its own licence; the App code is MIT.'),
+    el('p', {class: 'muted', 'data-data-credits': ''}, 'Catalog data: film facts from Wikidata (CC0); film synopses adapted from English Wikipedia (CC BY-SA 4.0); series, episodes and their summaries from TVmaze (CC BY-SA 4.0), shortened.'),
     el('p', {class: 'muted', 'data-credit-count': String(rows.length)}, plural(rows.length, 'photograph')),
     el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file, class: x.id === target ? 'credit-target' : null, id: x.id === target ? 'credit-target' : null},
       el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'}),
@@ -1870,9 +1902,9 @@ async function refresh({keepStatus = false} = {}) {
     if (mine !== ticket) return;
     account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
     renderHeader(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'titles';
+    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
     if (r.view !== 'titles') searchBox.value = '';
-    try { await (VIEWS[r.view] || showTitles)(r); }
+    try { await (VIEWS[r.view] || (() => { throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', detail: 'There is no page at #/' + r.view + '.'}); }))(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
       if (mine !== ticket) return;

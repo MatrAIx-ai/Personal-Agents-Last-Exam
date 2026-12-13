@@ -2,8 +2,9 @@
 'use strict';
 // Checks Kinodex's photographs against the records and their credits: every title of the delivered seeds has a JPEG in
 // gui/public/img/t/, every file has a credit with a Commons source page, an author and an allowed licence, no Commons picture is
-// used twice, no two files are the same bytes, nothing else is in the folder, no drawn (SVG) picture exists, every JPEG is
-// 360x540 and small enough for the page, and every file has a reviewed description. Exits 1 with the list of problems.
+// used twice, no two files are the same bytes, nothing else is in the folder, no drawn (SVG) picture exists (the tab icon, gui/public/favicon.svg, is not a picture), every JPEG is
+// 360x540 and small enough for the page, every file has a reviewed description (a portrait: the person it shows, who is
+// credited on the title), and every person entry in index.json points at that person's portrait. Exits 1 with the list of problems.
 // Usage: node dev/check-pictures.cjs   (from apps/kinodex)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
@@ -14,7 +15,7 @@ const MAX_BYTES = 400 * 1024;
 const problems = [];
 const index = read('gui/public/img/index.json'), credits = read('gui/public/img/credits.json').pictures, described = read('dev/pictures/descriptions.json').titles;
 const rejected = new Set(Object.keys(read('dev/pictures/rejected.json').titles));
-const titles = new Set();
+const titles = new Set(), evaluation = read('data/evaluation/seed.json'), seedCredits = evaluation.credits, people = new Map(evaluation.people.map(p => [p.person_id, p.name]));
 for (const file of ['data/evaluation/seed.json', 'examples/task-data/seed.json', 'fixtures/minimal.json']) read(file).titles.forEach(t => titles.add(t.title_id));
 const wanted = new Set([...titles].map(t => 't/' + t + '.jpg'));
 const onDisk = new Set();
@@ -49,14 +50,22 @@ for (const f of onDisk) {
   if (!c.subject || c.subject.length > 70 || /\d/.test(c.subject)) problems.push('No plain subject description: ' + f);
   if (rejected.has('File:' + c.title)) problems.push('Rejected picture still shipped: ' + f);
   const entry = index.titles[f.slice(2, -4)];
-  if (!entry || entry[0] !== f || entry[1] !== c.subject + ' (photograph)') problems.push('index.json: wrong entry for ' + f);
+  if (!entry || entry[0] !== f || !entry[1].endsWith(' (photograph)') || !(c.kind === 'title' ? entry[1].startsWith(c.subject) : entry[1].startsWith('Portrait of ' + c.subject))) problems.push('index.json: wrong entry for ' + f);
+  if (!['title', 'cast', 'director', 'creator', 'producer', 'writer'].includes(c.kind)) problems.push('Unknown picture kind for ' + f);
+  if (c.kind !== 'title') {
+    const id = f.slice(2, -4), crs = seedCredits.filter(x => x.title_id === id).map(x => people.get(x.person_id));
+    if (!crs.includes(c.subject)) problems.push('The portrait on ' + f + ' shows ' + c.subject + ', who has no credit on the title');
+  }
+}
+for (const [pid, [file, alt]] of Object.entries(index.people || {})) {
+  if (!credits[file] || credits[file].person_id !== pid || alt !== people.get(pid) + ' (photograph)') problems.push('index.json: wrong person entry for ' + pid);
 }
 const seen = new Map();
 for (const [f, c] of Object.entries(credits)) { if (seen.has(c.source_url)) problems.push(f + ' and ' + seen.get(c.source_url) + ' are the same Commons picture'); seen.set(c.source_url, f); }
 for (const f of Object.keys(credits)) if (!onDisk.has(f)) problems.push('Credit for a missing file: ' + f);
 if (Object.keys(index.titles).length !== titles.size) problems.push('index.json lists ' + Object.keys(index.titles).length + ' titles for ' + titles.size);
-(function walk(d) { for (const x of fs.readdirSync(d, {withFileTypes: true})) { if (x.isDirectory()) walk(path.join(d, x.name)); else if (/\.svg$/i.test(x.name)) problems.push('SVG picture file: ' + path.relative(pkg, path.join(d, x.name))); } })(path.join(pkg, 'gui/public'));
+(function walk(d) { for (const x of fs.readdirSync(d, {withFileTypes: true})) { if (x.isDirectory()) walk(path.join(d, x.name)); else if (/\.svg$/i.test(x.name) && path.join(d, x.name) !== path.join(pkg, 'gui/public/favicon.svg')) problems.push('SVG picture file: ' + path.relative(pkg, path.join(d, x.name))); } })(path.join(pkg, 'gui/public'));
 
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
 const bytes = [...onDisk].reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0);
-console.log('ok: ' + onDisk.size + ' title photographs (' + bytes + ' bytes), each 360x540 with an allowed licence, its own Commons page and a reviewed description; no drawn pictures');
+console.log('ok: ' + onDisk.size + ' title photographs (' + bytes + ' bytes), each 360x540 with an allowed licence, its own Commons page and a reviewed description; ' + Object.keys(index.people || {}).length + ' person portraits; no drawn pictures');

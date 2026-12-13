@@ -1,0 +1,381 @@
+'use strict';
+// Maintainer script (not run by tests or the verifier). Writes the real catalog snapshot in data/real/:
+//   films.json   160 films: names, years, genres, runtimes, US and UK release dates with their MPA and BBFC
+//                certificates, the narrative location, cast with character names, and crew, from Wikidata (CC0);
+//                each US release date and runtime checked against the film's English Wikipedia infobox, and a
+//                synopsis shortened from the article's lead (CC BY-SA 4.0).
+//   series.json  47 series from TVmaze (CC BY-SA 4.0): name, premiere, genres, runtime, summary, every episode
+//                (season, number, name, air date, runtime, summary), cast with character names, and crew.
+// Every record names its source (a permanent link: Wikidata revision, Wikipedia oldid, TVmaze show page).
+// Which films and series are taken is decided here (ROLE_FILMS, SERIES and the rules in chooseFilms), so a rerun on
+// the same cached answers writes the same bytes. Raw answers are cached under KINODEX_RAW (never committed); the
+// User-Agent contact comes from KINODEX_CONTACT. Usage, from the package directory (needs the network on first run):
+//   KINODEX_RAW=<dir> KINODEX_CONTACT=<url> node dev/import-real-catalog.cjs
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const pkg = path.resolve(__dirname, '..');
+const RAW = process.env.KINODEX_RAW || path.join(require('node:os').tmpdir(), 'kinodex-real');
+const UA = 'kinodex-data/1.0 (+' + (process.env.KINODEX_CONTACT || 'https://example.org') + ')';
+const QUERIED_ON = '2026-12-12';
+const WINDOW = ['2025-01-01', '2026-12-31'];
+
+// ---------- cached fetch ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let last = 0;
+async function cached(kind, key, url, init = {}) {
+  const file = path.join(RAW, kind, crypto.createHash('sha1').update(key).digest('hex').slice(0, 16) + '.json');
+  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8')).body;
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const wait = 600 - (Date.now() - last); if (wait > 0) await sleep(wait); last = Date.now();
+    const res = await fetch(url, {...init, headers: {'User-Agent': UA, Accept: 'application/json', ...(init.headers || {})}});
+    if (res.status === 429 || res.status >= 500) { await sleep(3000 * (attempt + 1)); continue; }
+    if (!res.ok) throw Error(kind + ' answered ' + res.status + ' for ' + key);
+    const body = await res.json();
+    fs.writeFileSync(file, JSON.stringify({url, key, fetched_at: new Date().toISOString(), body}));
+    return body;
+  }
+  throw Error(kind + ' kept failing for ' + key);
+}
+const sparql = (key, query) => cached('wikidata-sparql', key, 'https://query.wikidata.org/sparql', {method: 'POST',
+  headers: {Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded'}, body: 'query=' + encodeURIComponent(query)})
+  .then(j => j.results.bindings);
+const wd = ids => cached('wikidata-entities', ids.join('|'), 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims|labels|sitelinks|info&languages=en|mul&sitefilter=enwiki&ids=' + ids.join('|'));
+const wdLabels = ids => cached('wikidata-labels', ids.join('|'), 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels&languages=en|mul&ids=' + ids.join('|'));
+const wp = titles => cached('wikipedia', titles.join('|'), 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=revisions|extracts&rvprop=ids|content&rvslots=main&exintro=1&explaintext=1&exlimit=20&titles=' + titles.map(encodeURIComponent).join('|'));
+const tvmaze = p => cached('tvmaze', p, 'https://api.tvmaze.com/' + p);
+const chunks = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
+const qid = uri => uri.replace(/^.*\/entity\//, '');
+
+// ---------- what is taken ----------
+// Films that play a part in the approved scenarios (dev/build-fixtures.cjs maps each role to its record).
+const ROLE_FILMS = {
+  'lantern-hill': 'Q102438',         // Harry Potter and the Philosopher's Stone (2001, PG; UK PG, both dates confirmed): "Is it OK for Mira?"; Ines's UK answer needs the UK release
+  'fieldglass': 'Q109228991',        // Dune: Part Two (2024, PG-13; BBFC 12A): stays on Northcast after Brightreel ends
+  'copper-sky': 'Q24278982',         // Indiana Jones and the Dial of Destiny (2023, PG-13; BBFC 12A): leaving, then rental only
+  'quiet-harbour': 'Q106577763',     // Downton Abbey: A New Era (2022, PG; BBFC PG)
+  'salt-year': 'Q127367',            // The Lord of the Rings: The Fellowship of the Ring (2001): theatrical and extended editions
+  'wrenfield-clock': 'Q47492499',    // Detective Pikachu (2019, PG; BBFC PG)
+  'pellmoor-junction': 'Q133886934', // Reminders of Him (2026, PG-13): the pending credit correction (needs a character name)
+  'ambervane': 'Q107105860',         // Project Hail Mary (2026, PG-13; BBFC 12A): an offer that starts on Northcast
+  'marrow-bay': 'Q101666960',        // The Guilty (2021, R; BBFC 15)
+};
+// Real alternate cuts, each from the article named (read 2026-12-12). Only these films get a second edition.
+const EDITIONS = {
+  Q127367: {label: 'Extended', source: 'The Lord of the Rings: The Fellowship of the Ring', note: 'extended edition (2002 DVD release)'},
+};
+// Series by TVmaze ID, with the part each plays in dev/build-fixtures.cjs.
+const SERIES = [
+  [75632, 'harbor-lights'],   // The Pitt: seasons in Jan 2025 and Jan 2026; season 3 listed for Jan 2027 (the season-3 event)
+  [75030, 'returning'],       // Paradise: Dana's new-season alert fires when season 2 is added (Feb 2026)
+  [34685, 'november'],        // The Gilded Age: season 4 starts 1 Nov 2026
+  [48830, 'december'],        // Only Murders in the Building: season 6 starts 8 Dec 2026, after the clock
+  [52363, 'pocket-comets'],   // Win or Lose: an animated family series Mira watches with Dana
+  [44933, 'watchlist'],       // Severance
+  [52341, 'watchlist'],       // Andor
+  [55350, null], [63498, null], [66869, null], [67884, null], [68752, null], [45039, null], [51394, null], [46562, null],
+  [75605, null], [53647, null], [52336, null], [50603, null], [2993, null], [86175, null], [44778, null], [44458, null], [44776, null],
+  // More real episodes for the months the series above leave thin (summer 2025, and May to September 2026).
+  [54198, null], [66625, null], [63192, null], [63386, null], [77778, null], [77003, null], [83331, null], [68801, null], [92196, null],
+  [54914, null], [60743, null], [8161, null],
+];
+// Added 2026-12-12, after the first coverage count (dated records were 28% real): series that premiered from September
+// 2024 on, so nearly every episode falls in 2025-26, picked for the months the series above leave thinnest. They are
+// marked batch 2; dev/build-fixtures.cjs draws their synthetic records (listing times, guide, offers) from a separate
+// random stream, so every record built from the first 36 series stays as it was. They play no scenario part.
+const MORE_SERIES = [
+  66872,  // Matlock (CBS, 2024)
+  76566,  // Georgie & Mandy's First Marriage (CBS, 2024)
+  73811,  // NCIS: Origins (CBS, 2024)
+  76487,  // Happy's Place (NBC, 2024)
+  74706,  // Tyler Perry's Beauty in Black (Netflix, 2024)
+  75183,  // Shifting Gears (ABC, 2025)
+  64507,  // Watson (CBS, 2025)
+  76568,  // Sheriff Country (CBS, 2025)
+  82705,  // Boston Blue (CBS, 2025)
+  84556,  // Best Medicine (FOX, 2026)
+  82211,  // CIA (CBS, 2026)
+];
+const RECENT_PER_MONTH = 3; // films from each month of 2025-26 (role films included); the rest of the 160 are earlier
+
+// ---------- mappings ----------
+const MPA = {Q18665330: 'G', Q18665334: 'PG', Q18665339: 'PG-13', Q18665344: 'R', Q18665349: 'NC-17'};
+const BBFC_LABEL = /^(U|PG|12A|12|15|18|R18)\b/;
+// Wikidata genre labels to Kinodex genres, most specific first; at most three per title.
+const GENRE_RULES = [[/documentar/, 'Documentary'], [/animat/, 'Animation'], [/science fiction|sci-fi/, 'Science fiction'], [/western/, 'Western'],
+  [/horror/, 'Horror'], [/musical/, 'Musical'], [/fantasy|superhero/, 'Fantasy'], [/crime|heist|gangster|neo-noir/, 'Crime'], [/mystery|detective|whodunit/, 'Mystery'],
+  [/thriller|suspense/, 'Thriller'], [/action/, 'Action'], [/adventure/, 'Adventure'], [/romance|romantic/, 'Romance'], [/family|children/, 'Family'],
+  [/war film/, 'War'], [/biograph/, 'Biography'], [/historical|period/, 'History'], [/comedy|satire|parody/, 'Comedy'], [/drama|melodrama/, 'Drama']];
+const TVMAZE_GENRE = {Drama: 'Drama', Comedy: 'Comedy', Action: 'Action', Crime: 'Crime', 'Science-Fiction': 'Science fiction', Thriller: 'Thriller',
+  Horror: 'Horror', Romance: 'Romance', Fantasy: 'Fantasy', Family: 'Family', Mystery: 'Mystery', Adventure: 'Adventure', Western: 'Western', War: 'War',
+  History: 'History', Music: 'Musical', Children: 'Family', Medical: 'Drama', Legal: 'Drama', Espionage: 'Thriller', Supernatural: 'Fantasy', Sports: 'Comedy'};
+const ANIMATED = new Set(['Q202866', 'Q29168811', 'Q581714']);
+const CREW = {P57: 'director', P58: 'writer', P86: 'composer', P344: 'cinematographer', P1040: 'editor', P162: 'producer'};
+const CREW_MAX = {director: 2, writer: 2, composer: 1, cinematographer: 1, editor: 1, producer: 2};
+const TV_CREW = {Creator: 'writer', Developer: 'writer', 'Executive Producer': 'producer', Showrunner: 'producer', Director: 'director',
+  'Music By': 'composer', Composer: 'composer', 'Director of Photography': 'cinematographer', Editor: 'editor'};
+const CAST_MAX = 8;
+
+// ---------- text ----------
+const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, '’').replace(/&nbsp;/g, ' ')
+  .replace(/\s+/g, ' ').trim();
+// Sentences of a plain text; keeps "Dr." and initials inside a sentence.
+// Splits after . ! or ? followed by a capital, then rejoins pieces that end in an initial or a short title.
+const sentences = text => {
+  const out = [];
+  for (const piece of text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?]["\u201d)]?)\s+(?=["\u201c(]?[A-Z0-9])/)) {
+    if (out.length && /(?:\b[A-Z]|\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|Mt|No|Inc|Ltd|Co|U\.S|D\.C))\.$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + piece;
+    else out.push(piece);
+  }
+  return out.filter(Boolean);
+};
+const shorten = (text, max) => {
+  let out = '';
+  for (const s of sentences(text)) { if ((out + ' ' + s).trim().length > max) break; out = (out + ' ' + s).trim(); }
+  return out || (text.length > max ? text.slice(0, text.lastIndexOf(' ', max - 1)) + '…' : text);
+};
+const PLOT_CUE = /\b(follows|centers on|centres on|tells the story|story of|chronicles|depicts|revolves around|in which|set in|focuses on|in the film)\b|\bstars?\b[^.]*\bas\b[^.]*\bwho\b/i;
+// A film's synopsis: the lead's first sentence (what the film is), then its first sentence about the story if any.
+function filmSynopsis(extract) {
+  const paras = extract.split(/\n+/).map(p => p.trim()).filter(Boolean), all = sentences(paras.join(' '));
+  if (!all.length) return null;
+  const plot = all.slice(1).find(s => PLOT_CUE.test(s) && !/\b(grossed|box office|premiered|received|nominat|award|review|approached|studio|rights|development|filming|principal photography|announced|release)/i.test(s));
+  return shorten(plot ? all[0] + ' ' + plot : all[0], 600);
+}
+
+// ---------- Wikipedia infobox ----------
+const infoboxParam = (wikitext, name) => {
+  const m = new RegExp('\\|\\s*' + name + '\\s*=([\\s\\S]*?)(?=\\n\\s*\\|\\s*[a-z_ ]+\\s*=|\\n\\}\\})', 'i').exec(wikitext);
+  return m ? m[1] : '';
+};
+const linkText = s => s.replace(/\{\{\s*nbsp\s*\}\}|&nbsp;/gi, ' ').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/'''?/g, '').replace(/<ref[\s\S]*?(<\/ref>|\/>)/g, '').replace(/<[^>]+>/g, '').trim();
+// {{Film date|2025|4|18|United States|...}} groups of year, month, day and an optional place.
+function releaseDates(wikitext) {
+  const out = [], param = infoboxParam(wikitext, 'released');
+  for (const m of param.matchAll(/\{\{\s*film date\s*\|([^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*)\}\}/gi)) {
+    const parts = linkText(m[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/g, '').replace(/\[\[([^|\]]*)(?:\|[^\]]*)?\]\]/g, '$1')).split('|').map(s => s.trim()).filter(s => !/^\w+\s*=/.test(s));
+    for (let i = 0; i + 2 < parts.length;) {
+      if (!/^\d{4}$/.test(parts[i]) || !/^\d{1,2}$/.test(parts[i + 1]) || !/^\d{1,2}$/.test(parts[i + 2])) { i++; continue; }
+      const date = parts[i] + '-' + parts[i + 1].padStart(2, '0') + '-' + parts[i + 2].padStart(2, '0');
+      const place = parts[i + 3] && !/^\d{4}$/.test(parts[i + 3]) ? linkText(parts[i + 3]) : '';
+      out.push({date, place}); i += place ? 4 : 3;
+    }
+  }
+  return out;
+}
+const FESTIVAL = /festival|premiere|\bfest\b|sxsw|sundance|tribeca|telluride|butt-numb|cinemacon|comic-con|screening|afi\b/i;
+const runtimeOf = wikitext => { const m = /(\d{2,3})\s*(?:minutes|min)/i.exec(linkText(infoboxParam(wikitext, 'runtime'))); return m ? Number(m[1]) : null; };
+// The billed cast in the infobox's order: list items or <br>-separated names, linked or not.
+const norm = name => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\u02bb\u2018\u2019'`.]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const starring = wikitext => infoboxParam(wikitext, 'starring').replace(/<!--[\s\S]*?-->/g, '').replace(/\{\{\s*(?:plain ?list|ubl|unbulleted list)\s*\|/gi, '\n')
+  .split(/\n|<br\s*\/?>|\|/).map(x => linkText(x.replace(/^\s*\*\s*/, '').replace(/\}\}\s*$/, '')).replace(/\s*\([^)]*\)\s*$/, '')).filter(x => x && !/[{}=]/.test(x)).map(norm);
+
+// ---------- films ----------
+const recentQuery = `SELECT ?film ?date ?links WHERE {
+  ?film wdt:P31 wd:Q11424; p:P577 ?ps. ?ps ps:P577 ?date; pq:P291 wd:Q30.
+  FILTER(?date >= "2025-01-01T00:00:00Z"^^xsd:dateTime && ?date < "2027-01-01T00:00:00Z"^^xsd:dateTime)
+  ?film wikibase:sitelinks ?links. FILTER(?links >= 15) ?film wdt:P2047 ?dur. ?film wdt:P1657 ?mpa.
+  ?article schema:about ?film; schema:isPartOf <https://en.wikipedia.org/>. }`;
+const olderQuery = `SELECT ?film ?date ?links WHERE {
+  ?film wdt:P31 wd:Q11424; p:P577 ?ps. ?ps ps:P577 ?date; pq:P291 wd:Q30.
+  FILTER(?date >= "1978-01-01T00:00:00Z"^^xsd:dateTime && ?date < "2025-01-01T00:00:00Z"^^xsd:dateTime)
+  ?film wikibase:sitelinks ?links. FILTER(?links >= 40) ?film wdt:P2047 ?dur. ?film wdt:P1657 ?mpa.
+  ?article schema:about ?film; schema:isPartOf <https://en.wikipedia.org/>. }`;
+
+const claimValues = (e, p) => (e.claims[p] || []).filter(st => st.rank !== 'deprecated' && st.mainsnak.datavalue);
+const itemIds = (e, p) => claimValues(e, p).map(st => st.mainsnak.datavalue.value.id);
+const label = (labels, id) => labels.get(id) || null;
+function minutes(e) {
+  const st = claimValues(e, 'P2047').find(s => !s.qualifiers) || claimValues(e, 'P2047')[0];
+  if (!st) return null;
+  const v = st.mainsnak.datavalue.value, unit = v.unit.replace(/^.*\//, ''), n = Number(v.amount);
+  return Math.round(unit === 'Q11574' ? n / 60 : unit === 'Q25235' ? n * 60 : n);
+}
+function datesIn(e, place) {
+  return claimValues(e, 'P577').filter(st => (st.qualifiers?.P291 || []).some(q => q.datavalue?.value?.id === place) && st.mainsnak.datavalue.value.precision >= 11)
+    .map(st => st.mainsnak.datavalue.value.time.slice(1, 11)).sort();
+}
+
+async function main() {
+  // Candidates.
+  const recent = await sparql('recent-films-2025-2026', recentQuery), older = await sparql('older-films-1978-2024', olderQuery);
+  const cand = new Map();
+  for (const r of [...recent, ...older]) {
+    const id = qid(r.film.value), c = cand.get(id) || {id, links: Number(r.links.value), dates: new Set()};
+    c.dates.add(r.date.value.slice(0, 10)); cand.set(id, c);
+  }
+  const roleIds = Object.values(ROLE_FILMS);
+  // Entities for every candidate (claims, labels, enwiki title, last revision).
+  const ids = [...new Set([...cand.keys(), ...roleIds])].sort();
+  const ent = new Map();
+  for (const part of chunks(ids, 50)) for (const [id, e] of Object.entries((await wd(part)).entities)) ent.set(id, e);
+  // English Wikipedia: revision, wikitext and lead for every candidate with an article.
+  const enwiki = new Map([...ent].filter(([, e]) => e.sitelinks?.enwiki).map(([id, e]) => [e.sitelinks.enwiki.title, id]));
+  const page = new Map();
+  for (const part of chunks([...enwiki.keys()].sort(), 20)) {
+    const j = await wp(part), norm = new Map([...(j.query.normalized || []), ...(j.query.redirects || [])].map(x => [x.to, x.from]));
+    for (const pg of j.query.pages || []) {
+      if (pg.missing) continue;
+      const from = enwiki.get(pg.title) ? pg.title : norm.get(pg.title);
+      const rev = pg.revisions?.[0];
+      if (from && rev) page.set(enwiki.get(from), {title: pg.title, oldid: rev.revid, wikitext: rev.slots.main.content, extract: pg.extract || ''});
+    }
+  }
+  // Each candidate's checked facts. A US date counts only when Wikidata and the infobox agree, or the infobox alone
+  // gives it; a runtime likewise (the infobox wins a disagreement, and the record says so).
+  const facts = new Map(), checks = [];
+  for (const id of ids) {
+    const e = ent.get(id), p = page.get(id);
+    if (!e || !p) continue;
+    const name = e.labels?.en?.value || e.labels?.mul?.value;
+    const infobox = releaseDates(p.wikitext), usAll = infobox.filter(x => /United States|U\.S\.|\bUS\b/.test(x.place));
+    // A festival screening or premiere is not a release.
+    const usBox = usAll.filter(x => !FESTIVAL.test(x.place)).map(x => x.date).sort();
+    const usWd = datesIn(e, 'Q30');
+    let us = null, usFrom = null;
+    const agreed = usBox.find(d => usWd.includes(d));
+    if (agreed) { us = agreed; usFrom = 'wikidata+wikipedia'; }
+    else if (usBox.length) { us = usBox[0]; usFrom = 'wikipedia'; if (usWd.length) checks.push(name + ': US date ' + usWd[0] + ' in Wikidata, ' + us + ' in the infobox (infobox kept)'); }
+    else if (usWd.length && infobox.length && infobox.every(x => !x.place) && (itemIds(e, 'P495').includes('Q30'))) {
+      // An American film whose infobox gives dates without places: the earliest that Wikidata also gives for the US.
+      const hit = infobox.map(x => x.date).sort().find(d => usWd.includes(d)); if (hit) { us = hit; usFrom = 'wikidata+wikipedia'; }
+    }
+    if (!us) continue;
+    const rtWd = minutes(e), rtBox = runtimeOf(p.wikitext);
+    let runtime = rtBox || rtWd, rtFrom = rtBox && rtWd === rtBox ? 'wikidata+wikipedia' : rtBox ? 'wikipedia' : 'wikidata';
+    if (rtBox && rtWd && rtBox !== rtWd) checks.push(name + ': runtime ' + rtWd + ' in Wikidata, ' + rtBox + ' in the infobox (infobox kept)');
+    if (!runtime) continue;
+    const mpa = itemIds(e, 'P1657').map(x => MPA[x]).filter(Boolean)[0] || null;
+    facts.set(id, {id, e, p, name, us, usFrom, runtime, rtFrom, mpa, links: Object.keys(e.sitelinks || {}).length});
+  }
+  // Choose: the role films, then for each month of 2025-26 the most-linked films released in the US that month
+  // (with an MPA rating), then the most-linked earlier films, at most three a year.
+  const chosen = new Map(roleIds.map(id => { if (!facts.has(id)) throw Error('Role film ' + id + ' lacks checked facts'); return [id, facts.get(id)]; }));
+  const linksOf = id => cand.get(id)?.links || 0;
+  const byLinks = [...facts.values()].filter(f => f.mpa).sort((a, b) => linksOf(b.id) - linksOf(a.id) || a.id.localeCompare(b.id));
+  for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
+    const month = y + '-' + String(m).padStart(2, '0');
+    let have = [...chosen.values()].filter(f => f.us.slice(0, 7) === month).length;
+    for (const f of byLinks) { if (have >= RECENT_PER_MONTH) break; if (f.us.slice(0, 7) === month && !chosen.has(f.id)) { chosen.set(f.id, f); have++; } }
+  }
+  const perYear = new Map();
+  for (const f of chosen.values()) perYear.set(f.us.slice(0, 4), (perYear.get(f.us.slice(0, 4)) || 0) + 1);
+  for (const f of byLinks) {
+    if (chosen.size >= 160) break;
+    const y = f.us.slice(0, 4);
+    if (y >= '2025' || chosen.has(f.id) || (perYear.get(y) || 0) >= 3) continue;
+    chosen.set(f.id, f); perYear.set(y, (perYear.get(y) || 0) + 1);
+  }
+  // Labels for people, characters, genres and places.
+  const refs = new Set();
+  for (const f of chosen.values()) {
+    for (const p of ['P136', 'P840', 'P2629', 'P161', ...Object.keys(CREW)]) for (const st of claimValues(f.e, p)) {
+      refs.add(st.mainsnak.datavalue.value.id);
+      for (const q of st.qualifiers?.P453 || []) if (q.datavalue) refs.add(q.datavalue.value.id);
+    }
+  }
+  const labels = new Map();
+  for (const part of chunks([...refs].sort(), 50)) for (const [id, e] of Object.entries((await wdLabels(part)).entities)) {
+    const l = e.labels?.en?.value || e.labels?.mul?.value; if (l) labels.set(id, l);
+  }
+  const films = [];
+  for (const f of [...chosen.values()].sort((a, b) => a.us.localeCompare(b.us) || a.name.localeCompare(b.name))) {
+    const e = f.e, role = Object.keys(ROLE_FILMS).find(k => ROLE_FILMS[k] === f.id) || null;
+    const wdUrl = 'https://www.wikidata.org/wiki/Special:EntityPage/' + f.id + '?oldid=' + e.lastrevid;
+    const wpUrl = 'https://en.wikipedia.org/w/index.php?title=' + encodeURIComponent(f.p.title.replace(/ /g, '_')) + '&oldid=' + f.p.oldid;
+    const genreLabels = itemIds(e, 'P136').map(x => label(labels, x)).filter(Boolean).map(s => s.toLowerCase());
+    const genres = [];
+    if (itemIds(e, 'P31').some(x => ANIMATED.has(x)) || genreLabels.some(g => /animat/.test(g))) genres.push('Animation');
+    for (const [re, g] of GENRE_RULES) if (genres.length < 3 && !genres.includes(g) && genreLabels.some(x => re.test(x))) genres.push(g);
+    if (!genres.length) genres.push('Drama');
+    // The UK date: one Wikidata (UK or England) and the infobox agree on, else the infobox's. A UK date Wikidata alone
+    // gives is not used: checked against the articles, several were festival screenings or another country's date.
+    const ukWd = [...datesIn(e, 'Q145'), ...datesIn(e, 'Q21')].sort();
+    const ukBox = releaseDates(f.p.wikitext).filter(x => /United Kingdom|\bUK\b|England/.test(x.place) && !FESTIVAL.test(x.place)).map(x => x.date).sort();
+    const uk = ukBox.find(d => ukWd.includes(d)) || ukBox[0] || null;
+    const ukFrom = ukBox.find(d => ukWd.includes(d)) ? 'wikidata+wikipedia' : 'wikipedia';
+    // The BBFC certificate of the cinema release: the earliest dated statement (later ones are re-ratings and home releases).
+    // Since 2002-08-30 the BBFC rates cinema releases 12A and keeps 12 for video, so a 12 on a UK cinema release from that
+    // date is the video rating of a 12A film: it is shown as 12A, and the record says so. An undated statement is used as given.
+    const bbfcSt = claimValues(e, 'P2629').map((st, i) => ({cert: (label(labels, st.mainsnak.datavalue.value.id) || '').match(BBFC_LABEL)?.[1],
+      at: ((st.qualifiers?.P585 || st.qualifiers?.P580 || [])[0]?.datavalue?.value?.time || '+9999').slice(1, 11), i})).filter(x => x.cert)
+      .sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i);
+    let bbfc = bbfcSt.map(x => x.cert);
+    let certFrom = 'wikidata';
+    if (bbfc[0] === '12' && uk >= '2002-08-30') { bbfc = ['12A', ...bbfc.filter(x => x !== '12A')]; certFrom = 'wikidata (12, the video category; a cinema release from 2002-08-30 is 12A)'; }
+    const releases = [{region: 'US', date: f.us, certification: f.mpa, from: f.usFrom === 'wikipedia' ? 'wikipedia' : 'wikidata+wikipedia', certification_from: 'wikidata'}];
+    if (uk && bbfc.length) releases.push({region: 'UK', date: uk, certification: bbfc[0], from: ukFrom, certification_from: certFrom});
+    // Cast in the infobox's billing order, then the rest of Wikidata's cast statements in their order.
+    const billed = starring(f.p.wikitext);
+    const castSt = claimValues(e, 'P161').map((st, i) => {
+      const person = st.mainsnak.datavalue.value.id, name = label(labels, person);
+      const ch = (st.qualifiers?.P453 || []).map(q => q.datavalue && label(labels, q.datavalue.value.id)).filter(Boolean)[0]
+        || (st.qualifiers?.P4633 || []).map(q => q.datavalue?.value).filter(Boolean)[0] || null;
+      const at = name ? billed.indexOf(norm(name)) : -1;
+      return {wikidata: person, name, character: ch, rank: at >= 0 ? at : 100 + i};
+    }).filter(c => c.name && !/^Q\d+$/.test(c.name));
+    const seen = new Set();
+    const cast = castSt.sort((a, b) => a.rank - b.rank).filter(c => !seen.has(c.wikidata) && seen.add(c.wikidata)).slice(0, CAST_MAX)
+      .map(({wikidata, name, character}) => ({wikidata, name, character}));
+    const crew = [];
+    for (const [p, role] of Object.entries(CREW)) for (const st of claimValues(e, p).slice(0, CREW_MAX[role])) {
+      const name = label(labels, st.mainsnak.datavalue.value.id);
+      if (name && !/^Q\d+$/.test(name)) crew.push({wikidata: st.mainsnak.datavalue.value.id, name, role});
+    }
+    const place = itemIds(e, 'P840').map(x => label(labels, x)).filter(Boolean)[0] || null;
+    const synopsis = filmSynopsis(f.p.extract);
+    if (!synopsis) throw Error('No synopsis for ' + f.name);
+    const editions = [{label: 'Theatrical', runtime_minutes: f.runtime, from: f.rtFrom}];
+    // A festival screening or premiere the infobox gives before the US release (not a release; Kinodex does not list it).
+    const fest = releaseDates(f.p.wikitext).filter(x => FESTIVAL.test(x.place) && x.date < f.us).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const premiere = fest ? {date: fest.date, place: fest.place.replace(/\s+/g, ' ').trim()} : null;
+    films.push({wikidata: f.id, name: f.name, year: Number(f.us.slice(0, 4)), role, genres, releases, editions, place, premiere, synopsis, cast, crew,
+      sources: {wikidata: wdUrl, wikipedia: wpUrl}, synopsis_source: {url: wpUrl, licence: 'CC BY-SA 4.0', change: 'shortened from the lead'}});
+  }
+  // Second editions (EDITIONS): the extended cut's runtime is read from the article's text.
+  for (const f of films) {
+    const ed = EDITIONS[f.wikidata]; if (!ed) continue;
+    // The article gives the minutes of new material and the fan-club credits separately: the cut is the theatrical runtime
+    // plus the new material, without the credits.
+    const text = page.get(f.wikidata).wikitext, m = /extended (?:edition|version|cut)[^.]{0,200}?(\d{1,3}) minutes of new material[^.]{0,200}?(\d{1,3}) minutes of fan-club credits/i.exec(text);
+    if (!m) throw Error('No extended runtime for ' + f.name);
+    f.editions.push({label: ed.label, runtime_minutes: f.editions[0].runtime_minutes + Number(m[1]), from: 'wikipedia',
+      note: ed.note + ': ' + m[1] + ' minutes of new material, plus ' + m[2] + ' minutes of fan-club credits not counted'});
+  }
+  // ---------- series ----------
+  const series = [];
+  for (const [id, role, batch] of [...SERIES, ...MORE_SERIES.map(x => [x, null, 2])]) {
+    const s = await tvmaze('shows/' + id + '?embed[]=episodes&embed[]=cast&embed[]=crew');
+    const eps = (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate <= WINDOW[1]);
+    const genres = [...new Set((s.genres || []).map(g => TVMAZE_GENRE[g]).filter(Boolean))].slice(0, 3);
+    if (s.type === 'Animation' && !genres.includes('Animation')) genres.unshift('Animation');
+    const runtime = s.averageRuntime || s.runtime;
+    const cast = (s._embedded.cast || []).slice(0, CAST_MAX + 2)
+      .map(c => ({tvmaze: c.person.id, name: c.person.name, character: c.character?.name || null}));
+    const crew = [], count = {};
+    for (const c of s._embedded.crew || []) {
+      const r = TV_CREW[c.type]; if (!r || (count[r] || 0) >= CREW_MAX[r]) continue;
+      if (crew.some(x => x.tvmaze === c.person.id && x.role === r)) continue;
+      count[r] = (count[r] || 0) + 1; crew.push({tvmaze: c.person.id, name: c.person.name, role: r});
+    }
+    const summary = shorten(clean(s.summary || ''), 600);
+    if (!summary) throw Error('No summary for ' + s.name);
+    const showUrl = 'https://www.tvmaze.com/shows/' + s.id;
+    series.push({tvmaze: s.id, name: s.name, role, ...(batch ? {batch} : {}), premiered: s.premiered, ended: s.ended, network: (s.network || s.webChannel || {}).name || null,
+      genres: genres.length ? genres : ['Drama'], runtime_minutes: runtime, synopsis: summary, cast, crew,
+      episodes: eps.map(x => ({season: x.season, number: x.number, name: x.name, air_date: x.airdate, runtime_minutes: x.runtime || null,
+        synopsis: x.summary ? shorten(clean(x.summary), 300) : null})),
+      later_episodes: (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate > WINDOW[1]).slice(0, 2)
+        .map(x => ({season: x.season, number: x.number, name: x.name, air_date: x.airdate, runtime_minutes: x.runtime || null})),
+      sources: {tvmaze: showUrl, tvmaze_updated: new Date(s.updated * 1000).toISOString().replace(/\.000Z$/, 'Z')},
+      licence: 'CC BY-SA 4.0 (TVmaze; summaries shortened)'});
+  }
+  const out = (file, value) => fs.writeFileSync(path.join(pkg, 'data/real', file), JSON.stringify(value, null, 1) + '\n');
+  fs.mkdirSync(path.join(pkg, 'data/real'), {recursive: true});
+  out('films.json', {source: 'Wikidata (CC0) and English Wikipedia (CC BY-SA 4.0), each film by permanent link', queried_on: QUERIED_ON,
+    rule: 'The role films, then the three most-linked films released in the US in each month of 2025-26 (with an MPA rating), then the most-linked earlier films (1978-2024, at most three a year), 160 in all. A US release date or runtime is kept when Wikidata and the English Wikipedia infobox agree, or from the infobox when only it gives one or they disagree.',
+    checks, films});
+  out('series.json', {source: 'TVmaze (CC BY-SA 4.0), each series by its page', queried_on: QUERIED_ON,
+    rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026.', series});
+  console.log('films', films.length, 'series', series.length, 'episodes', series.reduce((n, s) => n + s.episodes.length, 0), 'checks', checks.length);
+}
+main().catch(e => { console.error(e); process.exit(1); });

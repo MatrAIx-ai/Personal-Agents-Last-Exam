@@ -1,8 +1,10 @@
 'use strict';
-// Realism checks for the evaluation dataset (added after the re-review of 2026-11-30). Each check measures one
-// generator pattern the review counted (titles, synopses, genres, offers, system times, reviews, viewing and
-// names) and fails above the stated limit. The measures are printed either way, so the same command gives the
-// before and after numbers. Usage, from the package directory:
+// Realism checks for the evaluation dataset (added after the re-review of 2026-11-30; real-data rule 2026-12-12).
+// The catalog is real (data/real/): every title, episode, person and credit must match the snapshot, and a few facts
+// are checked against values read from the sources (ANCHORS). The synthetic records (offers, system times, reviews,
+// viewing) keep the generator-pattern limits the review counted, each failing above the stated limit. Title, synopsis,
+// genre, name and episode-name patterns are still measured and printed, but they are real now, so they set no limit.
+// Usage, from the package directory:
 //   node tests/realism.cjs [seed.json] [--json]      # default data/evaluation/seed.json; exit 1 when a limit fails
 const fs = require('node:fs'), path = require('node:path');
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) || path.resolve(__dirname, '../data/evaluation/seed.json');
@@ -10,6 +12,9 @@ const seed = JSON.parse(fs.readFileSync(file, 'utf8'));
 const ZONE = seed.account.time_zone, REGION_ZONE = {US: 'America/Los_Angeles', UK: 'Europe/London', CA: 'America/Toronto'};
 const measures = {}, failures = [];
 const limit = (name, ok, detail) => {if (!ok) failures.push(name + ': ' + detail);};
+// A pattern measured on the real catalog: printed for comparison, never a failure (the data is what the sources say).
+const notes = [];
+const measured = (name, ok, detail) => {if (!ok) notes.push(name + ': ' + detail);};
 
 // ---------- helpers ----------
 const formats = new Map();
@@ -31,8 +36,57 @@ const skeleton = s => s.replace(MONTH_DAY, '_').replace(/\d+(?:[.,:]\d+)*/g, '#'
   .replace(/([^.!?\s]\s+)([A-Z][\p{L}'’-]+)/gu, (m, a) => a + '_').replace(/\b_(?:\s+_)+/g, '_').toLowerCase().trim();
 const sentences = text => text.split(/(?<=[.!?)])\s+(?=[A-Z(“"])/).map(x => x.trim()).filter(Boolean);
 const titles = seed.titles, titleOf = new Map(titles.map(t => [t.title_id, t]));
+const SNAPSHOT = {films: JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/real/films.json'), 'utf8')).films,
+  series: JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/real/series.json'), 'utf8')).series};
 const LEVEL = {G: 0, U: 0, 'TV-Y7': 0, 'TV-G': 0, PG: 1, 'TV-PG': 1, 'PG-13': 2, '12A': 2, '12': 2, '14A': 2, 'TV-14': 2, R: 3, '15': 3, '18A': 3, 'TV-MA': 3, '18': 3};
 const usCert = t => t.releases.find(r => r.region === 'US').certification;
+
+// ---------- 0. The real catalog ----------
+// Each title matches its snapshot record (films by name and year, series by name): genres, synopsis, editions, releases
+// (a series' US date is its premiere; its TV rating is the one synthetic field), seasons; each episode its TVmaze episode;
+// each person and credit a cast or crew entry of that title.
+const ANCHORS = [
+  ['Sinners', t => [t.year, t.releases.find(r => r.region === 'US').date, t.releases.find(r => r.region === 'US').certification, t.editions[0].runtime_minutes], [2025, '2025-04-18', 'R', 137]],
+  ['Superman', t => [t.year, t.releases.find(r => r.region === 'US').date, t.releases.find(r => r.region === 'US').certification], [2025, '2025-07-11', 'PG-13']],
+  ['The Lord of the Rings: The Fellowship of the Ring', t => t.editions.map(e => e.label + ' ' + e.runtime_minutes), ['Theatrical 178', 'Extended 208']],
+  ["Harry Potter and the Philosopher's Stone", t => {const uk = t.releases.find(r => r.region === 'UK'); return uk && [uk.date, uk.certification];}, ['2001-11-16', 'PG']],
+  ['The Pitt', t => {const e = seed.episodes.find(x => x.title_id === t.title_id && x.season_number === 1 && x.number === 1); return e && [e.name, e.air_date];}, ['7:00 A.M.', '2025-01-09']],
+];
+{
+  const bad = [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const sourceOf = t => (t.kind === 'film' ? SNAPSHOT.films.find(f => f.name === t.name && f.year === t.year) : SNAPSHOT.series.find(x => x.name === t.name));
+  const names = new Map();
+  for (const t of titles) {
+    const r = sourceOf(t);
+    if (!r) {bad.push(t.title_id + ' is not in data/real'); continue;}
+    if (!same(t.genres, r.genres) || t.synopsis !== r.synopsis) bad.push(t.title_id + ' genres or synopsis differ from data/real');
+    if (t.kind === 'film') {
+      if (!same(t.editions.map(e => [e.label, e.runtime_minutes]), r.editions.map(e => [e.label, e.runtime_minutes]))) bad.push(t.title_id + ' editions differ');
+      if (!same(t.releases.map(x => [x.region, x.date, x.certification]), r.releases.map(x => [x.region, x.date, x.certification]))) bad.push(t.title_id + ' releases differ');
+    } else {
+      if (t.releases.length !== 1 || t.releases[0].region !== 'US' || t.releases[0].date !== r.premiered) bad.push(t.title_id + ' premiere differs');
+      const seasons = new Set(r.episodes.map(e => e.season));
+      if (t.seasons.some(x => !seasons.has(x.season_number))) bad.push(t.title_id + ' lists a season TVmaze does not');
+    }
+    const people = [...r.cast.map(c => [c.name, 'actor', c.character ? c.character.slice(0, 120) : null]), ...r.crew.map(c => [c.name, c.role, null])];
+    for (const p of people) names.set(p[0], true);
+    for (const cr of seed.credits.filter(x => x.title_id === t.title_id)) {
+      const who = seed.people.find(p => p.person_id === cr.person_id)?.name;
+      if (!people.some(([n, role, ch]) => n === who && role === cr.role && (cr.role !== 'actor' || ch === cr.character))) bad.push(cr.credit_id + ' (' + t.title_id + ') is not a credit in data/real');
+    }
+  }
+  for (const e of seed.episodes) {
+    const r = sourceOf(titleOf.get(e.title_id)), x = r && r.episodes && r.episodes.find(y => y.season === e.season_number && y.number === e.number);
+    if (!x || x.name !== e.name || x.air_date !== e.air_date || (x.runtime_minutes || r.runtime_minutes) !== e.runtime_minutes
+      || e.synopsis !== (x.synopsis || 'Season ' + x.season + ', episode ' + x.number + ' of ' + r.name + '.')) bad.push(e.episode_id + ' differs from TVmaze');
+  }
+  const unknownPeople = seed.people.filter(p => !names.has(p.name)).map(p => p.person_id);
+  const anchors = ANCHORS.map(([name, read, want]) => {const t = titles.find(x => x.name === name); return [name, t ? read(t) : null, want];}).filter(([, got, want]) => JSON.stringify(got) !== JSON.stringify(want));
+  measures.real_catalog = {titles: titles.length, episodes: seed.episodes.length, people: seed.people.length, credits: seed.credits.length, differences: bad.length, examples: bad.slice(0, 5),
+    people_not_in_data_real: unknownPeople.length, anchors_checked: ANCHORS.length, anchors_failed: anchors};
+  limit('real.catalog', !bad.length && !unknownPeople.length, bad.length + ' records differ from data/real, ' + unknownPeople.length + ' people not in it: ' + bad.slice(0, 3).join('; '));
+  limit('real.anchors', !anchors.length, anchors.map(([n, got, want]) => n + ': ' + JSON.stringify(got) + ' instead of ' + JSON.stringify(want)).join('; '));
+}
 
 // ---------- 1. Titles ----------
 const STOP = new Set(['the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'for', 'from', 'and', 'over', 'under', 'by', 'with', 'into', 'across', 'after', 'before',
@@ -69,11 +123,11 @@ const PREP = new Set(['of', 'in', 'on', 'at', 'to', 'for', 'from', 'over', 'unde
   measures.titles = {count: titles.length, in_templates_used_3_or_more: templated.size, top_templates: used.map(([s, ids]) => [s, ids.size]).sort((a, b) => b[1] - a[1]).slice(0, 8),
     top_prepositional_frames: frameTop.slice(0, 5), shared_place_prefixes: prefixes.slice(0, 6), first_page_openings: top(openings, 4),
     first_page: firstPage.slice(0, 12).map(t => t.name), word_counts: Object.fromEntries([...lengths].sort((a, b) => a[0] - b[0])), questions: titles.filter(t => /\?$/.test(t.name)).length};
-  limit('titles.template', !used.length, used.length + ' title patterns are used by 3 or more titles: ' + used.slice(0, 4).map(([s, ids]) => '"' + s + '" ' + ids.size).join(', '));
-  limit('titles.frame', !frameTop.length || frameTop[0][1] <= 2, 'prepositional frame "' + (frameTop[0] || [])[0] + '" used ' + (frameTop[0] || [])[1] + ' times');
-  limit('titles.place_prefix', !prefixes.length || prefixes[0][1] <= 2, 'place-name stem "' + (prefixes[0] || [])[0] + '" in ' + (prefixes[0] || [])[1] + ' titles');
-  limit('titles.first_page', maxOf(openings) <= 2, 'the first page repeats an opening ' + maxOf(openings) + ' times: ' + top(openings, 1).join(' '));
-  limit('titles.lengths', lengths.size >= 5 && (lengths.get(1) || 0) >= titles.length * 0.08 && maxOf(lengths) <= titles.length * 0.4 && measures.titles.questions >= 2,
+  measured('titles.template', !used.length, used.length + ' title patterns are used by 3 or more titles: ' + used.slice(0, 4).map(([s, ids]) => '"' + s + '" ' + ids.size).join(', '));
+  measured('titles.frame', !frameTop.length || frameTop[0][1] <= 2, 'prepositional frame "' + (frameTop[0] || [])[0] + '" used ' + (frameTop[0] || [])[1] + ' times');
+  measured('titles.place_prefix', !prefixes.length || prefixes[0][1] <= 2, 'place-name stem "' + (prefixes[0] || [])[0] + '" in ' + (prefixes[0] || [])[1] + ' titles');
+  measured('titles.first_page', maxOf(openings) <= 2, 'the first page repeats an opening ' + maxOf(openings) + ' times: ' + top(openings, 1).join(' '));
+  measured('titles.lengths', lengths.size >= 5 && (lengths.get(1) || 0) >= titles.length * 0.08 && maxOf(lengths) <= titles.length * 0.4 && measures.titles.questions >= 2,
     'word counts ' + JSON.stringify(measures.titles.word_counts) + ', questions ' + measures.titles.questions);
 }
 
@@ -90,10 +144,10 @@ const PREP = new Set(['of', 'in', 'on', 'at', 'to', 'for', 'from', 'over', 'unde
     .map(t => t.title_id);
   measures.synopses = {top_openings: top(openings, 5), max_sentence_uses: maxOf(parts), top_sentences: top(parts, 3), plural_subject_singular_verb: grammar.length,
     words: {min: Math.min(...titles.map(t => tokens(t.synopsis).length)), max: Math.max(...titles.map(t => tokens(t.synopsis).length))}};
-  limit('synopses.openings', maxOf(openings) <= 2, 'an opening is shared by ' + maxOf(openings) + ' synopses: "' + top(openings, 1)[0][0] + '"');
-  limit('synopses.sentences', maxOf(parts) <= 1, 'a synopsis sentence shape is used ' + maxOf(parts) + ' times: "' + top(parts, 1)[0][0] + '"');
-  limit('synopses.grammar', !grammar.length, grammar.length + ' synopses put a singular verb after a plural subject: ' + grammar.slice(0, 3).join(', '));
-  limit('synopses.length', measures.synopses.words.max - measures.synopses.words.min >= 25, 'synopsis lengths ' + JSON.stringify(measures.synopses.words));
+  measured('synopses.openings', maxOf(openings) <= 2, 'an opening is shared by ' + maxOf(openings) + ' synopses: "' + top(openings, 1)[0][0] + '"');
+  measured('synopses.sentences', maxOf(parts) <= 1, 'a synopsis sentence shape is used ' + maxOf(parts) + ' times: "' + top(parts, 1)[0][0] + '"');
+  measured('synopses.grammar', !grammar.length, grammar.length + ' synopses put a singular verb after a plural subject: ' + grammar.slice(0, 3).join(', '));
+  measured('synopses.length', measures.synopses.words.max - measures.synopses.words.min >= 25, 'synopsis lengths ' + JSON.stringify(measures.synopses.words));
 }
 
 // ---------- 3. Genres ----------
@@ -108,9 +162,9 @@ const PREP = new Set(['of', 'in', 'on', 'at', 'to', 'for', 'from', 'over', 'unde
     if (g.includes('Western') && g.includes('Science fiction')) bad.push(t.title_id + ' ' + g.join('/'));
   }
   measures.genres = {histogram: Object.fromEntries(sorted), genres_per_title: Object.fromEntries([...per].sort()), implausible: bad.length, examples: bad.slice(0, 4)};
-  limit('genres.order', sorted[0][0] === 'Drama' && sorted[1][0] === 'Comedy', 'most common ' + sorted.slice(0, 2).map(x => x.join(' ')).join(', '));
-  limit('genres.skew', sorted.at(-1)[1] * 4 <= sorted[0][1], 'least common ' + sorted.at(-1).join(' ') + ' against ' + sorted[0].join(' '));
-  limit('genres.combinations', !bad.length, bad.length + ' implausible: ' + bad.slice(0, 3).join('; '));
+  measured('genres.order', sorted[0][0] === 'Drama' && sorted[1][0] === 'Comedy', 'most common ' + sorted.slice(0, 2).map(x => x.join(' ')).join(', '));
+  measured('genres.skew', sorted.at(-1)[1] * 4 <= sorted[0][1], 'least common ' + sorted.at(-1).join(' ') + ' against ' + sorted[0].join(' '));
+  measured('genres.combinations', !bad.length, bad.length + ' implausible: ' + bad.slice(0, 3).join('; '));
 }
 
 // ---------- 4. Offers ----------
@@ -216,27 +270,30 @@ const PREP = new Set(['of', 'in', 'on', 'at', 'to', 'for', 'from', 'over', 'unde
   const JOINED = /^(Ar|Bel|Cor|Dal|Ev|Far|Gil|Har|Ing|Jor|Kin|Lyn|Mor|Nev|Os|Pry|Quil|Ren|Sor|Tre|Ul|Vay|Wex|Yeo)(ley|mont|wick|ston|ridge|worth|by|cott|dell|field|hurst|lowe|more|nall|rick|sey|ton|wood)$/;
   const joined = [...lasts.keys()].filter(s => JOINED.test(s));
   measures.names = {people: seed.people.length, first_names: firsts.size, top_first_names: top(firsts, 3), surnames: lasts.size, top_surnames: top(lasts, 3), syllable_surnames: joined.length};
-  limit('names.first', firsts.size >= 300 && maxOf(firsts) <= seed.people.length * 0.015, firsts.size + ' first names, most common ' + top(firsts, 1)[0].join(' '));
-  limit('names.surnames', lasts.size >= 300 && joined.length <= lasts.size * 0.05, lasts.size + ' surnames, ' + joined.length + ' joined from the old syllable lists');
+  measured('names.first', firsts.size >= 300 && maxOf(firsts) <= seed.people.length * 0.015, firsts.size + ' first names, most common ' + top(firsts, 1)[0].join(' '));
+  measured('names.surnames', lasts.size >= 300 && joined.length <= lasts.size * 0.05, lasts.size + ' surnames, ' + joined.length + ' joined from the old syllable lists');
 }
 
 // ---------- Existing checks (business tests and coverage report) ----------
 {
   const posts = tally(seed.public_reviews.map(r => new Date(Date.parse(r.posted_at)).toISOString().slice(11, 19)));
-  const prose = [...titles.map(t => t.synopsis), ...seed.episodes.map(e => e.synopsis), ...seed.public_reviews.map(r => r.text), ...seed.diary.filter(e => e.review).map(e => e.review.text)];
+  // Identical texts among the written (synthetic) prose; real synopses and episode summaries are as the sources give them
+  // (TVmaze gives some two-part episodes one summary).
+  const prose = [...seed.public_reviews.map(r => r.text), ...seed.diary.filter(e => e.review).map(e => e.review.text)];
   const names = tally(seed.episodes.map(e => e.title_id + ' ' + e.name)), episodeNames = tally(seed.episodes.map(e => e.name));
   measures.existing = {review_times_shared: maxOf(posts), identical_texts: prose.length - new Set(prose).size, repeated_episode_names_in_a_series: [...names.values()].filter(x => x > 1).length,
     max_uses_of_an_episode_name: maxOf(episodeNames), diary_log_hours: new Set(seed.diary.map(e => local(e.logged_at).hour)).size};
   limit('existing.review_times', maxOf(posts) <= 3, 'reviews share a time of day ' + maxOf(posts) + ' times');
   limit('existing.identical_texts', measures.existing.identical_texts === 0, measures.existing.identical_texts + ' identical texts');
-  limit('existing.episode_names', measures.existing.repeated_episode_names_in_a_series === 0 && measures.existing.max_uses_of_an_episode_name <= 2,
+  measured('existing.episode_names', measures.existing.repeated_episode_names_in_a_series === 0 && measures.existing.max_uses_of_an_episode_name <= 2,
     'episode names repeat: ' + JSON.stringify([measures.existing.repeated_episode_names_in_a_series, measures.existing.max_uses_of_an_episode_name]));
   limit('existing.diary_hours', measures.existing.diary_log_hours >= 12, 'diary logged in ' + measures.existing.diary_log_hours + ' hours');
 }
 
-if (args.includes('--json')) console.log(JSON.stringify({file: path.basename(file), measures, failures}, null, 1));
+if (args.includes('--json')) console.log(JSON.stringify({file: path.basename(file), measures, failures, real_catalog_patterns: notes}, null, 1));
 else {
   for (const [k, v] of Object.entries(measures)) console.log(k + ': ' + JSON.stringify(v));
+  if (notes.length) console.log('\nReal-catalog patterns (measured, not limits):\n- ' + notes.join('\n- '));
   console.log(failures.length ? '\nFAIL ' + failures.length + ' limit(s):\n- ' + failures.join('\n- ') : '\nPASS every realism limit');
 }
 process.exitCode = failures.length ? 1 : 0;

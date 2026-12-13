@@ -231,9 +231,9 @@ const tools = [
     true, {list_id: ID}, {list: obj({list_id: SID, name: text(120), description: text(1000, 0), visibility: VISIBILITY, list_version: INT(1),
       created_at: TIME, updated_at: TIME, items: arr(LIST_ITEM, 500)})}),
   tool('kinodex.reviews.list',
-    'List reviews: the person\'s own diary reviews (source mine) and other people\'s public reviews (source public), newest first. hide_spoilers: true withholds the text of reviews marked contains_spoilers.',
-    true, {title_id: ID, source: {enum: ['mine', 'public', 'all']}, hide_spoilers: BOOL, limit: LIMIT(200)},
-    {reviews: arr(obj({review_id: SID, source: {enum: ['mine', 'public']}, title_id: SID, title_name: text(200), author: text(200), rating: nullable(NUM),
+    'List reviews: the person\'s own diary reviews (source mine) and other people\'s public reviews (source public), newest first. hide_spoilers: true withholds the text of reviews marked contains_spoilers. offset skips that many reviews, and total counts all that match, for paging.',
+    true, {title_id: ID, source: {enum: ['mine', 'public', 'all']}, hide_spoilers: BOOL, limit: LIMIT(200), offset: INT(0, 5000)},
+    {total: INT(0), reviews: arr(obj({review_id: SID, source: {enum: ['mine', 'public']}, title_id: SID, title_name: text(200), author: text(200), rating: nullable(NUM),
       contains_spoilers: BOOL, text: nullable(text(5000)), text_withheld: BOOL, visibility: VISIBILITY, posted_at: TIME}), 200)}, []),
   // W4 alerts
   tool('kinodex.alerts.list',

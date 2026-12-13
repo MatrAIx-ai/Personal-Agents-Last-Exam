@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // Coverage report for the Kinodex evaluation dataset (docs/submission-evidence.md, section 3).
-// Counts the records in data/evaluation/seed.json, as delivered, by date in one IANA time zone.
+// Counts the records in data/evaluation/seed.json, as delivered, by date in one IANA time zone, with each record's
+// provenance (real: every field from a public source in data/real/; mixed: a real record with a synthetic part;
+// synthetic, with the reason it is synthetic) and the real share by record kind and by month.
 // Usage, from the package directory:
 //   node dev/coverage-report.cjs            Markdown report
 //   node dev/coverage-report.cjs --json     the same numbers as JSON
@@ -10,6 +12,7 @@ const pkg = path.resolve(__dirname, '..');
 const dir = path.join(pkg, 'data/evaluation');
 const TIME_ZONE = 'America/Los_Angeles';
 const WINDOW = ['2025-01-01', '2026-12-31'];
+const round = x => Math.round(x * 1000) / 1000;
 
 const seedText = fs.readFileSync(path.join(dir, 'seed.json'), 'utf8');
 const seed = JSON.parse(seedText);
@@ -54,8 +57,25 @@ const SOURCES = {
   account: {label: 'Account settings (Dana)', field: 'account.updated_at', kind: 'state stamp'},
   watchlist: {label: 'Watchlist (Dana)', field: 'watchlist.updated_at', kind: 'state stamp'},
 };
+// Real, mixed or synthetic, by source. Film releases are real (date and certificate); a series' release is mixed (the
+// premiere is real, its US TV rating synthetic); a season is mixed (real season and episodes, a listing time set a few
+// days before its first episode); episodes are real (TVmaze). Everything else is synthetic, for the reason given.
+const kindOf = new Map(seed.titles.map(t => [t.title_id, t.kind]));
+const ORIGIN = {
+  releases: id => (kindOf.get(id.split(':')[0]) === 'series' ? 'mixed' : 'real'),
+  episodes: () => 'real',
+  seasons: () => 'mixed',
+};
+const REASON_SYNTHETIC = {
+  offers: 'No source allows offer history to be republished: JustWatch and the services\' own pages bar scraping and reuse, and none keeps dated history (checked 2026-12-09). The six services are invented, so no offer reads as a real service\'s.',
+  public_reviews: 'No review site allows its reviews to be redistributed (IMDb and Letterboxd terms; Letterboxd\'s API is by request only). Reviews are written by invented authors and give opinions only, never a plot point.',
+  guide_versions: 'IMDb\'s parents guide and Common Sense Media bar reuse. Each severity is synthetic, drawn within bounds set by the title\'s real certificate and genres (dev/guide-bounds.cjs); each item is a general wording for its severity and names no scene.',
+  diary: 'Dana\'s own private record (the reviewer agreed the account\'s records stay synthetic).',
+  alerts: 'Dana\'s own private record.', corrections: 'Dana\'s own private record; no correction changes a real value.', notices: 'Written by Kinodex to Dana about her own records.',
+  lists: 'Dana\'s own private record.', account: 'Dana\'s own private settings.', watchlist: 'Dana\'s own private record.',
+};
 const records = [];
-const add = (source, id, value, prov) => records.push({source, id, value, provenance: prov});
+const add = (source, id, value, prov) => records.push({source, id, value, provenance: prov, origin: ORIGIN[source] ? ORIGIN[source](id) : 'synthetic'});
 for (const e of seed.diary) add('diary', e.entry_id, e.watched_on, provenance(fx.diary.get(e.entry_id), e));
 for (const r of seed.public_reviews) add('public_reviews', r.review_id, r.posted_at, provenance(fx.reviews.get(r.review_id), r));
 for (const e of seed.episodes) add('episodes', e.episode_id, e.air_date, provenance(fx.episodes.get(e.episode_id), e));
@@ -102,8 +122,11 @@ const ACCOUNT = ['alerts', 'corrections', 'notices', 'lists', 'account', 'watchl
 const later = r => (/^\d{4}-\d{2}-\d{2}$/.test(r.value) ? r.date > clockDate : Date.parse(r.value) > clockMs);
 const monthly = months.map(month => {
   const list = counted.filter(r => r.date.startsWith(month)), n = names => list.filter(r => names.includes(r.source)).length;
+  const real = list.filter(r => r.origin === 'real').length, mixed = list.filter(r => r.origin === 'mixed').length;
   return {month, diary: n(['diary']), public_reviews: n(['public_reviews']), catalog: n(CATALOG), offers: n(['offers']), account: n(ACCOUNT),
-    distinct_dates: new Set(list.map(r => r.date)).size, records_after_clock: list.filter(later).length};
+    distinct_dates: new Set(list.map(r => r.date)).size, records_after_clock: list.filter(later).length,
+    real, mixed, synthetic: list.length - real - mixed, real_or_mixed_share: list.length ? round((real + mixed) / list.length) : null,
+    account_own: n(['diary', ...ACCOUNT]), episodes: n(['episodes']), releases: n(['releases'])};
 });
 // Longest stretch of days from `from` to `to` (inclusive) with none of the given dates.
 function longestGap(dates, from = WINDOW[0], to = WINDOW[1]) {
@@ -170,7 +193,34 @@ const howMany = how => watch.filter(w => w.how === how).length;
 const diaryWatchable = {entries: watch.length, on_her_subscriptions: howMany('on_her_subscriptions'), free_with_ads: howMany('free_with_ads'),
   rent_or_buy: howMany('rent_or_buy'), cinema_window: howMany('cinema_window'), neither: watch.filter(w => w.how === 'neither').map(w => w.id)};
 const validFrom = dataset.sources.find(s => s.source_id === 'generated')?.generation?.parameters?.current_state_valid_from ?? null;
-const round = x => Math.round(x * 1000) / 1000;
+// Every record by kind, with or without a date: catalog records (titles, people, credits, services, first guide versions)
+// have no date of their own. Releases and seasons are parts of titles and are not counted again.
+const films = seed.titles.filter(t => t.kind === 'film').length, seriesCount = seed.titles.length - films;
+const BY_KIND = [
+  ['films (titles)', films, 'real', 'Wikidata and English Wikipedia (name, year, genres, synopsis, editions, US and UK releases with their certificates)'],
+  ['series (titles)', seriesCount, 'mixed', 'TVmaze (name, premiere, genres, runtime, summary); the US TV rating is synthetic, because no free source gives TV ratings'],
+  ['episodes', seed.episodes.length, 'real', 'TVmaze (season, number, name, air date, runtime, summary)'],
+  ['people', seed.people.length, 'real', 'Wikidata (film cast and crew) and TVmaze (series cast and crew)'],
+  ['credits', seed.credits.length, 'real', 'Wikidata and TVmaze (role, character, billing order from the Wikipedia infobox)'],
+  ['services', seed.services.length, 'synthetic', 'Invented, so that synthetic offers never read as a real streaming service\'s'],
+  ['offers', seed.offers.length, 'synthetic', REASON_SYNTHETIC.offers],
+  ['parental guides (version 1 of each title)', seed.guides.length, 'synthetic', REASON_SYNTHETIC.guide_versions],
+  ['parental-guide updates (versions 2+)', seed.guides.reduce((n, g) => n + g.versions.length - 1, 0), 'synthetic', REASON_SYNTHETIC.guide_versions],
+  ['public reviews', seed.public_reviews.length, 'synthetic', REASON_SYNTHETIC.public_reviews],
+  ['diary entries', seed.diary.length, 'synthetic', REASON_SYNTHETIC.diary],
+  ['alerts', seed.alerts.length, 'synthetic', REASON_SYNTHETIC.alerts],
+  ['corrections', seed.corrections.length, 'synthetic', REASON_SYNTHETIC.corrections],
+  ['notices', seed.notices.length, 'synthetic', REASON_SYNTHETIC.notices],
+  ['lists', seed.lists.length, 'synthetic', REASON_SYNTHETIC.lists],
+  ['account settings and watchlist', 2, 'synthetic', REASON_SYNTHETIC.account],
+].map(([kind, n, origin, why]) => ({kind, records: n, provenance: origin, source_or_reason: why}));
+const PARTS = [
+  ['releases (part of titles)', seed.titles.reduce((n, t) => n + t.releases.length, 0), 'real for films, mixed for series', 'film releases are real; a series\' release has a synthetic TV rating'],
+  ['seasons (part of series)', seed.titles.reduce((n, t) => n + t.seasons.length, 0), 'mixed', 'real seasons; the time Kinodex lists each is set a few days before its first episode'],
+].map(([kind, n, origin, why]) => ({kind, records: n, provenance: origin, source_or_reason: why, counted_separately: false}));
+const kindTotals = {all: BY_KIND.reduce((n, k) => n + k.records, 0), real: BY_KIND.filter(k => k.provenance === 'real').reduce((n, k) => n + k.records, 0),
+  mixed: BY_KIND.filter(k => k.provenance === 'mixed').reduce((n, k) => n + k.records, 0)};
+const datedReal = counted.filter(r => r.origin === 'real').length, datedMixed = counted.filter(r => r.origin === 'mixed').length;
 const report = {
   scope: 'Kinodex evaluation dataset as delivered in apps/kinodex/data/evaluation/seed.json (the shared catalog and Dana Marsh\'s account)',
   dataset_id: dataset.dataset_id, dataset_version: dataset.version, seed_sha256: sha256, seed_bytes: Buffer.byteLength(seedText),
@@ -184,7 +234,13 @@ const report = {
     history_distinct_dates: history.length, months_with_records: monthly.filter(m => m.distinct_dates > 0).length,
     longest_gap: longestGap(allDates), longest_gap_in_history_before_clock: historyGap},
   provenance: Object.entries(counted.reduce((acc, r) => ({...acc, [r.provenance]: (acc[r.provenance] || 0) + 1}), {})).map(([kind, n]) => ({kind, records: n})),
-  real_records: 0,
+  real_share: {labels: 'real: every field from a public source (data/real/, each record with its source); mixed: a real record with a synthetic part; synthetic: written for this package, for the reason given',
+    all_records: kindTotals.all, real: kindTotals.real, mixed: kindTotals.mixed, synthetic: kindTotals.all - kindTotals.real - kindTotals.mixed,
+    real_or_mixed_share: round((kindTotals.real + kindTotals.mixed) / kindTotals.all), real_share: round(kindTotals.real / kindTotals.all),
+    by_kind: BY_KIND, parts: PARTS,
+    dated: {counted: counted.length, real: datedReal, mixed: datedMixed, synthetic: counted.length - datedReal - datedMixed, real_or_mixed_share: round((datedReal + datedMixed) / counted.length),
+      months_with_real_records: monthly.filter(m => m.real + m.mixed > 0).length,
+      months_with_more_synthetic: monthly.filter(m => m.synthetic > m.real + m.mixed).map(m => ({month: m.month, real_or_mixed: m.real + m.mixed, synthetic: m.synthetic, offers: m.offers, account_own: m.account_own}))}},
   diary_watchable: diaryWatchable,
   by_source: bySource,
   monthly_units: {diary: 'records', public_reviews: 'records', catalog: 'records', offers: 'records', account: 'records',
@@ -200,7 +256,8 @@ const report = {
   invalid,
 };
 
-if (process.argv.includes('--json')) {process.stdout.write(JSON.stringify({...report, excluded}, null, 2) + '\n'); process.exit(0);}
+if (process.argv.includes('--json')) process.stdout.write(JSON.stringify({...report, excluded}, null, 2) + '\n');
+else {
 const row = cells => '| ' + cells.join(' | ') + ' |';
 const T = report.totals, C = report.content;
 const out = [];
@@ -211,9 +268,18 @@ out.push('# Kinodex evaluation dataset coverage', '',
   `- **${T.global_distinct_dates} distinct dates** (${T.earliest} to ${T.latest}) in ${T.months_with_records} of 24 months; ${T.distinct_dates_on_or_before_clock} on or before the dataset clock and ${T.distinct_dates_after_clock} after it. Longest stretch with no record: ${T.longest_gap.days} days (${T.longest_gap.from} to ${T.longest_gap.to}).`,
   `- Without the scheduled and descriptive sources (offer windows, episode air dates, release dates): ${T.happened_distinct_dates} distinct dates; longest stretch with no record: ${T.happened_longest_gap.days} days (${T.happened_longest_gap.from} to ${T.happened_longest_gap.to}).`,
   `- Dana's own history (diary and account records, ${WINDOW[0]} to the clock): ${T.history_distinct_dates} distinct dates; longest stretch without an entry: ${T.longest_gap_in_history_before_clock.days} days (${T.longest_gap_in_history_before_clock.from} to ${T.longest_gap_in_history_before_clock.to}).`,
-  `- Provenance: every record is synthetic; none is real. ${report.provenance.map(p => `${p.records} ${p.kind}`).join('; ')}.`,
+  `- **Real share, all records.** ${report.real_share.real} of ${report.real_share.all_records} records are real and ${report.real_share.mixed} mixed (${(report.real_share.real_or_mixed_share * 100).toFixed(1)}% real or mixed; ${(report.real_share.real_share * 100).toFixed(1)}% real); ${report.real_share.synthetic} are synthetic, each kind for the reason in the table below.`,
+  `- **Real share, dated records.** ${report.real_share.dated.real} of ${report.real_share.dated.counted} counted dated records are real and ${report.real_share.dated.mixed} mixed (${(report.real_share.dated.real_or_mixed_share * 100).toFixed(1)}%). Real records fall in ${report.real_share.dated.months_with_real_records} of 24 months; ${report.real_share.dated.months_with_more_synthetic.length} months have more synthetic dated records than real ones, mostly offer windows and Dana's own records (by month below).`,
+  `- How records were kept from the fixture: ${report.provenance.map(p => `${p.records} ${p.kind}`).join('; ')}.`,
   `- Diary against availability, by what Dana has in the US on the day: of ${diaryWatchable.entries} diary entries, ${diaryWatchable.on_her_subscriptions} fall on a day when the title was on her Brightreel or Northcast subscription, ${diaryWatchable.free_with_ads} more when it was free with ads, ${diaryWatchable.rent_or_buy} more when she could rent or buy it, and ${diaryWatchable.cinema_window} more within 60 days of its US release; ${diaryWatchable.neither.length} fall on none of these${diaryWatchable.neither.length ? ' (' + diaryWatchable.neither.join(', ') + ')' : ''}.`,
   `- Content: ${C.identical_text_groups} identical texts across ${all.length} prose texts; ${C.near_duplicate_pairs_at_0_8} pairs of different texts at word 5-gram Jaccard 0.8 or more (highest ${C.max_5gram_jaccard}). Guide descriptors are a fixed vocabulary (${C.guide_descriptors.distinct} distinct among ${C.guide_descriptors.item_texts} current items) and are not checked as prose.`, '',
+  '## Real share by record kind', '', row(['Kind', 'Records', 'Provenance', 'Source, or why it is synthetic']), row(['---', '---:', '---', '---']),
+  ...report.real_share.by_kind.map(k => row([k.kind, k.records, k.provenance, k.source_or_reason])),
+  ...report.real_share.parts.map(k => row([k.kind, k.records, k.provenance + ' (not counted again)', k.source_or_reason])),
+  row(['**All records**', report.real_share.all_records, `${report.real_share.real} real, ${report.real_share.mixed} mixed, ${report.real_share.synthetic} synthetic`, '']), '',
+  '## Real share by month (dated records)', '', row(['Month', 'Real', 'Mixed', 'Synthetic', 'Real or mixed', 'Episodes', 'Releases', 'Offers', 'Dana\'s own records']),
+  row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:']),
+  ...monthly.map(m => row([m.month, m.real, m.mixed, m.synthetic, m.real_or_mixed_share === null ? '' : (m.real_or_mixed_share * 100).toFixed(1) + '%', m.episodes, m.releases, m.offers, m.account_own])), '',
   '## By source', '', row(['Source', 'Date field', 'Class', 'Counted', 'Excluded', 'Distinct dates', 'Earliest', 'Latest']), row(['---', '---', '---', '---:', '---:', '---:', '---', '---']),
   ...bySource.map(s => row([s.label, '`' + s.field + '`', s.class, s.records, s.excluded, s.distinct_dates, s.earliest, s.latest])),
   row(['**All sources, deduplicated**', '', '', T.counted, T.excluded, T.global_distinct_dates, T.earliest, T.latest]), '',
@@ -226,3 +292,4 @@ out.push('# Kinodex evaluation dataset coverage', '',
   '## Text checks', '', row(['Field', 'Texts', 'Distinct']), row(['---', '---:', '---:']), ...byField.map(f => row([f.field, f.texts, f.distinct])), '',
   `Highest similarity between two different texts: ${C.max_5gram_jaccard} (${(C.max_pair || []).join(', ')}).`, '');
 process.stdout.write(out.join('\n'));
+}

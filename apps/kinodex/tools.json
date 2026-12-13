@@ -3213,7 +3213,7 @@
   },
   {
     "name": "kinodex.reviews.list",
-    "description": "List reviews: the person's own diary reviews (source mine) and other people's public reviews (source public), newest first. hide_spoilers: true withholds the text of reviews marked contains_spoilers.",
+    "description": "List reviews: the person's own diary reviews (source mine) and other people's public reviews (source public), newest first. hide_spoilers: true withholds the text of reviews marked contains_spoilers. offset skips that many reviews, and total counts all that match, for paging.",
     "read_only": true,
     "scope": "kinodex.reviews.list",
     "resource_target": "current account",
@@ -3238,6 +3238,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
         }
       },
       "required": [],
@@ -3269,6 +3274,10 @@
             "revision"
           ],
           "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
         },
         "reviews": {
           "type": "array",
@@ -3363,6 +3372,7 @@
         "status",
         "app_id",
         "version",
+        "total",
         "reviews"
       ],
       "additionalProperties": false

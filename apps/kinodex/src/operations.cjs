@@ -123,7 +123,7 @@ function read(ctx, stored, name, args) {
       if (source !== 'mine') for (const p of data.public_reviews) rows.push({review_id: p.review_id, source: 'public', title_id: p.title_id, author: p.author,
         rating: p.rating, contains_spoilers: p.contains_spoilers, text: p.text, visibility: 'public', posted_at: p.posted_at});
       const shown = c.latestInstantFirst(rows.filter(x => args.title_id === undefined || x.title_id === args.title_id), 'posted_at');
-      return {reviews: limit(shown, args.limit, 50).map(x => ({...x, title_name: idx.titles.get(x.title_id).name,
+      return {total: shown.length, reviews: limit(shown.slice(args.offset ?? 0), args.limit, 50).map(x => ({...x, title_name: idx.titles.get(x.title_id).name,
         text: hide && x.contains_spoilers ? null : x.text, text_withheld: hide && x.contains_spoilers}))};
     }
     case 'kinodex.alerts.list':
