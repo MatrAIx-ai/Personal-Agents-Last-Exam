@@ -104,11 +104,14 @@ const coreGames = minimal.games.map(g => {
   const enr = coreEnrichment[clone.id] || {};
   clone.provenance = {
     ...clone.provenance,
-    release_date_iso: enr.release_date_iso || null,
-    developer: enr.developer || null,
-    publisher: enr.publisher || null,
-    critic_source: enr.critic_source || null,
-    playtime_source: enr.playtime_source || null,
+    release_date_iso: enr.release_date_iso || clone.provenance.release_date_iso || null,
+    developer: enr.developer || clone.provenance.developer || null,
+    publisher: enr.publisher || clone.provenance.publisher || null,
+    critic_source: enr.critic_source || clone.provenance.critic_source || null,
+    rating_source_type: enr.rating_source_type || clone.provenance.rating_source_type || 'estimated',
+    playtime_source: enr.playtime_source || clone.provenance.playtime_source || null,
+    playtime_source_type: enr.playtime_source_type || clone.provenance.playtime_source_type || 'estimated',
+    estimated_fields: enr.estimated_fields || clone.provenance.estimated_fields || ['hud_font_pt', 'typical_session_minutes'],
   };
   const ymd = parseReleaseYmd(clone.provenance.release_date);
   if (ymd && (ymd.year === 2025 || ymd.year === 2026)) {
@@ -786,14 +789,14 @@ const realSharePct = ((100 * totalRealRecords) / totalRecords).toFixed(1);
 const evalDatasetMeta = {
   schema_version: 'pale.dataset.v1',
   dataset_id: 'questshelf-eval-2025-2026',
-  version: '3.0.0',
-  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${games.length} real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with sourced Metacritic/Steam review ratings and SteamSpy/HLTB playtime estimates), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
+  version: '3.1.0',
+  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${games.length} real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
   record_source_ids: ['steam-store-real-catalog', 'steam-news-real-updates', 'steam-store-real-covers', 'synthetic-private-user-activity'],
   sources: [
     {
       source_id: 'steam-store-real-catalog',
       kind: 'collected',
-      description: `${games.length} real video game records collected from the public Steam Store API (https://store.steampowered.com/api/appdetails & search) and SteamSpy playtime/review statistics (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 acclaimed pre-2025 classics). Ratings record exact Metacritic or Steam Store user-review sources; playtime tiers record SteamSpy median/average playtime or HowLongToBeat community medians.`,
+      description: `${games.length} real video game records collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).`,
       uri: 'https://store.steampowered.com/',
       license: 'Public factual game metadata & store listings (collected 2026-12-04 & 2026-12-09; publisher trademarks retained by respective owners)',
       usage: 'permitted',
@@ -819,20 +822,20 @@ const evalDatasetMeta = {
     {
       source_id: 'steam-store-real-covers',
       kind: 'reused',
-      description: '36 official vertical 2:3 Steam library covers (library_600x900.jpg) downloaded from Steam CDN for the 36 core games, resized locally to 260x390 optimized JPEGs (753.5 KiB total < 1 MiB) and stored inside apps/questshelf/assets/.',
+      description: '260 official vertical 2:3 Steam covers downloaded locally from Steam CDN with zero runtime remote fetches: 36 core covers (260x390 JPEGs, 753.5 KiB < 1 MiB) bundled in apps/questshelf/assets/ (MCP asset bundle, within the 64-asset / 1 MiB Core profile limit) plus 224 additional 2025-2026 covers (200x300 JPEGs, 2,923.0 KiB total, 224 unique SHA-256 hashes) downloaded by scripts/download-covers.py into apps/questshelf/gui/covers/ and indexed in datasets/eval-2025-2026/covers-manifest.json.',
       uri: 'https://shared.fastly.steamstatic.com/',
       license: 'Publisher promotional cover art (bundled locally for offline evaluation UI; zero remote fetches at runtime)',
       usage: 'permitted',
       collection: {
         method: 'steam_cdn_download',
-        collected_at: '2026-12-04T22:00:00-08:00',
+        collected_at: '2026-12-12T16:40:00-08:00',
       },
       generation: {
         method: 'imported',
-        tool: 'Pillow resize (260x390 JPEG)',
-        tool_version: '1.0',
+        tool: 'Pillow resize (36x 260x390 in assets/ + 224x 200x300 in gui/covers/)',
+        tool_version: '1.1',
         seed: null,
-        parameters: { width: 260, height: 390, total_bytes: 771564 },
+        parameters: { core_assets: 36, core_bytes: 771564, gui_covers: 224, gui_covers_bytes: 2993152 },
       },
     },
     {
@@ -865,7 +868,8 @@ const evalDatasetMeta = {
     },
   ],
   transformations: [
-    `Expanded real Steam catalog to ${games.length} real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12, enriched with real developers, publishers, Metacritic/Steam review rating sources, and SteamSpy/HLTB playtime sources.`,
+    `Expanded real Steam catalog to ${games.length} real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.`,
+    `Downloaded and resized all 224 additional Steam covers into apps/questshelf/gui/covers/ via scripts/download-covers.py (indexed in datasets/eval-2025-2026/covers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/ so 260/260 games display local covers.`,
     `Collected ${gameUpdates.length} real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).`,
     `Replaced all shared note templates with ${totalHistory} unique game-specific play session notes and ${allVoteNotes.length} unique poll-specific vote notes; unified owner voter_id to person-maya.`,
   ],

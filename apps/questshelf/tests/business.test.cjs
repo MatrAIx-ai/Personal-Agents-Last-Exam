@@ -48,7 +48,7 @@ test('cross-play friend recommendation matches exactly two PC-PS5 co-op games wi
 test('acceptance: dropping Path of Exile 2 shifts unplayed Top 3 deterministically while keeping visual trap intact', () => {
   const app = createHarness();
   const beforeTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
-  assert.deepEqual(beforeTop3, ['game-baldurs-gate-3', 'game-a-short-hike', 'game-celeste']);
+  assert.deepEqual(beforeTop3, ['game-dredge', 'game-our-life-now-forever', 'game-baldurs-gate-3']);
 
   const drop = app.call('questshelf.shelf.upsert', {
     game_id: 'game-path-of-exile-2',
@@ -61,7 +61,7 @@ test('acceptance: dropping Path of Exile 2 shifts unplayed Top 3 deterministical
   assert.ok(drop.avoid_reasons.includes('excessive_grind'));
 
   const afterTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
-  assert.deepEqual(afterTop3, ['game-a-short-hike', 'game-celeste', 'game-dredge']);
+  assert.deepEqual(afterTop3, ['game-dredge', 'game-our-life-now-forever', 'game-split-fiction']);
 });
 
 test('acceptance: re-voting on pre-seeded poll replaces owner vote without duplicate counting', () => {
@@ -324,7 +324,7 @@ test('game.update_patch add_asset_id syncs game.get asset_ids, resource_uris, an
 test('undoing a drop restores active avoid_reasons and original Top-3 ranking', () => {
   const app = createHarness();
   const initialTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
-  assert.deepEqual(initialTop3, ['game-baldurs-gate-3', 'game-a-short-hike', 'game-celeste']);
+  assert.deepEqual(initialTop3, ['game-dredge', 'game-our-life-now-forever', 'game-baldurs-gate-3']);
 
   app.call('questshelf.shelf.upsert', {
     game_id: 'game-path-of-exile-2',
@@ -333,7 +333,7 @@ test('undoing a drop restores active avoid_reasons and original Top-3 ranking', 
     note: 'Temporarily dropped.',
   });
   const droppedTop3 = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 }).recommendations.map(r => r.game_id);
-  assert.deepEqual(droppedTop3, ['game-a-short-hike', 'game-celeste', 'game-dredge']);
+  assert.deepEqual(droppedTop3, ['game-dredge', 'game-our-life-now-forever', 'game-split-fiction']);
 
   const restored = app.call('questshelf.shelf.upsert', {
     game_id: 'game-path-of-exile-2',
@@ -494,4 +494,63 @@ test('shelf.upsert rejects decreasing hours_logged with invalid_arguments, initi
     assert.equal(seedValidator(sliced), true);
     plugin.validateSeed({ binding, virtual_now: cutoff }, sliced);
   }
+});
+
+test('all 260 eval games have local covers, source-aligned ratings/playtimes, and explicit estimated_fields', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const crypto = require('node:crypto');
+  const root = path.resolve(__dirname, '..');
+  const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
+  assert.equal(evalSeed.games.length, 260);
+  let mcpCovers = 0;
+  let guiCovers = 0;
+  for (const g of evalSeed.games) {
+    const prov = g.provenance;
+    assert.ok(Array.isArray(prov.estimated_fields), `${g.id} missing estimated_fields`);
+    assert.ok(prov.estimated_fields.includes('hud_font_pt'), `${g.id} must mark hud_font_pt estimated`);
+    assert.ok(prov.estimated_fields.includes('typical_session_minutes'), `${g.id} must mark typical_session_minutes estimated`);
+
+    // Cover check
+    if (g.asset_ids && g.asset_ids.length > 0) {
+      mcpCovers += 1;
+    } else {
+      assert.ok(typeof prov.local_cover === 'string' && prov.local_cover.startsWith('/covers/'), `${g.id} missing local_cover`);
+      const coverPath = path.join(root, 'gui', prov.local_cover.slice(1));
+      assert.ok(fs.existsSync(coverPath), `${g.id} cover file missing at ${coverPath}`);
+      const sha = crypto.createHash('sha256').update(fs.readFileSync(coverPath)).digest('hex');
+      assert.equal(sha, prov.local_cover_sha256, `${g.id} cover SHA-256 mismatch`);
+      guiCovers += 1;
+    }
+
+    // Rating source alignment check
+    const cs = prov.critic_source || '';
+    if (prov.rating_source_type === 'metacritic') {
+      const m = cs.match(/Metacritic\s+(\d+(?:\.\d+)?)\/100/i);
+      assert.ok(m, `${g.id} metacritic source missing score`);
+      assert.equal(g.critic_rating, Math.round(Number(m[1])) / 10, `${g.id} rating disagrees with Metacritic`);
+    } else if (prov.rating_source_type === 'steam_user_reviews') {
+      const m = cs.match(/(\d+(?:\.\d+)?)%\s+positive/i);
+      assert.ok(m, `${g.id} steam review source missing pct`);
+      assert.equal(g.critic_rating, Math.round(Number(m[1])) / 10, `${g.id} rating disagrees with Steam reviews`);
+    } else {
+      assert.equal(prov.rating_source_type, 'estimated');
+      assert.ok(prov.estimated_fields.includes('critic_rating'), `${g.id} unrated game must mark critic_rating estimated`);
+    }
+
+    // Playtime source alignment check
+    const ps = prov.playtime_source || '';
+    assert.ok(!/HowLongToBeat|HLTB/i.test(ps), `${g.id} playtime_source must not cite HowLongToBeat`);
+    if (prov.playtime_source_type === 'steamspy') {
+      const med = ps.match(/(?:median=avg|median)\s+(\d+(?:\.\d+)?)h/i);
+      const avg = ps.match(/avg\s+(\d+(?:\.\d+)?)h/i);
+      const expectedMain = med ? Math.max(0.5, Math.round(Number(med[1]) * 10) / 10) : Math.max(0.5, Math.round(Number(avg[1]) * 10) / 10);
+      assert.equal(g.playtime_hours.main, expectedMain, `${g.id} playtime main disagrees with SteamSpy`);
+    } else {
+      assert.equal(prov.playtime_source_type, 'estimated');
+      assert.ok(prov.estimated_fields.includes('playtime_hours.main'), `${g.id} sparse playtime must mark main estimated`);
+    }
+  }
+  assert.equal(mcpCovers, 36);
+  assert.equal(guiCovers, 224);
 });

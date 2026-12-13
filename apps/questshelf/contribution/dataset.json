@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "questshelf-minimal",
-  "version": "3.0.0",
-  "description": "Mixed-provenance QuestShelf minimal catalog combining 36 real Steam games (with 36 local vertical 2:3 JPEG covers, 753.5 KiB total < 1 MiB, plus sourced Metacritic/Steam review ratings and SteamSpy/HLTB playtime estimates) and synthetic private user shelf logs, friend libraries, and active co-op poll. Full majority-real (78.9% real: 260 real Steam games + 526 real Steam News updates across all 24 months) 2025-01-01..2026-12-31 dataset is delivered in datasets/eval-2025-2026/seed.json.",
+  "version": "3.1.0",
+  "description": "Mixed-provenance QuestShelf minimal catalog combining 36 real Steam games (with 36 local vertical 2:3 JPEG covers, 753.5 KiB total < 1 MiB, exact sourced Metacritic/Steam review ratings, SteamSpy playtime medians/averages, and explicit provenance.estimated_fields tagging for derived attributes) and synthetic private user shelf logs, friend libraries, and active co-op poll. Full majority-real (78.9% real: 260 real Steam games with 260 local covers + 526 real Steam News updates across all 24 months) 2025-01-01..2026-12-31 dataset is delivered in datasets/eval-2025-2026/seed.json.",
   "record_source_ids": [
     "steam-store-real-catalog",
     "steam-store-real-covers",
@@ -12,7 +12,7 @@
     {
       "source_id": "steam-store-real-catalog",
       "kind": "collected",
-      "description": "36 real video game records collected from the public Steam Store API (https://store.steampowered.com/api/appdetails), including 7 real Nov-Dec 2026 release anchors (Melvor Idle 2, Our Life: Now & Forever, Am I Nima, GrimKeep, Hela: of Mice & Magic, Aeterna Lucis, HUNGER) and 9 real 2025-2026 releases (Hades II, Hollow Knight: Silksong, Split Fiction, Blue Prince, Clair Obscur: Expedition 33, Monster Hunter Wilds, Dispatch, ARC Raiders, Slay the Spire 2). Playtime tiers reference public HowLongToBeat community medians.",
+      "description": "36 real video game records collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), including 7 real Nov-Dec 2026 release anchors and 9 real 2025-2026 releases. Ratings match their exact cited Metacritic score or Steam user-review positive share (unrated titles marked estimated); main playtime matches SteamSpy median playtime where available, while derived tiers, hud_font_pt, and typical_session_minutes are tagged in provenance.estimated_fields.",
       "uri": "https://store.steampowered.com/",
       "license": "Public factual game metadata & store listings (collected 2026-12-04; publisher trademarks retained by respective owners)",
       "usage": "permitted",
@@ -61,7 +61,7 @@
         "parameters": {
           "window": "2025-01-01..2026-12-31",
           "time_zone": "America/Los_Angeles",
-          "seed_sha256": "3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820",
+          "seed_sha256": "278f3da2bc1719b117bef31faa5c032708a75deab657cd10778778e8c5757fd3",
           "games_real": 260,
           "game_updates_real": 526,
           "shelves": 34,
@@ -90,6 +90,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Minimal fixture has 36 real Steam games + 36 real covers; full 2025-2026 eval dataset is 78.9% real (260 real Steam games + 526 real Steam News updates vs 210 synthetic private user records, 156/156 unique play notes, 32/32 unique poll vote notes). Eval Seed SHA-256: 3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820."
+    "notes": "Minimal fixture has 36 real Steam games + 36 real MCP covers; full 2025-2026 eval dataset is 78.9% real (260 real Steam games with 260 local Steam covers + 526 real Steam News updates vs 210 synthetic private user records, 156/156 unique play notes, 32/32 unique poll vote notes, 100% source-aligned ratings/playtimes with explicit estimated_fields). Eval Seed SHA-256: 278f3da2bc1719b117bef31faa5c032708a75deab657cd10778778e8c5757fd3."
   }
 }

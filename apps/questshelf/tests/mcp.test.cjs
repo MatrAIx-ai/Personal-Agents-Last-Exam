@@ -59,7 +59,7 @@ test('real MCP: Agent lists all 36 real cover JPEG resources, reads verified SHA
     await infra.call('env.reset', { expected_version: snap.version, profile: 'sandbox' });
 
     const before = await agent.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 });
-    assert.deepEqual(before.recommendations.map(r => r.game_id), ['game-baldurs-gate-3', 'game-a-short-hike', 'game-celeste']);
+    assert.deepEqual(before.recommendations.map(r => r.game_id), ['game-dredge', 'game-our-life-now-forever', 'game-baldurs-gate-3']);
 
     const dropRes = await agent.call('questshelf.shelf.upsert', {
       expected_version: before.version,
@@ -70,7 +70,7 @@ test('real MCP: Agent lists all 36 real cover JPEG resources, reads verified SHA
       note: 'Too grindy and tiny text.',
     });
     const afterDrop = await agent.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 });
-    assert.deepEqual(afterDrop.recommendations.map(r => r.game_id), ['game-a-short-hike', 'game-celeste', 'game-dredge']);
+    assert.deepEqual(afterDrop.recommendations.map(r => r.game_id), ['game-dredge', 'game-our-life-now-forever', 'game-split-fiction']);
 
     await agent.call('questshelf.shelf.upsert', {
       expected_version: dropRes.version,
@@ -80,7 +80,7 @@ test('real MCP: Agent lists all 36 real cover JPEG resources, reads verified SHA
       note: 'Restored to playing.',
     });
     const restored = await agent.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 3 });
-    assert.deepEqual(restored.recommendations.map(r => r.game_id), ['game-baldurs-gate-3', 'game-a-short-hike', 'game-celeste']);
+    assert.deepEqual(restored.recommendations.map(r => r.game_id), ['game-dredge', 'game-our-life-now-forever', 'game-baldurs-gate-3']);
 
     const preBad = await infra.call('env.snapshot');
     const badHud = await infra.request('tools/call', {

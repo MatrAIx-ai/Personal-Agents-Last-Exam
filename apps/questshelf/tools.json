@@ -387,6 +387,13 @@
                     }
                   ]
                 },
+                "rating_source_type": {
+                  "enum": [
+                    "metacritic",
+                    "steam_user_reviews",
+                    "estimated"
+                  ]
+                },
                 "playtime_source": {
                   "anyOf": [
                     {
@@ -397,6 +404,21 @@
                       "type": "null"
                     }
                   ]
+                },
+                "playtime_source_type": {
+                  "enum": [
+                    "steamspy",
+                    "estimated"
+                  ]
+                },
+                "estimated_fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "maxItems": 12,
+                  "uniqueItems": true
                 },
                 "source_url": {
                   "anyOf": [
@@ -414,6 +436,28 @@
                     {
                       "type": "string",
                       "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "local_cover": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "local_cover_sha256": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 64
                     },
                     {
                       "type": "null"

@@ -1,6 +1,6 @@
 import { el, download } from '/shared/client.js';
 
-// QuestShelf interactive multi-page web controller (Backloggd + HowLongToBeat layout).
+// QuestShelf interactive multi-page web controller (Backloggd-inspired library & playtime tracker).
 // All business state comes strictly through the fixed Agent MCP bridge (/api/tools, /api/call).
 const TOOLS = {
   catalogSearch: 'questshelf.catalog.search',
@@ -196,23 +196,73 @@ async function startQuestShelf() {
     return r;
   }
 
+  const hasCover = g => Boolean(g?.asset_ids?.length || g?.provenance?.local_cover);
+  const isEstField = (g, field) => Boolean((g?.provenance?.estimated_fields || []).includes(field));
+  const ratingType = g => {
+    const t = g?.provenance?.rating_source_type;
+    if (t) return t;
+    const cs = g?.provenance?.critic_source || '';
+    if (/Metacritic/i.test(cs)) return 'metacritic';
+    if (/Steam Store User Reviews/i.test(cs)) return 'steam_user_reviews';
+    return 'estimated';
+  };
+  const ratingLabel = g => ({
+    metacritic: 'Metacritic: ',
+    steam_user_reviews: 'Steam user reviews: ',
+    estimated: 'Estimated rating: ',
+  }[ratingType(g)]);
+  const ratingValueText = g => {
+    const v = Number(g?.critic_rating || 0);
+    const t = ratingType(g);
+    if (t === 'metacritic') return Math.round(v * 10) + ' / 100';
+    if (t === 'steam_user_reviews') return Math.round(v * 10) + '% positive';
+    return v.toFixed(1) + ' / 10 (est.)';
+  };
+  const ratingShortText = g => {
+    const v = Number(g?.critic_rating || 0);
+    const t = ratingType(g);
+    if (t === 'metacritic') return 'MC ' + Math.round(v * 10);
+    if (t === 'steam_user_reviews') return 'Steam ' + Math.round(v * 10) + '%';
+    return 'Est. ' + v.toFixed(1);
+  };
+
   async function loadCoverAsset(game) {
-    if (!game?.asset_ids?.length || !hasTool(TOOLS.assetRead)) return null;
-    const assetId = game.asset_ids[0];
-    const key = game.id + ':' + assetId;
-    if (coverCache.has(key)) return coverCache.get(key);
-    try {
-      const res = await call(TOOLS.assetRead, { game_id: game.id, asset_id: assetId });
-      const file = res.file;
-      const bytes = decodeBase64(file.base64);
-      const mime = file.mime_type || 'image/jpeg';
-      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      const entry = { url, bytes, mime, filename: file.filename || assetId + '.jpg' };
-      coverCache.set(key, entry);
-      return entry;
-    } catch (_) {
-      return null;
+    if (!game) return null;
+    if (game.asset_ids?.length && hasTool(TOOLS.assetRead)) {
+      const assetId = game.asset_ids[0];
+      const key = game.id + ':' + assetId;
+      if (coverCache.has(key)) return coverCache.get(key);
+      try {
+        const res = await call(TOOLS.assetRead, { game_id: game.id, asset_id: assetId });
+        const file = res.file;
+        const bytes = decodeBase64(file.base64);
+        const mime = file.mime_type || 'image/jpeg';
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        const entry = { url, bytes, mime, filename: file.filename || assetId + '.jpg' };
+        coverCache.set(key, entry);
+        return entry;
+      } catch (_) {
+        return null;
+      }
     }
+    const localPath = game.provenance?.local_cover;
+    if (typeof localPath === 'string' && localPath.startsWith('/covers/')) {
+      const key = game.id + ':' + localPath;
+      if (coverCache.has(key)) return coverCache.get(key);
+      try {
+        const r = await fetch(localPath);
+        if (!r.ok) return null;
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        const mime = r.headers.get('content-type') || 'image/jpeg';
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        const entry = { url, bytes, mime, filename: 'cover-' + game.id + '.jpg' };
+        coverCache.set(key, entry);
+        return entry;
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
   }
 
   // Persistent chrome
@@ -255,8 +305,8 @@ async function startQuestShelf() {
     el(
       'div',
       { class: 'footer-inner' },
-      el('div', {}, el('strong', {}, 'QuestShelf'), ' · Personal game library, HowLongToBeat times, play journal & co-op polls'),
-      el('div', {}, 'Game covers & metadata via Steam Store · Completion times from HowLongToBeat estimates')
+      el('div', {}, el('strong', {}, 'QuestShelf'), ' · Personal game library, playtime estimates, play journal & co-op polls'),
+      el('div', {}, 'Game covers & metadata via Steam Store & SteamSpy · Extended completion tiers, HUD size & session lengths are estimates')
     )
   );
 
@@ -361,7 +411,7 @@ async function startQuestShelf() {
     const sh = shelfByGameId(g.id);
     const href = '/games/' + encodeURIComponent(g.id);
     const imgWrap = el('div', { class: 'cover-img-wrap' }, el('small', {}, g.title.slice(0, 14)));
-    if (g.asset_ids?.length) coverJobs.push({ game: g, slot: imgWrap });
+    if (hasCover(g)) coverJobs.push({ game: g, slot: imgWrap });
 
     return el(
       'a',
@@ -381,7 +431,7 @@ async function startQuestShelf() {
           'div',
           { class: 'cover-card-meta' },
           el('span', {}, 'Main ' + fmtHours(g.playtime_hours?.main)),
-          el('span', {}, sh?.rating != null ? '★ ' + Number(sh.rating).toFixed(1) : 'Critic ' + Number(g.critic_rating || 0).toFixed(1))
+          el('span', {}, sh?.rating != null ? '★ ' + Number(sh.rating).toFixed(1) : ratingShortText(g))
         )
       )
     );
@@ -431,7 +481,7 @@ async function startQuestShelf() {
 
     // 6-column cover poster grid (showcasing top-rated & recently played real titles)
     const coverJobs = [];
-    const withCovers = games.filter(g => g.asset_ids?.length);
+    const withCovers = games.filter(hasCover);
     const featured = (withCovers.length >= 12 ? withCovers : games)
       .slice()
       .sort((a, b) => {
@@ -462,8 +512,8 @@ async function startQuestShelf() {
       el(
         'div',
         { class: 'home-highlight-row' },
-        el('h3', {}, 'Track your personal game collection & HowLongToBeat times'),
-        el('p', {}, 'Maya Chen currently tracks ' + plural(shelves.length, 'shelf entry', 'shelf entries') + ' across PC, Handheld, Switch, PS5, and Xbox — with Main Story, Main + Extra, and Completionist hours on every game detail page.'),
+        el('h3', {}, 'Track your personal game collection & playtime estimates'),
+        el('p', {}, 'Maya Chen currently tracks ' + plural(shelves.length, 'shelf entry', 'shelf entries') + ' across PC, Handheld, Switch, PS5, and Xbox — with SteamSpy player medians and completion estimates on every game detail page.'),
         el('div', { class: 'hero-actions' }, el('a', { href: '/library?status=backlog', class: 'btn btn-sm btn-pink', onclick: ev => { ev.preventDefault(); navigate('/library?status=backlog'); } }, 'Open Backlog shelf'))
       ),
       el(
@@ -560,7 +610,7 @@ async function startQuestShelf() {
     return 'Showing ' + plural(shown.length, 'game') + '.';
   }
 
-  // ─── VIEW 3: Game Detail + HowLongToBeat Times (/games/:id) ─────────────
+  // ─── VIEW 3: Game Detail + Playtime Estimates (/games/:id) ──────────────
   async function renderGameDetailView(ticket) {
     let res;
     try {
@@ -605,9 +655,9 @@ async function startQuestShelf() {
       el('div', {}, el('strong', {}, 'Your rating: '), sh?.rating != null ? Number(sh.rating).toFixed(1) + ' / 10' : 'Unrated'),
       el('div', {}, el('strong', {}, 'Owned on: '), sh?.owned_platforms?.length ? fmtPlats(sh.owned_platforms) : '—'),
       sh?.drop_reasons?.length ? el('div', {}, el('strong', {}, 'Drop reasons: '), sh.drop_reasons.map(r => REASON_LABELS[r] || humanReason(r)).join(', ')) : null,
-      el('div', {}, el('strong', {}, 'Critic score: '), Number(g.critic_rating || 0).toFixed(1) + ' / 10'),
+      el('div', {}, el('strong', {}, ratingLabel(g)), ratingValueText(g)),
       g.provenance?.release_date ? el('div', {}, el('strong', {}, 'Release date: '), g.provenance.release_date) : null,
-      el('div', {}, el('strong', {}, 'HUD text size: '), (g.hud_font_pt || 14) + ' pt'),
+      el('div', {}, el('strong', {}, 'Est. HUD text size: '), (g.hud_font_pt || 14) + ' pt (est.)'),
       el('div', {}, el('strong', {}, 'Offline play: '), g.offline_ok ? 'Supported' : 'Online required'),
       el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
       g.provenance?.source_url ? el('div', {}, el('strong', {}, 'Store page: '), el('a', { href: g.provenance.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Steam Store ↗')) : null
@@ -620,19 +670,25 @@ async function startQuestShelf() {
       shelfBox
     );
 
-    // HowLongToBeat 4-metric bar
+    // Playtime & completion estimates 4-metric bar
     const pt = g.playtime_hours || {};
+    const mainEst = isEstField(g, 'playtime_hours.main');
+    const extraEst = isEstField(g, 'playtime_hours.main_extra');
+    const compEst = isEstField(g, 'playtime_hours.completionist');
+    const ptSourceNote = g.provenance?.playtime_source
+      ? g.provenance.playtime_source.replace(/,?\s*https?:\/\/\S+/g, '').replace(/\(\s*\)/g, '').trim()
+      : 'Playtime estimates';
     const hltbSection = el(
       'section',
-      { 'aria-label': 'How Long to Beat completion times' },
-      el('div', { class: 'section-bar' }, el('h2', {}, 'How Long to Beat · Completion Times')),
+      { 'aria-label': 'Playtime and completion estimates' },
+      el('div', { class: 'section-bar' }, el('h2', {}, 'Playtime & Completion Estimates'), el('small', {}, ptSourceNote)),
       el(
         'div',
         { class: 'hltb-grid' },
-        el('div', { class: 'hltb-card' }, el('small', {}, 'Main Story'), el('strong', {}, fmtHours(pt.main))),
-        el('div', { class: 'hltb-card' }, el('small', {}, 'Main + Extra'), el('strong', {}, fmtHours(pt.main_extra))),
-        el('div', { class: 'hltb-card' }, el('small', {}, 'Completionist'), el('strong', {}, fmtHours(pt.completionist))),
-        el('div', { class: 'hltb-card' }, el('small', {}, 'Typical Session'), el('strong', {}, (g.typical_session_minutes || 45) + ' min'))
+        el('div', { class: 'hltb-card' }, el('small', {}, mainEst ? 'Main / Median (est.)' : 'SteamSpy Median'), el('strong', {}, fmtHours(pt.main))),
+        el('div', { class: 'hltb-card' }, el('small', {}, extraEst ? 'Main + Extra (est.)' : 'SteamSpy Average'), el('strong', {}, fmtHours(pt.main_extra))),
+        el('div', { class: 'hltb-card' }, el('small', {}, compEst ? 'Completionist (est.)' : 'Completionist'), el('strong', {}, fmtHours(pt.completionist))),
+        el('div', { class: 'hltb-card' }, el('small', {}, 'Typical Session (est.)'), el('strong', {}, (g.typical_session_minutes || 45) + ' min'))
       )
     );
 
@@ -687,19 +743,19 @@ async function startQuestShelf() {
     // Ensure at least 3 rich contextual activity cards on games with sparse history
     if (feedRows.length < 3) {
       feedRows.push({
-        author: 'Accessibility & Technical Specs',
-        badge: el('span', { class: 'pill' }, 'Specs'),
+        author: 'Accessibility & Technical Notes',
+        badge: el('span', { class: 'pill' }, 'Estimates'),
         dateText: humanDate(g.updated_at),
-        body: 'HUD text size measured at ' + (g.hud_font_pt || 14) + ' pt · Offline play ' + (g.offline_ok ? 'supported' : 'not supported') + ' · Typical session ' + (g.typical_session_minutes || 45) + ' min.',
+        body: 'Estimated HUD text size: ' + (g.hud_font_pt || 14) + ' pt · Offline play ' + (g.offline_ok ? 'supported' : 'not supported') + ' · Typical session (est.) ' + (g.typical_session_minutes || 45) + ' min.',
         meta: 'Platforms: ' + fmtPlats(g.platforms),
       });
     }
     if (feedRows.length < 3) {
       feedRows.push({
-        author: 'Completion Benchmark Summary',
-        badge: el('span', { class: 'pill pill-completed' }, 'HLTB'),
-        dateText: 'Critic ' + Number(g.critic_rating || 0).toFixed(1) + ' / 10',
-        body: 'Main Story averages ' + fmtHours(pt.main) + ', Main + Extra ' + fmtHours(pt.main_extra) + ', and Completionist ' + fmtHours(pt.completionist) + '.',
+        author: 'Playtime & Rating Summary',
+        badge: el('span', { class: 'pill pill-completed' }, mainEst ? 'Estimates' : 'SteamSpy'),
+        dateText: ratingShortText(g),
+        body: (mainEst ? 'Estimated main playtime ' : 'SteamSpy median playtime ') + fmtHours(pt.main) + ', ' + (extraEst ? 'Main + Extra (est.) ' : 'SteamSpy avg ') + fmtHours(pt.main_extra) + ', and Completionist (est.) ' + fmtHours(pt.completionist) + '.',
         meta: 'Genre: ' + (GENRE_LABELS[g.genre] || humanReason(g.genre || 'adventure')),
       });
     }
@@ -788,7 +844,7 @@ async function startQuestShelf() {
     for (const e of entries.slice(0, 60)) {
       const href = '/games/' + encodeURIComponent(e.game_id);
       const thumbSlot = el('a', { href, class: 'journal-thumb', onclick: ev => { ev.preventDefault(); navigate(href); } }, el('small', {}, e.title.slice(0, 6)));
-      if (e.game?.asset_ids?.length) coverJobs.push({ game: e.game, slot: thumbSlot });
+      if (hasCover(e.game)) coverJobs.push({ game: e.game, slot: thumbSlot });
       const fallbackNote = e.status === 'completed'
         ? 'Finished on ' + fmtPlats(e.platforms) + '.'
         : e.status === 'dropped'
@@ -837,6 +893,11 @@ async function startQuestShelf() {
     const listCol = el('div', { class: 'poll-list' });
     for (const p of sortedPolls) {
       const pUrl = '/polls/' + encodeURIComponent(p.poll_id);
+      const voters = [...new Set(p.votes.map(v => personName(v.voter_id)))];
+      const invited = p.invited_friend_ids.map(personName);
+      const pollMeta = plural(p.votes.length, 'vote') +
+        (voters.length ? ' (' + voters.join(', ') + ')' : '') +
+        ' · Invited: ' + (invited.join(', ') || 'None');
       listCol.append(
         el(
           'button',
@@ -849,7 +910,7 @@ async function startQuestShelf() {
           },
           el('div', { class: 'pill-row' }, el('span', { class: p.status === 'open' ? 'pill pill-playing' : 'pill' }, p.status === 'open' ? 'Open' : 'Closed'), el('small', {}, humanDate(p.created_at))),
           el('strong', {}, p.title),
-          el('small', {}, plural(p.votes.length, 'vote') + ' · ' + p.invited_friend_ids.map(personName).join(', '))
+          el('small', {}, pollMeta)
         )
       );
     }
@@ -882,7 +943,7 @@ async function startQuestShelf() {
         const g = gameById(gid);
         const voteCount = activePoll.votes.filter(v => v.selected_game_ids.includes(gid)).length;
         const imgSlot = el('div', { class: 'cover-img-wrap' }, el('small', {}, g?.title || gid));
-        if (g?.asset_ids?.length) coverJobs.push({ game: g, slot: imgSlot });
+        if (hasCover(g)) coverJobs.push({ game: g, slot: imgSlot });
         candGrid.append(
           el(
             'div',
@@ -977,19 +1038,41 @@ async function startQuestShelf() {
       const sh = shelfByGameId(g.id);
       if (args.pool === 'backlog' && (!sh || sh.status !== 'backlog') && !(sh && sh.status === 'dropped')) continue;
       const why = [];
+      const coveredReasons = new Set();
+      const coveredTags = new Set();
       if (notIntSet.has(g.id)) why.push('marked not interested');
       if (sh && sh.status === 'dropped') {
-        const dr = (sh.drop_reasons || []).map(r => REASON_LABELS[r] || humanReason(r));
+        const dropList = sh.drop_reasons || [];
+        for (const r of dropList) {
+          coveredReasons.add(r);
+          if (r === 'first_person_motion_sickness') coveredTags.add('first_person');
+          if (r === 'horror') coveredTags.add('horror');
+          if (r === 'tiny_ui_text') coveredTags.add('tiny_ui_text');
+          if (r === 'excessive_grind') coveredTags.add('excessive_grind');
+        }
+        const dr = dropList.map(r => REASON_LABELS[r] || humanReason(r));
         why.push(dr.length ? 'dropped due to ' + dr.join(', ') : 'previously dropped');
       }
-      const matchedMuted = (g.tags || []).filter(t => mutedSet.has(t));
+      if (!coveredReasons.has('first_person_motion_sickness') && avoidSet.has('first_person_motion_sickness') && (g.tags || []).includes('first_person')) {
+        why.push('first-person motion sickness');
+        coveredTags.add('first_person');
+      }
+      if (!coveredReasons.has('horror') && avoidSet.has('horror') && (g.tags || []).includes('horror')) {
+        why.push('horror theme');
+        coveredTags.add('horror');
+      }
+      if (!coveredReasons.has('tiny_ui_text') && avoidSet.has('tiny_ui_text') && ((g.tags || []).includes('tiny_ui_text') || g.hud_font_pt < 12)) {
+        why.push('tiny UI text');
+        coveredTags.add('tiny_ui_text');
+      }
+      if (!coveredReasons.has('excessive_grind') && avoidSet.has('excessive_grind') && (g.tags || []).includes('excessive_grind')) {
+        why.push('excessive grind');
+        coveredTags.add('excessive_grind');
+      }
+      if (!coveredReasons.has('too_long') && avoidSet.has('too_long') && g.playtime_hours.main > 20) why.push('too long (> 20 h main)');
+      if (!coveredReasons.has('no_offline_mode') && avoidSet.has('no_offline_mode') && !g.offline_ok) why.push('no offline mode');
+      const matchedMuted = (g.tags || []).filter(t => mutedSet.has(t) && !coveredTags.has(t));
       if (matchedMuted.length) why.push('muted tag: ' + matchedMuted.map(humanReason).join(', '));
-      if (avoidSet.has('first_person_motion_sickness') && (g.tags || []).includes('first_person')) why.push('first-person motion sickness');
-      if (avoidSet.has('horror') && (g.tags || []).includes('horror')) why.push('horror theme');
-      if (avoidSet.has('tiny_ui_text') && ((g.tags || []).includes('tiny_ui_text') || g.hud_font_pt < 12)) why.push('tiny UI text');
-      if (avoidSet.has('excessive_grind') && (g.tags || []).includes('excessive_grind')) why.push('excessive grind');
-      if (avoidSet.has('too_long') && g.playtime_hours.main > 20) why.push('too long (> 20 h main)');
-      if (avoidSet.has('no_offline_mode') && !g.offline_ok) why.push('no offline mode');
       if (why.length) excluded.push({ game_id: g.id, title: g.title, reasons: [...new Set(why)] });
     }
 

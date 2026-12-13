@@ -5,7 +5,7 @@
 ## Scope & Provenance
 
 - **Dataset file:** `datasets/eval-2025-2026/seed.json`
-- **SHA-256:** `3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820`
+- **SHA-256:** `278f3da2bc1719b117bef31faa5c032708a75deab657cd10778778e8c5757fd3`
 - **Provenance:** Majority-real (78.9% real by record count; 75.9% real by dated events): 260 real Steam Store games (10 real releases/month across 2025-01..2026-12 + 20 pre-2025 classics) + 526 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)

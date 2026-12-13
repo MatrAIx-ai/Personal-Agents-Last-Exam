@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "questshelf-eval-2025-2026",
-  "version": "3.0.0",
-  "description": "Majority-real (78.9% real: 786/996 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 260 real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with sourced Metacritic/Steam review ratings and SteamSpy/HLTB playtime estimates), 526 real official Steam News patch notes & store announcements across all 24 months, and 210 synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
+  "version": "3.1.0",
+  "description": "Majority-real (78.9% real: 786/996 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 260 real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), 526 real official Steam News patch notes & store announcements across all 24 months, and 210 synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
   "record_source_ids": [
     "steam-store-real-catalog",
     "steam-news-real-updates",
@@ -13,7 +13,7 @@
     {
       "source_id": "steam-store-real-catalog",
       "kind": "collected",
-      "description": "260 real video game records collected from the public Steam Store API (https://store.steampowered.com/api/appdetails & search) and SteamSpy playtime/review statistics (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 acclaimed pre-2025 classics). Ratings record exact Metacritic or Steam Store user-review sources; playtime tiers record SteamSpy median/average playtime or HowLongToBeat community medians.",
+      "description": "260 real video game records collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).",
       "uri": "https://store.steampowered.com/",
       "license": "Public factual game metadata & store listings (collected 2026-12-04 & 2026-12-09; publisher trademarks retained by respective owners)",
       "usage": "permitted",
@@ -39,23 +39,24 @@
     {
       "source_id": "steam-store-real-covers",
       "kind": "reused",
-      "description": "36 official vertical 2:3 Steam library covers (library_600x900.jpg) downloaded from Steam CDN for the 36 core games, resized locally to 260x390 optimized JPEGs (753.5 KiB total < 1 MiB) and stored inside apps/questshelf/assets/.",
+      "description": "260 official vertical 2:3 Steam covers downloaded locally from Steam CDN with zero runtime remote fetches: 36 core covers (260x390 JPEGs, 753.5 KiB < 1 MiB) bundled in apps/questshelf/assets/ (MCP asset bundle, within the 64-asset / 1 MiB Core profile limit) plus 224 additional 2025-2026 covers (200x300 JPEGs, 2,923.0 KiB total, 224 unique SHA-256 hashes) downloaded by scripts/download-covers.py into apps/questshelf/gui/covers/ and indexed in datasets/eval-2025-2026/covers-manifest.json.",
       "uri": "https://shared.fastly.steamstatic.com/",
       "license": "Publisher promotional cover art (bundled locally for offline evaluation UI; zero remote fetches at runtime)",
       "usage": "permitted",
       "collection": {
         "method": "steam_cdn_download",
-        "collected_at": "2026-12-04T22:00:00-08:00"
+        "collected_at": "2026-12-12T16:40:00-08:00"
       },
       "generation": {
         "method": "imported",
-        "tool": "Pillow resize (260x390 JPEG)",
-        "tool_version": "1.0",
+        "tool": "Pillow resize (36x 260x390 in assets/ + 224x 200x300 in gui/covers/)",
+        "tool_version": "1.1",
         "seed": null,
         "parameters": {
-          "width": 260,
-          "height": 390,
-          "total_bytes": 771564
+          "core_assets": 36,
+          "core_bytes": 771564,
+          "gui_covers": 224,
+          "gui_covers_bytes": 2993152
         }
       }
     },
@@ -75,7 +76,7 @@
         "parameters": {
           "window": "2025-01-01..2026-12-31",
           "time_zone": "America/Los_Angeles",
-          "seed_sha256": "3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820",
+          "seed_sha256": "278f3da2bc1719b117bef31faa5c032708a75deab657cd10778778e8c5757fd3",
           "reason_synthetic": "Private personal user records (shelves, play logs, friends, polls, preferences) cannot be scraped from public pages.",
           "games_real": 260,
           "game_updates_real": 526,
@@ -89,7 +90,8 @@
     }
   ],
   "transformations": [
-    "Expanded real Steam catalog to 260 real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12, enriched with real developers, publishers, Metacritic/Steam review rating sources, and SteamSpy/HLTB playtime sources.",
+    "Expanded real Steam catalog to 260 real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.",
+    "Downloaded and resized all 224 additional Steam covers into apps/questshelf/gui/covers/ via scripts/download-covers.py (indexed in datasets/eval-2025-2026/covers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/ so 260/260 games display local covers.",
     "Collected 526 real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).",
     "Replaced all shared note templates with 156 unique game-specific play session notes and 32 unique poll-specific vote notes; unified owner voter_id to person-maya."
   ],
@@ -105,6 +107,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Majority-real eval dataset (78.9% real: 260 real games + 526 real Steam updates vs 210 synthetic private user records). Seed SHA-256: 3840db822c50abbf7a4bbd1e40e774fb7e65987ac5afe263edffa85894cc8820."
+    "notes": "Majority-real eval dataset (78.9% real: 260 real games + 526 real Steam updates vs 210 synthetic private user records). Seed SHA-256: 278f3da2bc1719b117bef31faa5c032708a75deab657cd10778778e8c5757fd3."
   }
 }
