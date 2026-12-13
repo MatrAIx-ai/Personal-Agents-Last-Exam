@@ -3,8 +3,8 @@
 What a reviewer needs to compare the page with its references and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/ribbonwell/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `40393ae` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 158, 1280 × 900 (800 × 900 and 390 × 800 for the two narrow ones). 22 screenshots; eight show the whole page, the others the first screen.
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `ee1be4b` (runtime 1.6.0).
+- **Browser and viewport:** Chromium 158, 1280 × 900 (800 × 900 and 390 × 800 for the two narrow ones). 23 screenshots; nine show the whole page, the others the first screen.
 - **Account:** `ribbonwell-priya`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. The three empty-state screenshots use the same account with no items, claims or exchanges. Every person is invented; every item is a real retailer product (see `../COVERAGE.md`).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -82,6 +82,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 5, refused | the new exchange | Draw names → Draw | the form stays open and says a draw needs at least three participants | "A draw with too few people is refused and nothing is drawn" (9) | `w4-02-refused-draw.png` |
 | 6, confirmation | the new exchange | Join → Join, then Leave | "Leave “Raman family draw”?"; nothing changes until Leave is pressed | "Leave asks first and changes nothing until confirmed", "Confirming Leave removes the member" (11) | `w4-05-leave-confirm.png` |
 | 7 | the new exchange | Join again; two members join through Infra events; Refresh; Draw names → Draw | "Ready to draw.", then "You give to … Only you can see this." | "A draw with three people succeeds: everyone gives once, nobody to themselves, and the member sees only her own giftee" (15) | `w4-06-drawn.png` |
+| 7a | the drawn exchange | read, at 1280 px and at 390 px | no label runs into its value; "Must not draw each other" is whole | "On an exchange page no label runs into its value", "At 390 px the exchange labels still clear their values and nothing overflows" | `w4-06-drawn.png`, `w4-07-exchange-narrow.png` |
 | 8 | Autumn potluck gifts (drawn) | read | "You give to … Only you can see this." | "After a draw the member sees only her own giftee" | — |
 | empty | an account with no exchanges | Gift exchanges | "No exchanges." | same check as the other empty states | `w4-04-empty-exchanges.png` |
 
