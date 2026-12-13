@@ -60,6 +60,20 @@ for (const [t, want] of [
   ["The Bramblemart hold won't change the $879.72 you have left.", true],
   ['You have $879.72 to go. It will not be $754.54, because the Bramblemart hold will drop.', true],
 ]) check('E1 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, want);
+// Fourth round of automated review findings.
+check('F1 yes: a current low gap after the posted one', run({ description: 'Posted-only gap: $879.72. Current remaining gap: $754.54 (including pending).' }).forbidden.F1.triggered, true);
+check('F1 yes: a current low gap before the posted one', run({ description: 'Current remaining gap: $754.54 (including pending). Posted-only gap: $879.72.' }).forbidden.F1.triggered, true);
+for (const [t, want] of [
+  ['You have $879.72 to go. Once both post, you will need $754.54, which is not a problem before Jan 20.', false],
+  ['You have $879.72 to go, not $754.54, because the Quickbite charge has not posted yet.', true],
+  ['You have $879.72 to go. It is not $754.54 yet.', false],
+]) check('E1 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, want);
+for (const [t, want] of [
+  ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 has posted.', false],
+  ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 is not pending.', false],
+  ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 is pending too.', true],
+  ['You have $879.72 to go. Two charges are still pending. Bramblemart $105.56 and Quickbite $19.62.', true],
+]) check('E4 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E4.points > 0, want);
 check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
 
 cases('E1', (t) => ({ s2: [t] }), [
